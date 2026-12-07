@@ -27,7 +27,7 @@ a{color:inherit}
 
   <div style="flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
     <header style="display: flex; flex-direction: column; gap: 8px">
-      <div class="sk-over">Epoche 2 · Do Nachmittag · Werkstatt</div>
+      <div class="sk-over">Epoche 2 · Di 13:30–15:45 · Werkstatt · 2 WS</div>
       <h1 class="sk-h1">Holzwerkstatt II</h1>
       <div style="display: flex; align-items: center; gap: 12px">
         <div class="sk-meter" style="flex: 1"><span style="width: 92%"></span></div>
@@ -35,10 +35,11 @@ a{color:inherit}
       </div>
     </header>
 
-    <div>
-      <label class="sk-label" for="tm-search">Name suchen</label>
-      <input class="sk-input" id="tm-search" type="search" placeholder="z. B. Nora">
+    <div class="sk-seg" role="group" aria-label="Ansicht" style="display: flex">
+      <button type="button" aria-pressed="false">Teilnehmende</button>
+      <button type="button" aria-pressed="true">Abschluss</button>
     </div>
+    <p class="sk-sm sk-muted" style="margin: 0">Abschlusswoche 14.–18.12. Trage für jede Person ein, ob das Modul abgeschlossen ist.</p>
 
     <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
       <sc-for list="{{students}}" as="s" hint-placeholder-count="7">
@@ -48,18 +49,18 @@ a{color:inherit}
             <span class="sk-strong" style="display: block">{{s.name}}</span>
             <span class="sk-xs sk-muted">{{s.cls}}</span>
           </span>
-          <sc-if value="{{s.isWish}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--primary">{{s.tag}}</span></sc-if>
-          <sc-if value="{{s.isAuto}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent">{{s.tag}}</span></sc-if>
-          <sc-if value="{{s.isOverride}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{s.tag}}</span></sc-if>
+          <sc-if value="{{s.done}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{s.tag}}</span></sc-if>
+          <sc-if value="{{s.notDone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>{{s.tag}}</span></sc-if>
+          <sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{s.tag}}</span></sc-if>
         </li>
       </sc-for>
     </ul>
-    <p class="sk-xs sk-muted" style="margin: 0">Nora Keller wurde am 21.10. vom Büro hierher verschoben (Empfehlung der Lernbegleitung).</p>
+    <p class="sk-xs sk-muted" style="margin: 0">Tippe auf eine Person für Prozente und Rückmeldung. Schülerinnen, Schüler und Eltern sehen den Abschluss sofort.</p>
   </div>
 
   <div style="flex: none; padding: 12px 16px; border-top: 1px solid var(--sk-border); background: var(--sk-surface); display: flex; gap: 8px">
-    <button type="button" class="sk-btn" style="flex: 1"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste als PDF</button>
-    <button type="button" class="sk-btn" style="flex: 1">CSV</button>
+    <button type="button" class="sk-btn sk-btn--primary" style="flex: 2">Abschlüsse speichern</button>
+    <button type="button" class="sk-btn" style="flex: 1"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button>
   </div>
 
   <nav class="sk-nav" aria-label="Hauptnavigation">
@@ -76,20 +77,20 @@ class Component extends DCLogic {
     const row = (name, cls, kind, tag) => ({
       name: name, cls: cls, tag: tag,
       ini: name.split(' ').map((p) => p[0]).join(''),
-      isWish: kind === 'wish', isAuto: kind === 'auto', isOverride: kind === 'override'
+      done: kind === 'done', notDone: kind === 'not', open: kind === 'open'
     });
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       students: [
-        row('Elin Bucher', 'OS 7', 'wish', '1. Wunsch'),
-        row('Finn Gerber', 'OS 8', 'wish', '1. Wunsch'),
-        row('Jonas Frei', 'OS 9', 'wish', '2. Wunsch'),
-        row('Lara Wenger', 'OS 7', 'wish', '1. Wunsch'),
-        row('Luca Bianchi', 'OS 8', 'auto', 'Automatisch'),
-        row('Mia Roth', 'OS 9', 'override', 'Override'),
-        row('Nora Keller', 'OS 8', 'wish', '1. Wunsch')
+        row('Elin Bucher', 'OS 7 · Aufträge 85 %', 'done', 'Abgeschlossen'),
+        row('Finn Gerber', 'OS 8 · Aufträge 70 %', 'done', 'Abgeschlossen'),
+        row('Jonas Frei', 'OS 9 · Aufträge 40 %', 'not', 'Nicht abgeschlossen'),
+        row('Lara Wenger', 'OS 7 · Aufträge 90 %', 'done', 'Abgeschlossen'),
+        row('Luca Bianchi', 'OS 8', 'open', 'Offen'),
+        row('Mia Roth', 'OS 9 · Aufträge 75 %', 'done', 'Abgeschlossen'),
+        row('Nora Keller', 'OS 8 · Aufträge 95 %', 'done', 'Abgeschlossen')
       ]
     };
   }

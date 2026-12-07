@@ -27,7 +27,7 @@ QR-bills and privacy — one installation per school, a single Go binary on a 1 
 
 ## ✨ Why Schulkern
 
-> **Starts with epoch modules.** The first version does one thing well: students rank their module wishes, a fair and repeatable lottery allocates the places, the office reviews and publishes, teachers get their lists. It runs on its own, fed by a roster export from the software the school already uses. Everything below follows feature by feature, in the school's order.
+> **Starts with epoch modules.** The first version does one thing well: each epoch, students build their week in a planner, time window by time window, together with their coach. The planner adds up the workload in weekly hours and warns about clashes and missing prerequisites. Where places are limited, a fair and repeatable draw decides. Teachers get their lists, and at the end of the epoch everyone sees which modules were completed. It runs on its own, fed by a roster export from the software the school already uses. Everything below follows feature by feature, in the school's order.
 
 It's 07:12 on a Tuesday. Leo has a fever.
 
@@ -58,7 +58,8 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 **👨‍👩‍👧 For families**
 - One-tap absences with a 5-way live cascade
 - Child switcher, half-day schedule & change requests
-- Epoch module wishes and self-directed projects
+- Epoch week planner: pick modules per time window, see the workload in weekly hours, propose self modules
+- Completion overview per epoch: which modules are done, how many weekly hours count
 - Lunch, bus and after-school care bookings with fair cutoffs
 - One calendar per child + private `.ics` feed
 - Transparent invoices with Swiss QR-bills, split between separated parents
@@ -75,7 +76,9 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Structured 1:1 threads protected by **quiet hours**
 - Announcements with RSVPs, read receipts and 1-click nudges
 - Collision-free parent conference booking
-- Learning reports, support plans, *Eigenmodul* mentoring
+- Coaching view: confirm each coachee's epoch plan, approve self modules, enrol on a student's behalf
+- Participant lists per module (CSV, PDF) and module completion at the end of the epoch
+- Learning reports and support plans
 - Substitutes get exactly the access they need, only while they need it
 
 </td>
@@ -110,7 +113,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 
 ## ⚙️ How It Works
 
-Two processes behind a Caddy TLS proxy. No brokers, no identity server, no microservices.
+Two processes (one container each) with TLS in front. No brokers, no identity server, no microservices.
 
 ```mermaid
 flowchart LR
@@ -140,7 +143,7 @@ flowchart LR
 - **Write 100 lines instead of importing 50,000.** Auth (ported from `lernja`), QR-bill PDFs, ISO 20022, iCal, Web Push and the Graph client are small standard-library Go.
 - **Zero mocks.** Tests run against real PostgreSQL, real browsers and real SMTP (Mailpit).
 - **Built by Claude Code, steered by users.** Every green build lands on a test instance with demo data and a screenshot gallery; users leave feedback with one button ([ADR-25](docs/DECISIONS.md)).
-- **Decided on facts.** 26 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing its sources.
+- **Decided on facts.** 27 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing its sources.
 
 ---
 
@@ -155,7 +158,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **179** requirements · **13** journeys · **167** tested steps · **15** personas · **26** ADRs | Traceability matrix |
+| 🗂️ Specification | **180** requirements · **13** journeys · **169** tested steps · **15** personas · **27** ADRs | Traceability matrix |
 
 ---
 
@@ -180,8 +183,8 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 26 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, screens for the epoch modules |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 179 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 13 journeys with 167 tested steps, traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 180 requirements in 13 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 13 journeys with 169 tested steps, traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
@@ -201,7 +204,7 @@ schulkern/
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
 ├── e2e/                Playwright journeys (UJ-01…UJ-13), incl. offline & restart tests
-├── deploy/             install.sh, Caddy and systemd files, CI deploy
+├── deploy/             container image and Kubernetes manifests (kustomize)
 ├── design/             design system: tokens, components, theme, screens
 └── docs/               architecture · requirements · personas · journeys · plan
 ```
@@ -215,7 +218,7 @@ schulkern/
 | Phase | Delivers |
 | :---: | :--- |
 | **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: logins, permissions, people, roster import, school theme |
-| **2** | 🎯 **Epoch modules: wishes, fair allocation, *Eigenmodule*, printable lists → first test version** |
+| **2** | 🎯 **Epoch modules: week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview → first test version** |
 | **3–9** | Schedules & accounts · health, learning & daily operations · safety · communication · finance · admissions · privacy & M365, in the school's order |
 | **10** | Full import, rollover, incident response, benchmark → **v1.0** |
 
@@ -227,7 +230,7 @@ Details and exit criteria: [`docs/PLAN.md`](docs/PLAN.md).
 
 Schulkern is specification-driven and built by Claude Code: **if it isn't in a journey, it doesn't get built.** Users steer it with feedback on the test builds; each item becomes a requirement, a journey step and a matrix row ([conventions](docs/requirements/README.md), [`AGENTS.md`](AGENTS.md)).
 
-> **Privacy hygiene:** this repository must never contain real school names, domains, IBANs, credentials or personal data. All examples use the fictitious *Freie Schule Aare* and `@example.ch` addresses.
+> **Privacy hygiene:** this repository must never contain real school names, domains, IBANs, credentials or personal data. All examples use the fictitious *Spiel-Schule* and `@example.ch` addresses.
 
 ---
 

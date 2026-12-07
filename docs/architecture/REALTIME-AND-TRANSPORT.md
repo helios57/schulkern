@@ -10,7 +10,7 @@ Rationale: [ADR-05, ADR-24](../DECISIONS.md). Requirements: `REQ-TECH-RPC-*`, `R
    - core, only when `SCHULKERN_ENV=test`: `GET /feedback/export` and `POST /feedback/{id}/close?ref=<commit>`, both behind the bearer token `SCHULKERN_FEEDBACK_TOKEN`;
    - features (registered only when enabled): `GET /api/v1/invoices/{id}/qr.pdf` (`finance`), `GET|POST /inquiry` (`admissions`).
 
-`/metrics` is served only on a loopback listener, never through Caddy. State-changing HTTP routes are wrapped in `http.CrossOriginProtection`.
+`/metrics` is served only on a loopback listener, never through the ingress. State-changing HTTP routes are wrapped in `http.CrossOriginProtection`.
 
 ## 2. Facts, Handlers and the Commit-Ordered Outbox
 
@@ -37,7 +37,7 @@ Two mechanisms, with separate jobs:
    RETURNING e.published_seq, e.scopes, e.type, e.entity_id, e.row_version, e.payload;
    ```
 3. **Envelope:** clients receive `Event{published_seq, type, entity_id, row_version, bytes payload}`. The payload is decoded by the lazy store of the owning feature, so the shell never loads feature messages. A store drops an event whose `row_version` is not newer than the one it holds.
-4. **Fan-out:** event `scopes` (`school`, `guardian:<id>`, `student:<id>`, `class:<id>`, `module:<id>`, `staff`, `admin`, `kitchen`, `bus_route:<id>`, `care`, `finance`, `admissions`, `safety:<class>`, `evacuation:<event>`, `dpo`, `device:<id>`) are matched against each stream's server-verified scopes. A payload must be safe for every scope it is sent to; health-tier events carry IDs only. Each subscriber has a bounded channel (`cap 64`); a full channel resets only that stream (`RESOURCE_EXHAUSTED` → resync).
+4. **Fan-out:** event `scopes` (`school`, `guardian:<id>`, `student:<id>`, `class:<id>`, `offering:<id>` (its teachers), `coach:<user_id>` (plans and requests of the coach's students), `staff`, `admin`, `kitchen`, `bus_route:<id>`, `care`, `finance`, `admissions`, `safety:<class>`, `evacuation:<event>`, `dpo`, `device:<id>`) are matched against each stream's server-verified scopes. A payload must be safe for every scope it is sent to; health-tier events carry IDs only. Each subscriber has a bounded channel (`cap 64`); a full channel resets only that stream (`RESOURCE_EXHAUSTED` → resync).
 5. **Resume:** `resilientStream` sends `lastSeenPubSeq`; the server replays up to 500 missed authorized events, else sends `SnapshotRequired` and the stores reload via unary RPCs. Published events older than 7 days are pruned.
 
 ## 3. Rights Changes While Connected

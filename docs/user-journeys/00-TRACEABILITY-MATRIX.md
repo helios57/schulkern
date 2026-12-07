@@ -2,14 +2,14 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy` (Playwright spec `e2e/uj-xx-*.spec.ts`; UJ-12 runs as Go integration tests and in the automated release rehearsal). Each journey's "Features" line says which features a step needs, which defines the feature-alone runs. The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**179 requirements (142 MUST · 31 SHOULD · 6 COULD) · 13 journeys · 167 steps · 15 personas**
+**180 requirements (143 MUST · 31 SHOULD · 6 COULD) · 13 journeys · 169 steps · 15 personas**
 
 ## Journeys
 
 | Journey | Theme | Key personas |
 | :--- | :--- | :--- |
 | [UJ-01](UJ-01-onboarding-and-auth.md) | Invitations, login methods, MFA, revocation | UP-01, UP-02, UP-04, UP-09 |
-| [UJ-02](UJ-02-schedules-and-epochs.md) | Half-days, epochs, allocation, learning reports, support plans | UP-01, UP-03, UP-04, UP-09 |
+| [UJ-02](UJ-02-schedules-and-epochs.md) | Half-days, epoch plans, fair places, module completion, learning reports, support plans | UP-01, UP-03, UP-04, UP-09 |
 | [UJ-03](UJ-03-absence-cascade-meals-bus-care.md) | Absence cascade, kitchen, bus, care, menus, printouts | UP-01, UP-02, UP-04–UP-07, UP-12 |
 | [UJ-04](UJ-04-communication-conferences-calendar.md) | Announcements, quiet hours, conferences, calendar, consent, push | UP-01, UP-02, UP-04, UP-07, UP-14 |
 | [UJ-05](UJ-05-tuition-qrbill-and-reconciliation.md) | Split tuition, QR-bills, camt, exports, refunds, dunning | UP-01, UP-02, UP-08 |
@@ -31,18 +31,19 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-003` | MUST | 10 half-days, minimum 5 | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E1` |
 | `REQ-CUST-ACAD-004` | MUST | Schedule change request | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E5` |
 | `REQ-CUST-ACAD-005` | MUST | Impact preview & period split | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E2` |
-| `REQ-CUST-ACAD-006` | MUST | Epoch year | `UP-09` | `UJ-02.S2`, `UJ-13.S2` |
+| `REQ-CUST-ACAD-006` | MUST | Epoch year | `UP-09` | `UJ-02.S2`, `UJ-02.S7`, `UJ-13.S2` |
 | `REQ-CUST-ACAD-007` | MUST | Module catalog & offerings | `UP-04`, `UP-09` | `UJ-02.S2`, `UJ-13.S2`, `UJ-02.E3` |
-| `REQ-CUST-ACAD-008` | MUST | Ranked wishes | `UP-03`, `UP-02`, `UP-04` | `UJ-02.S2`, `UJ-13.S2`, `UJ-02.E4` |
-| `REQ-CUST-ACAD-009` | MUST | Fair allocation | `UP-09`, `UP-03`, `UP-04` | `UJ-02.S2`, `UJ-02.S5`, `UJ-13.S2` |
-| `REQ-CUST-ACAD-010` | MUST | Self-directed modules (*Eigenmodule*) | `UP-03`, `UP-04` | `UJ-02.S3` |
+| `REQ-CUST-ACAD-008` | MUST | Epoch plan & enrolment | `UP-03`, `UP-02`, `UP-04` | `UJ-02.S2`, `UJ-13.S2`, `UJ-02.E4`, `UJ-02.E9` |
+| `REQ-CUST-ACAD-009` | MUST | Fair places & plan confirmation | `UP-03`, `UP-04`, `UP-09` | `UJ-02.S2`, `UJ-02.S5`, `UJ-13.S2` |
+| `REQ-CUST-ACAD-010` | MUST | Self modules (*Selbstmodule*) | `UP-03`, `UP-04` | `UJ-02.S3` |
 | `REQ-CUST-ACAD-011` | MUST | School-year rollover (*Schuljahreswechsel*) | `UP-09` | `UJ-07.S3`, `UJ-07.E3`, `UJ-07.E5` |
-| `REQ-CUST-ACAD-012` | MUST | Allocation fallbacks | `UP-09`, `UP-03` | `UJ-02.S5`, `UJ-13.S2`, `UJ-02.E6` |
+| `REQ-CUST-ACAD-012` | MUST | Changes & cancellations | `UP-09`, `UP-04`, `UP-03` | `UJ-02.S5`, `UJ-13.S2`, `UJ-02.E6` |
 | `REQ-CUST-ACAD-013` | MUST | Reject & withdraw | `UP-01`, `UP-09` | `UJ-02.S4` |
 | `REQ-CUST-ACAD-014` | SHOULD | Learning reports (*Lernberichte*) | `UP-04`, `UP-01`, `UP-14` | `UJ-02.S6` |
 | `REQ-CUST-ACAD-015` | SHOULD | OS transition (*Übertritt*) | `UP-03`, `UP-01` | `UJ-09.E8` |
 | `REQ-CUST-ACAD-016` | SHOULD | Special needs (*Förderplanung*) | `UP-04`, `UP-01`, `UP-05`, `UP-08` | `UJ-02.S6`, `UJ-02.E8` |
 | `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
+| `REQ-CUST-ACAD-018` | MUST | Module completion & workload statistics | `UP-04`, `UP-03`, `UP-01` | `UJ-02.S7`, `UJ-02.E9` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.E6` |
@@ -68,7 +69,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-006` | MUST | Conference booking | `UP-01`, `UP-04` | `UJ-04.S3`, `UJ-04.E1` |
 | `REQ-CUST-COMM-007` | MUST | Separated parents | `UP-02`, `UP-04` | `UJ-04.S3` |
 | `REQ-CUST-COMM-008` | MUST | Child calendar | `UP-01`, `UP-03` | `UJ-04.S4`, `UJ-03.S1` |
-| `REQ-CUST-COMM-009` | MUST | iCal feed | `UP-01` | `UJ-04.S4`, `UJ-04.E2` |
+| `REQ-CUST-COMM-009` | MUST | iCal feed | `UP-01`, `UP-03`, `UP-04` | `UJ-04.S4`, `UJ-13.S3`, `UJ-04.E2` |
 | `REQ-CUST-COMM-010` | MUST | Languages & bounces | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-07.S1` |
 | `REQ-CUST-COMM-011` | MUST | Notification preferences | `UP-01` | `UJ-04.S7`, `UJ-09.S1` |
 | `REQ-CUST-COMM-012` | SHOULD | Web Push (opt-in per device) | `UP-01` | `UJ-04.S7`, `UJ-04.E6`, `UJ-11.S1` |
@@ -114,7 +115,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-018` | SHOULD | Processing register & privacy notice (Art. 12, 19 nDSG) | `UP-10`, `UP-09` | `UJ-06.S5` |
 | `REQ-CUST-GOV-019` | COULD | Age of majority | `UP-09` | `UJ-10.E6` |
 | `REQ-CUST-GOV-020` | MUST | Paired shared devices | `UP-09`, `UP-05`, `UP-07` | `UJ-11.S6`, `UJ-11.E6` |
-| `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-12`, `UP-08` | `UJ-02.E1`, `UJ-02.E6`, `UJ-03.E8`, `UJ-05.E6`, `UJ-07.E3`, `UJ-08.E5`, `UJ-13.E1` |
+| `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-04`, `UP-12`, `UP-08` | `UJ-02.E1`, `UJ-02.E4`, `UJ-02.E6`, `UJ-02.E9`, `UJ-03.E8`, `UJ-05.E6`, `UJ-07.E3`, `UJ-08.E5`, `UJ-13.E1` |
 | `REQ-CUST-GOV-022` | MUST | School theme | `UP-09`, `UP-01`, `UP-04` | `UJ-11.S7`, `UJ-11.E7` |
 | `REQ-CUST-GOV-023` | MUST | Personal appearance | `UP-01` | `UJ-11.S8` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
@@ -197,7 +198,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-QA-006` | SHOULD | Observability | `UJ-12.S4` + `/metrics` contract test (loopback only) |
 | `REQ-TECH-QA-007` | MUST | A11y & hygiene gates | CI `axe-core`, sharp-s scan, PII/secret scan |
 | `REQ-TECH-QA-008` | MUST | Authorization matrix test | CI authorization matrix test (`PROFILES.md` §3) |
-| `REQ-TECH-QA-009` | SHOULD | Release benchmark | Per-release benchmark on 1 vCPU / 1 GB VM |
+| `REQ-TECH-QA-009` | SHOULD | Release benchmark | Per-release benchmark with 1 vCPU / 1 GB limits |
 | `REQ-TECH-QA-010` | MUST | Time travel | `UJ-09.S1`, `UJ-10.S5`, `UJ-04.E5` |
 | `REQ-TECH-QA-011` | MUST | Test instance & feedback | `UJ-13.S4`, `UJ-13.E4` |
 | `REQ-TECH-OPS-001` | MUST | Install | `UJ-12.S1`, `UJ-12.E1` |

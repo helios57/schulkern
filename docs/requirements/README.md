@@ -2,11 +2,11 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 179 Requirements (142 MUST · 31 SHOULD · 6 COULD)
+## Catalogue: 180 Requirements (143 MUST · 31 SHOULD · 6 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
-| Academics, half-days, epochs | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 17 |
+| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 18 |
 | Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 17 |
 | Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 16 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 18 |
@@ -46,9 +46,9 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 | :--- | :--- |
 | Multi-tenancy, school federations | One installation per school ([ADR-02](../DECISIONS.md)) |
 | Payroll, HR, time tracking | Swiss payroll software; we export staff meals only |
-| Lesson-level timetable solver | Half-days, epochs and modules |
+| Lesson-level timetable solver | Half-days; module offerings that the school places in time windows ([ADR-27](../DECISIONS.md)) |
 | Learning platform (assignments, quizzes) | Microsoft Teams for OS students ([ADR-17](../DECISIONS.md)) |
-| Numeric grade books with weighting | Optional OS grades inside learning reports |
+| Numeric grade books with weighting | Module completion with optional percentages (`REQ-CUST-ACAD-018`); optional OS grades inside learning reports |
 | Group chats, feeds, likes | Deliberately excluded (`REQ-CUST-COMM-003`) |
 | Card payments, TWINT, direct debit | QR-bill + bank reconciliation; eBill is a `COULD` |
 | Direct bank connection (EBICS) | camt/pain files uploaded by finance |

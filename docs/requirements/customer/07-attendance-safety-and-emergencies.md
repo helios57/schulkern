@@ -4,7 +4,7 @@
 
 | ID | Prio | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
-| `REQ-CUST-SAFE-001` | MUST | **Roll call:** per half-day or module, pre-filled from enabled features (schedules, allocations, absences, substitutions). `PRESENT`, `ABSENT_REPORTED`, `ABSENT_UNREPORTED`, `LATE` (time), `LEFT_EARLY` (time, pickup person). Everyone is present by default: a class of 25 needs one tap per exception and one to submit. |
+| `REQ-CUST-SAFE-001` | MUST | **Roll call:** per half-day or module offering, pre-filled from enabled features (schedules, confirmed epoch plans, absences, substitutions). `PRESENT`, `ABSENT_REPORTED`, `ABSENT_UNREPORTED`, `LATE` (time), `LEFT_EARLY` (time, pickup person). Everyone is present by default: a class of 25 needs one tap per exception and one to submit. |
 | `REQ-CUST-SAFE-002` | MUST | **Missing-child alert:** `ABSENT_UNREPORTED` (or roll call still missing at e.g. `08:30`) alerts all custodial guardians, unmutable; push and email subject never name the child. Unconfirmed after e.g. 15 min, the office gets an escalation task with emergency contacts. The case stays open until resolved with an outcome; the timeline is kept. |
 | `REQ-CUST-SAFE-003` | MUST | **Late arrival & early pickup:** pre-announced by guardians (time, pickup person); early pickup is checked against the pickup list; a late arrival closes an open missing-child case. |
 | `REQ-CUST-SAFE-004` | MUST | **Proxy absence:** the office records phoned-in absences with caller and relationship; the cascade runs and all custodial guardians are notified. |

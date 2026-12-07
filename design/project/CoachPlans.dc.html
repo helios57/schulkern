@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Meine Coachees</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; min-height: 1040px; display: flex; flex-wrap: wrap">
+
+  <nav class="sk-side" aria-label="Hauptnavigation" style="min-height: 1040px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px">
+      <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+      <div class="sk-sm sk-strong" style="line-height: 1.2">Spiel-Schule</div>
+    </div>
+    <a href="#uebersicht"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="#coachees" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Meine Coachees</a>
+    <a href="TeacherModule.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Meine Module</a>
+    <a href="Appearance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-direction: column; gap: 6px">
+      <div class="sk-over">Epoche 2 · Einschreibung bis Fr, 09.10.2026, 18:00</div>
+      <h1 class="sk-h1">Meine Coachees</h1>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>5 bestätigt</span>
+        <span class="sk-chip sk-chip--primary">2 eingereicht</span>
+        <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>1 ohne Plan</span>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <section aria-label="Coachees" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+        <sc-for list="{{coachees}}" as="c" hint-placeholder-count="8">
+          <button type="button" class="sk-row" aria-pressed="{{c.on}}" style="padding: 10px 12px">
+            <span class="sk-avatar" aria-hidden="true">{{c.ini}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <span style="display: flex; align-items: baseline; gap: 8px"><span class="sk-strong" style="flex: 1">{{c.name}}</span><span class="sk-xs sk-muted sk-num">{{c.ws}}</span></span>
+              <span class="{{c.meterCls}}"><span style="width: {{c.pct}}"></span></span>
+              <span class="sk-xs sk-muted">{{c.note}}</span>
+            </span>
+            <span class="{{c.chipCls}}">{{c.state}}</span>
+          </button>
+        </sc-for>
+      </section>
+
+      <aside class="sk-sheet" aria-label="Plan von Nora Keller" style="flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+          <span class="sk-avatar" aria-hidden="true">NK</span>
+          <div style="flex: 1 1 200px">
+            <h2 class="sk-h2">Nora Keller</h2>
+            <div class="sk-sm sk-muted">OS 8 · eingereicht am 06.10., 14:02</div>
+          </div>
+          <div>
+            <div class="sk-label" id="cp-band">Ziel in Wochenstunden</div>
+            <div class="sk-seg" role="group" aria-labelledby="cp-band">
+              <button type="button" aria-pressed="false">16–18</button>
+              <button type="button" aria-pressed="true">22–24</button>
+              <button type="button" aria-pressed="false">28</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 44px repeat(5, minmax(0, 1fr)); gap: 4px; align-items: stretch">
+          <span></span>
+          <span class="sk-xs sk-muted" style="text-align: center">Montag</span>
+          <span class="sk-xs sk-muted" style="text-align: center">Dienstag</span>
+          <span class="sk-xs sk-muted" style="text-align: center">Mittwoch</span>
+          <span class="sk-xs sk-muted" style="text-align: center">Donnerstag</span>
+          <span class="sk-xs sk-muted" style="text-align: center">Freitag</span>
+          <sc-for list="{{cells}}" as="c" hint-placeholder-count="30">
+            <sc-if value="{{c.isTime}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num" style="align-self: center">{{c.label}}</span></sc-if>
+            <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}"><div class="{{c.cls}}" style="{{c.style}}">{{c.label}}</div></sc-if>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div class="sk-banner">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+            <div><span class="sk-strong">20,5 Wochenstunden, 1,5 unter dem Ziel.</span> Frei sind Mo 14:45, Di 11:00 und Do 11:00. Das Minimum der Schule (16 WS) ist erfüllt.</div>
+          </div>
+          <div class="sk-row" style="background: var(--sk-accent-soft); border-color: transparent; color: var(--sk-accent-text)">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+            <span style="flex: 1">Holzwerkstatt II hat 12 Plätze und 11 Anfragen. Der Platz wird am 09.10. bestätigt.</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="sk-label" for="cp-note">Notiz an Nora (optional)</label>
+          <input class="sk-input" id="cp-note" type="text" value="Gut geplant. Magst du am Donnerstag um 11:00 noch Lernzeit nehmen?">
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" class="sk-btn sk-btn--primary">Plan bestätigen</button>
+          <button type="button" class="sk-btn">Zurück an Nora</button>
+          <a href="Planner.dc.html" class="sk-btn sk-btn--ghost">Für Nora einschreiben</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const co = (name, cls, ws, max, band, state, kind, note, on) => ({
+      name: name, ini: name.split(' ').map((p) => p[0]).join(''), on: !!on,
+      ws: ws ? String(ws).replace('.', ',') + ' WS · Ziel ' + band : 'Ziel ' + band,
+      pct: Math.min(100, Math.round(100 * ws / max)) + '%',
+      meterCls: kind === 'warn' ? 'sk-meter sk-meter--warn' : 'sk-meter',
+      note: cls + ' · ' + note, state: state,
+      chipCls: 'sk-chip' + (kind === 'ok' ? ' sk-chip--ok' : (kind === 'warn' ? ' sk-chip--warn' : ' sk-chip--primary'))
+    });
+    const times = ['08:30', '09:45', '11:00', '13:30', '14:45'];
+    const grid = {
+      Mo: ['Lernzeit*', 'Geschichte', 'Englisch A2', 'Mathematik', ''],
+      Di: ['Französisch', 'Geografie G1', '', 'Holzwerkstatt II?+', '^'],
+      Mi: ['Deutsch: Erzählen', 'Chor', 'Coaching*', '-', '-'],
+      Do: ['Naturlehre G1', 'Geometrie', '', 'Theater+', '^'],
+      Fr: ['Rechtschreibung', 'Klassenrat', '-', '-', '-']
+    };
+    const cells = [];
+    times.forEach((t, r) => {
+      cells.push({ isTime: true, isSlot: false, label: t, cls: '', style: '' });
+      ['Mo', 'Di', 'Mi', 'Do', 'Fr'].forEach((d, c) => {
+        const v = grid[d][r];
+        const pos = 'grid-column: ' + (c + 2) + '; grid-row: ' + (r + 2);
+        if (v === '^') return;
+        if (v === '-') { cells.push({ isTime: false, isSlot: true, label: '', cls: '', style: pos }); return; }
+        const long = v.endsWith('+');
+        const base = long ? v.slice(0, -1) : v;
+        const study = base.endsWith('*');
+        const pending = base.endsWith('?');
+        const label = base.replace('*', '').replace('?', '');
+        cells.push({
+          isTime: false, isSlot: true, label: label === '' ? 'frei' : label,
+          cls: 'sk-slot' + (label === '' ? ' sk-slot--free' : (study ? ' sk-slot--study' : (pending ? ' sk-slot--pending' : ''))),
+          style: pos + (long ? ' / span 2' : '')
+        });
+      });
+    });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      coachees: [
+        co('Nora Keller', 'OS 8', 20.5, 24, '22–24', 'Eingereicht', 'new', '14 Module, 1 Platz angefragt', true),
+        co('Jonas Frei', 'OS 9', 14.5, 18, '16–18', 'Eingereicht', 'warn', 'unter dem Minimum von 16 WS'),
+        co('Luca Bianchi', 'OS 8', 0, 24, '22–24', 'Ohne Plan', 'warn', 'noch nichts gewählt'),
+        co('Elin Bucher', 'OS 7', 17, 18, '16–18', 'Bestätigt', 'ok', '11 Module'),
+        co('Finn Gerber', 'OS 8', 23, 24, '22–24', 'Bestätigt', 'ok', '15 Module'),
+        co('Lara Wenger', 'OS 7', 18, 18, '16–18', 'Bestätigt', 'ok', '12 Module'),
+        co('Mia Roth', 'OS 9', 28, 28, '28', 'Bestätigt', 'ok', '18 Module'),
+        co('Tim Aebi', 'OS 7', 22, 24, '22–24', 'Bestätigt', 'ok', '14 Module')
+      ],
+      cells: cells
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-14` (Anna & Daniel Graf), `UP-02` (Reto & Sandra Wyss), `UP-01` (Parent Mirjam), `UP-12` (Secretary Andrea), `UP-08` (Finance Thomas), `UP-09` (School Admin), `UP-10` (DPO Marc), `UP-03` (OS Student Nora)
 - **Requirements:** `REQ-CUST-ACAD-002`, `REQ-CUST-FIN-011`, `REQ-CUST-FIN-012`, `REQ-CUST-GOV-010`, `REQ-CUST-GOV-011`, `REQ-CUST-GOV-014`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-019`, `REQ-CUST-ADM-007`, `REQ-CUST-ADM-009`, `REQ-CUST-SAFE-012`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-001`, `REQ-TECH-DB-008`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-003`, `REQ-TECH-SEC-009`, `REQ-TECH-QA-010`
-- **Features:** core for every step (all features on here). Feature effects: invoices `finance` (S1, S4), pickup `care`/`safety` (S2, S3), `m365` (S4, E4), allocations `epochs` (S4). Period, retention and deletion hooks of every feature run in S4 and S5, even for a disabled feature.
+- **Features:** core for every step (all features on here). Feature effects: invoices `finance` (S1, S4), pickup `care`/`safety` (S2, S3), `m365` (S4, E4), module enrolments `epochs` (S4). Period, retention and deletion hooks of every feature run in S4 and S5, even for a disabled feature.
 - **Preconditions:** Lina Graf: Anna (sole custody, billing), Daniel (info-only, Art. 275a ZGB). Mael: 50/50 contract; Sandra moves Thun → Spiez on `2026-12-01`. Notice: 3 months to month end. `CHF 1'000.00` Keller deposit.
 
 ## Scenarios
@@ -21,7 +21,7 @@
 
 ### `UJ-10.S4` — Mid-Year Withdrawal with Exit Checklist & Final Invoice
 1. **Action:** `2026-12-10`, `UP-01` withdraws Nora, last day `2027-01-29` (contract end `2027-03-31`); `UP-09` confirms exit `2027-01-29`, tuition to `2027-03-31`.
-2. **Expected:** One transaction ends Nora's schedules, allocations and subscriptions on `2027-01-29`, then her enrollment. Final invoice: tuition pro rata to `2027-03-31` minus the deposit. M365 removal and OS-account disable on `2027-01-30`. *Schulbestätigung* PDF with verification code. `UP-01` stays active (Leo) and can download Nora's documents for 12 months.
+2. **Expected:** One transaction ends Nora's schedules, module enrolments and subscriptions on `2027-01-29`, then her enrollment. Final invoice: tuition pro rata to `2027-03-31` minus the deposit. M365 removal and OS-account disable on `2027-01-30`. *Schulbestätigung* PDF with verification code. `UP-01` stays active (Leo) and can download Nora's documents for 12 months.
 
 ### `UJ-10.S5` — Retention Expiry After Exit
 1. **Action:** `clock.Clock` passes the retention dates of Nora's data.

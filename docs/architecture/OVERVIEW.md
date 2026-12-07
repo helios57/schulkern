@@ -1,6 +1,6 @@
 # System Overview
 
-Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)): a small core plus features that each work alone ([ADR-24](../DECISIONS.md)). Two own processes behind a Caddy reverse proxy ([ADR-01](../DECISIONS.md)):
+Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)): a small core plus features that each work alone ([ADR-24](../DECISIONS.md)). Two own processes, shipped as containers, with TLS terminating in front ([ADR-01, ADR-20](../DECISIONS.md)):
 
 1. **`schulkern`:** a static Go 1.27 binary serving the embedded Angular 22 SPA, NgGoRPC v2 over WebSocket, a small `net/http` surface (auth, downloads, uploads, iCal, theme), the outbox relay and in-process jobs.
 2. **PostgreSQL 18:** data, temporal invariants, sessions, tickets, events, jobs and the `audit` schema.
@@ -41,11 +41,11 @@ Data-maintenance hooks (period truncation, retention, DSAR, key rotation) of eve
 
 The first test version ([PLAN](../PLAN.md)):
 
-- **Phase 0:** skeleton, feature registry, `schulkern init`, invitation + magic link + session + WS ticket, the outbox and event stream, job runner, `install.sh`, backup/restore, CI, the test instance with `FeedbackService`, design tokens and `/theme.css`.
+- **Phase 0:** skeleton, feature registry, `schulkern init`, invitation + magic link + session + WS ticket, the outbox and event stream, job runner, the container image and `deploy/k8s/` manifests, backup/restore, CI, the test instance with `FeedbackService`, design tokens and `/theme.css`.
 - **Phase 1:** TOTP for staff, Microsoft/Google login, `authz`, people/classes/enrollments from the CSV `RosterSource` (upload), admin audit trail, email notifications, iCal, school theme and personal appearance, `recover-admin`.
-- **Phase 2:** the `epochs` tables ([DATA-MODEL §3](DATA-MODEL.md)) and `epochs.v1` ([PROTO-CONTRACTS](PROTO-CONTRACTS.md)), participant lists as CSV and A4 PDF (the PDF writer arrives here), the *My modules* week view.
+- **Phase 2:** the `time_windows` setting and the `epochs` tables ([DATA-MODEL §4](DATA-MODEL.md)) and `epochs.v1` ([PROTO-CONTRACTS](PROTO-CONTRACTS.md)), participant lists as CSV and A4 PDF (the PDF writer arrives here), the *Epoch plan* and *My week* views on one week grid.
 
-The allocation run is in-process Go: a seeded lottery order over ≤ 500 students × ≤ 30 offerings, milliseconds, no solver library.
+There is no allocation solver ([ADR-27](../DECISIONS.md)): students enrol directly, and the only computation is a seeded draw per oversubscribed limited offering at window close (≤ 500 students × ≤ 100 offerings, milliseconds, in-process Go).
 
 ## Budget (300 Students, 150 Live Devices, All Features)
 
@@ -53,7 +53,7 @@ The allocation run is in-process Go: a seeded lottery order over ≤ 500 student
 | :--- | :--- | :--- |
 | Go RSS | `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB` | No ORM; streaming I/O; disabled features not started; send/receive queues `512 << 10` per socket (≤ 75 MB if all 150 stall) |
 | PostgreSQL | 256–512 MB (`shared_buffers = 256MB`) | Compact schema, `uuidv7()` keys |
-| Caddy | ≈ 40 MB (approximate) | TLS termination and static gallery only |
+| TLS in front | outside the budget on the cluster (shared ingress); ≈ 40 MB for Caddy on an own VM | The app serves plain HTTP on one port |
 | Binary | `< 25 MB` | No cloud SDKs |
 | Initial bundle | `< 100 KB` gz (CI) | Zoneless, signals, own CSS; each feature and role area is a lazy chunk; the event envelope keeps feature messages out of the shell |
 | Live update | p95 `< 100 ms` commit → client (release benchmark) | `LISTEN/NOTIFY` → EventHub → WebSocket frame → signal |
@@ -74,4 +74,4 @@ Allowed runtime dependencies: [AGENTS.md §4](../../AGENTS.md) (exhaustive).
 | i18n | Signal-based service with lazy JSON dictionaries; Go catalogs for emails and PDFs |
 | Microsoft Graph | ~150-line `net/http` client ([ADR-17](../DECISIONS.md)) |
 | Web Push | `crypto/ecdh` + `crypto/hkdf` ([ADR-12](../DECISIONS.md)) |
-| Backups | `pg_dump` + `age` + `sftp` via `schulkern backup` ([ADR-20](../DECISIONS.md)) |
+| Backups | `pg_dump` via `schulkern backup` into the backup volume; the cluster mirrors it off-site ([ADR-20](../DECISIONS.md)) |

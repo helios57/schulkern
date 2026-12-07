@@ -1,6 +1,6 @@
 # Personas (`UP-01`–`UP-15`)
 
-The canonical test personas for every integration and E2E test. All names, addresses and the school *Freie Schule Aare* are fictitious.
+The canonical test personas for every integration and E2E test. All names, addresses and the school *Spiel-Schule* are fictitious.
 
 ## 1. Personas
 
@@ -8,8 +8,8 @@ The canonical test personas for every integration and E2E test. All names, addre
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `UP-01` | Mirjam Keller | `GUARDIAN` | Mother of **Leo** (Primary 3) and **Nora** (OS 8); *Seefeldstrasse 42, 8008 Zürich* | iPhone + desktop; magic link → passkey | Other families, staff notes, audit logs, admin settings |
 | `UP-02` | Reto & Sandra Wyss | `GUARDIAN` ×2 (shared custody) | **Mael** (Primary 4): Mon–Tue at Reto's (*Hofmatt*, no house number), Wed–Fri at Sandra's (*Bernstrasse 8, Thun*); 50/50 tuition | Reto: Android, Google. Sandra: iPhone, password + TOTP | Each other's invoices, bank data, private threads |
-| `UP-03` | Nora Keller (14) | `STUDENT_OS` | OS grade 8, capable of judgement (Art. 16 ZGB); has a login because her grade is at or above the configured login grade (default OS) | School iPad; Microsoft + passkey | Sibling data, family invoices, other students |
-| `UP-04` | Lukas Meier | `TEACHER`, `MENTOR` | Class teacher and mentor; Primary and OS modules; 3 tabs | Desktop Firefox; password + passkey/TOTP | Finance, audit logs, health data of non-assigned students |
+| `UP-03` | Nora Keller (14) | `STUDENT_OS` | OS grade 8, capable of judgement (Art. 16 ZGB); has a login because her grade is at or above the configured login grade (default OS). Coachee of `UP-04`, workload target 22–24 WS per epoch | School iPad; Microsoft + passkey | Sibling data, family invoices, other students |
+| `UP-04` | Lukas Meier | `TEACHER` (coach) | Class teacher, coach (*Lernbegleitung*) of a group of students incl. Nora, teacher of several module offerings; 3 tabs | Desktop Firefox; password + passkey/TOTP | Finance, audit logs, health data of non-assigned students |
 | `UP-05` | Elena Rossi | `KITCHEN_STAFF` | Head of kitchen, about 60 meals/day | Paired kitchen tablet; personal password + TOTP otherwise | Diagnoses, absence reasons, addresses, phones, invoices, messages |
 | `UP-06` | Beat Zimmermann | `BUS_DRIVER` | *Route Nord*, 10-min dead zone | Paired bus tablet (installed PWA) + trip PIN | Other routes, phones outside the trip, health, grades, finance |
 | `UP-07` | Claudia Schmid | `CARE_STAFF` | Leads *Hort* and holiday care; duty phone `15:30–18:30` | Paired care tablet; personal password + TOTP otherwise | Contracts, academic records, audit logs |
@@ -20,13 +20,13 @@ The canonical test personas for every integration and E2E test. All names, addre
 | `UP-12` | Andrea Brunner | `SECRETARY` | Front office `07:00–12:00`, admissions, master data | Desktop; password + passkey | Health beyond emergency cards, contracts/tariffs, bank imports, audit logs, roles, approving a recovery |
 | `UP-13` | Sophie & Julien Dubois | `APPLICANT` → `GUARDIAN` | French-speaking, relocating; **Émile** (5), Kindergarten from `2027-08-16`, waitlisted | Applicant link (no account), then magic link → passkey | Other applicants, trial feedback, enrolled families |
 | `UP-14` | Anna & Daniel Graf | Anna `GUARDIAN` (sole custody, payer); Daniel `GUARDIAN` + `info_only` | **Lina** (6, Kindergarten) lives with Anna; KESB pickup ban for Daniel | Anna: Android, Microsoft. Daniel: desktop, password | Daniel: acting for Lina, Anna's contact/invoices, the restriction record, pickup |
-| `UP-15` | Ivo Steiner | `OPERATOR` (no app role) | Runs install, upgrades, backups and `recover-admin` via SSH and CI | Terminal + hardware key | Any app login, decrypted personal data, audit contents |
+| `UP-15` | Ivo Steiner | `OPERATOR` (no app role) | Runs roll-outs, backups and `recover-admin` through the cluster (tag bumps, one-off Jobs) and CI | Terminal + hardware key | Any app login, decrypted personal data, audit contents |
 
 ## 2. People Without Accounts
 
 | Person | Stored as | Notes |
 | :--- | :--- | :--- |
-| Students below the login grade (**Leo**, **Mael**, **Lina**, **Émile**) | `students` | No login below the configured grade (default OS); guardians act for them, and class teachers or the office can enter module wishes on their behalf. |
+| Students below the login grade (**Leo**, **Mael**, **Lina**, **Émile**) | `students` | No login below the configured grade (default OS); guardians build their epoch plan, and the coach (class teacher) or the office can enrol them on their behalf. |
 | Authorised pickup persons (grandmother **Ruth Keller**) | `authorized_pickup_persons` | Name, relationship, phone, optional photo/ID note; kept by custodial guardians. |
 | Emergency contacts | `emergency_contacts` | Prioritised; staff see them only in duty contexts. |
 | Inquiry senders | `applicants` | Deleted after retention (`REQ-CUST-ADM-005`). |
@@ -38,16 +38,19 @@ The canonical test personas for every integration and E2E test. All names, addre
 
 Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · **◐** scoped (own children / assigned cohort / active window) · **R** read-only · **–** denied. Rows of disabled features are skipped ([ADR-24](../DECISIONS.md)); a disabled feature answers `UNIMPLEMENTED` for every role. "School admin" is the role the specs also call leadership.
 
-| Capability | Guardian | Info-only guardian | OS student | Teacher / Mentor | Substitute | Secretary | Kitchen | Bus | Care | Finance | School admin | DPO | Applicant | Operator |
+| Capability | Guardian | Info-only guardian | OS student | Teacher / Coach | Substitute | Secretary | Kitchen | Bus | Care | Finance | School admin | DPO | Applicant | Operator |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | View child schedule & calendar | ◐ | ◐ | ◐ own | ◐ | ◐ window | ✓ | – | – | ◐ care | – | ✓ | – | – | – |
 | Report / cancel absence | ◐ | – | – | ◐ roll call | ◐ roll call | ✓ proxy | – | – | – | – | ✓ | – | – | – |
 | Request leave / decide leave | ◐ request | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
-| Epochs: rank wishes, propose *Eigenmodul* | ◐ younger children | – | ◐ own | ◐ on behalf (own class); approve *Eigenmodul* (mentees) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
-| Epochs: catalog and offerings | – | – | – | R | – | R | – | – | – | – | ✓ | – | – | – |
-| Epochs: run, publish, move | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Epochs: participant lists (view, CSV, PDF) | – | – | – | ◐ own modules | ◐ window | R | – | – | – | – | ✓ | – | – | – |
+| Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
+| Confirm an epoch plan | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Self modules: propose / approve | ◐ propose (children without login) | – | ◐ propose own | ◐ approve (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
+| Epochs: catalog and offerings | R | R | R | R | – | R | – | – | – | – | ✓ | – | – | – |
+| Run the draw, cancel an offering, move | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Participant lists (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
+| Module completion: record / view | R own children | R | R own | ◐ record own offerings; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
 | Full health profile & support plans | ◐ consent | – | ◐ own (OS) | ◐ consented, assigned | ◐ window | – | – | – | – | – | ◐ need-to-know | – | – | – |
@@ -63,7 +66,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
-| Override a soft rule (table below) | – | – | – | ◐ own events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
+| Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Personal appearance | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Roles, staff lifecycle, guardian links | – | – | – | – | – | ◐ contact changes; open a recovery | – | – | – | – | ✓ | – | – | – |
@@ -79,16 +82,19 @@ Only the owner (and always the school admin) may resend a command with `override
 
 | Soft rule (warning) | Owner |
 | :--- | :--- |
-| Half-day minimum, schedule notice deadline, wish window, prerequisite, module capacity, rollover checks, admissions capacity, offer expiry, missing export data | School admin |
+| Enrolment window passed, clash in a time window, workload below the minimum, missing prerequisite | The student's coach (own coachees) |
+| Offering over its maximum | The offering's teacher |
+| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data | School admin |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
 | *Kulanz* waiver, refund above the balance, debtor without an accepted share | Finance |
 
-Apart from their own events, teachers own no soft rule in v1: a teacher who wants a prerequisite waived or a module over capacity sends the request to the school admin.
+A teacher overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher's request goes to that owner.
 
 ### Notes
 
+- **Coach** ([ADR-27](../DECISIONS.md)): "own coachees" are the students whose `coach_user_id` is the teacher; "own offerings" are the module offerings the teacher is assigned to.
 - **Mandatory MFA:** every staff role on personal sessions (`REQ-TECH-SEC-002`); step-up on top for sensitive actions (`REQ-TECH-SEC-010`).
 - **Four-eyes recovery** (`REQ-CUST-GOV-012`): the secretary or an admin opens it, a different admin approves; a locked-out sole admin needs the operator's `recover-admin`.
 - **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice, no health profile, no other settings.

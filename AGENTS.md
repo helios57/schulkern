@@ -8,14 +8,14 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 2. **Who builds:** 100 % Claude Code. Users only review designs and test builds and send feedback; each item becomes a spec change, then code ([ADR-25](docs/DECISIONS.md)). Never add a step that needs a human, except users accepting a test build.
 3. **Modular:** a small core plus features that each work alone, and adapters to existing systems ([ADR-24](docs/DECISIONS.md)). A feature never imports another feature.
 4. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
-5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-26`). Change one only with new facts, in place.
+5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-27`). Change one only with new facts, in place.
 6. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks. Build the simplest thing that passes the journey step (§7).
 7. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
-8. **Never commit real personal data,** school names, IBANs or credentials. Use *Freie Schule Aare*, the personas, and `@example.ch` / `@demo.schulkern.test`.
+8. **Never commit real personal data,** school names, IBANs or credentials. Use *Spiel-Schule*, the personas, and `@example.ch` / `@demo.schulkern.test`.
 
 ## 1. Numbers (Keep Current)
 
-179 requirements (142 MUST · 31 SHOULD · 6 COULD) · 15 personas · 13 journeys with 167 steps · 26 ADRs. MIT license; the repository stays private until the partner school approves publication.
+180 requirements (143 MUST · 31 SHOULD · 6 COULD) · 15 personas · 13 journeys with 169 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -45,13 +45,13 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 ## 4. Stack & Dependencies
 
-- **Runtime:** Go ≥ 1.27 (`CGO_ENABLED=0`, `< 25 MB`, `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB`) + PostgreSQL 18 on a Unix socket. Angular 22 (zoneless, Signal Forms, Vitest), embedded via `embed.FS`.
-- **Layout:** repository `proto/ backend/ frontend/ e2e/ deploy/ design/ docs/`. In `backend/`: `internal/core/<pkg>` (always on), `internal/domain/<feature>` (switchable), shared libraries `internal/{httpapi,clock,crypto,pdf,qrbill,iso20022,testfx}`.
+- **Runtime:** Go ≥ 1.27 (`CGO_ENABLED=0`, `< 25 MB`, `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB`) + PostgreSQL 18 reachable only from the app. Shipped as one container image (static binary, plain HTTP on one port; TLS terminates in front). Angular 22 (zoneless, Signal Forms, Vitest), embedded via `embed.FS`.
+- **Layout:** repository `proto/ backend/ frontend/ e2e/ deploy/ design/ docs/` (`deploy/k8s/`: kustomize manifests for the cluster roll-out, ADR-25). In `backend/`: `internal/core/<pkg>` (always on), `internal/domain/<feature>` (switchable), shared libraries `internal/{httpapi,clock,crypto,pdf,qrbill,iso20022,testfx}`.
 - **Allowed runtime dependencies (exhaustive):**
   - **Go:** `github.com/helios57/NgGoRPC/wsgrpc/v2`, `github.com/jackc/pgx/v5`, `golang.org/x/crypto`, `golang.org/x/oauth2`, `github.com/go-webauthn/webauthn` (pin the minor version).
   - **Web:** `@angular/{core,common,router,forms}`, `nggorpc` ≥ 2 (`/signals`, `/multi-tab`), `rxjs`, `ts-proto` runtime.
   - **Ported with attribution:** the QR encoder from `rsc.io/qr` (BSD-3) in `internal/qrbill/qr`.
-  - **Host tools called by the CLI:** `pg_dump`/`pg_restore`, `age`, `sftp`. Caddy terminates TLS in front.
+  - **Tools called by the CLI:** `pg_dump`/`pg_restore` (the backup CronJob runs in the PostgreSQL image). Only on the optional own-VM path (built on request, ADR-20): `age`, `sftp`, Caddy, systemd.
   - Dev tools (Playwright, Vitest, `axe-core`, `protoc`, `buf`, Mailpit) are free to use.
 - **Stdlib instead of libraries:** `http.ServeMux`, `http.CrossOriginProtection`, `uuid`, `os.Root`, `crypto/ecdh` + `crypto/hkdf` (Web Push), `encoding/xml`, `testing/synctest`.
 - **Own code instead of libraries:** i18n is a small signal-based service with lazy per-feature JSON dictionaries (Go catalogs for emails and PDFs, CI key-parity check); theming is CSS custom properties (§5).
@@ -70,8 +70,9 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - `btree_gist` + `citext`. `daterange` `WITHOUT OVERLAPS` keys; `PERIOD` FKs `NO ACTION DEFERRABLE INITIALLY DEFERRED` (referenced key not deferrable). Withdrawal: children first, then the enrollment, in one transaction.
 - `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`.
 - Bookings: `EXCLUDE … WHERE (status = 'CONFIRMED')` per teacher slot; a guardian's overlapping bookings are a warning.
-- Epochs: `modules` is the catalog, `module_offerings` the per-epoch offering with `slot_mask bit(10)`; one ranked wish list per student and epoch; allocation is the seeded lottery of `REQ-CUST-ACAD-009` (same input + seed = same result).
-- People: `student_enrollments.grade` is HarmoS 1–11 (level derived); staff are `users` with roles; `guardians.household_id` is nullable.
+- Epochs ([ADR-27](docs/DECISIONS.md)): `time_windows` (weekday, position, start, end) are a school setting; `modules` is the catalog, `module_offerings` the per-epoch offering (weekday + first/last window or no fixed time, kind, `workload_ws numeric(3,1)`, optional min/max). Kinds: `GUIDED`, `GUIDED_TASKS`, `TASKS`, `SELF`, `STUDY_TIME`.
+- Epoch plan: one per student and epoch, `DRAFT → SUBMITTED → CONFIRMED` (by the coach). Enrolments are `CONFIRMED` at once without a maximum, else `REQUESTED` until the seeded draw at window close (`sha256(seed ‖ student_id)`; same input + seed = same result), then `CONFIRMED` or `WAITLISTED`. No ranked wishes, no automatic assignment. Completion per participant: `COMPLETED` / `NOT_COMPLETED`.
+- People: `student_enrollments.grade` is HarmoS 1–11 (level derived); every student has a coach (`coach_user_id`); staff are `users` with roles; `guardians.household_id` is nullable.
 - Protobuf `BYTEA` payloads (no untyped `JSONB`). Money is `BIGINT` Rappen; splits round to 5 Rappen with the remainder on share 0. `Europe/Zurich` wall-clock via `clock.Clock` (never `time.Now()` in domain code).
 - Guardian flags: `custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only`. `households` ≠ `billing_accounts`.
 - Migrations stay compatible with the previous binary. Every personal-data table has a retention category.
@@ -85,7 +86,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), keeping `external_source`/`external_id`. Local edits to imported fields live in `field_overrides`.
 
 **Overrides, never dead ends ([ADR-23](docs/DECISIONS.md))**
-- Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role) override with a reason (stored, audited, badged). Other users' commands are saved in `override_requests` and go to the owner instead of being refused.
+- Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role; e.g. the coach for a coachee's epoch plan) override with a reason (stored, audited, badged). Other users' commands are saved in `override_requests` and go to the owner instead of being refused.
 - `processed_commands` is written only when a command commits, so an override or step-up retry with the same `idempotency_key` works.
 - Hard stops only for access control and security, consent and court orders, data integrity and races, and output a bank or authority rejects; each shows the way forward.
 

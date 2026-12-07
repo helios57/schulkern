@@ -1,7 +1,7 @@
 # User Journey `UJ-13`: Epoch Modules Alone, Adapters to Existing Systems & Test-Build Feedback
 
-- **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher/Mentor Lukas), `UP-15` (Operator Ivo)
-- **Requirements:** `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`–`REQ-TECH-SYS-011`, `REQ-TECH-QA-011`
+- **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher/Coach Lukas), `UP-15` (Operator Ivo)
+- **Requirements:** `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`–`REQ-TECH-SYS-011`, `REQ-TECH-QA-011`
 - **Features:** core + `epochs` only for S1–S3 and E1–E3 (the point of this journey). S4 and E4 are core, on the test instance.
 - **Preconditions:**
   1. A fresh installation with `SCHULKERN_FEATURES=epochs` ([ADR-24](../DECISIONS.md)): no half-day schedules, meals, finance or other features.
@@ -17,15 +17,15 @@
 2. **Expected:** 55 students, their guardians (linked, `INVITED`, `custody` + `academic_view`), 6 teachers and the classes exist with `external_source = 'roster-csv'` and their `external_id`s; the row without a grade is listed in the sync report and not imported. The navigation shows only *People*, *Epochs & modules*, *Exports* and *Settings*. No invitation leaves before the wave; primary pupils get none (no login). Invited users sign in by magic link or the school's Microsoft accounts.
 
 ### `UJ-13.S2` — Full Epoch Cycle Without Schedules
-1. **Action:** `UP-09` creates Epoch 2 `[2026-10-19, 2026-11-21)` with the offerings *Woodworking II* (OS, `Thu PM`, 12 places, `UP-04`), *Robotics Lab* (OS, `Thu PM`, 2 places) and *Pottery* (Grades 3–6, `Thu PM`, 12 places), and opens the wish window. `UP-03` ranks her wishes; Reto ranks *Pottery* for Mael; class teacher `UP-04` enters *Pottery* for Leo on his behalf. `UP-09` sends the reminder to non-submitters, runs the allocation (seed `20261009`) and publishes.
-2. **Expected:** As `UJ-02.S2`, checking only module slots because no half-day schedule exists: every student with an eligible offering has exactly one module on `Thu PM`, non-submitters are `AUTO_ASSIGNED`, nobody is unplaced; same seed, same result. Sandra sees Mael's wish and result as Reto does. Leo's wish is marked *entered by Lukas Meier* (audited). Students and guardians see the *My modules* week view live; `UP-04` sees his participant list and downloads it as CSV and A4 PDF. The emails (*window open*, *reminder*, *results published*) name no child and no module.
+1. **Action:** `UP-09` checks the time windows in *Settings* (as in `UJ-02`), creates Epoch 2 `[2026-10-26, 2026-12-19)` with the offerings *Holzwerkstatt II* (OS, Tue W4–W5, 2 WS, max 12, `UP-04`), *Robotik-Labor* (OS, Tue W4, 1 WS, max 8), *Töpfern* (OS, Tue W4, 1 WS) and *Werken* (Grades 3–6, Thu W4, 1 WS), and opens the enrolment window. `UP-03` builds and submits her own plan; Reto builds Mael's plan (*Werken*); class teacher `UP-04` enrols Leo in *Werken* on his behalf. Eleven OS students request *Robotik-Labor* with the alternative *Töpfern*. `UP-09` sends the reminder; the window closes (draw seed `20261009`); the coaches confirm the plans.
+2. **Expected:** As `UJ-02.S2`, checking only time windows because no half-day schedule exists: no student has two offerings in one window; *Robotik-Labor* confirms 8 in the seed's lottery order and moves the other 3 to *Töpfern*; same seed, same result; nothing is assigned automatically. Sandra sees Mael's plan as Reto does. Leo's enrolment is marked *entered by Lukas Meier* (audited). Students and guardians see *My week* live; `UP-04` sees his participant list and downloads it as CSV and A4 PDF. The emails (*window open*, *reminder*, *plan confirmed*) name no child and no module.
 
 ### `UJ-13.S3` — Results to the Existing System
-1. **Action:** After publishing, `UP-09` opens *Exports* for Epoch 2; `UP-04` subscribes to his teacher iCal feed.
-2. **Expected:** A CSV of allocations with the students' `external_id`s and the Schulkern module codes. `UP-04`'s iCal feed (core) lists his module sessions. With an export target configured, the same export runs after every publish or move.
+1. **Action:** After the plans are confirmed, `UP-09` opens *Exports* for Epoch 2; `UP-03` and `UP-04` subscribe to their iCal feeds.
+2. **Expected:** A CSV of enrolments with the students' `external_id`s and the Schulkern module codes. Nora's iCal feed (core) lists her windows weekly through Epoch 2; `UP-04`'s lists his offerings. With an export target configured, the same export runs after every confirmation or move.
 
 ### `UJ-13.S4` — Feedback on a Test Build
-1. **Action:** On the test instance `UP-09` signs in as a tester (magic link to her real mailbox, TOTP), taps *Feedback* on the allocation board, writes *"Show the 2nd choice next to each name"* and attaches a photo of her screen.
+1. **Action:** On the test instance `UP-09` signs in as a tester (magic link to her real mailbox, TOTP), taps *Feedback* on the enrolment overview, writes *"Show the workload next to each name"* and attaches a photo of her screen.
 2. **Expected:** Stored with route, build ID (short commit SHA), locale, viewport and the image. The next Claude Code session fetches it with `GET /feedback/export` (token) or `schulkern feedback export`, turns it into a requirement/journey change and then code, and closes it with the commit reference (`POST /feedback/{id}/close?ref=<commit>`). The item and her tester account survive the nightly demo reset.
 
 ## Edge Cases

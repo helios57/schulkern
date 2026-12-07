@@ -34,7 +34,7 @@ One package decides everything (RPCs, downloads, event fan-out, iCal): **role bi
 | :--- | :--- |
 | `GUARDIAN` | Per child via the `student_guardians` flags |
 | `STUDENT_OS` | Own data (the role name is kept even when the login grade is configured lower) |
-| `TEACHER`, `MENTOR` | Own classes, module offerings and mentees (`student_enrollments.mentor_user_id`) + active substitution windows |
+| `TEACHER` | Own classes, own module offerings (`module_offering_teachers`) and own coachees (`student_enrollments.coach_user_id`) + active substitution windows. A coach (*Lernbegleitung*) is a teacher with coachees, not a separate role |
 | `SECRETARY` | Proxy absences, admissions, contact changes, escalations |
 | `KITCHEN_STAFF`, `CARE_STAFF`, `BUS_DRIVER` | Minimised projections; trip data only inside active windows |
 | `FINANCE_ADMIN` | Finance only |
@@ -43,6 +43,8 @@ One package decides everything (RPCs, downloads, event fan-out, iCal): **role bi
 | *device* / *applicant link* | `device_scope` view only / one applicant record via an expiring token |
 
 The contract is [PROFILES.md §3](../user-profiles/PROFILES.md), including the table of which role owns (may override) which soft rule ([ADR-23](../DECISIONS.md)); the generated test is `REQ-TECH-QA-008`.
+
+**Epoch plans ([ADR-27](../DECISIONS.md)):** a plan is edited by the student (from the configured login grade), by a guardian with `custody` for a child without a login, and on the student's behalf by the coach or the office (`entered_by`, audited). Only the coach of that student or a school admin confirms a plan and overrides its enrolment warnings; an offering's maximum is overridden by that offering's teacher or a school admin. Changing `coach_user_id` emits `AuthzFactsChanged`, so the old coach's streams lose the student at once.
 
 ## 4. Step-Up & Recovery
 

@@ -41,42 +41,50 @@
       "h": 844,
       "title": "Login"
     },
-    "Wishes.dc.html": {
-      "x": 470,
-      "y": 2060,
-      "w": 390,
-      "h": 844,
-      "title": "Student: rank wishes",
-      "is_interactive": true
-    },
-    "MyModules.dc.html": {
-      "x": 940,
-      "y": 2060,
-      "w": 390,
-      "h": 844,
-      "title": "Parent: published modules"
-    },
     "TeacherModule.dc.html": {
       "x": 1410,
       "y": 2060,
       "w": 390,
       "h": 844,
-      "title": "Teacher: module list"
+      "title": "Teacher: participants and module completion"
     },
-    "AllocationBoard.dc.html": {
+    "Catalog.dc.html": {
       "x": 0,
       "y": 3324,
       "w": 1440,
-      "h": 1140,
-      "title": "Office: allocation board",
+      "h": 980,
+      "title": "Office: epochs and module offerings",
       "expand": "fill"
     },
-    "Catalog.dc.html": {
+    "Planner.dc.html": {
+      "x": 470,
+      "y": 2060,
+      "w": 390,
+      "h": 844,
+      "title": "Student: epoch plan (week planner)",
+      "is_interactive": true
+    },
+    "MyWeek.dc.html": {
+      "x": 940,
+      "y": 2060,
+      "w": 390,
+      "h": 844,
+      "title": "Parent: my week and completion"
+    },
+    "CoachPlans.dc.html": {
       "x": 1520,
       "y": 3324,
       "w": 1440,
-      "h": 900,
-      "title": "Office: epochs and module catalog",
+      "h": 1040,
+      "title": "Coach: plans of my coachees",
+      "expand": "fill"
+    },
+    "Enrolments.dc.html": {
+      "x": 3040,
+      "y": 3324,
+      "w": 1440,
+      "h": 1100,
+      "title": "Office: enrolments and draw",
       "expand": "fill"
     }
   },
@@ -85,11 +93,12 @@
     "ThemeStudio.dc.html",
     "Appearance.dc.html",
     "Login.dc.html",
-    "Wishes.dc.html",
-    "MyModules.dc.html",
+    "Planner.dc.html",
+    "MyWeek.dc.html",
     "TeacherModule.dc.html",
-    "AllocationBoard.dc.html",
-    "Catalog.dc.html"
+    "Catalog.dc.html",
+    "CoachPlans.dc.html",
+    "Enrolments.dc.html"
   ],
   "notes": {
     "t1": {
@@ -109,9 +118,9 @@
     "t3": {
       "x": 0,
       "y": 3024,
-      "text": "Epoch modules in the office",
+      "text": "Epoch modules for coach and office",
       "kind": "title1",
-      "maxW": 2960
+      "maxW": 4480
     },
     "n1": {
       "x": 3350,

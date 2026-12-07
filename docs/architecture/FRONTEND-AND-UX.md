@@ -12,7 +12,7 @@ Angular 22: standalone, zoneless, signals and Signal Forms, Vitest browser mode.
 | :--- | :--- | :--- |
 | mobile | 320–428 px | 56 px top bar (child switcher / role), bottom nav with up to 4 destinations |
 | tablet | 429–1023 px | 72 px icon rail, large touch toggles (kitchen, bus, care) |
-| desktop | ≥ 1024 px | 220 px sidebar, master-detail (allocation board, reconciliation, reviews) |
+| desktop | ≥ 1024 px | 220 px sidebar, master-detail (enrolment overview, coach list, reconciliation, reviews) |
 
 Pointer Events only; native `<dialog>`; `aria-live` for connection state and toasts. Targets, inputs and WCAG level: [AGENTS.md §5](../../AGENTS.md).
 
@@ -34,7 +34,7 @@ The source of truth is [`design/project/sk.css`](../../design/project/sk.css) (t
 
 ## 5. Warnings & Overrides ([ADR-23](../DECISIONS.md))
 
-One shared `sk-warning` sheet renders `warnings[]`: the rule's owner sees *Override* with a required reason field and resends the same command (same `idempotency_key`); others see *Send to the office*, which stores an override request ([PROTO §4](PROTO-CONTRACTS.md)). Overridden records show an *Override* badge with the reason on hover/tap.
+One shared `sk-warning` sheet renders `warnings[]`: the rule's owner sees *Override* with a required reason field and resends the same command (same `idempotency_key`); others see *Send to the office* (in `epochs`: *Send to my coach*), which stores an override request ([PROTO §4](PROTO-CONTRACTS.md)). Overridden records show an *Override* badge with the reason on hover/tap.
 
 ## 6. PWA & Caching
 
@@ -49,6 +49,13 @@ One shared `sk-warning` sheet renders `warnings[]`: the rule's owner sees *Overr
 - **Alert banner:** emergencies and missing-child alerts (`role="alert"`) stay on every route until acknowledged.
 - **Printing:** always the server PDF (A4 portrait), never browser print CSS.
 - **Device mode:** paired tablets show only their scope view, with *Sign in personally* for anything else.
-- **Week views:** `epochs` has its own *My modules* week view, so it works without `comm`; the merged child calendar (all `CalendarSource`s) ships with `comm`.
+- **Week views:** `epochs` has its own *My week* view, so it works without `comm`; the merged child calendar (all `CalendarSource`s) ships with `comm`.
+- **`epochs` screens** ([ADR-27](../DECISIONS.md), boards in [`design/`](../../design/README.md)), all built on one week grid component (weekdays × `time_windows`; one column per day on a phone):
+  - *Epoch plan* (student, guardian, coach on behalf): pick offerings per window, kind and workload on every card, running workload against the target band, optional alternative for limited offerings, warnings via `sk-warning`, *Submit*.
+  - *My week*: the confirmed timetable with states (`REQUESTED`, `WAITLISTED`), self modules and the closing week marked.
+  - *Coach list*: coachees with plan state, workload vs. band and open requests; confirm or change a plan.
+  - *Enrolment overview* (office): per offering requests vs. places, draw result and waitlist, under-filled offerings with *Cancel*, move with reason.
+  - *Catalog*: offerings by weekday and window, filter by subject, kind and grade.
+  - *Participant list* (teacher): participants per offering, CSV/PDF, completion entry at the end of the epoch.
 - **Test instance** ([ADR-25](../DECISIONS.md)): when `WhoAmI` reports `SCHULKERN_ENV=test`, every route shows a *Feedback* button (note, route, build ID, locale, viewport, and an image the tester may attach). It is the same build that ships to production, where the button and its service are off.
 - **Selectors:** `data-e2e="<area>.<component>.<action>"` on every interactive element; tests never select by CSS class or translated text. The same tests produce the screenshot gallery (default locale on every build, the other three nightly).

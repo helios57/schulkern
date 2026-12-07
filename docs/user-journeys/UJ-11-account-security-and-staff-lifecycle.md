@@ -21,7 +21,7 @@
 
 ### `UJ-11.S4` — Staff Offboarding with Successor Handover
 1. **Action:** `UP-04` leaves on `2027-07-31`; `UP-09` schedules offboarding with successor `UP-11`.
-2. **Expected:** At `2027-07-31 23:59` his sessions end; threads, mentor groups, slots and duties move to `UP-11`; families see the new contact live; history keeps *"Lukas Meier"* as author. A guardian role would stay.
+2. **Expected:** At `2027-07-31 23:59` his sessions end; threads, coachees, slots and duties move to `UP-11`; families see the new contact live; history keeps *"Lukas Meier"* as author. A guardian role would stay.
 
 ### `UJ-11.S5` — Multi-Role User Switching Context
 1. **Action:** A teacher who is also a guardian logs in.

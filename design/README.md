@@ -1,6 +1,6 @@
 # Design System & Theme
 
-Rationale: [ADR-26](../docs/DECISIONS.md). Requirements: `REQ-CUST-GOV-022`, `REQ-CUST-GOV-023`, `REQ-TECH-RPC-012`, `REQ-TECH-RPC-008`. Frontend rules: [FRONTEND-AND-UX](../docs/architecture/FRONTEND-AND-UX.md).
+Rationale: [ADR-26](../docs/DECISIONS.md) (theme), [ADR-27](../docs/DECISIONS.md) (epoch modules). Requirements: `REQ-CUST-GOV-022`, `REQ-CUST-GOV-023`, `REQ-TECH-RPC-012`, `REQ-TECH-RPC-008`. Frontend rules: [FRONTEND-AND-UX](../docs/architecture/FRONTEND-AND-UX.md).
 
 ## 1. Sources
 
@@ -45,7 +45,7 @@ Components use only these semantic tokens. CI rejects colour literals outside `t
 | `--sk-text` · `--sk-muted` | Body · secondary text |
 | `--sk-primary` · `--sk-primary-hover` · `--sk-on-primary` | Main action |
 | `--sk-primary-soft` · `--sk-primary-text` | Selection ground · brand-coloured text |
-| `--sk-accent` · `--sk-on-accent` · `--sk-accent-soft` | Highlights (new, automatic) |
+| `--sk-accent` · `--sk-on-accent` · `--sk-accent-soft` · `--sk-accent-text` | Highlights (new, place requested) |
 | `--sk-ok` · `--sk-warn` · `--sk-danger` (+ `-soft`) | Status |
 | `--sk-focus` · `--sk-shadow-1` · `--sk-shadow-2` | Focus ring · elevation |
 | `--sk-fs-xs … --sk-fs-3xl` | 12 · 14 · 16 · 18 · 22 · 28 · 36 px × text-size setting |
@@ -54,7 +54,7 @@ Spacing 4 · 8 · 12 · 16 · 24 · 40 px. Corners: control `--sk-r`, card `+4px
 
 ## 5. Primitives
 
-`sk-btn` (`--primary`, `--ghost`, `--danger`, `--icon`, `--block`) · `sk-input` + `sk-label` · `sk-seg` (segmented choice, `aria-pressed`) · `sk-switch` · `sk-card` · `sk-sheet` · `sk-banner` (warning/override) · `sk-toast` · `sk-chip` (`--primary`, `--accent`, `--ok`, `--warn`, `--danger`) · `sk-rank` (`--soft`, `--auto`) · `sk-meter` · `sk-avatar` · `sk-logo` · `sk-topbar` · `sk-nav` (phone) · `sk-side` (desktop) · `sk-table` · `sk-row` (list row / selectable row).
+`sk-btn` (`--primary`, `--ghost`, `--danger`, `--icon`, `--block`) · `sk-input` + `sk-label` · `sk-seg` (segmented choice, `aria-pressed`) · `sk-switch` · `sk-card` · `sk-sheet` · `sk-banner` (warning/override) · `sk-toast` · `sk-chip` (`--primary`, `--accent`, `--ok`, `--warn`, `--danger`) · `sk-rank` (`--soft`, `--auto`) · `sk-meter` · `sk-avatar` · `sk-logo` · `sk-topbar` · `sk-nav` (phone) · `sk-side` (desktop) · `sk-table` · `sk-row` (list row / selectable row) · `sk-slot` (one time window in a week grid: `--pending`, `--study`, `--free`, `--warn`).
 
 Shells: phone = 56 px top bar + content + 64 px bottom nav (destinations come from the enabled features); desktop = 220 px sidebar + content, master–detail where a board needs it.
 
@@ -66,13 +66,16 @@ Shells: phone = 56 px top bar + content + 64 px bottom nav (destinations come fr
 | `ThemeStudio` | Admin: presets, hue, intensity, accent, corners, font, logo, live preview, contrast check | `UJ-11.S7`, `UJ-11.E7` |
 | `Appearance` | User: scheme, high contrast, text size, language | `UJ-11.S8` |
 | `Login` | Magic link, Microsoft/Google, language switch, test-build badge | `UJ-01.S1`, `UJ-01.S2` |
-| `Wishes` | Student ranks modules; missing prerequisite goes to the office | `UJ-02.S2`, `UJ-02.E4`, `UJ-13.S2` |
-| `MyModules` | Parent/student: week view, published modules, *Eigenmodul*, epoch progress | `UJ-02.S2`, `UJ-02.S3`, `UJ-13.S2` |
-| `TeacherModule` | Teacher: participant list, PDF/CSV | `UJ-13.S2`, `UJ-13.S3` |
-| `AllocationBoard` | Office: result tiles, warnings, modules with capacity, move with override reason | `UJ-02.S2`, `UJ-02.S5`, `UJ-13.S2` |
-| `Catalog` | Office: six epochs, wish window, module offerings | `UJ-02.S5`, `UJ-13.S2` |
+| `Planner` | Student: epoch plan as a week planner (day tabs, one row per time window, workload against the target band, place requested for a limited offering, submit to the coach) | `UJ-02.S2`, `UJ-02.E9`, `UJ-13.S2` |
+| `MyWeek` | Parent/student: confirmed week grid by time window, today's next module, completion of the last epoch | `UJ-02.S2`, `UJ-02.S7`, `UJ-13.S2` |
+| `TeacherModule` | Teacher: participants, module completion in the closing week, PDF | `UJ-02.S7`, `UJ-13.S2` |
+| `Catalog` | Office: epochs of the year, enrolment period, offerings by weekday and time window (subject, kind, workload, places) | `UJ-02.S5`, `UJ-13.S2` |
+| `CoachPlans` | Coach: coachees with plan state and workload, one plan as a week grid, hints, target band, confirm or send back | `UJ-02.S2`, `UJ-02.S5`, `UJ-02.E4`, `UJ-02.E6` |
+| `Enrolments` | Office: plan progress, limited offerings, draw preview for an oversubscribed offering, cancel an under-filled offering | `UJ-02.S2`, `UJ-02.S5` |
 
-Sample data is synthetic (*Freie Schule Aare*, the personas). UI copy on the boards is `de-CH` (always `ss`).
+**Week grid:** the same grid (weekdays × the school's time windows) appears in `Planner` (one day at a time on the phone), `MyWeek` and `CoachPlans`; an offering that spans two windows spans two rows. Build it as one component.
+
+Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards is `de-CH` (always `ss`).
 
 ## 7. Changing the Design
 

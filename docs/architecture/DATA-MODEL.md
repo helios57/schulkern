@@ -21,14 +21,14 @@ The model never assumes *1 child → 1 family → 1 address → 1 debtor*.
 
 ```mermaid
 erDiagram
-    STUDENTS ||--|{ STUDENT_ENROLLMENTS : "active_period, grade, class, mentor"
+    STUDENTS ||--|{ STUDENT_ENROLLMENTS : "active_period, grade, class, coach"
     CLASSES ||--o{ STUDENT_ENROLLMENTS : ""
     STUDENTS ||--|{ STUDENT_GUARDIANS : "flags"
     GUARDIANS ||--|{ STUDENT_GUARDIANS : ""
     HOUSEHOLDS |o--|{ GUARDIANS : "Type S address (optional)"
 ```
 
-- **`student_enrollments`:** `grade` (HarmoS 1–11; the level Primary/OS is derived), `class_id`, nullable `mentor_user_id` (default: the class teacher from `classes.class_teacher_user_id`).
+- **`student_enrollments`:** `grade` (HarmoS 1–11; the level Primary/OS is derived), `class_id`, nullable `coach_user_id` (the student's coach, *Lernbegleitung*; default: the class teacher from `classes.class_teacher_user_id`). A change emits `AuthzFactsChanged`.
 - **Staff** are `users` with roles and `external_*`; there is no separate staff table.
 - **`guardians.household_id`** is nullable (a roster gives only names and emails). Imported guardians default to `custody` + `academic_view`.
 - **`student_guardians` flags:** `custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only` + `valid_period`. Changes go to `guardian_link_history` and emit `AuthzFactsChanged`.
@@ -41,7 +41,7 @@ erDiagram
 | Area | Tables | Key constraints |
 | :--- | :--- | :--- |
 | School & auth | `school_settings` (1 row, incl. `theme`), `users` (incl. `roles`, `preferred_locale`, `appearance`), `auth_sessions`, `auth_email_tokens`, `auth_oauth_states`, `auth_oauth_links`, `auth_passkeys`, `auth_passkey_ceremonies`, `auth_totp`, `auth_recovery_codes`, `auth_ws_tickets`, `device_pairings`, `recovery_requests` | Hashed tokens; `DELETE … RETURNING` redemption; `roles` bitmask; `CHECK (opened_by <> approved_by)` on recovery; `theme` and `appearance` are Protobuf ([FRONTEND §3](FRONTEND-AND-UX.md)) |
-| People | `households`, `guardians`, `guardian_link_history`, `students`, `student_guardians`, `academic_years`, `classes`, `student_enrollments`, `rooms`, `staff_substitutions`, `authorized_pickup_persons`, `pickup_restrictions`, `emergency_contacts`, `student_diet_tags` | Type S: `postal_code`, `town`, `country_code` `NOT NULL`; `street` (70), `building_number` (16) nullable. `rooms` are plain names. Diet/allergen tags: see below |
+| People | `households`, `guardians`, `guardian_link_history`, `students`, `student_guardians`, `academic_years`, `classes`, `student_enrollments`, `rooms`, `time_windows`, `staff_substitutions`, `authorized_pickup_persons`, `pickup_restrictions`, `emergency_contacts`, `student_diet_tags` | Type S: `postal_code`, `town`, `country_code` `NOT NULL`; `street` (70), `building_number` (16) nullable. `rooms` are plain names. `time_windows (weekday, position, starts_at, ends_at)`, `UNIQUE (weekday, position)`, is the school's weekly grid. Diet/allergen tags: see below |
 | Adapters | `sync_runs`, `sync_issues`, `field_overrides (entity, id, field, reason, by, at)`, `export_targets` | Per-run report: created, updated, overridden, missing. An export target is a download plus an optional HTTPS `POST` with a token |
 | Cross-feature | `billable_lines`, `override_requests` | Features write billable lines; `finance` or the `BillingSink` consumes them once (`consumed_at`). `override_requests`: command, payload `BYTEA`, warnings, status, decider |
 | Notifications & calendar | `notification_preferences`, `push_subscriptions`, `email_delivery_status`, `ical_feeds` | iCal tokens stored as SHA-256; a push subscription is deleted with its session; a hard bounce is a synchronous SMTP rejection |
@@ -55,7 +55,7 @@ erDiagram
 
 | Feature | Tables | Key constraints |
 | :--- | :--- | :--- |
-| `epochs` | `epochs`, `modules`, `module_prerequisites`, `module_offerings`, `module_offering_teachers`, `module_wishes`, `allocation_runs`, `module_allocations`, `self_directed_modules` | See §4 |
+| `epochs` | `epochs`, `modules`, `module_prerequisites`, `module_offerings`, `module_offering_teachers`, `epoch_plans`, `enrolments`, `draw_runs`, `self_modules`, `module_completions` | See §4 |
 | `schedules` | `student_weekly_schedules`, `schedule_change_requests` | `halfdays_mask bit(10) CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`; implements `Presence` |
 | `learning` | `learning_reports`, `support_plans`, `therapy_slots` | Released reports immutable (`sha256`); support plans in the health tier |
 | `health` | `student_health_profiles` | Encrypted fields (ADR-07) |
@@ -69,16 +69,32 @@ erDiagram
 | `admissions` | `applicants`, `applicant_guardians`, `applicant_links`, `info_events`, `trial_slots`, `trial_bookings`, `trial_feedback`, `offers`, `contract_acceptances` | Status state machine; `UNIQUE (applicant_id)` on acceptance |
 | `m365` | `m365_bindings` | Only for enrollments at OS level |
 
-All migrations run whatever `SCHULKERN_FEATURES` says, so enabling a feature needs no data step. The `audit` schema DDL is frozen and applied by `install.sh`, not by the app's migration runner.
+All migrations run whatever `SCHULKERN_FEATURES` says, so enabling a feature needs no data step. The `audit` schema DDL is frozen and applied by the database bootstrap ([OPERATIONS §4](OPERATIONS-AND-DEPLOYMENT.md)), not by the app's migration runner.
 
 ## 4. Epoch Modules (`epochs`)
 
-- **Catalog vs. offering:** `modules` is the catalog (`code`, title, description, eligible grades, prerequisites, optional `external_id`). `module_offerings` is one module in one epoch: `slot_mask bit(10)` (which of the 10 half-days it uses), `room_id`, teachers, min/max, status (`PLANNED`, `CANCELLED`). Six epochs per year is the default, not a constraint.
-- **Wishes:** `module_wishes` holds one ranked list per student and epoch (`entered_by` marks wishes entered on the student's behalf). Wishes sent after the window wait in `override_requests` until the office accepts them.
-- **Runs:** `allocation_runs` stores `seed` and status (`DRAFT`, `PUBLISHED`); a re-run replaces the draft. `module_allocations` has one row per run, student and slot (`UNIQUE (run_id, student_id, slot)`), with `AUTO_ASSIGNED` and the override columns.
-- **Algorithm** (deterministic, in-process): students are ordered by `sha256(seed ‖ student_id)`. In that order each takes their highest-ranked wishes that have a free place and do not clash in a slot; each remaining slot used by offerings eligible for the student's grade is filled with the emptiest eligible offering (`AUTO_ASSIGNED`). Students who cannot be placed appear in the board's *unplaced* column. Same input + seed = same result. With `schedules` enabled, slots the student does not attend (`Presence`) are skipped.
-- **Prerequisites:** `WITH RECURSIVE … CYCLE` rejects cycles. A prerequisite counts as completed with a published allocation in an ended epoch, or a staff waiver (override).
-- **Eigenmodul:** `self_directed_modules` targets one slot; approval replaces the student's allocation in that slot with the *Lernatelier* offering (audited).
+Model and rationale: [ADR-27](../DECISIONS.md). Offerings use the core `time_windows`, not half-days.
+
+| Table | Columns that matter | Constraints |
+| :--- | :--- | :--- |
+| `epochs` | `academic_year_id`, `number`, `active_period`, `enrolment_window tstzrange`, `closing_week daterange` | Any number per year (default 5); `closing_week` inside `active_period` |
+| `modules` (catalog) | `code`, `title`, `subject`, `description`, `kind`, `eligible_grades int4range`, optional `external_id` | `UNIQUE (code)`; `kind` ∈ `GUIDED`, `GUIDED_TASKS`, `TASKS`, `SELF`, `STUDY_TIME` |
+| `module_prerequisites` | `module_id`, `requires_module_id` | `WITH RECURSIVE … CYCLE` rejects cycles |
+| `module_offerings` | `module_id`, `epoch_id`, `group_label`, `weekday`, `first_window`, `last_window` (all three `NULL` = no fixed time), `room_id`, `workload_ws numeric(3,1)`, `min_participants`, `max_participants`, `personal_for_student_id`, `status` | `first_window <= last_window`, both exist in `time_windows` for that weekday; `status` ∈ `PLANNED`, `CANCELLED`; `STUDY_TIME` has no workload |
+| `module_offering_teachers` | `offering_id`, `user_id` | One or two teachers per offering |
+| `epoch_plans` | `student_id`, `epoch_id`, `state`, `target_min_ws`, `target_max_ws`, `submitted_at`, `confirmed_by`, `confirmed_at`, override columns | `UNIQUE (student_id, epoch_id)`; `state` ∈ `DRAFT`, `SUBMITTED`, `CONFIRMED` |
+| `enrolments` | `plan_id`, `offering_id`, `status`, `alternative_offering_id`, `entered_by`, `draw_run_id`, override columns | `UNIQUE (plan_id, offering_id)`; `status` ∈ `REQUESTED`, `CONFIRMED`, `WAITLISTED`, `CANCELLED` |
+| `draw_runs` | `epoch_id`, `seed`, `run_at`, `result_sha256` | One per epoch at window close; a repeat with the same seed and input gives the same hash |
+| `self_modules` | `student_id`, `epoch_id`, `title`, `goals`, `commitments`, `workload_ws`, optional weekday + window, `state`, `decided_by` | `state` ∈ `PROPOSED`, `REVISION_REQUESTED`, `APPROVED`; approved ones count toward the workload |
+| `module_completions` | `enrolment_id` or `self_module_id`, `status`, `tests_percent`, `tasks_percent`, `comment`, `recorded_by` | `status` ∈ `COMPLETED`, `NOT_COMPLETED`; one per participant and offering |
+
+- **One module per window:** the service warns (`CLASH`) when a student's active enrolments (`REQUESTED`, `CONFIRMED`) overlap in a weekday and window; an overlapping row is stored only with `override_reason` ([ADR-23](../DECISIONS.md)). Offerings without a fixed time never clash. With `schedules` enabled, a window outside the student's half-days (`Presence`) is a warning too.
+- **Workload:** the school's bands are a setting (`school_settings.workload_bands`, default 16–18 / 22–24 / 28 WS; the lowest value is the minimum). The coach copies one band to `epoch_plans.target_*`. The plan total is the sum of `workload_ws` over active enrolments and approved self modules; below the minimum is `WORKLOAD_LOW`.
+- **Places:** an offering without `max_participants` is `CONFIRMED` at once. With a maximum it is `REQUESTED` while the window is open. `draw_runs` at window close orders the requests of each oversubscribed offering by `sha256(seed ‖ student_id)`, confirms up to the maximum and sets the rest to `WAITLISTED`; a waitlisted student moves to `alternative_offering_id` if it has a free place, otherwise the plan is listed for the coach. After the window a free place goes first come, and a cancellation promotes the first waitlisted enrolment (draw order) in the same transaction.
+- **After the window:** students and guardians cannot change a plan; their change is stored in `override_requests` for the coach. Plans that are not `CONFIRMED` at window close are listed for the coach; nothing is assigned automatically.
+- **Cancelling an offering** sets its enrolments to `CANCELLED` and re-opens that window for the affected plans.
+- **Prerequisites:** met by a `module_completions` row with `COMPLETED` for the required module, or a staff waiver (override).
+- **Statistics** (WS enrolled vs. completed per epoch and semester) are queries over `enrolments` and `module_completions`, no extra table.
 
 ### Roster files (`RosterSource` CSV)
 
@@ -96,10 +112,10 @@ Students and staff are matched only on `external_id`; guardians by email. Valid 
 | Category | Examples | Default | At expiry |
 | :--- | :--- | :--- | :--- |
 | `APPLICANT` | Inquiries, trial feedback | 6 months after decision | Delete |
-| `OPERATIONAL` | Absence notes, messages, roll-call details, wishes, push subscriptions, override requests | 1 year after school year | Delete, keep anonymised counts |
+| `OPERATIONAL` | Absence notes, messages, roll-call details, draft plans, waitlist entries, push subscriptions, override requests | 1 year after school year | Delete, keep anonymised counts |
 | `SAFETY` | Incidents, medication logs, missing-child cases | 2 years after exit | Delete |
 | `HEALTH` | Health profiles, support plans | Consent revoked, or exit + 1 year | Delete |
-| `ACADEMIC` | Allocations, learning reports, certificates | 10 years after exit (cantonal guidance) | Delete |
+| `ACADEMIC` | Confirmed plans, enrolments, module completions, learning reports, certificates | 10 years after exit (cantonal guidance) | Delete |
 | `FINANCIAL` | Invoices, credit notes, camt files, exports | 10 years after fiscal year end (GeBüV) | Blocked, then deleted |
 | `AUDIT_HEALTH` | `audit.entries` | 2 years (≥ 1 year) | `audit.prune` deletes the oldest; a checkpoint row keeps the chain verifiable |
 | `AUDIT_ADMIN` | `admin_audit_log` | 10 years | Delete. Values of personal data that was deleted earlier are purged with it; IDs and field names stay |

@@ -44,12 +44,12 @@ a{color:inherit}
     <div style="display: flex; flex-direction: column; gap: 16px">
       <h2 class="sk-h2">Type</h2>
       <div class="sk-card" style="display: flex; flex-direction: column; gap: 14px">
-        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">28 / 700</span><span class="sk-h1">Zuteilung Epoche 2</span></div>
-        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">22 / 650</span><span class="sk-h2">Deine Wünsche</span></div>
+        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">28 / 700</span><span class="sk-h1">Einschreibungen Epoche 2</span></div>
+        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">22 / 650</span><span class="sk-h2">Dein Epochenplan</span></div>
         <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">16 / 650</span><span class="sk-h3">Holzwerkstatt II</span></div>
-        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">16 / 400</span><span>Wähle die Module in deiner Reihenfolge.</span></div>
-        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">14 / 400</span><span class="sk-sm sk-muted">Donnerstag Nachmittag · Werkstatt · 12 Plätze</span></div>
-        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">12 / 650</span><span class="sk-over">Epoche 2 · 19.10.–20.11.2026</span></div>
+        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">16 / 400</span><span>Wähle für jedes Zeitfenster ein Modul.</span></div>
+        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">14 / 400</span><span class="sk-sm sk-muted">Dienstag 13:30–15:45 · Werkstatt · 2 WS</span></div>
+        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">12 / 650</span><span class="sk-over">Epoche 2 · 26.10.–18.12.2026</span></div>
       </div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 16px">
@@ -91,16 +91,16 @@ a{color:inherit}
       <sc-for list="{{panels}}" as="p" hint-placeholder-count="2">
         <div class="sk" data-scheme="{{p.scheme}}" data-contrast="{{contrast}}" style="padding: 24px; border: 1px solid var(--sk-border); border-radius: calc(var(--sk-r) + 8px); display: flex; flex-direction: column; gap: 20px">
           <div style="display: flex; flex-wrap: wrap; gap: 10px">
-            <button type="button" class="sk-btn sk-btn--primary">Veröffentlichen</button>
-            <button type="button" class="sk-btn">Neu berechnen</button>
+            <button type="button" class="sk-btn sk-btn--primary">Plan bestätigen</button>
+            <button type="button" class="sk-btn">Ziehung ausführen</button>
             <button type="button" class="sk-btn sk-btn--ghost">Abbrechen</button>
-            <button type="button" class="sk-btn sk-btn--danger">Modul absagen</button>
+            <button type="button" class="sk-btn sk-btn--danger">Angebot absagen</button>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 8px">
             <span class="sk-chip">Entwurf</span>
-            <span class="sk-chip sk-chip--primary">1. Wunsch</span>
-            <span class="sk-chip sk-chip--accent">Automatisch zugeteilt</span>
-            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Zugeteilt</span>
+            <span class="sk-chip sk-chip--primary">Treffpunkt · 2 WS</span>
+            <span class="sk-chip sk-chip--accent">Platz angefragt</span>
+            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span>
             <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span>
             <span class="sk-chip sk-chip--danger">Abgesagt</span>
           </div>
@@ -118,10 +118,10 @@ a{color:inherit}
           </div>
           <div class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
             <div style="display: flex; align-items: center; gap: 12px">
-              <span class="sk-rank">1</span>
+              <span class="sk-rank">Di</span>
               <div style="flex: 1; min-width: 0">
                 <div class="sk-h3">Holzwerkstatt II</div>
-                <div class="sk-sm sk-muted">Do Nachmittag · Lukas Meier</div>
+                <div class="sk-sm sk-muted">13:30–15:45 · Lukas Meier</div>
               </div>
               <span class="sk-sm sk-strong sk-num">11 / 12</span>
             </div>
@@ -130,13 +130,13 @@ a{color:inherit}
           <div class="sk-banner">
             <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
             <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
-              <div><span class="sk-strong">Modul ist voll (12 / 12).</span> Du kannst trotzdem zuteilen, mit Begründung.</div>
+              <div><span class="sk-strong">Modul ist voll (12 / 12).</span> Du kannst trotzdem einschreiben, mit Begründung.</div>
               <div>
                 <label class="sk-label" for="{{p.reasonId}}">Begründung</label>
-                <input class="sk-input" id="{{p.reasonId}}" type="text" value="Empfehlung der Lernbegleitung">
+                <input class="sk-input" id="{{p.reasonId}}" type="text" value="Absprache mit dem Coach">
               </div>
               <div style="display: flex; gap: 8px">
-                <button type="button" class="sk-btn sk-btn--primary">Trotzdem zuteilen</button>
+                <button type="button" class="sk-btn sk-btn--primary">Trotzdem einschreiben</button>
                 <button type="button" class="sk-btn">Abbrechen</button>
               </div>
             </div>

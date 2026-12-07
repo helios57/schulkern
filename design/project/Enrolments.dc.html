@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einschreibungen Epoche 2</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; min-height: 1100px; display: flex; flex-wrap: wrap">
+
+  <nav class="sk-side" aria-label="Hauptnavigation" style="min-height: 1100px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px">
+      <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+      <div class="sk-sm sk-strong" style="line-height: 1.2">Spiel-Schule</div>
+    </div>
+    <a href="#uebersicht"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="#personen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Epochen &amp; Module</a>
+    <a href="#exporte"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="ThemeStudio.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px">
+        <div class="sk-over">Epochen › Epoche 2 · 26.10.–18.12.2026</div>
+        <h1 class="sk-h1">Einschreibungen Epoche 2</h1>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Fenster schliesst Fr, 09.10., 18:00</span>
+          <span class="sk-chip">55 Schülerinnen und Schüler</span>
+          <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
+        </div>
+      </div>
+      <button type="button" class="sk-btn">Erinnerung an 3 ohne Plan</button>
+      <a href="Catalog.dc.html" class="sk-btn">Angebote</a>
+    </header>
+
+    <section aria-label="Stand" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+      <sc-for list="{{stats}}" as="t" hint-placeholder-count="4">
+        <div class="sk-card" style="padding: 12px 16px">
+          <div class="sk-sm sk-muted">{{t.label}}</div>
+          <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">{{t.value}}</div>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <section aria-label="Angebote mit begrenzten Plätzen" style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3">Angebote mit begrenzten Plätzen</h2>
+        <sc-for list="{{offers}}" as="o" hint-placeholder-count="5">
+          <article class="sk-card" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; border-color: {{o.border}}">
+            <div style="display: flex; align-items: flex-start; gap: 10px">
+              <div style="flex: 1; min-width: 0">
+                <div class="sk-h3">{{o.title}}</div>
+                <div class="sk-xs sk-muted">{{o.meta}}</div>
+              </div>
+              <span class="{{o.chipCls}}">{{o.state}}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div class="{{o.meterCls}}" style="flex: 1"><span style="width: {{o.pct}}"></span></div>
+              <span class="sk-sm sk-strong sk-num">{{o.count}}</span>
+            </div>
+            <sc-if value="{{o.low}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                <span class="sk-sm sk-muted" style="flex: 1 1 160px">Bei einer Absage wählen die 3 Eingeschriebenen neu; ihre Coaches werden informiert.</span>
+                <button type="button" class="sk-btn sk-btn--danger">Angebot absagen</button>
+              </div>
+            </sc-if>
+          </article>
+        </sc-for>
+      </section>
+
+      <aside class="sk-sheet" aria-label="Ziehung Robotik-Labor" style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <div class="sk-over">Ziehung · Vorschau</div>
+          <h2 class="sk-h2">Robotik-Labor</h2>
+          <div class="sk-sm sk-muted sk-num">Di 13:30–14:30 · 11 Anfragen für 8 Plätze · Seed 20261009</div>
+        </div>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+          <sc-for list="{{draw}}" as="d" hint-placeholder-count="11">
+            <li class="sk-row">
+              <span class="{{d.rankCls}}">{{d.pos}}</span>
+              <span style="flex: 1; min-width: 0">{{d.name}} <span class="sk-xs sk-muted">· {{d.cls}}</span></span>
+              <sc-if value="{{d.won}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Platz</span></sc-if>
+              <sc-if value="{{d.lost}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent">{{d.next}}</span></sc-if>
+            </li>
+          </sc-for>
+        </ol>
+        <p class="sk-xs sk-muted" style="margin: 0">Die Reihenfolge wird aus dem Seed berechnet. Gleicher Seed, gleiches Ergebnis. Wer keinen Platz erhält, bleibt auf der Warteliste und rückt nach, sobald ein Platz frei wird.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" class="sk-btn sk-btn--primary">Ziehung ausführen</button>
+          <button type="button" class="sk-btn">Platz zusätzlich vergeben</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const off = (title, meta, n, cap, state, kind) => ({
+      title: title, meta: meta, count: n + ' / ' + cap, pct: Math.min(100, Math.round(100 * n / cap)) + '%',
+      state: state, low: kind === 'low',
+      meterCls: kind === 'ok' ? 'sk-meter' : 'sk-meter sk-meter--warn',
+      chipCls: 'sk-chip' + (kind === 'ok' ? ' sk-chip--ok' : (kind === 'over' ? ' sk-chip--accent' : ' sk-chip--warn')),
+      border: kind === 'over' ? 'var(--sk-primary)' : 'var(--sk-border)'
+    });
+    const dr = (pos, name, cls, next) => ({
+      pos: pos, name: name, cls: cls, won: !next, lost: !!next, next: next || '',
+      rankCls: next ? 'sk-rank sk-rank--soft' : 'sk-rank'
+    });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      stats: [
+        { label: 'Pläne bestätigt', value: '47 von 55' }, { label: 'Eingereicht', value: '5' },
+        { label: 'Ohne Plan', value: '3' }, { label: 'Überbuchte Angebote', value: '1 von 6' }
+      ],
+      offers: [
+        off('Robotik-Labor', 'Di 13:30–14:30 · Sarah Kunz · max. 8', 11, 8, 'Ziehung nötig', 'over'),
+        off('Holzwerkstatt II', 'Di 13:30–15:45 · Lukas Meier · 6–12', 11, 12, 'Reicht für alle', 'ok'),
+        off('Handarbeit', 'Di 11:00–12:00 · Sarah Kunz · max. 10', 8, 10, 'Reicht für alle', 'ok'),
+        off('Schulband', 'Do 08:30–09:30 · Andrea Frei · max. 9', 7, 9, 'Reicht für alle', 'ok'),
+        off('Töpfern', 'Di 13:30–14:30 · mindestens 6', 3, 6, 'Unter Mindestgrösse', 'low')
+      ],
+      draw: [
+        dr(1, 'Tim Aebi', 'OS 7'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'Noah Steiner', 'OS 7'), dr(4, 'Yara Haddad', 'OS 8'),
+        dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Lina Graf', 'OS 7'), dr(8, 'Elin Bucher', 'OS 7'),
+        dr(9, 'Jonas Frei', 'OS 9', 'Ersatz: Töpfern'), dr(10, 'Lara Wenger', 'OS 7', 'Ersatz: Töpfern'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

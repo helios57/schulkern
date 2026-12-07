@@ -50,7 +50,7 @@
 2. **Expected:** Participant list, consented emergency cards and guardian phones readable offline; departure and return headcounts sync later. At `15:00` or *End excursion* the cache becomes unreadable.
 
 ### `UJ-09.S10` — Attendance Overview & Frequent-Absence Flag
-1. **Action:** Mentor `UP-04` opens the term attendance overview.
+1. **Action:** Coach `UP-04` opens the term attendance overview.
 2. **Expected:** Per student: reported, unreported, late, leave. Above the threshold (e.g. 5 late arrivals in 4 weeks) flagged for a supportive talk. No reasons shown; yearly export anonymised.
 
 ## Edge Cases

@@ -3,7 +3,7 @@
 - **Actors:** `UP-09` (School Admin), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher Lukas)
 - **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-GOV-001`, `REQ-TECH-RPC-004`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`
 - **Features:** core only. Phase 1 covers every step with magic link, TOTP and Google/Microsoft login; passkey enrolment and password login are added to the same steps in Phase 3.
-- **Preconditions:** *Freie Schule Aare*, `AllowedOrigins = ["https://app.schulkern.test"]`; `UP-09` signed in (magic link + TOTP); Mailpit and a local OAuth2/JWKS test IdP (Google, Microsoft).
+- **Preconditions:** *Spiel-Schule*, `AllowedOrigins = ["https://app.schulkern.test"]`; `UP-09` signed in (magic link + TOTP); Mailpit and a local OAuth2/JWKS test IdP (Google, Microsoft).
 
 ## Scenarios
 

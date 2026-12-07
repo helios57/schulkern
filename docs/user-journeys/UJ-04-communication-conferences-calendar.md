@@ -23,7 +23,7 @@
 
 ### `UJ-04.S4` — Child Calendar & Redacted `.ics` Feed
 1. **Action:** `UP-01` creates her iCal link, fetches it, then rotates it.
-2. **Expected:** Valid RFC 5545 (`CRLF`, 75-byte folding, `Europe/Zurich`, `Cache-Control: private, no-store`, `ETag`) with all 9 sources (schedule, epoch, meal, bus, care, absence, event, conference, holiday). Leo's fever reads `Leo – Abgemeldet`. The old link returns `404` after rotation.
+2. **Expected:** Valid RFC 5545 (`CRLF`, 75-byte folding, `Europe/Zurich`, `Cache-Control: private, no-store`, `ETag`) with all 9 sources (schedule, epoch modules, meal, bus, care, absence, event, conference, holiday). Leo's fever reads `Leo – Abgemeldet`. The old link returns `404` after rotation.
 
 ### `UJ-04.S5` — Photo Consent on Publication
 1. **Action:** `UP-04` attaches 3 photos tagging Leo, Mael and a classmate without photo consent. Later `UP-01` revokes Leo's photo consent.

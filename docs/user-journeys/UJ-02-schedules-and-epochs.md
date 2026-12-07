@@ -1,12 +1,13 @@
-# User Journey `UJ-02`: Weekly Half-Day Schedule Change & Fair Epoch Module Allocation
+# User Journey `UJ-02`: Weekly Half-Day Schedule Change, Epoch Plans, Fair Places & Module Completion
 
-- **Actors:** `UP-01` (Parent Mirjam), `UP-03` (OS Student Nora), `UP-04` (Teacher/Mentor Lukas), `UP-09` (School Admin)
-- **Requirements:** `REQ-CUST-ACAD-001`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`–`REQ-CUST-ACAD-014`, `REQ-CUST-ACAD-016`, `REQ-CUST-ACAD-017`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-RPC-005`, `REQ-TECH-DB-001`, `REQ-TECH-DB-002`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-013`
-- **Features:** `epochs`: S2, S3, S5, E3, E4, E6, E7 (also run without `schedules` in `UJ-13.S2`). `schedules`: S1, S4, E1, E2, E5. `learning` + `health`: S6, E8. Calendar entries are asserted only in `UJ-04.S4` (`comm`).
+- **Actors:** `UP-01` (Parent Mirjam), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin)
+- **Requirements:** `REQ-CUST-ACAD-001`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`–`REQ-CUST-ACAD-014`, `REQ-CUST-ACAD-016`–`REQ-CUST-ACAD-018`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-RPC-005`, `REQ-TECH-DB-001`, `REQ-TECH-DB-002`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-013`
+- **Features:** `epochs`: S2, S3, S5, S7, E3, E4, E6, E7, E9 (also run without `schedules` in `UJ-13.S2`). `schedules`: S1, S4, E1, E2, E5. `learning` + `health`: S6, E8. Calendar entries are asserted only in `UJ-04.S4` (`comm`).
 - **Preconditions:**
   1. Leo (primary) enrolled `[2026-08-17, 2027-07-31)`, 6 half-days (`Mon AM, Tue AM/PM, Wed AM, Thu AM/PM`). Mael (Primary 4): two households (`UP-02`).
-  2. Nora (`UP-03`, OS), 8 half-days, completed *Woodworking I* in Epoch 1.
-  3. Epoch 2 `[2026-10-19, 2026-11-21)`, window open. OS offerings: `Thu PM` *Woodworking II* (needs *Woodworking I*, 12 places), *Robotics Lab* (2 places), *Lernatelier* (20 places); `Tue PM` *Lernatelier* (30 places), which also hosts *Eigenmodule*. A slot is one of the 10 half-days; each student gets one module per slot that has an offering for their grade.
+  2. Nora (`UP-03`, OS 8), 8 half-days, coach `UP-04`, target band 22–24 WS (weekly hours); completed *Holzwerkstatt I* in Epoch 1.
+  3. Time windows (school setting): Mon, Tue, Thu `W1 08:30–09:30`, `W2 09:45–10:45`, `W3 11:00–12:00`, `W4 13:30–14:30`, `W5 14:45–15:45`; Wed, Fri `W1 08:45–09:45`, `W2 10:00–11:00`, then coaching `11:00–11:45`.
+  4. School year 2026/27 has 5 epochs. Epoch 2 `[2026-10-26, 2026-12-19)`, closing week 14.–18.12.2026, enrolment window `2026-09-28`–`2026-10-09` open. Among its offerings: *Holzwerkstatt II* (Tue W4–W5, 2 WS, max 12, requires *Holzwerkstatt I*, teacher `UP-04`), *Robotik-Labor* (Tue W4, 1 WS, max 8), *Töpfern* (Tue W4, 1 WS, min 6, no maximum), *Geografie: Alpen* in groups G1 (Tue W2) and G2 (Tue W3), study time *Lernzeit* (Mon W1, no WS).
 
 "Live" means within 2 s without reload (AGENTS.md §6).
 
@@ -16,25 +17,31 @@
 1. **Action:** `UP-01` requests 7 half-days for Leo (adding `Fri AM`) from `2026-10-19`; `UP-09` approves.
 2. **Expected:** Preview shows the tuition delta and needed bus/meal changes (each only if that feature is on). The request appears live for `UP-09`. Approval ends the old schedule on `2026-10-19` and starts the new one that day, no gap or overlap; `UP-01` sees `APPROVED` and the new schedule live. Mael's schedule is visible to both Reto and Sandra, whichever household he is in.
 
-### `UJ-02.S2` — Ranked Preferences, Prerequisites & Fair Allocation
-1. **Action:** `UP-03` ranks `#1 Woodworking II`, `#2 Robotics Lab`; three other OS students rank `#1 Robotics Lab`, `#2 Lernatelier`. `UP-09` runs the allocation with seed `20261009`, re-runs it, and publishes Epoch 2.
-2. **Expected:** Nora gets *Woodworking II*. *Robotics Lab* takes the first 2 of the 3 in the seed's lottery order; the third gets *Lernatelier* (`Thu PM`). Every OS student has exactly one module on `Tue PM` and one on `Thu PM`; slots without a wish are filled with the emptiest eligible offering and flagged `AUTO_ASSIGNED`; the *unplaced* column is empty; no student misses a wished, eligible module that still has a free place. The re-run warns *"replaces the draft"* and gives the identical result. After publishing, the student, guardian and teacher module overviews show Epoch 2 live.
+### `UJ-02.S2` — Epoch Plan in the Week Planner, Fair Draw & Coach Confirmation
+1. **Action:** In the week planner `UP-03` picks 13 offerings for Epoch 2, one per window: *Geschichte: Entdeckungen* (Mon W2), *Englisch A2* (Mon W3), *Mathematik: Prozentrechnen* (Mon W4), *Französisch B1* (Tue W1), *Geografie: Alpen G1* (Tue W2), *Holzwerkstatt II* (Tue W4–W5), *Deutsch: Erzählen* (Wed W1), *Chor* (Wed W2), *Naturlehre: Wasser G1* (Thu W1), *Geometrie: Dreiecke* (Thu W2), *Theater* (Thu W4–W5), *Deutsch: Rechtschreibung* (Fri W1), *Klassenrat* (Fri W2), plus *Lernzeit* (Mon W1), and submits the plan. Eleven other OS students request *Robotik-Labor*, each with the alternative *Töpfern*.
+2. **Expected:** Offerings without a maximum are `CONFIRMED` at once; *Holzwerkstatt II* and *Robotik-Labor* are `REQUESTED`. Nora's plan shows `19 WS` against her 22–24 band with the hint *"3 WS unter deinem Ziel"* (a hint, not a stop; `20.5 WS` with the self module of `UJ-02.S3`). The plan is `SUBMITTED` and appears live on `UP-04`'s coachee list; `UP-01` sees it read-only.
+3. **Action:** The window closes on `2026-10-09` (draw seed `20261009`); `UP-09` repeats the draw; `UP-04` confirms Nora's plan.
+4. **Expected:** *Holzwerkstatt II* (11 requests, 12 places) is confirmed for all without a draw. *Robotik-Labor* (11 requests, 8 places) confirms the first 8 in the seed's lottery order; the other 3 are `WAITLISTED` and moved to *Töpfern*, marked *moved by the draw*. The repeated draw gives the identical result. Nora's plan becomes `CONFIRMED`; *My week* shows her timetable by window live for Nora and `UP-01`; `UP-04`'s participant list for *Holzwerkstatt II* shows 11.
 
-### `UJ-02.S3` — *Eigenmodul* Proposal & Mentor Approval
-1. **Action:** `UP-03` proposes an *Eigenmodul* for `Tue PM` (*"Solar Weather Station"*, goals, materials); mentor `UP-04` requests a revision; Nora revises; `UP-04` approves.
-2. **Expected:** Each state (`SUBMITTED`, `REVISION_REQUESTED`, `APPROVED`) appears live on the other side. Approval replaces Nora's `Tue PM` allocation (*Lernatelier*, `AUTO_ASSIGNED`) with the *Eigenmodul* (audited), shown in her module overview. At epoch end `UP-04` records feedback, visible to Nora and `UP-01`.
+### `UJ-02.S3` — *Selbstmodul* Proposal & Coach Approval
+1. **Action:** `UP-03` proposes the self module *Solar-Wetterstation* (goals, commitments, `1.5 WS`, no fixed time); coach `UP-04` requests a revision; Nora revises; `UP-04` approves.
+2. **Expected:** Each state (`SUBMITTED`, `REVISION_REQUESTED`, `APPROVED`) appears live on the other side. The approved self module is part of Nora's plan (14 modules, `20.5 WS`, hint *"1.5 WS unter deinem Ziel"*) and is listed in *My week* under *ohne feste Zeit*.
 
 ### `UJ-02.S4` — Rejection with Reason, Withdrawal
 1. **Action:** `UP-09` rejects `UP-01`'s request to drop Leo's `Thu PM` (*"mandatory core half-day for Grade 3"*). `UP-01` withdraws a second request (adding `Wed PM`) before review.
 2. **Expected:** `REJECTED` with reason and `WITHDRAWN` both show live; the schedule is unchanged.
 
-### `UJ-02.S5` — Non-Submitters, Under-Filled Module & Post-Publication Move
-1. **Action:** Epoch 3: 4 OS students submit nothing; *Pottery* has 3 of its minimum 6. `UP-09` cancels *Pottery*, re-runs with the same seed, publishes, then moves Nora from *Robotics Lab* to *Woodworking II* (*"mentor recommendation"*).
-2. **Expected:** The re-run warns that it replaces the draft. *Pottery* students get their next eligible choice; non-submitters are placed in the emptiest offering that fits their grade, slot and prerequisites, flagged `AUTO_ASSIGNED`. The move updates all affected views live, sends a neutral email to those affected and writes one audit row (before, after, reason); with an M365 binding a job moves her between teams.
+### `UJ-02.S5` — No Confirmed Plan, Under-Filled Offering & Move After Confirmation
+1. **Action:** At window close 4 OS students have no confirmed plan; *Töpfern* has only the 3 students moved by the draw (minimum 6). `UP-09` sends the reminder and cancels *Töpfern* before the epoch starts. One student leaves *Robotik-Labor*. After confirmation `UP-09` moves Nora from *Geografie: Alpen G1* to *G2* (*"coach recommendation"*).
+2. **Expected:** The 4 students appear on their coaches' lists and get a neutral reminder email; nothing is assigned automatically. The 3 *Töpfern* students and their coaches are told (portal + neutral email) and pick again in Tue W4. The freed *Robotik-Labor* place goes to the first waitlisted student in lottery order, live. Nora's move updates *My week* and both participant lists live, sends a neutral email to Nora, her guardians and both teachers, and writes one audit row (before, after, reason); with an M365 binding a job moves her between teams.
 
 ### `UJ-02.S6` — *Lernbericht* Release & Support Plan
 1. **Action:** `UP-04` drafts Leo's semester *Lernbericht* from the template, a co-teacher comments, `UP-04` releases it.
 2. **Expected:** Immutable A4 PDF (`sha256`) in `UP-01`'s documents; Mael's report reaches both Reto and Sandra; likewise info-only father `UP-14` with Lina's report. Leo's support plan (speech therapy `Wed 10:00–10:45`) is visible only to `UP-04` and `UP-01`, each read logged via `audit.append`; with `comm` on, the calendar shows *Therapie* only.
+
+### `UJ-02.S7` — Module Completion & Workload Statistics at Epoch End
+1. **Action:** In the closing week (14.–18.12.2026) `UP-04` records the completion for his *Holzwerkstatt II* participants: Nora `COMPLETED`, tests `85 %`, assignments `90 %`, a comment. The teacher of *Deutsch: Rechtschreibung* records Nora as `NOT_COMPLETED` with a comment; her other modules are `COMPLETED`.
+2. **Expected:** Nora and `UP-01` see each completion live in the module overview. The statistic reads *"Epoche 2: 20.5 WS eingeschrieben, 19 abgeschlossen"* and adds to the semester total. In the Epoch 3 planner *Holzwerkstatt III* (requires *Holzwerkstatt II*) shows no prerequisite warning for Nora.
 
 ## Edge Cases
 
@@ -43,8 +50,9 @@
 | `UJ-02.E1` | `UP-01` requests 4 half-days; `UP-09` reviews. | Warning *"below the 5 half-day minimum"*, submit still possible. `UP-09` approves with reason *"medical, until Easter"*: badge + audit row. Without a reason the database rejects it. `UP-12` trying the same override gets `PERMISSION_DENIED`; the request stays pending. |
 | `UJ-02.E2` | Schedule `[2027-06-01, 2027-08-15)` runs past the enrollment end (`2027-07-31`). | Rejected (integrity); the UI offers to extend the enrollment. |
 | `UJ-02.E3` | Prerequisite cycle *A* ↔ *B* (2 or 3 hops). | Rejected, cycle named (integrity). |
-| `UJ-02.E4` | A student without *Woodworking I* ranks *Woodworking II*. | Warning *"prerequisite missing"*, wish pending; `UP-09` waives with a reason (badge, audit) or declines. |
+| `UJ-02.E4` | A student without *Holzwerkstatt I* picks *Holzwerkstatt II*. | Warning *"prerequisite missing"*; the enrolment is saved as a request to the coach. `UP-04` waives with a reason (badge, audit) or declines; until then the plan is unchanged. |
 | `UJ-02.E5` | Two admins approve conflicting requests for one student at once. | Serialized; the second gets a conflict and reloads. |
-| `UJ-02.E6` | Wishes 1 minute after the window closed (`clock.Clock`). | Saved as *late* for `UP-09`, who accepts with a reason before the run; otherwise treated as non-submitter. |
-| `UJ-02.E7` | Two modules in one room at overlapping slots (`REQ-CUST-ACAD-017`). | Room warning; publishing needs an override reason (audited). |
+| `UJ-02.E6` | A student adds an offering 1 minute after the enrolment window closed (`clock.Clock`). | Warning *"enrolment window closed"*; saved as a request to the coach, who accepts with a reason (free place) or declines. The student cannot change the plan alone. |
+| `UJ-02.E7` | Two offerings in one room in the same time window (`REQ-CUST-ACAD-017`). | Room warning; opening the enrolment window needs an override reason (audited). |
 | `UJ-02.E8` | Kitchen (`UP-05`) or finance (`UP-08`) requests Leo's support plan. | `PERMISSION_DENIED`, logged via `audit.append`. |
+| `UJ-02.E9` | `UP-04` records a completion for *Robotik-Labor* (not his offering). Nora picks *Robotik-Labor* in Tue W4, already taken by *Holzwerkstatt II*. A coachee submits a plan with `14.5 WS` (minimum 16). | `PERMISSION_DENIED` for the completion. Clash warning *"Zeitfenster schon belegt"*: saved as a request; `UP-04` can allow the double booking with a reason (badge, audit). Workload warning *"unter dem Minimum"*: `UP-04` confirms the plan with a reason (*"written agreement with the parents"*); without a reason the plan stays `SUBMITTED`. |

@@ -8,20 +8,24 @@ English is the working language; Swiss terms stay where a translation would lose
 | :--- | :--- | :--- |
 | *Abholberechtigte* | `authorized_pickup_persons` | People allowed to pick up a child (e.g. grandparents), maintained by custodial guardians. |
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
+| *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |
 | *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. Leadership decides each one individually; there is no quota ([ADR-22](DECISIONS.md)). |
-| *Eigenmodul* / *Lernatelier* | `self_directed_module` | Student-proposed project module, approved and mentored by a teacher. |
+| *Einschreibung* | `enrolment` | A student's place in an offering for one epoch: `CONFIRMED` at once, or `REQUESTED` until the draw when the offering has a maximum, then `CONFIRMED` or `WAITLISTED`. |
 | *Elternmitarbeit* | `volunteer_shift` | Parent volunteer work, often with yearly hour obligations. |
 | *Elternrat* | parent council | Elected parent representatives. |
-| *Epoche* | `epoch` | A teaching block of the school year (6 by default, typically 3–4 weeks) with elective modules. |
-| *Modul* | `module` | Elective course in the catalog (code, title, grades, prerequisites). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
-| *Angebot* | `module_offering` | A module offered in one epoch: half-day slots, room, teacher(s), minimum and maximum places. |
+| *Epoche* | `epoch` | A teaching block of the school year (5 by default, 7–8 weeks between holidays) with an enrolment window before it and a closing week at its end. |
+| *Epochenplan* | `epoch_plan` | A student's week plan for one epoch: the offerings picked per time window, `DRAFT → SUBMITTED → CONFIRMED` by the coach. |
+| *Modul* | `module` | Course in the catalog (code, title, subject, kind, grades, prerequisites). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
+| *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. |
+| *Modulabschlussblatt* | `module_completion` | Per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional percentages and a comment. Feeds the workload statistics and prerequisites. |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
-| *Halbtag* | half-day | The scheduling unit: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. |
+| *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
-| *Lernbegleitung* / Mentor | `mentor` | Teacher responsible for a student's learning path. |
+| *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules and owns the plan's soft rules. |
+| *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
 | *Lernbericht* | learning report | Qualitative semester report (often instead of grades). |
 | *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |
 | *Orientierungsschule* (OS) | `school_level = 'OS'` | Lower secondary, grades 7–9 (HarmoS 9–11). M365 integration starts here; so do student logins by default (role `STUDENT_OS`, the grade is a setting). |
@@ -30,10 +34,17 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Schulbestätigung* | school confirmation | Official enrollment/attendance confirmation PDF. |
 | *Schulleitung* | leadership | The people who decide (leave, overrides, admissions). In Schulkern this is the `SCHOOL_ADMIN` role, not a separate one. |
 | *Schuljahreswechsel* | rollover | Transition to the next school year (promotion, graduation, roll-forward). |
+| *Selbstauftrag* | kind `TASKS` | Module with weekly assignments done at a time of the student's choice; no time window. |
+| *Selbstmodul* | kind `SELF` | Module the student designs (title, goals, commitments, workload), approved by the coach. |
 | *Stellvertretung* | `staff_substitution` | Temporary replacement of an absent staff member, with time-bound access. |
+| *Treffpunkt* | kind `GUIDED` | Teacher-led module at a fixed time, no assignments outside it. |
+| *Treffpunkt mit Aufträgen* | kind `GUIDED_TASKS` | The teacher is present at a fixed time; students work on assignments. |
 | *Übertritt* | transition | Move from OS to upper secondary school or apprenticeship. |
 | *Unfallmeldung* | `incident_report` | Accident report for insurance. |
 | *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
+| *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target band (default bands 16–18, 22–24, 28). |
+| *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |
+| Draw | — | The seeded, repeatable lottery at the close of the enrolment window that fills an oversubscribed offering with a maximum; everyone else is waitlisted. |
 
 ## Finance
 
@@ -78,10 +89,10 @@ English is the working language; Swiss terms stay where a translation would lose
 | Soft rule / override | A business rule that only warns; the owning staff role overrides it with a reason ([ADR-23](DECISIONS.md)). |
 | School theme | Logo, brand hue, intensity, accent, corners and font, set by the admin for everyone ([ADR-26](DECISIONS.md)). |
 | Personal appearance | Scheme, high contrast, text size and language, set by each user for themselves. |
-| Test build | A green `main` build; the same binary that later runs in production ([ADR-25](DECISIONS.md)). |
+| Test build | The container image of a green `main` build; the same image later runs in production ([ADR-25](DECISIONS.md)). |
 | Test instance | The installation where test builds run with the synthetic demo school, a *Feedback* button and the screenshot gallery. |
 | Owner | The person who commissions Schulkern, sets priorities and answers open questions (PLAN Status). |
-| Tester | A school user bound to a demo persona on the test instance (`SCHULKERN_TESTERS`); accepts a phase by triggering the production deploy. |
+| Tester | A school user bound to a demo persona on the test instance (`SCHULKERN_TESTERS`); accepts a phase on the test instance; the owner then approves the production roll-out. |
 | NgGoRPC v2 | First-party gRPC-over-WebSocket library (`wsgrpc/v2` + `nggorpc`). |
 | `published_seq` | Commit-ordered event sequence stamped by the single-leader outbox relay. |
 | `resilientStream` | Client stream that resumes from `lastSeenPubSeq` after reconnect. |

@@ -13,9 +13,14 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 | **Open feedback** | none |
 
 **Open owner questions**
-1. Which administration software does the school use, and what does its export look like? Until known, the roster comes in as the CSV files of [ADR-24](DECISIONS.md).
-2. Owner inputs for Phase 0 ([ADR-25](DECISIONS.md)): test host and DNS name, SMTP account, Microsoft/Google OAuth client registrations, CI secrets.
-3. Tester list (email → persona) for `SCHULKERN_TESTERS`.
+1. Which administration software does the school use, and what does its export look like? Unknown; the owner has asked the school (2026-12-07). Until answered, the roster comes in as the CSV files of [ADR-24](DECISIONS.md).
+2. SMTP relay and sender address, and the Microsoft/Google OAuth client registrations (the owner decides; needed before Phase 0, step 7 and Phase 1, step 3).
+3. Where does production for the school run: on the same cluster as the test instance, or elsewhere (own VM path of [ADR-20](DECISIONS.md))?
+4. Image build: GitHub Actions pushing to the owner's container registry, or a mirror on the hosting project's forge that builds it? Decide with the hosting project before Phase 0, step 7.
+
+**Answered**
+- Hosting (2026-12-07): the owner's hosting project runs the test instance as containers on the owner's Kubernetes cluster in Switzerland and provides the namespace, DNS name, TLS, secret store and off-site backup mirror ([ADR-25](DECISIONS.md), [OPERATIONS §4](architecture/OPERATIONS-AND-DEPLOYMENT.md)). Host names and secrets stay out of this repository. When a first image exists, send its tag + digest and the `deploy/k8s/` path to the hosting project.
+- Testers (2026-12-07): the owner, bound to the school-admin and guardian personas, and one student tester, bound to the OS-student persona. Their email addresses live only in the cluster's secret store (`SCHULKERN_TESTERS`), never in the repository.
 
 ## Principles
 
@@ -23,16 +28,16 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 2. **Vertical slices:** proto → SQL → Go → Angular (four locales) → E2E; happy path, then edge cases, then `SHOULD`s. A phase is done when its listed `MUST` steps pass with the feature alone and with everything enabled.
 3. **Just in time:** build or port a piece in the phase that first needs it (PDF writer, passkeys, offline vault, health crypto…), never earlier.
 4. **Gates from day one:** `go test` + coverage, Vitest, Playwright, `axe-core`, `govulncheck`, `npm audit`, binary/bundle size, leak check, feature import graph. The journey gate covers the steps of started phases only.
-5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every green build lands on the test instance. Before a phase is offered for acceptance, the session runs the automated code review and security review on the phase diff. The users accept by triggering the production deploy.
+5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every green build is a test build; bumping its tag in `deploy/k8s/overlays/test` puts it on the test instance. Before a phase is offered for acceptance, the session runs the automated code review and security review on the phase diff. The users accept a build, and the owner approves the production tag bump.
 6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first; phases 3–9 depend only on the core and follow the owner's order (Status).
 
 ## Phases
 
 | Phase | Delivers | Journey steps | Requirement focus (`REQ-CUST-…` unless marked `SYS`, `RPC`, `DB`, `SEC`, `QA`, `TECH-OPS`) |
 | :---: | :--- | :--- | :--- |
-| 0 | Walking skeleton, sessions, feature registry, design tokens, install and backup, CI, test instance, feedback | UJ-01.S1 (without the passkey part), E2–E4; UJ-12.S1–S4, E2, E5, E6; UJ-13.S4, E3, E4 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-010` |
-| 1 | Minimal core: logins, `authz`, people and classes, roster upload, theme | UJ-01.S2–S4, E1, E5; UJ-11.S7, S8, E7; UJ-13.S1, E1, E2 | `GOV-001`, `-009`, `-015`, `-021`, `-022`, `-023`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
-| **2** | **`epochs` feature → first test version** | UJ-02.S2, S3, S5, E3, E4, E6; UJ-13.S2, S3 | `ACAD-006`–`010`, `-012`; `SYS-009` |
+| 0 | Walking skeleton, sessions, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S1 (without the passkey part), E2–E4; UJ-12.S1–S4, E2, E5, E6; UJ-13.S4, E3, E4 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-010` |
+| 1 | Minimal core: logins, `authz`, people, classes and coaches, time windows, roster upload, theme | UJ-01.S2–S4, E1, E5; UJ-11.S7, S8, E7; UJ-13.S1, E1, E2 | `GOV-001`, `-009`, `-015`, `-021`, `-022`, `-023`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
+| **2** | **`epochs` feature → first test version** | UJ-02.S2, S3, S5, S7, E3, E4, E6, E9; UJ-13.S2, S3 | `ACAD-006`–`010`, `-012`, `-018`; `SYS-009` |
 | 3 | `schedules`; passkeys, password, account self-service; scheduled roster fetch | UJ-02.S1, S4, E1, E2, E5; UJ-01.S1 (passkey part); UJ-11.S1–S5, E1–E5 | `ACAD-001`–`005`, `-013`; `GOV-012`, `-013` |
 | 4 | `health`, `learning`, `absences`, `meals`, `bus`, `care`, device pairing | UJ-06.S1, E1, E2, E4, E5, E7; UJ-02.S6, E8; UJ-03 (all); UJ-07.S2, E2, E4; UJ-11.S6, E6; UJ-12.S5, E1, E4 | `GOV-003`, `-004`, `-020`; `ACAD-014`–`016`; `CUST-OPS-*`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
 | 5 | `safety` | UJ-09 (all) | `SAFE-*`, `RPC-010` |
@@ -57,8 +62,8 @@ flowchart LR
 3. feature registry (`SCHULKERN_FEATURES`, `UNIMPLEMENTED`, import-graph check, in-transaction handler registry);
 4. `FeedbackService` as the sample service: proto (unary + stream) → table → Angular page → Playwright test, with the *Feedback* button and the export/close endpoints;
 5. design tokens (`tokens.css` from `design/project/sk.css`), `/theme.css` with the default theme, the shell at 320 px;
-6. `deploy/install.sh`, `backup`/`restore`, housekeeping, the weekly restore test;
-7. GitHub Actions: gates, install-and-restore rehearsal, SSH deploy of green `main` builds to the test instance, `schulkern demo-seed`, `SCHULKERN_TESTERS`, screenshot gallery.
+6. the container image (`FROM scratch`, plain HTTP, probes) and `deploy/k8s/` (kustomize: app, PostgreSQL, ingress, network policy, bootstrap Job, backup and restore-test CronJobs); `backup`/`restore`, housekeeping;
+7. GitHub Actions: gates, bootstrap-and-restore rehearsal of the manifests, image push to the owner's container registry, tag bump in `overlays/test` (rolled out by the hosting project), `schulkern demo-seed`, `SCHULKERN_TESTERS`, screenshot gallery in the test image.
 
 Exit: a tester logs in on the test instance with their own mailbox; a live delta reaches a second tab without reload; 50 concurrent writers skip no `published_seq`; the leak check passes; feedback left on the test instance comes back through the export; a restore from the latest backup passes in CI.
 
@@ -66,19 +71,28 @@ Exit: a tester logs in on the test instance with their own mailbox; a live delta
 1. `authz` + authorization matrix test, before the first feature RPC; admin audit trail;
 2. TOTP for staff (mandatory MFA) and the operator command `recover-admin`;
 3. Microsoft/Google login (students and staff often have school accounts);
-4. people, classes, enrollments, guardians with `external_source`/`external_id`; roster upload (`students.csv`, `staff.csv`) with dry run, sync report, `field_overrides` and admin-started invitation waves;
+4. people, classes, enrollments, guardians with `external_source`/`external_id`; each student's coach (`coach_user_id`); the school's `time_windows` setting; roster upload (`students.csv`, `staff.csv`) with dry run, sync report, `field_overrides` and admin-started invitation waves;
 5. core notifications (email only), core iCal feeds, `ExportSink` (CSV);
 6. school theme and personal appearance ([ADR-26](DECISIONS.md)).
 
 Exit: the demo roster imports on the test instance; invited testers of every role log in; the admin changes the school theme and all open clients restyle live; the authorization matrix test covers every core RPC.
 
-**2: Epoch modules.** Epochs with wish windows; module catalog and per-epoch offerings with prerequisites and cycle check; one ranked wish list per student, entered by the student, a guardian, or staff on their behalf; the seeded lottery allocation ([ADR-24](DECISIONS.md), `REQ-CUST-ACAD-009`); review board with an unplaced column; publish; fallbacks (non-submitters, cancelled offerings); audited moves; *Eigenmodule*; a "My modules" week view; participant lists as CSV and A4 PDF (first use of the PDF writer); neutral emails (window open, admin-started reminder to non-submitters, results published, moved); allocation export. Runs with only core + `epochs`; without `schedules` the slot check uses the offerings' slots only.
+**2: Epoch modules** ([ADR-27](DECISIONS.md)). In order, each step usable on the test instance:
+1. epochs of the school year (default 5) with enrolment window and closing week; module catalog with kinds, prerequisites and cycle check; per-epoch offerings (group, weekday + windows or no fixed time, teachers, workload in WS, optional min/max, personal offerings);
+2. the week planner: a student builds the epoch plan per time window; warnings for a clash, a missing prerequisite and a workload below the minimum; total WS against the target band; guardians build it for children without a login, the coach or the office enrols on behalf (marked, audited);
+3. places: immediate confirmation without a maximum; `REQUESTED` with an optional alternative for limited offerings; the seeded draw at window close, waitlist and automatic promotion;
+4. coach view: coachees' plans, confirmation (`DRAFT → SUBMITTED → CONFIRMED`), the list of students without a confirmed plan, change requests after the window (`override_requests`);
+5. self modules (proposal, revision, approval); cancelling an under-filled offering; audited moves with notifications;
+6. *My week* timetable; participant lists as CSV and A4 PDF (first use of the PDF writer); iCal per student and teacher; enrolments CSV; neutral emails (window open, admin-started reminder, plan confirmed, changed);
+7. completion at the end of the epoch (`COMPLETED` / `NOT_COMPLETED`, optional percentages, comment) and the WS statistics per epoch and semester.
 
-Exit: users run a full epoch cycle on the test instance and accept it by triggering the production deploy; the school imports its real roster.
+Runs with only core + `epochs`; without `schedules` no half-day check applies.
+
+Exit: the testers run a full epoch cycle on the test instance (plan, draw, confirmation, timetable, completion) and accept it; the owner approves the production tag bump and the school imports its real roster.
 
 **3: Schedules & accounts.** Half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests (approve/reject/withdraw, split at the effective date, fee preview through `FeePreview` when `finance` is on); passkeys, password login, device list, step-up, four-eyes recovery, offboarding; scheduled HTTPS roster fetch.
 
-Exit: a schedule change runs end to end on the test instance, alone and together with `epochs` (the allocation then respects attended half-days through `Presence`).
+Exit: a schedule change runs end to end on the test instance, alone and together with `epochs` (the planner then warns about windows outside the attended half-days, through `Presence`).
 
 **4: Health, learning & daily operations.** `health` (`aesgcm` with AAD, `audit` schema, health profiles, key rotation); learning reports and support plans (`SHOULD`); absences cascading through in-transaction handlers to `meals`, `bus` and `care`; kitchen view on a paired tablet; bus manifest with the offline vault; care with pickup verification; substitutions; A4 fallback prints. Billable lines go to core `billable_lines`, consumed by `finance` or the `BillingSink` CSV.
 
@@ -104,6 +118,6 @@ Exit: an inquiry becomes an enrolled student without re-typing; a custody change
 
 Exit: a data export contains every enabled feature's data; expired data is deleted on the simulated date; M365 runs against the local Graph fake.
 
-**10: Release.** Full day-1 import with all features, rollover wizard, pupil lists on request, remaining operator commands (`revoke-all-sessions`, `export-fiscal-year`), watchdog alerts, incident response, benchmark on `1 vCPU / 1 GB`.
+**10: Release.** Full day-1 import with all features, rollover wizard, pupil lists on request, remaining operator commands (`revoke-all-sessions`, `export-fiscal-year`), watchdog alerts, incident response, benchmark on `1 vCPU / 1 GB`. The own-VM install path (`deploy/install.sh`, systemd, Caddy, `age` + `sftp`) is built only if a school asks for it.
 
 Exit: the rollover is all-or-nothing under a kill test; the benchmark meets the budgets of [OVERVIEW](architecture/OVERVIEW.md).

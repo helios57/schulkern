@@ -12,8 +12,8 @@
 2. **Expected:** The note is stored encrypted, bound to Leo and the field. The kitchen tablet shows only the tag *Peanut (anaphylaxis)* (consent-gated, not health tier). The emergency card lists both contacts in priority order. `UP-10`'s audit viewer lists `CREATE` (`UP-01`) and `READ` (`UP-04`) with actor, time, student and purpose; `VerifyChain` reports `VALID` ([ADR-08](../DECISIONS.md)).
 
 ### `UJ-06.S2` — Co-Consent (Art. 16 ZGB) & OS Microsoft 365 Lifecycle
-1. **Action:** `UP-01` and Nora both grant the M365 consent. `UP-09` publishes the OS Epoch 2 allocation.
-2. **Expected:** No M365 job for Leo (below OS). For Nora's module: class and team (template `educationClass`, owner `UP-04`) created and polled, Nora added (school email and name only); `429`/`404` retried; `TEAM_READY` without waiting for OneNote; *Open in Microsoft Teams* appears live.
+1. **Action:** `UP-01` and Nora both grant the M365 consent. The Epoch 2 enrolment window closes and coach `UP-04` confirms Nora's plan.
+2. **Expected:** No M365 job for Leo (below OS). For Nora's offering *Holzwerkstatt II*: class and team (template `educationClass`, owner `UP-04`) created and polled, Nora added (school email and name only); `429`/`404` retried; `TEAM_READY` without waiting for OneNote; *Open in Microsoft Teams* appears live.
 3. **Action:** Epoch 2 ends; later an OS test student is withdrawn mid-year.
 4. **Expected:** The team is archived (`isArchived = true`). The withdrawal ends the enrollment and its dependent periods in one transaction, and a job removes the student's M365 memberships.
 
