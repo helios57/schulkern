@@ -22,7 +22,8 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -88,11 +89,11 @@ a{color:inherit}
             <div class="sk-fieldrow">
               <div class="sk-field">
                 <label class="sk-label" for="ep-start">Beginn</label>
-                <input class="sk-input" id="ep-start" type="date" value="{{fStart}}" onChange="{{setStart}}">
+                <input class="sk-input" id="ep-start" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{fStart}}" onChange="{{setStart}}">
               </div>
               <div class="sk-field">
                 <label class="sk-label" for="ep-end">Ende</label>
-                <input class="sk-input" id="ep-end" type="date" value="{{fEnd}}" aria-invalid="{{errEnd}}" onChange="{{setEnd}}">
+                <input class="sk-input" id="ep-end" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{fEnd}}" aria-invalid="{{errEnd}}" onChange="{{setEnd}}">
                 <sc-if value="{{errEnd}}" hint-placeholder-val="{{ false }}">
                   <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Das Ende liegt vor dem Beginn.</div>
                 </sc-if>
@@ -105,11 +106,11 @@ a{color:inherit}
             <div class="sk-fieldrow">
               <div class="sk-field">
                 <label class="sk-label" for="ep-en-from">Offen ab</label>
-                <input class="sk-input" id="ep-en-from" type="date" value="{{fEnFrom}}" onChange="{{setEnFrom}}">
+                <input class="sk-input" id="ep-en-from" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{fEnFrom}}" onChange="{{setEnFrom}}">
               </div>
               <div class="sk-field">
                 <label class="sk-label" for="ep-en-to">Schliesst am</label>
-                <input class="sk-input" id="ep-en-to" type="date" value="{{fEnTo}}" onChange="{{setEnTo}}">
+                <input class="sk-input" id="ep-en-to" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{fEnTo}}" onChange="{{setEnTo}}">
               </div>
               <div class="sk-field">
                 <label class="sk-label" for="ep-en-time">Schliesst um</label>
@@ -124,11 +125,11 @@ a{color:inherit}
             <div class="sk-fieldrow">
               <div class="sk-field">
                 <label class="sk-label" for="ep-cl-from">Von</label>
-                <input class="sk-input" id="ep-cl-from" type="date" value="{{fClFrom}}" aria-invalid="{{errClosing}}" onChange="{{setClFrom}}">
+                <input class="sk-input" id="ep-cl-from" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{fClFrom}}" aria-invalid="{{errClosing}}" onChange="{{setClFrom}}">
               </div>
               <div class="sk-field">
                 <label class="sk-label" for="ep-cl-to">Bis</label>
-                <input class="sk-input" id="ep-cl-to" type="date" value="{{fClTo}}" aria-invalid="{{errClosing}}" onChange="{{setClTo}}">
+                <input class="sk-input" id="ep-cl-to" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{fClTo}}" aria-invalid="{{errClosing}}" onChange="{{setClTo}}">
               </div>
             </div>
             <sc-if value="{{errClosing}}" hint-placeholder-val="{{ false }}">
@@ -224,6 +225,8 @@ class Component extends DCLogic {
     };
   }
   renderVals() {
+    const dOut = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso || '') ? iso.slice(8) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : (iso || ''));
+    const dIn = (fn) => (e) => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(e.target.value.trim()); fn({ target: { value: m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : e.target.value } }); };
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const raw = this.state;
@@ -315,9 +318,9 @@ class Component extends DCLogic {
       },
       formTitle: exists ? 'Epoche ' + f.n + ' bearbeiten' : 'Epoche ' + f.n + ' hinzufügen',
       selName: 'Epoche ' + f.n,
-      fStart: f.start, fEnd: f.end, fEnFrom: f.enFrom, fEnTo: f.enTo, fEnTime: f.enTime, fClFrom: f.clFrom, fClTo: f.clTo,
-      setStart: set('start'), setEnd: set('end'), setEnFrom: set('enFrom'), setEnTo: set('enTo'), setEnTime: set('enTime'),
-      setClFrom: set('clFrom'), setClTo: set('clTo'),
+      fStart: dOut(f.start), fEnd: dOut(f.end), fEnFrom: dOut(f.enFrom), fEnTo: dOut(f.enTo), fEnTime: f.enTime, fClFrom: dOut(f.clFrom), fClTo: dOut(f.clTo),
+      setStart: dIn(set('start')), setEnd: dIn(set('end')), setEnFrom: dIn(set('enFrom')), setEnTo: dIn(set('enTo')), setEnTime: set('enTime'),
+      setClFrom: dIn(set('clFrom')), setClTo: dIn(set('clTo')),
       errEnd: errEnd, errClosing: errClosing,
       warn: warn,
       warnTitle: hit ? 'Überschneidung mit Epoche ' + hit.n + '.' : '',

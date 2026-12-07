@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -43,6 +44,9 @@ a{color:inherit}
       </nav>
     </div>
 
+    <sc-if value="{{isGuardian}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg><span>Du siehst Noras Module und ihren Stand. Einschreiben können sich Nora selbst und ihr Coach.</span></div>
+    </sc-if>
     <section class="sk-card sk-pin-top" aria-label="Dein Stand" style="{{standStyle}}">
       <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px">
         <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{ws}}</span>
@@ -128,7 +132,7 @@ a{color:inherit}
                     <sc-if value="{{c.isReq}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Platz angefragt</span></sc-if>
                     <sc-if value="{{c.isWait}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wartet auf Entscheid</span></sc-if>
                     <sc-if value="{{c.isTrial}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></sc-if>
-                    <button type="button" class="sk-btn sk-btn--ghost" aria-label="{{c.removeLabel}}" onClick="{{c.remove}}" style="margin-right: -10px">Entfernen</button>
+                    <button type="button" class="sk-btn sk-btn--ghost" aria-label="{{c.removeLabel}}" onClick="{{c.remove}}" style="margin-right: -10px; {{removeDisp}}">Entfernen</button>
                   </div>
                 </sc-if>
                 <sc-if value="{{c.isWait}}" hint-placeholder-val="{{ false }}">
@@ -171,7 +175,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil (nur lesen)"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -184,6 +188,7 @@ class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
+    const guardian = (this.props.viewer ?? 'Schülerin') !== 'Schülerin';
     const st = this.state;
     const fmt = (n) => String(n).replace('.', ',');
     const GT = 'Treffpunkt';
@@ -265,7 +270,7 @@ class Component extends DCLogic {
           : (n > o.max ? n + ' Anfragen für ' + o.max + ' Plätze · Ziehung am 09.10.' : n + ' von ' + o.max + ' Plätzen angefragt'),
         rule: o.rule ? o.rule[0] : '', ruleOk: !!o.rule && o.rule[1], ruleBad: ruleBad,
         clash: clash, clashWith: other.join(', '),
-        canAct: !state, needsDecision: !state && issue,
+        canAct: !state && !guardian, needsDecision: !state && issue && !guardian,
         actLabel: issue ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben'),
         act: () => this.setState({ undo: null, mine: Object.assign({}, st.mine, { [o.id]: issue ? 'wait' : (o.max ? 'req' : 'in') }) }),
         isMine: mineNow, isIn: state === 'in', isReq: state === 'req', isWait: state === 'wait', isRej: state === 'rej',
@@ -283,6 +288,7 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
       // phone: a slim band pinned under the top bar; desktop: the same card as in the Planner
+      isGuardian: guardian, removeDisp: guardian ? 'display: none' : '',
       standStyle: 'display: flex; flex-direction: column; box-shadow: var(--sk-shadow-1); ' + (phone ? 'padding: 6px 16px 10px; gap: 4px' : 'padding: 12px 16px; gap: 6px'),
       standRight: phone ? 'Ziel 22–24 · ' + (missing > 0 ? 'noch ' + fmt(missing) + ' WS' : 'erreicht') : 'Ziel 22–24 · ' + count + ' Module',
       showHint: !phone,

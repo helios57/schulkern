@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -222,13 +223,13 @@ class Component extends DCLogic {
     const O = {
       holz: {
         title: 'Holzwerkstatt II', over: 'Dienstag, 13:30–15:45', subject: 'Werken', ws: 2,
-        win: 'Dienstag, 13:30–15:45 (zwei Zeitfenster)', room: 'Werkstatt', teacher: 'Lukas Meier',
+        win: 'Dienstag, 13:30–15:45 (zwei Zeitfenster)', room: 'Werkraum', teacher: 'Lukas Meier',
         desc: 'Du baust ein eigenes kleines Möbel aus Massivholz: planen, zusägen, verzinken, ölen. Du arbeitest an der Hobelbank und lernst die Bandsäge sicher zu bedienen.',
         rules: [
           { id: 'prereq', text: 'Nur wenn du Holzwerkstatt I schon besucht hast.', ok: 'In Epoche 1 besucht.', bad: 'Holzwerkstatt I hast du noch nicht besucht.' },
           { id: 'grade', text: 'Erst ab OS 8.', ok: 'Du bist in OS 8.', bad: '' }
         ],
-        max: 12, count: 10, topic: 'Vogelhaus', criteria: 'Anwesenheit, Werkstück, Lernkontrolle',
+        max: 12, count: 11, topic: 'Vogelhaus', criteria: 'Anwesenheit, Werkstück, Lernkontrolle',
         goals: ['Ich kann eine Holzverbindung herstellen.', 'Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.'],
         info: 'Arbeitskleidung mitbringen'
       },

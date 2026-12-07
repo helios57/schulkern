@@ -22,20 +22,27 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <sc-if value="{{notOffice}}" hint-placeholder-val="{{ true }}"><details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details></sc-if><sc-if value="{{isOffice}}" hint-placeholder-val="{{ false }}"><details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details></sc-if>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
-  <nav class="sk-menu" aria-label="Hauptnavigation">
+  <nav class="sk-menu" aria-label="Hauptnavigation"><sc-if value="{{notOffice}}" hint-placeholder-val="{{ true }}">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
     <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Coachees</a>
     <a href="Modules.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Konto</a>
-  </nav>
-  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach · Konto</span></span></a>
+  </sc-if><sc-if value="{{isOffice}}" hint-placeholder-val="{{ false }}">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </sc-if></nav>
+  <sc-if value="{{notOffice}}" hint-placeholder-val="{{ true }}"><a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach · Konto</span></span></a></sc-if><sc-if value="{{isOffice}}" hint-placeholder-val="{{ false }}"><a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a></sc-if>
 
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="Modules.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
+        <a href="{{backHref}}" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>{{backLabel}}</a>
         <div class="sk-over">{{overLine}}</div>
         <h1 class="sk-h1">{{pageTitle}}</h1>
       </div>
@@ -112,8 +119,8 @@ a{color:inherit}
           <legend class="sk-label" style="padding: 0">Wann?</legend>
           <div style="display: flex; flex-direction: column; gap: 10px">
             <sc-if value="{{fixed}}" hint-placeholder-val="{{ true }}">
-              <div class="sk-sm sk-muted">Tippe auf ein Zeitfenster. Grau sind deine eigenen Angebote in {{epName}}.</div>
-              <div role="group" aria-label="Woche nach Zeitfenstern" style="display: grid; grid-template-columns: 38px repeat(5, minmax(0, 1fr)); gap: 4px; align-items: stretch">
+              <div class="sk-sm sk-muted">Ein Zeitfenster wählen. Grau sind die eigenen Angebote in {{epName}}, mit Modulcode.</div>
+              <div role="group" aria-label="Woche nach Zeitfenstern" style="display: grid; grid-template-columns: 18px repeat(5, minmax(0, 1fr)); gap: 4px; align-items: stretch">
                 <span style="grid-column: 1; grid-row: 1"></span>
                 <span class="sk-xs sk-muted" style="grid-column: 2; grid-row: 1; text-align: center">Mo</span>
                 <span class="sk-xs sk-muted" style="grid-column: 3; grid-row: 1; text-align: center">Di</span>
@@ -124,12 +131,12 @@ a{color:inherit}
                   <sc-if value="{{c.isTime}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num" style="{{c.style}}; align-self: center">{{c.label}}</span></sc-if>
                   <sc-if value="{{c.isBlank}}" hint-placeholder-val="{{ false }}"><span style="{{c.style}}"></span></sc-if>
                   <sc-if value="{{c.isFixed}}" hint-placeholder-val="{{ false }}"><span class="sk-slot sk-slot--study" title="{{c.aria}}" style="{{c.style}}; padding: 4px 3px; align-items: center; font-weight: 500; opacity: .7">{{c.label}}</span></sc-if>
-                  <sc-if value="{{c.isFree}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-slot sk-slot--free" aria-label="{{c.aria}}" onClick="{{c.pick}}" style="{{c.style}}; cursor: pointer"></button></sc-if>
-                  <sc-if value="{{c.isBusy}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-slot sk-slot--study" aria-label="{{c.aria}}" title="{{c.aria}}" onClick="{{c.pick}}" style="{{c.style}}; padding: 4px 3px; align-items: center; cursor: pointer">{{c.label}}</button></sc-if>
-                  <sc-if value="{{c.isSel}}" hint-placeholder-val="{{ false }}"><div class="{{c.cls}}" aria-label="{{c.aria}}" style="{{c.style}}; padding: 4px 3px; align-items: center; text-align: center"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; stroke-width: 2.4"><path d="{{c.icon}}"/></svg>{{c.label}}</div></sc-if>
+                  <sc-if value="{{c.isFree}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-slot sk-slot--free" aria-label="{{c.aria}}" onClick="{{c.pick}}" style="{{c.style}}; cursor: pointer; align-items: center; font-size: 11px"><span class="sk-num">{{c.start}}</span></button></sc-if>
+                  <sc-if value="{{c.isBusy}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-slot sk-slot--study" aria-label="{{c.aria}}" title="{{c.aria}}" onClick="{{c.pick}}" style="{{c.style}}; padding: 4px 2px; font-size: 11px; align-items: center; cursor: pointer">{{c.label}}</button></sc-if>
+                  <sc-if value="{{c.isSel}}" hint-placeholder-val="{{ false }}"><div class="{{c.cls}}" aria-label="{{c.aria}}" style="{{c.style}}; padding: 4px 2px; font-size: 11px; align-items: center; text-align: center"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; stroke-width: 2.4"><path d="{{c.icon}}"/></svg>{{c.label}}</div></sc-if>
                 </sc-for>
               </div>
-              <div class="sk-xs sk-muted">Mi und Fr: Zeitfenster um 08:45 und 10:00, danach Coaching.</div>
+              <div class="sk-xs sk-muted">Links steht die Nummer des Zeitfensters, im Feld die Startzeit des Tages. Mi und Fr haben zwei Zeitfenster, danach Coaching.</div>
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
                 <span class="sk-sm" id="oe-len-label">Dauer</span>
                 <div class="sk-seg" role="group" aria-labelledby="oe-len-label" style="display: flex; flex: 1 1 220px; max-width: 320px">
@@ -141,7 +148,7 @@ a{color:inherit}
             <label class="sk-check"><input type="checkbox" checked="{{none}}" onChange="{{toggleNone}}" style="flex: none">Ohne feste Zeit</label>
             <div class="sk-sm" role="status"><span class="sk-strong">{{slotText}}</span> {{slotHint}}</div>
             <sc-if value="{{errSlot}}" hint-placeholder-val="{{ false }}">
-              <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Tippe auf ein Zeitfenster oder wähle «Ohne feste Zeit».</div>
+              <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Bitte ein Zeitfenster oder «Ohne feste Zeit» wählen.</div>
             </sc-if>
           </div>
         </fieldset>
@@ -206,7 +213,7 @@ a{color:inherit}
                 <div class="sk-field">
                   <label class="sk-label" for="oe-pass">Verlangt für den Abschluss (%)</label>
                   <input class="sk-input sk-num" id="oe-pass" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 60" value="{{pass}}" onChange="{{setPass}}" style="max-width: 120px">
-                  <div class="sk-help">Freiwillig. Steht als Vorschlag auf den Abschlussblättern; über den Abschluss entscheidest du.</div>
+                  <div class="sk-help">Freiwillig. Steht als Vorschlag auf den Abschlussblättern; über den Abschluss entscheidet die Lehrperson.</div>
                 </div>
                 <div class="sk-field">
                   <label class="sk-label" for="oe-co">Zweite Lehrperson</label>
@@ -242,7 +249,7 @@ a{color:inherit}
                   <li>{{w.text}}</li>
                 </sc-for>
               </ul>
-              <div>Wähle ein anderes Zeitfenster oder einen anderen Raum. Stimmt es so, gib mit einer Begründung frei. Als Entwurf speichern geht immer.</div>
+              <div>Ein anderes Zeitfenster oder einen anderen Raum wählen. Stimmt es so: mit einer Begründung freigeben. Als Entwurf speichern geht immer.</div>
               <div class="sk-field">
                 <label class="sk-label" for="oe-reason">Begründung</label>
                 <input class="sk-input" id="oe-reason" type="text" autocomplete="off" placeholder="z. B. Halbklassen im Wechsel, mit dem Büro abgesprochen" value="{{reason}}" aria-invalid="{{errReason}}" onChange="{{setReason}}">
@@ -259,7 +266,7 @@ a{color:inherit}
           <div class="sk-field">
             <label class="sk-label" for="oe-msg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
             <textarea class="sk-input" id="oe-msg" rows="2" style="min-height: 64px" maxlength="200" placeholder="z. B. Der Werkraum ist am Dienstag besetzt." value="{{msg}}" onChange="{{setMsg}}"></textarea>
-            <div class="sk-help">Steht in der Mitteilung mit der alten und der neuen Zeit. Eine Begründung brauchst du nicht: Dein Angebot darfst du jederzeit ändern.</div>
+            <div class="sk-help">Steht in der Mitteilung mit der alten und der neuen Zeit. Eine Begründung braucht es nicht: Das eigene Angebot lässt sich jederzeit ändern.</div>
           </div>
         </sc-if>
 
@@ -282,7 +289,7 @@ a{color:inherit}
           <section aria-labelledby="oe-cancel" style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
             <h2 class="sk-h3" id="oe-cancel">Angebot absagen</h2>
             <sc-if value="{{cancelClosed}}" hint-placeholder-val="{{ true }}">
-              <p class="sk-sm sk-muted" style="margin: 0">Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die 11 Lernenden um und informiert alle. Du stellst die Anfrage.</p>
+              <p class="sk-sm sk-muted" style="margin: 0">Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die 11 Lernenden um und informiert alle. Hier wird die Anfrage gestellt.</p>
               <div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger" onClick="{{openCancel}}">Absage anfragen</button></div>
             </sc-if>
             <sc-if value="{{cancelOpen}}" hint-placeholder-val="{{ false }}">
@@ -332,9 +339,9 @@ class Component extends DCLogic {
     const isNext = cur.ep === '2';
     const isChange = !!cur.isChange;
     const own = isNext ? Object.assign({
-      Mo5: { short: 'Velo', title: 'Werkstatt: Velo flicken (Entwurf)' }
-    }, isChange ? {} : { Di4: { short: 'Holz II', title: 'Holzwerkstatt II' }, Di5: { short: 'Holz II', title: 'Holzwerkstatt II' } }, {
-      Fr2: { short: 'Rat', title: 'Klassenrat' }
+      Mo5: { short: 'TEC-001', title: 'Werkstatt: Velo flicken (Entwurf)' }
+    }, isChange ? {} : { Di4: { short: 'WER-002', title: 'Holzwerkstatt II' }, Di5: { short: 'WER-002', title: 'Holzwerkstatt II' } }, {
+      Fr2: { short: 'KLA-001', title: 'Klassenrat' }
     }) : {};
     const busy = Object.assign({}, own, cur.taken || {});
     const rooms = isNext ? {
@@ -352,7 +359,7 @@ class Component extends DCLogic {
     const ownHits = uniq(keys.map((k) => (busy[k] ? busy[k].title : '')));
     const roomHits = uniq(keys.map((k) => ((rooms[cur.room] || {})[k] || '')));
     const slot = hasSlot ? span(cur.day, cur.first, last) : '';
-    const warnings = ownHits.map((t) => ({ text: 'Du unterrichtest am ' + slot + ' bereits «' + t + '».' }))
+    const warnings = ownHits.map((t) => ({ text: 'Am ' + slot + ' findet bereits «' + t + '» mit derselben Lehrperson statt.' }))
       .concat(roomHits.map((t) => ({ text: 'Der Raum «' + cur.room + '» ist dann durch «' + t + '» belegt.' })));
     const warn = warnings.length > 0;
     const pick = (d, r) => () => {
@@ -363,14 +370,14 @@ class Component extends DCLogic {
     const cells = [];
     full.forEach((t, i) => {
       const r = i + 1;
-      cells.push(cell({ isTime: true, label: t[0], style: 'grid-column: 1; grid-row: ' + (r + 1) }));
+      cells.push(cell({ isTime: true, label: String(r), style: 'grid-column: 1; grid-row: ' + (r + 1) }));
       dayNames.forEach((d, c) => {
         const pos = 'grid-column: ' + (c + 2) + '; grid-row: ' + (r + 1);
         const inSel = hasSlot && d === cur.day && r >= cur.first && r <= last;
         if (inSel) {
           if (r === cur.first) {
             cells.push(cell({
-              isSel: true, label: isChange ? 'Holz II' : 'Holz I', aria: 'Gewählt: ' + slot,
+              isSel: true, label: isChange ? 'WER-002' : 'WER-001', aria: 'Gewählt: ' + slot,
               cls: warn ? 'sk-slot sk-slot--warn' : 'sk-slot',
               icon: warn ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
               style: 'grid-column: ' + (c + 2) + '; grid-row: ' + (r + 1) + ' / span ' + len + '; border: 2px solid ' + (warn ? 'var(--sk-warn)' : 'var(--sk-primary)')
@@ -385,7 +392,7 @@ class Component extends DCLogic {
         const b = busy[d + r];
         cells.push(cell(b
           ? { isBusy: true, label: b.short, aria: span(d, r, r) + ', belegt: ' + b.title, style: pos, pick: pick(d, r) }
-          : { isFree: true, aria: span(d, r, r) + ', frei', style: pos, pick: pick(d, r) }));
+          : { isFree: true, start: times[d][r - 1][0], aria: span(d, r, r) + ', frei', style: pos, pick: pick(d, r) }));
       });
     });
     const errSlot = cur.tried && !cur.none && !hasSlot;
@@ -397,7 +404,7 @@ class Component extends DCLogic {
     };
     const nextGroup = cur.group ? 'G' + (Number(cur.group.slice(1)) + 1 || 3) : 'G2';
     const taken = {};
-    keys.forEach((k) => { taken[k] = { short: 'Holz I', title: 'Holzwerkstatt I · ' + (cur.group || 'G1') }; });
+    keys.forEach((k) => { taken[k] = { short: 'WER-001', title: 'Holzwerkstatt I · ' + (cur.group || 'G1') }; });
     const windows = {
       2: 'offen bis Fr, 09.10.2026, 18:00', 3: 'ab 30.11.2026', 4: 'ab 01.02.2027', 5: 'ab 05.04.2027'
     };
@@ -409,17 +416,17 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
       released: cur.released, editing: !cur.released, overridden: cur.overridden,
-      isChange: isChange, isNew: !isChange, isOffice: !!cur.office,
+      isChange: isChange, isNew: !isChange, isOffice: !!cur.office, notOffice: !cur.office, backLabel: cur.office ? 'Angebote der Epoche' : 'Meine Module', backHref: cur.office ? 'Catalog.dc.html' : 'Modules.dc.html',
       errMinMax: !!cur.min && !!cur.max && Number(cur.min) > Number(cur.max),
       belowConfirmed: isChange && !!cur.max && Number(cur.max) < 11, belowText: '11 / ' + cur.max + ': Mehr bestätigte Einschreibungen als Plätze.',
       cancelClosed: cur.cancel === '', cancelOpen: cur.cancel === 'open',
       openCancel: () => up({ cancel: 'open' }), closeCancel: () => up({ cancel: '' }), sendCancel: () => up({ cancel: 'sent' }),
-      cancelStatus: cur.cancel === 'sent' ? 'Anfrage gesendet um 14:05. Die Schulleitung entscheidet; du wirst informiert.' : '',
-      overLine: (isChange ? 'Holzwerkstatt II · Gestalten · Treffpunkt · freigegeben für Epoche 2' : 'Holzwerkstatt I' + (cur.group ? ' · ' + cur.group : '') + ' · Gestalten · Treffpunkt'),
+      cancelStatus: cur.cancel === 'sent' ? 'Anfrage gesendet um 14:05. Die Schulleitung entscheidet und informiert.' : '',
+      overLine: (isChange ? 'Holzwerkstatt II · Werken · Treffpunkt · freigegeben für Epoche 2' : 'Holzwerkstatt I' + (cur.group ? ' · ' + cur.group : '') + ' · Werken · Treffpunkt'),
       pageTitle: isChange ? 'Angebot ändern' : 'Für Epoche anbieten',
       effectLine: (cur.none || cur.day !== 'Di' || cur.first !== 4 || cur.len !== 2 || cur.room !== 'Werkraum')
         ? '11 Einschreibungen: Alle werden informiert.' + (!cur.none && cur.day === 'Do' && cur.first + cur.len - 1 >= 4 ? ' 1 Plan hat dann ein doppelt belegtes Zeitfenster.' : '')
-        : '11 Einschreibungen. Bisher Di 13:30–15:45 im Werkraum. Thema und verlangte Prozent änderst du, ohne dass jemand benachrichtigt wird.',
+        : '11 Einschreibungen. Bisher Di 13:30–15:45 im Werkraum. Thema und verlangte Prozent ändern, ohne dass jemand benachrichtigt wird.',
       topic: cur.topic, setTopic: (ev) => up({ topic: ev.target.value, status: '' }),
       pass: cur.pass, setPass: (ev) => up({ pass: ev.target.value, status: '' }),
       msg: cur.msg, setMsg: (ev) => up({ msg: ev.target.value }),
@@ -444,12 +451,12 @@ class Component extends DCLogic {
       seatsText: seats || 'offen',
       windowText: windows[cur.ep],
       more: cur.more, moreChev: cur.more ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', toggleMore: () => up({ more: !cur.more }),
-      moreSummary: cur.ws + ' WS · du unterrichtest allein · ' + (cur.personal ? 'persönliches Angebot' : 'für alle wählbar'),
+      moreSummary: cur.ws + ' WS · eine Lehrperson · ' + (cur.personal ? 'persönliches Angebot' : 'für alle wählbar'),
       wsOptions: ['1', '1,5', '2', '3'].map((w) => ({ label: w, on: cur.ws === w, pick: () => up({ ws: w }) })),
       personal: cur.personal, togglePersonal: () => up({ personal: !cur.personal }),
       warn: warn && !isChange, warnings: warnings,
       reason: cur.reason, setReason: (ev) => up({ reason: ev.target.value }), errReason: errReason,
-      saveDraft: () => up({ tried: false, status: 'Als Entwurf gespeichert um 14:02. Nur du und das Büro sehen ihn.' }),
+      saveDraft: () => up({ tried: false, status: 'Als Entwurf gespeichert um 14:02. Nur die Lehrperson und das Büro sehen ihn.' }),
       release: release,
       releaseLabel: warn ? 'Trotzdem freigeben' : 'Freigeben',
       status: cur.status || (isChange ? 'Beim Speichern gilt die Änderung sofort. Die Einschreibungen bleiben bestehen.' : isNext ? 'Nach dem Freigeben sehen Schülerinnen und Schüler das Angebot sofort im Planer.' : 'Sichtbar wird das Angebot mit der Freigabe; einschreiben kann man sich, sobald das Fenster öffnet.'),

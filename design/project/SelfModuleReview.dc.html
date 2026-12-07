@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -122,7 +123,7 @@ a{color:inherit}
         <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}">
           <section class="sk-card" aria-labelledby="sr-done" style="display: flex; flex-direction: column; gap: 10px">
             <h2 class="sk-h3" id="sr-done">Abschluss</h2>
-            <p class="sk-xs sk-muted" style="margin: 0">Beim Selbstmodul trägst du als Coach den Abschluss ein, in der Abschlusswoche (14.–18.12.2026). Nora und ihre Eltern sehen ihn nach dem Speichern sofort.</p>
+            <p class="sk-xs sk-muted" style="margin: 0">Beim Selbstmodul trägt der Coach den Abschluss ein, in der Abschlusswoche (14.–18.12.2026). Nora und ihre Eltern sehen ihn nach dem Speichern sofort.</p>
             <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px">
               <legend class="sk-label" style="padding: 0; margin-bottom: 6px">Hat Nora das Selbstmodul abgeschlossen?</legend>
               <div class="sk-seg" style="display: flex">
@@ -186,7 +187,7 @@ class Component extends DCLogic {
       doneErr: st.doneErr,
       saveDone: () => (st.done ? this.setState({ doneSaved: st.done, doneErr: false }) : this.setState({ doneErr: true })),
       doneStatus: st.doneSaved === 'yes' ? 'Gespeichert um 15:52: abgeschlossen. Die 1,5 WS zählen in Noras Auswertung als abgeschlossen.'
-        : (st.doneSaved === 'no' ? 'Gespeichert um 15:52: nicht abgeschlossen. Nora und ihre Eltern sehen den Abschluss und deinen Kommentar.' : ''),
+        : (st.doneSaved === 'no' ? 'Gespeichert um 15:52: nicht abgeschlossen. Nora und ihre Eltern sehen den Abschluss und den Kommentar.' : ''),
       status: stage === 'approved'
         ? 'Angenommen. Das Selbstmodul steht in Noras Plan und zählt mit 1,5 WS: 20,5 WS.'
         : 'Überarbeitung verlangt. Nora kann den Vorschlag anpassen und neu einreichen; ihr Plan bleibt bei 19 WS.'

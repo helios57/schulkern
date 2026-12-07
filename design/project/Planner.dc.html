@@ -27,6 +27,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -38,7 +39,7 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026 · Einschreiben bis Fr, 09.10., 18:00</div>
+        <div class="sk-over">{{overLine}}</div>
         <h1 class="sk-h1">Dein Epochenplan</h1>
       </div>
       <nav class="sk-seg" aria-label="Ansicht">
@@ -96,6 +97,9 @@ a{color:inherit}
     <sc-if value="{{isReadonly}}" hint-placeholder-val="{{ false }}">
       <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg><span>Du siehst Noras Plan. Ändern können ihn Nora selbst und ihr Coach.</span></div>
     </sc-if>
+    <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span><strong>Lukas Meier hat deinen Plan am 08.10.2026 bestätigt.</strong> Du kannst bis Fr, 09.10., 18:00 noch ändern. Dann wird der Plan wieder ein Entwurf, und Lukas Meier wird informiert.</span></div>
+    </sc-if>
     <sc-if value="{{isPre}}" hint-placeholder-val="{{ false }}">
       <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Epoche 3 · Einschreibung ab Mo, 30.11.2026. Du kannst die Angebote schon anschauen; wählen geht ab dann.</span></div>
     </sc-if>
@@ -139,7 +143,7 @@ a{color:inherit}
                   <button type="button" role="radio" aria-checked="{{o.on}}" aria-disabled="{{o.locked}}" class="sk-row" onClick="{{o.pick}}" style="flex: 1 1 0; min-width: 0; width: auto; align-items: flex-start; gap: 8px; padding: 6px 8px">
                     <span aria-hidden="true" style="{{o.dot}}"></span>
                     <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
-                      <span class="{{o.titleCls}}" style="line-height: 1.25; overflow-wrap: anywhere">{{o.title}}</span>
+                      <span class="{{o.titleCls}}" lang="de" style="line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4">{{o.title}}</span>
                       <sc-if value="{{o.hasTopic}}" hint-placeholder-val="{{ false }}"><span class="sk-xs">Thema: {{o.topic}}</span></sc-if>
                       <sc-if value="{{o.hasMeta}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-muted">{{o.meta}}</span></sc-if>
                       <sc-if value="{{o.hasChip}}" hint-placeholder-val="{{ false }}"><span class="{{o.chipCls}}" style="align-self: flex-start; margin-top: 2px; white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{o.chipIcon}}"/></svg>{{o.chip}}</span></sc-if>
@@ -214,7 +218,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Angebot verschoben","Plan zurückgegeben","Coach plant für Nora","Elternteil (nur lesen)","Vor dem Einschreibefenster"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Angebot verschoben","Plan zurückgegeben","Coach plant für Nora","Elternteil (nur lesen)","Vor dem Einschreibefenster","Plan bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2240}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -389,6 +393,8 @@ class Component extends DCLogic {
       cells: cells,
       ws: fmt(ws), count: count,
       hasClash: hasClash, isReturned: stand === 'Plan zurückgegeben', isBehalf: stand === 'Coach plant für Nora',
+      isConfirmed: stand === 'Plan bestätigt' && !st.undo,
+      overLine: stand === 'Vor dem Einschreibefenster' ? 'Epoche 3 · 04.01.–19.02.2027 · Einschreiben ab Mo, 30.11.2026' : 'Epoche 2 · 26.10.–18.12.2026 · Einschreiben bis Fr, 09.10., 18:00',
       isReadonly: stand === 'Elternteil (nur lesen)', isPre: stand === 'Vor dem Einschreibefenster', canPick: !readonly,
       hasUndoDesk: !!st.undo && !phone, hasUndoPhone: !!st.undo && phone, undoText: st.undo ? st.undo.text : '',
       undo: () => this.setState({ undo: null, sel: st.undo.sel, trial: st.undo.trial }),
@@ -399,8 +405,8 @@ class Component extends DCLogic {
       isPhone: phone, notPhone: !phone,
       wsPct: Math.min(100, Math.round(100 * ws / 24)) + '%',
       wsHint: hint,
-      canSubmit: !submitted && !readonly, isSubmitted: submitted,
-      submittedText: 'am 07.10.2026, 14:05. Lukas Meier bestätigt deinen Plan; ändern kannst du ihn bis Fr, 09.10.',
+      canSubmit: !submitted && !readonly && !(stand === 'Plan bestätigt' && !st.undo), isSubmitted: submitted,
+      submittedText: 'am 07.10.2026, 14:05. Lukas Meier bestätigt deinen Plan; ändern kannst du ihn bis Fr, 09.10. Bei einer Änderung wird er wieder ein Entwurf.',
       submit: () => this.setState({ submitted: true, undo: null })
     };
   }

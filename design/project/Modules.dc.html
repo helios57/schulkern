@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -121,7 +122,7 @@ a{color:inherit}
           </article>
         </sc-for>
       </section>
-      <div class="sk-xs sk-muted">Freigegebene Angebote sehen Schülerinnen und Schüler sofort. Solange das Einschreibefenster offen ist, können sie sich einschreiben. Entwürfe siehst nur du und das Büro. Ein freigegebenes Angebot kannst du jederzeit ändern, auch wenn schon Einschreibungen da sind: Alle Eingeschriebenen, ihre Eltern und Coaches werden informiert.</div>
+      <div class="sk-xs sk-muted">Freigegebene Angebote sehen Schülerinnen und Schüler sofort. Solange das Einschreibefenster offen ist, können sie sich einschreiben. Entwürfe sehen nur die Lehrperson und das Büro. Ein freigegebenes Angebot lässt sich jederzeit ändern, auch wenn schon Einschreibungen da sind: Alle Eingeschriebenen, ihre Eltern und Coaches werden informiert.</div>
     </sc-if>
 
     <sc-if value="{{allOn}}" hint-placeholder-val="{{ false }}">

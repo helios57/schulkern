@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -39,7 +40,7 @@ a{color:inherit}
 
     <header class="sk-pagehead">
       <div>
-        <div class="sk-over">Epoche 2 · Di 13:30–15:45 · Werkstatt · 2 WS</div>
+        <div class="sk-over">Epoche 2 · Di 13:30–15:45 · Werkraum · 2 WS</div>
         <h1 class="sk-h1">Holzwerkstatt II</h1>
         <div style="display: flex; align-items: center; gap: 12px; max-width: 360px">
           <div class="sk-meter" style="flex: 1"><span style="width: {{placesPct}}"></span></div>
@@ -199,7 +200,7 @@ a{color:inherit}
                     <sc-if value="{{s.hasErr2}}" hint-placeholder-val="{{ false }}">
                       <div class="sk-error" style="flex: 1 1 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{s.err2}}</div>
                     </sc-if>
-                    <div class="sk-xs sk-muted" style="flex: 1 1 100%">Verlangt ist aus dem Angebot vorgeschlagen (60 %) und nur ein Hinweis: Den Abschluss entscheidest du. Der zweite Versuch ist freiwillig.</div>
+                    <div class="sk-xs sk-muted" style="flex: 1 1 100%">Verlangt ist aus dem Angebot vorgeschlagen (60 %) und nur ein Hinweis: Den Abschluss entscheidet die Lehrperson. Der zweite Versuch ist freiwillig.</div>
                     <fieldset style="flex: 1 1 100%; min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
                       <legend class="sk-label" style="padding: 0; margin-bottom: 6px">Lernziele einschätzen (freiwillig)</legend>
                       <sc-for list="{{s.goals}}" as="g" hint-placeholder-count="3">
@@ -223,7 +224,7 @@ a{color:inherit}
         <sc-if value="{{isLate}}" hint-placeholder-val="{{ false }}">
           <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
             <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
-              <span><span class="sk-strong">Die Abschlusswoche ist vorbei (14.–18.12.).</span> Du kannst trotzdem eintragen; es braucht eine Begründung.</span>
+              <span><span class="sk-strong">Die Abschlusswoche ist vorbei (14.–18.12.).</span> Eintragen geht trotzdem; es braucht eine Begründung.</span>
               <label class="sk-label" for="tm-late" style="margin: 0">Begründung</label>
               <input class="sk-input" id="tm-late" type="text" autocomplete="off" placeholder="z. B. Lernkontrolle krankheitshalber nachgeholt">
             </div>
@@ -347,7 +348,7 @@ class Component extends DCLogic {
       decShown: !!st.decShown, toggleDec: () => this.setState({ decShown: !st.decShown }), decToggle: st.decShown ? 'Zuklappen' : 'Yara Sommer, OS 8 · Regel nicht erfüllt · jetzt entscheiden',
       isLate: (this.props.stand ?? 'Normal') === 'Nach der Abschlusswoche',
       hasCap: (this.props.stand ?? 'Normal') === 'Anfrage über dem Maximum', capOpen: !st.cap,
-      capState: st.cap === 'yes' ? 'Angenommen' : (st.cap === 'no' ? 'Zurückgewiesen' : 'Wartet auf dich'),
+      capState: st.cap === 'yes' ? 'Angenommen' : (st.cap === 'no' ? 'Zurückgewiesen' : 'Wartet auf Entscheid'),
       capYes: () => this.setState({ cap: 'yes' }), capNo: () => this.setState({ cap: 'no' }),
       saveStatus: st.saved === 'saved'
         ? 'Gespeichert um 15:52. ' + entered + ' von ' + rows.length + ' Abschlüssen sind eingetragen und für die Familien sichtbar.'

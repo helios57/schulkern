@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -181,13 +182,24 @@ a{color:inherit}
                   <div class="sk-xs sk-muted sk-num" style="font-weight: 650; {{timeAlign}}"><span class="sk-only-phone">{{c.start}}</span><span class="sk-only-desk">{{c.time}}</span></div>
                   <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}">
                     <div class="{{c.cls}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px)">
-                      <span class="sk-only-phone" style="text-align: center; font-size: clamp(10px, 3.1cqw, 12px)"><abbr title="{{c.title}}" style="text-decoration: none">{{c.short}}</abbr></span>
-                      <span class="sk-only-desk" style="overflow-wrap: anywhere">{{c.title}}</span>
+                      <span class="sk-only-phone sk-num" style="text-align: center; font-size: 11px">{{c.short}}</span>
+                      <span class="sk-only-desk" lang="de" style="overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4">{{c.title}}</span>
                       <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                     </div>
                   </sc-if>
                   <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 44px"></div></sc-if>
                 </div>
+              </sc-for>
+            </div>
+            <div class="sk-only-phone">
+              <p class="sk-xs sk-muted" style="margin: 0">Die Übersicht zeigt die Modulcodes; darunter steht jeder Tag mit den vollen Titeln.</p>
+              <sc-for list="{{dayList}}" as="d" hint-placeholder-count="5">
+                <h3 class="sk-over" style="margin: 10px 0 4px">{{d.name}}</h3>
+                <ul class="sk-list">
+                  <sc-for list="{{d.rows}}" as="r" hint-placeholder-count="4">
+                    <li style="min-height: 44px"><span class="sk-sm sk-muted sk-num" style="flex: none; width: 44px">{{r.start}}</span><span class="sk-list-main"><span class="sk-list-title">{{r.title}}</span><span class="sk-list-meta">{{r.meta}}</span></span></li>
+                  </sc-for>
+                </ul>
               </sc-for>
             </div>
             <div class="sk-xs sk-muted" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px">
@@ -292,29 +304,29 @@ class Component extends DCLogic {
     const st = this.state;
     const fmt = (n) => String(n).replace('.', ',');
     const M = {
-      lern: { t: 'Lernzeit', s: 'Lern', ws: 0, study: true },
-      gesch: { t: 'Geschichte: Entdeckungen', s: 'Gesch', ws: 1.5 },
-      engl: { t: 'Englisch A2', s: 'Engl', ws: 1.5 },
-      math: { t: 'Mathematik: Prozentrechnen', s: 'Math', ws: 1.5 },
-      beweg: { t: 'Bewegung und Entspannung', s: 'Beweg', ws: 1 },
-      franz: { t: 'Französisch B1', s: 'Franz', ws: 1.5 },
-      geo: { t: 'Geografie: Alpen · G1', s: 'Geo', ws: 1.5 },
-      hand: { t: 'Handarbeit', s: 'Hand', ws: 1 },
-      holz: { t: 'Holzwerkstatt II', s: 'Holz', ws: 2, long: true, pending: true },
-      deutsch: { t: 'Deutsch: Erzählen', s: 'Deu', ws: 1.5 },
-      chor: { t: 'Chor', s: 'Chor', ws: 1 },
-      nt: { t: 'Naturlehre: Wasser · G1', s: 'NT', ws: 1.5 },
-      geom: { t: 'Geometrie: Dreiecke', s: 'Geom', ws: 1 },
-      gleich: { t: 'Mathematik: Gleichungen', s: 'Gleich', ws: 1.5 },
-      theater: { t: 'Theater', s: 'Thea', ws: 2, long: true },
-      recht: { t: 'Deutsch: Rechtschreibung', s: 'Recht', ws: 1.5 },
-      rat: { t: 'Klassenrat', s: 'Rat', ws: 1 },
-      lesen: { t: 'Deutsch: Lesen', s: 'Lesen', ws: 1.5 },
-      einmal: { t: 'Mathematik: Einmaleins', s: 'Math', ws: 1.5 },
-      wald: { t: 'Natur: Wald', s: 'Natur', ws: 1 },
-      ball: { t: 'Sport: Ballspiele', s: 'Sport', ws: 1 },
-      werk: { t: 'Werken', s: 'Werk', ws: 1 },
-      franz1: { t: 'Französisch: Start', s: 'Franz', ws: 1 }
+      lern: { t: 'Lernzeit', s: 'LER-001', ws: 0, study: true },
+      gesch: { t: 'Geschichte: Entdeckungen', s: 'GES-004', ws: 1.5 },
+      engl: { t: 'Englisch A2', s: 'ENG-002', ws: 1.5 },
+      math: { t: 'Mathematik: Prozentrechnen', s: 'MAT-007', ws: 1.5 },
+      beweg: { t: 'Bewegung und Entspannung', s: 'SPO-002', ws: 1 },
+      franz: { t: 'Französisch B1', s: 'FRA-003', ws: 1.5 },
+      geo: { t: 'Geografie: Alpen · G1', s: 'GEO-002', ws: 1.5 },
+      hand: { t: 'Handarbeit', s: 'GST-003', ws: 1 },
+      holz: { t: 'Holzwerkstatt II', s: 'WER-002', ws: 2, long: true, pending: true },
+      deutsch: { t: 'Deutsch: Erzählen', s: 'DEU-005', ws: 1.5 },
+      chor: { t: 'Chor', s: 'MUS-001', ws: 1 },
+      nt: { t: 'Naturlehre: Wasser · G1', s: 'NAT-004', ws: 1.5 },
+      geom: { t: 'Geometrie: Dreiecke', s: 'MAT-009', ws: 1 },
+      gleich: { t: 'Mathematik: Gleichungen', s: 'MAT-010', ws: 1.5 },
+      theater: { t: 'Theater', s: 'THE-001', ws: 2, long: true },
+      recht: { t: 'Deutsch: Rechtschreibung', s: 'DEU-008', ws: 1.5 },
+      rat: { t: 'Klassenrat', s: 'KLA-001', ws: 1 },
+      lesen: { t: 'Deutsch: Lesen', s: 'DEU-002', ws: 1.5 },
+      einmal: { t: 'Mathematik: Einmaleins', s: 'MAT-002', ws: 1.5 },
+      wald: { t: 'Natur: Wald', s: 'NAT-001', ws: 1 },
+      ball: { t: 'Sport: Ballspiele', s: 'SPO-001', ws: 1 },
+      werk: { t: 'Werken', s: 'WER-004', ws: 1 },
+      franz1: { t: 'Französisch: Start', s: 'FRA-001', ws: 1 }
     };
     const base = { Mo1: 'lern', Mo2: 'gesch', Mo3: 'engl', Mo4: 'math', Di1: 'franz', Di2: 'geo', Di4: 'holz', Mi1: 'deutsch', Mi2: 'chor', Do1: 'nt', Do2: 'geom', Do4: 'theater', Fr1: 'recht', Fr2: 'rat' };
     const bandList = [[16, 18, '16–18'], [22, 24, '22–24'], [28, 28, '28']];
@@ -376,6 +388,8 @@ class Component extends DCLogic {
 
     const cells = [];
     const free = [];
+    const dayLong = { Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag' };
+    const dayRows = { Mo: [], Di: [], Mi: [], Do: [], Fr: [] };
     dayKeys.forEach((d) => times[d].forEach((t, r) => {
       const above = v.picks[d + r];
       if (!v.picks[d + (r + 1)] && !(above && M[above].long)) free.push(d + ' ' + t[0]);
@@ -386,7 +400,8 @@ class Component extends DCLogic {
       const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + 2);
       if (above && M[above].long) return;
       if (r >= times[d].length) {
-        if (d === 'Mi' && r === 2) cells.push({ style: pos, start: '11:00', time: '11:00–11:45', isSlot: true, isEmpty: false, cls: 'sk-slot sk-slot--study', title: 'Coaching', short: 'Coach', meta: 'Lukas Meier' });
+        if ((d === 'Mi' || d === 'Fr') && r === 2) dayRows[d].push({ start: '11:00', title: 'Coaching', meta: 'bis 11:45 · Lukas Meier' });
+        if ((d === 'Mi' || d === 'Fr') && r === 2) cells.push({ style: pos, start: '11:00', time: '11:00–11:45', isSlot: true, isEmpty: false, cls: 'sk-slot sk-slot--study', title: 'Coaching', short: 'Coach', meta: 'Lukas Meier' });
         return;
       }
       const t = times[d][r];
@@ -400,6 +415,7 @@ class Component extends DCLogic {
         title: m ? m.t : 'Frei', short: m ? m.s : 'frei',
         meta: !m ? '' : (waits ? (sel.dec.trial ? 'Schnuppern · wartet' : 'wartet auf Entscheid') : (sel.dec && sel.dec.trial && key === sel.dec.key ? 'Schnuppern · ohne WS' : (m.ws ? fmt(m.ws) + ' WS' + (m.pending ? ' · angefragt' : '') : 'ohne WS')))
       });
+      if (m) dayRows[d].push({ start: t[0], title: m.t, meta: 'bis ' + (long ? times[d][r + 1][1] : t[1]) + ' · ' + cells[cells.length - 1].meta });
     }));
 
     const freeText = free.length ? ' Frei sind ' + free.join(', ') + '.' : '';
@@ -454,7 +470,7 @@ class Component extends DCLogic {
       })),
       dFirst: sel.name.split(' ')[0],
       hasReq: (this.props.stand ?? 'Normal') === 'Anfrage Modul abgeben' && sel.name === 'Nora Keller', reqOpen: !st.req,
-      reqState: st.req === 'yes' ? 'Angenommen' : (st.req === 'no' ? 'Zurückgewiesen' : 'Wartet auf dich'),
+      reqState: st.req === 'yes' ? 'Angenommen' : (st.req === 'no' ? 'Zurückgewiesen' : 'Wartet auf Entscheid'),
       reqYes: () => this.setState({ req: 'yes' }), reqNo: () => this.setState({ req: 'no' }),
       dLabel: 'Plan von ' + sel.name, dIni: sel.name.split(' ').map((s) => s[0]).join(''), dName: sel.name,
       dSub: sel.cls + ' · ' + sel.when,
@@ -463,7 +479,7 @@ class Component extends DCLogic {
       dWs: sel.empty ? '0 WS' : fmt(v.ws) + ' WS · ' + v.count + ' Module',
       hasBand: !!v.band, noBand: !v.band, noBandText: noBandText,
       bands: bandList.map((b, i) => ({ label: b[2], on: v.band === b, pick: () => this.setState({ bands: Object.assign({}, st.bands, { [sel.id]: i }) }) })),
-      hasPlan: !sel.empty, noPlan: !!sel.empty, cells: cells,
+      hasPlan: !sel.empty, noPlan: !!sel.empty, cells: cells, dayList: dayKeys.map((d) => ({ name: dayLong[d], rows: dayRows[d] })).filter((d) => d.rows.length > 0),
       noTime: v.extras.length ? 'Ohne feste Zeit: ' + v.extras.map((e) => e[0] + ' (' + fmt(e[1]) + ' WS)').join(', ') + '.' : 'Keine Module ohne feste Zeit.',
       hasSelf: !!sel.self,
       emptyTitle: first + ' hat noch nichts gewählt.',

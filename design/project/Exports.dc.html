@@ -22,7 +22,8 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -63,7 +64,7 @@ a{color:inherit}
             <div class="sk-banner">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
               <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-                <div><span class="sk-strong">2 Personen haben keine externe ID.</span> Sie wurden hier erfasst und fehlen in der Schulverwaltung; das andere System kann ihre Zeilen nicht zuordnen. Du kannst trotzdem exportieren, mit Begründung.<a href="People.dc.html" class="sk-strong" style="display: flex; align-items: center; width: fit-content; min-height: 44px">Personen ansehen</a></div>
+                <div><span class="sk-strong">2 Personen haben keine externe ID.</span> Sie wurden hier erfasst und fehlen in der Schulverwaltung; das andere System kann ihre Zeilen nicht zuordnen. Exportieren geht trotzdem, mit Begründung.<a href="People.dc.html" class="sk-strong" style="display: flex; align-items: center; width: fit-content; min-height: 44px">Personen ansehen</a></div>
                 <div class="sk-field">
                   <label class="sk-label" for="ex-reason">Begründung</label>
                   <input class="sk-input" id="ex-reason" type="text" autocomplete="off" value="{{reason}}" aria-invalid="{{reasonErr}}" onChange="{{setReason}}">

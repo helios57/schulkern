@@ -22,7 +22,8 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -49,7 +50,7 @@ a{color:inherit}
     <sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
       <div class="sk-cols">
 
-        <section aria-labelledby="rq-t-open" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <section aria-labelledby="rq-t-open" style="flex: 1 1 280px; min-width: 0; display: {{listDisp}}; flex-direction: column; gap: 8px">
           <h2 class="sk-h3" id="rq-t-open">Offen</h2>
           <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
             <sc-for list="{{pending}}" as="r" hint-placeholder-count="2">
@@ -71,7 +72,8 @@ a{color:inherit}
           </ul>
         </section>
 
-        <section class="sk-sheet" aria-labelledby="rq-t-detail" style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <section class="sk-sheet" aria-labelledby="rq-t-detail" style="flex: 2 1 340px; min-width: 0; display: {{detailDisp}}; flex-direction: column; gap: 14px">
+          <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{back}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Anfragen</button></sc-if>
           <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}">
             <div class="sk-sm sk-strong" role="status">{{note}}</div>
           </sc-if>
@@ -151,7 +153,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      sel: 'r1', reason: '', reasonErr: false, note: '',
+      sel: 'r1', open: false, reason: '', reasonErr: false, note: '',
       pending: [
         {
           id: 'r1', ini: 'LM', who: 'Lukas Meier', whoRole: 'Coach', forWho: 'Lara Wenger, OS 7',
@@ -170,7 +172,7 @@ class Component extends DCLogic {
       ],
       decided: [
         { who: 'Ursula Aebi für Tim Aebi, OS 7', what: 'Abmelden von Handarbeit · Di 11:00–12:00', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 15:12', reason: 'Wechsel in der ersten Woche mit dem Coach abgesprochen' },
-        { who: 'Simon Hunziker für Milan Kovac, OS 9', what: 'Einschreiben in Holzwerkstatt II · Di 13:30–15:45', warn: 'Angebot voll (12 von 12)', ok: false, by: 'Lukas Meier, Lehrperson des Angebots', at: '26.10.2026, 09:30', reason: 'Die Werkstatt hat nur 12 Arbeitsplätze.' },
+        { who: 'Simon Hunziker für Milan Kovac, OS 9', what: 'Einschreiben in Holzwerkstatt II · Di 13:30–15:45', warn: 'Angebot voll (12 von 12)', ok: false, by: 'Lukas Meier, Lehrperson des Angebots', at: '26.10.2026, 09:30', reason: 'Der Werkraum hat nur 12 Arbeitsplätze.' },
         { who: 'Carla Bianchi für Luca Bianchi, OS 8', what: 'Abmelden von Berufswahl · Di 08:30–09:30', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 08:05', reason: 'Mit Luca und der Familie im Coaching besprochen' }
       ]
     };
@@ -194,7 +196,7 @@ class Component extends DCLogic {
       this.setState({
         pending: rest, decided: [row].concat(st.decided), sel: rest.length ? rest[0].id : '',
         reason: '', reasonErr: false,
-        note: ok ? 'Angenommen: ' + cur.done : 'Abgelehnt: ' + cur.who + ' sieht deine Begründung.'
+        note: ok ? 'Angenommen: ' + cur.done : 'Zurückgewiesen: ' + cur.who + ' sieht die Begründung.'
       });
     };
     const n = st.pending.length;
@@ -212,19 +214,20 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1340px',
       openLabel: n === 1 ? '1 offene Anfrage' : n + ' offene Anfragen',
       note: st.note, hasNote: !!st.note,
+      listDisp: phone && st.open ? 'none' : 'flex', detailDisp: phone && !st.open ? 'none' : 'flex', showBack: phone, back: () => this.setState({ open: false }),
       hasPending: n > 0, noPending: n === 0,
       pending: st.pending.map((r) => ({
         ini: r.ini, title: r.forWho ? r.who + ' für ' + r.forWho.split(',')[0] : r.who,
         what: r.what, when: r.when, owner: r.owner,
         warn1: r.warns[0].short, has2: r.warns.length > 1, warn2: r.warns.length > 1 ? r.warns[1].short : '',
-        on: !!cur && r.id === cur.id,
-        pick: () => this.setState({ sel: r.id, reason: '', reasonErr: false, note: '' })
+        on: !phone && !!cur && r.id === cur.id,
+        pick: () => this.setState({ sel: r.id, open: true, reason: '', reasonErr: false, note: '' })
       })),
       dWhen: cur ? cur.when : '',
       dTitle: cur ? cur.what : '',
       detailRows: detailRows,
       detailWarns: cur ? cur.warns.map((w) => ({ title: w.title, text: w.text })) : [],
-      dHelp: cur ? 'Zuständig ist ' + cur.owner + '. Als Schulleitung kannst du ebenfalls entscheiden.' : '',
+      dHelp: cur ? 'Zuständig ist ' + cur.owner + '. Die Schulleitung kann ebenfalls entscheiden.' : '',
       reason: st.reason, reasonErr: st.reasonErr,
       setReason: (e) => this.setState({ reason: e.target.value, reasonErr: false }),
       approve: decide(true),

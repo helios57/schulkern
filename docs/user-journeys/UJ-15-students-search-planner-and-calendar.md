@@ -59,7 +59,7 @@
 
 ### `UJ-15.S12` — A Rule Not Met: *Trotzdem einschreiben*
 1. **Action:** `UP-03` opens *Mathematik: Gleichungen* (rule *"Nur nach Absprache"*), writes the note *"Ich habe mit Herrn Hunziker gesprochen, er ist einverstanden."* and clicks *Trotzdem einschreiben* (screens: `Browse`, `OfferingInfo`, `Planner`, `CoachPlans`).
-2. **Expected:** The warning is visible before the tap. Saved as `PENDING` (*Wartet auf Entscheid*, `RULE_AGREEMENT`) with the note; the planner marks Mon W5; the meter stays at `19 WS` and adds *"1 Platz oder Entscheid offen."* The enrolment appears live for Simon Hunziker and for her coach `UP-04` (*1 Entscheid offen*).
+2. **Expected:** The warning is visible before the tap. Saved as `PENDING` (*Wartet auf Entscheid*, `RULE_AGREEMENT`) with the note; the planner marks Mon W5; the meter stays at `19 WS` and adds *"1,5 WS warten auf Entscheid und zählen noch nicht."* The enrolment appears live for Simon Hunziker and for her coach `UP-04` (*1 Entscheid offen*).
 
 ### `UJ-15.S13` — Weekly Hours Against the Target Band
 1. **Action:** `UP-03` (19 WS, band 22–24) adds *Bewegung und Entspannung* (1 WS), *Handarbeit* (1 WS, requested) and *Lesetagebuch* (1 WS) (screens: `Planner`, `Browse`).

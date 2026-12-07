@@ -16,13 +16,13 @@ a{color:inherit}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; overflow: hidden">
-<dc-import name="CoachReports" frame="phone" hue="{{ hue }}" scheme="{{ scheme }}" stand="{{ stand }}" hint-size="390px,844px"></dc-import>
+<dc-import name="CoachReports" frame="phone" rolle="{{ rolle }}" hue="{{ hue }}" scheme="{{ scheme }}" stand="{{ stand }}" hint-size="390px,844px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"rolle":{"editor":"enum","default":"Coach","options":["Coach","Schulleitung"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', stand: this.props.stand ?? 'Epoche 2 abgeschlossen' };
+    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', rolle: this.props.rolle ?? 'Coach', stand: this.props.stand ?? 'Epoche 2 abgeschlossen' };
   }
 }
 </script>

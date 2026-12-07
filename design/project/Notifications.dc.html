@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="#mitteilungen" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-current="page" aria-label="{{bellLabel}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}"><span class="sk-bell-count" aria-hidden="true">{{unread}}</span></sc-if></a>
     <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">Angemeldet</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <sc-for list="{{menu}}" as="m" hint-placeholder-count="3">

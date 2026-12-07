@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="#start" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -90,8 +91,8 @@ a{color:inherit}
             </div>
             <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Yara, ihre Eltern und ihr Coach Petra Lang werden informiert (Portal und neutrale E-Mail).</span></div>
             <div class="sk-actions">
-              <button type="button" class="sk-btn sk-btn--soft" onClick="{{accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
               <button type="button" class="sk-btn" onClick="{{reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
+              <button type="button" class="sk-btn sk-btn--soft" onClick="{{accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
             </div>
           </sc-if>
           <div class="sk-sm" role="status">{{dStatus}}</div>
@@ -114,14 +115,25 @@ a{color:inherit}
               <div style="{{c.style}}; min-width: 0; display: flex; flex-direction: column; gap: 4px">
                 <div class="sk-xs sk-muted sk-num" style="font-weight: 650; {{timeAlign}}"><span class="sk-only-phone">{{c.start}}</span><span class="sk-only-desk">{{c.time}}</span></div>
                 <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}">
-                  <div class="{{c.cls}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px)">
-                    <span class="sk-only-phone" style="text-align: center"><abbr title="{{c.title}}" style="text-decoration: none">{{c.short}}</abbr></span>
-                    <span class="sk-only-desk" style="overflow-wrap: anywhere">{{c.title}}</span>
+                  <a href="{{c.href}}" class="{{c.cls}}" aria-label="{{c.aria}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px); text-decoration: none">
+                    <span class="sk-only-phone sk-num" style="text-align: center; font-size: 11px">{{c.code}}</span>
+                    <span class="sk-only-desk" lang="de" style="overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4">{{c.title}}</span>
                     <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
-                  </div>
+                  </a>
                 </sc-if>
                 <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div class="sk-slot sk-slot--empty" style="flex: 1"></div></sc-if>
               </div>
+            </sc-for>
+          </div>
+          <p class="sk-xs sk-muted sk-only-phone" style="margin: 0">Die Übersicht zeigt die Modulcodes; darunter steht jeder Tag mit Titel, Raum und Teilnehmenden.</p>
+          <div class="sk-only-phone">
+            <sc-for list="{{dayList}}" as="d" hint-placeholder-count="5">
+              <h3 class="sk-over" style="margin: 10px 0 4px">{{d.name}}</h3>
+              <ul class="sk-list">
+                <sc-for list="{{d.rows}}" as="r" hint-placeholder-count="2">
+                  <a href="{{r.href}}"><span class="sk-sm sk-muted sk-num" style="flex: none; width: 44px">{{r.start}}</span><span class="sk-list-main"><span class="sk-list-title">{{r.title}}</span><span class="sk-list-meta">{{r.meta}}</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a>
+                </sc-for>
+              </ul>
             </sc-for>
           </div>
         </section>
@@ -188,13 +200,13 @@ class Component extends DCLogic {
     const st = this.state;
     const accepted = st.dec === 'ok';
     const M = {
-      lern: { t: 'Lernzeit', s: 'Lern', when: 'Mo 08:30–09:30', room: 'Zimmer 3', ws: '–', n: '18', study: true },
-      math: { t: 'Mathematik: Prozentrechnen', s: 'Math', when: 'Mo 13:30–14:30', room: 'Zimmer 3', ws: '1,5', n: '17' },
-      holz: { t: 'Holzwerkstatt II', s: 'Holz', when: 'Di 13:30–15:45', room: 'Werkstatt', ws: '2', n: (accepted ? '12' : '11') + ' von 12', long: true },
+      lern: { t: 'Lernzeit', s: 'LER-001', when: 'Mo 08:30–09:30', room: 'Zimmer 3', ws: '–', n: '18', study: true },
+      math: { t: 'Mathematik: Prozentrechnen', s: 'MAT-007', when: 'Mo 13:30–14:30', room: 'Zimmer 3', ws: '1,5', n: '17' },
+      holz: { t: 'Holzwerkstatt II', s: 'WER-002', when: 'Di 13:30–15:45', room: 'Werkraum', ws: '2', n: (accepted ? '12' : '11') + ' von 12', long: true },
       coach: { t: 'Coaching', s: 'Coach', room: 'Zimmer 3', n: '10 Coachees', meta: 'Zimmer 3 · 10 Coachees', study: true },
-      geom: { t: 'Geometrie: Dreiecke', s: 'Geom', when: 'Do 09:45–10:45', room: 'Zimmer 3', ws: '1', n: '16' },
-      werken: { t: 'Werken (3.–6. Klasse)', s: 'Werk', when: 'Do 13:30–14:30', room: 'Werkraum', ws: '1', n: '9' },
-      rat: { t: 'Klassenrat', s: 'Rat', when: 'Fr 10:00–11:00', room: 'Zimmer 3', ws: '1', n: '21' }
+      geom: { t: 'Geometrie: Dreiecke', s: 'MAT-009', when: 'Do 09:45–10:45', room: 'Zimmer 3', ws: '1', n: '16' },
+      werken: { t: 'Werken (3.–6. Klasse)', s: 'WER-004', when: 'Do 13:30–14:30', room: 'Werkraum', ws: '1', n: '9' },
+      rat: { t: 'Klassenrat', s: 'KLA-001', when: 'Fr 10:00–11:00', room: 'Zimmer 3', ws: '1', n: '21' }
     };
     const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
     const short = [['08:45', '09:45'], ['10:00', '11:00']];
@@ -206,15 +218,18 @@ class Component extends DCLogic {
       Di: ['.', '.', '.', 'holz', '^'],
       Mi: ['.', '.', 'coach', '-', '-'],
       Do: ['.', 'geom', '.', 'werken', '.'],
-      Fr: ['.', 'rat', '-', '-', '-']
+      Fr: ['.', 'rat', 'coach', '-', '-']
     };
     const cells = [];
+    const dayLong = { Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag' };
+    const dayRows = { Mo: [], Di: [], Mi: [], Do: [], Fr: [] };
     full.forEach((x, r) => dayKeys.forEach((d, c) => {
       const v = plan[d][r];
       if (v === '^' || v === '-') return;
       const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + 2);
       if (v === 'coach') {
-        cells.push({ style: pos, start: '11:00', time: '11:00–11:45', isSlot: true, isEmpty: false, cls: 'sk-slot sk-slot--study', title: M.coach.t, short: M.coach.s, meta: M.coach.meta });
+        cells.push({ style: pos, start: '11:00', time: '11:00–11:45', isSlot: true, isEmpty: false, cls: 'sk-slot sk-slot--study', title: M.coach.t, code: 'Coach', href: 'CoachPlans.dc.html', aria: d + ' 11:00 Coaching', meta: M.coach.meta });
+        dayRows[d].push({ start: '11:00', title: 'Coaching', meta: 'bis 11:45 · Zimmer 3 · 10 Coachees', href: 'CoachPlans.dc.html' });
         return;
       }
       const t = times[d][r];
@@ -224,13 +239,14 @@ class Component extends DCLogic {
         style: pos + (long ? ' / span 2' : ''), start: t[0], time: t[0] + '–' + (long ? times[d][r + 1][1] : t[1]),
         isSlot: !!m, isEmpty: !m,
         cls: 'sk-slot' + (m && m.study ? ' sk-slot--study' : ''),
-        title: m ? m.t : '', short: m ? m.s : '', meta: m ? m.room + ' · ' + m.n : ''
+        title: m ? m.t : '', code: m ? m.s : '', href: 'TeacherModule.dc.html', aria: d + ' ' + t[0] + ' ' + (m ? m.t : 'frei'), meta: m ? m.room + ' · ' + m.n : ''
       });
+      if (m) dayRows[d].push({ start: t[0], title: m.t, meta: 'bis ' + (long ? times[d][r + 1][1] : t[1]) + ' · ' + m.room + ' · ' + m.n + (m.study ? '' : ' Teilnehmende'), href: 'TeacherModule.dc.html' });
     }));
     const feed = ['w5Tn8KqL2vXe7RmA', 'c1Zp6HdS9bYu3GfN', 'j8Vx4MtB7kQa2WsD'];
     const todos = [
       { n: '2', title: 'Pläne bestätigen', sub: 'Nora Keller, Jonas Flury · eingereicht', href: 'CoachPlans.dc.html' },
-      { n: '1', title: 'Einschreibung aus deiner Coaching-Gruppe wartet auf Entscheid', sub: 'Nora Keller · Mathematik: Gleichungen · Regel nicht erfüllt', href: 'CoachPlans.dc.html' },
+      { n: '1', title: 'Einschreibung aus der Coaching-Gruppe wartet auf Entscheid', sub: 'Nora Keller · Mathematik: Gleichungen · Regel nicht erfüllt', href: 'CoachPlans.dc.html' },
       { n: '1', title: 'Selbstmodul-Vorschlag prüfen', sub: 'Nora Keller · Solar-Wetterstation · 1,5 WS', href: 'SelfModuleReview.dc.html' },
       { n: '5', title: 'Modulabschlüsse eintragen', sub: 'Abschlusswoche 14.–18.12. · 5 Angebote mit Abschluss', href: 'TeacherModule.dc.html' }
     ];
@@ -243,7 +259,7 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1660px',
-      todos: todos, cells: cells, timeAlign: phone ? 'text-align: center' : '',
+      todos: todos, cells: cells, dayList: dayKeys.map((d) => ({ name: dayLong[d], rows: dayRows[d] })).filter((d) => d.rows.length > 0), timeAlign: phone ? 'text-align: center' : '',
       offers: ['lern', 'math', 'holz', 'geom', 'werken', 'rat'].map((id) => ({ title: M[id].t, when: M[id].when, room: M[id].room, ws: M[id].ws, people: M[id].n })),
       dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',
       dComment: st.comment, setComment: (e) => this.setState({ comment: e.target.value, err: false }),

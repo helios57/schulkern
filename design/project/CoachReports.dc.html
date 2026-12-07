@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -37,6 +38,13 @@ a{color:inherit}
       <div>
         <div class="sk-over">Schuljahr 2026/27 · 10 Coachees</div>
         <h1 class="sk-h1">Auswertungen</h1>
+        <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-field" style="margin-top: 8px; max-width: 320px">
+            <label class="sk-label" for="cr-coach">Coach</label>
+            <select class="sk-input" id="cr-coach"><option>Lukas Meier (10 Coachees)</option><option>Petra Lang (11)</option><option>Simon Hunziker (9)</option><option>Ruth Ammann (7)</option><option>Daniel Ryser (8)</option><option>Miriam Hofer (10)</option></select>
+            <div class="sk-help">Die Schulleitung sieht die Auswertungen aller Coaches. Die Bemerkung schreibt der Coach.</div>
+          </div>
+        </sc-if>
       </div>
       <nav class="sk-seg" aria-label="Coachees">
         <a href="CoachPlans.dc.html">Pläne</a>
@@ -261,7 +269,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1660}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"rolle":{"editor":"enum","default":"Coach","options":["Coach","Schulleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1660}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -275,6 +283,7 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const stand = this.props.stand ?? 'Epoche 2 abgeschlossen';
+    const isAdmin = (this.props.rolle ?? 'Coach') === 'Schulleitung';
     // the board's "today": closing week of epoch 2, after epoch 2, or after the school year
     const now = stand === 'Schuljahr abgeschlossen' ? 'year' : (stand === 'Epoche 2 abgeschlossen' ? 'done' : 'run');
     const today = { run: '16.12.2026', done: '21.12.2026', year: '05.07.2027' }[now];
@@ -433,7 +442,7 @@ class Component extends DCLogic {
       ];
       dNots = s.nots;
       dNoNotsText = s.ph === 'planned' ? 'Noch keine Abschlüsse.' : (s.ph === 'running' ? 'Bisher kein Modul als nicht abgeschlossen eingetragen.' : 'Alle Module abgeschlossen.');
-      dNote = 'Die Bemerkung schreibst du, sobald die Epoche läuft. Der Bericht zeigt bis dahin den Plan.';
+      dNote = 'Die Bemerkung lässt sich schreiben, sobald die Epoche läuft. Der Bericht zeigt bis dahin den Plan.';
     }
     const showRemark = !isYear && (ph === 'done' || ph === 'running');
     // remarks already written for finished epochs; a typed remark replaces the stored one
@@ -447,7 +456,7 @@ class Component extends DCLogic {
     const remark = st.remarks[key] !== undefined ? st.remarks[key] : (ph === 'done' ? stored[key] || '' : '');
 
     return {
-      hue: this.props.hue ?? 220,
+      hue: this.props.hue ?? 220, isAdmin: isAdmin,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1660px',

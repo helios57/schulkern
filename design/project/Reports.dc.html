@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von {{avatarName}}"><span class="sk-avatar" aria-hidden="true">{{avatarIni}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{avatarName}}</strong><span class="sk-xs sk-muted">Angemeldet</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -219,7 +220,7 @@ a{color:inherit}
       <sc-if value="{{isEpoch}}" hint-placeholder-val="{{ true }}">
         <section aria-labelledby="rp-mods" style="display: flex; flex-direction: column; gap: 10px">
           <h3 class="sk-h3" id="rp-mods">{{modsTitle}}</h3>
-          <table class="sk-table sk-table--cards">
+          <table class="sk-table sk-table--cards sk-table--compact">
             <thead>
               <tr><th scope="col">Modul</th><th scope="col">Fach · Art</th><th scope="col">WS</th><th scope="col">Status</th><th scope="col">Lernkontrollen</th><th scope="col">Aufträge</th><th scope="col">Rückmeldung der Lehrperson</th></tr>
             </thead>

@@ -23,6 +23,7 @@ a{color:inherit}
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">Angemeldet</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="#start" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -112,7 +113,7 @@ a{color:inherit}
                 <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}">
                   <a href="{{c.href}}" class="{{c.cls}}" aria-label="{{c.aria}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px); text-decoration: none">
                     <span class="sk-only-phone sk-num" style="text-align: center; font-size: 11px">{{c.code}}</span>
-                    <span class="sk-only-desk" style="overflow-wrap: anywhere">{{c.title}}</span>
+                    <span class="sk-only-desk" lang="de" style="overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4">{{c.title}}</span>
                     <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                   </a>
                 </sc-if>
@@ -223,7 +224,7 @@ class Component extends DCLogic {
       werken: { t: 'Werken', s: 'Werk', ws: 1 }
     };
     const INFO = {
-      lern: ['LERN', 'Lernraum', 'Lukas Meier'], gesch: ['GES-004', 'Zimmer 2', 'Petra Lang'], engl: ['ENG-002', 'Zimmer 5', 'Daniel Ryser'], math: ['MAT-007', 'Zimmer 3', 'Lukas Meier'],
+      lern: ['LER-001', 'Lernraum', 'Lukas Meier'], gesch: ['GES-004', 'Zimmer 2', 'Petra Lang'], engl: ['ENG-002', 'Zimmer 5', 'Daniel Ryser'], math: ['MAT-007', 'Zimmer 3', 'Lukas Meier'],
       franz: ['FRA-003', 'Zimmer 5', 'Daniel Ryser'], geo: ['GEO-002', 'Zimmer 4', 'Petra Lang'], holz: ['WER-002', 'Werkraum', 'Lukas Meier'], deutsch: ['DEU-005', 'Zimmer 2', 'Petra Lang'],
       chor: ['MUS-001', 'Aula', 'Miriam Hofer'], coach: ['Coach', 'Zimmer 3', 'Lukas Meier'], nt: ['NAT-004', 'Labor', 'Simon Hunziker'], geom: ['MAT-009', 'Zimmer 3', 'Lukas Meier'],
       hand: ['GST-003', 'Atelier', 'Ruth Ammann'], theater: ['THE-001', 'Aula', 'Daniel Ryser'], recht: ['DEU-008', 'Zimmer 2', 'Petra Lang'], rat: ['KLA-001', 'Zimmer 3', 'Lukas Meier'], werken: ['WER-004', 'Werkraum', 'Lukas Meier']
@@ -248,7 +249,7 @@ class Component extends DCLogic {
         pending: 'Handarbeit (Di 11:00): Nora schnuppert, angenommen von Lukas Meier. Schnuppern zählt keine Wochenstunden und belegt keinen Platz.',
         today: [
           { time: '09:45', title: 'Geografie: Alpen · G1', meta: 'bis 10:45 · Zimmer 4 · Petra Lang' },
-          { time: '13:30', title: 'Holzwerkstatt II', meta: 'Thema: Vogelhaus · bis 15:45 · Werkstatt · Lukas Meier' }
+          { time: '13:30', title: 'Holzwerkstatt II', meta: 'Thema: Vogelhaus · bis 15:45 · Werkraum · Lukas Meier' }
         ],
         todayEmpty: '',
         calText: 'Noras Modulzeiten für alle Wochen der Epoche 2. Die Einträge zeigen nur Titel, Zeit und Raum.',

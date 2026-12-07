@@ -22,7 +22,8 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">{{shortName}}</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -85,7 +86,7 @@ a{color:inherit}
               <dt>Kurzname</dt><dd>{{shortName}}</dd>
               <dt>Datenschutzerklärung</dt><dd style="overflow-wrap: anywhere">https://spiel-schule.example.ch/datenschutz</dd>
             </dl>
-            <p class="sk-help" style="margin: 0">Der Kurzname steht in der Kopfzeile, in E-Mails und auf Ausdrucken. Das Logo wählst du unter <a href="ThemeStudio.dc.html">Erscheinungsbild</a>.</p>
+            <p class="sk-help" style="margin: 0">Der Kurzname steht in der Kopfzeile, in E-Mails und auf Ausdrucken. Das Logo wird unter <a href="ThemeStudio.dc.html">Erscheinungsbild</a> gewählt.</p>
           </sc-if>
           <sc-if value="{{editSchool}}" hint-placeholder-val="{{ true }}">
             <div class="sk-form">
@@ -128,18 +129,18 @@ a{color:inherit}
                 </li>
               </sc-for>
             </ul>
-            <p class="sk-help" style="margin: 0">Die Epochen liegen zwischen den Ferien. Du legst sie unter <a href="Catalog.dc.html">Module</a> an.</p>
+            <p class="sk-help" style="margin: 0">Die Epochen liegen zwischen den Ferien. Sie werden unter <a href="Catalog.dc.html">Module</a> angelegt.</p>
           </sc-if>
           <sc-if value="{{editCal}}" hint-placeholder-val="{{ false }}">
             <div class="sk-form">
               <div class="sk-fieldrow">
                 <div class="sk-field">
                   <label class="sk-label" for="ss-year-from">Erster Schultag</label>
-                  <input class="sk-input" id="ss-year-from" type="date" value="{{dYearFrom}}" onChange="{{setYearFrom}}">
+                  <input class="sk-input" id="ss-year-from" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{dYearFrom}}" onChange="{{setYearFrom}}">
                 </div>
                 <div class="sk-field">
                   <label class="sk-label" for="ss-year-to">Letzter Schultag</label>
-                  <input class="sk-input" id="ss-year-to" type="date" value="{{dYearTo}}" onChange="{{setYearTo}}">
+                  <input class="sk-input" id="ss-year-to" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{dYearTo}}" onChange="{{setYearTo}}">
                 </div>
               </div>
               <ul aria-label="Ferien und Feiertage" style="list-style: none; margin: 0; padding: 0">
@@ -155,11 +156,11 @@ a{color:inherit}
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px">
                       <div class="sk-field">
                         <label class="sk-label" for="{{h.idFrom}}">Von</label>
-                        <input class="sk-input" id="{{h.idFrom}}" type="date" value="{{h.from}}" onChange="{{h.setFrom}}" style="padding: 0 8px">
+                        <input class="sk-input" id="{{h.idFrom}}" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{h.from}}" onChange="{{h.setFrom}}" style="padding: 0 8px">
                       </div>
                       <div class="sk-field">
                         <label class="sk-label" for="{{h.idTo}}">Bis</label>
-                        <input class="sk-input" id="{{h.idTo}}" type="date" value="{{h.to}}" onChange="{{h.setTo}}" style="padding: 0 8px">
+                        <input class="sk-input" id="{{h.idTo}}" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{h.to}}" onChange="{{h.setTo}}" style="padding: 0 8px">
                       </div>
                     </div>
                   </li>
@@ -291,22 +292,60 @@ a{color:inherit}
         <section class="sk-card" aria-labelledby="ss-t-rooms" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
             <h2 class="sk-h3" id="ss-t-rooms" style="flex: 1">Räume</h2>
-            <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Räume bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Räume bearbeiten" onClick="{{openRooms}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
           </div>
+<sc-if value="{{viewRooms}}" hint-placeholder-val="{{ true }}">
           <ul aria-label="Räume" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px">
             <li class="sk-chip">Zimmer 2</li><li class="sk-chip">Zimmer 3</li><li class="sk-chip">Zimmer 4</li><li class="sk-chip">Zimmer 5</li><li class="sk-chip">Werkraum</li><li class="sk-chip">Atelier</li><li class="sk-chip">Labor</li><li class="sk-chip">Aula</li><li class="sk-chip">Lernraum</li><li class="sk-chip">Küche</li>
           </ul>
+          </sc-if>
+          <sc-if value="{{editRooms}}" hint-placeholder-val="{{ false }}">
+            <ul aria-label="Räume bearbeiten" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 420px">
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-zimmer-2">Raum</label><input class="sk-input" id="ss-room-zimmer-2" type="text" autocomplete="off" value="Zimmer 2" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-zimmer-3">Raum</label><input class="sk-input" id="ss-room-zimmer-3" type="text" autocomplete="off" value="Zimmer 3" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-zimmer-4">Raum</label><input class="sk-input" id="ss-room-zimmer-4" type="text" autocomplete="off" value="Zimmer 4" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-zimmer-5">Raum</label><input class="sk-input" id="ss-room-zimmer-5" type="text" autocomplete="off" value="Zimmer 5" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-werkraum">Raum</label><input class="sk-input" id="ss-room-werkraum" type="text" autocomplete="off" value="Werkraum" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-atelier">Raum</label><input class="sk-input" id="ss-room-atelier" type="text" autocomplete="off" value="Atelier" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-labor">Raum</label><input class="sk-input" id="ss-room-labor" type="text" autocomplete="off" value="Labor" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-aula">Raum</label><input class="sk-input" id="ss-room-aula" type="text" autocomplete="off" value="Aula" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-lernraum">Raum</label><input class="sk-input" id="ss-room-lernraum" type="text" autocomplete="off" value="Lernraum" style="flex: 1; min-width: 0"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-room-küche">Raum</label><input class="sk-input" id="ss-room-küche" type="text" autocomplete="off" value="Küche" style="flex: 1; min-width: 0"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Küche entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>
+            </ul>
+            <button type="button" class="sk-btn sk-btn--soft" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Raum hinzufügen</button>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Ein neuer Name gilt sofort in allen Angeboten, Wochenplänen und Kalendern. Persönlich informiert wird niemand.</span></div>
+            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{closeRooms}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveRooms}}">Speichern</button></div>
+          </sc-if>
+          <div class="sk-sm" role="status">{{roomsStatus}}</div>
           <p class="sk-help" style="margin: 0">Diese Namen stehen beim Anbieten eines Moduls zur Auswahl. Ein Raum, der in Angeboten vorkommt, lässt sich umbenennen, aber nicht löschen.</p>
         </section>
 
         <section class="sk-card" aria-labelledby="ss-t-subjects" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
             <h2 class="sk-h3" id="ss-t-subjects" style="flex: 1">Fächer</h2>
-            <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Fächer bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Fächer bearbeiten" onClick="{{openSubs}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
           </div>
+<sc-if value="{{viewSubs}}" hint-placeholder-val="{{ true }}">
           <ul class="sk-sm sk-num" aria-label="Fächer mit Kürzel" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px">
             <li>Deutsch · <span class="sk-strong">DEU</span></li><li>Englisch · <span class="sk-strong">ENG</span></li><li>Französisch · <span class="sk-strong">FRA</span></li><li>Geografie · <span class="sk-strong">GEO</span></li><li>Geschichte · <span class="sk-strong">GES</span></li><li>Gestalten · <span class="sk-strong">GST</span></li><li>Mathematik · <span class="sk-strong">MAT</span></li><li>Musik · <span class="sk-strong">MUS</span></li><li>Naturlehre · <span class="sk-strong">NAT</span></li><li>Sport · <span class="sk-strong">SPO</span></li><li>Technik · <span class="sk-strong">TEC</span></li><li>Theater · <span class="sk-strong">THE</span></li><li>Werken · <span class="sk-strong">WER</span></li>
           </ul>
+          </sc-if>
+          <sc-if value="{{editSubs}}" hint-placeholder-val="{{ false }}">
+            <ul aria-label="Fächer bearbeiten" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 480px">
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-sub-deu">Fach</label><input class="sk-input" id="ss-sub-deu" type="text" autocomplete="off" value="Deutsch" style="flex: 1; min-width: 0"><label class="sk-vh" for="ss-sub-deu-p">Kürzel</label><input class="sk-input sk-num" id="ss-sub-deu-p" type="text" autocomplete="off" maxlength="3" value="DEU" readonly aria-describedby="ss-sub-help" style="flex: none; width: 72px; text-transform: uppercase"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-sub-eng">Fach</label><input class="sk-input" id="ss-sub-eng" type="text" autocomplete="off" value="Englisch" style="flex: 1; min-width: 0"><label class="sk-vh" for="ss-sub-eng-p">Kürzel</label><input class="sk-input sk-num" id="ss-sub-eng-p" type="text" autocomplete="off" maxlength="3" value="ENG" readonly aria-describedby="ss-sub-help" style="flex: none; width: 72px; text-transform: uppercase"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-sub-fra">Fach</label><input class="sk-input" id="ss-sub-fra" type="text" autocomplete="off" value="Französisch" style="flex: 1; min-width: 0"><label class="sk-vh" for="ss-sub-fra-p">Kürzel</label><input class="sk-input sk-num" id="ss-sub-fra-p" type="text" autocomplete="off" maxlength="3" value="FRA" readonly aria-describedby="ss-sub-help" style="flex: none; width: 72px; text-transform: uppercase"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-sub-gst">Fach</label><input class="sk-input" id="ss-sub-gst" type="text" autocomplete="off" value="Gestalten" style="flex: 1; min-width: 0"><label class="sk-vh" for="ss-sub-gst-p">Kürzel</label><input class="sk-input sk-num" id="ss-sub-gst-p" type="text" autocomplete="off" maxlength="3" value="GST" readonly aria-describedby="ss-sub-help" style="flex: none; width: 72px; text-transform: uppercase"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-sub-wer">Fach</label><input class="sk-input" id="ss-sub-wer" type="text" autocomplete="off" value="Werken" style="flex: 1; min-width: 0"><label class="sk-vh" for="ss-sub-wer-p">Kürzel</label><input class="sk-input sk-num" id="ss-sub-wer-p" type="text" autocomplete="off" maxlength="3" value="WER" readonly aria-describedby="ss-sub-help" style="flex: none; width: 72px; text-transform: uppercase"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-sub-tec">Fach</label><input class="sk-input" id="ss-sub-tec" type="text" autocomplete="off" value="Technik" style="flex: 1; min-width: 0"><label class="sk-vh" for="ss-sub-tec-p">Kürzel</label><input class="sk-input sk-num" id="ss-sub-tec-p" type="text" autocomplete="off" maxlength="3" value="TEC" readonly aria-describedby="ss-sub-help" style="flex: none; width: 72px; text-transform: uppercase"><span class="sk-xs sk-muted" style="flex: none; width: 44px; text-align: center">in Gebrauch</span></li>
+              <li style="display: flex; align-items: center; gap: 8px"><label class="sk-vh" for="ss-sub-inf">Fach</label><input class="sk-input" id="ss-sub-inf" type="text" autocomplete="off" value="Informatik" style="flex: 1; min-width: 0"><label class="sk-vh" for="ss-sub-inf-p">Kürzel</label><input class="sk-input sk-num" id="ss-sub-inf-p" type="text" autocomplete="off" maxlength="3" value="INF" style="flex: none; width: 72px; text-transform: uppercase"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Informatik entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>
+              <li class="sk-xs sk-muted">… und 9 weitere Fächer</li>
+            </ul>
+            <div class="sk-help" id="ss-sub-help">Ein Kürzel, das schon in Modulcodes steckt, bleibt fest: Codes ändern sich nie. Der Name lässt sich immer ändern.</div>
+            <button type="button" class="sk-btn sk-btn--soft" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Fach hinzufügen</button>
+            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{closeSubs}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveSubs}}">Speichern</button></div>
+          </sc-if>
+          <div class="sk-sm" role="status">{{subsStatus}}</div>
           <p class="sk-help" style="margin: 0">Das Kürzel aus drei Buchstaben bildet mit einer Laufnummer den Modulcode, zum Beispiel WER-002. Module ohne Fach bekommen das Kürzel der Schule.</p>
         </section>
 
@@ -374,7 +413,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -400,6 +439,10 @@ class Component extends DCLogic {
     };
   }
   renderVals() {
+    const lKey = { 'ansehen': '', 'Räume bearbeiten': 'rooms', 'Fächer bearbeiten': 'subs' }[this.props.listen ?? 'ansehen'];
+    if (this._l !== lKey) { this._l = lKey; Object.assign(this.state, { lists: lKey, listMsg: '' }); }
+    const dOut = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso || '') ? iso.slice(8) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : (iso || ''));
+    const dIn = (fn) => (e) => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(e.target.value.trim()); fn({ target: { value: m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : e.target.value } }); };
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
@@ -431,11 +474,11 @@ class Component extends DCLogic {
     const holidayForm = is('cal') ? d.holidays.map((h, i) => ({
       label: h.name || 'Neuer Eintrag',
       idName: 'ss-h-name-' + h.id, idFrom: 'ss-h-from-' + h.id, idTo: 'ss-h-to-' + h.id,
-      name: h.name, from: h.from, to: h.to,
+      name: h.name, from: dOut(h.from), to: dOut(h.to),
       removeLabel: (h.name || 'Neuen Eintrag') + ' entfernen',
       setName: (e) => setHoliday(i, { name: e.target.value }),
-      setFrom: (e) => setHoliday(i, { from: e.target.value }),
-      setTo: (e) => setHoliday(i, { to: e.target.value }),
+      setFrom: dIn((e) => setHoliday(i, { from: e.target.value })),
+      setTo: dIn((e) => setHoliday(i, { to: e.target.value })),
       remove: () => setD({ holidays: d.holidays.filter((x, j) => j !== i) })
     })) : [];
     const saveCal = only('cal', () => {
@@ -469,6 +512,9 @@ class Component extends DCLogic {
       cancel: cancel,
 
       schoolName: st.school.name, shortName: st.school.short,
+      viewRooms: st.lists !== 'rooms', editRooms: st.lists === 'rooms', openRooms: () => this.setState({ lists: 'rooms', listMsg: '' }), closeRooms: () => this.setState({ lists: '' }), saveRooms: () => this.setState({ lists: '', listMsg: 'rooms' }),
+      viewSubs: st.lists !== 'subs', editSubs: st.lists === 'subs', openSubs: () => this.setState({ lists: 'subs', listMsg: '' }), closeSubs: () => this.setState({ lists: '' }), saveSubs: () => this.setState({ lists: '', listMsg: 'subs' }),
+      roomsStatus: st.listMsg === 'rooms' ? 'Räume gespeichert um 14:02.' : '', subsStatus: st.listMsg === 'subs' ? 'Fächer gespeichert um 14:02.' : '',
       viewSchool: !is('school'), editSchool: is('school'), savedSchool: st.saved === 'school', openSchool: open('school'),
       dName: is('school') ? d.name : '', dShort: is('school') ? d.short : '',
       setName: only('school', (e) => setD({ name: e.target.value })),
@@ -479,9 +525,9 @@ class Component extends DCLogic {
       yearDates: dmy(st.cal.from) + '–' + dmy(st.cal.to),
       holidays: st.cal.holidays.map((h) => ({ name: h.name, dates: range(h.from, h.to) })),
       viewCal: !is('cal'), editCal: is('cal'), savedCal: st.saved === 'cal', openCal: open('cal'),
-      dYearFrom: is('cal') ? d.from : '', dYearTo: is('cal') ? d.to : '',
-      setYearFrom: only('cal', (e) => setD({ from: e.target.value })),
-      setYearTo: only('cal', (e) => setD({ to: e.target.value })),
+      dYearFrom: is('cal') ? dOut(d.from) : '', dYearTo: is('cal') ? dOut(d.to) : '',
+      setYearFrom: only('cal', dIn((e) => setD({ from: e.target.value }))),
+      setYearTo: only('cal', dIn((e) => setD({ to: e.target.value }))),
       holidayForm: holidayForm,
       addHoliday: only('cal', () => setD({ holidays: d.holidays.concat([{ id: d.holidays.reduce((m, h) => Math.max(m, h.id), 0) + 1, name: '', from: '', to: '' }]) })),
       saveCal: saveCal,

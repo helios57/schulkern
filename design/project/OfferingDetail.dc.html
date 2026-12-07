@@ -22,7 +22,8 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -359,7 +360,8 @@ class Component extends DCLogic {
       wl: { label: 'Warteliste', chipCls: 'sk-chip', icon: icons.list }
     }[kind]);
     const n = st.confirmed.length;
-    const candidates = st.requested.concat(st.waitlist);
+    const others = [{ name: 'Kevin Imhof', cls: 'OS 9', coach: 'Simon Hunziker', byCoach: false, ovr: false, hint: '' }].filter((c) => !st.confirmed.some((q) => q.name === c.name) && !st.waitlist.some((q) => q.name === c.name));
+    const candidates = st.requested.concat(st.waitlist, others);
     const cand = candidates.find((c) => c.name === st.addWho) || candidates[0];
     const candQueued = !!cand && st.waitlist.some((c) => c.name === cand.name);
     const mover = st.confirmed.find((c) => c.name === st.moveWho) || st.confirmed[0];
@@ -445,7 +447,7 @@ class Component extends DCLogic {
       toggleAdd: () => this.setState({ panel: st.panel === 'add' ? '' : 'add', cancelOpen: false }),
       hasCandidates: candidates.length > 0,
       addWho: cand ? cand.name : '', setAddWho: (ev) => this.setState({ addWho: ev.target.value, addStatus: '' }),
-      addOptions: candidates.map((c) => ({ v: c.name, label: c.name + (st.waitlist.some((q) => q.name === c.name) ? ' (Warteliste)' : ' (angefragt)') })),
+      addOptions: candidates.map((c) => ({ v: c.name, label: c.name + (st.waitlist.some((q) => q.name === c.name) ? ' (Warteliste)' : (st.requested.some((q) => q.name === c.name) ? ' (angefragt)' : ' (ohne Einschreibung)')) })),
       addText: cand ? cand.name + ' wäre die ' + (n + 1) + '. Person bei höchstens ' + max + ' Plätzen.' + (st.waitlist.length ? ' Auf der Warteliste stehen ' + st.waitlist.length + ' Lernende.' : '') + ' Mit Begründung geht es trotzdem; der Eintrag erhält das Zeichen «Override».' : '',
       addReason: st.addReason, setAddReason: (ev) => this.setState({ addReason: ev.target.value }),
       addErr: st.addTried && !st.addReason.trim(),
