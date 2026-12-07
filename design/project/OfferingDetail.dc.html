@@ -86,7 +86,7 @@ a{color:inherit}
               <sc-for list="{{waiting}}" as="w" hint-placeholder-count="1">
                 <li class="sk-card" style="display: flex; flex-direction: column; gap: 10px; border-color: var(--sk-accent)">
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px">
-                    <span style="flex: 1 1 160px; min-width: 0"><span class="sk-strong">{{w.name}}</span> <span class="sk-xs sk-muted">· {{w.cls}} · Coach {{w.coach}}</span></span>
+                    <span style="flex: 1 1 160px; min-width: 0"><span class="sk-strong" style="display: block">{{w.name}}</span><span class="sk-xs sk-muted" style="display: block">{{w.cls}} · Coach {{w.coach}}</span></span>
                     <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Wartet seit {{w.since}}</span>
                   </div>
                   <dl class="sk-kv">
@@ -101,7 +101,7 @@ a{color:inherit}
                     </sc-if>
                   </div>
                   <div class="sk-actions">
-                    <button type="button" class="sk-btn" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)" onClick="{{w.accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
+                    <button type="button" class="sk-btn sk-btn--primary" onClick="{{w.accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
                     <button type="button" class="sk-btn" onClick="{{w.reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
                   </div>
                 </li>
@@ -127,7 +127,7 @@ a{color:inherit}
           <div style="overflow-x: auto">
             <table class="sk-table sk-table--cards">
               <thead>
-                <tr><th>Name</th><th>Klasse</th><th>Coach</th><th>Status</th><th>Hinweis</th></tr>
+                <tr><th>Name</th><th>Klasse</th><th>Coach</th><th>Status</th></tr>
               </thead>
               <tbody>
                 <sc-for list="{{people}}" as="p" hint-placeholder-count="9">
@@ -140,9 +140,9 @@ a{color:inherit}
                         <span class="{{p.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{p.icon}}"/></svg>{{p.label}}</span>
                         <sc-if value="{{p.byCoach}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>vom Coach eingeschrieben</span></sc-if>
                         <sc-if value="{{p.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                        <sc-if value="{{p.hasHint}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted" style="text-align: left">{{p.hint}}</span></sc-if>
                       </span>
                     </td>
-                    <td data-label="Hinweis" class="sk-muted">{{p.hint}}</td>
                   </tr>
                 </sc-for>
               </tbody>
@@ -168,11 +168,11 @@ a{color:inherit}
         </section>
       </div>
 
-      <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+      <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 
         <section class="sk-card" aria-labelledby="od-facts-title">
           <h2 class="sk-h3" id="od-facts-title" style="margin-bottom: 6px">Angaben</h2>
-          <dl class="sk-kv">
+          <dl class="sk-kv" style="{{factsStyle}}">
             <dt>Modul</dt><dd><a href="ModuleEdit.dc.html" style="display: inline-block; margin: -13px 0; padding: 13px 0">Robotik-Labor</a> (ROBO-1)</dd>
             <dt>Fach und Art</dt><dd>Technik · Treffpunkt</dd>
             <dt>Gruppe</dt><dd>G1 (G2: Do 09:45–10:45)</dd>
@@ -305,13 +305,13 @@ class Component extends DCLogic {
       confirmed: [
         p('Tim Aebi', 'OS 7', 'Andrea Frei'), p('Sofia Berisha', 'OS 9', 'Nina Hofer'), p('Noah Steiner', 'OS 7', 'Andrea Frei'),
         p('Yara Haddad', 'OS 8', 'Lukas Meier'), p('Finn Gerber', 'OS 8', 'Lukas Meier'),
-        p('Emma Vogel', '6. Klasse', 'Andrea Frei', { byCoach: true, hint: 'eingeschrieben von Andrea Frei' }),
+        p('Emma Vogel', '6. Klasse', 'Andrea Frei', { byCoach: true }),
         p('Lena Hug', 'OS 7', 'Pascal Egli'), p('Elin Bucher', 'OS 7', 'Nina Hofer')
       ],
-      requested: [p('Mia Lehmann', 'OS 8', 'Lukas Meier', { hint: 'nach Fensterschluss, vom Coach angenommen · kein Platz frei' })],
+      requested: [p('Mia Lehmann', 'OS 8', 'Lukas Meier', { hint: 'nach Fensterschluss · kein Platz frei' })],
       waitlist: [
         p('Jonas Frei', 'OS 9', 'Nina Hofer', { note: 'Los 9 · durch die Ziehung in Töpfern' }),
-        p('Lara Wenger', 'OS 7', 'Pascal Egli', { note: 'Los 10 · durch die Ziehung in Töpfern' }),
+        p('Lara Wenger', 'OS 7', 'Lukas Meier', { note: 'Los 10 · durch die Ziehung in Töpfern' }),
         p('Luca Bianchi', 'OS 8', 'Lukas Meier', { note: 'Los 11 · kein Ersatz gewählt, beim Coach' })
       ],
       waiting: [{
@@ -324,7 +324,7 @@ class Component extends DCLogic {
         { name: 'Levin Marti', cls: '6. Klasse', rules: 'Ab der 7. Klasse', ok: false, by: 'Andrea Frei (Coach)', date: '05.10.2026', comment: 'Zusammen besprochen: Levin nimmt zuerst Werken.' }
       ],
       comments: {}, tried: '',
-      panel: 'move', moveWho: 'Tim Aebi', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
+      panel: '', moveWho: 'Tim Aebi', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
       addWho: 'Mia Lehmann', addReason: '', addTried: false, addStatus: '',
       cancelOpen: false, cancelled: false
     };
@@ -397,6 +397,7 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1760px',
+      factsStyle: phone ? '' : 'grid-template-columns: max-content minmax(0, 1fr)',
       cancelled: st.cancelled, active: !st.cancelled,
       stateLabel: st.cancelled ? 'Abgesagt' : 'Freigegeben',
       stateChipCls: st.cancelled ? 'sk-chip sk-chip--danger' : 'sk-chip sk-chip--ok',
@@ -416,7 +417,7 @@ class Component extends DCLogic {
       decided: st.decided.map((x) => Object.assign({}, x, {
         label: x.ok ? 'Angenommen' : 'Zurückgewiesen', chipCls: x.ok ? 'sk-chip sk-chip--ok' : 'sk-chip', icon: x.ok ? icons.check : icons.x
       })),
-      people: st.confirmed.map((c) => Object.assign({}, c, chip('ok'))).concat(st.requested.map((c) => Object.assign({}, c, chip('req')))),
+      people: st.confirmed.map((c) => Object.assign({}, c, chip('ok'))).concat(st.requested.map((c) => Object.assign({}, c, chip('req')))).map((c) => Object.assign({}, c, { hasHint: !!c.hint })),
       waitlist: st.waitlist.map((c, i) => Object.assign({}, c, chip('wl'), { pos: i + 1, posLabel: 'Wartelistenplatz ' + (i + 1) })),
       noWaitlist: st.waitlist.length === 0,
       moveOpen: st.panel === 'move', moveChev: st.panel === 'move' ? icons.up : icons.down,

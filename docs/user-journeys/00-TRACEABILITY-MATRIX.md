@@ -2,14 +2,14 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy` (Playwright spec `e2e/uj-xx-*.spec.ts`; UJ-12 runs as Go integration tests and in the automated release rehearsal). Each journey's "Features" line says which features a step needs, which defines the feature-alone runs. The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**180 requirements (143 MUST · 31 SHOULD · 6 COULD) · 13 journeys · 169 steps · 15 personas**
+**181 requirements (144 MUST · 31 SHOULD · 6 COULD) · 13 journeys · 171 steps · 15 personas**
 
 ## Journeys
 
 | Journey | Theme | Key personas |
 | :--- | :--- | :--- |
 | [UJ-01](UJ-01-onboarding-and-auth.md) | Invitations, login methods, MFA, revocation | UP-01, UP-02, UP-04, UP-09 |
-| [UJ-02](UJ-02-schedules-and-epochs.md) | Half-days, epoch plans, fair places, module completion, learning reports, support plans | UP-01, UP-03, UP-04, UP-09 |
+| [UJ-02](UJ-02-schedules-and-epochs.md) | Half-days, epoch plans, fair places, module completion, epoch and year reports, learning reports, support plans | UP-01, UP-03, UP-04, UP-09 |
 | [UJ-03](UJ-03-absence-cascade-meals-bus-care.md) | Absence cascade, kitchen, bus, care, menus, printouts | UP-01, UP-02, UP-04–UP-07, UP-12 |
 | [UJ-04](UJ-04-communication-conferences-calendar.md) | Announcements, quiet hours, conferences, calendar, consent, push | UP-01, UP-02, UP-04, UP-07, UP-14 |
 | [UJ-05](UJ-05-tuition-qrbill-and-reconciliation.md) | Split tuition, QR-bills, camt, exports, refunds, dunning | UP-01, UP-02, UP-08 |
@@ -44,6 +44,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-016` | SHOULD | Special needs (*Förderplanung*) | `UP-04`, `UP-01`, `UP-05`, `UP-08` | `UJ-02.S6`, `UJ-02.E8` |
 | `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
 | `REQ-CUST-ACAD-018` | MUST | Module completion & workload statistics | `UP-04`, `UP-03`, `UP-01` | `UJ-02.S7`, `UJ-02.E9` |
+| `REQ-CUST-ACAD-019` | MUST | Epoch & year reports (PDF) | `UP-03`, `UP-01`, `UP-04` | `UJ-02.S8`, `UJ-02.E10` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.E6` |
@@ -154,7 +155,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SYS-006` | MUST | Typed data | `UJ-05.S4` + proto lint (`buf breaking`) in CI |
 | `REQ-TECH-SYS-007` | MUST | Time correctness | `UJ-04.E5`, `UJ-09.E7` |
 | `REQ-TECH-SYS-008` | MUST | Supply chain | `UJ-12.S1` + CI `govulncheck` / `npm audit` |
-| `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-13.S2`, `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-10.S4`, `UJ-08.S3` |
+| `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-13.S2`, `UJ-02.S8`, `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-10.S4`, `UJ-08.S3` |
 | `REQ-TECH-SYS-010` | MUST | Independent features | `UJ-13.S1`, `UJ-13.S2`, `UJ-13.E2`, `UJ-13.E3` |
 | `REQ-TECH-SYS-011` | MUST | Adapters | `UJ-13.S1`, `UJ-13.S3`, `UJ-13.E1`, `UJ-07.S1` |
 | `REQ-TECH-RPC-001` | MUST | NgGoRPC v2 baseline | All `UJ-*` E2E specs |

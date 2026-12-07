@@ -18,7 +18,7 @@
 4. **Expected:** The team is archived (`isArchived = true`). The withdrawal ends the enrollment and its dependent periods in one transaction, and a job removes the student's M365 memberships.
 
 ### `UJ-06.S3` — nDSG Data Export & Download Logging
-1. **Action:** `UP-04` uploads Nora's semester *Lernbericht* PDF; `UP-01` downloads it, then requests her data export (Art. 25/28 nDSG).
+1. **Action:** `UP-04` uploads Nora's *Lernbericht* PDF; `UP-01` downloads it, then requests her data export (Art. 25/28 nDSG).
 2. **Expected:** The download is logged. The export (JSON + summary PDF) contains all family and child data, consents, invoices and messages; `EXPORT` is written via `audit.append`.
 
 ### `UJ-06.S4` — Rectification & Deletion vs. Retention

@@ -21,7 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
-    <span class="sk-avatar" role="img" aria-label="Mirjam Keller">MK</span>
+    <span class="sk-avatar" role="img" aria-label="{{who}}">{{initials}}</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -30,13 +30,15 @@ a{color:inherit}
   </nav>
 
   <main class="sk-main">
-    <div style="display: flex">
-      <div class="sk-seg" role="group" aria-label="Kind wählen" style="flex: 0 1 360px; min-width: 0">
-        <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
-          <button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="padding: 0 8px">{{k.label}}</button>
-        </sc-for>
+    <sc-if value="{{isParent}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex">
+        <div class="sk-seg" role="group" aria-label="Kind wählen" style="flex: 0 1 360px; min-width: 0">
+          <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+            <button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="padding: 0 8px">{{k.label}}</button>
+          </sc-for>
+        </div>
       </div>
-    </div>
+    </sc-if>
 
     <header class="sk-pagehead">
       <div>
@@ -57,7 +59,7 @@ a{color:inherit}
             <div class="sk-over">{{t.label}}</div>
             <div class="sk-num" style="display: flex; align-items: baseline; gap: 6px">
               <span style="font-size: var(--sk-fs-xl); font-weight: 700; line-height: 1.2">{{t.done}}</span>
-              <span class="sk-sm sk-muted">WS abgeschlossen · {{t.enrolled}} eingeschrieben</span>
+              <span class="sk-sm sk-muted">von {{t.enrolled}} WS abgeschlossen</span>
             </div>
             <div class="sk-meter"><span style="width: {{t.pct}}"></span></div>
             <div class="sk-xs sk-muted sk-num">{{t.text}}</div>
@@ -89,7 +91,7 @@ a{color:inherit}
                 <sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Abgeschlossen</span></sc-if>
                 <sc-if value="{{r.not}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</span></sc-if>
               </td>
-              <td data-label="Tests · Aufträge" class="sk-num">{{r.percent}}</td>
+              <td data-label="Tests · Aufträge" class="sk-num" style="white-space: nowrap">{{r.percent}}</td>
               <td data-label="Rückmeldung"><span style="flex: 1; min-width: 0; text-align: left">{{r.comment}}</span></td>
             </tr>
           </sc-for>
@@ -101,7 +103,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -111,6 +113,8 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    // viewer: the signed-in student sees only her own completions; a guardian switches between her children
+    const parent = this.props.viewer === 'Elternteil';
     const fmt = (n) => String(n).replace('.', ',');
     // row: title, teacher, WS, completed, tests %, assignments %, comment
     const data = {
@@ -154,7 +158,8 @@ class Component extends DCLogic {
         e2: [['Werken', 'Lukas Meier', 1, true, null, null, 'Hat ein Vogelhaus gebaut und sauber geschliffen.']]
       }
     };
-    const kid = data[st.kid];
+    const kid = data[parent ? st.kid : 'nora'];
+    if (!parent) { kid.line = 'OS 8 · Coach Lukas Meier'; kid.title = 'Meine Abschlüsse'; kid.week = 'Meine Woche'; }
     const sum = (rows) => {
       const enrolled = rows.reduce((a, r) => a + r[2], 0);
       const done = rows.reduce((a, r) => a + (r[3] ? r[2] : 0), 0);
@@ -179,7 +184,8 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px',
+      isParent: parent, who: parent ? 'Mirjam Keller' : 'Nora Keller', initials: parent ? 'MK' : 'NK',
       kids: Object.keys(data).map((id) => ({ label: data[id].label, on: st.kid === id, pick: () => this.setState({ kid: id }) })),
       kidLine: kid.line, title: kid.title, weekLink: kid.week,
       stats: [tile('Epoche 1', s1), tile('Epoche 2', s2), tile('1. Semester bisher', sem)],

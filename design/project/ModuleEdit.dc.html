@@ -45,39 +45,35 @@ a{color:inherit}
         <input class="sk-input" id="me-title" type="text" autocomplete="off" value="Holzwerkstatt II">
       </div>
 
-      <div class="sk-field">
-        <label class="sk-label" for="me-subject">Fach</label>
-        <input class="sk-input" id="me-subject" type="text" autocomplete="off" list="me-subjects" value="Gestalten">
-        <datalist id="me-subjects">
-          <option value="Deutsch"></option>
-          <option value="Englisch"></option>
-          <option value="Französisch"></option>
-          <option value="Geografie"></option>
-          <option value="Geschichte"></option>
-          <option value="Gestalten"></option>
-          <option value="Mathematik"></option>
-          <option value="Musik"></option>
-          <option value="Naturlehre"></option>
-          <option value="Sport"></option>
-          <option value="Technik"></option>
-          <option value="ohne Fach"></option>
-        </datalist>
-      </div>
-
-      <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
-        <legend class="sk-label" style="padding: 0">Art</legend>
-        <div style="display: flex; flex-direction: column; gap: 6px">
-          <sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
-            <label class="sk-row" style="align-items: flex-start; gap: 12px; padding: 10px 12px; cursor: pointer; {{k.style}}">
-              <input type="radio" name="me-kind" checked="{{k.on}}" onChange="{{k.pick}}" style="flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--sk-primary)">
-              <span style="flex: 1; min-width: 0">
-                <span class="sk-strong" style="display: block">{{k.name}}</span>
-                <span class="sk-xs sk-muted" style="display: block">{{k.text}}</span>
-              </span>
-            </label>
-          </sc-for>
+      <div class="sk-fieldrow">
+        <div class="sk-field">
+          <label class="sk-label" for="me-subject">Fach</label>
+          <input class="sk-input" id="me-subject" type="text" autocomplete="off" list="me-subjects" value="Gestalten">
+          <datalist id="me-subjects">
+            <option value="Deutsch"></option>
+            <option value="Englisch"></option>
+            <option value="Französisch"></option>
+            <option value="Geografie"></option>
+            <option value="Geschichte"></option>
+            <option value="Gestalten"></option>
+            <option value="Mathematik"></option>
+            <option value="Musik"></option>
+            <option value="Naturlehre"></option>
+            <option value="Sport"></option>
+            <option value="Technik"></option>
+            <option value="ohne Fach"></option>
+          </datalist>
         </div>
-      </fieldset>
+        <div class="sk-field">
+          <label class="sk-label" for="me-kind">Art</label>
+          <select class="sk-input" id="me-kind" value="{{kind}}" onChange="{{setKind}}">
+            <sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
+              <option value="{{k.v}}">{{k.name}}</option>
+            </sc-for>
+          </select>
+          <div class="sk-help" role="status">{{kindText}}</div>
+        </div>
+      </div>
 
       <div class="sk-field">
         <span class="sk-label" id="me-ws-label">Wochenstunden</span>
@@ -210,7 +206,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"simple","options":["simple","cycle error"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"simple","options":["simple","cycle error"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -282,12 +278,10 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
-      kinds: kinds.map((k) => ({
-        name: k[1], text: k[2], on: st.kind === k[0],
-        style: st.kind === k[0] ? 'border-color: var(--sk-primary); background: var(--sk-primary-soft)' : '',
-        pick: () => this.setState({ kind: k[0], status: '' })
-      })),
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
+      kinds: kinds.map((k) => ({ v: k[0], name: k[1] })),
+      kind: st.kind, kindText: (kinds.find((k) => k[0] === st.kind) || kinds[0])[2],
+      setKind: (ev) => this.setState({ kind: ev.target.value, status: '' }),
       hasWs: st.kind !== 'L', noWs: st.kind === 'L',
       wsOptions: ['1', '1,5', '2', '3'].map((w) => ({ label: w, on: st.ws === w, pick: () => this.setState({ ws: w, status: '' }) })),
       noRules: rules.length === 0,

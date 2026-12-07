@@ -60,6 +60,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Child switcher, half-day schedule & change requests
 - Epoch plan: search the released modules or pick them per time window in the week planner, see the workload in weekly hours, propose self modules
 - Completion overview per epoch: which modules are done, how many weekly hours count
+- Epoch and year reports per child, exportable as PDF
 - Lunch, bus and after-school care bookings with fair cutoffs
 - One calendar per child + private `.ics` feed
 - Transparent invoices with Swiss QR-bills, split between separated parents
@@ -80,6 +81,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Module rules that warn instead of block; the teacher or coach accepts or rejects such an enrolment
 - Coaching view: confirm each coachee's epoch plan, approve self modules, enrol on a student's behalf
 - Participant lists per module (CSV, PDF) and module completion at the end of the epoch
+- Coach statistics per epoch and school year: who is below the target, with every coachee's report as PDF
 - Learning reports and support plans
 - Substitutes get exactly the access they need, only while they need it
 
@@ -160,7 +162,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **180** requirements · **13** journeys · **169** tested steps · **15** personas · **27** ADRs | Traceability matrix |
+| 🗂️ Specification | **181** requirements · **13** journeys · **171** tested steps · **15** personas · **27** ADRs | Traceability matrix |
 
 ---
 
@@ -185,8 +187,8 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 27 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, screens for the epoch modules |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 180 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 13 journeys with 169 tested steps, traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 181 requirements in 13 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 13 journeys with 171 tested steps, traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
@@ -220,7 +222,7 @@ schulkern/
 | Phase | Delivers |
 | :---: | :--- |
 | **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: logins, permissions, people, roster import, school theme |
-| **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview → first test version** |
+| **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview, epoch and year reports as PDF → first test version** |
 | **3–9** | Schedules & accounts · health, learning & daily operations · safety · communication · finance · admissions · privacy & M365, in the school's order |
 | **10** | Full import, rollover, incident response, benchmark → **v1.0** |
 

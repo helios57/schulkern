@@ -21,7 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
-    <span class="sk-avatar" role="img" aria-label="Mirjam Keller">MK</span>
+    <span class="sk-avatar" role="img" aria-label="{{who}}">{{initials}}</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="#start" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -30,13 +30,15 @@ a{color:inherit}
   </nav>
 
   <main class="sk-main">
-    <div style="display: flex">
-      <div class="sk-seg" role="group" aria-label="Kind wählen" style="flex: 0 1 360px; min-width: 0">
-        <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
-          <button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="padding: 0 8px">{{k.label}}</button>
-        </sc-for>
+    <sc-if value="{{isParent}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex">
+        <div class="sk-seg" role="group" aria-label="Kind wählen" style="flex: 0 1 360px; min-width: 0">
+          <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+            <button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="padding: 0 8px">{{k.label}}</button>
+          </sc-for>
+        </div>
       </div>
-    </div>
+    </sc-if>
 
     <header class="sk-pagehead">
       <div>
@@ -66,7 +68,7 @@ a{color:inherit}
                 <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}">
                   <div class="{{c.cls}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px)">
                     <span class="sk-only-phone" style="text-align: center"><abbr title="{{c.title}}" style="text-decoration: none">{{c.short}}</abbr></span>
-                    <span class="sk-only-desk" style="overflow-wrap: anywhere; hyphens: auto">{{c.title}}</span>
+                    <span class="sk-only-desk" style="overflow-wrap: anywhere">{{c.title}}</span>
                     <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                   </div>
                 </sc-if>
@@ -86,6 +88,14 @@ a{color:inherit}
           <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>
           <span style="flex: 1; min-width: 0">Abschlusswoche 14.–18.12.: Tests und Abgaben. Danach stehen hier die Modulabschlüsse.</span>
         </div>
+        <a href="Completions.dc.html" class="sk-card" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none">
+          <span style="display: flex; align-items: center; gap: 8px">
+            <span class="sk-h3" style="flex: 1">Epoche 1: Modulabschlüsse</span>
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
+          <span class="sk-meter"><span style="width: {{e1Pct}}"></span></span>
+          <span class="sk-sm sk-muted sk-num">{{e1Text}}</span>
+        </a>
       </div>
 
       <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
@@ -117,8 +127,8 @@ a{color:inherit}
           <h2 class="sk-h3" id="mw-cal">Kalender exportieren</h2>
           <p class="sk-sm sk-muted" style="margin: 0">{{calText}}</p>
           <div class="sk-actions">
-            <a href="#ics" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</a>
-            <button type="button" class="sk-btn" aria-expanded="{{subOpen}}" onClick="{{toggleSub}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Kalender abonnieren</button>
+            <a href="#ics" class="sk-btn" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</a>
+            <button type="button" class="sk-btn" aria-expanded="{{subOpen}}" onClick="{{toggleSub}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Kalender abonnieren</button>
           </div>
           <sc-if value="{{subOpen}}" hint-placeholder-val="{{ true }}">
             <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--sk-border)">
@@ -128,29 +138,20 @@ a{color:inherit}
                 <div class="sk-help">Füge den Link in deiner Kalender-App als Abo ein. Wer den Link kennt, sieht die Modulzeiten.</div>
               </div>
               <div class="sk-actions">
-                <button type="button" class="sk-btn" onClick="{{copy}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Link kopieren</button>
-                <button type="button" class="sk-btn sk-btn--ghost" onClick="{{renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5"/></svg>Link erneuern</button>
+                <button type="button" class="sk-btn" onClick="{{copy}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Link kopieren</button>
+                <button type="button" class="sk-btn sk-btn--ghost" onClick="{{renew}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5"/></svg>Link erneuern</button>
               </div>
               <div class="sk-xs sk-muted" role="status">{{feedStatus}}</div>
             </div>
           </sc-if>
         </section>
-
-        <a href="Completions.dc.html" class="sk-card" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none">
-          <span style="display: flex; align-items: center; gap: 8px">
-            <span class="sk-h3" style="flex: 1">Epoche 1: Modulabschlüsse</span>
-            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-          </span>
-          <span class="sk-meter"><span style="width: {{e1Pct}}"></span></span>
-          <span class="sk-sm sk-muted sk-num">{{e1Text}}</span>
-        </a>
       </aside>
     </div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -160,6 +161,8 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    // viewer: the signed-in student sees only her own week; a guardian switches between her children
+    const parent = this.props.viewer === 'Elternteil';
     const fmt = (n) => String(n).replace('.', ',');
     const M = {
       lern: { t: 'Lernzeit', s: 'Lern', ws: 0, study: true },
@@ -224,7 +227,12 @@ class Component extends DCLogic {
         e1Pct: '100%', e1Text: '1 von 1 Modul · 1 von 1 WS abgeschlossen'
       }
     };
-    const kid = kids[st.kid];
+    const kid = kids[parent ? st.kid : 'nora'];
+    if (!parent) {
+      kid.title = 'Meine Woche';
+      kid.pending = 'Handarbeit (Di 11:00, 1 WS) wartet auf Entscheid: Du hast dich nach dem Einschreibefenster eingeschrieben. Dein Coach oder die Lehrperson entscheidet mit dir zusammen.';
+      kid.calText = 'Deine Modulzeiten für alle Wochen der Epoche 2. Die Einträge zeigen nur Titel, Zeit und Raum.';
+    }
     const cells = [];
     full.forEach((x, r) => dayKeys.forEach((d, c) => {
       const v = kid.plan[d][r];
@@ -250,7 +258,8 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
+      isParent: parent, who: parent ? 'Mirjam Keller' : 'Nora Keller', initials: parent ? 'MK' : 'NK',
       kids: Object.keys(kids).map((id) => ({ label: kids[id].label, on: st.kid === id, pick: () => this.setState({ kid: id, token: 0, msg: '' }) })),
       title: kid.title, summary: kid.summary, cells: cells, noTime: kid.noTime,
       timeAlign: phone ? 'text-align: center' : '',

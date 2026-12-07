@@ -43,7 +43,7 @@ The first test version ([PLAN](../PLAN.md)):
 
 - **Phase 0:** skeleton, feature registry, `schulkern init`, invitation + magic link + session + WS ticket, the outbox and event stream, job runner, the container image and `deploy/k8s/` manifests, backup/restore, CI, the test instance with `FeedbackService`, design tokens and `/theme.css`.
 - **Phase 1:** TOTP for staff, Microsoft/Google login, `authz`, people/classes/enrollments from the CSV `RosterSource` (upload), admin audit trail, email notifications, iCal, school theme and personal appearance, `recover-admin`.
-- **Phase 2:** the `time_windows` setting and the `epochs` tables ([DATA-MODEL §4](DATA-MODEL.md)) and `epochs.v1` ([PROTO-CONTRACTS](PROTO-CONTRACTS.md)), participant lists as CSV and A4 PDF (the PDF writer arrives here), teacher authoring (*Meine Module*), the *Epoch plan* (week planner and search list) and *My week* views on one week grid.
+- **Phase 2:** the `time_windows` setting and the `epochs` tables ([DATA-MODEL §4](DATA-MODEL.md)) and `epochs.v1` ([PROTO-CONTRACTS](PROTO-CONTRACTS.md)), participant lists as CSV and A4 PDF (the PDF writer arrives here), epoch and year reports as PDF, teacher authoring (*Meine Module*), the *Epoch plan* (week planner and search list) and *My week* views on one week grid.
 
 There is no allocation solver ([ADR-27](../DECISIONS.md)): students enrol directly, and the only computation is a seeded draw per oversubscribed limited offering at window close (≤ 500 students × ≤ 100 offerings, milliseconds, in-process Go).
 

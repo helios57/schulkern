@@ -231,7 +231,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1680}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -329,7 +329,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1680px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px',
       released: cur.released, editing: !cur.released, overridden: cur.overridden,
       groupSuffix: cur.group ? ' · ' + cur.group : '',
       ep: cur.ep, epName: 'Epoche ' + cur.ep, epHelp: (isNext ? 'Die nächste Epoche. Einschreibung ' : 'Einschreibung ') + windows[cur.ep] + '.', setEp: (ev) => up({ ep: ev.target.value, status: '' }),

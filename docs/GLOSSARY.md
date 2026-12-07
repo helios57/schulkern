@@ -14,22 +14,24 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Elternmitarbeit* | `volunteer_shift` | Parent volunteer work, often with yearly hour obligations. |
 | *Elternrat* | parent council | Elected parent representatives. |
 | *Epoche* | `epoch` | A teaching block of the school year (5 by default, 7–8 weeks between holidays) with an enrolment window before it and a closing week at its end. |
+| *Epochenauswertung* | epoch report | Per student and epoch: WS enrolled vs. completed, every module with status, percentages and comment, a summary by subject and the coach's remark; on screen and as A4 PDF (`REQ-CUST-ACAD-019`). |
 | *Epochenplan* | `epoch_plan` | A student's week plan for one epoch: the offerings picked per time window, `DRAFT → SUBMITTED → CONFIRMED` by the coach. |
 | *Modul* | `module` | Course in the catalog, created by a teacher (generated code, title, subject, kind, weekly hours, description, optional rules). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
 | *Modulregel* | `module_rule` | Optional rule of a module: grade range (*"ab OS 8"*), prerequisite (modules attended before) or agreement (*"nur nach Absprache"*). It never blocks an enrolment; it warns, and the teacher or coach decides ([ADR-27](DECISIONS.md)). |
 | *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. `DRAFT → RELEASED → CANCELLED`. |
 | *freigeben* | `release` | The teacher's step that turns a draft offering into a `RELEASED` one: visible to students and guardians at once and open for enrolment during the enrolment window. |
 | *wartet auf Entscheid* | `PENDING` | State of an enrolment that carries a warning (module rule, clash, window closed) until the offering's teacher or the student's coach accepts or rejects it. |
-| *Modulabschlussblatt* | `module_completion` | Per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional percentages and a comment. Feeds the workload statistics and is shown next to a prerequisite rule. |
+| *Modulabschlussblatt* | `module_completion` | Per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional percentages and a comment. Feeds the epoch and year reports and is shown next to a prerequisite rule. |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
+| *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
 | *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |
 | *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
-| *Lernbericht* | learning report | Qualitative semester report (often instead of grades). |
+| *Lernbericht* | learning report | Qualitative report on a student's learning (often instead of grades). |
 | *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |
 | *Orientierungsschule* (OS) | `school_level = 'OS'` | Lower secondary, grades 7–9 (HarmoS 9–11). M365 integration starts here; so do student logins by default (role `STUDENT_OS`, the grade is a setting). |
 | *Primarschule* | `school_level = 'PRIMARY'` | Primary school, grades 1–6 (HarmoS 3–8). |

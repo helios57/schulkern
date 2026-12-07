@@ -16,11 +16,13 @@ SECTIONS = [
         ('Totp', 'Second factor'), ('Account', 'Account and calendar export'), ('Feedback', 'Test build: feedback')]),
     ('Students and guardians: find modules and enrol', [
         ('Browse', 'Find modules and enrol'), ('OfferingInfo', 'Module details'), ('Planner', 'Epoch plan (week planner)'),
-        ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions')]),
+        ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions'),
+        ('Reports', 'Epoch and year report'), ('ReportPdf', 'PDF: epoch report (A4)'), ('ReportYearPdf', 'PDF: year report (A4)')]),
     ('Teachers and coaches: create, release, decide', [
         ('Modules', 'My modules'), ('ModuleEdit', 'Create a module'), ('OfferingEdit', 'Offer for an epoch and release'),
         ('TeacherWeek', 'Teacher: my week'), ('TeacherModule', 'Participants and completion'),
-        ('CoachPlans', 'Coach: plans of my coachees'), ('SelfModuleReview', 'Coach: review a self module')]),
+        ('CoachPlans', 'Coach: plans of my coachees'), ('SelfModuleReview', 'Coach: review a self module'),
+        ('CoachReports', 'Coach: statistics and reports')]),
     ('Office: people and import', [
         ('Dashboard', 'Dashboard'), ('People', 'People'), ('PersonDetail', 'Person'), ('PersonEdit', 'Add or edit a person'),
         ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches')]),
@@ -40,9 +42,9 @@ def read(name):
     return io.open(path, encoding='utf-8').read() if os.path.exists(path) else None
 
 
-def preview_height(src, default):
-    m = re.search(r'"\$preview"\s*:\s*\{\s*"width"\s*:\s*\d+\s*,\s*"height"\s*:\s*(\d+)', src)
-    return int(m.group(1)) if m else default
+def preview_size(src):
+    m = re.search(r'"\$preview"\s*:\s*\{\s*"width"\s*:\s*(\d+)\s*,\s*"height"\s*:\s*(\d+)', src)
+    return (int(m.group(1)), int(m.group(2))) if m else (DESK_W, 900)
 
 
 index_path = os.path.join(ROOT, 'canvas.json')
@@ -62,16 +64,16 @@ for s, (section, screens) in enumerate(SECTIONS):
         x, row_h = 0, PHONE_H
         for name, title in row:
             src = read(name + '.dc.html')
-            h = preview_height(src, 900)
+            w, h = preview_size(src)
             interactive = 'onClick=' in src or 'onChange=' in src
-            entry = {'x': x, 'y': y, 'w': DESK_W, 'h': h, 'title': title}
-            if name != 'Main':
+            entry = {'x': x, 'y': y, 'w': w, 'h': h, 'title': title}
+            if name != 'Main' and w == DESK_W:
                 entry['expand'] = 'fill'
             if interactive:
                 entry['is_interactive'] = True
             boards[name + '.dc.html'] = entry
             order.append(name + '.dc.html')
-            x += DESK_W + GAP
+            x += w + GAP
             if read(name + 'Phone.dc.html'):
                 p = {'x': x, 'y': y, 'w': PHONE_W, 'h': PHONE_H, 'title': title + ' (phone)'}
                 if interactive:

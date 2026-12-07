@@ -15,7 +15,7 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; --sk-r: {{radius}}; --sk-font: {{font}}; width: 1280px; height: 1640px; padding: 56px; display: flex; flex-direction: column; gap: 40px">
+<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; --sk-r: {{radius}}; --sk-font: {{font}}; width: 1280px; min-height: 2200px; padding: 56px; display: flex; flex-direction: column; gap: 40px">
 
   <header style="display: flex; align-items: center; gap: 20px">
     <div class="sk-logo" style="width: 56px; height: 56px">
@@ -47,8 +47,8 @@ a{color:inherit}
         <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">28 / 700</span><span class="sk-h1">Einschreibungen Epoche 2</span></div>
         <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">22 / 650</span><span class="sk-h2">Dein Epochenplan</span></div>
         <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">16 / 650</span><span class="sk-h3">Holzwerkstatt II</span></div>
-        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">16 / 400</span><span>Wähle für jedes Zeitfenster ein Modul.</span></div>
-        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">14 / 400</span><span class="sk-sm sk-muted">Dienstag 13:30–15:45 · Werkstatt · 2 WS</span></div>
+        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">16 / 400</span><span>Wähle in jedem Zeitfenster ein Modul.</span></div>
+        <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">14 / 400</span><span class="sk-sm sk-muted">Dienstag 13:30–15:45 · Werkraum · 2 WS</span></div>
         <div style="display: flex; align-items: baseline; gap: 16px"><span class="sk-xs sk-muted sk-num" style="width: 56px">12 / 650</span><span class="sk-over">Epoche 2 · 26.10.–18.12.2026</span></div>
       </div>
     </div>
@@ -91,18 +91,18 @@ a{color:inherit}
       <sc-for list="{{panels}}" as="p" hint-placeholder-count="2">
         <div class="sk" data-scheme="{{p.scheme}}" data-contrast="{{contrast}}" style="padding: 24px; border: 1px solid var(--sk-border); border-radius: calc(var(--sk-r) + 8px); display: flex; flex-direction: column; gap: 20px">
           <div style="display: flex; flex-wrap: wrap; gap: 10px">
-            <button type="button" class="sk-btn sk-btn--primary">Plan bestätigen</button>
-            <button type="button" class="sk-btn">Ziehung ausführen</button>
+            <button type="button" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigeben</button>
+            <button type="button" class="sk-btn">Als Entwurf speichern</button>
             <button type="button" class="sk-btn sk-btn--ghost">Abbrechen</button>
             <button type="button" class="sk-btn sk-btn--danger">Angebot absagen</button>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 8px">
-            <span class="sk-chip">Entwurf</span>
-            <span class="sk-chip sk-chip--primary">Treffpunkt · 2 WS</span>
-            <span class="sk-chip sk-chip--accent">Platz angefragt</span>
-            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span>
+            <span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf</span>
+            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span>
+            <span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abgesagt</span>
+            <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Wartet auf Entscheid</span>
             <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span>
-            <span class="sk-chip sk-chip--danger">Abgesagt</span>
+            <span class="sk-chip sk-chip--primary">Treffpunkt · 2 WS</span>
           </div>
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end">
             <div>
@@ -126,11 +126,19 @@ a{color:inherit}
               <span class="sk-sm sk-strong sk-num">11 / 12</span>
             </div>
             <div class="sk-meter"><span style="width: 92%"></span></div>
+            <div class="sk-xs sk-muted sk-num">11 von 12 Plätzen angefragt · Einschreibung offen bis Fr, 09.10., 18:00</div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px" role="group" aria-label="Zeitfenster im Wochenplan">
+            <div class="sk-slot">Theater<span style="font-weight: 500">bis 15:45</span></div>
+            <div class="sk-slot sk-slot--pending">Robotik-Labor<span style="font-weight: 500">Platz angefragt</span></div>
+            <div class="sk-slot sk-slot--warn">Englisch B1<span style="font-weight: 500">wartet auf Entscheid</span></div>
+            <div class="sk-slot sk-slot--study">Lernzeit<span style="font-weight: 500">betreut</span></div>
+            <div class="sk-slot sk-slot--free">frei</div>
           </div>
           <div class="sk-banner">
             <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
             <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
-              <div><span class="sk-strong">Modul ist voll (12 / 12).</span> Du kannst trotzdem einschreiben, mit Begründung.</div>
+              <div><span class="sk-strong">Das Angebot ist voll (12 / 12).</span> Mit Begründung geht es trotzdem.</div>
               <div>
                 <label class="sk-label" for="{{p.reasonId}}">Begründung</label>
                 <input class="sk-input" id="{{p.reasonId}}" type="text" value="Absprache mit dem Coach">
@@ -154,9 +162,111 @@ a{color:inherit}
       </sc-for>
     </div>
   </section>
+
+  <section style="display: flex; flex-direction: column; gap: 16px">
+    <h2 class="sk-h2">Data and forms</h2>
+    <div class="sk-frame" style="display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div class="sk-over">sk-table--cards · a table from 700 px</div>
+        <div class="sk-card" style="padding: 4px 8px 8px">
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr><th>Angebot</th><th>Zeitfenster</th><th>WS</th><th>Plätze</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Holzwerkstatt II</td>
+                <td data-label="Zeitfenster" class="sk-num">Di 13:30–15:45</td>
+                <td data-label="WS" class="sk-num">2</td>
+                <td data-label="Plätze" class="sk-num">11 / 12</td>
+                <td data-label="Status"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span></td>
+              </tr>
+              <tr>
+                <td>Werkstatt: Velo flicken</td>
+                <td data-label="Zeitfenster" class="sk-num">Mo 14:45–15:45</td>
+                <td data-label="WS" class="sk-num">1</td>
+                <td data-label="Plätze" class="sk-num">max. 8</td>
+                <td data-label="Status"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf</span></td>
+              </tr>
+              <tr>
+                <td>Fotografie</td>
+                <td data-label="Zeitfenster" class="sk-num">Do 14:45–15:45</td>
+                <td data-label="WS" class="sk-num">1</td>
+                <td data-label="Plätze" class="sk-num">min. 6</td>
+                <td data-label="Status"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abgesagt</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div class="sk-over">The same table as cards on a phone</div>
+        <div class="sk-frame">
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr><th>Angebot</th><th>Zeitfenster</th><th>WS</th><th>Plätze</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Holzwerkstatt II</td>
+                <td data-label="Zeitfenster" class="sk-num">Di 13:30–15:45</td>
+                <td data-label="WS" class="sk-num">2</td>
+                <td data-label="Plätze" class="sk-num">11 / 12</td>
+                <td data-label="Status"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="sk-frame" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div class="sk-over">sk-kv · label and value list</div>
+        <div class="sk-card">
+          <dl class="sk-kv">
+            <dt>Modul</dt><dd>Holzwerkstatt II (HOLZ-2)</dd>
+            <dt>Zeitfenster</dt><dd class="sk-num">Di 13:30–15:45</dd>
+            <dt>Raum</dt><dd>Werkraum</dd>
+            <dt>Aufwand</dt><dd class="sk-num">2 WS</dd>
+            <dt>Regeln</dt><dd>Ab der 8. Klasse · Holzwerkstatt I besucht</dd>
+            <dt>Einschreibung</dt><dd class="sk-num">28.09.–09.10.2026</dd>
+          </dl>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div class="sk-over">sk-steps · sk-field with sk-help and sk-error · sk-check</div>
+        <div class="sk-card" style="display: flex; flex-direction: column; gap: 14px">
+          <ol class="sk-steps" aria-label="Fortschritt">
+            <li data-done="true">1 · Modul</li>
+            <li aria-current="step">2 · Anbieten</li>
+            <li>3 · Freigeben</li>
+          </ol>
+          <div class="sk-field">
+            <label class="sk-label" for="ds-title">Titel</label>
+            <input class="sk-input" id="ds-title" type="text" autocomplete="off" aria-invalid="true" placeholder="z. B. Holzwerkstatt II">
+            <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Bitte einen Titel eingeben.</div>
+            <div class="sk-help">Das lesen Schülerinnen, Schüler und Eltern im Planer.</div>
+          </div>
+          <label class="sk-check"><input type="checkbox" checked>Ohne feste Zeit</label>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div class="sk-over">sk-drop · sk-empty</div>
+        <div class="sk-drop">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+          <div>students.csv hierher ziehen</div>
+          <button type="button" class="sk-btn">Datei wählen</button>
+        </div>
+        <div class="sk-empty sk-card" style="padding: 20px 16px">
+          <span class="sk-strong" style="color: var(--sk-text)">Noch keine Angebote in Epoche 3</span>
+          <button type="button" class="sk-btn">Angebot erstellen</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"corners":{"editor":"enum","default":"soft","options":["sharp","soft","round"],"section":"School theme"},"font":{"editor":"enum","default":"Inter","options":["Inter","System","Atkinson Hyperlegible"],"section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1280,"height":1640}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"corners":{"editor":"enum","default":"soft","options":["sharp","soft","round"],"section":"School theme"},"font":{"editor":"enum","default":"Inter","options":["Inter","System","Atkinson Hyperlegible"],"section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1280,"height":2200}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';

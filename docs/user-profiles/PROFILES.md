@@ -52,6 +52,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Run the draw, move, cancel an offering with enrolments | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Participant lists (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Module completion: record / view | R own children | R | R own | ◐ record own offerings; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (statistics, remark, group PDFs) | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
 | Full health profile & support plans | ◐ consent | – | ◐ own (OS) | ◐ consented, assigned | ◐ window | – | – | – | – | – | ◐ need-to-know | – | – | – |

@@ -87,7 +87,7 @@ a{color:inherit}
                   <span aria-hidden="true" style="{{o.dot}}"></span>
                   <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
                     <span class="sk-strong" style="line-height: 1.25">{{o.title}}</span>
-                    <span class="sk-xs sk-muted">{{o.meta}}</span>
+                    <span class="sk-xs sk-muted" style="display: flex; flex-wrap: wrap; column-gap: 4px"><sc-if value="{{o.hasLead}}" hint-placeholder-val="{{ true }}"><span style="white-space: nowrap">{{o.lead}}</span></sc-if><span>{{o.kind}}</span></span>
                     <sc-if value="{{o.hasNote}}" hint-placeholder-val="{{ false }}"><span class="{{o.noteCls}}" style="align-self: flex-start; margin-top: 2px; white-space: normal">{{o.note}}</span></sc-if>
                   </span>
                 </button>
@@ -109,7 +109,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1780}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -128,14 +128,14 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
-    const TP = 'Treffpunkt', TA = 'Treffpunkt + Aufträge';
+    const TP = 'Treffpunkt', TA = 'Treffpunkt mit Aufträgen';
     // [id, day, window, length, title, weekly hours, kind, note, note kind]
     const O = [
       ['deutsch-int', 'Mo', 1, 2, 'Deutsch intensiv', 3, TA],
       ['gesch', 'Mo', 2, 1, 'Geschichte: Entdeckungen', 1.5, TA], ['kochen', 'Mo', 2, 1, 'Kochen', 1, TP, 'max. 8 · 5 angefragt', 'limit'],
       ['engl', 'Mo', 3, 1, 'Englisch A2', 1.5, TA], ['gesch2', 'Mo', 3, 1, 'Geschichte: Mittelalter', 1.5, TA],
       ['math', 'Mo', 4, 1, 'Mathematik: Prozentrechnen', 1.5, TA], ['sport', 'Mo', 4, 2, 'Sport: Ballspiele', 2, TP],
-      ['beweg', 'Mo', 5, 1, 'Bewegung und Entspannung', 1, TP], ['gleich', 'Mo', 5, 1, 'Mathematik: Gleichungen', 1.5, TA],
+      ['beweg', 'Mo', 5, 1, 'Bewegung und Entspannung', 1, TP], ['gleich', 'Mo', 5, 1, 'Mathematik: Gleichungen', 1.5, TA, 'Regel: nur nach Absprache', 'rule'],
       ['franz', 'Di', 1, 1, 'Französisch B1', 1.5, TP], ['beruf', 'Di', 1, 1, 'Berufswahl', 1, TP, 'Regel: ab OS 9', 'rule'],
       ['geo1', 'Di', 2, 1, 'Geografie: Alpen · G1', 1.5, TA], ['schreib', 'Di', 2, 1, 'Freies Schreiben', 1, TP],
       ['geo2', 'Di', 3, 1, 'Geografie: Alpen · G2', 1.5, TA], ['hand', 'Di', 3, 1, 'Handarbeit', 1, TP, 'max. 10 · 8 angefragt', 'limit'],
@@ -183,7 +183,7 @@ class Component extends DCLogic {
       if (o.noteKind === 'limit') { cls = on ? 'sk-chip sk-chip--accent' : 'sk-chip'; note = on ? 'Platz angefragt · ' + o.note : o.note; }
       return {
         title: o.title, on: on, pick: pick(o), dot: dotStyle(on),
-        meta: (o.len === 2 ? 'bis ' + until + ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS · ' : '') + o.kind,
+        lead: (o.len === 2 ? 'bis ' + until + ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS ·' : ''), hasLead: o.len === 2 || !!o.ws, kind: o.kind,
         hasNote: !!note, note: note, noteCls: cls
       };
     };
@@ -223,7 +223,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1780px',
       gridCols: phone ? 'grid-template-columns: minmax(0, 1fr)' : 'grid-template-columns: repeat(5, minmax(0, 1fr))',
       heads: phone ? [] : dayNames.map((d, c) => ({ name: longNames[d], style: 'grid-column: ' + (c + 1) + '; grid-row: 1' })),
       days: dayNames.map((d) => ({ name: d, on: st.day === d, done: doneWindows(d) + '/' + totalWindows(d), pick: () => this.setState({ day: d }) })),

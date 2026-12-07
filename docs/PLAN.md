@@ -37,7 +37,7 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 | :---: | :--- | :--- | :--- |
 | 0 | Walking skeleton, sessions, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S1 (without the passkey part), E2–E4; UJ-12.S1–S4, E2, E5, E6; UJ-13.S4, E3, E4 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-010` |
 | 1 | Minimal core: logins, `authz`, people, classes and coaches, time windows, roster upload, theme | UJ-01.S2–S4, E1, E5; UJ-11.S7, S8, E7; UJ-13.S1, E1, E2 | `GOV-001`, `-009`, `-015`, `-021`, `-022`, `-023`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
-| **2** | **`epochs` feature → first test version** | UJ-02.S2, S3, S5, S7, E3, E4, E6, E9; UJ-13.S2, S3 | `ACAD-006`–`010`, `-012`, `-018`; `SYS-009` |
+| **2** | **`epochs` feature → first test version** | UJ-02.S2, S3, S5, S7, S8, E3, E4, E6, E9, E10; UJ-13.S2, S3 | `ACAD-006`–`010`, `-012`, `-018`, `-019`; `SYS-009` |
 | 3 | `schedules`; passkeys, password, account self-service; scheduled roster fetch | UJ-02.S1, S4, E1, E2, E5; UJ-01.S1 (passkey part); UJ-11.S1–S5, E1–E5 | `ACAD-001`–`005`, `-013`; `GOV-012`, `-013` |
 | 4 | `health`, `learning`, `absences`, `meals`, `bus`, `care`, device pairing | UJ-06.S1, E1, E2, E4, E5, E7; UJ-02.S6, E8; UJ-03 (all); UJ-07.S2, E2, E4; UJ-11.S6, E6; UJ-12.S5, E1, E4 | `GOV-003`, `-004`, `-020`; `ACAD-014`–`016`; `CUST-OPS-*`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
 | 5 | `safety` | UJ-09 (all) | `SAFE-*`, `RPC-010` |
@@ -84,11 +84,12 @@ Exit: the demo roster imports on the test instance; invited testers of every rol
 4. decisions and coach view: the offering's teacher or the coach accepts or rejects pending enrolments (comment, live, neutral email); coachees' plans, confirmation (`DRAFT → SUBMITTED → CONFIRMED`), the lists of students without a confirmed plan and of undecided enrolments, removal requests after the window (`override_requests`);
 5. self modules (proposal, revision, approval); cancelling an under-filled offering; audited moves with notifications;
 6. *My week* timetable; participant lists as CSV and A4 PDF (first use of the PDF writer); iCal per student and teacher; enrolments CSV; neutral emails (window open, admin-started reminder, plan confirmed, changed);
-7. completion at the end of the epoch (`COMPLETED` / `NOT_COMPLETED`, optional percentages, comment) and the WS statistics per epoch and semester.
+7. completion at the end of the epoch (`COMPLETED` / `NOT_COMPLETED`, optional percentages, comment) with the epoch's WS enrolled vs. completed in the module overview;
+8. reports (`REQ-CUST-ACAD-019`): epoch report and year report per student (*Auswertung*), coach statistics with the remark (*Auswertungen*), all computed on request; then their PDFs with the writer from step 6 (student epoch report, year report, group overview, all coachees in one file).
 
 Runs with only core + `epochs`; without `schedules` no half-day check applies.
 
-Exit: the testers run a full epoch cycle on the test instance (a teacher creates and releases a module, search and plan, a pending enrolment decided, draw, confirmation, timetable, completion) and accept it; the owner approves the production tag bump and the school imports its real roster.
+Exit: the testers run a full epoch cycle on the test instance (a teacher creates and releases a module, search and plan, a pending enrolment decided, draw, confirmation, timetable, completion, epoch report as PDF) and accept it; the owner approves the production tag bump and the school imports its real roster.
 
 **3: Schedules & accounts.** Half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests (approve/reject/withdraw, split at the effective date, fee preview through `FeePreview` when `finance` is on); passkeys, password login, device list, step-up, four-eyes recovery, offboarding; scheduled HTTPS roster fetch.
 

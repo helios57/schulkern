@@ -39,7 +39,7 @@ a{color:inherit}
         <h1 class="sk-h1">Epochen</h1>
       </div>
       <div class="sk-actions">
-        <button type="button" class="sk-btn sk-btn--primary" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Epoche hinzufügen</button>
+        <button type="button" class="sk-btn" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Epoche hinzufügen</button>
       </div>
     </div>
 
@@ -55,15 +55,16 @@ a{color:inherit}
                 <td style="white-space: nowrap">{{e.name}}</td>
                 <td data-label="Dauer" class="sk-num" style="white-space: nowrap">{{e.range}}</td>
                 <td data-label="Einschreibung" class="sk-num" style="white-space: nowrap">{{e.enrol}}</td>
-                <td data-label="Abschlusswoche" class="sk-num" style="white-space: nowrap">{{e.closing}}</td>
+                <td data-label="Abschlusswoche" class="sk-num" style="white-space: nowrap">{{e.closingRange}}</td>
                 <td data-label="Angebote" class="sk-num" style="white-space: nowrap">{{e.offers}}</td>
                 <td data-label="Status">
                   <span style="display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px">
                     <span class="{{e.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.icon}}"/></svg>{{e.state}}</span>
+                    <sc-if value="{{e.closing}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Abschlusswoche</span></sc-if>
                     <sc-if value="{{e.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
                   </span>
                 </td>
-                <td data-label="Aktion"><button type="button" class="sk-btn" aria-pressed="{{e.on}}" aria-label="{{e.editLabel}}" style="flex: none; {{e.btnStyle}}" onClick="{{e.edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></td>
+                <td><button type="button" class="sk-btn" aria-pressed="{{e.on}}" aria-label="{{e.editLabel}}" style="flex: none; {{e.btnStyle}}" onClick="{{e.edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></td>
               </tr>
             </sc-for>
           </tbody>
@@ -194,7 +195,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"edit","options":["edit","overlap"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -209,15 +210,20 @@ class Component extends DCLogic {
       ep(5, '2027-05-03', '2027-07-02', '2027-04-05', '2027-04-16', '2027-06-28', '2027-07-02', 0)
     ];
     this.state = {
-      eps: eps, sel: 3, form: Object.assign({}, eps[2], { end: '2027-03-05' }),
-      reason: '', tried: false, status: 'Ungespeicherte Änderung: Das Ende war der 19.02.2027.',
+      eps: eps, sel: 3, form: Object.assign({}, eps[2]), touched: false,
+      reason: '', tried: false, status: '',
       copySrc: '2', copyStatus: ''
     };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
-    const st = this.state;
+    const raw = this.state;
+    const preset = this.props.view === 'overlap' && !raw.touched
+      ? { form: Object.assign({}, raw.form, { end: '2027-03-05' }), status: 'Ungespeicherte Änderung: Das Ende war der 19.02.2027.' }
+      : {};
+    const st = Object.assign({}, raw, preset);
+    const up = (patch) => this.setState(Object.assign({}, st, patch, { touched: true }));
     const f = st.form;
     const today = '2026-10-06';
     const d = (iso) => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : 'offen';
@@ -237,8 +243,8 @@ class Component extends DCLogic {
       if (today >= e.enFrom && today <= e.enTo) return 'open';
       return 'planned';
     };
-    const pick = (e) => () => this.setState({ sel: e.n, form: Object.assign({}, e), reason: '', tried: false, status: '' });
-    const set = (k) => (ev) => this.setState({ form: Object.assign({}, f, { [k]: ev.target.value }), tried: false, status: '' });
+    const pick = (e) => () => up({ sel: e.n, form: Object.assign({}, e), reason: '', tried: false, status: '' });
+    const set = (k) => (ev) => up({ form: Object.assign({}, f, { [k]: ev.target.value }), tried: false, status: '' });
 
     const exists = st.eps.some((e) => e.n === f.n);
     const errEnd = !!(f.start && f.end && f.end < f.start);
@@ -252,21 +258,21 @@ class Component extends DCLogic {
     const src = sources.find((o) => String(o.n) === st.copySrc) || sources[0];
 
     const save = () => {
-      if (!f.start || !f.end) return this.setState({ tried: true, status: 'Nicht gespeichert: Bitte Beginn und Ende angeben.' });
-      if (errEnd || errClosing) return this.setState({ tried: true, status: 'Nicht gespeichert: Bitte die markierten Daten korrigieren.' });
-      if (warn && !st.reason.trim()) return this.setState({ tried: true, status: '' });
+      if (!f.start || !f.end) return up({ tried: true, status: 'Nicht gespeichert: Bitte Beginn und Ende angeben.' });
+      if (errEnd || errClosing) return up({ tried: true, status: 'Nicht gespeichert: Bitte die markierten Daten korrigieren.' });
+      if (warn && !st.reason.trim()) return up({ tried: true, status: '' });
       const saved = Object.assign({}, f, { ovr: warn });
       const eps = exists ? st.eps.map((e) => (e.n === f.n ? saved : e)) : st.eps.concat([saved]);
-      this.setState({
+      up({
         eps: eps, form: saved, tried: false, reason: '',
         status: warn ? 'Mit Begründung gespeichert um 14:02. Im Protokoll festgehalten.' : 'Gespeichert um 14:02.'
       });
     };
     const copy = () => {
-      if (!exists) return this.setState({ copyStatus: 'Zuerst die Epoche speichern, dann kopieren.' });
-      if (!src) return this.setState({ copyStatus: 'Keine andere Epoche mit Angeboten vorhanden.' });
+      if (!exists) return up({ copyStatus: 'Zuerst die Epoche speichern, dann kopieren.' });
+      if (!src) return up({ copyStatus: 'Keine andere Epoche mit Angeboten vorhanden.' });
       const eps = st.eps.map((e) => (e.n === f.n ? Object.assign({}, e, { offers: e.offers + src.offers }) : e));
-      this.setState({
+      up({
         eps: eps, form: Object.assign({}, f, { offers: f.offers + src.offers }),
         copyStatus: src.offers + ' Angebote aus Epoche ' + src.n + ' als Entwürfe nach Epoche ' + f.n + ' kopiert.'
       });
@@ -276,7 +282,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
       count: st.eps.length,
       epochs: st.eps.map((e) => {
         const s = stateOf(e);
@@ -285,16 +291,16 @@ class Component extends DCLogic {
         return {
           name: 'Epoche ' + e.n, range: range(e.start, e.end),
           enrol: range(e.enFrom, e.enTo),
-          closing: range(e.clFrom, e.clTo),
+          closingRange: range(e.clFrom, e.clTo), closing: closingNow,
           offers: e.offers ? String(e.offers) : 'noch keine',
-          state: labels[s] + (closingNow ? ' · Abschlusswoche' : ''), chipCls: chips[s], icon: icons[s], ovr: e.ovr,
+          state: labels[s], chipCls: chips[s], icon: icons[s], ovr: e.ovr,
           on: on, editLabel: 'Epoche ' + e.n + ' bearbeiten', edit: pick(e),
           btnStyle: on ? 'border-color: var(--sk-primary); background: var(--sk-primary-soft); color: var(--sk-primary-text)' : ''
         };
       }),
       add: () => {
         const n = st.eps.length + 1;
-        this.setState({
+        up({
           sel: n, reason: '', tried: false, status: '',
           form: { n: n, start: '', end: '', enFrom: '', enTo: '', enTime: '18:00', clFrom: '', clTo: '', offers: 0, ovr: false }
         });
@@ -309,17 +315,17 @@ class Component extends DCLogic {
       warnTitle: hit ? 'Überschneidung mit Epoche ' + hit.n + '.' : '',
       warnText: hit ? 'Epoche ' + f.n + ' (' + range(f.start, f.end) + ') und Epoche ' + hit.n + ' (' + range(hit.start, hit.end) + ') würden vom ' + dm(from) + ' bis ' + d(to) + ' gleichzeitig laufen.' : '',
       reason: st.reason, errReason: errReason,
-      setReason: (ev) => this.setState({ reason: ev.target.value }),
+      setReason: (ev) => up({ reason: ev.target.value }),
       saveLabel: warn ? 'Trotzdem speichern' : 'Speichern',
       save: save,
       reset: () => {
         const e = st.eps.find((x) => x.n === f.n);
-        this.setState({ form: e ? Object.assign({}, e) : Object.assign({}, st.eps[st.eps.length - 1]), sel: e ? e.n : st.eps.length, reason: '', tried: false, status: 'Änderungen verworfen.' });
+        up({ form: e ? Object.assign({}, e) : Object.assign({}, st.eps[st.eps.length - 1]), sel: e ? e.n : st.eps.length, reason: '', tried: false, status: 'Änderungen verworfen.' });
       },
       status: st.status,
       sources: sources.map((o) => ({ n: String(o.n), label: 'Epoche ' + o.n + ' · ' + o.offers + ' Angebote' })),
       copySrc: src ? String(src.n) : '',
-      setCopySrc: (ev) => this.setState({ copySrc: ev.target.value, copyStatus: '' }),
+      setCopySrc: (ev) => up({ copySrc: ev.target.value, copyStatus: '' }),
       copyLabel: src ? src.offers + ' Angebote kopieren' : 'Angebote kopieren',
       copy: copy,
       copyStatus: st.copyStatus,
