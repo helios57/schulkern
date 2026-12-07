@@ -61,6 +61,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Transparent invoices with Swiss QR-bills, split between separated parents
 - Magic link, passkey, password, Google or Microsoft login
 - Works for patchwork, shared-custody and info-only parents
+- In German, French, Italian and English, per person (UI, emails, invoices)
 
 </td>
 <td width="50%" valign="top">

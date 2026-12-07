@@ -3,7 +3,7 @@
 ## Principles
 
 1. **Traceable:** every table, RPC, screen and test maps to a `REQ-*` and a `UJ-*` step ([matrix](user-journeys/00-TRACEABILITY-MATRIX.md)).
-2. **Vertical slices:** proto → SQL → Go → Angular → E2E, happy path first, then edge cases, then `SHOULD`s. A phase is done when all its `MUST` steps pass.
+2. **Vertical slices:** proto → SQL → Go → Angular (all four locales) → E2E, happy path first, then edge cases, then `SHOULD`s. A phase is done when all its `MUST` steps pass.
 3. **Gates from day one:** `go test` + coverage, Vitest, Playwright, `axe-core`, `govulncheck`, `npm audit`, binary/bundle size, leak check.
 
 ## Phases

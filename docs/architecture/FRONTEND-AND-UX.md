@@ -23,7 +23,7 @@ Angular 22: standalone, zoneless, signals and Signal Forms, lazy routes per role
 
 ## 3. Locales & Formats
 
-- **Locales:** `de-CH` (default, always `ss`), `fr-CH` and `en`, stored in `users.preferred_locale`, which also governs emails and QR-bill labels. `it-CH` is added later.
+- **Locales:** `de-CH` (default, always `ss`), `fr-CH`, `it-CH` and `en`, all four shipped in v1 ([ADR-15](../DECISIONS.md)). Stored in `users.preferred_locale`, which also governs emails, PDFs and QR-bill labels. French and Italian use Swiss number formats (`CHF 1'250.00`) like German.
 - **Formats:** `CHF 1'250.00` from integer Rappen; dates as `dd.MM.yyyy`; 24-hour times; weeks start on Monday; school times always in `Europe/Zurich`.
 
 ## 4. PWA & Caching

@@ -75,7 +75,7 @@ Remove any multi-tenant parts while porting (ADR-02). Keep the parameters and th
 **Swiss specifics**
 - QR-bill IG v2.4: CHF = QR-IBAN + QRR; EUR = IBAN + SCOR or no reference. Type S addresses: `postal_code`/`town`/`country_code` required, `street`/`building_number` nullable. SIX character set enforced. Helvetica + `/Differences`.
 - camt `.001.08` / pain.001 `.001.09` only. Deduplicate on `UNIQUE (bank_account_id, acct_svcr_ref)`. Vouchers are immutable for 10 years; corrections only via *Gutschrift*/*Storno*.
-- Locales `de-CH` (always `ss`, never the sharp s), `fr-CH`, `en`. `320 px` first, `44 px` targets, `16 px` inputs, `data-e2e` selectors, WCAG 2.2 AA. Printouts are server PDFs, A4 portrait.
+- Locales `de-CH` (always `ss`, never the sharp s), `fr-CH`, `it-CH`, `en`, all four complete in v1. `320 px` first, `44 px` targets, `16 px` inputs, `data-e2e` selectors, WCAG 2.2 AA. Printouts are server PDFs, A4 portrait.
 - The partner school is a private school in canton Fribourg with its own rules. Leave is decided individually by the school (no quota, no auto-approval). Calendar, holidays and pupil-list templates are `school_settings`, never hard-coded cantonal law (ADR-22).
 - M365 only for `school_level >= 'OS'` with consent, off by default, never waiting on OneNote.
 

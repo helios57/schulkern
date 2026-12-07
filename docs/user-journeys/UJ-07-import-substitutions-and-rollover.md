@@ -4,7 +4,7 @@
 - **Requirements:** `REQ-CUST-GOV-009`, `REQ-CUST-OPS-012`, `REQ-CUST-COMM-010`, `REQ-CUST-ACAD-011`, `REQ-CUST-ADM-006`, `REQ-CUST-ADM-008`, `REQ-CUST-ADM-011`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-RPC-008`, `REQ-TECH-DB-001`, `REQ-TECH-DB-007`
 - **Preconditions:**
   1. Fresh installation, *Freie Schule Aare*, `2026/27`.
-  2. CSV bundle: 40 households (`fr-CH`/`en` guardians, separated households, Type S addresses without house number), 55 students, half-day bitmasks, bus stops, tuition contracts; the first file has 3 errors.
+  2. CSV bundle: 40 households (`fr-CH`/`it-CH`/`en` guardians, separated households, Type S addresses without house number), 55 students, half-day bitmasks, bus stops, tuition contracts; the first file has 3 errors.
 
 ## Scenarios
 
@@ -12,7 +12,7 @@
 1. **Action:** `UP-09` uploads the bundle in dry-run mode.
 2. **Expected:** Zero rows committed. Diagnostics: row 12 `< 5` half-days, row 24 invalid IBAN checksum, row 31 missing `postal_code`.
 3. **Action:** `UP-09` uploads the corrected bundle, commits, triggers *Invitation Wave 1 (Primary Guardians)*.
-4. **Expected:** 40 households, 55 `student_enrollments`, schedules, bus subscriptions, contracts in one `pgx.Tx`. Invitations (`de-CH` "ss" only, `fr-CH`, `en`) via `background_jobs`. A simulated hard bounce shows an *Email Bounced* badge on `UP-09`'s dashboard (`REQ-CUST-COMM-010`).
+4. **Expected:** 40 households, 55 `student_enrollments`, schedules, bus subscriptions, contracts in one `pgx.Tx`. Invitations (`de-CH` "ss" only, `fr-CH`, `it-CH`, `en`) via `background_jobs`. A simulated hard bounce shows an *Email Bounced* badge on `UP-09`'s dashboard (`REQ-CUST-COMM-010`).
 
 ### `UJ-07.S2` — Sick-Leave Substitution with Automatic Expiry
 1. **Action:** Wednesday `06:50`, `UP-04` reports sick Wednesday–Thursday. `UP-09` assigns *Sarah Kunz* to `UP-04`'s Primary cohort for `[2026-11-04, 2026-11-06)`.

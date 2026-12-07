@@ -33,7 +33,7 @@
 1. Every journey step referencing the requirement has one tagged Playwright test.
 2. Allow and deny paths per persona are in the authorization matrix test.
 3. Go tests run against real PostgreSQL. No mocks.
-4. The UI works at 320 px, passes `axe-core`, and has `de-CH`, `fr-CH` and `en` strings.
+4. The UI works at 320 px, passes `axe-core`, and has `de-CH`, `fr-CH`, `it-CH` and `en` strings.
 5. Personal data has a retention category, and a decision on whether it belongs to the health tier.
 
 ## Out of Scope (v1)

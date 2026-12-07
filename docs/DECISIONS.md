@@ -20,7 +20,7 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 | [ADR-12](#adr-12--email-is-guaranteed-web-push-is-a-bonus) | Email is guaranteed, Web Push is a bonus |
 | [ADR-13](#adr-13--offline-only-for-trips-paper-for-everything-else) | Offline only for trips; paper for everything else |
 | [ADR-14](#adr-14--payments-qr-bill-v24-sps-2025-messages-in-house-pdf-and-qr-code) | Payments: QR-bill v2.4, SPS 2025 messages, in-house PDF and QR code |
-| [ADR-15](#adr-15--languages-de-ch-fr-ch-en) | Languages: de-CH, fr-CH, en |
+| [ADR-15](#adr-15--languages-de-ch-fr-ch-it-ch-en) | Languages: de-CH, fr-CH, it-CH, en |
 | [ADR-16](#adr-16--accounting-csv-first) | Accounting: CSV first |
 | [ADR-17](#adr-17--microsoft-365-via-direct-graph-calls-os-only-off-by-default) | Microsoft 365 via direct Graph calls, OS only, off by default |
 | [ADR-18](#adr-18--paired-shared-devices) | Paired shared devices |
@@ -141,10 +141,10 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 - **Decision:** no leave quota and no auto-approval. Every leave request goes to the school leadership, which sees the student's leave already approved this school year and decides. Other rules that differ between schools (calendar, holidays, pupil-list template) are settings in `school_settings`, never code. No per-canton rule packs.
 - **Consequences:** no quota table or rule engine. A school that later wants Fribourg-style joker half-days adds a quota as a new requirement. The pupil-list export (`REQ-CUST-ADM-011`) is a `SHOULD` without a statutory deadline until a duty is confirmed.
 
-### ADR-15 · Languages: de-CH, fr-CH, en
-- **Facts:** the partner school is in the bilingual canton of Fribourg (French and German), with expat families. Translation upkeep scales with every string.
-- **Decision:** v1 ships `de-CH` (always `ss`, never `ß`), `fr-CH` and `en`. Add `it-CH` (and Romansh for QR-bill labels, newly allowed in v2.4) when a school needs it. The i18n structure supports them from day one.
-- **Consequences:** CI checks that every key exists in all three locales.
+### ADR-15 · Languages: de-CH, fr-CH, it-CH, en
+- **Facts:** the partner school is in the bilingual canton of Fribourg (French and German), with expat families. The owner wants all four languages in v1 (2026-12-07). The QR-bill guidelines define the receipt and payment-part labels in German, French, Italian and English, so all four are covered. Translation upkeep scales with every string.
+- **Decision:** v1 ships `de-CH` (always `ss`, never `ß`), `fr-CH`, `it-CH` and `en`, each complete for UI, emails, PDFs and QR-bill labels. Romansh (allowed for QR-bill labels since v2.4) is added only on request.
+- **Consequences:** CI checks that every key exists in all four locales. Every new string needs four translations; a native speaker reviews `fr-CH` and `it-CH` before release.
 
 ## Product Behaviour
 

@@ -13,7 +13,7 @@ Goal: replace chat groups with structured, calm communication that protects teac
 | `REQ-CUST-COMM-007` | MUST | **Separated parents at conferences:** joint attendance or two separate slots (if enabled). Cancelling frees the slot immediately. |
 | `REQ-CUST-COMM-008` | MUST | **Child calendar:** a live week/month/agenda view merging half-days, modules, meals, bus times, care, absences (overlaid), events/conferences and holidays. |
 | `REQ-CUST-COMM-009` | MUST | **iCal feed:** a personal, rotatable/revocable `.ics` URL per child or family, with neutral titles (*"Abgemeldet"*, *"Mittagstisch"*) and no confidential notes. |
-| `REQ-CUST-COMM-010` | MUST | **Languages & bounces:** per-user language for UI, email and QR-bill labels: `de-CH` (Swiss `ss`), `fr-CH`, `en` ([ADR-15](../../DECISIONS.md)). Hard email bounces are flagged on the admin dashboard. |
+| `REQ-CUST-COMM-010` | MUST | **Languages & bounces:** per-user language for UI, email and QR-bill labels: `de-CH` (Swiss `ss`), `fr-CH`, `it-CH`, `en` ([ADR-15](../../DECISIONS.md)). Hard email bounces are flagged on the admin dashboard. |
 | `REQ-CUST-COMM-011` | MUST | **Notification preferences:** per category: instant, daily digest or portal only. Emergency broadcasts and missing-child alerts cannot be muted. |
 | `REQ-CUST-COMM-012` | SHOULD | **Web Push (opt-in per device):** neutral title + deep link only. Devices are removable in settings. Email remains the guaranteed channel ([ADR-12](../../DECISIONS.md)). |
 | `REQ-CUST-COMM-013` | MUST | **Photo consent enforcement:** staff tag children in photos. Publishing is blocked for children without photo consent for that audience, and revoking consent hides their photos within one minute. |
