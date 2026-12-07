@@ -1,0 +1,23 @@
+# Prettier formats the TypeScript, templates, styles and JSON of frontend/, e2e/ and ci/.
+/design/
+/docs/
+/backend/
+/proto/
+/deploy/
+/tools/
+/.github/
+/.tools/
+*.md
+package-lock.json
+node_modules/
+dist/
+.angular/
+/frontend/src/gen/
+# generated from design/project/sk.css (frontend/scripts/port-sk-css.mjs)
+/frontend/src/styles/tokens.css
+/frontend/src/styles/sk.css
+/e2e/test-results/
+/e2e/playwright-report/
+/e2e/gallery/
+/e2e/.bin/
+/ci/.out/

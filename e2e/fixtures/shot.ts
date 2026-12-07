@@ -1,0 +1,52 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
+import { type Page, expect } from '@playwright/test';
+import { REPO } from './harness';
+import { recordScreen } from './profile';
+
+/** Where gallery screenshots go (the test image serves them at /gallery/<sha>/, slice K10). */
+const GALLERY = process.env['SCHULKERN_GALLERY_DIR'] ?? join(REPO, 'e2e', 'gallery');
+
+const WIDTHS = [
+  { width: 320, height: 568 },
+  { width: 1280, height: 800 },
+] as const;
+
+/**
+ * shot(step, board): the one helper every Playwright step calls on each screen it reaches
+ * (AGENTS.md §6.3). At 320 px and at 1280 px it checks that the page does not scroll sideways,
+ * runs axe-core (WCAG 2.2 AA) and, in the gallery project, stores the screenshot as
+ * <step>.<board>.<width>.png. The viewport is restored afterwards.
+ */
+export async function shot(page: Page, step: string, board: string, gallery: boolean): Promise<void> {
+  await recordScreen(page, step, board);
+  const original = page.viewportSize();
+  try {
+    for (const size of WIDTHS) {
+      await page.setViewportSize(size);
+
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${step} ${board}: the page scrolls sideways at ${size.width} px`).toBeLessThanOrEqual(0);
+
+      const axe = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        axe.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`),
+        `${step} ${board}: axe-core violations at ${size.width} px`,
+      ).toEqual([]);
+
+      if (gallery) {
+        mkdirSync(GALLERY, { recursive: true });
+        await page.screenshot({
+          path: join(GALLERY, `${step}.${board}.${size.width}.png`),
+          fullPage: true,
+          animations: 'disabled',
+        });
+      }
+    }
+  } finally {
+    if (original) await page.setViewportSize(original);
+  }
+}

@@ -1,0 +1,6 @@
+# Everything that ships runs on Linux: LF everywhere (AGENTS.md §9).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary
+*.pdf binary

@@ -1,0 +1,24 @@
+# local tools and env files
+.tools/
+.env
+.env.*
+*.local
+
+# dependencies and caches (named volumes in the toolchain container; empty mount points on the host)
+node_modules/
+.angular/
+.npm/
+
+# build output
+/frontend/dist/
+/backend/web/dist/*
+!/backend/web/dist/.gitkeep
+/e2e/.bin/
+/e2e/test-results/
+/e2e/playwright-report/
+/e2e/gallery/
+/ci/.out/
+*.test
+*.exe
+coverage.out
+/ci/.build.log

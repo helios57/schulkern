@@ -1,0 +1,52 @@
+// Command schulkern is the release binary: one process per school.
+//
+//	schulkern serve    run the installation (the default)
+//
+// Configuration comes from the environment only (OPERATIONS-AND-DEPLOYMENT §2).
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/helios57/schulkern/backend/internal/app"
+)
+
+func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
+	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "serve") {
+		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]")
+		os.Exit(2)
+	}
+	if err := serve(); err != nil {
+		slog.Error("stopped", "error", err.Error())
+		os.Exit(1)
+	}
+}
+
+func serve() error {
+	cfg, err := app.LoadConfig(os.Getenv)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+
+	a, err := app.Start(ctx, cfg, app.Options{})
+	if err != nil {
+		return err
+	}
+	select {
+	case err := <-a.Done():
+		return err
+	case <-ctx.Done():
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	defer cancel()
+	return a.Shutdown(shutdownCtx)
+}

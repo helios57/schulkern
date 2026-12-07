@@ -1,0 +1,146 @@
+//go:build e2e
+
+// Command schulkern-e2e is the one sanctioned test build (ADR-11, AGENTS.md
+// §6.1): the release wiring of internal/app plus a settable clock and a
+// loopback control listener. It needs the build tag "e2e", is never copied
+// into the image (gate in ci/gates.sh) and changes nothing about
+// authentication.
+//
+// One process serves one test. It clones the fixture template into its own
+// database, listens on free loopback ports, prints one JSON line when it is
+// ready and drops its database when it is told to shut down:
+//
+//	{"url":"http://127.0.0.1:41873","control":"http://127.0.0.1:38211","token":"…","database":"schulkern_t_…"}
+//
+// Environment: SCHULKERN_TEST_DB_URL (superuser DSN, see internal/testfx),
+// SCHULKERN_ENV=development, optional SCHULKERN_E2E_NOW (RFC 3339 start time
+// of the clock; default: the real time at start, standing still), optional
+// SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
+// are written there, ci/profile.sh).
+//
+// Control listener (bearer token from the ready line):
+//
+//	GET  /stats      connections, streams, subscribers, goroutines
+//	POST /clock      {"set":"2026-08-17T08:00:00+02:00"} or {"advance":"36h"}
+//	POST /quiesce    returns when due jobs have run and the outbox is drained
+//	POST /shutdown   stops the server and drops the database
+//	GET  /debug/pprof/…  the standard pprof endpoints (only in this build)
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/helios57/schulkern/backend/internal/app"
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
+	if err := run(ctx, os.Getenv, os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "schulkern-e2e:", err)
+		os.Exit(1)
+	}
+}
+
+// ready is the line printed on stdout once the server answers.
+type ready struct {
+	URL      string `json:"url"`
+	Control  string `json:"control"`
+	Token    string `json:"token"`
+	Database string `json:"database"`
+}
+
+func run(ctx context.Context, getenv func(string) string, stdout io.Writer) error {
+	if env := getenv("SCHULKERN_ENV"); env != string(app.EnvDevelopment) {
+		return fmt.Errorf("SCHULKERN_ENV must be development, not %q", env)
+	}
+	start := clock.SystemClock{}.Now()
+	if raw := getenv("SCHULKERN_E2E_NOW"); raw != "" {
+		t, err := time.Parse(time.RFC3339, raw)
+		if err != nil {
+			return fmt.Errorf("SCHULKERN_E2E_NOW is not RFC 3339: %w", err)
+		}
+		start = t
+	}
+	fake := clock.NewFakeClock(start)
+
+	if dir := getenv("SCHULKERN_E2E_PROFILE_DIR"); dir != "" {
+		stop, err := startProfiles(dir)
+		if err != nil {
+			return fmt.Errorf("SCHULKERN_E2E_PROFILE_DIR: %w", err)
+		}
+		defer stop()
+	}
+
+	admin, err := testfx.AdminConfig()
+	if err != nil {
+		return err
+	}
+	database, db, err := testfx.CreateClone(ctx, admin)
+	if err != nil {
+		return err
+	}
+	// The clone goes away however this process ends, short of a kill.
+	defer func() {
+		if err := testfx.DropDatabase(context.Background(), admin, database); err != nil {
+			slog.Error("dropping the clone failed", "error", err.Error())
+		}
+	}()
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	baseURL := "http://" + listener.Addr().String()
+	cfg, err := app.LoadConfig(func(key string) string {
+		switch key {
+		case "SCHULKERN_BASE_URL":
+			return baseURL
+		case "SCHULKERN_DB_URL":
+			return "postgres://" // replaced by the clone's config below
+		}
+		return getenv(key)
+	})
+	if err != nil {
+		listener.Close()
+		return err
+	}
+	a, err := app.Start(ctx, cfg, app.Options{Clock: fake, Listener: listener, DB: db})
+	if err != nil {
+		return err
+	}
+
+	ctl, err := startControl(a, fake)
+	if err != nil {
+		_ = a.Shutdown(context.Background())
+		return err
+	}
+	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database})
+	fmt.Fprintln(stdout, string(line))
+
+	var runErr error
+	select {
+	case <-ctl.shutdown:
+	case <-ctx.Done():
+	case runErr = <-a.Done():
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := a.Shutdown(shutdownCtx); err != nil && runErr == nil {
+		runErr = err
+	}
+	ctl.close()
+	return runErr
+}

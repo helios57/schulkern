@@ -1,0 +1,24 @@
+# Code generation, run by ci/gen.sh inside the toolchain container (no protoc on any machine).
+# The plugins are local and pinned: the Go ones by tools/go.mod, ts-proto by package-lock.json.
+# Generated code is committed; ci/gates.sh fails when it drifts from the sources.
+version: v2
+clean: true
+plugins:
+  - local: ["go", "-C", "../tools", "tool", "protoc-gen-go"]
+    out: ../backend/internal/gen
+    opt:
+      - paths=source_relative
+  - local: ["go", "-C", "../tools", "tool", "protoc-gen-go-grpc"]
+    out: ../backend/internal/gen
+    opt:
+      - paths=source_relative
+  # ts-proto emits the MessageFns / service definitions that nggorpc consumes.
+  - local: ../node_modules/.bin/protoc-gen-ts_proto
+    out: ../frontend/src/gen
+    opt:
+      - outputServices=generic-definitions
+      - useExactTypes=false
+      - esModuleInterop=true
+      - forceLong=bigint
+      - oneof=unions
+      - env=browser

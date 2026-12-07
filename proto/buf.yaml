@@ -1,0 +1,11 @@
+# Protobuf sources: proto/schulkern/<package>/v1/*.proto (PLAN §3). The first package arrives in slice K3.
+# Ported from lernja-proto/buf.yaml without its exceptions.
+version: v2
+modules:
+  - path: .
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - WIRE_JSON

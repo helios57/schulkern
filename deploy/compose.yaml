@@ -1,0 +1,63 @@
+# Local and CI stack (project name "schulkern"): the toolchain container plus the real services the
+# tests need. Nothing listens on the host; the tests run inside this network.
+#   ci/gates.sh            every gate
+#   ci/dev.sh <command>    one command in the toolchain container (e.g. ci/dev.sh go test ./...)
+name: schulkern
+
+services:
+  postgres:
+    # The same digest goes into the cluster manifests (deploy/k8s, slice K8).
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    # Test fixture only: no password, reachable only inside the compose network.
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    # Every test owns a database clone and a server process, so tests need many connections;
+    # fsync off because the data is disposable.
+    # pg_stat_statements feeds ci/profile.sh (slowest statements of a run).
+    command: ["postgres", "-c", "max_connections=300", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all", "-c", "fsync=off", "-c", "full_page_writes=off", "-c", "timezone=Europe/Zurich"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+
+  dev:
+    build:
+      context: ../ci/toolchain
+    image: schulkern-toolchain:local
+    working_dir: /work
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      # Superuser DSN of the maintenance database; internal/testfx builds templates and clones from it.
+      SCHULKERN_TEST_DB_URL: postgres://postgres@postgres:5432/postgres
+      SCHULKERN_TEST_SMTP_ADDR: mailpit:1025
+      SCHULKERN_TEST_MAILPIT_URL: http://mailpit:8025
+      GATES_ONLY: ${GATES_ONLY:-}
+      GITHUB_ACTIONS: ${GITHUB_ACTIONS:-}
+    volumes:
+      - ..:/work
+      # Dependencies and caches live in named volumes, not on the (slow on Windows) bind mount.
+      - node_modules_root:/work/node_modules
+      - node_modules_frontend:/work/frontend/node_modules
+      - node_modules_e2e:/work/e2e/node_modules
+      - angular_cache:/work/frontend/.angular
+      - go_mod:/go/pkg/mod
+      - cache:/cache
+
+volumes:
+  pgdata:
+  node_modules_root:
+  node_modules_frontend:
+  node_modules_e2e:
+  angular_cache:
+  go_mod:
+  cache:

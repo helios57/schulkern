@@ -1,0 +1,37 @@
+{
+  "name": "schulkern",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Workspace root. Every script runs inside the toolchain container: ci/gates.sh (all gates) or ci/dev.sh npm run <script>.",
+  "engines": {
+    "node": "^24.15.0",
+    "npm": ">=11"
+  },
+  "workspaces": [
+    "frontend",
+    "e2e"
+  ],
+  "scripts": {
+    "build": "npm run build -w frontend",
+    "test": "npm test -w frontend",
+    "lint": "npm run lint -w frontend && npm run lint -w e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "npm run build -w frontend && npm test -w e2e --",
+    "gen": "sh ci/gen.sh",
+    "steps": "node ci/steps.mjs write"
+  },
+  "allowScripts": {
+    "@bufbuild/buf": false,
+    "@parcel/watcher": false,
+    "esbuild": false,
+    "lmdb": false,
+    "msgpackr-extract": false
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "1.76.0",
+    "prettier": "3.10.2",
+    "ts-proto": "2.24.2"
+  }
+}

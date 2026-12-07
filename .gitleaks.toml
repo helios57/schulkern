@@ -1,0 +1,31 @@
+# Secret scan (REQ-TECH-SYS-008), ported from lernja-gateway/.gitleaks.toml.
+# useDefault is load-bearing: without it the scan would run no rules and pass.
+[extend]
+useDefault = true
+
+# Dependencies, caches and build output are not sources (they are git-ignored too).
+[[allowlists]]
+description = "dependencies, caches and build output"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.angular/''',
+  '''(^|/)\.git/''',
+  '''(^|/).tools/''',
+  '''(^|/)frontend/dist/''',
+  '''(^|/)backend/web/dist/''',
+  '''(^|/)e2e/(test-results|playwright-report|gallery|\.bin)/''',
+  '''(^|/)ci/\.out/''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)go\.sum$''',
+]
+
+# Sample data and prose, exempt from the entropy catch-all only (every provider-specific rule stays
+# active): the design boards show made-up calendar-link tokens, and long Markdown anchors look
+# random to the rule. Scoped by rule, not by fingerprint, because the history is scanned too.
+[[allowlists]]
+description = "design boards and docs (entropy catch-all only)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''(^|/)design/project/[A-Za-z0-9]+\.dc\.html$''',
+  '''(^|/)docs/.*\.md$''',
+]

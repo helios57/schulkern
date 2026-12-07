@@ -1,0 +1,32 @@
+<section skCard class="sk-vstack sk-center" data-e2e="shell.start.card">
+  <div class="sk-logo sk-logo--lg"><sk-icon name="logo" /></div>
+  <h1 class="sk-h1" data-e2e="shell.start.title">{{ i18n.t('shell.start.title') }}</h1>
+  <p class="sk-muted sk-m0">{{ i18n.t('shell.start.lead') }}</p>
+
+  <p class="sk-m0" aria-live="polite">
+    @switch (state()) {
+      @case ('ready') {
+        <span skChip tone="ok" data-e2e="shell.start.status" data-state="ready">
+          <sk-icon name="check" /> {{ i18n.t('shell.start.status.ready') }}
+        </span>
+      }
+      @case ('unavailable') {
+        <span skChip tone="warn" data-e2e="shell.start.status" data-state="unavailable">
+          <sk-icon name="alert" /> {{ i18n.t('shell.start.status.unavailable') }}
+        </span>
+      }
+      @default {
+        <span skChip data-e2e="shell.start.status" data-state="checking">
+          {{ i18n.t('shell.start.status.checking') }}
+        </span>
+      }
+    }
+  </p>
+  @if (state() === 'unavailable') {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="shell.start.hint">{{ i18n.t('shell.start.hint.unavailable') }}</p>
+  }
+
+  <button skButton block (click)="check()" data-e2e="shell.start.check">
+    <sk-icon name="refresh" /> {{ i18n.t('shell.start.check') }}
+  </button>
+</section>

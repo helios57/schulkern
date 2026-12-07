@@ -1,0 +1,9 @@
+{
+  "start.title": "Schulkern",
+  "start.lead": "Die Anwendung ist installiert.",
+  "start.status.checking": "Verbindung wird geprüft",
+  "start.status.ready": "Bereit",
+  "start.status.unavailable": "Nicht bereit",
+  "start.hint.unavailable": "Der Server oder die Datenbank antwortet nicht. Bitte später erneut prüfen.",
+  "start.check": "Erneut prüfen"
+}

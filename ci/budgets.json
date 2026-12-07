@@ -1,0 +1,5 @@
+{
+  "comment": "Thresholds of the size gates. Orchestrator only (AGENTS.md §10). initialBundleGzipBytes: REQ-TECH-SYS-004 (target < 100 KB; fixed after the first measurement). binaryBytes: AGENTS.md §4 (< 25 MB).",
+  "initialBundleGzipBytes": 102400,
+  "binaryBytes": 26214400
+}

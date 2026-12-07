@@ -1,0 +1,9 @@
+{
+  "start.title": "Schulkern",
+  "start.lead": "L'application est installée.",
+  "start.status.checking": "Vérification de la connexion",
+  "start.status.ready": "Prêt",
+  "start.status.unavailable": "Pas prêt",
+  "start.hint.unavailable": "Le serveur ou la base de données ne répond pas. Veuillez réessayer plus tard.",
+  "start.check": "Vérifier à nouveau"
+}

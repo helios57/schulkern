@@ -1,0 +1,39 @@
+/* App-only rules that the design boards express with their frame or with inline styles (the app has
+   neither: the CSP is style-src 'self'). Semantic tokens only, no colour literals. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+/* a narrow column centred in the bare shell (start, login, invitation) */
+.sk-narrow {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+
+.sk-center {
+  align-items: center;
+  text-align: center;
+}
+
+.sk-logo--lg {
+  width: 64px;
+  height: 64px;
+}
+
+.sk-logo--lg .sk-i {
+  width: 34px;
+  height: 34px;
+}
+
+/* a paragraph or heading without its default margin */
+.sk-m0 {
+  margin: 0;
+}
+
+/* the icon component's host takes no box of its own: its svg is laid out as a child of the parent */
+sk-icon {
+  display: contents;
+}

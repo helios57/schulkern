@@ -1,0 +1,28 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+/** The icon set: 24-unit grid, stroke 1.8, currentColor (design/README §4). One entry per icon. */
+const ICONS = {
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  alert:
+    'M12 8v5m0 3.5v.01M10.4 3.9 2.6 17.5a1.8 1.8 0 0 0 1.6 2.7h15.6a1.8 1.8 0 0 0 1.6-2.7L13.6 3.9a1.8 1.8 0 0 0-3.2 0z',
+  refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5',
+  logo: 'M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0',
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+/**
+ * A decorative icon: `<sk-icon name="check" />`. It is hidden from assistive technology; the word next
+ * to it carries the meaning.
+ */
+@Component({
+  selector: 'sk-icon',
+  template: `
+    <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="path()" /></svg>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Icon {
+  readonly name = input.required<IconName>();
+  protected readonly path = computed(() => ICONS[this.name()]);
+}
