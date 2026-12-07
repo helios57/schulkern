@@ -6,14 +6,14 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 1. **State:** the specification is complete, and no application code exists yet. Start at [docs/PLAN.md](docs/PLAN.md) Phase 0 (walking skeleton). Don't skip phases.
 2. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
-3. **Decisions are settled:** [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-21`). Change one only with new facts, by editing the ADR in place.
+3. **Decisions are settled:** [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-22`). Change one only with new facts, by editing the ADR in place.
 4. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks (§4–§6). Build the simplest thing that passes the journey step (§7).
 5. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
 6. **Never commit real personal data,** school names, IBANs or credentials. Use *Freie Schule Aare*, the personas, and `@example.ch` / `@demo.schulkern.test`.
 
 ## 1. Numbers (Keep Current)
 
-172 requirements (137 MUST · 29 SHOULD · 6 COULD) · 15 personas · 12 journeys with 155 steps · 21 ADRs. MIT license; the repository stays private until the partner school approves publication.
+172 requirements (136 MUST · 30 SHOULD · 6 COULD) · 15 personas · 12 journeys with 155 steps · 22 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -76,6 +76,7 @@ Remove any multi-tenant parts while porting (ADR-02). Keep the parameters and th
 - QR-bill IG v2.4: CHF = QR-IBAN + QRR; EUR = IBAN + SCOR or no reference. Type S addresses: `postal_code`/`town`/`country_code` required, `street`/`building_number` nullable. SIX character set enforced. Helvetica + `/Differences`.
 - camt `.001.08` / pain.001 `.001.09` only. Deduplicate on `UNIQUE (bank_account_id, acct_svcr_ref)`. Vouchers are immutable for 10 years; corrections only via *Gutschrift*/*Storno*.
 - Locales `de-CH` (always `ss`, never the sharp s), `fr-CH`, `en`. `320 px` first, `44 px` targets, `16 px` inputs, `data-e2e` selectors, WCAG 2.2 AA. Printouts are server PDFs, A4 portrait.
+- The partner school is a private school in canton Fribourg with its own rules. Leave rules, calendar, holidays and pupil-list templates are `school_settings` with Fribourg defaults, never hard-coded cantonal law (ADR-22).
 - M365 only for `school_level >= 'OS'` with consent, off by default, never waiting on OneNote.
 
 ## 6. Testing

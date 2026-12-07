@@ -19,7 +19,7 @@ Rationale: [ADR-05, ADR-09](../DECISIONS.md). `proto/` is the single source of t
 | Package | Services | Main responsibilities |
 | :--- | :--- | :--- |
 | `events.v1` | `EventService` | `Subscribe(last_seen_pub_seq) → stream EventBatch` (`oneof` per context, `SnapshotRequired`) |
-| `core.v1` | `SessionService`, `MasterDataService`, `ImportService`, `RolloverService` | `WhoAmI`, preferences, people/households CRUD, CSV dry-run/import, substitutions, rollover, cantonal pupil lists |
+| `core.v1` | `SessionService`, `MasterDataService`, `ImportService`, `RolloverService` | `WhoAmI`, preferences, people/households CRUD, CSV dry-run/import, substitutions, rollover, pupil lists |
 | `account.v1` | `AccountService`, `StaffService`, `DeviceService` | Sessions/devices, passkeys/TOTP/recovery, step-up, notification and push settings, four-eyes recovery, staff on/offboarding, out-of-office, device pairing |
 | `academics.v1` | `ScheduleService`, `EpochService`, `ReportService` | Half-day schedules and change requests (preview/decide/withdraw), epochs, modules, prerequisites, wishes, allocation preview/publish/move, *Eigenmodule*, learning reports, support plans |
 | `operations.v1` | `AbsenceService`, `MealService`, `BusService`, `CareService` | `ReportAbsence` (cascade), kitchen view, menus, meal overrides, routes/subscriptions, driver manifest, batch check-ins, delay notices, care bookings and pickup verification, print lists |

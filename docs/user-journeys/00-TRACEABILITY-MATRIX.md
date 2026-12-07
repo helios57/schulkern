@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, and every step becomes exactly one Playwright test tagged `@UJ-xx.Sy` (spec file `e2e/uj-xx-*.spec.ts`; UJ-12 runs as Go integration tests plus a release checklist). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**172 requirements (137 MUST · 29 SHOULD · 6 COULD) · 12 journeys · 155 steps · 15 personas**
+**172 requirements (136 MUST · 30 SHOULD · 6 COULD) · 12 journeys · 155 steps · 15 personas**
 
 ## Journeys
 
@@ -16,7 +16,7 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | [UJ-06](UJ-06-health-privacy-and-os-m365.md) | Health consent, access log, M365, DSAR, deletion | UP-01, UP-03, UP-04, UP-05, UP-10 |
 | [UJ-07](UJ-07-import-substitutions-and-rollover.md) | CSV import, substitutions, rollover, cantonal lists | UP-09, UP-04, UP-11 |
 | [UJ-08](UJ-08-admissions-and-enrollment.md) | Inquiry → trial day → offer → enrollment | UP-13, UP-12, UP-09 |
-| [UJ-09](UJ-09-attendance-safety-and-emergencies.md) | Roll call, missing child, leave quota, emergencies | UP-04, UP-12, UP-01, UP-14 |
+| [UJ-09](UJ-09-attendance-safety-and-emergencies.md) | Roll call, missing child, free half-days, emergencies | UP-04, UP-12, UP-01, UP-14 |
 | [UJ-10](UJ-10-family-changes-custody-and-withdrawal.md) | Address/guardian/custody changes, withdrawal | UP-14, UP-02, UP-08, UP-10 |
 | [UJ-11](UJ-11-account-security-and-staff-lifecycle.md) | Devices, step-up, recovery, offboarding, device pairing | UP-01, UP-04, UP-09, UP-12 |
 | [UJ-12](UJ-12-platform-operations.md) | Install, upgrade, restore, key rotation, incidents | UP-15, UP-10 |
@@ -123,7 +123,7 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-CUST-ADM-008` | MUST | Repetition, skipping, stage change | `UP-09` | `UJ-07.S4` |
 | `REQ-CUST-ADM-009` | SHOULD | School confirmations (*Schulbestätigung*) | `UP-01`, `UP-03` | `UJ-10.S4`, `UJ-09.E8` |
 | `REQ-CUST-ADM-010` | SHOULD | Siblings | `UP-01`, `UP-12` | `UJ-08.S5` |
-| `REQ-CUST-ADM-011` | MUST | Cantonal pupil lists | `UP-09` | `UJ-07.S5` |
+| `REQ-CUST-ADM-011` | SHOULD | Pupil-list export | `UP-09` | `UJ-07.S5` |
 | `REQ-CUST-SAFE-001` | MUST | Roll call | `UP-04`, `UP-11` | `UJ-09.S1`, `UJ-09.E1` |
 | `REQ-CUST-SAFE-002` | MUST | Missing-child alert | `UP-04`, `UP-01`, `UP-12` | `UJ-09.S1`, `UJ-09.E3` |
 | `REQ-CUST-SAFE-003` | MUST | Late arrival & early pickup | `UP-01`, `UP-04` | `UJ-09.S2` |

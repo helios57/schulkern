@@ -5,7 +5,7 @@
 - **Preconditions:**
   1. `UP-04`'s Primary class: 22 students expected Wednesday morning; Leo's absence unreported.
   2. Unreported-absence deadline `08:30`; guardian confirmation window 15 min.
-  3. Lina Graf (`UP-14`): active KESB pickup restriction for Daniel. Free-leave quota configured as in canton Bern: 5 half-days per school year (unit `HALF_DAY`).
+  3. Lina Graf (`UP-14`): active KESB pickup restriction for Daniel. Free-leave rules use the Fribourg defaults: 4 half-days per school year (unit `HALF_DAY`), 7 days' notice, assessment week `2027-03-22`–`26` blocked.
 
 ## Scenarios
 
@@ -25,7 +25,7 @@
 
 ### `UJ-09.S4` — Free Half-Days Within Quota, Leave Request Beyond Quota
 1. **Action:** `UP-01` requests a free full day for Leo (`2027-03-12`, 2 half-days), later 3 more days for a family trip.
-2. **Expected:** First auto-approved (quota `2 / 5` half-days), cascades as a one-day absence. Second (6 half-days) exceeds the remaining 3 → `UP-09` approves 1 day (`4 / 5`), rejects the rest with reason. States live; quota exact. A school configured like canton Zurich (unit `DAY`, quota 2) shows `1 / 2` days instead.
+2. **Expected:** First auto-approved (quota `2 / 4` half-days), cascades as a one-day absence. Second (6 half-days) exceeds the remaining 2 → `UP-09` approves 1 day (`4 / 4`), rejects the rest with reason. A request inside the blocked assessment week, or with less than 7 days' notice, is never auto-approved and goes to `UP-09` with the reason shown. States live; quota exact.
 
 ### `UJ-09.S5` — Storm Closure Broadcast with Acknowledgement Tracking
 1. **Action:** `06:30`, `UP-09` sends template *"Schule geschlossen – Sturmwarnung"* school-wide in all UI languages.

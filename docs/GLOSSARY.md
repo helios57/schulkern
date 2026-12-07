@@ -17,7 +17,7 @@ The specifications use English as the working language but keep established Swis
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The scheduling unit: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. |
 | *Hort* / *Randzeiten* | after-school care | Supervised care before/after lessons, booked and billed separately. |
-| *Jokertag* / free half-days | `leave_quota` | Leave without justification, limited per school year: canton Bern 5 half-days, canton Zurich 2 days. Configurable unit and quota. |
+| *Jokertag* / *congé joker* / free half-days | `leave_quotas` | Leave without justification, limited per school year. Canton Fribourg: 4 half-days, at least 1 week's notice, no carry-over, not at the school start, on special days or during assessments. The school sets its own values ([ADR-22](DECISIONS.md)). |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
@@ -87,4 +87,4 @@ The specifications use English as the working language but keep established Swis
 | `clock.Clock` | Injected time source; all time-dependent logic uses it. |
 | Step-up | Fresh second-factor check required before sensitive actions. |
 | Paired device | A shared tablet (kitchen, care, bus) with a long-lived, view-limited session created by an admin (ADR-18). |
-| VSV (BE) | Bernese ordinance on compulsory schooling. Art. 36 requires private schools to send annual pupil lists to the home municipalities. |
+| DFAC / SEJ (FR) | Fribourg directorate for education and culture, and its compulsory-schooling office. They authorize and supervise private schools (authorization renewed every 4 years). |
