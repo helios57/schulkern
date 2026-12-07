@@ -48,10 +48,11 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Confirm an epoch plan | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / approve | ◐ propose (children without login) | – | ◐ propose own | ◐ approve (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
-| Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit, release, copy; cancel without enrolments); R others | – | R | – | – | – | – | ✓ all | – | – | – |
-| Run the draw, move, cancel an offering with enrolments | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit also when released and enrolled, release, copy; cancel without enrolments); R others | – | R | – | – | – | – | ✓ all | – | – | – |
+| Run the draw, move, cancel an offering with enrolments, import the catalog | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Participant lists (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Module completion: record / view | R own children | R | R own | ◐ record own offerings; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Self-reflection: fill in / view | ◐ fill in (children without login); R others | – | ◐ own | R own offerings and own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (statistics, remark, group PDFs) | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
@@ -98,11 +99,11 @@ Only the owner (and always the school admin) may resend a command with `override
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
 | *Kulanz* waiver, refund above the balance, debtor without an accepted share | Finance |
 
-A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`, and their request goes to that owner. A teacher's request to cancel an own offering that has enrolments goes to the school admin.
+A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`, and their request goes to that owner. A teacher's request to cancel an own offering that has enrolments goes to the school admin; changing it (time, room, teachers, places) is the teacher's own right, also with enrolments.
 
 ### Notes
 
-- **Coach** ([ADR-27](../DECISIONS.md)): "own coachees" are the students whose `coach_user_id` is the teacher; "own offerings" are the module offerings the teacher is assigned to; "own modules" are the catalog modules the teacher created (`modules.owner_user_id`). A teacher may offer any catalog module, with themselves as its teacher. Draft offerings are visible only to their teachers, the office and the school admin.
+- **Coach** ([ADR-27](../DECISIONS.md)): "own coachees" are the students whose `coach_user_id` is the teacher; "own offerings" are the module offerings the teacher is assigned to; "own modules" are the catalog modules the teacher created (`modules.owner_user_id`). A teacher may offer any catalog module, with themselves as its teacher. Draft offerings are visible only to their teachers, the office and the school admin. A personal offering (one student) is visible only to that student, the student's guardians and coach, its teachers, the office and the school admin; for everyone else it does not exist. A trial enrolment (*Schnuppern*) follows the rows of a regular one.
 - **Mandatory MFA:** every staff role on personal sessions (`REQ-TECH-SEC-002`); step-up on top for sensitive actions (`REQ-TECH-SEC-010`).
 - **Four-eyes recovery** (`REQ-CUST-GOV-012`): the secretary or an admin opens it, a different admin approves; a locked-out sole admin needs the operator's `recover-admin`.
 - **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice, no health profile, no other settings.

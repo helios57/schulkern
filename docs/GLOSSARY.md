@@ -21,7 +21,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. `DRAFT → RELEASED → CANCELLED`. |
 | *freigeben* | `release` | The teacher's step that turns a draft offering into a `RELEASED` one: visible to students and guardians at once and open for enrolment during the enrolment window. |
 | *wartet auf Entscheid* | `PENDING` | State of an enrolment that carries a warning (module rule, clash, window closed) until the offering's teacher or the student's coach accepts or rejects it. |
-| *Modulabschlussblatt* | `module_completion` | Per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional percentages and a comment. Feeds the epoch and year reports and is shown next to a prerequisite rule. |
+| *Modulabschlussblatt* | `module_completion` | The completion sheet per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional assessment date, percent required and achieved, a second attempt, a rating per learning goal and a comment. Feeds the epoch and year reports and is shown next to a prerequisite rule. |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
@@ -41,7 +41,9 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Schuljahreswechsel* | rollover | Transition to the next school year (promotion, graduation, roll-forward). |
 | *Selbstauftrag* | kind `TASKS` | Module with weekly assignments done at a time of the student's choice; no time window. |
 | *Selbstmodul* | kind `SELF` | Module the student designs (title, goals, commitments, workload), approved by the coach. |
+| *Selbstreflexion* | `self_reflection` | The student's own rating of a module's learning goals and short answers before the assessment, with a review after it (`REQ-CUST-ACAD-020`). |
 | *Stellvertretung* | `staff_substitution` | Temporary replacement of an absent staff member, with time-bound access. |
+| *Thema* (of an epoch) | `module_offerings.topic` | What an offering covers in that epoch; the module's description stays the same from epoch to epoch. |
 | *Treffpunkt* | kind `GUIDED` | Teacher-led module at a fixed time, no assignments outside it. |
 | *Treffpunkt mit Aufträgen* | kind `GUIDED_TASKS` | The teacher is present at a fixed time; students work on assignments. |
 | *Übertritt* | transition | Move from OS to upper secondary school or apprenticeship. |

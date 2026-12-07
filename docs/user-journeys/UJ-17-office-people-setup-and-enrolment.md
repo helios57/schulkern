@@ -1,14 +1,14 @@
 # User Journey `UJ-17`: The Office Manages People, Settings, Epochs, Places and Exports
 
 - **Actors:** `UP-09` (School Admin), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc), `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-02` (Reto), teachers Simon Graf and Petra Lang (synthetic colleagues)
-- **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-009`
-- **Features:** core: S1–S25, E1–E12, E22 (Phase 1). Core + `epochs`: S26–S46, E13–E21 (Phase 2).
+- **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-022`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-009`
+- **Features:** core: S1–S25, E1–E12, E22 (Phase 1). Core + `epochs`: S26–S48, E13–E21, E23, E24 (Phase 2).
 - **Preconditions:**
   1. *Spiel-Schule* after the day-1 import (`UJ-13.S1`) and two invitation waves; today is `2026-10-06` (`clock.Clock`) unless a step sets another date. 55 students in 5 classes (*Basisstufe*, *3./4. Klasse*, *5./6. Klasse*, *OS 7/8*, *OS 8/9*), 85 guardians, 8 staff (6 teachers, `UP-09`, `UP-12`). Every student has exactly one coach.
   2. Invitations: wave 1 (`2026-09-15`: OS students, guardians, teachers) 117 sent, 99 accepted, 16 open, 2 rejected by the mail server; wave 2 (`2026-10-01`: `UP-12`) 1 sent, open. Not yet invited: Petra Gerber (`de-CH`) and Hélène Favre (`fr-CH`), both guardians.
   3. Second roster export of the administration system: `students.csv` (55 rows) and `staff.csv` (6 rows). Against the database: Nora Keller's class is *OS 8/9* and her first name *Norah* (locally corrected to *Nora*), Tim Aebi has a new birth date, Finn Gerber has a new second guardian (Petra Gerber), row 38 lacks the grade, and Levin Kaufmann (`S-1019`) is no longer in the file.
   4. Epochs, time windows and offerings as in `UJ-02`; Epoch 2 has 68 offerings, 6 of them with a maximum; plans: 47 confirmed, 5 submitted, 3 without a plan.
-- **Phone (390 px):** S1–S5, S12, S14, S17, S19, S24, S25, S28, S31, S32, S34, S42 and S45 also run in the phone project (every office board; tables become cards).
+- **Phone (390 px):** S1–S5, S12, S14, S17, S19, S24, S25, S28, S31, S32, S34, S42, S45 and S48 also run in the phone project (every office board; tables become cards).
 
 "Live" means within 2 s without reload (AGENTS.md §6).
 
@@ -200,6 +200,14 @@
 1. **Action:** Reto asked to remove Mael's *Werken* after the window. `UP-09` enters *"Werken läuft schon, bitte mit dem Coach besprechen"* and clicks *Ablehnen* (screens: `Requests`, `MyWeek`).
 2. **Expected:** Nothing changes in Mael's plan; the request is listed under *Entschieden* as *Abgelehnt*; Reto sees the decision and the reason live. With no open request left: *"Keine offenen Anfragen."*
 
+### `UJ-17.S47` — The School Admin Changes Room and Teacher of an Offering That Has Enrolments
+1. **Action:** `UP-09` opens *Töpfern* (Tue W4, 3 enrolments), sets the room *Zimmer 5* and Petra Lang as its teacher instead of Ruth Ammann, and saves (screens: `OfferingDetail`, `OfferingEdit`, `Modules`).
+2. **Expected:** Saved without a reason; the form names the 3 enrolments that are informed. The 3 students, their guardians and their coaches get a portal notice with the old and new room and teacher and the neutral email *Plan geändert*; both teachers are told. The offering leaves Ruth Ammann's *Meine Module* and appears in Petra Lang's; *Meine Woche* and the calendar feeds show the new room live. One audit row (before, after).
+
+### `UJ-17.S48` — Import the Existing Modules and Offerings
+1. **Action:** `UP-09` opens *Module importieren* from the catalog, chooses `modules.csv` (40 rows) and `offerings.csv` (72 rows for Epoch 3), starts the dry run and commits (screens: `Catalog`, `ModuleImport`).
+2. **Expected:** Step 1 lists the expected columns and offers both templates. The dry run changes nothing and shows the counts (*Module: Neu 39 · Fehler 1*; *Angebote: Neu 69 · Fehler 3*) and every problem with file, row, column and what to do (kind not one of the five; teacher `L-99` unknown; time window *Mo 6* does not exist; module of the offering missing). The commit is one transaction: 39 modules with generated codes, their four text blocks and their `external_id`s, and 69 `DRAFT` offerings in Epoch 3 with topic, time, room, teachers and places. No student sees them; each teacher named in the files finds theirs as *Entwurf* in *Meine Module* and gets one portal notice (*"Karin Tobler hat 12 Angebote für dich importiert. Bitte prüfen und freigeben."*). The report is stored and stays retrievable.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -226,3 +234,5 @@
 | `UJ-17.E20` | `UP-09` saves the export target with `http://verwaltung.example.ch/…`; later the configured target answers `503` (screens: `Exports`). | *"Die Adresse muss mit https:// beginnen."*, not saved. A failed delivery is listed as *Fehlgeschlagen · Ziel nicht erreichbar* and retried by the job queue; the download still works; nothing is lost. |
 | `UJ-17.E21` | `UP-09` clicks *Bewilligen*, then *Ablehnen*, without a reason; Petra Lang calls `DecideOverrideRequest` for a request owned by Simon Graf (screens: `Requests`). | *"Bitte eine Begründung angeben, auch beim Ablehnen."*; the request stays open. `PERMISSION_DENIED` for Petra Lang: only the owner of the rule and the school admin decide. |
 | `UJ-17.E22` | `UP-09` switches *Italiano* off while a guardian has it as her language (screens: `SettingsSchool`, `Appearance`). | The guardian's open app switches to the default language live; her next email and PDF use it; *Darstellung* shows the default as chosen. Switching *Italiano* on again does not change her back. |
+| `UJ-17.E23` | After `UJ-17.S48`, `UP-04` edits the description of one imported module; `UP-09` commits the same two files again; then she uploads an `offerings.csv` whose header lacks `module_external_id` (screens: `ModuleImport`). | Second run: *Neu 0*, the same four errors, and the edited module listed as *In Schulkern geändert, übersprungen* with his text kept; no duplicate module or offering (match on `external_id` only). With the wrong header the dry run names the missing column and nothing can be committed. |
+| `UJ-17.E24` | Secretary `UP-12` and teacher `UP-04` open the import address and upload `modules.csv` via raw RPC (screens: `Catalog`). | No *Module importieren* action in their catalog or *Meine Module*; `PERMISSION_DENIED`; nothing is read from the file. |

@@ -93,6 +93,18 @@
 1. **Action:** `UP-09` opens the statistics of coach Petra Lang for Epoch 2 and exports the group overview (screens: `CoachReports`).
 2. **Expected:** Same view and PDFs as the coach has, for the chosen coach; the remark can be read, and edited only by the coach or the school admin.
 
+### `UJ-16.S21` — The Completion Sheet: Assessment Date, Pass Mark and Percentages
+1. **Action:** In the closing week `UP-04` opens Nora's sheet in *Abschluss* of *Holzwerkstatt II*, enters *Lernkontrolle am* `15.12.2026`, tests `85 %`, assignments `90 %` and a comment, sets *Abgeschlossen* and saves (screens: `TeacherModule`, `Completions`).
+2. **Expected:** *Verlangt* is pre-filled with the offering's pass mark `60 %` and can be changed for this student. Nora and `UP-01` open the same sheet read-only from *Meine Abschlüsse*: date, *"85 % von verlangten 60 %"*, assignments, comment. Every field except the status is optional. The pass mark is shown, not enforced: a status can be set against it without a warning.
+
+### `UJ-16.S22` — A Second Attempt
+1. **Action:** Jonas Frei reached `45 %` of `60 %` on `15.12.2026` (*Nicht abgeschlossen*, `UJ-16.S11`). `UP-04` enters the second attempt on `17.12.2026` with `70 %`, sets *Abgeschlossen* and saves (screens: `TeacherModule`, `Completions`, `Reports`).
+2. **Expected:** The sheet keeps both attempts. Jonas' list and his epoch report show *Abgeschlossen (2. Versuch)*, and the `2 WS` count as completed. The status is `COMPLETED`; there is no state of its own.
+
+### `UJ-16.S23` — Rate the Learning Goals
+1. **Action:** On Nora's sheet `UP-04` rates the three learning goals of *Holzwerkstatt II* (*sehr gut*, *gut*, *noch am Üben*) and saves (screens: `TeacherModule`, `Completions`).
+2. **Expected:** One three-level choice per goal, in the module's order; a goal may stay unrated. Nora and `UP-01` see the ratings on the sheet live. A module without learning goals shows no grid. The ratings are not part of the epoch or year report.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -107,3 +119,5 @@
 | `UJ-16.E8` | `UP-04` requests the plan, report and statistics row of Yara Sommer (coach Petra Lang) and the participant list, CSV and PDF of *Robotik-Labor*; he tries to enrol Yara on her behalf. | `PERMISSION_DENIED` for each. Yara's pending enrolment in his own *Holzwerkstatt II* (`UJ-02.E4`) stays visible to him. |
 | `UJ-16.E9` | `UP-04` saves a remark of 501 characters (screens: `CoachReports`). | Field error naming the limit of 500; the previous remark stays. |
 | `UJ-16.E10` | `UP-04` confirms Nora's plan while her enrolment in *Mathematik: Gleichungen* is still `PENDING` (screens: `CoachPlans`, `MyWeek`). | Allowed: the plan is `CONFIRMED`; the pending enrolment stays listed for him and Simon Graf and shows in *Meine Woche* as *wartet auf Entscheid*. |
+| `UJ-16.E11` | `UP-04` enters a second attempt dated `10.12.2026`, before the assessment of `15.12.2026`; then a second-attempt percent without a date (screens: `TeacherModule`). | Field errors (*"Der zweite Versuch liegt vor der Lernkontrolle."*, *"Datum des zweiten Versuchs fehlt."*); the other rows are saved, this one not. |
+| `UJ-16.E12` | After `UJ-16.S23` `UP-04` rewords the second learning goal of *Holzwerkstatt II* and deletes the third (screens: `ModuleEdit`, `TeacherModule`, `Completions`). | Nora's saved sheet keeps the three goals as they were rated, with their ratings; sheets not yet recorded show the new goals. |

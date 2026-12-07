@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-15` (Operator Ivo)
 - **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-QA-011`
-- **Features:** core + `epochs` only for S1–S3 and E1–E3 (the point of this journey). S4–S7 and E4–E6 are core, on the test instance. The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
+- **Features:** core + `epochs` only for S1–S3 and E1–E3 (the point of this journey). S4–S7 and E4–E6 are core, on the test instance; S8 is core + `epochs` on the test instance (Phase 2). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
 - **Preconditions:**
   1. A fresh installation with `SCHULKERN_FEATURES=epochs` ([ADR-24](../DECISIONS.md)): no half-day schedules, meals, finance or other features.
   2. The school's existing administration system exports two UTF-8 CSV files with fixed English headers and its own IDs: `students.csv` (56 rows: `external_id`, name, birth date, grade, class, optional student email, guardian 1/2 name + email; row 38 lacks the grade) and `staff.csv` (6 teachers).
@@ -40,6 +40,10 @@
 ### `UJ-13.S7` — Screenshot Gallery of a Build
 1. **Action:** A tester opens `/gallery/<sha>/` of the running test build.
 2. **Expected:** One screenshot per journey step and screen at 320 px and 1280 px in the default locale, named by step ID. In production the path does not exist (`UJ-13.E4`).
+
+### `UJ-13.S8` — The Demo Seed Has the Size of a Real School
+1. **Action:** On the test instance after `demo-seed` (from Phase 2), `UP-03` opens the planner and the search list of the current epoch; `UP-09` opens the enrolment overview and a report of Epoch 1 (screens: `Planner`, `Browse`, `Enrolments`, `Reports`).
+2. **Expected:** The seed holds about 50 students, five epochs and 60–80 released offerings in the current epoch: one study-time offering in every time window, some offerings without a fixed time, a few with a maximum, some with rules, topics and learning goals. Every student with a login has a plan with 12–14 enrolments; Epoch 1 is finished with completion sheets. The planner lists several offerings in every window, the search list pages through all of them, and the Epoch 1 report has figures. Every name is synthetic.
 
 ## Edge Cases
 

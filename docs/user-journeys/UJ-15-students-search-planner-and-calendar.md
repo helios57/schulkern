@@ -1,11 +1,11 @@
 # User Journey `UJ-15`: Students and Guardians Search, Plan the Week, Enrol and Export the Calendar
 
 - **Actors:** `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Info-only father Daniel), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin)
-- **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
-- **Features:** core + `epochs` for every step (Phase 2). Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
+- **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`–`REQ-CUST-ACAD-021`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
+- **Features:** core + `epochs` for every step (Phase 2; S27 and E12 belong to the `SHOULD` `REQ-CUST-ACAD-020` and run in Phase 4). Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02`; today is `2026-10-06` (`clock.Clock`), the enrolment window is open until `2026-10-09 18:00`.
-  2. Further released Epoch 2 offerings: *Kochen* (Mon W2, 1 WS, max 8, 5 requests), *Sport: Ballspiele* (Mon W4–W5, 2 WS), *Bewegung und Entspannung* (Mon W5, 1 WS), *Mathematik: Gleichungen* (Mon W5, 1.5 WS, rule *"Nur nach Absprache"*, Simon Graf), *Berufswahl* (Tue W1, 1 WS, rule *"ab OS 9"*, Petra Lang), *Freies Schreiben* (Tue W2, 1 WS), *Handarbeit* (Tue W3, 1 WS, max 10, 8 requests), *Englisch B1* (Wed W1, 1.5 WS, rule *"Englisch A2 besucht"*), *Schulgarten* (Thu W4, 1 WS), *Werken* (Thu W4, 1 WS, grades 3–6, `UP-04`), *Lesetagebuch* (no fixed time, 1 WS).
+  2. Further released Epoch 2 offerings: *Kochen* (Mon W2, 1 WS, max 8, 5 requests), *Sport: Ballspiele* (Mon W4–W5, 2 WS), *Bewegung und Entspannung* (Mon W5, 1 WS), *Mathematik: Gleichungen* (Mon W5, 1.5 WS, rule *"Nur nach Absprache"*, Simon Graf), *Berufswahl* (Tue W1, 1 WS, rule *"ab OS 9"*, Petra Lang), *Freies Schreiben* (Tue W2, 1 WS), *Handarbeit* (Tue W3, 1 WS, max 10, 8 requests), *Englisch B1* (Wed W1, 1.5 WS, rule *"Englisch A2 besucht"*), *Schulgarten* (Thu W4, 1 WS), *Werken* (Thu W4, 1 WS, grades 3–6, `UP-04`), *Lesetagebuch* (no fixed time, 1 WS). *Holzwerkstatt II* has the topic *Vogelhaus*, completion criteria, three learning goals and the pass mark `60 %` (`UJ-14.S20`, `UJ-14.S21`).
   3. Nora's plan is a `DRAFT` with the 13 picks and *Lernzeit* of `UJ-02.S2` (`19 WS`); her free windows are Mon W5, Tue W3 and Thu W3.
 - **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`); on the phone the planner shows one day at a time with the day tabs.
 
@@ -47,7 +47,7 @@
 
 ### `UJ-15.S9` — The Offering Page
 1. **Action:** `UP-03` opens *Holzwerkstatt II* from the list (screens: `Browse`, `OfferingInfo`).
-2. **Expected:** Description, subject, kind with its explanation, `2 WS` (*"zählen zu deinem Ziel von 22–24 WS"*), *Dienstag, 13:30–15:45 (zwei Zeitfenster)*, room, teacher. Rules with *Erfüllt* / *Nicht erfüllt* and the reason (*"In Epoche 1 abgeschlossen."*). Places: *"11 von 12 angefragt"* and the text that the draw decides on 09.10. if there are more requests than places.
+2. **Expected:** The topic of the epoch (*Vogelhaus*), then the overview, completion criteria, learning goals (numbered) and additional information, each block only if it has text; subject, kind with its explanation, `2 WS` (*"zählen zu deinem Ziel von 22–24 WS"*), *Dienstag, 13:30–15:45 (zwei Zeitfenster)*, room, teacher. Rules with *Erfüllt* / *Nicht erfüllt* and the reason (*"In Epoche 1 abgeschlossen."*). Places: *"11 von 12 angefragt"* and the text that the draw decides on 09.10. if there are more requests than places.
 
 ### `UJ-15.S10` — Request a Place with an Alternative
 1. **Action:** In a plan without *Holzwerkstatt II*, `UP-03` opens *Robotik-Labor* (Tue W4), picks the alternative *Töpfern* and clicks *Platz anfragen* (screens: `OfferingInfo`, `Planner`).
@@ -75,7 +75,7 @@
 
 ### `UJ-15.S16` — *My Week*: The Confirmed Timetable
 1. **Action:** On Tue `2026-12-08 09:00` (`clock.Clock`) `UP-03` opens *Meine Woche*; her plan is confirmed, the self module approved, *Handarbeit* pending (screens: `MyWeek`).
-2. **Expected:** The week grid by time window: *Holzwerkstatt II* and *Theater* span two rows, *Coaching* is fixed on Wed `11:00–11:45`, *Handarbeit* is marked *wartet auf Entscheid*, free windows read *Frei*. Header *"Bestätigt von Lukas Meier · 14 Module · 20,5 WS"*; *Ohne feste Zeit* lists the self module. *Als Nächstes* shows *Geografie: Alpen · G1* (`09:45`) and *Holzwerkstatt II* (`13:30`) with room and teacher. The closing week 14.–18.12. is announced.
+2. **Expected:** The week grid by time window: *Holzwerkstatt II* (with its topic *Vogelhaus*) and *Theater* span two rows, *Coaching* is fixed on Wed `11:00–11:45`, *Handarbeit* is marked *wartet auf Entscheid*, free windows read *Frei*. Header *"Bestätigt von Lukas Meier · 14 Module · 20,5 WS"*; *Ohne feste Zeit* lists the self module. *Als Nächstes* shows *Geografie: Alpen · G1* (`09:45`) and *Holzwerkstatt II* (`13:30`) with room and teacher. The closing week 14.–18.12. is announced.
 
 ### `UJ-15.S17` — A Guardian Switches Between Children
 1. **Action:** `UP-01` opens *Start* and switches from *Nora · OS 8* to *Leo · 3. Klasse* (screens: `MyWeek`, `Completions`).
@@ -109,6 +109,26 @@
 1. **Action:** The clock reaches `2026-09-28 00:00`, the start of the Epoch 2 window (screens: `Planner`).
 2. **Expected:** Students with a login and the guardians of all students get one neutral email *Einschreibung offen* (no child, no module). The planner header reads *"Einschreiben bis Fr, 09.10., 18:00"* and the enrol actions are available; the day before they were not.
 
+### `UJ-15.S25` — Undo a Removal
+1. **Action:** With the window open, `UP-03` clicks *Entfernen* on *Geschichte: Entdeckungen* (Mon W2) and then *Rückgängig* in the confirmation (screens: `Browse`, `Planner`).
+2. **Expected:** After the removal the toast reads *"Geschichte: Entdeckungen entfernt"* with *Rückgängig*; Mon W2 is free and the meter is down by its WS. After *Rückgängig* the enrolment is back as it was (`CONFIRMED`, same window); the meter and the teacher's participant count are back live; no email is sent. The planner offers the same after a choice is tapped away (`UJ-15.S4`).
+
+### `UJ-15.S26` — The Search List Keeps Its Place
+1. **Action:** `UP-03` searches *"a"*, sets *Tag: Di*, switches *Nur freie Zeitfenster* off, scrolls to the last card, opens its offering page and clicks *Zurück zur Liste*; then she reloads the page (screens: `Browse`, `OfferingInfo`).
+2. **Expected:** The list shows the same search text, filters and count, scrolled to the card she opened; nothing is reset. Search and filters are part of the address, so the reload and the browser's back button give the same list.
+
+### `UJ-15.S27` — Self-Reflection Before and After the Assessment
+1. **Action:** In the closing week (`2026-12-14`) `UP-03` opens *Selbstreflexion* for *Holzwerkstatt II*, rates the three learning goals (*gut*, *sehr gut*, *noch am Üben*), answers the three questions and saves. After `UP-04` recorded her completion she fills in the review (no board yet: it is drawn before Phase 4, [design/README §7](../../design/README.md)).
+2. **Expected:** Saved for this enrolment; she can change it until the completion is recorded. Afterwards the first part is read-only and the review (two yes/no questions, one short answer) is open. `UP-04` sees her rating next to his own on the completion sheet; `UP-01` sees it read-only.
+
+### `UJ-15.S28` — Trial Participation (*Schnuppern*)
+1. **Action:** `UP-03` opens *Handarbeit* (Tue W3, 1 WS, max 10, 8 requests), clicks *Schnuppern* and writes *"Möchte zwei Wochen reinschauen."*; her coach `UP-04` accepts (screens: `OfferingInfo`, `Planner`, `CoachPlans`, `TeacherModule`).
+2. **Expected:** Before the tap the page says what a trial is (*"Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs."*). Saved as `PENDING` (*Schnuppern · wartet auf Entscheid*) with the note; it appears live for `UP-04` and the teacher of *Handarbeit*. Accepted: Nora and her guardians see the decision live and get the neutral email; the planner shows *Handarbeit · Schnuppern* in Tue W3; the meter stays at `19 WS`; the places still read *"8 von 10 angefragt"* (a trial holds no place); the participant list shows her with the mark *Schnuppern*.
+
+### `UJ-15.S29` — Turn a Trial into a Regular Enrolment
+1. **Action:** `UP-03` clicks *Regulär einschreiben* on her trial in *Handarbeit* (screens: `OfferingInfo`, `Planner`).
+2. **Expected:** The mark *Schnuppern* is gone and the normal rules apply: inside the window, with a maximum, the enrolment is `REQUESTED` (*Platz angefragt*, *"9 von 10 angefragt"*) and the meter reads `20 WS`. No decision is needed, because no warning applies; her coach's list and the participant list follow live (no notice while the window is open).
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -123,3 +143,6 @@
 | `UJ-15.E8` | `UP-03` searches *"xyz"* (screens: `Browse`). | *"Kein Modul passt zu deiner Suche."* with *Filter zurücksetzen*; no error. |
 | `UJ-15.E9` | The feed of `UJ-15.S19` is fetched while one enrolment is `REQUESTED` and one `PENDING`; the access log is inspected. | Only `CONFIRMED` enrolments are in the feed; no notes, warnings or comments. The log shows `/ical/v1/[REDACTED].ics`. |
 | `UJ-15.E10` | `UP-03` submits a self-module proposal without a title (screens: `SelfModule`). | *"Gib deinem Selbstmodul einen Titel."* next to the field; nothing is sent; the other fields keep their text. |
+| `UJ-15.E11` | On `2026-11-10`, with Epoch 2 running, `UP-03` clicks *Entfernen* on *Chor* (1 WS) and sends the request; `UP-09` approves it with a reason. On `2026-12-19` she opens her Epoch 2 report (screens: `MyWeek`, `Requests`, `Reports`). | As in `UJ-15.E2`, nothing is removed until the request is approved. Then the enrolment is `CANCELLED` and Wed W2 is free in *Meine Woche*; Nora, her guardians, her coach and the teacher of *Chor* get a portal notice (who decided, the reason) and the neutral email *Plan geändert*. *Chor* stays on record as withdrawn: the report lists it as *Abgebrochen · 1 WS*, counted neither as enrolled (`19.5 WS` instead of `20.5`) nor as completed, and it has no completion sheet. |
+| `UJ-15.E12` | `UP-03` opens *Selbstreflexion* for *Chor*, which has no learning goals, and saves it empty; she tries to change her *Holzwerkstatt II* ratings after the completion was recorded; Jonas Frei requests her self-reflection by ID. | Without goals only the questions are shown; an empty self-reflection is saved without an error. After the completion the ratings are read-only (*"Nach dem Abschluss nicht mehr änderbar."*) and the raw call is rejected (integrity). `PERMISSION_DENIED` for Jonas. |
+| `UJ-15.E13` | Mia Roth (OS 9) has an accepted trial in *Robotik-Labor* (max 8, 11 requests) when the window closes; in the closing week Simon Graf opens *Abschluss*; she then opens her Epoch 2 report (screens: `Enrolments`, `TeacherModule`, `Reports`). | The draw runs over the 11 requests only. Mia keeps her trial, is neither confirmed nor waitlisted and takes no place (*"8 / 8"* and *1 Schnuppern*). The completion list has no row for her. Her report lists *Robotik-Labor · Schnuppern* without WS and without a status. |

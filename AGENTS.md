@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-183 requirements (146 MUST · 31 SHOULD · 6 COULD) · 15 personas · 17 journeys with 403 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
+186 requirements (148 MUST · 32 SHOULD · 6 COULD) · 15 personas · 17 journeys with 426 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -70,10 +70,10 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - `btree_gist` + `citext`. `daterange` `WITHOUT OVERLAPS` keys; `PERIOD` FKs `NO ACTION DEFERRABLE INITIALLY DEFERRED` (referenced key not deferrable). Withdrawal: children first, then the enrollment, in one transaction.
 - `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`.
 - Bookings: `EXCLUDE … WHERE (status = 'CONFIRMED')` per teacher slot; a guardian's overlapping bookings are a warning.
-- Epochs ([ADR-27](docs/DECISIONS.md)): `time_windows` (weekday, position, start, end) are a school setting; `modules` is the catalog, `module_offerings` the per-epoch offering (weekday + first/last window or no fixed time, kind, `workload_ws numeric(3,1)`, optional min/max). Kinds: `GUIDED`, `GUIDED_TASKS`, `TASKS`, `SELF`, `STUDY_TIME`.
-- Authoring: teachers write their own modules (generated code; required: title, subject, kind, weekly hours, description) and offerings, the school admin all. Offerings are `DRAFT → RELEASED → CANCELLED`; only `RELEASED` ones are visible to families and take enrolments.
-- Module rules (`module_rules`: `GRADE_RANGE`, `PREREQUISITE`, `AGREEMENT`) never block. An enrolment with a warning (`RULE_GRADE`, `RULE_PREREQUISITE`, `RULE_AGREEMENT`, `CLASH`, `WINDOW_CLOSED`) is saved as `PENDING`; the offering's teacher or the student's coach accepts or rejects it (comment). No `override_requests` row for enrolments. Prerequisite cycles are rejected.
-- Epoch plan: one per student and epoch, `DRAFT → SUBMITTED → CONFIRMED` (by the coach), edited in the week planner or the search list. Enrolment states: `PENDING`, `REQUESTED`, `CONFIRMED`, `WAITLISTED`, `REJECTED`, `CANCELLED`. Without a warning (or once accepted) an enrolment is `CONFIRMED` at once without a maximum, else `REQUESTED` until the seeded draw at window close (`sha256(seed ‖ student_id)`; same input + seed = same result), then `CONFIRMED` or `WAITLISTED`. No ranked wishes, no automatic assignment. Completion per participant: `COMPLETED` / `NOT_COMPLETED`.
+- Epochs ([ADR-27](docs/DECISIONS.md)): `time_windows` (weekday, position, start, end) are a school setting; `modules` is the catalog, `module_offerings` the per-epoch offering (weekday + first/last window or no fixed time, kind, `workload_ws numeric(3,1)`, optional topic, pass mark and min/max). Kinds: `GUIDED`, `GUIDED_TASKS`, `TASKS`, `SELF`, `STUDY_TIME`.
+- Authoring: teachers write their own modules (generated code; required: title, subject, kind, weekly hours, description; optional completion criteria, at most 15 learning goals, additional information) and offerings, the school admin all. Offerings are `DRAFT → RELEASED → CANCELLED`; only `RELEASED` ones are visible to families and take enrolments. A released offering stays editable by its teachers, also with enrolments: a change of time, room or teachers notifies the enrolled students, guardians and coaches, and a clash it causes is only a `CLASH` warning. A personal offering (`personal_for_student_id`) exists only for its student's circle (`NOT_FOUND` for everyone else).
+- Module rules (`module_rules`: `GRADE_RANGE`, `PREREQUISITE`, `AGREEMENT`) never block. An enrolment with a warning (`RULE_GRADE`, `RULE_PREREQUISITE`, `RULE_AGREEMENT`, `CLASH`, `WINDOW_CLOSED`, `TRIAL`) is saved as `PENDING`; the offering's teacher or the student's coach accepts it (comment optional) or rejects it (comment required). A trial enrolment (`enrolments.trial`, *Schnuppern*) is a flag, not a state: always `PENDING` first, no WS, no place, no draw, no completion. No `override_requests` row for enrolments. Prerequisite cycles are rejected.
+- Epoch plan: one per student and epoch, `DRAFT → SUBMITTED → CONFIRMED` (by the coach), edited in the week planner or the search list. Enrolment states: `PENDING`, `REQUESTED`, `CONFIRMED`, `WAITLISTED`, `REJECTED`, `CANCELLED`. Without a warning (or once accepted) an enrolment is `CONFIRMED` at once without a maximum, else `REQUESTED` until the seeded draw at window close (`sha256(seed ‖ student_id)`; same input + seed = same result), then `CONFIRMED` or `WAITLISTED`. No ranked wishes, no automatic assignment. Removal inside the window is direct and undoable; an enrolment `CANCELLED` after the epoch started is reported as withdrawn. Completion per participant: `COMPLETED` / `NOT_COMPLETED` on a completion sheet (a second attempt and the per-goal ratings are facts on it, not states).
 - People: `student_enrollments.grade` is HarmoS 1–11 (level derived); every student has a coach (`coach_user_id`); staff are `users` with roles; `guardians.household_id` is nullable.
 - Protobuf `BYTEA` payloads (no untyped `JSONB`). Money is `BIGINT` Rappen; splits round to 5 Rappen with the remainder on share 0. `Europe/Zurich` wall-clock via `clock.Clock` (never `time.Now()` in domain code).
 - Guardian flags: `custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only`. `households` ≠ `billing_accounts`.
@@ -90,6 +90,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 **Overrides, never dead ends ([ADR-23](docs/DECISIONS.md))**
 - Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role; e.g. the coach for the workload of a coachee's epoch plan) override with a reason (stored, audited, badged). Other users' commands are saved in `override_requests` and go to the owner instead of being refused.
 - `processed_commands` is written only when a command commits, so an override or step-up retry with the same `idempotency_key` works.
+- **Flexible, but always communicated:** a change or override that affects other people notifies everyone concerned in the same transaction (students, guardians, coaches, teachers involved: old → new, who, optional message). A requirement that allows such a change names its recipients; a journey step asserts the notices.
 - Hard stops only for access control and security, consent and court orders, data integrity and races, and output a bank or authority rejects; each shows the way forward.
 
 **Theme ([ADR-26](docs/DECISIONS.md))**
@@ -130,7 +131,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 3. **Boring wins:** a table + `SKIP LOCKED` over a framework, CSV over an API, a CLI command over a subsystem, paper over offline mode.
 4. **No new process or service** without a new ADR.
 5. **Only measurable numbers.** No sub-second E2E timings; say "live" (§6.3).
-6. **Override, don't block** (ADR-23): a new business rule is a warning with a staff override, not a new error path.
+6. **Override, don't block; always tell** (ADR-23): a new business rule is a warning with a staff override, not a new error path, and every change that affects others notifies them.
 7. **No speculative abstraction:** no plugins, rule engines, tenant UIs or flags beyond the feature switches (ADR-24). Build a piece only in the phase that first needs it.
 
 **Against over-correction**

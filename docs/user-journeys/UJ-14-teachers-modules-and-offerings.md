@@ -1,7 +1,7 @@
 # User Journey `UJ-14`: Teachers Create Modules, Set Rules and Release Offerings
 
 - **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), teacher Simon Graf (synthetic colleague)
-- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
+- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
   1. *Spiel-Schule* with the demo roster, time windows and epochs of `UJ-02`; today is `2026-10-06` (`clock.Clock`): the Epoch 2 enrolment window is open until `2026-10-09 18:00`; Epoch 3 `[2027-01-04, 2027-02-20)` has its window `2026-11-30`–`2026-12-11`.
@@ -51,7 +51,7 @@
 
 ### `UJ-14.S10` — Copy an Offering from the Previous Epoch
 1. **Action:** On *Holzwerkstatt I* `UP-04` clicks *Aus Epoche 1 übernehmen* and then *Freigeben* (screens: `Modules`).
-2. **Expected:** A `DRAFT` for Epoch 2 with the same group, weekday and windows (Thu W4–W5), room, teacher, workload and min/max; no enrolments are copied. After the release it is live for students. *Mit anderer Zeit anbieten* opens the offering form with these values instead, to change them before saving.
+2. **Expected:** A `DRAFT` for Epoch 2 with the same group, weekday and windows (Thu W4–W5), room, teacher, workload, pass mark and min/max; no enrolments are copied, and the topic of the Epoch 1 offering is not copied (the draft has none). After the release it is live for students. *Mit anderer Zeit anbieten* opens the offering form with these values instead, to change them before saving.
 
 ### `UJ-14.S11` — A Parallel Group
 1. **Action:** After releasing *Holzwerkstatt I*, `UP-04` clicks *Weitere Gruppe anbieten (G2)*, picks Mon W2 and releases it (screens: `OfferingEdit`, `Planner`).
@@ -63,7 +63,7 @@
 
 ### `UJ-14.S13` — A Personal Offering for One Student
 1. **Action:** `UP-04` offers *Englisch: Sprechtraining* (*Ohne feste Zeit*, `1` WS) with *Persönliches Angebot* for *Finn Gerber* and releases it (screens: `OfferingEdit`, `Browse`).
-2. **Expected:** Only Finn (and his guardians) see the offering in the planner and the search list; `UP-03` does not, and her raw `Enrol` gets `PERMISSION_DENIED`. The catalog shows *persönlich*.
+2. **Expected:** Only Finn (and his guardians) see the offering in the planner and the search list; `UP-03` does not, and her raw `Enrol` gets `NOT_FOUND`. The catalog shows *persönlich*.
 
 ### `UJ-14.S14` — Look Up All Modules of the School
 1. **Action:** `UP-04` switches to *Alle Module der Schule*, searches *"holz"*, then filters subject *Technik* and kind *Treffpunkt* (screens: `Modules`).
@@ -71,7 +71,7 @@
 
 ### `UJ-14.S15` — Change a Draft: Time, Room, Places
 1. **Action:** `UP-04` opens *Zeit, Raum oder Plätze ändern* on the *Velo flicken* draft, moves it to Thu W5, room *Atelier*, maximum `6`, and saves (screens: `Modules`, `OfferingEdit`).
-2. **Expected:** The draft shows the new time, room and places. After a release, *Angebot noch einmal ändern* reopens the form as long as the offering has no enrolments.
+2. **Expected:** The draft shows the new time, room and places; nobody is notified. After a release, *Angebot noch einmal ändern* opens the same form, with or without enrolments (`UJ-14.E12`).
 
 ### `UJ-14.S16` — Cancel an Own Offering Without Enrolments
 1. **Action:** `UP-04` cancels the released *Holzwerkstatt I · G2*, which nobody has chosen yet (screens: `Modules`, `Catalog`).
@@ -89,6 +89,14 @@
 1. **Action:** `UP-04` opens *Meine Module* while a student requests a place in *Holzwerkstatt II* and another enrols with an unmet rule (screens: `Modules`, `TeacherModule`).
 2. **Expected:** Each module shows subject, kind, WS, its rules and its Epoch 2 state (*Freigegeben*, *Entwurf*, *Noch nicht angeboten*). *Holzwerkstatt II* updates live to *"12 von 12 Plätzen angefragt"* and *"1 wartet auf Entscheid"*; *Teilnehmende* opens its participant list.
 
+### `UJ-14.S20` — More About a Module: Completion Criteria, Learning Goals, Additional Information
+1. **Action:** `UP-04` opens *Mehr zum Modul* of *Holzwerkstatt II*, enters the completion criteria *"Anwesenheit, Werkstück, Lernkontrolle"*, three learning goals (*"Ich kann genau messen und anreissen."*, *"Ich kann sicher sägen und feilen."*, *"Ich kann eine Holzverbindung herstellen."*), moves the third to the top, adds *"Arbeitskleidung mitbringen"* as additional information and saves (screens: `ModuleEdit`, `OfferingInfo`).
+2. **Expected:** Saved; the three blocks are optional and the module is valid without them. `UP-03` sees them live on the offering page below the overview, the goals as a numbered list in his order; a block without text is not shown.
+
+### `UJ-14.S21` — Topic of the Epoch and Pass Mark on an Offering
+1. **Action:** On the released Epoch 2 offering of *Holzwerkstatt II* (11 enrolments) `UP-04` enters the topic *Vogelhaus* and the pass mark `60 %` and saves; `UP-03` then searches *"vogelhaus"* (screens: `OfferingEdit`, `Browse`, `OfferingInfo`, `Planner`).
+2. **Expected:** Saved; nobody is notified (topic and pass mark change no time, room or teacher). Live for `UP-03`: *"Thema dieser Epoche: Vogelhaus"* with the title on the search card, on the offering page and in the planner at Tue W4; the search finds the offering by its topic. The module's description is unchanged. The pass mark pre-fills the completion sheets (`UJ-16.S21`).
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -102,3 +110,6 @@
 | `UJ-14.E7` | `UP-03` requests the draft offering of `UJ-14.S6` by its ID and tries to enrol (raw RPC). | `NOT_FOUND` for both; drafts are visible only to their teachers, the office and the school admin. |
 | `UJ-14.E8` | `UP-04` changes the code of *Werkstatt: Velo flicken* to `HOLZ-1` (screens: `ModuleEdit`). | Rejected (integrity): *"Dieser Code ist schon vergeben."*; the generated code stays. |
 | `UJ-14.E9` | `UP-04` enters *Mindestens* `12` and *Höchstens* `8` (screens: `OfferingEdit`). | Field error on the places; neither draft nor release is saved. |
+| `UJ-14.E10` | `UP-04` adds a 16th learning goal to a module that has 15, then a goal of 201 characters; then `UpdateModule` with 16 goals via raw RPC (screens: `ModuleEdit`). | With 15 goals the add action is replaced by *"Höchstens 15 Lernziele."*; the long line gets a field error with the limit; nothing else is lost. The raw call answers `INVALID_ARGUMENT`. |
+| `UJ-14.E11` | Petra Lang (not a teacher of it, not Finn's coach) requests Finn Gerber's personal offering *Englisch: Sprechtraining* (`UJ-14.S13`), its participant list and its CSV by ID; `UP-03` searches *"sprech"* and opens the offering's address (screens: `Browse`). | `NOT_FOUND` for each call; no card in the search list, no entry in any week grid, *"Kein Modul passt zu deiner Suche."* The offering exists only for Finn, his guardians, his coach, its teachers and the office, where it is marked *persönlich*. |
+| `UJ-14.E12` | `UP-04` opens *Angebot noch einmal ändern* on the released *Holzwerkstatt II* (11 enrolments), moves it from Tue W4–W5 to Thu W4–W5, writes the message *"Der Werkraum ist am Dienstag besetzt."* and saves (screens: `Modules`, `OfferingEdit`, `Planner`, `CoachPlans`, `AuditTrail`). | Before saving, the form names the effect (*"11 Einschreibungen: Alle werden informiert. 1 Plan hat dann ein doppelt belegtes Zeitfenster."*); no reason is asked and nothing is handed over. Saved at once: the offering is on Thu W4–W5. The 11 students, their guardians and their coaches each get a portal notice with the old and the new time and his message, and the neutral email *Plan geändert*. Nora, who has *Theater* on Thu W4–W5, keeps both enrolments; her plan and her coach's list show *"Zeitfenster doppelt belegt: Theater"* (`CLASH`). One audit row (before, after, by whom). |
