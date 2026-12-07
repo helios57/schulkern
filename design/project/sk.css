@@ -384,7 +384,12 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
   .sk-app--bare{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
   .sk-brand{flex-direction:row;gap:8px;padding:16px 10px 8px 20px}
   .sk-brand > span:not([class]){display:revert}
-  .sk-acct{display:none}
+  /* the account menu opens from the person block at the foot of the sidebar (.sk-me is its visible label) */
+  .sk-acct{position:static;margin:0}
+  .sk-acct > summary{position:absolute;left:0;bottom:0;z-index:4;width:220px;height:61px;border-radius:0}
+  .sk-acct > summary:hover{background:color-mix(in oklch,var(--sk-text) 6%,transparent)}
+  .sk-acct > summary .sk-avatar{display:none}
+  .sk-account{top:auto;right:auto;left:10px;bottom:66px;margin-top:0}
   .sk-bell{width:40px}
   .sk-menu{padding:8px 12px 16px}
   .sk-menu a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:44px;padding:0 12px;font-size:var(--sk-fs-sm);text-align:left}

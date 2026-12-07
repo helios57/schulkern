@@ -82,7 +82,7 @@ The brand block and menu markup are identical on every screen of a role (copy fr
 
 Mark the current entry with `aria-current="page"`.
 
-The avatar in the brand block is the account menu (`<details class="sk-acct">` with name, role, *Konto*, *Darstellung*, *Abmelden*); after the menu comes the sidebar footer `<a class="sk-me">` (shown from 1024 px). An installation without `epochs` has only *Start* → `Home` and *Konto*. Copy both blocks from an existing board.
+The avatar in the brand block is the account menu (`<details class="sk-acct">` with name, role, *Konto*, *Darstellung*, *Abmelden*); after the menu comes the sidebar footer `<div class="sk-me" aria-hidden="true">` (shown from 1024 px): there the same account menu opens upward from that person block, so name, role, role switcher, *Konto*, *Darstellung* and *Abmelden* are reachable on every width. The shell's name, initials and role follow the signed-in person of the board state (guardian, school admin). An installation without `epochs` has only *Start* → `Home` and *Konto*. Copy both blocks from an existing board.
 
 ## 5. Mobile first and best practice
 

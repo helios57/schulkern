@@ -6,12 +6,12 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 
 | | |
 | :--- | :--- |
-| **Phase** | 0, not started. Specification, design and this plan are complete; no application code exists. |
+| **Phase** | 0, in progress. Slice K1 is done (commit `9f22afe`): scaffold, per-test harness, `ci/gates.sh` (19 gates, all green locally), `ci/profile.sh` with the baseline. The GitHub workflow is written but has not run, because pushing is not allowed yet (question 6). |
 | **Milestone** | 0 (walking skeleton, slices K1–K10) |
 | **Accepted build** | none |
-| **Next slice** | K1 (scaffold, harness, gates, CI) |
-| **Steps green** | 0 of 277 in phases 0–2 (from `e2e/steps.tsv` once K1 exists) |
-| **Last green commit** | none |
+| **Next slice** | K2 (login chain) |
+| **Steps green** | 0 of 277 in phases 0–2 (`e2e/steps.tsv`; K1 has no journey step, only the smoke) |
+| **Last green commit** | `9f22afe` (local gates; CI not yet run) |
 | **Build on the test instance** | none |
 | **Order of phases 3–9** | default (as listed below) |
 | **Open feedback** | none |
@@ -76,6 +76,8 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 | **Tests first** | The agent writes the tagged tests of its steps from the step's *Expected* text, sees them fail, then builds. No test is skipped, retried or loosened to get green. |
 | **Done** | Tagged tests green on desktop and, where the journey lists the step under *Phone*, at 390 px; Go tests on a database clone including the deny rows of the authorization matrix; Vitest for new stores and services; all four locales have the new keys; `ci/gates.sh` green; docs in lockstep when the build shows a spec is wrong (AGENTS §8). |
 | **The orchestrator checks** | Reruns `ci/gates.sh` on the merged tree; compares every assertion with the step text; runs each new tagged test five times; compares the gallery screenshot with the design board; rejects waits, skips, weakened thresholds, edited migrations and new dependencies. |
+| **Race detector** | Every Go test run uses `-race`, and the journey suite runs against a `-race` build of `schulkern-e2e`; a race report fails the gate. Shared state gets a concurrent test (AGENTS §10). |
+| **Profiling** | `ci/profile.sh` after every slice: Go CPU, heap and allocation profiles, the slowest SQL with plans, transfer size and a browser trace per new screen. The slice report names the hot spots and fixes; numbers are compared with `ci/profile-baseline.tsv` (K1: binary 11.5 MB, idle RSS 12.6 MB, start screen 70.8 KB in 4 requests), and a regression needs a fix or a stated reason. |
 | **Review** | A fresh agent reviews every slice; a security review closes every milestone; both run once more on the phase diff. |
 | **Ownership** | A subagent owns the backend package, proto package, frontend area and spec files named in its slice. Only the orchestrator edits migration numbers, `backend/internal/seed/index`, the authz matrix index, `e2e/steps.tsv`, this plan and the gate configuration. |
 | **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of finished slices need exactly one un-skipped tagged test; steps of later slices of the current milestone may be `test.fixme` and are listed in the CI output; a tag without a row fails. |
@@ -97,11 +99,10 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 | Where | What | State |
 | :--- | :--- | :--- |
 | This machine | Go: `go 1.27.0` + `toolchain go1.27.4` in `backend/go.mod`; the installed 1.26.0 downloads it | automatic |
-| This machine | Node `^24.15` (Angular 22 needs `^22.22.3 \|\| ^24.15.0`): `winget upgrade --id OpenJS.NodeJS.24` | started 2026-12-07, waits for the owner's confirmation dialog |
-| This machine | Docker Desktop running; `deploy/compose.yaml` starts PostgreSQL 18 (one pinned digest, volume at `/var/lib/postgresql`, raised `max_connections`) and Mailpit | Docker started; compose file in K1 |
-| This machine | Only Docker and a POSIX shell (owner rule): Go, Node, buf and Playwright run in pinned toolchain images through `ci/gates.sh`, with `-race` on every Go test run and the journey suite against a `-race` e2e binary; `ci/profile.sh` profiles every slice; `kubectl kustomize`; no `kind` (rehearsal only in CI) | K1 |
-| Pins | Angular 22.3.x, `typescript@~6.0`, Vitest 5.1.x, Playwright 1.65.x, `ts-proto` 2.24.x + `@bufbuild/protobuf`, `nggorpc` 2.0.0; `wsgrpc/v2` v2.0.0, pgx v5.13.x, `google.golang.org/grpc`, `google.golang.org/protobuf`; `@bufbuild/buf` with pinned plugins (no `protoc`); Go tools in `tools/go.mod` | K1 |
-| CI (GitHub Actions) | runs the same `ci/gates.sh` in the same toolchain images (no `setup-go`/`setup-node`); PostgreSQL and Mailpit as service containers at the same digests; tests with `CGO_ENABLED=1 -race`, build with `CGO_ENABLED=0`; `npx playwright install --with-deps chromium`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
+| This machine | Docker Desktop running; `deploy/compose.yaml` starts PostgreSQL 18.7 and Mailpit 1.34.1 (pinned digests, volume at `/var/lib/postgresql`, raised `max_connections`) and the `dev` toolchain service (named volumes for `node_modules` and the caches) | done in K1 |
+| This machine | Only Docker and a POSIX shell (owner rule): Go, Node, buf and Playwright run in pinned toolchain images through `ci/gates.sh`, with `-race` on every Go test run and the journey suite against a `-race` e2e binary; `ci/profile.sh` profiles every slice; `ci/dev.sh <command>` runs one command in the container; `kubectl kustomize`; no `kind` (rehearsal only in CI). Gate run: 3 min 45 s cold, 35 s warm | done in K1 |
+| Pins | Angular 22.3.x, `typescript@~6.0`, Vitest 5.1.x, Playwright 1.65.x, `ts-proto` 2.24.x + `@bufbuild/protobuf`, `nggorpc` 2.0.0; `wsgrpc/v2` v2.0.0, pgx v5.13.x, `google.golang.org/grpc`, `google.golang.org/protobuf`; `@bufbuild/buf` with pinned plugins (no `protoc`); Go tools in `tools/go.mod`; Go 1.27.4 and Node 24.22.3 in `ci/toolchain/Dockerfile` (no `.nvmrc`) | done in K1 |
+| CI (GitHub Actions) | checks out and runs the same `ci/gates.sh` (no `setup-go`/`setup-node`, no service containers: toolchain image, PostgreSQL and Mailpit come from `deploy/compose.yaml`); tests with `-race`, release build with `CGO_ENABLED=0`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
 | Needs no owner input | K1–K9 and all of phases 1–2 locally | — |
 | Waits for the owner | Pushing (question 6) for CI runs; registry and build location (question 4) for the image push in K8; SMTP relay (question 2) for real mail in K10; OAuth registrations (question 2) only for real providers on the test instance (slice 1C.1 tests against local `httptest` providers) | asked |
 
@@ -114,17 +115,19 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 | `backend/cmd/schulkern-e2e/` | Test build with the settable clock and the control listener (build tag `e2e`) |
 | `backend/internal/core/{auth,authz,account,people,adapters,settings,notify,audit,override,events,jobs,blob,feature,feedback}/` | Core packages (always on) |
 | `backend/internal/domain/epochs/` | The `epochs` feature; imports only core |
+| `backend/internal/app/` | Wiring and config loading shared by both binaries (`Quiesce`, `Stats` hooks) |
 | `backend/internal/{httpapi,clock,crypto,qr,pdf,testfx,seed,migrate,i18n}/` | Shared libraries; `pdf` arrives in 2E.1 |
+| `backend/tools/{skipguard,sqlprofile}/` | Stdlib-only line check for silent skips; SQL statistics for `ci/profile.sh` |
 | `backend/internal/gen/` | Generated Go code (committed) |
 | `backend/migrations/NNNN_<area>_<name>.sql` | Forward-only migrations; ranges in §4–§6 |
 | `backend/web/` | Embedded frontend build (placeholder directory so `go vet` works without a build) |
 | `frontend/` | Angular 22 app: `src/app/core/` (shell, auth, rpc, i18n, theme, notifications), `src/app/ui/` (components of [design/README §5](../design/README.md)), `src/app/features/{people,settings,account,epochs}/`, `src/styles/tokens.css`, `src/gen/`, `src/i18n/{de-CH,fr-CH,it-CH,en}/` |
 | `e2e/` | Playwright: `fixtures/` (harness client, login, clock, mail, shot, raw RPC client), `journeys/UJ-xx/`, `steps.tsv`, `playwright.config.ts` |
-| `ci/` | `gates.sh`, the single checks (dependency list, import graph, no-`now()`, colour literals, locale parity, step gate, log scanner, skipguard) |
+| `ci/` | `gates.sh` (host entry) and `gates-inner.sh`, `dev.sh`, `profile.sh` + `profile-baseline.tsv`, `steps.mjs` (step list and gate), `budgets.json`, `toolchain/Dockerfile`, the single checks (dependency list, import graph, no-`now()`, colour literals, locale parity, log scanner) |
 | `deploy/compose.yaml`, `deploy/Dockerfile`, `deploy/k8s/{base,overlays/test,overlays/production}/` | Local services, image, kustomize manifests |
 | `tools/go.mod` | Go tools (`govulncheck`, `buf` plugins) |
 | `.github/workflows/` | `gates.yml`, `image.yml`, `rehearsal.yml`, `nightly.yml` |
-| Root | `.gitattributes` (`* text=auto eol=lf`), `.gitignore`, `.nvmrc`, `package.json` (workspace scripts: `gen`, `gates`, `e2e`) |
+| Root | `.gitattributes` (`* text=auto eol=lf`), `.gitignore`, `.gitleaks.toml`, `.npmrc` (`engine-strict`), `package.json` (workspaces), Prettier config |
 
 ## 4. Phase 0: Walking Skeleton (30 Steps, Slices K1–K10)
 
@@ -133,7 +136,7 @@ Common exit of every slice: §1 *Done*. Migration range `0001`–`0019`.
 | Slice | Goal | Steps | Backend | Frontend | Seed · extra tests | Needs · parallel |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **K1** Scaffold, harness, gates, CI | An empty app is built, served, tested and gated end to end | none (smoke: shell at 320 px with `axe-core`; Go clone test; **compile test naming every `wsgrpc/v2` option of AGENTS §5**) | Layout of §3; ports `testfx` (builds the template itself) and `clock` (mutex, `Europe/Zurich`); migration runner with checksums and the no-transaction marker (`0001_infra_base`: `schema_migrations`, `domain_events`, `outbox_cursor`, `background_jobs`, `processed_commands`); `/healthz`, `/readyz`; `schulkern-e2e` with the control listener; config loading with `SCHULKERN_ENV` | Angular shell from the NgGoRPC `demo-app` template, zoneless, `tokens.css` ported from `sk.css`, strict CSP (one global stylesheet), i18n service with four dictionaries, `ui/` button, field, chip, card; **bundle size measured and written into `REQ-TECH-SYS-004`** | `e2e/` harness, `shot()`, CSP watcher, `steps.tsv` generated from §7, `ci/gates.sh`, `gates.yml`; `.gitattributes`, `.gitignore` | — · nothing in parallel |
-| **K2** Login chain | A person signs in with an emailed link | `UJ-01.S6`, `E6`, `E7` | `core/auth`: magic link (hashed single-use token, 10 min, 3 per hour), cookies `__Host-session`/`__Host-refresh`, sessions, sharded refresh mutex, in-memory rate limiter; `core/jobs` runner with SMTP mail and the Go mail catalogs; `GET /theme.css` (default theme); `0002_auth_sessions` (`school_settings`, `users`, `auth_sessions`, `auth_email_tokens`) | Routes `/login`, `/login/sent`, `/login/confirm`; boards `Login`, `LoginSent` | Seed v1: school *Spiel-Schule*, personas `UP-03`, `UP-04`, `UP-09`; mail fixture; Go tests for token reuse, expiry, anti-enumeration | K1 · — |
+| **K2** Login chain | A person signs in with an emailed link | `UJ-01.S6`, `E6`, `E7` | `core/auth`: magic link (hashed single-use token, 10 min, 3 per hour), cookies `__Host-session`/`__Host-refresh`, sessions, sharded refresh mutex, in-memory rate limiter; `core/jobs` runner with SMTP mail and the Go mail catalogs; `GET /theme.css` (default theme); `0002_auth_sessions` (`school_settings`, `users`, `auth_sessions`, `auth_email_tokens`) | Routes `/login`, `/login/sent`, `/login/confirm`; boards `Login`, `LoginSent` | Seed v1: school *Spiel-Schule*, personas `UP-03`, `UP-04`, `UP-09` (added in `testfx.fill`, its hash part of `TemplateName`); mail fixture (Mailpit at `mailpit:1025` / `http://mailpit:8025`, env `SCHULKERN_TEST_SMTP_ADDR`, `SCHULKERN_TEST_MAILPIT_URL`); Go tests for token reuse, expiry, anti-enumeration. **From K1:** `0002` creates `btree_gist` and `citext`; the job runner hooks into `App.Quiesce`; `tokens.css` defaults move into `@layer sk-defaults` so `/theme.css` wins; self-hosted Inter subset (≤ 60 KB, no Google Fonts); the login replaces the K1 start card; app classes go into `frontend/src/styles/app.css` (tokens only, no inline styles); specs import `e2e/fixtures`, call `shot(step, board)` and tag `@UJ-xx.Sy` (`@phone` where listed), Go steps carry `// @UJ-xx.Ey` above the test; everything runs through `ci/dev.sh` / `ci/gates.sh` | K1 · — |
 | **K3** Transport and identity | The browser talks NgGoRPC with a ticket; forged upgrades are refused | `UJ-01.E2`, `E3`, `E4` (all `go`) | `httpapi` with `wsgrpc/v2` (full option list, `Subprotocols`, `TicketAuthenticator`), PostgreSQL `TicketStore` (`DELETE … RETURNING`), `POST /auth/ws-ticket` with `CrossOriginProtection`, `SessionService.WhoAmI` (roles, features, today, appearance), deny-by-default `core/authz` with roles + the matrix test harness (a new RPC without a row fails); `0003_auth_tickets` | `core/rpc`: `provideNgGoRpcMultiTab`, ticket fetch, `WhoAmI` store; signed-in shell with role menu and account menu | Raw RPC client fixture (**proof that `NgGoRpcClient` runs framework-free in Node; else a small frame client**); leak check in teardown | K2 · — |
 | **K4** Live chain with feedback | A change reaches a second browser live | `UJ-13.S9`, `E6`, `S5` (`go`), `E5` (`go`) | `core/events`: outbox relay (single leader, `published_seq` in commit order), `EventService.Subscribe` with 60 s heartbeat and `SnapshotRequired`; `core/blob` (`os.Root`); `core/feedback`: `FeedbackService` (send with one image, own list stream), `GET /feedback/export`, `POST /feedback/{id}/close?ref=`; `0004_feedback` | Lazy feature store decoding the event envelope; *Feedback* button and sheet, *Mein Feedback* list; board `Feedback` | Go tests: 50 concurrent writers skip no `published_seq`; relay backoff while the database is down; short `IdleTimeout` | K3 · K5 (other packages) |
 | **K5** Staff MFA | Staff must set up and use a second factor | `UJ-01.S3`, `S8`, `S9`, `S10`, `E5` (`go`), `E9` | `internal/crypto` (AES-GCM, AAD, `key_version`, `SCHULKERN_FIELD_KEYS`), `internal/qr` (ported encoder, SVG output), stdlib TOTP with `last_used_totp_step`, recovery codes, `MFA_SETUP_REQUIRED` state, Argon2id for recovery-code hashes with the semaphore; `0005_auth_totp` | Routes `/login/totp`, `/account/second-factor`; board `Totp` (set-up, prompt, recovery code, error) | TOTP code fixture from the test clock | K3 · K4 |
@@ -353,7 +356,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 | :--- | :--- | :--- |
 | NgGoRPC v2 (released 2026-12-06) differs from the option names in AGENTS §5 | A compile test references every named option and method before anything is built on it | K1 |
 | The raw RPC client for denial steps does not run outside Angular | Prove `NgGoRpcClient` in the Node test process; otherwise write a small frame client in `e2e/fixtures` | K3 |
-| The bundle budget is unrealistic | Measure the empty shell, set the number in `REQ-TECH-SYS-004`, enforce it from then on | K1 |
+| The bundle budget is unrealistic | Done in K1: empty shell 69 224 bytes gzip against the enforced 102 400 (`REQ-TECH-SYS-004`); watch the number in every slice profile | K1, then every slice |
 | Flaky "live" tests with zero retries | Clock + `quiesce` instead of waits; every new test runs five times before a slice is accepted; nightly repeat run | every slice |
 | Agents weaken gates to get green | Gate configuration, thresholds and `steps.tsv` are orchestrator-only; the diff of a slice may not touch them | every slice |
 | Fixture drift over 250 tests | One seed package with exported constants; tests never hold literals of names, dates or WS | K2 onward |

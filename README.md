@@ -157,7 +157,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | 🧠 Backend memory | **< 40 MB** idle · **< 250 MB** peak | CI gate + 1 vCPU / 1 GB load test |
 | 📦 Binary | **< 25 MB**, static, `CGO_ENABLED=0` | CI gate |
-| ⚡ Frontend | **< 100 KB** gzipped initial bundle | CI gate |
+| ⚡ Frontend | **≤ 100 KB** gzipped initial bundle (empty shell: 68 KB) | CI gate |
 | 🔄 Live update | **< 100 ms** p95, DB commit → screen | Per-release benchmark |
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |

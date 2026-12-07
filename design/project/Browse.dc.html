@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von {{meName}}"><span class="sk-avatar" aria-hidden="true">{{meInit}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
     <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -30,7 +30,7 @@ a{color:inherit}
     <a href="Planner.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
-  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">NK</span><span><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin · Konto</span></span></a>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{meInit}}</span><span><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></span></div>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -283,6 +283,7 @@ class Component extends DCLogic {
     });
     const missing = 22 - ws;
     return {
+      meName: guardian ? 'Mirjam Keller' : 'Nora Keller', meInit: guardian ? 'MK' : 'NK', meRole: guardian ? 'Elternteil' : 'Schülerin',
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',

@@ -51,7 +51,7 @@ There is no allocation solver ([ADR-27](../DECISIONS.md)): students enrol direct
 | PostgreSQL | 256–512 MB (`shared_buffers = 256MB`) | Compact schema, `uuidv7()` keys |
 | TLS in front | outside the budget on the cluster (shared ingress); ≈ 40 MB for Caddy on an own VM | The app serves plain HTTP on one port |
 | Binary | `< 25 MB` | No cloud SDKs |
-| Initial bundle | target `< 100 KB` gz; the number is fixed after the first measurement of the empty shell, then enforced in CI (`REQ-TECH-SYS-004`) | Zoneless, signals, own CSS; each feature and role area is a lazy chunk; the event envelope keeps feature messages out of the shell |
+| Initial bundle | `≤ 102 400` bytes gz, enforced in CI (`REQ-TECH-SYS-004`); empty shell in K1: `69 224` bytes | Zoneless, signals, own CSS; each feature and role area is a lazy chunk; the event envelope keeps feature messages out of the shell |
 | Live update | p95 `< 100 ms` commit → client (release benchmark) | `LISTEN/NOTIFY` → EventHub → WebSocket frame → signal |
 
 ## Small In-House Code Instead of Libraries

@@ -26,7 +26,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von {{meName}}"><span class="sk-avatar" aria-hidden="true">{{meInit}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
     <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -34,7 +34,7 @@ a{color:inherit}
     <a href="#module" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
-  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">NK</span><span><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin · Konto</span></span></a>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{meInit}}</span><span><strong>{{meName}}</strong><span class="sk-xs sk-muted">{{meRole}}</span></span></div>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -395,6 +395,7 @@ class Component extends DCLogic {
       hasClash: hasClash, isReturned: stand === 'Plan zurückgegeben', isBehalf: stand === 'Coach plant für Nora',
       isConfirmed: stand === 'Plan bestätigt' && !st.undo,
       overLine: stand === 'Vor dem Einschreibefenster' ? 'Epoche 3 · 04.01.–19.02.2027 · Einschreiben ab Mo, 30.11.2026' : 'Epoche 2 · 26.10.–18.12.2026 · Einschreiben bis Fr, 09.10., 18:00',
+      meName: stand === 'Elternteil (nur lesen)' ? 'Mirjam Keller' : 'Nora Keller', meInit: stand === 'Elternteil (nur lesen)' ? 'MK' : 'NK', meRole: stand === 'Elternteil (nur lesen)' ? 'Elternteil' : 'Schülerin',
       isReadonly: stand === 'Elternteil (nur lesen)', isPre: stand === 'Vor dem Einschreibefenster', canPick: !readonly,
       hasUndoDesk: !!st.undo && !phone, hasUndoPhone: !!st.undo && phone, undoText: st.undo ? st.undo.text : '',
       undo: () => this.setState({ undo: null, sel: st.undo.sel, trial: st.undo.trial }),
