@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-186 requirements (148 MUST · 32 SHOULD · 6 COULD) · 15 personas · 17 journeys with 426 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
+186 requirements (149 MUST · 31 SHOULD · 6 COULD) · 15 personas · 17 journeys with 428 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -84,13 +84,13 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - Synchronous needs: Go interfaces declared in core, implemented by the owning feature, with a default when it is off (`Presence`, `FeePreview`, `CalendarSource`, `Lifecycle`).
 - Cross-feature effects: core declares the fact; enabled features register `func(ctx, tx, ev)` handlers that run in the source transaction. Slow external effects are `background_jobs` enqueued in that transaction. The relay only fans out to clients.
 - Maintenance hooks (period truncation, retention, DSAR, key rotation) of every feature always run, even when it is disabled.
-- Core owns notifications (email, preferences, push subscriptions), iCal, `rooms`, `billable_lines`, `override_requests` and `field_overrides`.
+- Core owns notifications (the notification list, email, preferences, push subscriptions), iCal, `rooms`, `billable_lines`, `override_requests` and `field_overrides`.
 - External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), keeping `external_source`/`external_id`. Local edits to imported fields live in `field_overrides`.
 
 **Overrides, never dead ends ([ADR-23](docs/DECISIONS.md))**
 - Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role; e.g. the coach for the workload of a coachee's epoch plan) override with a reason (stored, audited, badged). Other users' commands are saved in `override_requests` and go to the owner instead of being refused.
 - `processed_commands` is written only when a command commits, so an override or step-up retry with the same `idempotency_key` works.
-- **Flexible, but always communicated:** a change or override that affects other people notifies everyone concerned in the same transaction (students, guardians, coaches, teachers involved: old → new, who, optional message). A requirement that allows such a change names its recipients; a journey step asserts the notices.
+- **Flexible, but always communicated:** a change or override that affects other people notifies everyone concerned in the same transaction (students, guardians, coaches, teachers involved: old → new, who, optional message). Who is told is the table *Changes and who is informed* in PROFILES §3 (a change without a row is a spec gap); a journey step asserts the notices; nobody is told about something they may not see.
 - Hard stops only for access control and security, consent and court orders, data integrity and races, and output a bank or authority rejects; each shows the way forward.
 
 **Theme ([ADR-26](docs/DECISIONS.md))**
@@ -146,7 +146,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 1. requirement row (next number; dropped rows are deleted and their numbers never reused);
 2. journey step(s) with a happy path and a denial/edge case, each one focused scenario with concrete data and its boards as `(screens: …)`, plus the journey's "Requirements", "Features" and "Phone" lines; a step that grows a second scenario is split into a new ID;
 3. matrix row, and for a screen the board row in [design/README §6](design/README.md);
-4. PROFILES §3 if rights change;
+4. PROFILES §3 if rights change or if the change affects other people (row in *Changes and who is informed*);
 5. counts in §1, `README.md`, `requirements/README.md` and the matrix header;
 6. a fact-based ADR if a trade-off is involved.
 

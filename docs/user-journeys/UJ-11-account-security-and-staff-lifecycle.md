@@ -1,10 +1,10 @@
 # User Journey `UJ-11`: Account, Devices, Step-Up Auth, Staff Recovery, Offboarding & Theme
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-03` (OS Student Nora), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-09` (School Admin), `UP-10` (DPO Marc), `UP-12` (Secretary Andrea), `UP-11` (Substitute Sarah), `UP-15` (Operator Ivo)
-- **Requirements:** `REQ-CUST-COMM-009`–`REQ-CUST-COMM-011`, `REQ-CUST-COMM-012`, `REQ-CUST-GOV-001`, `REQ-CUST-GOV-012`, `REQ-CUST-GOV-013`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-016`, `REQ-CUST-GOV-020`, `REQ-CUST-GOV-022`, `REQ-CUST-GOV-023`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-008`, `REQ-TECH-RPC-009`, `REQ-TECH-RPC-012`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`–`REQ-TECH-SEC-011`
-- **Features:** core for every step; S6/E6 use `meals`; S10, S11 and E10 use `epochs` (its notification category and timetable). Phase 1: S1, S2, S7–S9, S12, S13, S15, S16, E7–E9, E12. Phase 2: S10, S11, E10. Phase 3: S3–S5, S14, E1–E5, E11. Phase 4: S6, E6.
+- **Requirements:** `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`–`REQ-CUST-COMM-011`, `REQ-CUST-COMM-012`, `REQ-CUST-GOV-001`, `REQ-CUST-GOV-012`, `REQ-CUST-GOV-013`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-016`, `REQ-CUST-GOV-020`, `REQ-CUST-GOV-022`, `REQ-CUST-GOV-023`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-008`, `REQ-TECH-RPC-009`, `REQ-TECH-RPC-012`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`–`REQ-TECH-SEC-011`
+- **Features:** core for every step; S6/E6 use `meals`; S10, S11 and E10 use `epochs` (its notification category and timetable). Phase 1: S1, S2, S7–S9, S12, S13, S15–S17, E7–E9, E12, E13. Phase 2: S10, S11, E10. Phase 3: S3–S5, S14, E1–E5, E11. Phase 4: S6, E6.
 - **Preconditions:** `UP-01` is signed in on an iPhone (home-screen app), desktop Chrome and an iPad last used 3 days ago; no second factor. School theme: preset *Aare*, soft corners, font Inter, default scheme *Wie das Gerät*. `UP-04`: TOTP (from Phase 3 also a passkey). `UP-09`: last second factor 25 min ago.
-- **Phone (390 px):** S1, S8, S10, S11, S13, S15 also run in the phone project (boards `Account`, `Appearance`, `ThemeStudio`).
+- **Phone (390 px):** S1, S8, S10, S11, S13, S15, S17 also run in the phone project (boards `Account`, `Appearance`, `ThemeStudio`, `Notifications`).
 
 "Live" means within 2 s without reload (AGENTS.md §6).
 
@@ -24,7 +24,7 @@
 
 ### `UJ-11.S4` — Staff Offboarding with Successor Handover
 1. **Action:** `UP-04` leaves on `2027-07-31`; `UP-09` clicks *Austritt planen* with successor `UP-11` (screens: `PersonDetail`).
-2. **Expected:** At `2027-07-31 23:59` his sessions end; threads, coachees, module offerings, slots and duties move to `UP-11`; families see the new contact live; history keeps *"Lukas Meier"* as author. A guardian role would stay.
+2. **Expected:** At `2027-07-31 23:59` his sessions end; threads, coachees, module offerings, slots and duties move to `UP-11`; families see the new contact live; `UP-11`, the families of his coachees (*Coach: Lukas Meier → …*) and the students enrolled in his offerings with their guardians and coaches (new teacher) each get a notice; history keeps *"Lukas Meier"* as author. A guardian role would stay.
 
 ### `UJ-11.S5` — Multi-Role User Switching Context
 1. **Action:** A teacher who is also a guardian logs in.
@@ -74,6 +74,10 @@
 1. **Action:** `UP-09` is the only admin and has lost her second factor. `UP-15` runs `schulkern recover-admin --email admin@demo.schulkern.test` as a one-off Job.
 2. **Expected:** Her sessions and second factors are revoked; a single-use link goes to her email; she must set up a new second factor before anything works. One `admin_audit_log` row (actor *operator*), an email to the DPO `UP-10`; the Job output shows no personal data, and the operator gets no session.
 
+### `UJ-11.S17` — The Notification List: What Changed, Who Did It
+1. **Action:** `UP-01` and `UP-03` are signed in. `UP-09` moves Nora from coach Lukas Meier to Petra Lang and adds the message *"Lukas Meier übernimmt die Basisstufe."* (`UJ-17.S18`). `UP-01` opens the bell, then the entry (screens: `Classes`, `Notifications`).
+2. **Expected:** Before saving, the form names who will be told (*"Nora, ihre Eltern und beide Coaches werden informiert."*). Live, the bells of `UP-01` and `UP-03` count 1 unread. The entry reads *"Coach von Nora: Lukas Meier → Petra Lang"* with *Karin Tobler (Schulleitung)*, the time and the message, and links to the child's overview; opening it marks it read and the count drops. Lukas Meier and Petra Lang each have their own entry; `UP-09`, who made the change, has none. Mailpit holds one neutral email per recipient who has *Sofort* (topic and link; no child and no coach named). The list is sorted newest first and keeps read entries.
+
 ## Edge Cases
 
 | Case | Trigger | Expected |
@@ -90,3 +94,4 @@
 | `UJ-11.E10` | `UP-01` sets *Module und Einschreibung* to *Täglich*; two of Nora's pending enrolments are decided at `10:00` and `14:00` (screens: `Account`). | No email at those times; one digest at `18:00` (`clock.Clock`) lists both, naming no child and no module. The portal showed both live. |
 | `UJ-11.E11` | `UP-01` sets a password of 11 characters (screens: `Account`). | Field error naming the minimum of 12; nothing saved. |
 | `UJ-11.E12` | In the step-up prompt `UP-09` enters a wrong code, then clicks *Abbrechen* (screens: `Totp`). | The error text of `UJ-01.E9`; after *Abbrechen* the role change is not saved and the form keeps her input. |
+| `UJ-11.E13` | Info-only father `UP-14` (Daniel) is signed in when `UP-09` changes Lina's coach. `UP-09` then removes the link of a guardian linked to Elin by mistake (`UJ-17.S8`), who has two entries about Elin. `UP-03` calls `ListNotifications` and `MarkNotificationsRead` for `UP-01`'s entries via raw RPC (screens: `Notifications`). | Daniel gets no entry and no email about Lina; Anna gets hers. The unlinked guardian finds only the entry about the removed link; the two about Elin are no longer listed. `UP-03` gets only her own entries, and marking another person's entry answers `PERMISSION_DENIED`. No entry and no email contains a health detail or an absence reason. |

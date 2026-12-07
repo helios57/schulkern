@@ -101,6 +101,55 @@ Only the owner (and always the school admin) may resend a command with `override
 
 A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`, and their request goes to that owner. A teacher's request to cancel an own offering that has enrolments goes to the school admin; changing it (time, room, teachers, places) is the teacher's own right, also with enrolments.
 
+### Changes and Who Is Informed ([ADR-23](../DECISIONS.md), `REQ-CUST-COMM-005`)
+
+Every change, decision, cancellation or override that affects other people writes a notice for each person in the right-hand column, in the same transaction: an entry in the notification list (what changed, before → after; who did it; the optional message) and, by the person's choice, the neutral email. The person who made the change gets none. This table is the only place that says who is told; a change that is missing here is a specification gap.
+
+- **Family** = the student (with an own login) and the guardians with `custody` or `academic_view`, in every household. An info-only guardian gets no notice about a child.
+- **Coach** and **teachers** are the student's coach and the teachers of the offering concerned; no other teacher is told.
+- **Live only** = every open client that may see it follows live; nobody gets a notice.
+- A notice never carries health-tier data or an absence reason, is never sent to a person a pickup restriction names, and is listed only while the person may still see its subject.
+- The rows under *Later features* fix the recipients now; the journeys of those features (`UJ-03`–`UJ-10`) assert the notices when their phase starts.
+
+| Change | Who is informed |
+| :--- | :--- |
+| **Core** | |
+| A student's coach changed (also by an offboarding) | Family, the old and the new coach |
+| A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access) |
+| Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable) |
+| A language or a sign-in method switched off | The users who used it |
+| Calendar link renewed by the office | The person (for a student: the family) |
+| Override request approved or declined | The requester; an approved command then follows its own row |
+| Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering | That teacher (one notice per run) |
+| Master data corrected by the office, roster sync, school name, school year and holidays, workload bands, unused time windows, theme | Live only (the office sees the sync report) |
+| **`epochs`** | |
+| The enrolment window opens; the admin's reminder | Students with a login and guardians (reminder: those without a confirmed plan) |
+| Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
+| A time window that offerings use changed; time, room or teachers of a released offering changed | Families of the enrolled students, their coaches, the offering's teachers (old and new) |
+| Offering cancelled | Families of the enrolled students, their coaches, the offering's teachers |
+| Personal offering released | That student's family and coach |
+| Offering released; topic, pass mark, places, module texts or rules changed; draft changed | Live only |
+| Plan submitted; enrolment waiting for a decision (also a trial); self-module proposal; removal request after the window | The deciders (coach, the offering's teachers): to-do list live and a notice |
+| Pending enrolment accepted or rejected | Family; the coach when someone else decided |
+| Enrolment added, removed or moved by staff (on behalf, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned |
+| The student's or guardian's own changes while the window is open (enrol, remove, undo, withdraw a pending enrolment, trial to regular) | Live only (the coach's and the teachers' lists follow) |
+| Draw at window close; promotion from the waitlist | Family (result); the coach for a student left without a place and for a promotion |
+| Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
+| Self module approved or sent back for revision | Family |
+| Completion recorded or changed (also a second attempt or a late recording); coach's remark on a report saved | Family; the coach when a teacher recorded it |
+| Self-reflection saved | Live only (the teachers and the coach see it) |
+| **Later features** | |
+| Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
+| Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason; staff views live |
+| Meal, bus or care booking changed by staff; waitlist promotion; overbooking; *Kulanz* | The guardians of that booking (the waiver: guardians with `billing`) |
+| Substitution set or ended | The substitute and the person replaced |
+| Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
+| Event changed or cancelled | The registered families |
+| Invoice, credit note, dunning stage, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only |
+| Offer made or extended, application decided, withdrawal confirmed | The applicant's or custodial guardians; on a withdrawal also the class teacher and the coach |
+| Learning report released; incident recorded | Guardians with `custody` or `academic_view` (a report also the OS student); an incident notice has no details |
+| Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
+
 ### Notes
 
 - **Coach** ([ADR-27](../DECISIONS.md)): "own coachees" are the students whose `coach_user_id` is the teacher; "own offerings" are the module offerings the teacher is assigned to; "own modules" are the catalog modules the teacher created (`modules.owner_user_id`). A teacher may offer any catalog module, with themselves as its teacher. Draft offerings are visible only to their teachers, the office and the school admin. A personal offering (one student) is visible only to that student, the student's guardians and coach, its teachers, the office and the school admin; for everyone else it does not exist. A trial enrolment (*Schnuppern*) follows the rows of a regular one.

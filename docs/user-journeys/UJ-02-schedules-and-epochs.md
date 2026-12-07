@@ -25,7 +25,7 @@
 
 ### `UJ-02.S3` — *Selbstmodul* Proposal, Revision & Coach Approval
 1. **Action:** `UP-03` proposes the self module *Solar-Wetterstation* (goals, commitments, `1.5 WS`, *Ohne feste Zeit*). Coach `UP-04` clicks *Überarbeitung verlangen* with a comment; Nora revises the commitments and resubmits; `UP-04` clicks *Genehmigen* (screens: `SelfModule`, `SelfModuleReview`, `Planner`).
-2. **Expected:** Each state (`PROPOSED`, `REVISION_REQUESTED`, `APPROVED`) and the coach's comment appear live on the other side. The review page shows the effect (*Plan heute 19 WS · mit dem Selbstmodul 20,5 WS*). Until approval the plan stays at 19 WS. The approved self module is part of Nora's plan (14 modules, `20.5 WS`, *"Noch 1,5 WS bis zu deinem Ziel."*) and is listed under *Ohne feste Zeit*.
+2. **Expected:** Each state (`PROPOSED`, `REVISION_REQUESTED`, `APPROVED`) and the coach's comment appear live on the other side; Nora and `UP-01` get a notice for each decision of the coach, and `UP-04` one for the proposal and one for the resubmission. The review page shows the effect (*Plan heute 19 WS · mit dem Selbstmodul 20,5 WS*). Until approval the plan stays at 19 WS. The approved self module is part of Nora's plan (14 modules, `20.5 WS`, *"Noch 1,5 WS bis zu deinem Ziel."*) and is listed under *Ohne feste Zeit*.
 
 ### `UJ-02.S4` — Schedule Change Rejected with a Reason
 1. **Action:** `UP-09` rejects `UP-01`'s request to drop Leo's `Thu PM` (*"mandatory core half-day for Grade 3"*).
@@ -41,7 +41,7 @@
 
 ### `UJ-02.S7` — Module Completion at Epoch End
 1. **Action:** In the closing week (`2026-12-16`) `UP-04` opens *Abschluss* of *Holzwerkstatt II*, sets Nora to *Abgeschlossen*, tests `85 %`, assignments `90 %`, a comment, and clicks *Abschlüsse speichern*. All other completions of Nora's Epoch 2 are already recorded: *Deutsch: Rechtschreibung* `NOT_COMPLETED`, the rest and the self module `COMPLETED` (screens: `TeacherModule`, `Completions`).
-2. **Expected:** Nora and `UP-01` see the completion live in *Modulabschlüsse* with percentages and comment. The tile *Epoche 2* reads *"19 von 20,5 WS abgeschlossen · 13 von 14 Modulen abgeschlossen"*.
+2. **Expected:** Nora and `UP-01` see the completion live in *Modulabschlüsse* with percentages and comment, and both get a notice. The tile *Epoche 2* reads *"19 von 20,5 WS abgeschlossen · 13 von 14 Modulen abgeschlossen"*.
 
 ### `UJ-02.S8` — Epoch Report on Screen
 1. **Action:** On `2026-12-19`, after the closing week (completions as in `UJ-02.S7`), `UP-03` opens *Auswertung* for Epoch 2 (screens: `Reports`).
@@ -49,7 +49,7 @@
 
 ### `UJ-02.S9` — Fair Draw at Window Close
 1. **Action:** Eleven students of OS 8 and 9 requested *Robotik-Labor* (max 8), each with the alternative *Töpfern*; *Holzwerkstatt II* has 11 requests for 12 places. The window closes on `2026-10-09 18:00` (`clock.Clock`) (screens: `Enrolments`, `OfferingDetail`).
-2. **Expected:** *Holzwerkstatt II* is confirmed for all 11 without a draw. *Robotik-Labor* confirms the first 8 in the order `sha256(seed ‖ student_id)`; the other 3 are `WAITLISTED` in that order, moved to *Töpfern* and marked *durch die Ziehung in Töpfern*. The overview reads *"8 Plätze vergeben · 3 auf der Warteliste"*; each of the 11 sees the result live in their plan and gets a neutral email; one audit row (*Ziehung*, seed, counts). Nothing else is assigned.
+2. **Expected:** *Holzwerkstatt II* is confirmed for all 11 without a draw. *Robotik-Labor* confirms the first 8 in the order `sha256(seed ‖ student_id)`; the other 3 are `WAITLISTED` in that order, moved to *Töpfern* and marked *durch die Ziehung in Töpfern*. The overview reads *"8 Plätze vergeben · 3 auf der Warteliste"*; each of the 11 sees the result live in their plan, and each family gets a notice with the result and the neutral email; one audit row (*Ziehung*, seed, counts). Nothing else is assigned.
 
 ### `UJ-02.S10` — The Coach Confirms the Plan; *My Week*
 1. **Action:** After the draw `UP-04` opens Nora's submitted plan, writes a note to her and clicks *Plan bestätigen* (screens: `CoachPlans`, `MyWeek`).
@@ -80,7 +80,7 @@
 | `UJ-02.E3` | `UP-04` adds to *Holzwerkstatt II* the rule *"Holzwerkstatt III besucht"* while *Holzwerkstatt III* requires *Holzwerkstatt II* (2 hops); then the same through a third module (3 hops) (screens: `ModuleEdit`). | Not saved (integrity): the rule is marked with a text naming the circle, *Speichern und für Epoche anbieten* is unavailable until the rule is removed; the raw RPC answers `FAILED_PRECONDITION`. |
 | `UJ-02.E4` | Yara Sommer (OS 8, coach Petra Lang), who has not attended *Holzwerkstatt I*, sees *"Regel nicht erfüllt"* on *Holzwerkstatt II*, clicks *Trotzdem einschreiben* with the note *"habe zu Hause eine Werkbank"*. `UP-04` accepts as the offering's teacher with the comment *"Einführung in Woche 1"* (screens: `OfferingInfo`, `TeacherModule`). | Saved as `PENDING` (*Wartet auf Entscheid*) with `RULE_PREREQUISITE`; it counts as open WS in her plan, holds no place and appears live for `UP-04` (with her note) and on Petra Lang's coach list. Accepted: `REQUESTED` (the offering has a maximum, the draw is ahead), badge with decider and comment. Yara and her guardians see the outcome live and get a neutral email; one audit row. |
 | `UJ-02.E5` | Two admins approve conflicting requests for one student at once. | Serialized; the second gets a conflict and reloads. |
-| `UJ-02.E6` | Nora adds *Handarbeit* (Tue W3, max 10, 8 confirmed) 1 minute after the enrolment window closed (`clock.Clock`); `UP-04` accepts as her coach (screens: `OfferingInfo`, `CoachPlans`, `MyWeek`). | Warning *"Einschreibefenster geschlossen"* before the tap; saved as `PENDING` (`WINDOW_CLOSED`), listed for `UP-04` and the offering's teacher, shown in *Meine Woche* as *wartet auf Entscheid*. Accepted: `CONFIRMED` because a place is free; 9 of 10. |
+| `UJ-02.E6` | Nora adds *Handarbeit* (Tue W3, max 10, 8 confirmed) 1 minute after the enrolment window closed (`clock.Clock`); `UP-04` accepts as her coach (screens: `OfferingInfo`, `CoachPlans`, `MyWeek`). | Warning *"Einschreibefenster geschlossen"* before the tap; saved as `PENDING` (`WINDOW_CLOSED`), listed for `UP-04` and the offering's teacher, shown in *Meine Woche* as *wartet auf Entscheid*. Accepted: `CONFIRMED` because a place is free; 9 of 10; Nora and `UP-01` get the notice, and the teacher of *Handarbeit* sees her on the list live. |
 | `UJ-02.E7` | `REQ-CUST-ACAD-017` (`COULD`): `UP-04` releases an offering in room *Zimmer 5* at Tue W4, where *Robotik-Labor* already is (screens: `OfferingEdit`). | Warning *"Der Raum «Zimmer 5» ist dann durch «Robotik-Labor» belegt."*; he picks another room, or releases with a reason (badge, audit row); saving as a draft always works. |
 | `UJ-02.E8` | Kitchen (`UP-05`) or finance (`UP-08`) requests Leo's support plan. | `PERMISSION_DENIED`, logged via `audit.append`. |
 | `UJ-02.E9` | `UP-04` records a completion for *Robotik-Labor* (not his offering) via raw RPC (screens: `Modules`). | `PERMISSION_DENIED`; *Robotik-Labor* has no *Teilnehmende* or *Abschluss* entry in his *Meine Module*. |

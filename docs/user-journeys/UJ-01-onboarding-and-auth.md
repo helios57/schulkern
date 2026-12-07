@@ -26,7 +26,7 @@
 
 ### `UJ-01.S4` — Locked Account: Multi-Tab Sign-Out (`1008`)
 1. **Action:** `UP-04` has 3 tabs (one leader socket, two followers). `UP-09` opens his person page and locks the account (*Konto sperren*) (screens: `PersonDetail`).
-2. **Expected:** Live, all 3 tabs show `auth_failed`, stores are cleared, no reconnect attempts, redirect to the login page. The server deleted his tickets and closed the socket with `1008`. His status reads *Gesperrt*; one audit row.
+2. **Expected:** Live, all 3 tabs show `auth_failed`, stores are cleared, no reconnect attempts, redirect to the login page. The server deleted his tickets and closed the socket with `1008`. His status reads *Gesperrt*; one audit row. Mailpit holds the neutral email *Konto gesperrt* for him (no reason given; whom to contact).
 
 ### `UJ-01.S5` — Invitation: Language and Next Sign-In Method
 1. **Action:** Guardian Carla Bianchi (`carla.bianchi@example.ch`, mother of Luca) opens her invitation, switches the language to *FR*, clicks *Einladung annehmen* and keeps *Anmeldelink per E-Mail* (screens: `Invite`, `MyWeek`).
@@ -54,7 +54,7 @@
 
 ### `UJ-01.S11` — Role Change Ends Open Sessions
 1. **Action:** Teacher Petra Lang has 2 tabs open. `UP-09` adds the role *Sekretariat* to her (step-up, `UJ-11.S2`) (screens: `PersonDetail`).
-2. **Expected:** Live, her tickets are deleted and both tabs show `auth_failed` (`1008`) and the login page. After signing in again she has the role switcher *Lehrperson* / *Sekretariat*. One audit row (before, after).
+2. **Expected:** Live, her tickets are deleted and both tabs show `auth_failed` (`1008`) and the login page. After signing in again she has the role switcher *Lehrperson* / *Sekretariat* and finds the notice *"Rollen: Lehrperson → Lehrperson, Sekretariat"* with who changed them; Mailpit holds the neutral email (it cannot be muted). One audit row (before, after).
 
 ### `UJ-01.S12` — Login Page in Four Languages
 1. **Action:** A visitor opens the login page and switches *DE → FR → IT → EN* (screens: `Login`).
@@ -74,4 +74,4 @@
 | `UJ-01.E8` | An invitation link is opened 8 days after sending, or again after acceptance. `UP-09` then resends it (`UJ-17.S15`) (screens: `Invite`, `Invitations`). | Generic *"Diese Einladung gilt nicht mehr. Melde dich bei der Schule."*, no account data shown. The resent link works once; the old one stays invalid. |
 | `UJ-01.E9` | `UP-04` enters a wrong 6-digit code (screens: `Totp`). | *"Dieser Code stimmt nicht oder wurde schon benutzt."*; no session; the per-account rate limit counts the attempt. |
 | `UJ-01.E10` | A Microsoft account from another tenant (`tid-other`) with an invited email tries *Mit Schulkonto anmelden* (screens: `Login`). | Generic *"Account not invited"*; nothing is linked. |
-| `UJ-01.E11` | `UP-09` switches *Google-Konto* off in the sign-in settings (screens: `SettingsSchool`, `Login`, `Invite`). | The Google button is gone from the login page and from step 2 of the invitation; `GET /auth/oauth/google/start` answers `404`. *Link per E-Mail* cannot be switched off. Reto, linked to Google, signs in with a sign-in link. |
+| `UJ-01.E11` | `UP-09` switches *Google-Konto* off in the sign-in settings (screens: `SettingsSchool`, `Login`, `Invite`). | The Google button is gone from the login page and from step 2 of the invitation; `GET /auth/oauth/google/start` answers `404`. *Link per E-Mail* cannot be switched off. Reto, linked to Google, signs in with a sign-in link; he and every other user linked to Google got a notice and the neutral email that the Google sign-in is off and the sign-in link works. |
