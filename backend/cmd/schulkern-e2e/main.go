@@ -10,11 +10,11 @@
 // database, listens on free loopback ports, prints one JSON line when it is
 // ready and drops its database when it is told to shut down:
 //
-//	{"url":"http://127.0.0.1:41873","control":"http://127.0.0.1:38211","token":"…","database":"schulkern_t_…"}
+//	{"url":"http://127.0.0.1:41873","control":"http://127.0.0.1:38211","token":"…","database":"schulkern_t_…","start":"2027-01-11T08:00:00+01:00"}
 //
 // Environment: SCHULKERN_TEST_DB_URL (superuser DSN, see internal/testfx),
 // SCHULKERN_ENV=development, optional SCHULKERN_E2E_NOW (RFC 3339 start time
-// of the clock; default: the real time at start, standing still), optional
+// of the clock; default: testfx.FixtureStart; it stands still), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
 // shared Mailpit; without it sending mail fails).
@@ -43,7 +43,6 @@ import (
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/app"
-	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -64,13 +63,16 @@ type ready struct {
 	Control  string `json:"control"`
 	Token    string `json:"token"`
 	Database string `json:"database"`
+	// Start is the instant the clock stands at (RFC 3339, Europe/Zurich).
+	Start string `json:"start"`
 }
 
 func run(ctx context.Context, getenv func(string) string, stdout io.Writer) error {
 	if env := getenv("SCHULKERN_ENV"); env != string(app.EnvDevelopment) {
 		return fmt.Errorf("SCHULKERN_ENV must be development, not %q", env)
 	}
-	start := clock.SystemClock{}.Now()
+	// Never the real time: a test that does not set the clock sees the fixtures' instant on every run.
+	start := testfx.FixtureStart()
 	if raw := getenv("SCHULKERN_E2E_NOW"); raw != "" {
 		t, err := time.Parse(time.RFC3339, raw)
 		if err != nil {
@@ -132,7 +134,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		_ = a.Shutdown(context.Background())
 		return err
 	}
-	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database})
+	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database, Start: fake.Now().Format(time.RFC3339)})
 	fmt.Fprintln(stdout, string(line))
 
 	select {

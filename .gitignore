@@ -22,3 +22,6 @@ node_modules/
 *.exe
 coverage.out
 /ci/.build.log
+
+# test output
+/frontend/.vitest/

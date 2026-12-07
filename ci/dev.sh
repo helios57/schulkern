@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs one command in the toolchain container: ci/dev.sh go test ./...   (working directory: /work)
 # Set DEV_WORKDIR to run elsewhere: DEV_WORKDIR=/work/backend ci/dev.sh go vet ./...
-# The services it starts stay up; the next ci/gates.sh or ci/profile.sh stops them.
+# The services it starts stay up; the next ci/gates.sh or ci/profile.sh removes them (ci/clean.sh too).
 set -eu
 cd "$(dirname "$0")/.."
 . ci/compose.sh

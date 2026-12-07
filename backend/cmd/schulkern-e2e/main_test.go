@@ -416,3 +416,25 @@ func eventually(t *testing.T, what string, cond func() bool) {
 		runtime.Gosched()
 	}
 }
+
+// Without SCHULKERN_E2E_NOW the clock starts at the fixtures' instant, never at the real time: a
+// test that forgets to set the clock sees the same day on every run.
+func TestRun_startsAtTheFixtureInstant(t *testing.T) {
+	h := startHarness(t, nil)
+	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+
+	const want = "2027-01-11T08:00:00+01:00"
+	if got := testfx.FixtureStart().Format(time.RFC3339); got != want {
+		t.Fatalf("testfx.FixtureStart = %s, want %s", got, want)
+	}
+	if h.ready.Start != want {
+		t.Fatalf("ready line: start = %q, want %q", h.ready.Start, want)
+	}
+	if code, body := h.call("GET", "/clock", ""); code != 200 || body != `{"now":"`+want+`"}` {
+		t.Fatalf("GET /clock: %d %s", code, body)
+	}
+	// It stands still.
+	if code, body := h.call("GET", "/clock", ""); code != 200 || body != `{"now":"`+want+`"}` {
+		t.Fatalf("GET /clock again: %d %s", code, body)
+	}
+}

@@ -79,6 +79,68 @@ describe('I18n', () => {
     expect(i18n.t(demo('demo.plain'))).toBe('Close');
   });
 
+  // A loader whose answer for one locale is held back until the test releases it.
+  function held(locale: Locale) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const heldLoader = async (l: Locale) => {
+      if (l === locale) await gate;
+      return texts[l];
+    };
+    return { loader: heldLoader, release };
+  }
+
+  it('keeps the texts of a feature that registers while the locale is switching', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    const slow = held('en');
+    await i18n.register('demo', slow.loader);
+
+    const switching = i18n.use('en');
+    // A lazy route arrives in the middle of the switch.
+    await i18n.register('late', loader);
+    expect(i18n.t(demo('late.plain'))).toBe('Schliessen');
+    slow.release();
+    await switching;
+
+    expect(i18n.locale()).toBe('en');
+    expect(i18n.t(demo('demo.plain'))).toBe('Close');
+    expect(i18n.t(demo('late.plain'))).toBe('Close');
+  });
+
+  it('loads a feature for the locale that is current when its registration finishes', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    const slow = held('de-CH');
+    const registering = i18n.register('demo', slow.loader);
+    // The locale changes while the feature's de-CH texts are still loading.
+    await i18n.use('fr-CH');
+    slow.release();
+    await registering;
+
+    expect(i18n.locale()).toBe('fr-CH');
+    expect(i18n.t(demo('demo.plain'))).toBe('Fermer');
+  });
+
+  it('lets the last of two overlapping locale switches win, whichever loads faster', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    const slow = held('fr-CH');
+    await i18n.register('demo', slow.loader);
+
+    const first = i18n.use('fr-CH');
+    const second = i18n.use('en');
+    await second;
+    expect(i18n.locale()).toBe('en');
+    // The earlier switch finishes loading afterwards; its result is stale and dropped.
+    slow.release();
+    await first;
+
+    expect(i18n.locale()).toBe('en');
+    expect(i18n.t(demo('demo.plain'))).toBe('Close');
+    expect(document.documentElement.lang).toBe('en');
+  });
+
   it('ships a shell dictionary for every locale', async () => {
     for (const locale of LOCALES) {
       const dictionary = await shellDictionary(locale);

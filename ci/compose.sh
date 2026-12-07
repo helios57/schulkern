@@ -9,7 +9,10 @@
 #                       -v "$git_common:/gitcommon" -e "GIT_DIR=/gitcommon/worktrees/$git_worktree" -e GIT_WORK_TREE=/work
 #                     Without that every git command in the container fails, and a gate that reads
 #                     git (generated code, migrations, the secret scan of the history) has nothing to judge.
-#   stop_services     stops PostgreSQL and Mailpit, unless another run of the project still needs them
+#   stop_services     removes the containers and the network of the project (PostgreSQL, Mailpit),
+#                     unless another run of the project still needs them; the volumes stay.
+#                     ci/clean.sh removes the volumes too, and the projects of working copies
+#                     that no longer exist
 #   COMPOSE_PROJECT_NAME, project
 #                     the compose project of this working copy (exported, so every docker compose
 #                     call of the caller uses it)
@@ -44,6 +47,18 @@ for volume in schulkern_go_mod schulkern_cache; do
   docker volume create "$volume" > /dev/null
 done
 
+# Where the project comes from, for ci/clean.sh --stale: once the containers are removed
+# (stop_services), nothing of a project names its working copy any more; compose labels its
+# containers with it (com.docker.compose.project.working_dir), not its volumes. So an empty
+# volume carries the path, in the form the host knows (pwd -W: the Windows form in Git Bash).
+# Only for the names ci/clean.sh ever removes.
+case "$project" in
+  schulkern-*)
+    docker volume create --label "schulkern.project=$project" \
+      --label "schulkern.working_dir=$(pwd -W 2> /dev/null || pwd -P)" "${project}_working_copy" > /dev/null
+    ;;
+esac
+
 git_common=""
 git_worktree=""
 if [ -f .git ]; then
@@ -66,7 +81,9 @@ build_toolchain() {
   rm -f ci/.build.log
 }
 
-# The services hold only disposable test data; the volumes stay for the next run. A second run in
+# The services hold only disposable test data. `down` removes their containers and the network, so
+# a working copy that is deleted afterwards leaves no container behind; the volumes (database,
+# node_modules, Angular cache) stay for the next run, and ci/clean.sh removes them. A second run in
 # the same working copy (ci/dev.sh or ci/profile.sh next to the gates) uses the same services:
 # while one of its toolchain containers is up, they stay up. Another working copy has its own.
 stop_services() {
@@ -75,5 +92,5 @@ stop_services() {
     echo "ci: another run of the compose project $project is under way; PostgreSQL and Mailpit stay up for it"
     return 0
   fi
-  $compose stop >/dev/null 2>&1 || true
+  $compose down --remove-orphans > /dev/null 2>&1 || true
 }

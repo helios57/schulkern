@@ -35,6 +35,8 @@ export function pickLocale(preferred: readonly string[]): Locale {
 export class I18n {
   private readonly document = inject(DOCUMENT);
   private readonly loaders = new Map<string, DictionaryLoader>();
+  /** Counts the calls of use(); a call that is no longer the latest drops its result. */
+  private generation = 0;
   private readonly state = signal<{ locale: Locale; features: Readonly<Record<string, Dictionary>> }>({
     locale: pickLocale(this.document.defaultView?.navigator.languages ?? []),
     features: {},
@@ -47,23 +49,42 @@ export class I18n {
     this.document.documentElement.lang = this.state().locale;
   }
 
-  /** Registers a feature's loader and loads its texts for the current locale. */
+  /**
+   * Registers a feature's loader and loads its texts for the locale that is current when the
+   * loading finishes: if the locale changed meanwhile, the texts are loaded again for the new one.
+   */
   async register(feature: string, loader: DictionaryLoader): Promise<void> {
     this.loaders.set(feature, loader);
-    const locale = this.state().locale;
-    const dictionary = await loader(locale);
-    // The locale may have changed while loading; use() then loads this feature itself.
-    if (this.state().locale === locale) {
-      this.state.update((s) => ({ locale: s.locale, features: { ...s.features, [feature]: dictionary } }));
+    for (;;) {
+      const locale = this.state().locale;
+      const dictionary = await loader(locale);
+      // Registered again with another loader while this one was loading: that call takes over.
+      if (this.loaders.get(feature) !== loader) return;
+      if (this.state().locale === locale) {
+        this.state.update((s) => ({ locale: s.locale, features: { ...s.features, [feature]: dictionary } }));
+        return;
+      }
     }
   }
 
-  /** Switches the locale: loads every registered feature first, then swaps all texts at once. */
+  /**
+   * Switches the locale: loads every registered feature first, also those that register while it
+   * loads, then swaps all texts at once. Of two switches that overlap the later call wins,
+   * whichever loads faster; the earlier one resolves without changing anything.
+   */
   async use(locale: Locale): Promise<void> {
-    const entries = await Promise.all(
-      [...this.loaders].map(async ([feature, loader]) => [feature, await loader(locale)] as const),
-    );
-    this.state.set({ locale, features: Object.fromEntries(entries) });
+    const generation = ++this.generation;
+    const loaded = new Map<string, Dictionary>();
+    for (;;) {
+      const missing = [...this.loaders].filter(([feature]) => !loaded.has(feature));
+      if (missing.length === 0) break;
+      const entries = await Promise.all(
+        missing.map(async ([feature, loader]) => [feature, await loader(locale)] as const),
+      );
+      if (generation !== this.generation) return;
+      for (const [feature, dictionary] of entries) loaded.set(feature, dictionary);
+    }
+    this.state.set({ locale, features: Object.fromEntries(loaded) });
     this.document.documentElement.lang = locale;
   }
 

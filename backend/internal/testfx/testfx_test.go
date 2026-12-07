@@ -413,3 +413,36 @@ func TestGoroutineBaseline_failsOnALeakAndWaitsForUnwinding(t *testing.T) {
 		t.Fatal("a leaked goroutine was hidden by another one that ended")
 	}
 }
+
+// Fixtures do not depend on the day they are built: the template is filled at FixtureStart, a
+// Monday morning in Zurich, and its name changes with that instant.
+func TestFixtureStart_isAMondayMorningInZurichAndTheTemplateIsBuiltThen(t *testing.T) {
+	start := FixtureStart()
+	if got := start.Format(time.RFC3339); got != "2027-01-11T08:00:00+01:00" {
+		t.Fatalf("FixtureStart = %s", got)
+	}
+	if start.Weekday() != time.Monday || start.Location().String() != "Europe/Zurich" {
+		t.Fatalf("FixtureStart is a %s in %s; want a Monday in Europe/Zurich", start.Weekday(), start.Location())
+	}
+
+	pool := NewPool(t)
+	var first, last time.Time
+	if err := pool.QueryRow(context.Background(), "SELECT min(applied_at), max(applied_at) FROM schema_migrations").Scan(&first, &last); err != nil {
+		t.Fatal(err)
+	}
+	if !first.Equal(start) || !last.Equal(start) {
+		t.Fatalf("the template was migrated between %s and %s; want exactly FixtureStart %s", first, last, start)
+	}
+
+	name, err := TemplateName()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := templateName(start.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(name, templatePrefix) || len(name) != len(templatePrefix)+16 || other == name {
+		t.Fatalf("template names: %q for FixtureStart, %q an hour later; want two different names", name, other)
+	}
+}

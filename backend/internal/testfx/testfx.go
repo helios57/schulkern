@@ -7,7 +7,8 @@
 // point at the wrong database; a missing database fails the test unless the
 // environment declares that it has none. Changed (AGENTS.md §3): testfx builds
 // the template itself, under an advisory lock, from a superuser DSN; its name
-// is keyed by a hash of the migrations (and of the seed, from slice K2).
+// is keyed by a hash of the migrations and of the instant it is built at,
+// FixtureStart (and of the seed, from slice K2).
 //
 // Environment:
 //
@@ -33,6 +34,7 @@ package testfx
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -93,13 +95,25 @@ func AdminConfig() (*pgx.ConnConfig, error) {
 	return cfg, nil
 }
 
+// FixtureStart is the instant every fixture begins at: Monday, 11 January 2027, 08:00 in Zurich,
+// the first lesson of an ordinary school week (winter time, the Christmas holidays are over). The
+// fixture template is built at this instant, and the test build's clock starts there unless a
+// test sets another one, so no fixture and no test depends on the day it runs.
+func FixtureStart() time.Time {
+	return time.Date(2027, time.January, 11, 8, 0, 0, 0, clock.Zurich)
+}
+
 // TemplateName is the name of the template for the current migrations.
-func TemplateName() (string, error) {
+func TemplateName() (string, error) { return templateName(FixtureStart()) }
+
+// templateName keys the template by what it is built from: the migrations and the instant.
+func templateName(start time.Time) (string, error) {
 	sum, err := migrate.Checksum(migrations.FS)
 	if err != nil {
 		return "", err
 	}
-	return templatePrefix + sum[:16], nil
+	key := sha256.Sum256([]byte(sum + " " + start.UTC().Format(time.RFC3339)))
+	return templatePrefix + hex.EncodeToString(key[:8]), nil
 }
 
 // EnsureTemplate builds the fixture template if it does not exist yet and
@@ -147,7 +161,7 @@ func EnsureTemplate(ctx context.Context, admin *pgx.ConnConfig) (string, error) 
 	return name, nil
 }
 
-// fill applies the migrations to the template. Slice K2 adds the seed here.
+// fill applies the migrations to the template, at FixtureStart. Slice K2 adds the seed here.
 func fill(ctx context.Context, cfg *pgx.ConnConfig) error {
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
@@ -155,7 +169,7 @@ func fill(ctx context.Context, cfg *pgx.ConnConfig) error {
 	}
 	// The template must have no session when it is cloned.
 	defer conn.Close(context.WithoutCancel(ctx))
-	if _, err := migrate.Apply(ctx, conn, migrations.FS, clock.SystemClock{}.Now()); err != nil {
+	if _, err := migrate.Apply(ctx, conn, migrations.FS, FixtureStart()); err != nil {
 		return fmt.Errorf("testfx: migrating the template: %w", err)
 	}
 	return nil

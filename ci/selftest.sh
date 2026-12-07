@@ -113,6 +113,29 @@ done
 printf 'package app\n\nimport (\n\t"time"\n)\n\nvar _ = time.Second\n' > "$T/$PLANTED_GO"
 must_pass "no-now with a plain import of time" node "$T/ci/check-now.mjs"
 restore "$PLANTED_GO"
+# Fixed waits (AGENTS.md §6.1): time.Sleep in the release code and in tests; a test may wait on a
+# deadline. The allowance of internal/clock/clock.go is time.Now and nothing else.
+echo 'func plantedWait() { time.Sleep(time.Second) }' >> "$T/$GO_FILE"
+must_fail "a fixed wait in Go: time.Sleep" 'config\.go:[0-9]+: a fixed wait \(time\.Sleep\);' node "$T/ci/check-now.mjs"
+restore "$GO_FILE"
+GO_TEST_FILE=backend/internal/app/config_test.go
+for planted in 'func plantedWait() { time.Sleep(50 * time.Millisecond) }' 'var plantedWait = time.Sleep'; do
+  echo "$planted" >> "$T/$GO_TEST_FILE"
+  must_fail "a fixed wait in a Go test: $planted" 'config_test\.go:[0-9]+: a fixed wait \(time\.Sleep\) in a test' node "$T/ci/check-now.mjs"
+  restore "$GO_TEST_FILE"
+done
+PLANTED_GO_TEST=backend/internal/app/selftest_planted_test.go
+printf 'package app\n\nimport pause "time"\n\nfunc plantedWait() { pause.Sleep(pause.Second) }\n' > "$T/$PLANTED_GO_TEST"
+must_fail "a fixed wait in a Go test behind an alias of time" 'selftest_planted_test\.go:[0-9]+: the package "time" is imported as "pause"' node "$T/ci/check-now.mjs"
+printf 'package app\n\nimport (\n\t"testing"\n\t"time"\n)\n\nfunc plantedDeadline(t *testing.T, done chan struct{}) {\n\tstart := time.Now()\n\tselect {\n\tcase <-done:\n\tcase <-time.After(10 * time.Second):\n\t\tt.Fatal(time.Since(start)) // not time.Sleep(…): a comment\n\t}\n}\n' > "$T/$PLANTED_GO_TEST"
+must_pass "no-now with a deadline in a Go test (time.After, time.Now)" node "$T/ci/check-now.mjs"
+restore "$PLANTED_GO_TEST"
+CLOCK_GO=backend/internal/clock/clock.go
+for planted in 'var plantedTimer = time.After' 'func plantedWait() { time.Sleep(time.Second) }' 'var plantedTicker = time.NewTicker(time.Second)'; do
+  echo "$planted" >> "$T/$CLOCK_GO"
+  must_fail "a timer in internal/clock/clock.go, which may only read time.Now: $planted" 'clock\.go:[0-9]+: (the system clock|a fixed wait)' node "$T/ci/check-now.mjs"
+  restore "$CLOCK_GO"
+done
 SQL_FILE=backend/migrations/9999_selftest_planted.sql
 for planted in 'created_at timestamptz DEFAULT now()' 'created_at timestamptz DEFAULT "now"()' 'created_at timestamptz DEFAULT pg_catalog."now" ()' \
   'd date DEFAULT CURRENT_DATE' 't time DEFAULT current_time' \
@@ -228,6 +251,38 @@ printf '%s\n' '<p>{{ i18n.t("shell.start.title") }} – {{ count() }} / {{ total
   "<p [attr.aria-label]=\"i18n.t('shell.start.check')\">{{ i18n.t('shell.start.lead', { name: 'Nora' }) }}</p>" >> "$T/$HTML_FILE"
 must_pass "template-text with punctuation, symbols, bindings, blocks and a comment" node "$T/ci/check-template-text.mjs"
 restore "$HTML_FILE"
+# A text in TypeScript that a template only passes on: {{ label }}.
+for planted in "export const label = 'Speichern';" 'export const hint = "Wir senden einen Link.";' \
+  'export const count = `${3} Module`;' "export const state = { text: 'noch nicht bereit' };" \
+  "export const host = { 'aria-label': 'Schliessen' };" 'export const answer = `${true ? '"'Ja'"' : '"'Nein'"'}`;' \
+  "export const title = signal('Epochenplan, Woche 3');"; do
+  echo "$planted" >> "$T/$TS_FILE"
+  must_fail "hard-coded text in TypeScript: $planted" 'chip\.ts:[0-9]+: hard-coded text ".*" in TypeScript' node "$T/ci/check-template-text.mjs"
+  restore "$TS_FILE"
+done
+cat >> "$T/$TS_FILE" <<'EOF'
+// Ein Kommentar ist kein Text: Bereit, noch nicht bereit.
+export const words = ['menu', 'ready', 'sk-chip sk-chip--ok', 'button[skChip], a[skChip]', 'Enter', 'ArrowDown', 'de-CH'];
+export const more = ['Europe/Zurich', 'Content-Type', 'application/json; charset=utf-8', 'shell.start.title', '/readyz'];
+export const path = 'M3 9c3-3 6-3 9 0s6 3 9 0z m5 2';
+export const id = `sk-field-${words.length}-control`;
+export const host = {
+  class: 'sk-chip sk-row wrap',
+  '[attr.aria-invalid]': "field.error() ? 'true' : null",
+  '(keydown.enter)': 'open(typeof value)',
+};
+export function fail(): never {
+  throw new Error('Not a text for a person');
+}
+export const found = document.querySelector('nav ul li');
+export const pattern = /it's a "pattern" with words/;
+EOF
+must_pass "template-text with class lists, selectors, key names, paths, bindings, an Error and a comment in TypeScript" node "$T/ci/check-template-text.mjs"
+restore "$TS_FILE"
+I18N_TS=frontend/src/app/core/shell/shell.i18n.ts
+echo "export const fallback = 'Text im Code eines Wörterbuchs';" >> "$T/$I18N_TS"
+must_pass "template-text with a text in a dictionary's own code (*.i18n.ts)" node "$T/ci/check-template-text.mjs"
+restore "$I18N_TS"
 
 # --- deps (ci/check-deps.mjs) ---------------------------------------------------------------------
 must_pass "deps" node "$T/ci/check-deps.mjs"
@@ -648,6 +703,80 @@ else
   echo "selftest: caught: e2e lint: describe.skip, describe.fixme, test.skip, test.only, test.fail, test.slow, test.fixme() in a body, testInfo.skip, test.fixme(condition), test.fixme without a tag, waitForTimeout, imports of node:timers/promises and timers (static and dynamic), timers.setInterval, globalThis.setTimeout, destructuring and aliasing of test; test.fixme('… @UJ-xx.Sy') is allowed"
 fi
 
+# Waiting times of a test's own, and contexts or pages the fixtures do not watch.
+cat > "$PLANTED_SPEC" <<'EOF'
+// Written by ci/selftest.sh and removed again; every statement of the first test is a violation.
+import { expect, test } from './fixtures';
+
+test('a', async ({ page, browser, context }) => {
+  await expect(page.locator('p')).toHaveText('x', { timeout: 10_000 });
+  await expect.poll(() => 1, { timeout: 5_000, intervals: [100] }).toBe(1);
+  await expect(async () => {}).toPass({ 'timeout': 9_000 });
+  await page.goto('/', { timeout: 60_000 });
+  page.setDefaultTimeout(60_000);
+  context.setDefaultNavigationTimeout(60_000);
+  const other = await browser.newContext();
+  await other.newPage();
+  await context.newPage();
+  await browser['newPage']();
+});
+test('b', async ({ browser: { newContext } }) => {
+  await newContext();
+});
+EOF
+lint_planted > "$TMP/eslint.txt" 2>&1
+lint_rc=$?
+cat > "$PLANTED_SPEC" <<'EOF'
+// Written by ci/selftest.sh and removed again; nothing here is a violation.
+import { expect, test } from './fixtures';
+
+test('a', async ({ page, newPage, shot }) => {
+  const other = await newPage();
+  await other.goto('/');
+  await expect(other.locator('p')).toHaveText('x');
+  await expect.poll(() => page.url()).toBe(other.url());
+  await shot('UJ-01.S6', 'Login', other);
+});
+EOF
+lint_planted > "$TMP/eslint-pass.txt" 2>&1
+pass_rc=$?
+rm -f "$PLANTED_SPEC"
+# The config file may set the time a test, an action or a navigation may take; the timeout of the
+# assertions is LIVE_MS. The planted config goes to ESLint on stdin under the real file's name.
+planted_config() { (cd "$ROOT/e2e" && sed "$1" playwright.config.ts | npx eslint --stdin --stdin-filename playwright.config.ts); }
+planted_config 's/expect: { timeout: LIVE_MS }/expect: { timeout: 10_000 }/' > "$TMP/eslint-config.txt" 2>&1
+config_rc=$?
+planted_config 's/expect: { timeout: LIVE_MS }/expect: { timeout: LIVE_MS, intervals: [50] }/' > "$TMP/eslint-config2.txt" 2>&1
+config2_rc=$?
+planted_config 's/^$//' > "$TMP/eslint-config-pass.txt" 2>&1
+config_pass_rc=$?
+own=$(grep -c 'No waiting time of its own' "$TMP/eslint.txt")
+raw=$(grep -c 'Only watched pages' "$TMP/eslint.txt")
+# Own waiting times: timeout on a matcher, timeout and intervals on expect.poll, 'timeout' on toPass,
+# timeout on goto, setDefaultTimeout, setDefaultNavigationTimeout.
+# Unwatched pages: browser.newContext, other.newPage, context.newPage, browser['newPage'], { newContext } of browser.
+if [ "$lint_rc" -eq 0 ] || [ "$own" -ne 7 ] || [ "$raw" -ne 5 ]; then
+  echo "selftest: NOT CAUGHT: e2e lint rules: exit $lint_rc, $own of 7 waiting times of a test's own, $raw of 5 unwatched contexts or pages:"
+  cat "$TMP/eslint.txt"
+  bad=1
+elif [ "$pass_rc" -ne 0 ]; then
+  echo "selftest: BROKEN: e2e lint reports the fixtures' own way (newPage(), expect.poll without options, shot on another page):"
+  cat "$TMP/eslint-pass.txt"
+  bad=1
+elif [ "$config_rc" -eq 0 ] || ! grep -q 'No waiting time of its own' "$TMP/eslint-config.txt" ||
+  [ "$config2_rc" -eq 0 ] || ! grep -q 'No waiting time of its own' "$TMP/eslint-config2.txt"; then
+  echo "selftest: NOT CAUGHT: playwright.config.ts with an assertion timeout other than LIVE_MS (exit $config_rc) or with intervals (exit $config2_rc):"
+  cat "$TMP/eslint-config.txt" "$TMP/eslint-config2.txt"
+  bad=1
+elif [ "$config_pass_rc" -ne 0 ]; then
+  echo "selftest: BROKEN: e2e lint fails on playwright.config.ts as it is:"
+  cat "$TMP/eslint-config-pass.txt"
+  bad=1
+else
+  caught=$((caught + 14))
+  echo "selftest: caught: e2e lint: timeout and intervals on a matcher, expect.poll, toPass and goto, setDefaultTimeout, setDefaultNavigationTimeout, browser.newContext, context.newPage (also computed and destructured), an assertion timeout other than LIVE_MS and intervals in playwright.config.ts; newPage() and shot(step, board, page) are allowed"
+fi
+
 # --- frontend lint rules, against planted files in frontend/src/app (ESLint needs the real project) --
 mkdir -p "$PLANTED_FRONTEND"
 cat > "$PLANTED_FRONTEND/planted.spec.ts" <<'EOF'
@@ -666,13 +795,35 @@ later('i', () => {});
 describe('j', () => {
   it('runs', () => {});
 });
+describe('k', () => {
+  it('waits', async () => {
+    setTimeout(() => {}, 10);
+    globalThis.setInterval(() => {}, 10);
+    await new Promise((resolve) => window.setTimeout(resolve, 5));
+  });
+  it('moves the time instead, which is fine', () => {
+    vi.useFakeTimers({ now: new Date() });
+    vi.advanceTimersByTime(Date.now() - new Date().getTime());
+    vi.useRealTimers();
+  });
+});
 EOF
 cat > "$PLANTED_FRONTEND/planted.ts" <<'EOF'
-// Written by ci/selftest.sh and removed again; both exports are violations.
+// Written by ci/selftest.sh and removed again; the exports down to the comment are violations.
 import type { I18nKey } from '../core/i18n/i18n';
 
 export const cast = 'shell.no.such.key' as I18nKey;
 export const twice = 'shell.no.such.key' as unknown as I18nKey;
+export const today = new Date();
+export const stamp = Date.now();
+export const text = Date();
+export const other = new globalThis.Date();
+export const third = window.Date.now();
+export const Clock = Date;
+export const now = Date.now;
+// Not the clock: a conversion and a duration.
+export const fixed = new Date('2027-01-11T07:00:00Z').getTime() + new Date(0).getTime();
+export const took = performance.now();
 EOF
 echo '<p>{{ $any(this).nothing }}</p>' > "$PLANTED_FRONTEND/planted.html"
 (cd "$ROOT/frontend" && npx eslint --no-warn-ignored src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
@@ -681,14 +832,22 @@ rm -rf "$PLANTED_FRONTEND"
 not_run=$(grep -c 'A test that does not run' "$TMP/eslint.txt")
 casts=$(grep -c 'No cast to I18nKey' "$TMP/eslint.txt")
 anys=$(grep -c 'template/no-any' "$TMP/eslint.txt")
+waits=$(grep -c 'No fixed waits in a spec' "$TMP/eslint.txt")
+clocks=$(grep -c 'No browser clock' "$TMP/eslint.txt")
 # Tests that do not run: seven member calls, const { skip } = it (declarator and key), const later = describe.
-if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$casts" -ne 2 ] || [ "$anys" -ne 1 ] || grep -qE "^ +1[34]:" "$TMP/eslint.txt"; then
-  echo "selftest: NOT CAUGHT: frontend lint rules: exit $lint_rc, $not_run of 10 skipped or focused tests, $casts of 2 casts to I18nKey, $anys of 1 \$any() in a template, or a plain describe/it (lines 13 and 14) was reported:"
+# Fixed waits in a spec: setTimeout, globalThis.setInterval, window.setTimeout (lines 18 to 20); fake
+# timers and the clock are fine in a spec (lines 22 to 26).
+# The browser clock outside specs: new Date(), Date.now(), Date(), new globalThis.Date(),
+# window.Date.now(), an alias of Date, a reference to Date.now (planted.ts lines 6 to 12); a
+# conversion and performance.now() are fine (lines 14 and 15).
+if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$casts" -ne 2 ] || [ "$anys" -ne 1 ] || [ "$waits" -ne 3 ] || [ "$clocks" -ne 7 ] ||
+  grep -qE "^ +(1[345]|2[2-6]):" "$TMP/eslint.txt"; then
+  echo "selftest: NOT CAUGHT: frontend lint rules: exit $lint_rc, $not_run of 10 skipped or focused tests, $casts of 2 casts to I18nKey, $anys of 1 \$any() in a template, $waits of 3 fixed waits in a spec, $clocks of 7 uses of the browser clock, or an allowed line was reported (a plain describe/it, fake timers, a conversion, performance.now()):"
   cat "$TMP/eslint.txt"
   bad=1
 else
-  caught=$((caught + 13))
-  echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template"
+  caught=$((caught + 23))
+  echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template, setTimeout and setInterval in a spec (also through globalThis and window), new Date(), Date.now(), Date(), an alias of Date and a reference to Date.now outside specs"
 fi
 
 if [ "$bad" -ne 0 ]; then

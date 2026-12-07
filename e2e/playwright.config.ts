@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import type { HarnessOptions } from './fixtures/harness';
+import { LIVE_MS } from './fixtures/live';
 
 /**
  * Journey and smoke tests (AGENTS.md §6). Every test gets its own database clone and its own
@@ -17,8 +18,8 @@ export default defineConfig<HarnessOptions>({
   retries: 0,
   workers: process.env['SCHULKERN_E2E_WORKERS'] ? Number(process.env['SCHULKERN_E2E_WORKERS']) : 4,
   timeout: 30_000,
-  // "Live" means within 2 s without reload (AGENTS.md §6.3); no assertion waits longer.
-  expect: { timeout: 2_000 },
+  // "Live" means within 2 s without reload (AGENTS.md §6.3); no assertion waits longer (fixtures/live.ts).
+  expect: { timeout: LIVE_MS },
 
   // The JSON report feeds the step gate (ci/steps.mjs): a finished step counts only when its test
   // passed in the project core-only. ci/gates-inner.sh sets PLAYWRIGHT_JSON_OUTPUT_NAME.

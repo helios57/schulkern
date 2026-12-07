@@ -33,6 +33,40 @@ const NO_SKIPPED_TESTS = [
   { selector: 'VariableDeclarator[init.object.name=/^(it|test|describe|suite)$/]', message: NO_SKIP },
   { selector: 'ObjectPattern > Property[key.name=/^(skip|todo|only|skipIf|runIf|fails)$/]', message: NO_SKIP },
 ];
+// AGENTS.md §6.1: no fixed waits. A spec that waits on a real timer is slow and flaky; fake timers
+// (vi.useFakeTimers, vi.advanceTimersByTime) move the time instead.
+const NO_WAIT = 'No fixed waits in a spec: assert the state, or use fake timers (vi.useFakeTimers) and advance them.';
+const NO_TIMERS_IN_SPECS = [
+  { selector: 'CallExpression[callee.name=/^(setTimeout|setInterval)$/]', message: NO_WAIT },
+  // globalThis.setTimeout(…), window.setInterval(…)
+  { selector: 'CallExpression[callee.property.name=/^(setTimeout|setInterval)$/]', message: NO_WAIT },
+  {
+    selector: 'CallExpression[callee.computed=true][callee.property.value=/^(setTimeout|setInterval)$/]',
+    message: NO_WAIT,
+  },
+];
+// AGENTS.md §5: business time is the server's (Europe/Zurich, from WhoAmI); a device's clock and
+// zone are whatever its owner set. The one file that may read the browser clock is
+// core/browser-clock.ts, for what happens on the device only. performance.now() measures a
+// duration and is fine; new Date(value) converts and is fine.
+const NO_CLOCK =
+  'No browser clock: "today" and every business time come from the server (WhoAmI). For a time on the device only, use deviceNow() of core/browser-clock.ts.';
+const NO_BROWSER_CLOCK = [
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: NO_CLOCK },
+  // Date() without new: the current time as a string
+  { selector: "CallExpression[callee.name='Date']", message: NO_CLOCK },
+  { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: NO_CLOCK },
+  { selector: "CallExpression[callee.object.name='Date'][callee.property.value='now']", message: NO_CLOCK },
+  // new globalThis.Date(), window.Date.now()
+  { selector: "NewExpression[callee.property.name='Date'][arguments.length=0]", message: NO_CLOCK },
+  { selector: "CallExpression[callee.object.property.name='Date'][callee.property.name='now']", message: NO_CLOCK },
+  // const D = Date; const { now } = Date: the rules above would not see what is called afterwards.
+  { selector: "VariableDeclarator[init.name='Date']", message: NO_CLOCK },
+  {
+    selector: "MemberExpression[object.name='Date'][property.name='now']:not(CallExpression > .callee)",
+    message: NO_CLOCK,
+  },
+];
 
 module.exports = tseslint.config(
   { ignores: ['dist/', '.angular/', 'src/gen/', 'node_modules/'] },
@@ -52,14 +86,21 @@ module.exports = tseslint.config(
       '@angular-eslint/no-implicit-take-until-destroyed': 'error',
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'sk', style: 'camelCase' }],
       '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'sk', style: 'kebab-case' }],
-      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS],
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_BROWSER_CLOCK],
     },
   },
   {
     // An options list replaces the one above, it does not add to it.
+    files: ['src/app/core/browser-clock.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS],
+    },
+  },
+  {
+    // A spec may make up keys and set the clock it tests with; it may not skip or wait.
     files: ['**/*.spec.ts'],
     rules: {
-      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_SKIPPED_TESTS],
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_SKIPPED_TESTS, ...NO_TIMERS_IN_SPECS],
     },
   },
   {

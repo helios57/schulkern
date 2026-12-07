@@ -10,6 +10,9 @@
 //   - the attributes a person reads or hears, when they are plain text and not bound:
 //     aria-label, title, placeholder, alt, … and the label, help and error of sk-field.
 // Structure is not text: tags, bindings, @if/@for/@switch blocks and comments are skipped.
+//
+// And in the TypeScript of frontend/src/app: a string literal that reads like words, which a
+// template would only pass on ({{ label }}). The rules stand at judgeTypeScript below.
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -129,8 +132,120 @@ function judge(template) {
   return found;
 }
 
+// --- text in TypeScript ---------------------------------------------------------------------------
+// A text that a template only passes on, `label = 'Speichern'` shown as {{ label }}, is hard-coded
+// just the same. A string literal in a component, page or service counts as text when it reads
+// like words: two words in a row ("Wir senden einen Link"), or a capitalised word of four letters
+// or more that stands alone ("Speichern", "3 Module"). Class lists, selectors, paths, keys, state
+// names, bindings and identifiers do not read like that. Not judged: comments, imports, inline
+// templates (judged above), `selector:`, the values of host bindings and listeners
+// ('[class.x]': "…", '(click)': "…") and of `class:`, the message of an Error or a console call,
+// the selector of querySelector and friends, the dictionaries' own code (core/i18n, *.i18n.ts)
+// and specs.
+const NAMES = new Set([
+  // KeyboardEvent.key
+  ...['Enter', 'Escape', 'Space', 'Backspace', 'Delete', 'Home', 'Shift', 'Control', 'Meta', 'Insert', 'Clear'],
+  // HTTP
+  ...['Authorization', 'Bearer', 'Accept', 'Strict'],
+]);
+const TWO_WORDS = /(?<![\p{L}\p{N}_\-./:@#$'"])\p{L}{2,}[,;:!?]?\s+\p{L}{2,}(?![\p{L}\p{N}_\-(./=:'"])/u;
+const CAPITALISED = /(?:^|[\s(])\p{Lu}\p{Ll}{3,}(?=$|[\s.,;:!?…)])/u;
+const NOT_TEXT_AFTER = [
+  /\b(?:import|from)\s*$/,
+  /\bimport\(\s*$/,
+  /\b(?:selector|template|templateUrl|class)\s*:\s*$/,
+  /(?:\bError|\bquerySelector|\bquerySelectorAll|\bclosest|\bmatches|\bconsole\.\w+)\(\s*$/,
+];
+
+// The string literals of TypeScript source: [{ index, value, before }], `before` being the code
+// in front of the literal with comments removed and every earlier literal written as "".
+function literals(source, offset = 0) {
+  const found = [];
+  let code = '';
+  let i = 0;
+  const regexMayStart = () => /(?:^|[(,=:[!&|?{};]|\breturn|\btypeof)\s*$/.test(code);
+  const add = (index, value) => {
+    found.push({ index: offset + index, value, before: code.slice(-200), previous: found[found.length - 1]?.value });
+    code += '""';
+  };
+  while (i < source.length) {
+    const c = source[i];
+    const next = source[i + 1];
+    if (c === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i++;
+    } else if (c === '/' && next === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end < 0 ? source.length : end + 2;
+    } else if (c === '/' && regexMayStart()) {
+      // A regular expression: up to its closing slash outside of a character class.
+      let inClass = false;
+      for (i++; i < source.length && source[i] !== '\n'; i++) {
+        if (source[i] === '\\') i++;
+        else if (source[i] === '[') inClass = true;
+        else if (source[i] === ']') inClass = false;
+        else if (source[i] === '/' && !inClass) break;
+      }
+      i++;
+      code += '/r/';
+    } else if (c === '"' || c === "'") {
+      const start = i;
+      let value = '';
+      for (i++; i < source.length && source[i] !== c && source[i] !== '\n'; i++) {
+        if (source[i] === '\\') value += source[++i] === 'n' ? ' ' : (source[i] ?? '');
+        else value += source[i];
+      }
+      i++;
+      add(start, value);
+    } else if (c === '`') {
+      const start = i;
+      let value = '';
+      const nested = [];
+      i++;
+      while (i < source.length && source[i] !== '`') {
+        if (source[i] === '\\') {
+          value += source[i + 1] === 'n' ? ' ' : (source[i + 1] ?? '');
+          i += 2;
+        } else if (source[i] === '$' && source[i + 1] === '{') {
+          // An interpolation stands for a value (a number, here); its own literals are judged too.
+          const open = i + 1;
+          const end = closing(source, open, '{', '}');
+          nested.push(...literals(source.slice(open + 1, end - 1), offset + open + 1));
+          value += '0';
+          i = end;
+        } else value += source[i++];
+      }
+      i++;
+      add(start, value);
+      found.push(...nested);
+    } else {
+      code += c;
+      i++;
+    }
+  }
+  return found;
+}
+
+// The findings of one TypeScript file: [{ index, message }].
+function judgeTypeScript(source) {
+  const found = [];
+  for (const { index, value, before, previous } of literals(source)) {
+    const text = value.trim();
+    if (NAMES.has(text)) continue;
+    if (!TWO_WORDS.test(text) && !CAPITALISED.test(text)) continue;
+    if (NOT_TEXT_AFTER.some((pattern) => pattern.test(before))) continue;
+    // The value of a host binding or listener: '[attr.aria-invalid]': "field.error() ? 'true' : null".
+    if (/""\s*:\s*$/.test(before) && /^[[(]/.test(previous ?? '')) continue;
+    found.push({
+      index,
+      message: `hard-coded text "${short(text)}" in TypeScript; a text a person reads comes from i18n.t('feature.key')`,
+    });
+  }
+  return found;
+}
+
 const problems = [];
 let templates = 0;
+let scripts = 0;
 for (const file of walk(app)) {
   const name = relative(root, file).replaceAll('\\', '/');
   const source = readFileSync(file, 'utf8');
@@ -152,14 +267,23 @@ for (const file of walk(app)) {
       problems.push(`${name}:${line}: ${message}`);
     }
   }
+  if (name.endsWith('.ts') && !name.endsWith('.i18n.ts') && !name.includes('/core/i18n/')) {
+    scripts++;
+    for (const { index, message } of judgeTypeScript(source)) {
+      const line = source.slice(0, index).split('\n').length;
+      problems.push(`${name}:${line}: ${message}`);
+    }
+  }
 }
 
-if (templates === 0) {
-  console.error('template-text: not measured: no template under frontend/src/app');
+if (templates === 0 || scripts === 0) {
+  console.error('template-text: not measured: no template or no TypeScript file under frontend/src/app');
   process.exit(2);
 }
 if (problems.length) {
   for (const p of problems) console.error(`template-text: ${p}`);
   process.exit(1);
 }
-console.log(`template-text: ok (${templates} templates without hard-coded text; every text comes from i18n.t)`);
+console.log(
+  `template-text: ok (${templates} templates and ${scripts} TypeScript files without hard-coded text; every text comes from i18n.t)`,
+);

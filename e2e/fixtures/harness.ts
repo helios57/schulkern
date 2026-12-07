@@ -33,6 +33,12 @@ export interface Server {
   readonly url: string;
   /** Name of the database clone. */
   readonly database: string;
+  /**
+   * The instant the fixtures begin at and the clock stands at when the test starts: Monday,
+   * 11 January 2027, 08:00 in Zurich (testfx.FixtureStart in Go, read from the server). Never the
+   * real time, so a test sees the same day on every run.
+   */
+  readonly start: Date;
   /** The server's clock. It stands still until a test moves it; follow a move with quiesce(). */
   readonly clock: {
     now(): Promise<Date>;
@@ -56,12 +62,33 @@ interface Ready {
   control: string;
   token: string;
   database: string;
+  /** RFC 3339: the instant the server's clock stands at. */
+  start: string;
 }
 
 /** How long a server may take to exit after POST /shutdown before it is killed. */
 const EXIT_PATIENCE_MS = 15_000;
 
 const running = (child: ChildProcess) => child.exitCode === null && child.signalCode === null;
+
+/** How a process ended: "code 2" or "signal SIGKILL". */
+export const describeExit = (code: number | null, signal: NodeJS.Signals | null) =>
+  signal ? `signal ${signal}` : `code ${code}`;
+
+/**
+ * What in a server's output (stderr) fails its test, whatever the test itself saw: a report of the
+ * race detector (the server is built with it, AGENTS.md §10) and a panic, also one that net/http
+ * caught in a handler. The Go runtime writes these at the start of a line; the server's own log
+ * lines are JSON.
+ */
+export function judgeLog(log: readonly string[]): string[] {
+  const findings: string[] = [];
+  if (log.some((line) => line.includes('WARNING: DATA RACE')))
+    findings.push('the race detector reported a data race in the server');
+  if (log.some((line) => /^(panic: |fatal error: )|\bhttp: panic serving /.test(line)))
+    findings.push('the server panicked');
+  return findings;
+}
 
 async function start(features: string): Promise<{ child: ChildProcess; ready: Ready; log: string[] }> {
   const child = spawn(BINARY, [], {
@@ -91,7 +118,10 @@ async function start(features: string): Promise<{ child: ChildProcess; ready: Re
 }
 
 /** Starts one schulkern-e2e process; close() checks that it is at rest, stops it and judges its exit. */
-async function launch(features: string, testInfo: TestInfo): Promise<{ server: Server; close(): Promise<void> }> {
+export async function launchServer(
+  features: string,
+  testInfo: Pick<TestInfo, 'attach' | 'status' | 'expectedStatus'>,
+): Promise<{ server: Server; process: ChildProcess; close(): Promise<void> }> {
   const { child, ready, log } = await start(features);
 
   const control = async (method: string, path: string, body?: unknown): Promise<Response> => {
@@ -122,6 +152,7 @@ async function launch(features: string, testInfo: TestInfo): Promise<{ server: S
   const server: Server = {
     url: ready.url,
     database: ready.database,
+    start: new Date(ready.start),
     clock: {
       now: async () => clockAnswer(await control('GET', '/clock')),
       set: async (instant) => clockAnswer(await control('POST', '/clock', { set: new Date(instant).toISOString() })),
@@ -133,51 +164,75 @@ async function launch(features: string, testInfo: TestInfo): Promise<{ server: S
       void (await control('POST', '/mail', { from: 'schule@demo.schulkern.test', ...message })),
   };
 
-  // Asks the server to stop and returns its exit code. Whatever goes wrong (a hanging shutdown, a
-  // dead control listener): no process outlives its test. A killed server cannot drop its clone;
-  // the next run's sweep does (global-setup.ts).
-  const stop = async (): Promise<number | null> => {
+  // Asks the server to stop and returns what went wrong, if anything. Whatever it is (a server
+  // that ended during the test, a hanging shutdown, a dead control listener): no process outlives
+  // its test. A killed server cannot drop its clone; the next run's sweep does (global-setup.ts).
+  const stop = async (): Promise<string | undefined> => {
+    const ended = () => describeExit(child.exitCode, child.signalCode);
+    if (!running(child)) return `schulkern-e2e exited with ${ended()} during the test`;
+    const exit = once(child, 'exit', { signal: AbortSignal.timeout(EXIT_PATIENCE_MS) }).then(
+      () => true,
+      () => false,
+    );
     try {
-      const exit = once(child, 'exit', { signal: AbortSignal.timeout(EXIT_PATIENCE_MS) });
-      await control('POST', '/shutdown');
-      const [code] = (await exit) as [number | null];
-      return code;
+      const refused = await control('POST', '/shutdown').then(
+        () => undefined,
+        (error: unknown) => (error instanceof Error ? error.message : String(error)),
+      );
+      if (refused !== undefined) {
+        // Gone between the look above and the request, or alive without a control listener.
+        if (!running(child)) return `schulkern-e2e exited with ${ended()} during the test`;
+        return `schulkern-e2e did not take the request to shut down (${refused}); it was killed`;
+      }
+      if (!(await exit))
+        return `schulkern-e2e did not exit within ${EXIT_PATIENCE_MS / 1000} s of the request to shut down; it was killed`;
+      if (child.exitCode !== 0)
+        return `schulkern-e2e exited with ${ended()} after the request to shut down; it must exit cleanly (it drops its database clone on the way out)`;
+      return undefined;
     } finally {
       if (running(child)) child.kill('SIGKILL');
     }
   };
 
   const close = async () => {
-    // Leak check (AGENTS.md §6.6). The browser context is closed by now (it depends on baseURL,
-    // which depends on the server fixture), so the server must come back to rest: no connection,
-    // stream or subscriber, and no goroutine more than before the test.
-    const leak = await expect
-      .poll(async () => {
-        const now = await stats();
-        return {
-          connections: now.connections,
-          streams: now.streams,
-          subscribers: now.subscribers,
-          goroutinesOverBaseline: Math.max(0, now.goroutines - baseline.goroutines),
-        };
-      }, 'the server is not back at rest after the test')
-      .toEqual({ connections: 0, streams: 0, subscribers: 0, goroutinesOverBaseline: 0 })
-      .then(
-        () => undefined,
-        (error: unknown) => error ?? new Error('the leak check failed'),
-      );
-    const code = await stop();
-
-    // The server is built with the race detector (AGENTS.md §10); its report goes to stderr.
-    const race = log.some((line) => line.includes('WARNING: DATA RACE'));
-    if (race || leak || code !== 0 || testInfo.status !== testInfo.expectedStatus) {
-      await testInfo.attach('server-log', { body: log.join('\n'), contentType: 'text/plain' });
+    const failures: string[] = [];
+    try {
+      // Leak check (AGENTS.md §6.6). The browser context is closed by now (it depends on baseURL,
+      // which depends on the server fixture), so the server must come back to rest: no connection,
+      // stream or subscriber, and no goroutine more than before the test.
+      const leak = !running(child)
+        ? undefined
+        : await expect
+            .poll(async () => {
+              const now = await stats();
+              return {
+                connections: now.connections,
+                streams: now.streams,
+                subscribers: now.subscribers,
+                goroutinesOverBaseline: Math.max(0, now.goroutines - baseline.goroutines),
+              };
+            }, 'the server is not back at rest after the test')
+            .toEqual({ connections: 0, streams: 0, subscribers: 0, goroutinesOverBaseline: 0 })
+            .then(
+              () => undefined,
+              (error: unknown) => (error instanceof Error ? error.message : 'the leak check failed'),
+            );
+      // A server that ended meanwhile fails the leak check on its request; its exit says more.
+      if (leak !== undefined && running(child)) failures.push(leak);
+      const stopped = await stop();
+      if (stopped !== undefined) failures.push(stopped);
+    } finally {
+      // Whatever happened above, also an error of the harness itself: the server's output is
+      // judged and attached, because it is what explains a failure.
+      failures.unshift(...judgeLog(log));
+      if (failures.length > 0 || testInfo.status !== testInfo.expectedStatus) {
+        await testInfo.attach('server-log', { body: log.join('\n'), contentType: 'text/plain' });
+      }
     }
-    expect(race, 'the race detector reported a data race in the server (see the attached server-log)').toBe(false);
-    if (leak) throw leak;
-    expect(code, 'schulkern-e2e must exit cleanly (it drops its database clone on the way out)').toBe(0);
+    if (failures.length > 0) throw new Error(`${failures.join('\n\n')}\n\n(see the attached server-log)`);
   };
-  return { server, close };
+
+  return { server, process: child, close };
 }
 
 export const test = base.extend<HarnessOptions & { server: Server; launch: () => Promise<Server> }>({
@@ -185,7 +240,7 @@ export const test = base.extend<HarnessOptions & { server: Server; launch: () =>
   gallery: [false, { option: true }],
 
   server: async ({ features }, use, testInfo) => {
-    const { server, close } = await launch(features, testInfo);
+    const { server, close } = await launchServer(features, testInfo);
     try {
       await use(server);
     } finally {
@@ -199,7 +254,7 @@ export const test = base.extend<HarnessOptions & { server: Server; launch: () =>
     const extra: { close(): Promise<void> }[] = [];
     try {
       await use(async () => {
-        const started = await launch(features, testInfo);
+        const started = await launchServer(features, testInfo);
         extra.push(started);
         return started.server;
       });

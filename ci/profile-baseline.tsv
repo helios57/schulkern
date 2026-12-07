@@ -2,25 +2,25 @@
 # Later slices compare against them (AGENTS.md §10 "Profile every slice").
 metric	value	unit	detail
 binary_bytes	12087456	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
-bundle_initial_gzip_bytes	69310	bytes	initial JS + CSS + one locale
-idle_rss_bytes	13172736	bytes	median of 10 server processes right after start
+bundle_initial_gzip_bytes	69392	bytes	initial JS + CSS + one locale
+idle_rss_bytes	13172736	bytes	median of 15 server processes right after start
 idle_rss_max_bytes	13762560	bytes	largest of them
-tests	8	count	journey and smoke tests in the run
-tests_total_ms	2842	ms	sum of the test durations, one worker
-slowest_test_ms	1182	ms	is served under the strict policy, is ready and accessible at 320 px
-smoke_shell_ms	1182	ms	smoke: empty shell with shot() at 320 and 1280 px
-screen:K1-smoke:Start:transferred_bytes	72678	bytes	4 requests
-screen:K1-smoke:Start:load_ms	29	ms	DOMContentLoaded 29 ms, first contentful paint 56 ms, script 8 ms
-cpu_total	80ms	pprof	CPU samples of all server processes
-cpu_top_1	compress/flate.(*compressor).findMatch	function	30ms flat (37.50%)
-cpu_top_2	compress/flate.(*huffmanBitWriter).writeTokens	function	10ms flat (12.50%)
-cpu_top_3	compress/flate.matchLen	function	10ms flat (12.50%)
-cpu_top_4	internal/runtime/atomic.(*UnsafePointer).StoreNoWB	function	10ms flat (12.50%)
-cpu_top_5	internal/runtime/syscall/linux.Syscall6	function	10ms flat (12.50%)
-alloc_total	85.18MB	pprof	bytes allocated by all server processes
-alloc_top_1	runtime.mallocgc	function	22.12MB flat (25.97%)
-alloc_top_2	runtime/pprof.StartCPUProfile	function	9.82MB flat (11.53%)
-alloc_top_3	compress/flate.NewWriter	function	5.76MB flat (6.76%)
-alloc_top_4	net.open	function	4.79MB flat (5.62%)
-alloc_top_5	compress/flate.(*compressor).init	function	4.41MB flat (5.17%)
-sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_tpl_…"	statement	total 131.06 ms
+tests	12	count	journey and smoke tests in the run
+tests_total_ms	4476	ms	sum of the test durations, one worker
+slowest_test_ms	1130	ms	is served under the strict policy, is ready and accessible at 320 px
+smoke_shell_ms	1130	ms	smoke: empty shell with shot() at 320 and 1280 px
+screen:K1-smoke:Start:transferred_bytes	72761	bytes	4 requests
+screen:K1-smoke:Start:load_ms	29	ms	DOMContentLoaded 28 ms, first contentful paint 56 ms, script 8 ms
+cpu_total	70ms	pprof	CPU samples of all server processes
+cpu_top_1	compress/flate.(*compressor).findMatch	function	20ms flat (28.57%)
+cpu_top_2	compress/flate.hash4u (inline)	function	10ms flat (14.29%)
+cpu_top_3	compress/flate.matchLen	function	10ms flat (14.29%)
+cpu_top_4	internal/runtime/maps.memHashAES	function	10ms flat (14.29%)
+cpu_top_5	runtime.step	function	10ms flat (14.29%)
+alloc_total	126.87MB	pprof	bytes allocated by all server processes
+alloc_top_1	runtime.mallocgc	function	34.15MB flat (26.92%)
+alloc_top_2	runtime/pprof.StartCPUProfile	function	16.76MB flat (13.21%)
+alloc_top_3	compress/flate.(*compressor).init	function	11.29MB flat (8.90%)
+alloc_top_4	compress/flate.NewWriter (inline)	function	8.96MB flat (7.06%)
+alloc_top_5	net.open	function	6.38MB flat (5.03%)
+sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_tpl_…"	statement	total 180.16 ms

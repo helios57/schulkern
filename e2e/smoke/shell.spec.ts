@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { mailFor } from '../fixtures/mail';
 
@@ -51,11 +52,9 @@ test.describe('@smoke empty shell', () => {
     await shot('K1-smoke', 'Start');
   });
 
-  test('the policy blocks a socket to another host', async ({ context, server }) => {
-    // Not the watched `page` fixture: this test provokes the violation that fixture forbids.
-    const page = await context.newPage();
-    await page.goto(server.url);
-    const blocked = await page.evaluate(
+  // Opens a socket to another host and returns what the page's policy made of it.
+  const socketElsewhere = (page: Page) =>
+    page.evaluate(
       () =>
         new Promise<string>((resolve) => {
           document.addEventListener('securitypolicyviolation', (event) =>
@@ -69,7 +68,57 @@ test.describe('@smoke empty shell', () => {
           }
         }),
     );
-    expect(blocked).toMatch(/^connect-src blocked wss:\/\/elsewhere\.example\.test/);
+  const ELSEWHERE = /elsewhere\.example\.test/;
+
+  test('the policy blocks a socket to another host, and the watcher fails the test for it', async ({ page, watch }) => {
+    await page.goto('/');
+    expect(await socketElsewhere(page)).toMatch(/^connect-src blocked wss:\/\/elsewhere\.example\.test/);
+
+    // The watcher has the violation, and the check that ends every test fails on it ...
+    await expect.poll(() => watch.seen().map((problem) => problem.kind)).toContain('csp');
+    expect(() => watch.check()).toThrow(/a page reported CSP violations[^]*elsewhere\.example\.test/);
+    // ... so this test, which provoked it, declares it. Nothing else was reported.
+    watch.provoke(ELSEWHERE);
+    expect(watch.seen()).toEqual([]);
+    expect(watch.provoked().length).toBeGreaterThan(0);
+    expect(() => watch.check()).not.toThrow();
+  });
+
+  // AGENTS.md §6.3 "live": the second person of a step looks at a page in a browser context of
+  // their own. That page is watched like the test's own one.
+  test('a CSP violation or an uncaught error in a further browser context fails the test', async ({
+    page,
+    newPage,
+    watch,
+  }) => {
+    await page.goto('/');
+    const other = await newPage();
+    expect(other.context()).not.toBe(page.context());
+    await other.goto('/');
+    await expect(other.getByTestId('shell.start.title')).toHaveText('Schulkern');
+    expect(watch.seen()).toEqual([]);
+
+    expect(await socketElsewhere(other)).toMatch(/^connect-src blocked wss:\/\/elsewhere\.example\.test/);
+    await expect.poll(() => watch.seen().map((problem) => problem.kind)).toContain('csp');
+    expect(() => watch.check()).toThrow(ELSEWHERE);
+    watch.provoke(ELSEWHERE);
+    expect(() => watch.check()).not.toThrow();
+
+    // An error nobody catches, in a third context: a click handler that throws. Angular's global
+    // listener takes it away from the browser and prints it; the watcher reads that.
+    const third = await newPage();
+    await third.goto('/');
+    const title = third.getByTestId('shell.start.title');
+    await title.evaluate((element) =>
+      element.addEventListener('click', () => {
+        throw new Error('planted by the smoke test');
+      }),
+    );
+    await title.click();
+    await expect.poll(() => watch.seen().map((problem) => problem.kind)).toEqual(['error']);
+    expect(() => watch.check()).toThrow(/error: .*planted by the smoke test/);
+    watch.provoke(/planted by the smoke test/);
+    expect(watch.seen()).toEqual([]);
   });
 
   test('client-side routes fall back to the app, missing assets do not', async ({ page, request }) => {
@@ -147,6 +196,12 @@ test.describe('@smoke harness', () => {
     expect(server.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     expect(server.database).toMatch(/^schulkern_t_[0-9a-f]{24}$/);
     expect((await request.get('/readyz')).status()).toBe(200);
+
+    // Without a word from the test the clock stands at the fixtures' instant, never at the real
+    // time: Monday, 11 January 2027, 08:00 in Zurich (the one place that spells it out; tests use
+    // server.start).
+    expect(server.start.toISOString()).toBe('2027-01-11T07:00:00.000Z');
+    expect((await server.clock.now()).getTime()).toBe(server.start.getTime());
 
     // The clock stands still, moves only when told, and shows Europe/Zurich wall-clock.
     const start = await server.clock.set('2026-08-17T06:00:00Z');

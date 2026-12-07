@@ -4,9 +4,12 @@
 //     'now', 'today', 'tomorrow', 'yesterday', uuidv7();
 //   - the one stated exception is `PRIMARY KEY DEFAULT uuidv7()`: an ID is not business time, even
 //     though a UUIDv7 embeds the instant of its creation. Exactly that form is allowed;
-//   - no reference to the system clock in Go code outside internal/clock/clock.go: time.Now, Since,
-//     Until, After, AfterFunc, Tick, NewTimer, NewTicker, called or passed as a value (tests may
-//     use them for deadlines);
+//   - no reference to the system clock or to a timer in Go code: time.Now, Since, Until, Sleep,
+//     After, AfterFunc, Tick, NewTimer, NewTicker, called or passed as a value. A timer of the
+//     release binary comes through the injected clock, or stands in ALLOWED below with its reason
+//     (today: SystemClock, the one reader of the system clock). Tests may use the clock and timers
+//     for deadlines (select { case <-done: case <-time.After(…): t.Fatal }), but never time.Sleep:
+//     a fixed wait is slow when it is long enough and flaky when it is not (AGENTS.md §6.1);
 //   - the package "time" is imported under its own name outside internal/clock: with an alias
 //     (import t "time") or a dot import the names above would read t.Now() or Now() and pass.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -34,7 +37,14 @@ const SQL_CLOCK = new RegExp(
   'i',
 );
 const ALLOWED_ID_DEFAULT = /\bPRIMARY\s+KEY\s+DEFAULT\s+uuidv7\s*\(\s*\)/gi;
-const GO_CLOCK = /\btime\.(?:Now|Since|Until|After|AfterFunc|Tick|NewTimer|NewTicker)\b/;
+const GO_CLOCK = /\btime\.(Now|Since|Until|After|AfterFunc|Tick|NewTimer|NewTicker)\b/g;
+const GO_SLEEP = /\btime\.Sleep\b/;
+// The uses of the system clock and of timers that the release binary may hold: file, name, reason.
+// A new entry needs a reason that the injected clock cannot serve.
+const ALLOWED = [
+  { file: 'backend/internal/clock/clock.go', call: 'Now', reason: 'SystemClock: the one reader of the system clock' },
+];
+const allowed = (file, call) => ALLOWED.some((entry) => entry.file === file && entry.call === call);
 // `t "time"`, `. "time"`, `_ "time"` in an import declaration (with or without the keyword).
 const GO_TIME_ALIAS = /^\s*(?:import\s+)?(?:\(\s*)?([\p{L}_.][\p{L}\p{N}_]*)\s+"time"/u;
 
@@ -97,6 +107,7 @@ function splitGo(source) {
 const problems = [];
 let sqlFiles = 0;
 let goFiles = 0;
+let testFiles = 0;
 for (const file of walk(backend)) {
   const name = relative(root, file).replaceAll('\\', '/');
   const source = readFileSync(file, 'utf8');
@@ -106,16 +117,28 @@ for (const file of walk(backend)) {
       if (SQL_CLOCK.test(line.replace(/--.*$/, '').replace(ALLOWED_ID_DEFAULT, '')))
         problems.push(`${name}:${i + 1}: the database clock; pass the instant as a parameter`);
     });
-  } else if (name.endsWith('.go') && !name.endsWith('_test.go')) {
-    goFiles++;
-    const ownClock = name === 'backend/internal/clock/clock.go';
+  } else if (name.endsWith('.go')) {
+    const test = name.endsWith('_test.go');
+    if (test) testFiles++;
+    else goFiles++;
     const clockPackage = name.startsWith('backend/internal/clock/');
     const { code, strings } = splitGo(source);
     code.forEach((line, i) => {
+      if (GO_SLEEP.test(line))
+        problems.push(
+          test
+            ? `${name}:${i + 1}: a fixed wait (time.Sleep) in a test; wait for the event (a channel, a deadline, testing/synctest) or move the fake clock`
+            : `${name}:${i + 1}: a fixed wait (time.Sleep); wait for the event, or take the time from the injected clock.Clock`,
+        );
+      if (test) return;
       if (SQL_CLOCK.test(strings[i].replace(ALLOWED_ID_DEFAULT, '')))
         problems.push(`${name}:${i + 1}: the database clock in a query; pass the instant as a parameter`);
-      if (!ownClock && GO_CLOCK.test(line))
-        problems.push(`${name}:${i + 1}: the system clock; use the injected clock.Clock`);
+      for (const [, call] of line.matchAll(GO_CLOCK)) {
+        if (!allowed(name, call)) {
+          problems.push(`${name}:${i + 1}: the system clock; use the injected clock.Clock`);
+          break;
+        }
+      }
     });
     if (!clockPackage) {
       // The raw lines: in `code` the import path is an emptied string literal.
@@ -138,4 +161,6 @@ if (problems.length) {
   for (const p of problems) console.error(`now: ${p}`);
   process.exit(1);
 }
-console.log(`now: ok (${sqlFiles} migrations and ${goFiles} Go files without the database or system clock)`);
+console.log(
+  `now: ok (${sqlFiles} migrations and ${goFiles} Go files without the database or system clock or a timer; ${testFiles} Go test files without a fixed wait)`,
+);
