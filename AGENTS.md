@@ -4,16 +4,18 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 0. TL;DR
 
-1. **State:** the specification is complete, and no application code exists yet. Start at [docs/PLAN.md](docs/PLAN.md) Phase 0 (walking skeleton). Don't skip phases.
-2. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
-3. **Decisions are settled:** [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-23`). Change one only with new facts, by editing the ADR in place.
-4. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks (§4–§6). Build the simplest thing that passes the journey step (§7).
-5. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
-6. **Never commit real personal data,** school names, IBANs or credentials. Use *Freie Schule Aare*, the personas, and `@example.ch` / `@demo.schulkern.test`.
+1. **State:** the specification is complete, and no application code exists yet. Start at [docs/PLAN.md](docs/PLAN.md) Phase 0. The first deliverable is the **`epochs` feature** (epoch modules) on a minimal core. Don't skip phases.
+2. **Who builds:** 100 % Claude Code. Users only review designs and test builds and give feedback; turn every feedback item into a spec change, then code ([ADR-25](docs/DECISIONS.md)). Never add a step that needs a human, except users' acceptance of a test build.
+3. **Modular:** a small core plus features that each work alone, and adapters to existing systems ([ADR-24](docs/DECISIONS.md)). A feature never imports another feature.
+4. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
+5. **Decisions are settled:** [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-25`). Change one only with new facts, by editing the ADR in place.
+6. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks (§4–§6). Build the simplest thing that passes the journey step (§7).
+7. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
+8. **Never commit real personal data,** school names, IBANs or credentials. Use *Freie Schule Aare*, the personas, and `@example.ch` / `@demo.schulkern.test`.
 
 ## 1. Numbers (Keep Current)
 
-173 requirements (138 MUST · 29 SHOULD · 6 COULD) · 15 personas · 12 journeys with 156 steps · 23 ADRs. MIT license; the repository stays private until the partner school approves publication.
+176 requirements (141 MUST · 29 SHOULD · 6 COULD) · 15 personas · 13 journeys with 164 steps · 25 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -66,6 +68,11 @@ Remove any multi-tenant parts while porting (ADR-02). Keep the parameters and th
 - Guardian flags: `custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only`. `households` ≠ `billing_accounts`.
 - Migrations stay compatible with the previous binary. Every personal-data table has a retention category.
 
+**Features & adapters (ADR-24)**
+- Core = auth, `authz`, people, classes, enrollments, settings, calendar, consents, documents, audit, retention, outbox, jobs, email, PDF, i18n, adapters, rollover. Everything else is a feature in `internal/domain/<feature>`, enabled via `SCHULKERN_FEATURES`.
+- A feature imports only core; its tables reference only core tables. Cross-feature effects are domain events handled only if the receiver is enabled. Disabled = `UNIMPLEMENTED`, no routes, jobs or consumers; data is kept.
+- External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), with `external_source`/`external_id`.
+
 **Overrides, never dead ends (ADR-23)**
 - Business rules warn; staff who own the rule override with a reason (stored, audited, badged). Users without that role send the request to staff instead of being refused.
 - Hard stops only for access control and security, consent and court orders, data integrity and races, and output a bank or authority rejects. Each hard stop shows the way forward.
@@ -86,22 +93,23 @@ Remove any multi-tenant parts while porting (ADR-02). Keep the parameters and th
 ## 6. Testing
 
 1. **No mocks or bypasses:** `testdb` clones, `clock.Clock`, Mailpit, local `httptest` OAuth/Graph/Bexio servers, real browsers. Forbidden: SQL mocks, fake transports, `ForceLogin`, `SkipMFA`, test-mode flags, `time.Sleep` for timing.
-2. **Coverage:** `go test -cover` ≥ 90 % on `domain/*`, `auth`, `authz`, `outbox`, `qrbill`, `iso20022`, `finance`. Vitest for stores and services.
+2. **Coverage:** `go test -cover` ≥ 90 % on `core/*`, `domain/*`, `auth`, `authz`, `outbox`, `qrbill`, `iso20022`, `finance`. Vitest for stores and services.
 3. **Journey tests:** one Playwright test per `UJ-xx.Sy/Ez`, tagged `@UJ-xx.Sy`. Live updates are asserted "within 2 s, no reload".
 4. **Offline:** `context.setOffline()` + server restarts. Concurrency timing: `testing/synctest`.
-5. **After each test:** 0 connections, streams and subscribers; goroutines back to baseline.
-6. **Authorization matrix test:** every RPC × persona. A new RPC without a row fails CI.
+5. **Feature-alone runs:** CI runs each feature's journey tests with only core + that feature enabled, plus once with everything enabled.
+6. **After each test:** 0 connections, streams and subscribers; goroutines back to baseline.
+7. **Authorization matrix test:** every RPC × persona. A new RPC without a row fails CI.
 
 ## 7. Pragmatism Rules
 
 **Against over-engineering**
 1. **Journey first.** Build what the step asserts. Want more? Add a step and justify it.
 2. **The 50-student test** decides between `MUST` and `SHOULD`.
-3. **Boring wins:** a table + `SKIP LOCKED` over a framework, CSV over an API, a runbook over a feature, paper over offline mode.
+3. **Boring wins:** a table + `SKIP LOCKED` over a framework, CSV over an API, a CLI command over a subsystem, paper over offline mode.
 4. **No new process or service** without a new ADR.
 5. **Only measurable numbers.** No sub-second E2E timings.
 6. **Override, don't block** (ADR-23): a new business rule is a warning with a staff override, not a new error path.
-7. **No speculative abstraction:** no plugins, rule engines, tenant UIs or feature flags (except M365).
+7. **No speculative abstraction:** no plugins, rule engines, tenant UIs or feature flags beyond the feature switches of ADR-24.
 
 **Against over-correction**
 8. **Keep the safety invariants:** outbox ordering, ticket auth, AAD binding, Type S rules, GeBüV immutability, `authz` deny-by-default.

@@ -13,6 +13,7 @@ The specifications use English as the working language but keep established Swis
 | *Elternmitarbeit* | `volunteer_shift` / `volunteer_obligation` | Parent volunteer work common in Swiss *Freie Schulen*, often with yearly hour obligations. |
 | *Elternrat* | parent council | Elected parent representatives. |
 | *Epoche* | `epoch` | One of 6 teaching blocks per school year (typically 3–4 weeks) with elective modules. |
+| *Modul* | `module` | An elective course within an epoch (catalog, wishes, allocation). Not to be confused with a software **feature** ([ADR-24](DECISIONS.md)), e.g. the `epochs` feature that contains modules. |
 | *Ferienbetreuung* | holiday care | Childcare during school holidays. |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The scheduling unit: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. |
@@ -80,6 +81,9 @@ The specifications use English as the working language but keep established Swis
 
 | Term | Meaning |
 | :--- | :--- |
+| Feature | A switchable part of Schulkern on top of the core (e.g. `epochs`, `meals`, `finance`), usable alone ([ADR-24](DECISIONS.md)). |
+| Adapter | A small Go package connecting the core to an existing system (roster in, exports out, billing out). |
+| Test build | A `main` build auto-deployed with synthetic data for users to review and give feedback ([ADR-25](DECISIONS.md)). |
 | NgGoRPC v2 | First-party gRPC-over-WebSocket library (`wsgrpc/v2` + `nggorpc`). |
 | `published_seq` | Commit-ordered event sequence stamped by the single-leader outbox relay. |
 | `resilientStream` | Client stream that resumes from `lastSeenPubSeq` after reconnect. |

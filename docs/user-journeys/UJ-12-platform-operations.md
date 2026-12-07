@@ -4,11 +4,11 @@
 - **Requirements:** `REQ-CUST-GOV-016`, `REQ-CUST-GOV-017`, `REQ-TECH-OPS-001`–`REQ-TECH-OPS-010`, `REQ-TECH-SEC-006`, `REQ-TECH-SEC-011`, `REQ-TECH-DB-009`, `REQ-TECH-RPC-007`, `REQ-TECH-RPC-011`, `REQ-TECH-QA-006`
 - **Preconditions:**
   1. Releases `N` and `N+1` with SHA-256 checksums; scratch PostgreSQL 18 database; local SFTP/S3-compatible backup target.
-- **Test type:** `S2`–`S5`, `E2`–`E6`: Go integration tests, real PostgreSQL and binary. `S1` and the yearly full restore: manual release checklist on a fresh VM.
+- **Test type:** `S2`–`S5`, `E2`–`E6`: Go integration tests, real PostgreSQL and binary. `S1` and the full restore: automated release rehearsal on a fresh container in CI ([ADR-25](../DECISIONS.md)).
 
 ## Scenarios
 
-### `UJ-12.S1` — Install & Initialise a New School (Release Checklist)
+### `UJ-12.S1` — Install & Initialise a New School (Release Rehearsal)
 1. **Action:** `UP-15` checks the SHA-256, installs on a fresh Debian LTS VM (`1 vCPU / 1 GB`), runs `schulkern init --school-name "Freie Schule Aare" --admin-email admin@demo.schulkern.test` (base URL `https://app.schulkern.test` from the environment file).
 2. **Expected:** HTTPS login within 1 h. First `SCHOOL_ADMIN` invitation arrives (Mailpit). Default policies exist. `UP-15` has no application account; no personal data in CLI output.
 

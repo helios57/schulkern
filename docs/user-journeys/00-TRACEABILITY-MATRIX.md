@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, and every step becomes exactly one Playwright test tagged `@UJ-xx.Sy` (spec file `e2e/uj-xx-*.spec.ts`; UJ-12 runs as Go integration tests plus a release checklist). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**173 requirements (138 MUST · 29 SHOULD · 6 COULD) · 12 journeys · 156 steps · 15 personas**
+**176 requirements (141 MUST · 29 SHOULD · 6 COULD) · 13 journeys · 164 steps · 15 personas**
 
 ## Journeys
 
@@ -20,6 +20,7 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | [UJ-10](UJ-10-family-changes-custody-and-withdrawal.md) | Address/guardian/custody changes, withdrawal | UP-14, UP-02, UP-08, UP-10 |
 | [UJ-11](UJ-11-account-security-and-staff-lifecycle.md) | Devices, step-up, recovery, offboarding, device pairing | UP-01, UP-04, UP-09, UP-12 |
 | [UJ-12](UJ-12-platform-operations.md) | Install, upgrade, restore, key rotation, incidents | UP-15, UP-10 |
+| [UJ-13](UJ-13-modules-alone-adapters-and-feedback.md) | Epoch modules alone, adapters, test-build feedback | UP-09, UP-03, UP-04, UP-15 |
 
 ## Customer Requirements
 
@@ -113,7 +114,7 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-CUST-GOV-018` | SHOULD | Processing register & privacy notice (Art. 12, 19 nDSG) | `UP-10`, `UP-09` | `UJ-06.S5` |
 | `REQ-CUST-GOV-019` | COULD | Age of majority | `UP-09` | `UJ-10.E6` |
 | `REQ-CUST-GOV-020` | MUST | Paired shared devices | `UP-09`, `UP-05`, `UP-07` | `UJ-11.S6`, `UJ-11.E6` |
-| `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-01`, `UP-08` | `UJ-02.E1`, `UJ-02.E6`, `UJ-07.E3`, `UJ-08.E5` |
+| `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-01`, `UP-08` | `UJ-02.E1`, `UJ-02.E6`, `UJ-07.E3`, `UJ-08.E5`, `UJ-13.E1` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Applicant pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2` |
@@ -151,6 +152,8 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-TECH-SYS-007` | MUST | Time correctness | `UJ-04.E5`, `UJ-09.E7` |
 | `REQ-TECH-SYS-008` | MUST | Supply chain | `UJ-12.S1` + CI `govulncheck` / `npm audit` |
 | `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-10.S4` |
+| `REQ-TECH-SYS-010` | MUST | Independent features | `UJ-13.S1`, `UJ-13.S2`, `UJ-13.E2`, `UJ-13.E3` |
+| `REQ-TECH-SYS-011` | MUST | Adapters | `UJ-13.S1`, `UJ-13.S3`, `UJ-13.E1` |
 | `REQ-TECH-RPC-001` | MUST | NgGoRPC v2 baseline | All `UJ-*` E2E specs |
 | `REQ-TECH-RPC-002` | MUST | Flow control | Go integration test: slow subscriber is reset, others unaffected |
 | `REQ-TECH-RPC-004` | MUST | Multi-tab | `UJ-01.S4`, `UJ-11.S1` |
@@ -193,6 +196,7 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-TECH-QA-008` | MUST | Authorization matrix test | CI authorization matrix test (`PROFILES.md` §3) |
 | `REQ-TECH-QA-009` | SHOULD | Release benchmark | Per-release benchmark on 1 vCPU / 1 GB VM |
 | `REQ-TECH-QA-010` | MUST | Time travel | `UJ-09.S1`, `UJ-10.S5`, `UJ-04.E5` |
+| `REQ-TECH-QA-011` | MUST | Test builds & feedback | `UJ-13.S4`, `UJ-13.E4` |
 | `REQ-TECH-OPS-001` | MUST | Install guide | `UJ-12.S1` |
 | `REQ-TECH-OPS-002` | MUST | Upgrade & rollback | `UJ-12.S2`, `UJ-12.S3` |
 | `REQ-TECH-OPS-003` | MUST | School init | `UJ-12.S1` |

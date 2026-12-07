@@ -6,7 +6,8 @@
 
 **One report. Every screen updated. Zero reloads.**<br>
 Absences, half-day schedules, epochs, lunch, school bus, after-school care, parent communication,<br>
-QR-bills and privacy — one installation per school, a single Go binary on a 1 GB server.
+QR-bills and privacy — one installation per school, a single Go binary on a 1 GB server.<br>
+**Use only what you need:** every feature works on its own and connects to the systems you already run.
 
 <br>
 
@@ -127,11 +128,14 @@ flowchart LR
     P & T & O <-- "binary Protobuf over<br/>one WebSocket per browser" --> B
 ```
 
-- **The database enforces the rules.** PostgreSQL 18 `WITHOUT OVERLAPS` keys, temporal foreign keys and exclusion constraints make double bookings, overlapping schedules and "fewer than 5 half-days" impossible, even under race conditions.
+- **Take only the features you need.** A small core (logins, people, classes, permissions) plus independent features: epoch modules, half-day schedules, absences, lunch, bus, care, safety, communication, finance, admissions. Each works alone; adapters bring rosters in from your existing administration software and send results back out ([ADR-24](docs/DECISIONS.md)).
+- **Rules warn, people decide.** Deadlines, capacities and minimums show warnings; staff can override with a reason, and every override is audited ([ADR-23](docs/DECISIONS.md)).
+- **The database guards the data.** PostgreSQL 18 `WITHOUT OVERLAPS` keys, temporal foreign keys and exclusion constraints keep periods and bookings consistent, even under race conditions.
 - **Every change streams live.** A commit-ordered outbox feeds an in-memory, permission-aware event hub. Clients resume exactly where they left off after a tunnel, a dead zone or a server restart.
 - **Write 100 lines instead of importing 50,000.** Auth (ported from our `lernja` platform), QR-bill PDFs, ISO 20022 XML, iCal, Web Push and the Microsoft Graph client are small, auditable, standard-library Go.
 - **Zero mocks.** Every test runs against real PostgreSQL, real browsers and real SMTP (Mailpit), including offline and server-restart scenarios.
-- **Boring on purpose, decided on facts.** 21 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing the standards, laws and release notes it rests on (SIX QR-bill v2.4, nDSG/DSV, PostgreSQL 18, Go 1.27, Microsoft Graph).
+- **Built entirely by Claude Code, steered by users.** Every green build lands on a test instance with demo data and a screenshot gallery; users click through it and leave feedback with one button ([ADR-25](docs/DECISIONS.md)).
+- **Boring on purpose, decided on facts.** 25 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing the standards, laws and release notes it rests on (SIX QR-bill v2.4, nDSG/DSV, PostgreSQL 18, Go 1.27, Microsoft Graph).
 
 ---
 
@@ -146,7 +150,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **173** requirements · **12** journeys · **156** tested steps · **15** personas · **23** ADRs | Traceability matrix |
+| 🗂️ Specification | **176** requirements · **13** journeys · **164** tested steps · **15** personas · **25** ADRs | Traceability matrix |
 
 ---
 
@@ -185,7 +189,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 </details>
 
 <details>
-<summary><b>📋 Requirements</b> (173 across 13 areas, plus explicit non-goals)</summary>
+<summary><b>📋 Requirements</b> (176 across 13 areas, plus explicit non-goals)</summary>
 
 - [**Index, conventions, definition of done & out-of-scope**](docs/requirements/README.md)
 - Customer: [Academics & epochs](docs/requirements/customer/01-core-academics-and-schedules.md) · [Daily operations](docs/requirements/customer/02-daily-operations-meals-bus-care.md) · [Communication & calendar](docs/requirements/customer/03-communication-and-calendar.md) · [Tuition & accounting](docs/requirements/customer/04-tuition-billing-and-accounting.md) · [Governance & privacy](docs/requirements/customer/05-governance-privacy-and-m365.md) · [Admissions & lifecycle](docs/requirements/customer/06-admissions-and-student-lifecycle.md) · [Attendance & safety](docs/requirements/customer/07-attendance-safety-and-emergencies.md)
@@ -194,7 +198,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 </details>
 
 <details>
-<summary><b>👥 Personas & 🎬 User Journeys</b> (15 personas, 12 journeys)</summary>
+<summary><b>👥 Personas & 🎬 User Journeys</b> (15 personas, 13 journeys)</summary>
 
 - [Personas `UP-01`–`UP-15` + role × capability matrix](docs/user-profiles/PROFILES.md)
 - [Master traceability matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)
@@ -210,6 +214,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 - [UJ-10 Family changes, custody & withdrawal](docs/user-journeys/UJ-10-family-changes-custody-and-withdrawal.md)
 - [UJ-11 Account security & staff lifecycle](docs/user-journeys/UJ-11-account-security-and-staff-lifecycle.md)
 - [UJ-12 Platform operations: install, upgrade, restore, breach](docs/user-journeys/UJ-12-platform-operations.md)
+- [UJ-13 Epoch modules alone, adapters to existing systems, test-build feedback](docs/user-journeys/UJ-13-modules-alone-adapters-and-feedback.md)
 
 </details>
 
@@ -231,7 +236,7 @@ schulkern/
 │       ├── iso20022/ ical/ camt / pain.001 · RFC 5545
 │       └── audit/ storage/ health-data access log (`audit` schema) · content-addressed blobs
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
-├── e2e/                Playwright journeys (UJ-01…UJ-12), incl. offline & restart tests
+├── e2e/                Playwright journeys (UJ-01…UJ-13), incl. offline & restart tests
 └── docs/               architecture · requirements · personas · journeys · plan
 ```
 
@@ -243,22 +248,25 @@ schulkern/
 
 | Phase | Delivers | Journeys |
 | :---: | :--- | :--- |
-| **0** | Walking skeleton: migrations, outbox, NgGoRPC v2, blob store, PDF writer, test harness | — |
-| **1** | Auth (`lernja` port), authorization, accounts, master data, CSV onboarding, health-tier foundation | UJ-01 · UJ-07.S1 · UJ-11 · UJ-06.S1 |
-| **2** | Half-day schedules, 6 epochs, fair allocation, learning reports | UJ-02 |
-| **3** | Absence cascade, kitchen, bus, care, substitutions | UJ-03 · UJ-07.S2 |
-| **3b** | Roll call, missing-child alerts, emergencies, evacuation | UJ-09 |
-| **4** | Announcements, quiet hours, conferences, calendar, push | UJ-04 |
-| **5** | Tuition, QR-bills, reconciliation, accounting exports | UJ-05 |
-| **5b** | Admissions, family changes, withdrawal | UJ-08 · UJ-10 |
-| **6** | Privacy rights, documents, retention, Microsoft 365 | UJ-06 |
-| **7** | Rollover, operator tooling, benchmark → **v1.0** | UJ-07.S3/S4 · UJ-12 |
+| **0** | Walking skeleton, feature switches, test instance with feedback button | UJ-13 (parts) |
+| **1** | Minimal core: logins, permissions, people & classes, roster adapter | UJ-01 · UJ-07.S1 · UJ-13 |
+| **2** | 🎯 **Epoch modules: wishes, fair allocation, *Eigenmodule* → first test version** | UJ-02 (modules) · UJ-13 |
+| **3** | Half-day schedules, learning reports, account self-service | UJ-02 · UJ-11 |
+| **4** | Health data, absence cascade, kitchen, bus, care | UJ-03 · UJ-06.S1 · UJ-07.S2 |
+| **5** | Roll call, missing-child alerts, emergencies | UJ-09 |
+| **6** | Announcements, conferences, calendar, push | UJ-04 |
+| **7** | Tuition, QR-bills, reconciliation, accounting exports | UJ-05 |
+| **8** | Admissions, family changes, withdrawal | UJ-08 · UJ-10 |
+| **9** | Privacy rights, retention, Microsoft 365 | UJ-06 |
+| **10** | Rollover, operator tooling, benchmark → **v1.0** | UJ-07.S3–S5 · UJ-12 |
+
+Phases 3–9 are independent features; their order follows the school's priorities.
 
 ---
 
 ## 🤝 Contributing
 
-Schulkern is specification-driven: **if it isn't in a journey, it doesn't get built.** To propose a feature, add a requirement, a journey step (happy path + edge case) and a matrix row; see the [requirements conventions](docs/requirements/README.md). Engineering rules for code live in [`AGENTS.md`](AGENTS.md).
+Schulkern is specification-driven and built by Claude Code: **if it isn't in a journey, it doesn't get built.** Users steer it through feedback on the test builds. To propose a feature, add a requirement, a journey step (happy path + edge case) and a matrix row; see the [requirements conventions](docs/requirements/README.md). Engineering rules for code live in [`AGENTS.md`](AGENTS.md).
 
 > **Privacy hygiene:** this repository must never contain real school names, domains, IBANs, credentials or personal data. All examples use the fictitious *Freie Schule Aare* and `@example.ch` addresses.
 

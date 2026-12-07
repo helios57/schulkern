@@ -1,6 +1,6 @@
 # System Overview
 
-Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)). It runs as two processes ([ADR-01](../DECISIONS.md)):
+Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)), built from a small core plus features that can each be used alone ([ADR-24](../DECISIONS.md)). It runs as two processes ([ADR-01](../DECISIONS.md)):
 
 1. **`schulkern`:** a static Go 1.27 binary. It serves the embedded Angular 22 SPA, NgGoRPC v2 over WebSocket, a small `net/http` surface (auth, downloads, uploads, iCal, inquiry form), the outbox relay and background jobs (email, PDFs, M365, retention, backups, watchdog).
 2. **PostgreSQL 18:** data, temporal invariants, sessions, tickets, events, jobs and the `audit` schema.
@@ -50,6 +50,23 @@ The allowed runtime dependencies are the exhaustive list in [AGENTS.md §4](../.
 | Web Push | stdlib `crypto/ecdh` + `crypto/hkdf` ([ADR-12](../DECISIONS.md)) |
 | Backups | `pg_dump` + `age` CLI invoked by `schulkern backup` ([ADR-20](../DECISIONS.md)) |
 
-## Bounded Contexts (Go packages under `internal/domain/`)
+## Core and Features ([ADR-24](../DECISIONS.md))
 
-`core` (school, people, enrollments, import) · `academics` (schedules, epochs, modules) · `operations` (absences, meals, bus, care, substitutions) · `safety` (roll call, alerts, emergencies, incidents) · `comm` (announcements, threads, conferences, calendar, notifications) · `finance` (contracts, invoices, QR-bills, reconciliation, exports) · `admissions` · `compliance` (health, consents, documents, retention, DSAR, audit) · `m365`.
+| Layer | Go packages | Contents |
+| :--- | :--- | :--- |
+| Core (always on) | `internal/core/...` | Auth, `authz`, people, classes, enrollments, diet/allergen tags, settings, calendar, consents, documents, audit, retention/DSAR, outbox, jobs, email, PDF, i18n, adapters, rollover |
+| Features (switchable) | `internal/domain/<feature>` | `epochs` (first) · `schedules` · `learning` · `health` · `absences` · `meals` · `bus` · `care` · `safety` · `comm` · `finance` · `admissions` · `m365` |
+| Adapters | `internal/core/adapters/<system>` | `RosterSource`, `ExportSink`, `BillingSink`; v1: CSV + iCal |
+
+```mermaid
+flowchart LR
+    Ext["Existing systems<br/>(admin software, M365, accounting)"] <-- "adapters (CSV, iCal, API)" --> Core
+    subgraph Schulkern
+        Core["Core"]
+        E["epochs"] & S["schedules"] & A["absences"] & M["meals"] & F["finance"] & X["… other features"]
+    end
+    E & S & A & M & F & X -- "import only" --> Core
+    A -. "domain events (if enabled)" .-> M
+```
+
+Features never import each other. Cross-feature effects are domain events handled only when the receiving feature is enabled.

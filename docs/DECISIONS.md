@@ -29,6 +29,8 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 | [ADR-21](#adr-21--hosting-in-switzerland-or-the-eu) | Hosting in Switzerland or the EU |
 | [ADR-22](#adr-22--school-rules-are-settings-leave-is-decided-individually) | School rules are settings; leave is decided individually |
 | [ADR-23](#adr-23--rules-warn-staff-can-always-override) | Rules warn; staff can always override |
+| [ADR-24](#adr-24--a-small-core-plus-independent-features-with-adapters) | A small core plus independent features, with adapters |
+| [ADR-25](#adr-25--100--claude-code-development-users-review-designs-and-test-builds) | 100 % Claude Code development; users review designs and test builds |
 
 ---
 
@@ -43,6 +45,17 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 - **Facts:** the first schools each get their own installation (owner decision, 2026-12-07). Separate databases give physical isolation, with no cross-school leak possible by construction.
 - **Decision:** no multi-tenancy. No `tenant_id`, no row-level security, no tenant CLI. `schulkern init` creates the single `school_settings` row. Several schools on one host = several installations (own DB, blob directory, env file, `schulkern@<school>` unit, ~40 MB each).
 - **Consequences:** plain `pgx.Tx` everywhere and simpler keys. Revisit only if a hoster must run dozens of schools.
+
+### ADR-24 · A small core plus independent features, with adapters
+- **Facts:** the owner's requirements (2026-12-07): the epoch-module part is what matters now; every other part is optional, must be usable on its own, and must integrate with systems the school already runs (administration software, Microsoft 365, accounting, spreadsheets) through adapters.
+- **Decision:** still one binary and one database (ADR-01), split into a **core** and **features**.
+  - **Core** (always on): identity and auth, `authz`, people (students, guardians, households, staff, classes, enrollments, non-medical diet/allergen tags), school settings and calendar, admin audit trail, consents, documents, retention and DSAR, outbox, jobs, email, PDF, i18n, adapters, rollover.
+  - **Features** (each switchable): `epochs` (epochs, course modules, wishes, allocation, *Eigenmodule*; **built first**), `schedules` (half-days and change requests), `learning` (reports, support plans), `health`, `absences`, `meals`, `bus`, `care`, `safety`, `comm`, `finance`, `admissions`, `m365`.
+  - `SCHULKERN_FEATURES` (env) lists the enabled features. A disabled feature registers no RPC service (`UNIMPLEMENTED`), no routes, menu entries, jobs or event consumers. All migrations still run, so enabling a feature later needs no data step, and disabling never deletes data.
+  - A feature imports only `internal/core/...` and shared libraries, never another feature (CI import-graph check). Cross-feature effects go through domain events that run only when the receiving feature is enabled (e.g. an absence updates meals only if `meals` is on). Without `schedules`, other features treat every half-day as attended and check only their own slots.
+  - **Adapters** are small Go interfaces in core with one package per external system: `RosterSource` (people, classes and enrollments in), `ExportSink` (allocations, schedules, absences, attendance out), `BillingSink` (billable lines out when `finance` is off) and the existing OIDC logins. v1 ships CSV (upload or a scheduled HTTPS fetch) and iCal. An adapter for a named system is one package plus a local `httptest` fake, added when a school needs it.
+  - Imported records carry `external_source` + `external_id`. The source owns its fields; local edits are overrides (ADR-23) that survive syncs and are listed in the sync report. Records missing from the source are flagged for review, never deleted.
+- **Consequences:** each feature's journey tests also run with only core + that feature enabled. The epoch-module feature can go to the partner school before anything else exists.
 
 ### ADR-03 · Go ≥ 1.27 and its standard library
 - **Facts:** Go 1.27 was released 2026-08-19, with a stdlib `uuid` package and `encoding/json/v2` GA. Go 1.25 made `testing/synctest` GA, made GOMAXPROCS respect cgroup CPU limits, and added `net/http.CrossOriginProtection` (CSRF defence via Fetch metadata, no tokens). Go 1.26 made the Green Tea GC the default. Go 1.24 added `os.Root`, `crypto/hkdf` and `crypto/pbkdf2`. The GC guide recommends `GOMEMLIMIT` with 5–10 % headroom for a fixed memory reservation. [go.dev/doc/go1.27](https://go.dev/doc/go1.27) · [go1.25](https://go.dev/doc/go1.25) · [gc-guide](https://go.dev/doc/gc-guide)
@@ -145,7 +158,7 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 ### ADR-15 · Languages: de-CH, fr-CH, it-CH, en
 - **Facts:** the partner school is in the bilingual canton of Fribourg (French and German), with expat families. The owner wants all four languages in v1 (2026-12-07). The QR-bill guidelines define the receipt and payment-part labels in German, French, Italian and English, so all four are covered. Translation upkeep scales with every string.
 - **Decision:** v1 ships `de-CH` (always `ss`, never `ß`), `fr-CH`, `it-CH` and `en`, each complete for UI, emails, PDFs and QR-bill labels. Romansh (allowed for QR-bill labels since v2.4) is added only on request.
-- **Consequences:** CI checks that every key exists in all four locales. Every new string needs four translations; a native speaker reviews `fr-CH` and `it-CH` before release.
+- **Consequences:** CI checks that every key exists in all four locales. Every new string needs four translations, written by Claude and checked by testers through the screenshot gallery and feedback (ADR-25).
 
 ## Product Behaviour
 
@@ -175,6 +188,15 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 - **Facts:** mocks hide integration bugs (SQL, transactions, constraints). Merged unit and E2E coverage tooling is heavy. Go 1.25+ `synctest` makes concurrency timing deterministic.
 - **Decision:** no mocks (testdb PG clones, Mailpit, local `httptest` servers for OAuth/Graph/Bexio, real browsers). `go test -cover` ≥ 90 % on core packages, and one Playwright test per journey step. Offline via `context.setOffline()`. Live updates are asserted within 2 s, and performance is measured by a per-release benchmark (p95 `< 100 ms`).
 - **Consequences:** CI needs PostgreSQL 18 and Chromium. No flaky millisecond assertions.
+
+### ADR-25 · 100 % Claude Code development; users review designs and test builds
+- **Facts:** the owner (2026-12-07): there is no manual work. Claude Code writes all code, tests, docs and translations. Users only check designs, test the test versions and give feedback, which is then integrated.
+- **Decision:**
+  - **Every check is automated:** the CI gates (§6 of AGENTS.md), the install-and-restore rehearsal on a fresh container, and an automated code and security review pass before each test build is announced. No step waits for a human except the users' acceptance of a test build before it goes to production.
+  - **Test instance:** every green `main` build deploys automatically to a test installation seeded with the synthetic demo school (`schulkern demo-seed`, the personas, *Freie Schule Aare*), reset nightly. Never real data.
+  - **Design review:** each build publishes screenshots of every journey step at 320 px and 1280 px in all four locales, so users review designs and translations without a developer.
+  - **Feedback:** test builds show a *Feedback* button that stores the note with route, build ID, locale, viewport and an optional screenshot. `schulkern feedback export` turns open items into Markdown. A Claude Code session turns each item into a requirement/journey change (AGENTS.md §8), then code, and marks it done. Production builds have no button.
+- **Consequences:** the specs and AGENTS.md are the only memory between sessions and must stay current. Translations come from Claude and are corrected through feedback. An external penetration test stays optional, at the school's choice.
 
 ### ADR-20 · Boring operations
 - **Facts:** a school has no on-call team. Let's Encrypt moves to 64-day (Feb 2027) and 45-day (Feb 2028) certificates, and Caddy renews by lifetime ratio and ARI automatically. A 300-student database is < 1 GB, so `pg_dump` takes seconds. [Let's Encrypt](https://letsencrypt.org/2025/12/02/from-90-to-45.html)

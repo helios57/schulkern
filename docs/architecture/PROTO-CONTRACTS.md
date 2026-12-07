@@ -16,6 +16,8 @@ Rationale: [ADR-05, ADR-09](../DECISIONS.md). `proto/` is the single source of t
 
 ## 3. Services
 
+Packages follow the core/feature split of [ADR-24](../DECISIONS.md): `events`, `core` and `account` are core; every other package belongs to one feature and is registered only when that feature is enabled. `academics.v1` splits into the `epochs`, `schedules` and `learning` services so each can be switched on alone.
+
 | Package | Services | Main responsibilities |
 | :--- | :--- | :--- |
 | `events.v1` | `EventService` | `Subscribe(last_seen_pub_seq) → stream EventBatch` (`oneof` per context, `SnapshotRequired`) |
@@ -34,6 +36,7 @@ Rationale: [ADR-05, ADR-09](../DECISIONS.md). `proto/` is the single source of t
 | Code | Meaning |
 | :--- | :--- |
 | `INVALID_ARGUMENT` | Hard validation failure (IBAN/QRR, Type S field, charset) |
+| `UNIMPLEMENTED` | The feature is disabled in this installation ([ADR-24](../DECISIONS.md)) |
 | `UNAUTHENTICATED` | Session expired or invalid |
 | `PERMISSION_DENIED` | `authz` refusal |
 | `FAILED_PRECONDITION` | Hard rule only: `MFA_REQUIRED`, `STEP_UP_REQUIRED`, immutable voucher, prerequisite cycle |

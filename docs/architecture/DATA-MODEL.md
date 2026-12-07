@@ -13,6 +13,7 @@ Rationale: [ADR-02, ADR-06, ADR-07, ADR-09](../DECISIONS.md). One database = one
 7. **Concurrency:** editable aggregates carry a `row_version`. Stale writes return `ABORTED`.
 8. **Retention:** every personal-data table registers a category in `retention_policies` (§4).
 9. **Overrides:** records whose rules can be overridden carry `override_reason`, `override_by` and `override_at` (all `NULL` normally). `CHECK` constraints for soft rules accept the row when `override_reason IS NOT NULL` ([ADR-23](../DECISIONS.md)).
+10. **Features & sources:** every table belongs to core or to one feature ([ADR-24](../DECISIONS.md)); foreign keys point only to core tables, never across features. Imported core records carry `external_source` + `external_id` (`UNIQUE` together).
 
 ## 2. Families
 
