@@ -32,7 +32,7 @@
 2. **Expected:** Dashboard lists the 3 non-responders. The `UJ-07.S3` preview keeps the repeater in Grade 4 (Grade 4 tariff and module catalog) and shows Leo's change as pending from `2027-08-16`.
 
 ### `UJ-07.S5` — Pupil List per Home Municipality
-1. **Action:** The cantonal office asks for the 2026/27 pupil lists. `UP-09` had set a due date of `2026-09-30`, got the reminder 2 weeks before, and exports them.
+1. **Action:** School year starts `2026-08-17`; the due date uses the default (`2026-09-14`). On `2026-08-31` `UP-09` gets the reminder *"Pupil lists due by 2026-09-14"* and exports them.
 2. **Expected:** One PDF + CSV per home municipality (school-configured template): pupil name, birth date, grade, guardians' address. Pupils with two households appear under the municipality of residence recorded on the enrollment. The export is logged in the admin audit trail; the reminder closes.
 
 ## Edge Cases
@@ -44,3 +44,4 @@
 | `UJ-07.E3` | Preview finds 2 students whose contract ends before the new year, no withdrawal record. | Execution blocked until each is withdrawn or extended; preview recomputed; nothing partially committed. |
 | `UJ-07.E4` | Driver `UP-06` sick; `UP-11` Sarah Kunz substitutes on *Route Nord* for one day. | Manifest and emergency numbers visible only in that day's trip window; next day `PERMISSION_DENIED`. |
 | `UJ-07.E5` | Rollover process killed halfway. | Full rollback; re-run with the same `idempotency_key` succeeds once; never half-promoted. |
+| `UJ-07.E6` | 2 pupils have no home municipality on their enrollment; a teacher (`UP-04`) tries to export the lists. | Export blocked with the 2 pupils listed for correction, the reminder stays open. `UP-04` gets `PERMISSION_DENIED`. |
