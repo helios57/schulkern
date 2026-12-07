@@ -37,7 +37,7 @@ type stats struct {
 	RSSBytes   int64 `json:"rss_bytes"` // resident memory of this process (0 where /proc is missing)
 }
 
-func startControl(a *app.App, fake *clocktest.FakeClock) (*control, error) {
+func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*control, error) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
@@ -92,6 +92,18 @@ func startControl(a *app.App, fake *clocktest.FakeClock) (*control, error) {
 	mux.HandleFunc("POST /quiesce", func(w http.ResponseWriter, r *http.Request) {
 		if err := a.Quiesce(r.Context()); err != nil {
 			http.Error(w, "quiesce failed", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("POST /mail", func(w http.ResponseWriter, r *http.Request) {
+		var msg message
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&msg); err != nil {
+			http.Error(w, "body must be JSON", http.StatusBadRequest)
+			return
+		}
+		if err := mailer.send(msg, fake.Now()); err != nil {
+			http.Error(w, "mail: "+err.Error(), http.StatusBadGateway)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

@@ -1,34 +1,37 @@
 /**
  * The mail fixture (AGENTS.md §6.8): one Mailpit instance is shared by every test of a run, so a
- * test never clears the inbox and never reads it as a whole. It reads only the mail of recipient
- * addresses that no other test uses: an address is derived from the test's database clone, whose
- * name is unique per server process.
+ * test never clears the inbox and never reads it as a whole.
  *
- *   const nora = mail.address('nora');   // nora+schulkern_t_3f9c…@demo.schulkern.test
+ * Every test server runs on a clone of the same fixture template, so a seeded persona has the same
+ * address in every clone. What keeps the tests apart is the mail transport of the test build
+ * (backend/cmd/schulkern-e2e/mail.go): it adds the name of the server's database, which is unique
+ * per server process, to the local part of every recipient. The fixture computes the same address
+ * and reads only the mail that went to exactly that address:
+ *
+ *   const nora = 'nora.keller@demo.schulkern.test';   // the seed address, as the app knows it
  *   …the app sends a login link to nora…
  *   await server.quiesce();
- *   const [message] = await mail.to(nora);
+ *   const [message] = await mail.to(nora);            // the mail of this test's server only
+ *   expect(message.to).toEqual([mail.address(nora)]); // nora.keller+schulkern_t_3f9c…@demo.schulkern.test
  *
  * "No email" is asserted after quiesce(): expect(await mail.to(nora)).toEqual([]).
  */
 export interface Mail {
-  /** A recipient address of this test only: "<name>+<database>@demo.schulkern.test". */
-  address(name: string): string;
-  /** The messages Mailpit holds for one of this test's addresses, newest first. */
-  to(address: string): Promise<Message[]>;
+  /** The address at which Mailpit holds this test's mail to a seed address: "<local>+<database>@<domain>". */
+  address(seedAddress: string): string;
+  /** The messages this test's server sent to a seed address, newest first. */
+  to(seedAddress: string): Promise<Message[]>;
 }
 
 export interface Message {
   id: string;
   from: string;
+  /** The recipients as Mailpit holds them (tagged). */
   to: string[];
   subject: string;
   /** The plain-text part. */
   text: string;
 }
-
-/** The reserved domain of test mail (AGENTS.md §0.8); it never leaves Mailpit. */
-const DOMAIN = 'demo.schulkern.test';
 
 interface Summary {
   ID: string;
@@ -41,6 +44,18 @@ interface Detail {
   Text: string;
 }
 
+/**
+ * The address the test build's transport writes to for a seed address. The same rule as
+ * tagRecipient in backend/cmd/schulkern-e2e/mail.go; the smoke test holds the two together.
+ */
+export function taggedAddress(seedAddress: string, database: string): string {
+  const match = /^([^\s@+<>,;"]+)@([^\s@+<>,;"]+)$/.exec(seedAddress);
+  if (!match) {
+    throw new Error(`${JSON.stringify(seedAddress)} is not a seed address: a plain "name@domain" without a tag`);
+  }
+  return `${match[1]}+${database}@${match[2]}`;
+}
+
 export function mailFor(database: string): Mail {
   const base = process.env['SCHULKERN_TEST_MAILPIT_URL'];
   const get = async <T>(path: string): Promise<T> => {
@@ -49,29 +64,28 @@ export function mailFor(database: string): Mail {
     if (!response.ok) throw new Error(`Mailpit GET ${path}: ${response.status} ${await response.text()}`);
     return (await response.json()) as T;
   };
-  const suffix = `+${database}@${DOMAIN}`;
+  const address = (seedAddress: string) => taggedAddress(seedAddress, database);
 
   return {
-    address: (name) => {
-      if (!/^[a-z0-9.-]+$/.test(name))
-        throw new Error(`mail.address(${JSON.stringify(name)}): use a-z, 0-9, "." and "-"`);
-      return name + suffix;
-    },
-    to: async (address) => {
-      // The guard that keeps tests apart: a query for a shared address would see other tests' mail.
-      if (!address.endsWith(suffix)) {
-        throw new Error(`mail.to(${JSON.stringify(address)}): not an address of this test; use mail.address(name)`);
-      }
-      const query = encodeURIComponent(`to:"${address}"`);
-      const { messages } = await get<{ messages: Summary[] }>(`/api/v1/search?query=${query}&limit=50`);
+    address,
+    to: async (seedAddress) => {
+      const tagged = address(seedAddress);
+      const query = encodeURIComponent(`to:"${tagged}"`);
+      const { messages } = await get<{ messages: Summary[] }>(`/api/v1/search?query=${query}&limit=200`);
       const details = await Promise.all(messages.map((m) => get<Detail>(`/api/v1/message/${m.ID}`)));
-      return details.map((d) => ({
-        id: d.ID,
-        from: d.From.Address,
-        to: (d.To ?? []).map((t) => t.Address),
-        subject: d.Subject,
-        text: d.Text,
-      }));
+      return (
+        details
+          // Mailpit's search matches parts of an address ("nora.keller+…" also finds
+          // "eleonora.keller+…"); only a message with exactly this recipient is this address's mail.
+          .filter((d) => (d.To ?? []).some((t) => t.Address === tagged))
+          .map((d) => ({
+            id: d.ID,
+            from: d.From.Address,
+            to: (d.To ?? []).map((t) => t.Address),
+            subject: d.Subject,
+            text: d.Text,
+          }))
+      );
     },
   };
 }

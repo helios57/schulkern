@@ -12,7 +12,8 @@ cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 TMP=$(mktemp -d)
 PLANTED_SPEC="$ROOT/e2e/selftest-planted.ts"
-trap 'rm -rf "$TMP"; rm -f "$PLANTED_SPEC"' EXIT INT TERM
+PLANTED_FRONTEND="$ROOT/frontend/src/app/selftest-planted"
+trap 'rm -rf "$TMP"; rm -f "$PLANTED_SPEC"; rm -rf "$PLANTED_FRONTEND"' EXIT INT TERM
 T="$TMP/tree"
 ORIG="$TMP/orig"
 bad=0
@@ -84,8 +85,37 @@ for planted in 'const q = "SELECT now()"' 'const q = "SELECT localtime"' 'const 
   must_fail "database clock in a Go query: $planted" 'config\.go:[0-9]+: the database clock in a query' node "$T/ci/check-now.mjs"
   restore "$GO_FILE"
 done
+# In a string literal SQL is SQL in any case, in an interpreted and in a raw string (clock.Now() is code).
+for planted in 'const q = "SELECT Now()"' 'const q = "SELECT NOW ( )"' 'const q = `SELECT nOw()`' \
+  'const q = "SELECT \"now\"()"' 'const q = `SELECT "now"()`' 'const q = "SELECT pg_catalog.Now()"'; do
+  echo "$planted" >> "$T/$GO_FILE"
+  must_fail "database clock in a Go query: $planted" 'config\.go:[0-9]+: the database clock in a query' node "$T/ci/check-now.mjs"
+  restore "$GO_FILE"
+done
+printf 'const q = `\n  SELECT id\n  FROM t WHERE at < Now()\n`\n' >> "$T/$GO_FILE"
+must_fail "database clock in a raw string over several lines" 'config\.go:[0-9]+: the database clock in a query' node "$T/ci/check-now.mjs"
+restore "$GO_FILE"
+printf 'var now = clock.SystemClock{}.Now() // not SQL: now() in a comment, Now() in code\nconst text = "known()"\n' >> "$T/$GO_FILE"
+must_pass "no-now with clock.Now() in code and now() in a comment" node "$T/ci/check-now.mjs"
+restore "$GO_FILE"
+# The system clock behind another name: an alias or a dot import of "time".
+PLANTED_GO=backend/internal/app/selftest_planted.go
+for planted in 'import t "time"' 'import . "time"' 'import (
+	"fmt"
+	stdtime "time"
+)' 'import (
+	. "time"
+)'; do
+  printf 'package app\n\n%s\n' "$planted" > "$T/$PLANTED_GO"
+  must_fail "aliased or dot import of time: $(echo "$planted" | tr '\n\t' '  ')" 'selftest_planted\.go:[0-9]+: the package "time" is imported as' node "$T/ci/check-now.mjs"
+  restore "$PLANTED_GO"
+done
+printf 'package app\n\nimport (\n\t"time"\n)\n\nvar _ = time.Second\n' > "$T/$PLANTED_GO"
+must_pass "no-now with a plain import of time" node "$T/ci/check-now.mjs"
+restore "$PLANTED_GO"
 SQL_FILE=backend/migrations/9999_selftest_planted.sql
-for planted in 'created_at timestamptz DEFAULT now()' 'd date DEFAULT CURRENT_DATE' 't time DEFAULT current_time' \
+for planted in 'created_at timestamptz DEFAULT now()' 'created_at timestamptz DEFAULT "now"()' 'created_at timestamptz DEFAULT pg_catalog."now" ()' \
+  'd date DEFAULT CURRENT_DATE' 't time DEFAULT current_time' \
   't time DEFAULT localtime' 's text DEFAULT timeofday()' "d date DEFAULT 'now'" "d date DEFAULT 'today'" \
   'id uuid DEFAULT uuidv7()' 'id uuid PRIMARY KEY, other uuid DEFAULT uuidv7()'; do
   echo "CREATE TABLE planted ($planted);" > "$T/$SQL_FILE"
@@ -105,13 +135,50 @@ for planted in '.x{color:red}' '.x{border:1px solid rebeccapurple}' '.x{backgrou
   must_fail "colour in a stylesheet: $planted" 'app\.css:[0-9]+: (named colour|colour literal)' node "$T/ci/check-styles.mjs"
   restore "$CSS_FILE"
 done
-echo '.x{color:transparent;background:currentColor;border-color:inherit;white-space:nowrap} /* red in a comment */' >> "$T/$CSS_FILE"
-must_pass "colour-literals with transparent, currentColor, inherit and a comment" node "$T/ci/check-styles.mjs"
+# A declaration is read up to its ";", also when the value sits on the next line.
+printf '.x {\n  color:\n    red;\n}\n' >> "$T/$CSS_FILE"
+must_fail "colour on the line after its property" 'app\.css:[0-9]+: named colour "red"' node "$T/ci/check-styles.mjs"
+restore "$CSS_FILE"
+printf '.x {\n  border: 1px\n    solid\n    /* the colour */ Navy\n}\n' >> "$T/$CSS_FILE"
+must_fail "colour three lines into a declaration without a semicolon" 'app\.css:[0-9]+: named colour "Navy"' node "$T/ci/check-styles.mjs"
+restore "$CSS_FILE"
+for planted in '.x{color:CanvasText}' '.x{background:Canvas}' '.x{outline:2px solid Highlight}' '.x{color:buttontext}' '.x{border-color:ThreeDFace}'; do
+  echo "$planted" >> "$T/$CSS_FILE"
+  must_fail "system colour in a stylesheet: $planted" 'app\.css:[0-9]+: named colour' node "$T/ci/check-styles.mjs"
+  restore "$CSS_FILE"
+done
+printf '.x{color:transparent;background:currentColor;border-color:inherit;white-space:nowrap;transition:background .2s;font-family:"Red Hat Text"} /* red\n in a comment: blue */\n.red:not(.white){margin:0}\n' >> "$T/$CSS_FILE"
+must_pass "colour-literals with transparent, currentColor, inherit, a font name, a class named after a colour and a comment" node "$T/ci/check-styles.mjs"
 restore "$CSS_FILE"
 HTML_FILE=frontend/src/app/core/shell/start.page.html
 echo "<p [style.color]=\"'crimson'\"></p>" >> "$T/$HTML_FILE"
 must_fail "named colour in a [style.*] binding" 'start\.page\.html:[0-9]+: named colour "crimson" in a style binding' node "$T/ci/check-styles.mjs"
 restore "$HTML_FILE"
+for planted in "<p [style]=\"{ color: 'red' }\"></p>" "<p [ngStyle]=\"{ 'background-color': 'Gold' }\"></p>" \
+  "<p [style.border-color]=\"ok() ? 'green' : 'CanvasText'\"></p>"; do
+  echo "$planted" >> "$T/$HTML_FILE"
+  must_fail "named colour in a style binding: $planted" 'start\.page\.html:[0-9]+: named colour "[A-Za-z]+" in a style binding' node "$T/ci/check-styles.mjs"
+  restore "$HTML_FILE"
+done
+for planted in '<svg><path fill="red" /></svg>' '<svg><path stroke="Black" /></svg>' '<svg><stop stop-color="gold" /></svg>' \
+  "<svg><path [attr.fill]=\"'tomato'\" /></svg>" '<font color="red"></font>'; do
+  echo "$planted" >> "$T/$HTML_FILE"
+  must_fail "named colour in a colour attribute: $planted" 'start\.page\.html:[0-9]+: named colour "[A-Za-z]+" in the attribute' node "$T/ci/check-styles.mjs"
+  restore "$HTML_FILE"
+done
+echo '<svg><path fill="none" stroke="currentColor" /></svg>' >> "$T/$HTML_FILE"
+must_pass "colour-literals with fill none and stroke currentColor" node "$T/ci/check-styles.mjs"
+restore "$HTML_FILE"
+TS_FILE=frontend/src/app/ui/chip.ts
+for planted in "export const tone = 'red';" 'export const tone = "RebeccaPurple";' 'export const tone = `white`;' \
+  "export const host = { '[style.color]': \"'crimson'\" };" "export const tone = 'CanvasText';"; do
+  echo "$planted" >> "$T/$TS_FILE"
+  must_fail "colour name as a string in TypeScript: $planted" 'chip\.ts:[0-9]+: named colour' node "$T/ci/check-styles.mjs"
+  restore "$TS_FILE"
+done
+echo "export const words = ['menu', 'canvas', 'primary', 'reddish', 'the red one'];" >> "$T/$TS_FILE"
+must_pass "colour-literals with everyday words as strings" node "$T/ci/check-styles.mjs"
+restore "$TS_FILE"
 echo '<p style="margin:0"></p>' >> "$T/$HTML_FILE"
 must_fail "style attribute in a template" 'start\.page\.html:[0-9]+: style attribute' node "$T/ci/check-styles.mjs"
 restore "$HTML_FILE"
@@ -143,6 +210,25 @@ for locale in de-CH fr-CH it-CH en; do echo '{ "title": "Extra" }' > "$T/fronten
 must_fail "a dictionary the typed keys do not know" 'de-CH/extra\.json: not listed in .*keys\.ts' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/de-CH/extra.json frontend/src/i18n/fr-CH/extra.json frontend/src/i18n/it-CH/extra.json frontend/src/i18n/en/extra.json
 
+# --- hard-coded text in templates (ci/check-template-text.mjs) -------------------------------------
+must_pass "template-text" node "$T/ci/check-template-text.mjs"
+for planted in '<p>Willkommen</p>' '<p>3 Module</p>' "<p>{{ ready() ? 'Bereit' : 'Nicht bereit' }}</p>" \
+  '<button aria-label="Schliessen"></button>' '<input placeholder="E-Mail" />' '<sk-field label="E-Mail"></sk-field>' \
+  '<p>&nbsp;Hinweis&nbsp;</p>' '@if (ready()) { Bereit }'; do
+  echo "$planted" >> "$T/$HTML_FILE"
+  must_fail "hard-coded text in a template: $planted" 'start\.page\.html:[0-9]+: hard-coded text' node "$T/ci/check-template-text.mjs"
+  restore "$HTML_FILE"
+done
+APP_TS=frontend/src/app/app.ts
+sed 's|<router-outlet />|<router-outlet /> Schulkern|' "$ORIG/$APP_TS" > "$T/$APP_TS"
+must_fail "hard-coded text in an inline template" 'app\.ts:[0-9]+: hard-coded text "Schulkern"' node "$T/ci/check-template-text.mjs"
+restore "$APP_TS"
+printf '%s\n' '<p>{{ i18n.t("shell.start.title") }} – {{ count() }} / {{ total() }} · &nbsp;→ (…)</p>' \
+  '<!-- Ein Kommentar ist kein Text -->' "@if (state() === 'ready' && count() > 1) { <b [title]=\"i18n.t('shell.start.lead')\">•</b> } @else { — }" \
+  "<p [attr.aria-label]=\"i18n.t('shell.start.check')\">{{ i18n.t('shell.start.lead', { name: 'Nora' }) }}</p>" >> "$T/$HTML_FILE"
+must_pass "template-text with punctuation, symbols, bindings, blocks and a comment" node "$T/ci/check-template-text.mjs"
+restore "$HTML_FILE"
+
 # --- deps (ci/check-deps.mjs) ---------------------------------------------------------------------
 must_pass "deps" node "$T/ci/check-deps.mjs"
 sed 's/"dependencies": {/"dependencies": {\n    "lodash": "4.17.21",/' "$ORIG/frontend/package.json" > "$T/frontend/package.json"
@@ -151,6 +237,87 @@ restore frontend/package.json
 printf '\nrequire github.com/go-chi/chi/v5 v5.2.3\n' >> "$T/backend/go.mod"
 must_fail "a Go module that is not allowed" 'requires github\.com/go-chi/chi/v5' node "$T/ci/check-deps.mjs"
 restore backend/go.mod
+# What reaches the browser past the bundler: scripts, and assets or styles out of node_modules.
+ANGULAR=frontend/angular.json
+sed 's|"scripts": \[\]|"scripts": ["node_modules/axe-core/axe.min.js"]|' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
+must_fail "a script in angular.json" 'schulkern\.build\.options\.scripts must be \[\]' node "$T/ci/check-deps.mjs"
+sed 's|"scripts": \[\],||' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
+must_fail "angular.json without the scripts list" 'schulkern\.build\.options\.scripts must be \[\]' node "$T/ci/check-deps.mjs"
+sed 's|"outputHashing": "all"|"outputHashing": "all", "scripts": [{ "input": "src/extra.js", "inject": false }]|' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
+must_fail "a script in a configuration of angular.json" 'schulkern\.build\.production\.scripts must be \[\]' node "$T/ci/check-deps.mjs"
+sed 's|{ "glob": "\*\*/\*", "input": "public" }|{ "glob": "**/*", "input": "public" }, { "glob": "*.js", "input": "../node_modules/lodash", "output": "vendor" }|' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
+must_fail "an asset out of node_modules in angular.json" 'options\.assets names a node_modules path' node "$T/ci/check-deps.mjs"
+sed 's|"src/styles/app.css"\]|"src/styles/app.css", "node_modules/some-ui/theme.css"]|' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
+must_fail "a stylesheet out of node_modules in angular.json" 'options\.styles names a node_modules path' node "$T/ci/check-deps.mjs"
+restore "$ANGULAR"
+must_pass "deps (angular.json restored)" node "$T/ci/check-deps.mjs"
+
+# --- one listening socket (ci/check-listeners.sh) -------------------------------------------------
+must_pass "listeners" sh "$T/ci/check-listeners.sh"
+MAIN_GO=backend/cmd/schulkern/main.go
+for planted in 'func debug() { go http.ListenAndServe("127.0.0.1:6060", nil) }' 'func debug() { ln, _ := net.Listen("tcp", ":0"); _ = ln }' \
+  'func debug() { var lc net.ListenConfig; _ = lc }' 'func debug() { ln, _ := net.ListenUnix("unix", nil); _ = ln }'; do
+  echo "$planted" >> "$T/$MAIN_GO"
+  must_fail "a second listener in cmd/schulkern: $planted" 'cmd/schulkern/main\.go:[0-9]+:' sh "$T/ci/check-listeners.sh"
+  restore "$MAIN_GO"
+done
+echo 'func debug() { ln, _ := net.Listen("tcp", "127.0.0.1:6060"); _ = ln }' >> "$T/backend/internal/httpapi/httpapi.go"
+must_fail "a second listener in internal/" 'internal/httpapi/httpapi\.go:[0-9]+:' sh "$T/ci/check-listeners.sh"
+restore backend/internal/httpapi/httpapi.go
+
+# --- migrations of the rolled-out tag (ci/check-migrations.sh), in a repository of its own ----------
+REPO="$TMP/repo"
+mkdir -p "$REPO/backend/migrations"
+# GIT_DIR and GIT_WORK_TREE are set in a worktree (ci/compose.sh) and would point every git call at the real repository.
+planted_git() { (unset GIT_DIR GIT_WORK_TREE; git -C "$REPO" -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false -c tag.gpgsign=false "$@" > /dev/null 2>&1); }
+check_migrations() { (unset GIT_DIR GIT_WORK_TREE; GIT_CEILING_DIRECTORIES="$TMP" sh "$T/ci/check-migrations.sh" "$REPO"); }
+must_fail "the migration gate outside a git repository" 'not a git repository' check_migrations
+planted_git init -q
+echo 'CREATE TABLE a (id uuid PRIMARY KEY);' > "$REPO/backend/migrations/0001_a.sql"
+echo 'CREATE TABLE b (id uuid PRIMARY KEY);' > "$REPO/backend/migrations/0002_b.sql"
+planted_git add . && planted_git commit -q -m one
+check_migrations > "$TMP/out.txt" 2>&1
+if [ $? -ne 0 ] || ! grep -q 'skipped (declared): no rolled-out tag' "$TMP/out.txt"; then
+  echo "selftest: BROKEN: the migration gate without a tag must pass and say that it skipped:"
+  cat "$TMP/out.txt"
+  bad=1
+fi
+planted_git tag v0.1.0
+echo 'CREATE TABLE c (id uuid PRIMARY KEY);' > "$REPO/backend/migrations/0003_c.sql"
+must_pass "migrations (a new migration after the tag)" check_migrations
+planted_git add . && planted_git commit -q -m two
+must_pass "migrations (a new migration committed after the tag)" check_migrations
+echo '-- a note' >> "$REPO/backend/migrations/0001_a.sql"
+must_fail "a rolled-out migration edited in the working tree" 'M[[:space:]]+backend/migrations/0001_a\.sql' check_migrations
+planted_git add . && planted_git commit -q -m three
+must_fail "a rolled-out migration edited and committed" 'M[[:space:]]+backend/migrations/0001_a\.sql' check_migrations
+planted_git checkout -q v0.1.0 -- backend/migrations/0001_a.sql
+planted_git mv backend/migrations/0002_b.sql backend/migrations/0002_b_renamed.sql
+must_fail "a rolled-out migration renamed" 'D[[:space:]]+backend/migrations/0002_b\.sql' check_migrations
+planted_git mv backend/migrations/0002_b_renamed.sql backend/migrations/0002_b.sql
+must_pass "migrations (restored)" check_migrations
+planted_git add . && planted_git commit -q -m four
+planted_git tag v0.9.0 && planted_git tag v0.10.0
+echo '-- a note' >> "$REPO/backend/migrations/0003_c.sql"
+must_fail "a migration of the newest tag by version (v0.10.0, not v0.9.0 or v0.1.0) edited" 'rolled-out tag v0\.10\.0 .*differ' check_migrations
+
+# --- the runner refuses a gate name it does not know (ci/gates-inner.sh) ---------------------------
+unknown_gate() { GATES_ONLY="gofmt go-tset" sh "$T/ci/gates-inner.sh"; }
+must_fail "GATES_ONLY with a misspelt gate" 'GATES_ONLY names the unknown gate "go-tset"; nothing was judged' unknown_gate
+
+# --- a gate that reads git fails when git fails (need_git in ci/gates-inner.sh) ---------------------
+# What a git worktree without its git directory looks like in the container: every git command fails.
+# The gate must fail then; "nothing changed", "no tag" and "0 commits scanned" would all read as ok.
+broken_git() { GIT_DIR="$TMP/no-such-git-dir" GIT_WORK_TREE="$T" GATES_ONLY="$1" sh "$T/ci/gates-inner.sh"; }
+for name in migrations gitleaks; do
+  must_fail "the gate $name with a git that fails" 'not a git repository' broken_git "$name"
+  if ! grep -q "^GATES FAILED: $name\$" "$TMP/out.txt"; then
+    echo "selftest: NOT CAUGHT: the runner does not report the gate $name as failed when git fails:"
+    cat "$TMP/out.txt"
+    bad=1
+  fi
+done
+
 STATS=frontend/dist/schulkern/browser-stats.json
 mkdir -p "$T/frontend/dist/schulkern"
 must_fail "bundle check without build stats" 'not measured' node "$T/ci/check-deps.mjs" --bundle
@@ -173,8 +340,43 @@ printf '%s\n' \
   "{\"Action\":\"fail\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\"}" \
   "{\"Action\":\"fail\",\"Package\":\"$MODULE/internal/x\"}" > "$TMP/go-test.json"
 must_fail "a failing Go test in the JSON report" 'go test: FAILED' node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
+printf '%s\n' \
+  "{\"Action\":\"pass\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\"}" \
+  "{\"Action\":\"pass\",\"Package\":\"$MODULE/internal/x\"}" > "$TMP/go-test.json"
+must_pass "go test report with passed tests" node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
+printf '%s\n' \
+  "{\"Action\":\"pass\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\"}" \
+  "{\"Action\":\"skip\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestB\"}" \
+  "{\"Action\":\"pass\",\"Package\":\"$MODULE/internal/x\"}" > "$TMP/go-test.json"
+must_fail "a skipped Go test in the JSON report (the package passed)" 'go test: SKIPPED: .*internal/x TestB' node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
 : > "$TMP/go-test.json"
 must_fail "an empty go test report" 'not measured' node "$T/ci/go-test-report.mjs" "$TMP/go-test.json"
+
+# --- Vitest report (ci/vitest-report.mjs) ---------------------------------------------------------
+# vitest_report <status of the second test>
+vitest_report() {
+  node -e '
+    const [status] = process.argv.slice(1);
+    const tests = [{ fullName: "I18n returns the text", status: "passed" }, { fullName: "I18n switches the locale", status }];
+    const count = (s) => tests.filter((t) => t.status === s).length;
+    console.log(JSON.stringify({
+      numTotalTests: tests.length, numPassedTests: count("passed"), numFailedTests: count("failed"),
+      numPendingTests: count("skipped") + count("pending"), numTodoTests: count("todo"),
+      numFailedTestSuites: 0, numPendingTestSuites: 0, success: count("failed") === 0,
+      testResults: [{ name: "/work/frontend/src/app/core/i18n/i18n.spec.ts", status: "passed", assertionResults: tests }],
+    }));
+  ' "$@" > "$TMP/vitest.json"
+}
+vitest_report passed
+must_pass "vitest report, all passed" node "$T/ci/vitest-report.mjs" "$TMP/vitest.json"
+for status in skipped pending todo failed; do
+  vitest_report "$status"
+  must_fail "a Vitest test that is $status (Vitest counts it.skip, describe.skip and it.todo as success)" \
+    "\"I18n switches the locale\" is $status" node "$T/ci/vitest-report.mjs" "$TMP/vitest.json"
+done
+echo '{"numTotalTests":0,"success":true,"testResults":[]}' > "$TMP/vitest.json"
+must_fail "a Vitest report without a test" 'not measured' node "$T/ci/vitest-report.mjs" "$TMP/vitest.json"
+must_fail "no Vitest report" 'not measured' node "$T/ci/vitest-report.mjs" "$TMP/missing.json"
 
 # --- step gate (ci/steps.mjs) ---------------------------------------------------------------------
 # In the copy the slices K2 and K3 count as finished, so their six steps need tests that passed.
@@ -187,9 +389,15 @@ plant_tests() {
   mkdir -p "$T/e2e/journeys" "$T/backend/internal/planted"
   cat > "$T/$SPEC" <<'EOF'
 import { test } from '../fixtures';
-test('a person signs in with an emailed link @UJ-01.S6', async () => {});
-test('a used link is refused @UJ-01.E6', async () => {});
-test('the fourth request in an hour is refused @UJ-01.E7', async () => {});
+test('a person signs in with an emailed link @UJ-01.S6 @phone', async ({ shot }) => {
+  await shot('UJ-01.S6', 'Login');
+});
+test('a used link is refused @UJ-01.E6', async ({ shot }) => {
+  await shot('UJ-01.E6', 'Login');
+});
+test('the fourth request in an hour is refused @UJ-01.E7', async ({ shot }) => {
+  await shot('UJ-01.E7', 'Login');
+});
 EOF
   cat > "$T/$GOTEST" <<'EOF'
 package planted
@@ -206,18 +414,32 @@ func TestReusedTicket(t *testing.T) {}
 func TestExpiredTicket(t *testing.T) {}
 EOF
 }
-# playwright_report <status of S6> <expected status of S6> <result of S6> <project of S6> [omit]
+# playwright_report <status of S6> <expected status of S6> <result of S6> <project of S6> [option]
+#   S6 is a "Phone" step of UJ-01: it has a second, passed run in the project phone, unless the
+#   fourth argument is "phone" (it then ran only there) or the option is "nophone".
+#   omit                                  S6 is not in the report
+#   extra-<status>-<expected>-<result>    one more, untagged test (a smoke test) with that outcome
+#   fixme-<step>                          a skipped test tagged with that step (what test.fixme leaves)
 playwright_report() {
   node -e '
-    const [status, expectedStatus, result, projectName, omit] = process.argv.slice(1);
-    const spec = (title, test) => ({ title, ok: true, tags: [], tests: [test] });
-    const passed = { projectName: "core-only", expectedStatus: "passed", status: "expected", results: [{ status: "passed" }] };
+    const [status, expectedStatus, result, projectName, option = ""] = process.argv.slice(1);
+    const spec = (title, ...tests) => ({ title, file: "journeys/planted.spec.ts", line: 1, ok: true, tags: [], tests });
+    const passed = (projectName) => ({ projectName, expectedStatus: "passed", status: "expected", results: [{ status: "passed" }] });
     const specs = [
-      spec("a used link is refused @UJ-01.E6", passed),
-      spec("the fourth request in an hour is refused @UJ-01.E7", passed),
+      spec("a used link is refused @UJ-01.E6", passed("core-only")),
+      spec("the fourth request in an hour is refused @UJ-01.E7", passed("core-only")),
     ];
-    if (!omit) specs.push(spec("a person signs in with an emailed link @UJ-01.S6",
-      { projectName, expectedStatus, status, results: result ? [{ status: result }] : [] }));
+    if (option !== "omit") {
+      const run = { projectName, expectedStatus, status, results: result ? [{ status: result }] : [] };
+      specs.push(spec("a person signs in with an emailed link @UJ-01.S6 @phone",
+        ...(projectName === "phone" || option === "nophone" ? [run] : [run, passed("phone")])));
+    }
+    const extra = option.match(/^extra-(\w+)-(\w+)-(\w*)$/);
+    if (extra) specs.push(spec("the shell is served", passed("phone"),
+      { projectName: "core-only", status: extra[1], expectedStatus: extra[2], results: extra[3] ? [{ status: extra[3] }] : [] }));
+    const fixme = option.match(/^fixme-(.+)$/);
+    if (fixme) specs.push(spec(`not built yet @${fixme[1]}`,
+      { projectName: "core-only", status: "skipped", expectedStatus: "skipped", results: [{ status: "skipped" }] }));
     console.log(JSON.stringify({ suites: [{ title: "journeys/planted.spec.ts", specs: [], suites: [{ title: "login", specs }] }] }));
   ' "$@" > "$TMP/playwright.json"
 }
@@ -247,6 +469,31 @@ playwright_report unexpected passed failed core-only
 must_fail "tagged test that failed" 'UJ-01\.S6 .*did not pass .*status unexpected' steps_results
 playwright_report expected passed passed phone
 must_fail "tagged test that ran only in another project" 'UJ-01\.S6 .*did not run in the project core-only' steps_results
+playwright_report expected passed passed core-only nophone
+must_fail "a Phone step that did not run at 390 px" 'UJ-01\.S6 .*did not run in the project phone' steps_results
+# Every test of the report counts, tagged or not (the smoke tests have no step).
+playwright_report expected passed passed core-only extra-expected-passed-passed
+must_pass "steps (results, with a passed test that has no tag)" steps_results
+playwright_report expected passed passed core-only extra-skipped-skipped-skipped
+must_fail "an untagged test that was skipped (test.skip, describe.skip, testInfo.skip)" '"the shell is served" did not pass in the project core-only \(status skipped' steps_results
+playwright_report expected passed passed core-only extra-expected-failed-failed
+must_fail "an untagged test marked test.fail" '"the shell is served" did not pass .*expected failed' steps_results
+playwright_report expected passed passed core-only extra-unexpected-passed-failed
+must_fail "an untagged test that failed" '"the shell is served" did not pass .*status unexpected' steps_results
+playwright_report expected passed passed core-only extra-flaky-passed-passed
+must_fail "an untagged test that passed only on a retry" '"the shell is served" did not pass .*status flaky' steps_results
+playwright_report expected passed passed core-only extra-expected-passed-
+must_fail "an untagged test without a result" '"the shell is served" did not pass .*results none' steps_results
+# The one skipped test that is allowed: test.fixme with the tag of an open step of the current milestone.
+echo "test.fixme('not built yet @UJ-13.E6', async () => {});" >> "$T/$SPEC"
+playwright_report expected passed passed core-only fixme-UJ-13.E6
+must_pass "steps (results, with a tagged test.fixme of an open slice)" steps_results
+plant_tests
+must_fail "a skipped test with the tag of an open step that is not test.fixme in the sources" '"not built yet @UJ-13\.E6" did not pass' steps_results
+playwright_report expected passed passed core-only fixme-UJ-01.E6
+must_fail "a second, skipped test with the tag of a finished step" 'UJ-01\.E6 .*holds 2 tests with this tag' steps_results
+echo '{"suites":[]}' > "$TMP/playwright.json"
+must_fail "a Playwright report without a test" 'not measured: the Playwright report holds no test' steps_results
 playwright_report expected passed passed core-only omit
 must_fail "tagged test that is commented out or not collected (absent from the report)" \
   'UJ-01\.S6 .*the Playwright report holds 0 tests with this tag' steps_results
@@ -272,11 +519,23 @@ plant_tests
 sed 's|^test(.a used link|test.fixme(\x27a used link|' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
 must_fail "test.fixme on a step of a finished slice" 'UJ-01\.E6 belongs to the finished slice K2 and may not be test\.fixme' node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
-echo "test('a tag without a step @UJ-99.S1', async () => {});" >> "$T/$SPEC"
+echo "test('a tag without a step @UJ-99.S1', async ({ shot }) => { await shot('UJ-99.S1', 'Login'); });" >> "$T/$SPEC"
 must_fail "a tag that no step of e2e/steps.tsv has" '@UJ-99\.S1 is not a step' node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
-echo "test('the same step again @UJ-01.S6', async () => {});" >> "$T/$SPEC"
+echo "test('the same step again @UJ-01.S6 @phone', async ({ shot }) => { await shot('UJ-01.S6', 'Login'); });" >> "$T/$SPEC"
 must_fail "two tests for one step" '@UJ-01\.S6 already has a test' node "$T/ci/steps.mjs" check --root="$T"
+plant_tests
+sed 's| @phone||' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
+must_fail "a Phone step whose test lacks @phone" 'UJ-01\.S6 is listed under Phone in its journey; the title must carry @phone' node "$T/ci/steps.mjs" check --root="$T"
+plant_tests
+sed 's|refused @UJ-01.E6|refused @UJ-01.E6 @phone|' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
+must_fail "@phone on a step the journey does not list under Phone" 'carries @phone, but the journey does not list UJ-01\.E6' node "$T/ci/steps.mjs" check --root="$T"
+plant_tests
+sed "s|  await shot('UJ-01.E7', 'Login');|  // await shot('UJ-01.E7', 'Login');|" "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
+must_fail "a tagged test whose shot() is commented out" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" node "$T/ci/steps.mjs" check --root="$T"
+plant_tests
+sed "s|  await shot('UJ-01.E7', 'Login');|  await shot('UJ-01.E6', 'Login');|" "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
+must_fail "a tagged test that calls shot() for another step" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" node "$T/ci/steps.mjs" check --root="$T"
 restore "$SPEC" "$GOTEST" docs/PLAN.md
 rm -rf "$T/backend/internal/planted"
 
@@ -298,10 +557,34 @@ func (s suite) later() { s.t.Skip("later") }
 
 func TestMain(m *testing.M) { os.Exit(0) }
 EOF
+cat > "$TMP/skip/pkg/other_windows_test.go" <<'EOF'
+package pkg
+
+import "testing"
+
+func TestOnlyOnWindows(t *testing.T) {
+	//skipguard:allow it needs a registry
+	t.Skip("no registry")
+}
+EOF
+mkdir -p "$TMP/skip/internal/app" "$TMP/skip/cmd/schulkern-e2e"
+printf '//go:build e2e\n\npackage app\n' > "$TMP/skip/internal/app/extra_test.go"
+printf '//go:build !e2e\n\npackage app\n' > "$TMP/skip/internal/app/strict.go"
+printf '//go:build e2e\n\npackage main\n' > "$TMP/skip/cmd/schulkern-e2e/main_test.go"
 skipguard_planted() { (cd "$ROOT/backend" && go run ./tools/skipguard "$TMP/skip"); }
 must_fail "skipguard: an unused build tag in a test file" 'planted_test\.go:1:1: \[no-build-tag\]' skipguard_planted
 must_fail "skipguard: a skip through any receiver" 'planted_test\.go:12:[0-9]+: \[no-skip\]' skipguard_planted
-must_fail "skipguard: TestMain without a directive" 'planted_test\.go:14:1: \[no-testmain\]' skipguard_planted
+must_fail "skipguard: TestMain" 'planted_test\.go:14:1: \[no-testmain\]' skipguard_planted
+must_fail "skipguard: a test file for another system (GOOS suffix)" 'other_windows_test\.go:1:1: \[no-build-tag\]' skipguard_planted
+must_fail "skipguard: a free-text //skipguard:allow" 'other_windows_test\.go:6:[0-9]+: \[no-allowance\]' skipguard_planted
+must_fail "skipguard: the skip under a free-text allowance" 'other_windows_test\.go:7:[0-9]+: \[no-skip\]' skipguard_planted
+must_fail "skipguard: a test behind the e2e tag outside the test build" 'internal/app/extra_test\.go:1:1: \[no-e2e-tag\]' skipguard_planted
+must_fail "skipguard: release-only code (!e2e), which no Go test compiles" 'internal/app/strict\.go:1:1: \[no-e2e-tag\]' skipguard_planted
+if grep -q 'cmd/schulkern-e2e/main_test\.go' "$TMP/out.txt"; then
+  echo "selftest: BROKEN: skipguard reports the e2e tag inside cmd/schulkern-e2e:"
+  cat "$TMP/out.txt"
+  bad=1
+fi
 
 # --- e2e lint rules, against one planted file in e2e/ (ESLint needs the real project) -------------
 cat > "$PLANTED_SPEC" <<'EOF'
@@ -327,6 +610,23 @@ test.fixme('no tag in the title', async () => {});
 test('j', async ({ page }) => {
   await page.waitForTimeout(100);
 });
+import { setTimeout as pause } from 'node:timers/promises';
+import * as timers from 'timers';
+test('k', async () => {
+  await pause(100);
+  timers.setInterval(() => {}, 100);
+  await (await import('node:timers/promises')).scheduler.wait(100);
+  globalThis.setTimeout(() => {}, 100);
+});
+const { skip } = test;
+const { fixme: later } = test.describe;
+const mine = test;
+test('l', async ({}, { slow }) => {
+  slow();
+});
+skip('m', async () => {});
+later('n', () => {});
+mine('o', async () => {});
 test.fixme('the only allowed form @UJ-01.S6', async () => {});
 EOF
 lint_planted() { (cd "$ROOT/e2e" && npx eslint --no-warn-ignored selftest-planted.ts); }
@@ -335,13 +635,60 @@ lint_rc=$?
 rm -f "$PLANTED_SPEC"
 not_run=$(grep -c 'A test that does not run' "$TMP/eslint.txt")
 waits=$(grep -c 'No fixed waits' "$TMP/eslint.txt")
-if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$waits" -ne 1 ] || grep -qE "^ +23:" "$TMP/eslint.txt"; then
-  echo "selftest: NOT CAUGHT: e2e lint rules: exit $lint_rc, $not_run of 10 skip/only/fail/slow/fixme findings, $waits of 1 fixed wait, or the allowed form was reported:"
+hidden=$(grep -c 'no destructuring and no alias' "$TMP/eslint.txt")
+# Fixed waits: waitForTimeout, two imports of timers, timers.setInterval, import('node:timers/promises'), globalThis.setTimeout.
+# Hidden test calls: const { skip } = test (declarator and key), const { fixme: later } = test.describe
+# (declarator and key), const mine = test, ({}, { slow }).
+if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$waits" -ne 6 ] || [ "$hidden" -ne 6 ] || grep -qE "^ +40:" "$TMP/eslint.txt"; then
+  echo "selftest: NOT CAUGHT: e2e lint rules: exit $lint_rc, $not_run of 10 skip/only/fail/slow/fixme findings, $waits of 6 fixed waits, $hidden of 6 hidden test calls, or the allowed form (line 40) was reported:"
   cat "$TMP/eslint.txt"
   bad=1
 else
-  caught=$((caught + 11))
-  echo "selftest: caught: e2e lint: describe.skip, describe.fixme, test.skip, test.only, test.fail, test.slow, test.fixme() in a body, testInfo.skip, test.fixme(condition), test.fixme without a tag, waitForTimeout; test.fixme('… @UJ-xx.Sy') is allowed"
+  caught=$((caught + 22))
+  echo "selftest: caught: e2e lint: describe.skip, describe.fixme, test.skip, test.only, test.fail, test.slow, test.fixme() in a body, testInfo.skip, test.fixme(condition), test.fixme without a tag, waitForTimeout, imports of node:timers/promises and timers (static and dynamic), timers.setInterval, globalThis.setTimeout, destructuring and aliasing of test; test.fixme('… @UJ-xx.Sy') is allowed"
+fi
+
+# --- frontend lint rules, against planted files in frontend/src/app (ESLint needs the real project) --
+mkdir -p "$PLANTED_FRONTEND"
+cat > "$PLANTED_FRONTEND/planted.spec.ts" <<'EOF'
+// Written by ci/selftest.sh and removed again; every statement but the last one is a violation.
+it.skip('a', () => {});
+it.todo('b');
+describe.skip('c', () => {});
+it.only('d', () => {});
+xit('e', () => {});
+it.skipIf(true)('f', () => {});
+it.fails('g', () => {});
+const { skip } = it;
+skip('h', () => {});
+const later = describe;
+later('i', () => {});
+describe('j', () => {
+  it('runs', () => {});
+});
+EOF
+cat > "$PLANTED_FRONTEND/planted.ts" <<'EOF'
+// Written by ci/selftest.sh and removed again; both exports are violations.
+import type { I18nKey } from '../core/i18n/i18n';
+
+export const cast = 'shell.no.such.key' as I18nKey;
+export const twice = 'shell.no.such.key' as unknown as I18nKey;
+EOF
+echo '<p>{{ $any(this).nothing }}</p>' > "$PLANTED_FRONTEND/planted.html"
+(cd "$ROOT/frontend" && npx eslint --no-warn-ignored src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
+lint_rc=$?
+rm -rf "$PLANTED_FRONTEND"
+not_run=$(grep -c 'A test that does not run' "$TMP/eslint.txt")
+casts=$(grep -c 'No cast to I18nKey' "$TMP/eslint.txt")
+anys=$(grep -c 'template/no-any' "$TMP/eslint.txt")
+# Tests that do not run: seven member calls, const { skip } = it (declarator and key), const later = describe.
+if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$casts" -ne 2 ] || [ "$anys" -ne 1 ] || grep -qE "^ +1[34]:" "$TMP/eslint.txt"; then
+  echo "selftest: NOT CAUGHT: frontend lint rules: exit $lint_rc, $not_run of 10 skipped or focused tests, $casts of 2 casts to I18nKey, $anys of 1 \$any() in a template, or a plain describe/it (lines 13 and 14) was reported:"
+  cat "$TMP/eslint.txt"
+  bad=1
+else
+  caught=$((caught + 13))
+  echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template"
 fi
 
 if [ "$bad" -ne 0 ]; then

@@ -77,7 +77,13 @@ test.describe('@smoke empty shell', () => {
     await expect(page.getByTestId('shell.start.title')).toHaveText('Schulkern');
     await expect(page).toHaveURL('/');
 
+    // A route may hold a dot (a person's short name); only a missing asset is a 404.
+    const dotted = await request.get('/people/nora.keller');
+    expect(dotted.status()).toBe(200);
+    expect(dotted.headers()['content-type']).toBe('text/html; charset=utf-8');
+
     expect((await request.get('/missing-ABCD1234.js')).status()).toBe(404);
+    expect((await request.get('/.fingerprinted')).status()).toBe(404);
     expect((await request.get('/.gitkeep')).status()).toBe(404);
     expect((await request.get('/healthz')).status()).toBe(200);
   });
@@ -168,43 +174,42 @@ test.describe('@smoke harness', () => {
     expect((await second.clock.now()).toISOString()).toBe('2027-01-04T07:00:00.000Z');
   });
 
-  test('a test reads only the mail of its own addresses and never clears the inbox', async ({ mail, launch }) => {
-    const mailpit = process.env['SCHULKERN_TEST_MAILPIT_URL'];
-    expect(mailpit, 'SCHULKERN_TEST_MAILPIT_URL').toBeTruthy();
-    // No part of the app sends mail before slice K2, so the test hands two messages to Mailpit
-    // itself: one to an address of this test, one to an address of another server's test.
-    const other = mailFor((await launch()).database);
-    const mine = mail.address('nora.keller');
-    const theirs = other.address('nora.keller');
-    expect(mine).toMatch(/^nora\.keller\+schulkern_t_[0-9a-f]{24}@demo\.schulkern\.test$/);
-    expect(theirs).not.toBe(mine);
-    expect(await mail.to(mine)).toEqual([]);
+  // The mechanism of AGENTS.md §6.8 "Mail": the seeded personas have the same addresses in every
+  // database clone, and all servers write to one Mailpit. The test build's mail transport tags
+  // every recipient with its database; the fixture computes the same address and matches it exactly.
+  test('mail to a seeded address reaches only the test of the server that sent it', async ({
+    mail,
+    server,
+    launch,
+  }) => {
+    const nora = 'nora.keller@demo.schulkern.test';
+    const eleonora = 'eleonora.keller@demo.schulkern.test';
+    const second = await launch();
+    const other = mailFor(second.database);
 
-    for (const [recipient, subject] of [
-      [mine, 'Ihr Anmeldelink'],
-      [theirs, 'Der Link der anderen'],
-    ] as const) {
-      const sent = await fetch(mailpit + '/api/v1/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          From: { Email: 'schule@demo.schulkern.test', Name: 'Spiel-Schule' },
-          To: [{ Email: recipient }],
-          Subject: subject,
-          Text: `Guten Tag\n${subject}`,
-        }),
-      });
-      expect(sent.status, await sent.text()).toBe(200);
-    }
+    expect(mail.address(nora)).toBe(`nora.keller+${server.database}@demo.schulkern.test`);
+    expect(other.address(nora)).toBe(`nora.keller+${second.database}@demo.schulkern.test`);
+    expect(await mail.to(nora)).toEqual([]);
 
-    await expect.poll(async () => (await mail.to(mine)).map((m) => m.subject)).toEqual(['Ihr Anmeldelink']);
-    const [message] = await mail.to(mine);
-    expect(message).toMatchObject({ from: 'schule@demo.schulkern.test', to: [mine] });
-    expect(message!.text).toContain('Guten Tag');
+    // Both servers write to the same seeded address; this one also to an address that ends alike.
+    await server.sendMail({ to: [nora], subject: 'Ihr Anmeldelink', text: 'Grüezi\nIhr Anmeldelink' });
+    await second.sendMail({ to: [nora], subject: 'Der Link der anderen', text: 'Grüezi' });
+    await server.sendMail({ to: [eleonora], subject: 'Für Eleonora', text: 'Grüezi' });
 
-    // The other test's mail is still there (nobody clears the shared inbox) and out of this test's reach.
-    expect((await other.to(theirs)).map((m) => m.subject)).toEqual(['Der Link der anderen']);
-    await expect(mail.to(theirs)).rejects.toThrow('not an address of this test');
-    await expect(mail.to('nora.keller@demo.schulkern.test')).rejects.toThrow('not an address of this test');
+    await expect.poll(async () => (await mail.to(nora)).map((m) => m.subject)).toEqual(['Ihr Anmeldelink']);
+    await expect.poll(async () => (await mail.to(eleonora)).map((m) => m.subject)).toEqual(['Für Eleonora']);
+    await expect.poll(async () => (await other.to(nora)).map((m) => m.subject)).toEqual(['Der Link der anderen']);
+    // Still only its own mail, now that all three messages are in the shared inbox.
+    const messages = await mail.to(nora);
+    expect(messages.map((m) => m.subject)).toEqual(['Ihr Anmeldelink']);
+    expect(messages[0]).toMatchObject({ from: 'schule@demo.schulkern.test', to: [mail.address(nora)] });
+    expect(messages[0]!.text).toContain('Grüezi');
+
+    // An address is a seed address: a tag of one's own or a list is refused, by the fixture and by the transport.
+    expect(() => mail.address(mail.address(nora))).toThrow('not a seed address');
+    expect(() => mail.address('nora.keller')).toThrow('not a seed address');
+    await expect(server.sendMail({ to: [mail.address(nora)], subject: 'x', text: 'y' })).rejects.toThrow(
+      'without a tag',
+    );
   });
 });

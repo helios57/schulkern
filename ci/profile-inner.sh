@@ -13,11 +13,7 @@ if [ "${1:-}" = "--write-baseline" ]; then
   shift
 fi
 
-want=$(sha256sum package-lock.json | cut -d' ' -f1)
-if [ "$(cat node_modules/.lock-sha 2>/dev/null)" != "$want" ]; then
-  npm ci
-  echo "$want" > node_modules/.lock-sha
-fi
+sh ci/npm-install.sh > /dev/null
 
 echo "profile: building the frontend and the release binary"
 npm run --silent build -w frontend > /dev/null

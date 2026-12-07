@@ -21,6 +21,9 @@ var build = fstest.MapFS{
 	"chunk-7K2LQ9XA.js":          {Data: []byte("lazy")},
 	"chunk-D-cKwrN5.js":          {Data: []byte("lazy too")},
 	"icon-settings.js":           {Data: []byte("from public/, not fingerprinted")},
+	"chunk-AAAAAAAA.js":          {Data: []byte("from public/, named like a chunk")},
+	"app.webmanifest":            {Data: []byte(`{"name":"Schulkern"}`)},
+	FingerprintList:              {Data: []byte("main-AB12CD34.js\nchunk-7K2LQ9XA.js\nchunk-D-cKwrN5.js\nmedia/inter-AB12CD34.woff2\n")},
 	"media/inter-AB12CD34.woff2": {Data: []byte("font")},
 	".gitkeep":                   {},
 	"media/.hidden.txt":          {Data: []byte("hidden")},
@@ -136,8 +139,16 @@ func TestFrontend(t *testing.T) {
 		{"/chunk-7K2LQ9XA.js", 200, "lazy", "public, max-age=31536000, immutable"},
 		{"/chunk-D-cKwrN5.js", 200, "lazy too", "public, max-age=31536000, immutable"},
 		{"/media/inter-AB12CD34.woff2", 200, "font", "public, max-age=31536000, immutable"},
-		// Only the names the Angular build fingerprints are immutable; a name that merely looks hashed is revalidated.
+		// Only the files the build's own list names are immutable; a name that merely looks hashed is revalidated.
 		{"/icon-settings.js", 200, "from public/", "no-cache"},
+		{"/chunk-AAAAAAAA.js", 200, "named like a chunk", "no-cache"},
+		// A client-side route may hold a dot; only a missing asset is a 404.
+		{"/people/nora.keller", 200, "<app-root>", "no-cache"},
+		{"/people/nora.keller/plan", 200, "<app-root>", "no-cache"},
+		{"/v1.2", 200, "<app-root>", "no-cache"},
+		{"/missing.css", 404, "", ""},
+		{"/media/missing.WOFF2", 404, "", ""},
+		{"/" + FingerprintList, 404, "", ""},
 		{"/favicon.ico", 200, "ico", "no-cache"},
 		// Dot files are embedded with the placeholder directory but never served.
 		{"/.gitkeep", 404, "", ""},
@@ -164,6 +175,7 @@ func TestFrontend_revalidation(t *testing.T) {
 		"index.html":       {Data: []byte("<!doctype html>" + strings.Repeat("<p>Schulkern</p>", 100))},
 		"favicon.ico":      {Data: []byte("ico")},
 		"main-AB12CD34.js": {Data: []byte("console.log(1)")},
+		FingerprintList:    {Data: []byte("main-AB12CD34.js\n")},
 	}
 	h := NewHandler(Options{Web: web})
 	fetch := func(target string, header map[string]string) *http.Response {
@@ -236,6 +248,9 @@ func TestFrontend_compression(t *testing.T) {
 		"index.html":       {Data: []byte("<!doctype html>" + strings.Repeat("<p>Schulkern</p>", 100))},
 		"main-AB12CD34.js": {Data: []byte(big)},
 		"logo.png":         {Data: []byte(strings.Repeat("png", 400))},
+		"app.webmanifest":  {Data: []byte(`{"name":"Schulkern","short_name":"Schulkern","display":"standalone","start_url":"/"}` + strings.Repeat(" ", 200))},
+		"tiny.webmanifest": {Data: []byte(`{}`)},
+		FingerprintList:    {Data: []byte("main-AB12CD34.js\n")},
 	}
 	h := NewHandler(Options{Web: web})
 
@@ -284,7 +299,13 @@ func TestFrontend_compression(t *testing.T) {
 	}
 	wg.Wait()
 
-	for _, accept := range []string{"", "br", "gzip;q=0"} {
+	for _, accept := range []string{"gzip;q=0.5", "GZIP", "br, gzip; q=1.0", "*", "*;q=0.1", "identity;q=0, gzip"} {
+		if res := fetch("GET", "/main-AB12CD34.js", accept); res.Header.Get("Content-Encoding") != "gzip" {
+			t.Errorf("Accept-Encoding %q: not compressed", accept)
+		}
+	}
+	for _, accept := range []string{"", "br", "gzip;q=0", "gzip; q=0", "gzip;q=0.0", "gzip;q=0.000", "gzip;Q=0", "gzip;q=none",
+		"*;q=0", "gzip;q=0, *", "br, gzip ; q = 0"} {
 		res := fetch("GET", "/main-AB12CD34.js", accept)
 		body, _ := io.ReadAll(res.Body)
 		if res.Header.Get("Content-Encoding") != "" || string(body) != big || res.Header.Get("Vary") != "Accept-Encoding" {
@@ -298,5 +319,26 @@ func TestFrontend_compression(t *testing.T) {
 	}
 	if res = fetch("GET", "/logo.png", "gzip"); res.Header.Get("Content-Encoding") != "" {
 		t.Fatal("images are not compressed again")
+	}
+
+	// The content type does not depend on the encoding, nor on a MIME table of the system (the
+	// image has none): a web manifest is one whether it travels gzipped, plain, or is too small
+	// to shrink.
+	for _, tc := range []struct{ target, accept, encoding string }{
+		{"/app.webmanifest", "gzip", "gzip"},
+		{"/app.webmanifest", "", ""},
+		{"/tiny.webmanifest", "gzip", ""},
+		{"/tiny.webmanifest", "", ""},
+	} {
+		res := fetch("GET", tc.target, tc.accept)
+		if res.StatusCode != 200 || res.Header.Get("Content-Type") != "application/manifest+json" || res.Header.Get("Content-Encoding") != tc.encoding {
+			t.Errorf("%s (Accept-Encoding %q): %d, Content-Type %q, Content-Encoding %q", tc.target, tc.accept,
+				res.StatusCode, res.Header.Get("Content-Type"), res.Header.Get("Content-Encoding"))
+		}
+	}
+	for target, want := range map[string]string{"/main-AB12CD34.js": "text/javascript; charset=utf-8", "/logo.png": "image/png"} {
+		if got := fetch("GET", target, "").Header.Get("Content-Type"); got != want {
+			t.Errorf("%s: Content-Type %q, want %q", target, got, want)
+		}
 	}
 }

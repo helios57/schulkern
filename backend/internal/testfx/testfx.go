@@ -15,11 +15,19 @@
 //	                                 e.g. postgres://postgres@postgres:5432/postgres
 //	SCHULKERN_TEST_DB_UNAVAILABLE=1  declares that there is no PostgreSQL here:
 //	                                 tests skip instead of failing
+//	SCHULKERN_TEST_RUN_ID            eight hex digits that start the name of every
+//	                                 clone of one gate run, so the run can prove
+//	                                 that it left none behind (Leftover)
+//
+// Several runs may share one PostgreSQL (two worktrees on one machine). They
+// never take each other's databases: a clone is created under a shared
+// advisory lock, the sweep works under the exclusive one and drops only
+// databases that have no session and are older than SweepAge.
 //
 // The same functions serve Go tests (NewPool, NewEmpty, GoroutineBaseline),
 // the journey harness (cmd/schulkern-e2e: EnsureTemplate, CreateClone,
-// DropDatabase) and the start of a gate or journey run (Sweep, through
-// tools/dbsweep).
+// DropDatabase) and the gates (Sweep at the start of a run, Leftover after the
+// tests, both through tools/dbsweep).
 package testfx
 
 import (
@@ -29,12 +37,15 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -47,11 +58,19 @@ const (
 	EnvURL = "SCHULKERN_TEST_DB_URL"
 	// EnvUnavailable turns a missing DSN into a skip. It is the only way.
 	EnvUnavailable = "SCHULKERN_TEST_DB_UNAVAILABLE"
+	// EnvRunID names the run: eight hex digits, the start of every clone's name.
+	EnvRunID = "SCHULKERN_TEST_RUN_ID"
+
+	// SweepAge is how old a database without a session must be before the sweep
+	// takes it for a leftover. A clone of a running test is younger or has a
+	// session; a killed run's clones are swept by a run that starts later.
+	SweepAge = 5 * time.Minute
 
 	templatePrefix = "schulkern_tpl_"
 	clonePrefix    = "schulkern_t_"
 
-	// templateLockKey serialises template builds across processes.
+	// templateLockKey guards the templates across processes: exclusive while one is built or
+	// while the sweep drops databases, shared while a clone is made from one.
 	templateLockKey int64 = 0x5343484b54504c // "SCHKTPL"
 
 	// poolMaxConns caps a test's pool so that many parallel tests stay inside max_connections.
@@ -143,13 +162,44 @@ func fill(ctx context.Context, cfg *pgx.ConnConfig) error {
 }
 
 // CreateClone creates a database from the template and returns its name and a
-// config that connects to it.
+// config that connects to it. The clone is made under the shared template
+// lock, so a sweep of another run (exclusive) cannot drop the template between
+// the look and the copy.
 func CreateClone(ctx context.Context, admin *pgx.ConnConfig) (string, *pgx.ConnConfig, error) {
-	template, err := EnsureTemplate(ctx, admin)
+	template, err := TemplateName()
 	if err != nil {
 		return "", nil, err
 	}
-	return createDatabase(ctx, admin, template)
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		return "", nil, fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx)) // releases the lock
+
+	for range 3 {
+		if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock_shared($1)", templateLockKey); err != nil {
+			return "", nil, fmt.Errorf("testfx: taking the template lock: %w", err)
+		}
+		var exists bool
+		if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", template).Scan(&exists); err != nil {
+			return "", nil, fmt.Errorf("testfx: looking for the template: %w", err)
+		}
+		if exists {
+			name := uniqueName()
+			if _, err := conn.Exec(ctx, "CREATE DATABASE "+ident(name)+" TEMPLATE "+ident(template)); err != nil {
+				return "", nil, fmt.Errorf("testfx: cloning %s: %w", template, err)
+			}
+			return name, configForDB(admin, name), nil
+		}
+		// Building needs the exclusive lock, which this session's shared one would block.
+		if _, err := conn.Exec(ctx, "SELECT pg_advisory_unlock_shared($1)", templateLockKey); err != nil {
+			return "", nil, fmt.Errorf("testfx: releasing the template lock: %w", err)
+		}
+		if _, err := EnsureTemplate(ctx, admin); err != nil {
+			return "", nil, err
+		}
+	}
+	return "", nil, fmt.Errorf("testfx: the template %s disappeared three times while it was cloned", template)
 }
 
 func createDatabase(ctx context.Context, admin *pgx.ConnConfig, template string) (string, *pgx.ConnConfig, error) {
@@ -244,7 +294,9 @@ func adminOrSkip(t testing.TB) *pgx.ConnConfig {
 		return admin
 	}
 	if errors.Is(err, ErrNoDatabase) && os.Getenv(EnvUnavailable) != "" {
-		//skipguard:allow declared absence of PostgreSQL; the default below is a failure
+		// The declared absence of PostgreSQL; the default below is a failure. The one skip skipguard
+		// accepts; the gates have PostgreSQL, and a test that skips there fails the go-test gate.
+		//skipguard:allow no-database
 		t.Skipf("testfx: %s is set: no PostgreSQL in this environment", EnvUnavailable)
 	}
 	t.Fatalf("%v. Run the tests through ci/gates.sh or ci/dev.sh (they provide PostgreSQL 18), "+
@@ -259,42 +311,112 @@ func configForDB(base *pgx.ConnConfig, db string) *pgx.ConnConfig {
 	return cfg
 }
 
+var runIDPattern = regexp.MustCompile(`^[0-9a-f]{8}$`)
+
+// uniqueName returns a new clone name: the prefix and 24 hex digits, the first
+// eight of them the run's ID when the environment names one.
 func uniqueName() string {
 	var b [12]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		panic("testfx: crypto/rand: " + err.Error())
 	}
-	return clonePrefix + hex.EncodeToString(b[:])
+	name := hex.EncodeToString(b[:])
+	if run := os.Getenv(EnvRunID); run != "" {
+		if !runIDPattern.MatchString(run) {
+			panic("testfx: " + EnvRunID + " must be eight hex digits")
+		}
+		name = run + name[len(run):]
+	}
+	return clonePrefix + name
 }
 
 func ident(name string) string { return pgx.Identifier{name}.Sanitize() }
 
-// Sweep drops what a killed run left behind: every clone and every template
-// except the one for the current migrations. A process that is killed cannot
-// drop its clone, and every change of the migrations leaves the previous
-// template. It runs at the start of ci/gates.sh and of a journey run, never
-// while tests run: it would take their clones away. It returns the names it
-// dropped.
+// Sweep drops what a killed run left behind: clones, and templates other than
+// the one for the current migrations. A process that is killed cannot drop
+// its clone, and every change of the migrations leaves the previous template.
+// It takes only databases that have no session and are older than SweepAge,
+// so it never takes a database of a run that is under way next to this one.
+// It returns the names it dropped.
 func Sweep(ctx context.Context, admin *pgx.ConnConfig) ([]string, error) {
 	keep, err := TemplateName()
 	if err != nil {
 		return nil, err
 	}
-	return sweep(ctx, admin, clonePrefix, templatePrefix, keep)
+	return sweep(ctx, admin, clonePrefix, templatePrefix, keep, clock.SystemClock{}.Now().Add(-SweepAge))
 }
 
-func sweep(ctx context.Context, admin *pgx.ConnConfig, clones, templates, keep string) ([]string, error) {
+// sweep drops the databases with the clone prefix, and those with the template
+// prefix except keep, that have no session and were created before olderThan.
+func sweep(ctx context.Context, admin *pgx.ConnConfig, clones, templates, keep string, olderThan time.Time) ([]string, error) {
 	conn, err := pgx.ConnectConfig(ctx, admin)
 	if err != nil {
 		return nil, fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
-	// Not while a template is being built (its temporary name has the template prefix).
+	// Exclusive: not while a template is being built (its temporary name has the template
+	// prefix) and not while a clone is being made from one.
 	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", templateLockKey); err != nil {
 		return nil, fmt.Errorf("testfx: taking the template lock: %w", err)
 	}
 
-	rows, err := conn.Query(ctx, "SELECT datname FROM pg_database ORDER BY datname")
+	// PostgreSQL keeps no creation time; the PG_VERSION file of a database's directory is
+	// written when the database is created and never again.
+	rows, err := conn.Query(ctx, `
+		SELECT d.datname,
+		       (pg_stat_file('base/' || d.oid || '/PG_VERSION', true)).modification,
+		       EXISTS (SELECT 1 FROM pg_stat_activity a WHERE a.datid = d.oid)
+		FROM pg_database d
+		ORDER BY d.datname`)
+	if err != nil {
+		return nil, fmt.Errorf("testfx: listing the databases: %w", err)
+	}
+	type database struct {
+		name    string
+		created *time.Time
+		inUse   bool
+	}
+	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (database, error) {
+		var d database
+		err := row.Scan(&d.name, &d.created, &d.inUse)
+		return d, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("testfx: listing the databases: %w", err)
+	}
+	var dropped []string
+	for _, d := range all {
+		leftover := strings.HasPrefix(d.name, clones) || (strings.HasPrefix(d.name, templates) && d.name != keep)
+		if !leftover || d.inUse || d.created == nil || !d.created.Before(olderThan) {
+			continue
+		}
+		// Without FORCE: a session that attached since the listing keeps its database.
+		if _, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+ident(d.name)); err != nil {
+			var busy *pgconn.PgError
+			if errors.As(err, &busy) && busy.Code == "55006" { // object_in_use
+				continue
+			}
+			return dropped, fmt.Errorf("testfx: dropping %s: %w", d.name, err)
+		}
+		dropped = append(dropped, d.name)
+	}
+	return dropped, nil
+}
+
+// Leftover lists the clones of this run (EnvRunID) that still exist. After the
+// tests of a run there must be none: every test and every test server drops
+// its clone.
+func Leftover(ctx context.Context, admin *pgx.ConnConfig) ([]string, error) {
+	run := os.Getenv(EnvRunID)
+	if !runIDPattern.MatchString(run) {
+		return nil, errors.New("testfx: not measured: " + EnvRunID + " is not set to eight hex digits")
+	}
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		return nil, fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	rows, err := conn.Query(ctx, "SELECT datname FROM pg_database WHERE starts_with(datname, $1) ORDER BY datname", clonePrefix+run)
 	if err != nil {
 		return nil, fmt.Errorf("testfx: listing the databases: %w", err)
 	}
@@ -302,44 +424,66 @@ func sweep(ctx context.Context, admin *pgx.ConnConfig, clones, templates, keep s
 	if err != nil {
 		return nil, fmt.Errorf("testfx: listing the databases: %w", err)
 	}
-	var dropped []string
-	for _, name := range names {
-		leftover := strings.HasPrefix(name, clones) || (strings.HasPrefix(name, templates) && name != keep)
-		if !leftover {
-			continue
-		}
-		if err := DropDatabase(ctx, admin, name); err != nil {
-			return dropped, err
-		}
-		dropped = append(dropped, name)
-	}
-	return dropped, nil
+	return names, nil
 }
 
-// GoroutineBaseline notes how many goroutines run now and returns the check
-// for the end of the test: once the thing under test has shut down, no more
-// goroutines may run than before (AGENTS.md §6.6). The check waits for
-// goroutines that are still unwinding and fails with their stacks.
+// GoroutineBaseline notes which goroutines run now and returns the check for
+// the end of the test: once the thing under test has shut down, no goroutine
+// may run that did not run before (AGENTS.md §6.6). It compares identities,
+// not a count: a leaked goroutine is not hidden by another one that ended. The
+// check waits for goroutines that are still unwinding and fails with the
+// stacks of those that stay.
 func GoroutineBaseline(t testing.TB) (check func()) {
 	t.Helper()
 	return goroutineBaseline(t, 5*time.Second)
 }
 
 func goroutineBaseline(t testing.TB, patience time.Duration) func() {
-	before := runtime.NumGoroutine()
+	before := goroutines()
 	return func() {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), patience)
 		defer cancel()
-		for runtime.NumGoroutine() > before {
+		for {
+			var leaked []string
+			for id, stack := range goroutines() {
+				if _, ran := before[id]; !ran {
+					leaked = append(leaked, stack)
+				}
+			}
+			if len(leaked) == 0 {
+				return
+			}
 			if ctx.Err() != nil {
-				stacks := make([]byte, 1<<16)
-				stacks = stacks[:runtime.Stack(stacks, true)]
-				t.Fatalf("testfx: %d goroutines run after the shutdown, %d ran before the start:\n%s",
-					runtime.NumGoroutine(), before, stacks)
+				sort.Strings(leaked)
+				t.Fatalf("testfx: %d goroutines run after the shutdown that did not run before the start:\n\n%s",
+					len(leaked), strings.Join(leaked, "\n\n"))
 				return
 			}
 			runtime.Gosched()
 		}
 	}
+}
+
+var goroutineHeader = regexp.MustCompile(`^goroutine (\d+) `)
+
+// goroutines returns the stack of every goroutine by its ID (the number in
+// "goroutine 12 [running]:" of a stack dump, which the runtime never reuses).
+func goroutines() map[string]string {
+	dump := make([]byte, 1<<16)
+	for {
+		n := runtime.Stack(dump, true)
+		if n < len(dump) {
+			dump = dump[:n]
+			break
+		}
+		dump = make([]byte, 2*len(dump))
+	}
+	out := map[string]string{}
+	for _, stack := range strings.Split(strings.TrimSpace(string(dump)), "\n\n") {
+		if m := goroutineHeader.FindStringSubmatch(stack); m != nil {
+			out[m[1]] = stack
+		}
+	}
+	return out
 }

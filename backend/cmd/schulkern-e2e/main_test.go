@@ -7,10 +7,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -287,5 +291,128 @@ func TestControl_concurrentCalls(t *testing.T) {
 	wg.Wait()
 	if err := <-h.done; err != nil {
 		t.Fatalf("run: %v", err)
+	}
+}
+
+func TestTagRecipient(t *testing.T) {
+	const db = "schulkern_t_0123456789abcdef01234567"
+	got, err := tagRecipient("nora.keller@demo.schulkern.test", db)
+	if err != nil || got != "nora.keller+schulkern_t_0123456789abcdef01234567@demo.schulkern.test" {
+		t.Fatalf("tagRecipient = %q, %v", got, err)
+	}
+	for _, bad := range []string{"", "nora", "@demo.schulkern.test", "nora@", "nora+x@demo.schulkern.test", "a@b@c",
+		"Nora <nora@demo.schulkern.test>", "a@demo.schulkern.test, b@demo.schulkern.test", "a@demo.schulkern.test\r\nBcc: x@example.ch"} {
+		if got, err := tagRecipient(bad, db); err == nil {
+			t.Errorf("tagRecipient(%q) = %q; want an error", bad, got)
+		}
+	}
+}
+
+// The mail of the test build reaches the shared Mailpit with every recipient tagged by the
+// server's database, in the envelope and in the To header, so two servers that write to the same
+// seeded address never see each other's mail.
+func TestMail_everyRecipientCarriesTheDatabase(t *testing.T) {
+	smtpAddr, mailpit := os.Getenv("SCHULKERN_TEST_SMTP_ADDR"), os.Getenv("SCHULKERN_TEST_MAILPIT_URL")
+	if smtpAddr == "" || mailpit == "" {
+		t.Fatal("SCHULKERN_TEST_SMTP_ADDR and SCHULKERN_TEST_MAILPIT_URL are not set; run the tests through ci/gates.sh or ci/dev.sh")
+	}
+	env := map[string]string{"SCHULKERN_TEST_SMTP_ADDR": smtpAddr, "SCHULKERN_E2E_NOW": "2026-08-17T06:00:00Z"}
+	first, second := startHarness(t, env), startHarness(t, env)
+	defer func() { first.call("POST", "/shutdown", ""); <-first.done }()
+	defer func() { second.call("POST", "/shutdown", ""); <-second.done }()
+
+	const seed = "nora.keller@demo.schulkern.test"
+	send := func(h *harness, subject string) {
+		t.Helper()
+		body := fmt.Sprintf(`{"from":"schule@demo.schulkern.test","to":[%q,"jonas.keller@demo.schulkern.test"],"subject":%q,"text":"Grüezi\nIhr Link"}`, seed, subject)
+		if code, answer := h.call("POST", "/mail", body); code != 204 {
+			t.Fatalf("POST /mail: %d %s", code, answer)
+		}
+	}
+	send(first, "Für die erste Schule")
+	send(second, "Für die zweite Schule")
+
+	type detail struct {
+		To      []struct{ Address string }
+		Subject string
+		Text    string
+		Date    time.Time
+	}
+	received := func(h *harness) []detail {
+		t.Helper()
+		tagged := "nora.keller+" + h.ready.Database + "@demo.schulkern.test"
+		var found struct{ Messages []struct{ ID string } }
+		getJSON(t, mailpit+"/api/v1/search?query="+url.QueryEscape(`to:"`+tagged+`"`), &found)
+		var out []detail
+		for _, m := range found.Messages {
+			var d detail
+			getJSON(t, mailpit+"/api/v1/message/"+m.ID, &d)
+			out = append(out, d)
+		}
+		return out
+	}
+	for h, subject := range map[*harness]string{first: "Für die erste Schule", second: "Für die zweite Schule"} {
+		var got []detail
+		eventually(t, "the mail has arrived", func() bool { got = received(h); return len(got) > 0 })
+		if len(got) != 1 || got[0].Subject != subject || !strings.Contains(got[0].Text, "Grüezi") {
+			t.Fatalf("mail of %s: %+v; want only %q", h.ready.Database, got, subject)
+		}
+		var to []string
+		for _, address := range got[0].To {
+			to = append(to, address.Address)
+		}
+		want := []string{"nora.keller+" + h.ready.Database + "@demo.schulkern.test", "jonas.keller+" + h.ready.Database + "@demo.schulkern.test"}
+		if !slices.Equal(to, want) {
+			t.Errorf("To = %v, want %v", to, want)
+		}
+		// The Date header is the instant of the server's clock, not of the machine.
+		if !got[0].Date.Equal(time.Date(2026, 8, 17, 6, 0, 0, 0, time.UTC)) {
+			t.Errorf("Date = %s, want the server's clock", got[0].Date)
+		}
+	}
+
+	for _, bad := range []string{`not json`, `{"from":"schule@demo.schulkern.test","to":[],"subject":"x","text":"y"}`,
+		`{"from":"schule@demo.schulkern.test","to":["nora+tag@demo.schulkern.test"],"subject":"x","text":"y"}`,
+		`{"from":"","to":["nora@demo.schulkern.test"],"subject":"x","text":"y"}`} {
+		if code, _ := first.call("POST", "/mail", bad); code != 400 && code != 502 {
+			t.Errorf("POST /mail %s: %d; want a refusal", bad, code)
+		}
+	}
+}
+
+// Without an SMTP server the transport fails; it never drops mail silently.
+func TestMail_failsWithoutAServer(t *testing.T) {
+	h := startHarness(t, nil)
+	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+	code, answer := h.call("POST", "/mail", `{"from":"schule@demo.schulkern.test","to":["nora@demo.schulkern.test"],"subject":"x","text":"y"}`)
+	if code != 502 || !strings.Contains(answer, "SCHULKERN_TEST_SMTP_ADDR") {
+		t.Fatalf("POST /mail without SMTP: %d %s", code, answer)
+	}
+}
+
+func getJSON(t *testing.T, target string, into any) {
+	t.Helper()
+	res, err := http.Get(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("GET %s: %d", target, res.StatusCode)
+	}
+	if err := json.NewDecoder(res.Body).Decode(into); err != nil {
+		t.Fatalf("GET %s: %v", target, err)
+	}
+}
+
+func eventually(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for !cond() {
+		if ctx.Err() != nil {
+			t.Fatalf("never happened: %s", what)
+		}
+		runtime.Gosched()
 	}
 }

@@ -14,7 +14,8 @@ import (
 
 // compressible maps the extensions of the text assets in the frontend build to
 // their content types. The image is FROM scratch, so nothing is looked up in
-// the operating system's MIME table.
+// the operating system's MIME table: these types are set here for the gzip
+// and for the plain form alike.
 var compressible = map[string]string{
 	".html":        "text/html; charset=utf-8",
 	".js":          "text/javascript; charset=utf-8",
@@ -29,8 +30,8 @@ var compressible = map[string]string{
 type asset struct {
 	// gz is the gzip form of a text asset, nil when the file is not text or does not shrink.
 	gz []byte
-	// etag is the validator of a file whose name carries no content hash (index.html, the
-	// favicon): a browser revalidates those on every use and gets 304 while they are unchanged.
+	// etag is the validator of a file the build did not fingerprint (index.html, the favicon):
+	// a browser revalidates those on every use and gets 304 while they are unchanged.
 	etag string
 }
 
@@ -47,6 +48,12 @@ func hidden(name string) bool {
 
 func prepare(web fs.FS) assets {
 	out := assets{}
+	fingerprinted := map[string]bool{}
+	if list, err := fs.ReadFile(web, FingerprintList); err == nil {
+		for _, name := range strings.Fields(string(list)) {
+			fingerprinted[name] = true
+		}
+	}
 	// One writer for all files: a gzip writer at the best level allocates about 1 MB of tables, which
 	// per file was the largest allocation of a server start (profile of slice K1).
 	var zw *gzip.Writer
@@ -59,7 +66,7 @@ func prepare(web fs.FS) assets {
 			return nil
 		}
 		var a asset
-		if !hashedAsset.MatchString(name) {
+		if !fingerprinted[name] {
 			sum := sha256.Sum256(raw)
 			a.etag = hex.EncodeToString(sum[:12])
 		}
@@ -103,6 +110,9 @@ func (a asset) serve(w http.ResponseWriter, r *http.Request, name string, fallba
 		}
 	}
 	if !zipped {
+		if contentType, ok := compressible[path.Ext(name)]; ok {
+			w.Header().Set("Content-Type", contentType)
+		}
 		fallback.ServeHTTP(w, r)
 		return
 	}
@@ -126,12 +136,37 @@ func noneMatch(r *http.Request, etag string) bool {
 	return false
 }
 
+// acceptsGzip reads Accept-Encoding (RFC 9110 §12.5.3): gzip with a weight
+// above zero, or "*" with one when gzip is not named. "gzip;q=0", "gzip; q=0.0"
+// and a weight that is no number refuse it.
 func acceptsGzip(r *http.Request) bool {
+	named, gzip, wildcard := false, false, false
 	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
-		coding, params, _ := strings.Cut(strings.TrimSpace(part), ";")
-		if strings.EqualFold(strings.TrimSpace(coding), "gzip") && strings.ReplaceAll(params, " ", "") != "q=0" {
-			return true
+		coding, params, _ := strings.Cut(part, ";")
+		coding = strings.ToLower(strings.TrimSpace(coding))
+		if coding != "gzip" && coding != "*" {
+			continue
+		}
+		weight := 1.0
+		for _, param := range strings.Split(params, ";") {
+			key, value, found := strings.Cut(param, "=")
+			if !found || !strings.EqualFold(strings.TrimSpace(key), "q") {
+				continue
+			}
+			q, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+			if err != nil {
+				q = 0
+			}
+			weight = q
+		}
+		if coding == "gzip" {
+			named, gzip = true, weight > 0
+		} else {
+			wildcard = weight > 0
 		}
 	}
-	return false
+	if named {
+		return gzip
+	}
+	return wildcard
 }

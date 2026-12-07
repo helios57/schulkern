@@ -90,9 +90,6 @@ func TestStart_servesProbesAndShutsDown(t *testing.T) {
 	default:
 		t.Fatal("Done is not closed after Shutdown")
 	}
-	if err := a.Err(); err != nil {
-		t.Fatalf("Err after a Shutdown: %v", err)
-	}
 	// A second call returns at once (it used to wait forever for a second serve result).
 	if err := returns(t, func() error { return a.Shutdown(context.Background()) }); err != nil {
 		t.Fatalf("second Shutdown: %v", err)
@@ -128,24 +125,23 @@ func returns(t *testing.T, f func() error) error {
 	}
 }
 
-// The server ends by itself when its listener fails. Done reports it, Err says why, and Shutdown
+// The server ends by itself when its listener fails. Done reports it, and Shutdown says why: it
 // still returns (it used to block on a result that had been read already) and releases the pool.
 func TestShutdown_afterTheServerEndedByItself(t *testing.T) {
 	pool := testfx.NewPool(t)
 	atRest := testfx.GoroutineBaseline(t)
 	a, _ := startOn(t, pool)
 
-	if err := a.Err(); err != nil {
-		t.Fatalf("Err while serving: %v", err)
+	select {
+	case <-a.Done():
+		t.Fatal("Done is closed while the server serves")
+	default:
 	}
 	a.listener.Close() // what a failing socket looks like to http.Server.Serve
 	select {
 	case <-a.Done():
 	case <-time.After(10 * time.Second):
 		t.Fatal("Done was not closed after the listener failed")
-	}
-	if a.Err() == nil {
-		t.Fatal("Err is nil although the server ended by itself")
 	}
 	for range 2 {
 		err := returns(t, func() error { return a.Shutdown(context.Background()) })
@@ -209,6 +205,41 @@ func TestShutdown_cutsConnectionsWhenTheContextExpires(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.CloseIdleConnections()
+	atRest()
+}
+
+// A pool connection that is still borrowed when the grace period ends must not hold the process:
+// Shutdown returns the context's error, and the pool closes once the connection is back.
+func TestShutdown_doesNotWaitForABorrowedConnection(t *testing.T) {
+	pool := testfx.NewPool(t)
+	atRest := testfx.GoroutineBaseline(t)
+	a, _ := startOn(t, pool)
+
+	ctx := context.Background()
+	borrowed, err := a.pool.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	grace, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancel()
+	if err := returns(t, func() error { return a.Shutdown(grace) }); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Shutdown = %v; want the deadline", err)
+	}
+	// The connection still works for its holder; nothing new can be borrowed.
+	if _, err := borrowed.Exec(ctx, "SELECT 1"); err != nil {
+		t.Fatalf("the borrowed connection was cut: %v", err)
+	}
+	if _, err := a.pool.Acquire(ctx); err == nil {
+		t.Fatal("the pool still lends connections after Shutdown")
+	}
+	// A second call with time to spare waits for the pool, which closes once the connection is back.
+	borrowed.Release()
+	if err := returns(t, func() error { return a.Shutdown(ctx) }); err != nil {
+		t.Fatalf("second Shutdown: %v", err)
+	}
+	if got := a.pool.Stat().TotalConns(); got != 0 {
+		t.Fatalf("%d pool connections are open after Shutdown", got)
+	}
 	atRest()
 }
 

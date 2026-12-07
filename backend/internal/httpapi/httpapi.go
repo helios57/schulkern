@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -53,20 +52,26 @@ func writeText(w http.ResponseWriter, status int, body string) {
 	_, _ = w.Write([]byte(body + "\n"))
 }
 
-// hashedAsset matches exactly the file names the Angular build fingerprints,
-// not any name with a dash and eight characters before its extension (a file
-// from public/ named icon-settings.js must not become immutable):
-//
-//	main-S4VCF6AU.js, polyfills-…, scripts-…, styles-L2BPCYWM.css   eight of A-Z and 0-9
-//	chunk-D-cKwrN5.js, chunk-BXuQ9Ye-.js                             lazy chunks: eight of A-Z, a-z, 0-9, "-" and "_"
-//	media/inter-ABCD1234.woff2                                       eight of A-Z and 0-9
-//
-// Only those are immutable; everything else is revalidated with its ETag.
-var hashedAsset = regexp.MustCompile(
-	`^(?:(?:main|polyfills|scripts|styles)-[A-Z0-9]{8}\.(?:js|css)|chunk-[A-Za-z0-9_-]{8}\.js|media/[^/]+-[A-Z0-9]{8}\.[a-z0-9]+)$`)
+// FingerprintList is the file in the frontend build that names the files the
+// build fingerprinted (main-S4VCF6AU.js, chunk-D-cKwrN5.js, styles-….css,
+// media/…): one name per line, written by frontend/scripts/embed.mjs from the
+// build's own statistics. Only those are immutable; every other file (the
+// favicon, anything from public/, also one whose name merely looks hashed) is
+// revalidated with its ETag. The list is a dot file and is never served.
+const FingerprintList = ".fingerprinted"
 
-// spa serves the frontend build: existing files as they are, every other path
-// without a file extension as index.html (client-side routes), the rest 404.
+// assetExtensions are the endings of files a frontend build can hold. A path
+// with one of them that names no file is a missing asset (404); every other
+// path is a client-side route, also one with a dot in it (/people/nora.keller).
+var assetExtensions = map[string]bool{
+	".js": true, ".mjs": true, ".css": true, ".map": true, ".json": true, ".html": true, ".htm": true,
+	".txt": true, ".xml": true, ".webmanifest": true, ".wasm": true, ".pdf": true,
+	".svg": true, ".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true, ".ico": true,
+	".woff": true, ".woff2": true, ".ttf": true, ".otf": true,
+}
+
+// spa serves the frontend build: existing files as they are, a missing asset
+// and every dot file as 404, every other path as index.html (client-side routes).
 func spa(web fs.FS) http.Handler {
 	files := http.FileServerFS(web)
 	build := prepare(web)
@@ -95,7 +100,7 @@ func spa(web fs.FS) http.Handler {
 				a.serve(w, r, name, files)
 				return
 			}
-			if path.Ext(name) != "" || hidden(name) {
+			if hidden(name) || assetExtensions[strings.ToLower(path.Ext(name))] {
 				http.NotFound(w, r)
 				return
 			}

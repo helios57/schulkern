@@ -16,13 +16,16 @@
 // SCHULKERN_ENV=development, optional SCHULKERN_E2E_NOW (RFC 3339 start time
 // of the clock; default: the real time at start, standing still), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
-// are written there, ci/profile.sh).
+// are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
+// shared Mailpit; without it sending mail fails).
 //
 // Control listener (bearer token from the ready line):
 //
 //	GET  /stats      connections, streams, subscribers, goroutines
 //	POST /clock      {"set":"2026-08-17T08:00:00+02:00"} or {"advance":"36h"}
 //	POST /quiesce    returns when due jobs have run and the outbox is drained
+//	POST /mail       {"from":"…","to":["…"],"subject":"…","text":"…"} sends through the test build's
+//	                 mail transport, which tags every recipient with the database name (mail.go)
 //	POST /shutdown   stops the server and drops the database
 //	GET  /debug/pprof/…  the standard pprof endpoints (only in this build)
 package main
@@ -124,7 +127,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return err
 	}
 
-	ctl, err := startControl(a, fake)
+	ctl, err := startControl(a, fake, taggedMailer{addr: getenv("SCHULKERN_TEST_SMTP_ADDR"), database: database})
 	if err != nil {
 		_ = a.Shutdown(context.Background())
 		return err

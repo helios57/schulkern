@@ -59,7 +59,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "browsers": ["ChromiumHeadless"]
+            "browsers": ["ChromiumHeadless"],
+            "reporters": ["default", ["json", { "outputFile": "../ci/.out/vitest.json" }]]
           }
         },
         "lint": {

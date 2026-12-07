@@ -1,5 +1,7 @@
-# Local and CI stack (project name "schulkern"): the toolchain container plus the real services the
-# tests need. Nothing listens on the host; the tests run inside this network.
+# Local and CI stack: the toolchain container plus the real services the tests need. Nothing listens
+# on the host; the tests run inside this network. Every working copy runs it as a project of its
+# own ("schulkern-<checksum of its path>", set by ci/compose.sh as COMPOSE_PROJECT_NAME), so each
+# has its own PostgreSQL and Mailpit; "schulkern" below is only the name without the scripts.
 #   ci/gates.sh            every gate
 #   ci/dev.sh <command>    one command in the toolchain container (e.g. ci/dev.sh go test ./...)
 name: schulkern
@@ -46,6 +48,8 @@ services:
       SCHULKERN_TEST_SMTP_ADDR: mailpit:1025
       SCHULKERN_TEST_MAILPIT_URL: http://mailpit:8025
       GATES_ONLY: ${GATES_ONLY:-}
+      # Names the npm install lock in the shared cache volume (ci/npm-install.sh).
+      SCHULKERN_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-schulkern}
     volumes:
       - ..:/work
       # Dependencies and caches live in named volumes, not on the (slow on Windows) bind mount.
@@ -57,10 +61,19 @@ services:
       - cache:/cache
 
 volumes:
+  # Per project (one project per working copy, ci/compose.sh): the data and what depends on the
+  # checkout's lockfile and sources.
   pgdata:
   node_modules_root:
   node_modules_frontend:
   node_modules_e2e:
   angular_cache:
+  # Shared by all projects on the machine: the Go module cache and /cache (Go build cache, npm
+  # download cache). Both are made for concurrent use. External volumes are not created by compose;
+  # ci/compose.sh creates them (by hand: docker volume create schulkern_go_mod schulkern_cache).
   go_mod:
+    external: true
+    name: schulkern_go_mod
   cache:
+    external: true
+    name: schulkern_cache

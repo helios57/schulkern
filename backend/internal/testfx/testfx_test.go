@@ -2,7 +2,11 @@ package testfx
 
 import (
 	"context"
+	"fmt"
+	"regexp"
+	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -158,11 +162,13 @@ func TestMissingURL_failsUnlessAbsenceIsDeclared(t *testing.T) {
 type recorder struct {
 	testing.TB
 	failed, skipped bool
+	message         string
 }
 
 func (r *recorder) Helper() {}
-func (r *recorder) Fatalf(string, ...any) {
+func (r *recorder) Fatalf(format string, args ...any) {
 	r.failed = true
+	r.message = fmt.Sprintf(format, args...)
 	panic(stop{})
 }
 func (r *recorder) Skipf(string, ...any) {
@@ -183,9 +189,11 @@ func runIsolated(f func()) {
 	f()
 }
 
-// Sweep drops leftover clones and old templates and keeps the current template. The test uses its
-// own prefixes: the real ones belong to the tests that run next to this one.
-func TestSweep_dropsLeftoversAndKeepsTheCurrentTemplate(t *testing.T) {
+// Sweep drops leftover clones and old templates and keeps the current template, every database
+// with a session and every database that is younger than the limit (another run next to this one
+// owns those). The test uses its own prefixes: the real ones belong to the tests that run next to
+// this one.
+func TestSweep_dropsOldLeftoversWithoutASession(t *testing.T) {
 	admin := adminOrSkip(t)
 	ctx := context.Background()
 	conn, err := pgx.ConnectConfig(ctx, admin)
@@ -197,15 +205,39 @@ func TestSweep_dropsLeftoversAndKeepsTheCurrentTemplate(t *testing.T) {
 	unique := uniqueName()[len(clonePrefix):]
 	clones, templates := "schulkern_sweeptest_c_"+unique+"_", "schulkern_sweeptest_tpl_"+unique+"_"
 	keep := templates + "current"
-	all := []string{clones + "a", clones + "b", templates + "old", templates + "old_building", keep, "schulkern_sweeptest_other_" + unique}
+	inUse := clones + "in_use"
+	all := []string{clones + "a", clones + "b", inUse, templates + "old", templates + "old_building", keep, "schulkern_sweeptest_other_" + unique}
 	for _, name := range all {
 		if _, err := conn.Exec(ctx, "CREATE DATABASE "+ident(name)+" TEMPLATE template0"); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = DropDatabase(context.Background(), admin, name) })
 	}
+	// What a test that is under way looks like: a session on its clone.
+	session, err := pgx.ConnectConfig(ctx, configForDB(admin, inUse))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close(ctx)
 
-	dropped, err := sweep(ctx, admin, clones, templates, keep)
+	exists := func(name string) bool {
+		t.Helper()
+		var exists bool
+		if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", name).Scan(&exists); err != nil {
+			t.Fatal(err)
+		}
+		return exists
+	}
+
+	// Young databases stay: they may belong to a run that has just created them.
+	dropped, err := sweep(ctx, admin, clones, templates, keep, time.Now().Add(-SweepAge))
+	if err != nil || len(dropped) != 0 {
+		t.Fatalf("sweep of databases created just now: dropped %v, err %v; want none", dropped, err)
+	}
+
+	// With the limit in the future every one of them is old enough.
+	old := time.Now().Add(time.Hour)
+	dropped, err = sweep(ctx, admin, clones, templates, keep, old)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,17 +245,134 @@ func TestSweep_dropsLeftoversAndKeepsTheCurrentTemplate(t *testing.T) {
 		t.Fatalf("dropped %v, want %v", dropped, want)
 	}
 	for _, name := range all {
-		var exists bool
-		if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", name).Scan(&exists); err != nil {
-			t.Fatal(err)
-		}
-		if want := !slices.Contains(dropped, name); exists != want {
-			t.Errorf("%s exists = %v, want %v", name, exists, want)
+		if want := !slices.Contains(dropped, name); exists(name) != want {
+			t.Errorf("%s exists = %v, want %v", name, !want, want)
 		}
 	}
-	if again, err := sweep(ctx, admin, clones, templates, keep); err != nil || len(again) != 0 {
+	if err := session.Ping(ctx); err != nil {
+		t.Fatalf("the session on the database in use was cut: %v", err)
+	}
+	if again, err := sweep(ctx, admin, clones, templates, keep, old); err != nil || len(again) != 0 {
 		t.Fatalf("second sweep: %v, %v; want nothing left to drop", again, err)
 	}
+
+	// Once its session is gone, the clone is a leftover like the others.
+	session.Close(ctx)
+	eventually(t, "the session has ended", func() bool {
+		var sessions int
+		if err := conn.QueryRow(ctx, "SELECT count(*) FROM pg_stat_activity WHERE datname = $1", inUse).Scan(&sessions); err != nil {
+			t.Fatal(err)
+		}
+		return sessions == 0
+	})
+	if last, err := sweep(ctx, admin, clones, templates, keep, old); err != nil || !slices.Equal(last, []string{inUse}) {
+		t.Fatalf("sweep after the session ended: %v, %v; want %s", last, err, inUse)
+	}
+}
+
+func eventually(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for !cond() {
+		if ctx.Err() != nil {
+			t.Fatalf("never happened: %s", what)
+		}
+		runtime.Gosched()
+	}
+}
+
+// A sweep waits while a clone is being made (shared lock against exclusive lock), so it cannot
+// take the template away between the look and the copy.
+func TestCreateClone_holdsTheTemplateLockAgainstASweep(t *testing.T) {
+	admin := adminOrSkip(t)
+	ctx := context.Background()
+	holder, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Close(ctx)
+	// What a sweep holds while it drops databases.
+	if _, err := holder.Exec(ctx, "SELECT pg_advisory_lock($1)", templateLockKey); err != nil {
+		t.Fatal(err)
+	}
+
+	type clone struct {
+		name string
+		err  error
+	}
+	made := make(chan clone, 1)
+	go func() {
+		name, _, err := CreateClone(ctx, admin)
+		made <- clone{name, err}
+	}()
+	eventually(t, "CreateClone waits for the lock", func() bool {
+		var waiting int
+		if err := holder.QueryRow(ctx,
+			"SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND objid = $1", templateLockKey&0xffffffff).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		return waiting > 0
+	})
+	select {
+	case c := <-made:
+		t.Fatalf("CreateClone returned (%q, %v) while the exclusive lock was held", c.name, c.err)
+	default:
+	}
+	if _, err := holder.Exec(ctx, "SELECT pg_advisory_unlock($1)", templateLockKey); err != nil {
+		t.Fatal(err)
+	}
+	c := <-made
+	if c.err != nil {
+		t.Fatal(c.err)
+	}
+	if err := DropDatabase(ctx, admin, c.name); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The run's ID starts the name of every clone, and Leftover finds exactly the clones of the run.
+func TestLeftover_listsTheClonesOfThisRun(t *testing.T) {
+	admin := adminOrSkip(t)
+	ctx := context.Background()
+
+	t.Setenv(EnvRunID, "")
+	if _, err := Leftover(ctx, admin); err == nil || !strings.Contains(err.Error(), "not measured") {
+		t.Fatalf("Leftover without a run ID: %v; want not measured", err)
+	}
+
+	run := uniqueName()[len(clonePrefix):][8:16] // random, so it is not the ID of the run this test is part of
+	t.Setenv(EnvRunID, run)
+	if names, err := Leftover(ctx, admin); err != nil || len(names) != 0 {
+		t.Fatalf("Leftover before a clone exists: %v, %v", names, err)
+	}
+	name, _, err := CreateClone(ctx, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = DropDatabase(context.Background(), admin, name) })
+	if !regexp.MustCompile("^" + clonePrefix + run + "[0-9a-f]{16}$").MatchString(name) {
+		t.Fatalf("clone %q does not start with the run ID %s", name, run)
+	}
+	if names, err := Leftover(ctx, admin); err != nil || !slices.Equal(names, []string{name}) {
+		t.Fatalf("Leftover = %v, %v; want %s", names, err, name)
+	}
+	if err := DropDatabase(ctx, admin, name); err != nil {
+		t.Fatal(err)
+	}
+	if names, err := Leftover(ctx, admin); err != nil || len(names) != 0 {
+		t.Fatalf("Leftover after the drop: %v, %v", names, err)
+	}
+
+	t.Setenv(EnvRunID, "not-hex!")
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("a run ID that is not eight hex digits must not be accepted")
+			}
+		}()
+		uniqueName()
+	}()
 }
 
 func TestGoroutineBaseline_failsOnALeakAndWaitsForUnwinding(t *testing.T) {
@@ -241,7 +390,26 @@ func TestGoroutineBaseline_failsOnALeakAndWaitsForUnwinding(t *testing.T) {
 	check = goroutineBaseline(rec, 50*time.Millisecond)
 	go func() { <-block }()
 	runIsolated(check)
+	if !rec.failed || !strings.Contains(rec.message, "TestGoroutineBaseline_failsOnALeakAndWaitsForUnwinding.func") {
+		t.Fatalf("a goroutine that outlives the shutdown must fail the check and show its stack; failed = %v, message:\n%s", rec.failed, rec.message)
+	}
+
+	// Identities, not a count: a new goroutine that stays is a leak even when an old one ended
+	// in the meantime, so that as many run as before.
+	old := make(chan struct{})
+	oldDone := make(chan struct{})
+	go func() { <-old; close(oldDone) }()
+	rec = &recorder{TB: t}
+	check = goroutineBaseline(rec, 50*time.Millisecond)
+	countBefore := runtime.NumGoroutine()
+	stay := make(chan struct{})
+	defer close(stay)
+	go func() { <-stay }()
+	close(old)
+	<-oldDone
+	eventually(t, "as many goroutines run as before", func() bool { return runtime.NumGoroutine() <= countBefore })
+	runIsolated(check)
 	if !rec.failed {
-		t.Fatal("a goroutine that outlives the shutdown must fail the check")
+		t.Fatal("a leaked goroutine was hidden by another one that ended")
 	}
 }

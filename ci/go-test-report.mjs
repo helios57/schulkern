@@ -1,7 +1,10 @@
 // Prints the events of `go test -json` the way plain `go test` would: one line per package, and
 // the output of every test that failed or was skipped. The gate keeps the JSON for the step gate
 // (ci/steps.mjs), which needs to know which tests ran and passed.
-// Exit codes: 0 all packages passed, 1 a test, a build or a package failed, 2 nothing was measured.
+// A skipped test fails the report: the gates always have PostgreSQL (the one declared reason for a
+// skip, internal/testfx), so a test that skips there ran nowhere and proved nothing.
+// Exit codes: 0 all packages passed and no test skipped, 1 a test, a build or a package failed or
+// a test skipped, 2 nothing was measured.
 import { readFileSync } from 'node:fs';
 
 const path = process.argv[2];
@@ -44,6 +47,7 @@ for (const line of readFileSync(path, 'utf8').split('\n')) {
       if (event.Test) {
         skipped++;
         process.stdout.write(output.get(key) ?? `--- SKIP: ${event.Test}\n`);
+        console.log(`go test: SKIPPED: ${event.Package} ${event.Test}`);
       }
       break;
     case 'fail':
@@ -58,7 +62,9 @@ if (!failed && packages === 0) {
   console.error('go test: not measured: the report holds no package that passed');
   process.exit(2);
 }
+const ok = !failed && skipped === 0;
 console.log(
-  `go test: ${failed ? 'FAILED' : 'ok'} (${packages} packages and ${passed} tests and subtests passed, ${skipped} skipped)`,
+  `go test: ${ok ? 'ok' : 'FAILED'} (${packages} packages and ${passed} tests and subtests passed, ${skipped} skipped` +
+    `${skipped ? ': a skipped test counts as a failure' : ''})`,
 );
-process.exit(failed ? 1 : 0);
+process.exit(ok ? 0 : 1);

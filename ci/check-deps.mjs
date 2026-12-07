@@ -1,7 +1,9 @@
 // Dependency gate (AGENTS.md §4): the direct runtime dependencies are a subset of the allowed list.
 // A new dependency needs a change of AGENTS.md §4 first (orchestrator only).
 //
-//   node ci/check-deps.mjs            what is declared: backend/go.mod and frontend/package.json
+//   node ci/check-deps.mjs            what is declared: backend/go.mod, frontend/package.json and
+//                                     frontend/angular.json (no `scripts`, no asset or style from
+//                                     node_modules: those reach the browser past the bundler)
 //   node ci/check-deps.mjs --bundle   what is shipped: every node_modules package that esbuild put
 //                                     into the frontend build (dist/schulkern/browser-stats.json).
 //                                     A package that is imported without being declared (a dev
@@ -100,7 +102,35 @@ if (process.argv.includes('--bundle')) {
     if (!/^\d+\.\d+\.\d+$/.test(version))
       problems.push(`frontend/package.json: ${name} is not pinned to an exact version (${version})`);
   }
-  ok = `deps: ok (${direct.length} direct Go modules, ${web.length} web dependencies, all on the allowed list)`;
+  // Files that reach the browser without passing the bundler are not in the build statistics, so
+  // the --bundle check cannot see them: `scripts` (copied and loaded as they are), and assets or
+  // styles taken from node_modules. None of them is allowed.
+  const angular = JSON.parse(readFileSync(join(root, 'frontend', 'angular.json'), 'utf8'));
+  let targets = 0;
+  for (const [project, { architect }] of Object.entries(angular.projects ?? {})) {
+    for (const [target, { options, configurations }] of Object.entries(architect ?? {})) {
+      const sets = [['options', options ?? {}], ...Object.entries(configurations ?? {})];
+      for (const [set, values] of sets) {
+        targets++;
+        const where = `frontend/angular.json: ${project}.${target}.${set}`;
+        if (target === 'build' && set === 'options' && !Array.isArray(values.scripts))
+          problems.push(`${where}.scripts must be [] (it is missing)`);
+        if ('scripts' in values && !(Array.isArray(values.scripts) && values.scripts.length === 0))
+          problems.push(`${where}.scripts must be []: a script listed there bypasses the bundle check`);
+        for (const key of ['assets', 'styles']) {
+          for (const entry of [values[key] ?? []].flat()) {
+            if (/node_modules/.test(JSON.stringify(entry)))
+              problems.push(
+                `${where}.${key} names a node_modules path (${JSON.stringify(entry)}): it would ship a package the bundle check cannot see`,
+              );
+          }
+        }
+      }
+    }
+  }
+  if (targets === 0) problems.push('frontend/angular.json: not measured: no project with build targets');
+
+  ok = `deps: ok (${direct.length} direct Go modules, ${web.length} web dependencies, all on the allowed list; angular.json: no scripts, no asset or style from node_modules)`;
 }
 
 if (problems.length) {

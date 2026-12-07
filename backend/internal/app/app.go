@@ -154,19 +154,8 @@ func (a *App) trackConn(c net.Conn, state http.ConnState) {
 func (a *App) Addr() net.Addr { return a.listener.Addr() }
 
 // Done is closed when the server has stopped serving: after Shutdown, or by
-// itself when its listener failed. Err tells which.
+// itself when its listener failed. Shutdown then returns why.
 func (a *App) Done() <-chan struct{} { return a.served }
-
-// Err is the error that ended the server by itself; nil while it serves and
-// after a Shutdown.
-func (a *App) Err() error {
-	select {
-	case <-a.served:
-		return a.serveErr
-	default:
-		return nil
-	}
-}
 
 // Ready is the /readyz check: the database answers and the schema is current.
 func (a *App) Ready(ctx context.Context) error {
@@ -199,8 +188,10 @@ func (a *App) Stats() Stats {
 
 // Shutdown stops accepting, lets running requests finish and closes the pool.
 // When ctx expires first, the remaining connections are cut and ctx's error is
-// returned. It may be called again, and after the server ended by itself; it
-// then returns at once with the error that ended the server, if any.
+// returned; Shutdown never waits longer than ctx allows, also not for a pool
+// connection that is still borrowed (the pool then closes in the background
+// once it is returned). It may be called again, and after the server ended by
+// itself; it then returns at once with the error that ended the server, if any.
 // From slice K3 it calls wsgrpcSrv.Shutdown before httpSrv.Shutdown (AGENTS.md §5).
 func (a *App) Shutdown(ctx context.Context) error {
 	err := a.http.Shutdown(ctx)
@@ -212,6 +203,18 @@ func (a *App) Shutdown(ctx context.Context) error {
 	if err == nil {
 		err = a.serveErr
 	}
-	a.pool.Close()
+	// pool.Close waits until every borrowed connection is back.
+	closed := make(chan struct{})
+	go func() {
+		a.pool.Close()
+		close(closed)
+	}()
+	select {
+	case <-closed:
+	case <-ctx.Done():
+		if err == nil {
+			err = ctx.Err()
+		}
+	}
 	return err
 }

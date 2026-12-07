@@ -6,9 +6,10 @@ import { BINARY, REPO } from './harness';
 /**
  * Runs once before the tests of a run.
  *
- * 1. Drops the test databases a killed run left behind (backend/tools/dbsweep): every per-test
- *    clone and every fixture template except the current one. A server that is killed cannot drop
- *    its clone, so without this they pile up until PostgreSQL runs out of connections or disk.
+ * 1. Drops the test databases a killed run left behind (backend/tools/dbsweep): per-test clones
+ *    and outdated fixture templates that have no session and are older than a few minutes, so a
+ *    run next to this one keeps its databases. A server that is killed cannot drop its clone, so
+ *    without this they pile up until PostgreSQL runs out of connections or disk.
  * 2. Builds the test build (the frontend must be built and embedded first). It is built with the
  *    race detector (AGENTS.md §10): a race in the server fails the test that provoked it. Only
  *    ci/profile.sh switches the detector off (SCHULKERN_E2E_RACE=0), because it distorts profiles.

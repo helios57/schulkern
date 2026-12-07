@@ -5,19 +5,20 @@
 #
 #   ci/gates.sh                      all gates
 #   GATES_ONLY="gofmt go-test" ci/gates.sh   some gates while working on a slice
+#
+# It works in a git worktree too (ci/compose.sh), and next to another run on the same machine: the
+# database sweep leaves the other run's databases alone, and the services stop with the last run.
 set -eu
 cd "$(dirname "$0")/.."
-export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
-compose="docker compose --progress=quiet -f deploy/compose.yaml"
+. ci/compose.sh
+build_toolchain
 
-if ! docker compose --progress=plain -f deploy/compose.yaml build dev > ci/.build.log 2>&1; then
-  cat ci/.build.log
-  rm -f ci/.build.log
-  exit 1
+if [ -n "$git_common" ]; then
+  set -- -v "$git_common:/gitcommon" -e "GIT_DIR=/gitcommon/worktrees/$git_worktree" -e GIT_WORK_TREE=/work
+else
+  set --
 fi
-rm -f ci/.build.log
 status=0
-$compose run --rm -T dev sh ci/gates-inner.sh || status=$?
-# The services hold only disposable test data; stop them, keep the volumes (caches) for the next run.
-$compose stop >/dev/null 2>&1 || true
+$compose run --rm -T "$@" dev sh ci/gates-inner.sh || status=$?
+stop_services
 exit $status

@@ -14,16 +14,10 @@
 #   ci/profile.sh --write-baseline         also rewrite ci/profile-baseline.tsv (orchestrator, at the end of a slice)
 set -eu
 cd "$(dirname "$0")/.."
-export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
-compose="docker compose --progress=quiet -f deploy/compose.yaml"
+. ci/compose.sh
+build_toolchain
 
-if ! docker compose --progress=plain -f deploy/compose.yaml build dev > ci/.build.log 2>&1; then
-  cat ci/.build.log
-  rm -f ci/.build.log
-  exit 1
-fi
-rm -f ci/.build.log
 status=0
 $compose run --rm -T dev sh ci/profile-inner.sh "$@" || status=$?
-$compose stop >/dev/null 2>&1 || true
+stop_services
 exit $status

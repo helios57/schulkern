@@ -9,24 +9,30 @@
 // Rules:
 //
 //	no-skip      no t.Skip, t.Skipf or t.SkipNow on a *testing.T, *testing.B or
-//	             testing.TB, unless it sits inside `if testing.Short()` or carries
-//	             a `//skipguard:allow <reason>` directive on its line or the line
-//	             above. In a _test.go file the rule covers every .Skip, .Skipf
-//	             and .SkipNow selector, whatever its receiver and whether it is
-//	             called or only named (a wrapper, a struct field, a method
-//	             value). Allowances are printed on every run; one that
-//	             suppresses nothing is a finding.
-//	no-testmain  no TestMain without a directive: it decides whether m.Run() is
-//	             called at all, so a package's tests can pass without running.
-//	no-build-tag no build constraint in a _test.go file other than `e2e` (the
-//	             test build's tag, which the gates always set): a test behind a
-//	             tag nobody passes compiles nowhere and counts as green.
+//	             testing.TB. In a _test.go file the rule covers every .Skip,
+//	             .Skipf and .SkipNow selector, whatever its receiver and whether
+//	             it is called or only named (a wrapper, a struct field, a method
+//	             value). There is one exception, fixed here and not open to a
+//	             free-text reason: the skip in internal/testfx/testfx.go behind
+//	             `//skipguard:allow no-database` (the declared absence of
+//	             PostgreSQL, AGENTS.md §3). The gates always have PostgreSQL, and
+//	             ci/go-test-report.mjs fails on any test that did skip.
+//	no-allowance any other //skipguard:allow comment.
+//	no-testmain  no TestMain: it decides whether m.Run() is called at all, so a
+//	             package's tests can pass without running.
+//	no-build-tag no build constraint in a _test.go file other than `e2e` under
+//	             cmd/schulkern-e2e (the test build's tag, which the gates always
+//	             set), and no _test.go file name with a GOOS or GOARCH suffix
+//	             (x_windows_test.go): a test the gates never compile counts as
+//	             green.
+//	no-e2e-tag   no build constraint that names the tag `e2e` (also `!e2e`)
+//	             outside cmd/schulkern-e2e: the Go tests run with the tag, the
+//	             release is built without it, so such a file would be tested in
+//	             one form and shipped in the other.
 //	no-bypass    none of the bypass names (ForceLogin, SkipMFA) as an identifier
 //	             or inside a string literal. Comments may name them.
-//	no-short     no script or workflow passes -short to `go test`; otherwise the
-//	             testing.Short() carve-out would switch tests off everywhere.
 //
-// Usage: go run ./tools/skipguard [-scripts dir,dir] [root ...]
+// Usage: go run ./tools/skipguard [root ...]
 // Exit codes: 0 clean, 1 findings, 2 nothing was measured.
 package main
 
@@ -40,12 +46,18 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 )
 
-const allowDirective = "//skipguard:allow"
+const (
+	allowDirective = "//skipguard:allow"
+	// The one allowance: this exact comment in this file.
+	allowedReason = "no-database"
+	allowedFile   = "/internal/testfx/testfx.go"
+	// The directory of the test build, the only place of the build tag e2e.
+	e2eDir = "/cmd/schulkern-e2e/"
+)
 
 var bypassTokens = []string{"ForceLogin", "SkipMFA"}
 
@@ -53,13 +65,9 @@ type result struct {
 	findings   []string
 	allowances []string
 	goFiles    int
-	shortSkips int
-	scripts    int
-	goTests    int
 }
 
 func main() {
-	scripts := flag.String("scripts", "", "comma-separated directories whose *.sh, *.yml and *.yaml files are checked for `go test -short`")
 	flag.Parse()
 	roots := flag.Args()
 	if len(roots) == 0 {
@@ -77,18 +85,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "skipguard: not measured: no Go files under %v\n", roots)
 		os.Exit(2)
 	}
-	if *scripts != "" {
-		for _, dir := range strings.Split(*scripts, ",") {
-			if err := scanScripts(dir, &res); err != nil {
-				fmt.Fprintf(os.Stderr, "skipguard: not measured: %v\n", err)
-				os.Exit(2)
-			}
-		}
-		if res.goTests == 0 {
-			fmt.Fprintf(os.Stderr, "skipguard: not measured: no `go test` call in %s\n", *scripts)
-			os.Exit(2)
-		}
-	}
 
 	sort.Strings(res.allowances)
 	for _, a := range res.allowances {
@@ -102,8 +98,8 @@ func main() {
 		fmt.Fprintf(os.Stderr, "skipguard: %d finding(s)\n", len(res.findings))
 		os.Exit(1)
 	}
-	fmt.Printf("skipguard: ok (%d Go files, %d script files with %d `go test` calls, %d testing.Short() skips, %d allowances)\n",
-		res.goFiles, res.scripts, res.goTests, res.shortSkips, len(res.allowances))
+	fmt.Printf("skipguard: ok (%d Go files, %d allowance: the declared absence of PostgreSQL in internal/testfx)\n",
+		res.goFiles, len(res.allowances))
 }
 
 func scanTree(root string, res *result) error {
@@ -127,8 +123,44 @@ func scanTree(root string, res *result) error {
 }
 
 type allowance struct {
-	reason, pos string
-	used        bool
+	pos  string
+	used bool
+}
+
+// The GOOS and GOARCH values the go command knows (go/build/syslist.go): a file
+// named x_<os>.go, x_<arch>.go or x_<os>_<arch>.go is compiled only there.
+var goosOrGoarch = map[string]bool{}
+
+func init() {
+	for _, name := range strings.Fields("aix android darwin dragonfly freebsd hurd illumos ios js linux nacl netbsd openbsd plan9 solaris wasip1 windows zos " +
+		"386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm") {
+		goosOrGoarch[name] = true
+	}
+}
+
+// platformSuffix returns the GOOS or GOARCH suffix of a _test.go file name, or "".
+func platformSuffix(path string) string {
+	name := strings.TrimSuffix(filepath.Base(path), "_test.go")
+	parts := strings.Split(name, "_")
+	if last := parts[len(parts)-1]; len(parts) > 1 && goosOrGoarch[last] {
+		return last
+	}
+	return ""
+}
+
+// namesTag reports whether a build constraint mentions tag, negated or not.
+func namesTag(expr constraint.Expr, tag string) bool {
+	switch v := expr.(type) {
+	case *constraint.TagExpr:
+		return v.Tag == tag
+	case *constraint.NotExpr:
+		return namesTag(v.X, tag)
+	case *constraint.AndExpr:
+		return namesTag(v.X, tag) || namesTag(v.Y, tag)
+	case *constraint.OrExpr:
+		return namesTag(v.X, tag) || namesTag(v.Y, tag)
+	}
+	return false
 }
 
 func scanFile(fset *token.FileSet, path string, res *result) error {
@@ -138,17 +170,22 @@ func scanFile(fset *token.FileSet, path string, res *result) error {
 	}
 	res.goFiles++
 	isTest := strings.HasSuffix(path, "_test.go")
+	slashed := "/" + filepath.ToSlash(path)
+	inE2E := strings.Contains(slashed, e2eDir)
 
 	allowed := map[int]*allowance{}
 	for _, group := range file.Comments {
 		for _, c := range group.List {
-			if strings.HasPrefix(c.Text, allowDirective) {
-				p := fset.Position(c.Pos())
-				allowed[p.Line] = &allowance{
-					reason: strings.TrimSpace(strings.TrimPrefix(c.Text, allowDirective)),
-					pos:    p.String(),
-				}
+			if !strings.HasPrefix(c.Text, allowDirective) {
+				continue
 			}
+			p := fset.Position(c.Pos())
+			if c.Text != allowDirective+" "+allowedReason || !strings.HasSuffix(slashed, allowedFile) {
+				res.findings = append(res.findings, p.String()+
+					": [no-allowance] //skipguard:allow is accepted in one place only, internal/testfx/testfx.go, as `//skipguard:allow "+allowedReason+"`")
+				continue
+			}
+			allowed[p.Line] = &allowance{pos: p.String()}
 		}
 	}
 
@@ -174,17 +211,28 @@ func scanFile(fset *token.FileSet, path string, res *result) error {
 		})
 	}
 
-	if isTest {
-		for _, group := range file.Comments {
-			for _, c := range group.List {
-				if c.Pos() > file.Package || !(constraint.IsGoBuild(c.Text) || constraint.IsPlusBuild(c.Text)) {
-					continue
-				}
-				expr, err := constraint.Parse(c.Text)
-				if tag, ok := expr.(*constraint.TagExpr); err != nil || !ok || tag.Tag != "e2e" {
-					res.findings = append(res.findings, fset.Position(c.Pos()).String()+
-						": [no-build-tag] a test file behind a build constraint other than `e2e` is compiled by no gate and counts as green")
-				}
+	if suffix := platformSuffix(path); isTest && suffix != "" {
+		res.findings = append(res.findings, path+
+			":1:1: [no-build-tag] the file name ends in _"+suffix+"_test.go, so the tests compile only there; the gates would count them as green")
+	}
+	for _, group := range file.Comments {
+		for _, c := range group.List {
+			if c.Pos() > file.Package || !(constraint.IsGoBuild(c.Text) || constraint.IsPlusBuild(c.Text)) {
+				continue
+			}
+			expr, err := constraint.Parse(c.Text)
+			tag, plain := expr.(*constraint.TagExpr)
+			isE2E := err == nil && plain && tag.Tag == "e2e"
+			pos := fset.Position(c.Pos()).String()
+			switch {
+			case isE2E && inE2E:
+			case err == nil && namesTag(expr, "e2e"):
+				res.findings = append(res.findings, pos+
+					": [no-e2e-tag] the build tag e2e belongs to cmd/schulkern-e2e only (and there only as `//go:build e2e`): "+
+					"the tests run with the tag, the release is built without it")
+			case isTest:
+				res.findings = append(res.findings, pos+
+					": [no-build-tag] a test file behind a build constraint other than `e2e` is compiled by no gate and counts as green")
 			}
 		}
 	}
@@ -193,10 +241,8 @@ func scanFile(fset *token.FileSet, path string, res *result) error {
 		switch fn := n.(type) {
 		case *ast.FuncDecl:
 			if isTest && fn.Recv == nil && fn.Name.Name == "TestMain" {
-				if pos := fset.Position(fn.Pos()); !suppress(allowed, pos.Line) {
-					res.findings = append(res.findings, pos.String()+
-						": [no-testmain] TestMain decides whether the tests run at all; remove it, or state why with //skipguard:allow <reason>")
-				}
+				res.findings = append(res.findings, fset.Position(fn.Pos()).String()+
+					": [no-testmain] TestMain decides whether the tests run at all; remove it")
 			}
 			if fn.Body != nil {
 				walkSkips(fset, fn.Body, testingParams(fn.Type), isTest, allowed, res)
@@ -211,10 +257,10 @@ func scanFile(fset *token.FileSet, path string, res *result) error {
 
 	for _, a := range allowed {
 		if !a.used {
-			res.findings = append(res.findings, a.pos+": [stale-allowance] //skipguard:allow suppresses nothing here")
+			res.findings = append(res.findings, a.pos+": [no-allowance] //skipguard:allow suppresses nothing here")
 			continue
 		}
-		res.allowances = append(res.allowances, a.pos+": "+a.reason)
+		res.allowances = append(res.allowances, a.pos+": "+allowedReason)
 	}
 	return nil
 }
@@ -245,50 +291,19 @@ func testingParams(ft *ast.FuncType) map[string]bool {
 	return out
 }
 
-// condIsShort accepts exactly testing.Short() or an && chain containing it; a
-// negation would skip in the lane that must run everything.
-func condIsShort(e ast.Expr) bool {
-	switch v := e.(type) {
-	case *ast.ParenExpr:
-		return condIsShort(v.X)
-	case *ast.BinaryExpr:
-		return v.Op == token.LAND && (condIsShort(v.X) || condIsShort(v.Y))
-	case *ast.CallExpr:
-		sel, ok := v.Fun.(*ast.SelectorExpr)
-		if !ok || sel.Sel.Name != "Short" {
-			return false
-		}
-		pkg, ok := sel.X.(*ast.Ident)
-		return ok && pkg.Name == "testing"
-	}
-	return false
-}
-
 func walkSkips(fset *token.FileSet, body ast.Node, handles map[string]bool, isTest bool, allowed map[int]*allowance, res *result) {
-	report := func(at token.Pos, inShort bool) {
+	report := func(at token.Pos) {
 		pos := fset.Position(at)
-		switch {
-		case inShort:
-			res.shortSkips++
-		case suppress(allowed, pos.Line):
-		default:
-			res.findings = append(res.findings, pos.String()+
-				": [no-skip] a skipped test reports success without running; fail instead, or guard a slow test with `if testing.Short()`")
+		if suppress(allowed, pos.Line) {
+			return
 		}
+		res.findings = append(res.findings, pos.String()+
+			": [no-skip] a skipped test reports success without running; let it fail instead")
 	}
-	var visit func(node ast.Node, inShort bool)
-	visit = func(node ast.Node, inShort bool) {
+	var visit func(node ast.Node)
+	visit = func(node ast.Node) {
 		switch v := node.(type) {
 		case nil:
-			return
-		case *ast.IfStmt:
-			if v.Init != nil {
-				visit(v.Init, inShort)
-			}
-			visit(v.Body, inShort || condIsShort(v.Cond))
-			if v.Else != nil {
-				visit(v.Else, inShort)
-			}
 			return
 		case *ast.FuncLit:
 			walkSkips(fset, v.Body, testingParams(v.Type), isTest, allowed, res)
@@ -297,23 +312,23 @@ func walkSkips(fset *token.FileSet, body ast.Node, handles map[string]bool, isTe
 			// In a test file every Skip selector counts: a call on any receiver, or the method
 			// taken as a value and called elsewhere.
 			if isTest && isSkipName(v.Sel.Name) {
-				report(v.Pos(), inShort)
+				report(v.Pos())
 			}
 		case *ast.CallExpr:
 			if name, ok := skipCall(v); ok && handles[name] && !isTest {
-				report(v.Pos(), inShort)
+				report(v.Pos())
 			}
 		}
 		for _, child := range children(node) {
-			visit(child, inShort)
+			visit(child)
 		}
 	}
-	visit(body, false)
+	visit(body)
 }
 
 func suppress(allowed map[int]*allowance, line int) bool {
 	for _, l := range []int{line, line - 1} {
-		if a, ok := allowed[l]; ok && a.reason != "" {
+		if a, ok := allowed[l]; ok {
 			a.used = true
 			return true
 		}
@@ -350,39 +365,4 @@ func children(n ast.Node) []ast.Node {
 		return false
 	})
 	return out
-}
-
-var (
-	goTestCall = regexp.MustCompile(`\bgo\s+test\b`)
-	shortFlag  = regexp.MustCompile(`(^|[\s"'=])--?short($|[\s"'\\])`)
-)
-
-// scanScripts looks at every non-comment line of the scripts and workflows in dir.
-func scanScripts(dir string, res *result) error {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return err
-	}
-	for _, e := range entries {
-		name := e.Name()
-		if e.IsDir() || !(strings.HasSuffix(name, ".sh") || strings.HasSuffix(name, ".yml") || strings.HasSuffix(name, ".yaml")) {
-			continue
-		}
-		path := filepath.Join(dir, name)
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		res.scripts++
-		for i, line := range strings.Split(string(raw), "\n") {
-			if strings.HasPrefix(strings.TrimSpace(line), "#") || !goTestCall.MatchString(line) {
-				continue
-			}
-			res.goTests++
-			if shortFlag.MatchString(line) {
-				res.findings = append(res.findings, fmt.Sprintf("%s:%d: [no-short] `go test` gets -short here; tests guarded by testing.Short() would run nowhere", path, i+1))
-			}
-		}
-	}
-	return nil
 }

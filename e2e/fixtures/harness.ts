@@ -43,6 +43,12 @@ export interface Server {
   /** Returns when due jobs have run and the outbox is drained. */
   quiesce(): Promise<void>;
   stats(): Promise<Stats>;
+  /**
+   * Hands a message to the mail transport of the test build, the one the app's mailer uses from
+   * slice K2 on. It tags every recipient with this server's database (fixtures/mail.ts). For tests
+   * of the mail fixture itself; a journey lets the app send its mail.
+   */
+  sendMail(message: { to: string[]; subject: string; text: string; from?: string }): Promise<void>;
 }
 
 interface Ready {
@@ -123,6 +129,8 @@ async function launch(features: string, testInfo: TestInfo): Promise<{ server: S
     },
     quiesce: async () => void (await control('POST', '/quiesce')),
     stats,
+    sendMail: async (message) =>
+      void (await control('POST', '/mail', { from: 'schule@demo.schulkern.test', ...message })),
   };
 
   // Asks the server to stop and returns its exit code. Whatever goes wrong (a hanging shutdown, a

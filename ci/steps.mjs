@@ -4,12 +4,16 @@
 //   node ci/steps.mjs check   the gate on the sources:
 //     1. e2e/steps.tsv equals what PLAN §7 generates, and every step exists in a journey;
 //     2. every @UJ-xx.Sy tag belongs to a row, sits in a test of the row's kind, and no step
-//        has two tests;
+//        has two tests; a Playwright test carries @phone exactly when its journey lists the step
+//        under "Phone", and a Playwright test that is not test.fixme calls shot('<its step>', …);
 //     3. steps of finished slices have exactly one test that is not test.fixme;
 //     4. the other steps of the current milestone may be missing or test.fixme and are listed.
 //   node ci/steps.mjs check --playwright=<report.json> --go=<go-test.json>   also the gate on the results:
 //     5. the test of every step of a finished slice has run and passed: a Playwright step in the
-//        project core-only of the JSON report, a Go step as a "pass" event of `go test -json`.
+//        project core-only of the JSON report (a "Phone" step also in the project phone), a Go
+//        step as a "pass" event of `go test -json`;
+//     6. every test of the Playwright report, tagged or not, in every project, ran and passed.
+//        The one exception is a tagged test.fixme of the current milestone (listed as open).
 //        The source text cannot show that: a test inside test.describe.fixme, with test.fixme() in
 //        its body, commented out, or in a Go file behind an unused build tag reads like a test.
 //   --root=<dir> judges another tree (ci/selftest.sh plants violations in a copy).
@@ -88,6 +92,26 @@ const HEADER = 'step\tphase\tmilestone\tslice\tkind';
 const toTsv = (rows) =>
   [HEADER, ...rows.map((r) => [r.step, r.phase, r.milestone, r.slice, r.kind].join('\t'))].join('\n') + '\n';
 
+// The steps a journey header lists under "Phone (390 px)": "S5, S6, S8, S9 also run in the phone
+// project", "S1–S5, S9 and S16 also run …". They run a second time at 390 px (AGENTS.md §6.3).
+function phoneSteps() {
+  const steps = new Set();
+  for (const name of readdirSync(join(root, 'docs', 'user-journeys'))) {
+    const journey = name.match(/^(UJ-\d{2}).*\.md$/)?.[1];
+    if (!journey) continue;
+    const line = read(`docs/user-journeys/${name}`).match(/^- \*\*Phone[^*]*\*\*(.*)$/m);
+    if (!line) continue;
+    let previous = null;
+    for (const [, range, letter, digits] of line[1].split('also run')[0].matchAll(/(–)?\b([SE])(\d+)\b/g)) {
+      const number = Number(digits);
+      const from = range && previous?.letter === letter ? previous.number + 1 : number;
+      for (let n = from; n <= number; n++) steps.add(`${journey}.${letter}${n}`);
+      previous = { letter, number };
+    }
+  }
+  return steps;
+}
+
 // ---- tags in the tests ------------------------------------------------------------------------
 
 function* walk(dir, accept) {
@@ -121,9 +145,22 @@ function findTags() {
     (lines, i) => {
       if (/^[ ]*([/][/]|[/*]|[*])/.test(lines[i]))
         return { problem: 'the tag sits in a comment; a commented-out test is no test' };
-      if (/\btest\.fixme\(/.test(lines[i])) return { fixme: true };
-      if (/\btest\(/.test(lines[i])) return { fixme: false };
-      return { problem: 'the tag must be in the title of test(…) or test.fixme(…)' };
+      const phone = /@phone\b/.test(lines[i]);
+      if (/\btest\.fixme\(/.test(lines[i])) return { fixme: true, phone };
+      if (!/\btest\(/.test(lines[i])) return { problem: 'the tag must be in the title of test(…) or test.fixme(…)' };
+      // The body of the test: up to the line that closes it. The sources are formatted by Prettier
+      // (a gate), so that line is "});" at the indentation of the line that opens the test.
+      const indent = lines[i].match(/^\s*/)[0];
+      let end = i;
+      if (!/\}\);\s*$/.test(lines[i])) {
+        end = lines.findIndex((line, n) => n > i && line.trimEnd() === `${indent}});`);
+        if (end < 0) end = lines.length - 1;
+      }
+      const body = lines
+        .slice(i, end + 1)
+        .map((line) => line.replace(/^\s*\/\/.*$/, ''))
+        .join('\n');
+      return { fixme: false, phone, body };
     },
   );
   scan(
@@ -145,10 +182,23 @@ function findTags() {
 
 // The project whose result counts for a Playwright step (the phone project repeats @phone steps).
 const PROJECT = 'core-only';
+const PHONE_PROJECT = 'phone';
 
-// Returns null without the two report options, else { verdict(row, tag) } where verdict is the
-// reason why the step's test does not count as passed, or '' when it passed.
-function loadResults() {
+const passedIn = (run) => {
+  const outcomes = (run.results ?? []).map((r) => r.status);
+  return (
+    run.status === 'expected' &&
+    run.expectedStatus === 'passed' &&
+    outcomes.length > 0 &&
+    outcomes.every((o) => o === 'passed')
+  );
+};
+const describeRun = (run) =>
+  `status ${run.status}, expected ${run.expectedStatus}, results ${(run.results ?? []).map((r) => r.status).join(',') || 'none'}`;
+
+// Returns null without the two report options, else { verdict(row, tag), specs } where verdict is
+// the reason why the step's test does not count as passed, or '' when it passed.
+function loadResults(phone) {
   const playwrightPath = option('playwright');
   const goPath = option('go');
   if (playwrightPath === undefined && goPath === undefined) return null;
@@ -189,22 +239,20 @@ function loadResults() {
     : undefined;
 
   return {
+    specs,
+    missingPlaywrightReport: playwrightPath !== undefined && !specs,
     verdict(row, tag) {
       if (row.kind === 'playwright') {
         if (!specs) return 'not measured: no Playwright report (run the journeys gate)';
         const tagged = specs.filter((s) => new RegExp(`@${row.step.replace('.', '\\.')}\\b`).test(s.title));
         if (tagged.length !== 1)
           return `the Playwright report holds ${tagged.length} tests with this tag (commented out, or not collected?)`;
-        const run = (tagged[0].tests ?? []).find((t) => t.projectName === PROJECT);
-        if (!run) return `the test did not run in the project ${PROJECT}`;
-        const outcomes = (run.results ?? []).map((r) => r.status);
-        if (
-          run.status !== 'expected' ||
-          run.expectedStatus !== 'passed' ||
-          !outcomes.length ||
-          outcomes.some((o) => o !== 'passed')
-        )
-          return `the test did not pass in the project ${PROJECT} (status ${run.status}, expected ${run.expectedStatus}, results ${outcomes.join(',') || 'none'})`;
+        // A step listed under "Phone" counts only when it also passed at 390 px.
+        for (const project of phone.has(row.step) ? [PROJECT, PHONE_PROJECT] : [PROJECT]) {
+          const run = (tagged[0].tests ?? []).find((t) => t.projectName === project);
+          if (!run) return `the test did not run in the project ${project}`;
+          if (!passedIn(run)) return `the test did not pass in the project ${project} (${describeRun(run)})`;
+        }
         return '';
       }
       if (!goPassed) return 'not measured: no go test report (run the go-test gate)';
@@ -253,6 +301,7 @@ if (command === 'write') {
 
   // 2. tags
   const byStep = new Map(rows.map((r) => [r.step, r]));
+  const phone = phoneSteps();
   const tests = new Map();
   for (const tag of findTags()) {
     const row = byStep.get(tag.step);
@@ -261,6 +310,17 @@ if (command === 'write') {
     else if (row.kind !== tag.kind) fail(`${tag.where}: @${tag.step} must be a ${row.kind} test`);
     else if (tests.has(tag.step)) fail(`${tag.where}: @${tag.step} already has a test at ${tests.get(tag.step).where}`);
     else tests.set(tag.step, tag);
+    if (tag.problem || tag.kind !== 'playwright') continue;
+    if (phone.has(tag.step) && !tag.phone)
+      fail(
+        `${tag.where}: ${tag.step} is listed under Phone in its journey; the title must carry @phone (it then also runs at 390 px)`,
+      );
+    if (!phone.has(tag.step) && tag.phone)
+      fail(`${tag.where}: the title carries @phone, but the journey does not list ${tag.step} under Phone`);
+    if (!tag.fixme && !new RegExp(`\\bshot\\(\\s*['"\`]${tag.step.replace('.', '\\.')}['"\`]`).test(tag.body))
+      fail(
+        `${tag.where}: the test of ${tag.step} does not call shot('${tag.step}', board): no overflow check, no axe-core, no gallery screenshot`,
+      );
   }
 
   // 3. and 4. finished slices need their test; the rest of the current milestone is listed
@@ -271,7 +331,7 @@ if (command === 'write') {
   const finished = new Set(sliceOrder.slice(0, Math.max(nextIndex, 0)));
 
   // 5. the results, when the reports are given
-  const results = loadResults();
+  const results = loadResults(phone);
 
   let required = 0;
   let green = 0;
@@ -293,12 +353,42 @@ if (command === 'write') {
       else if (t.fixme) open.push(`${r.step} (${r.slice}, ${r.kind}): test.fixme at ${t.where}`);
     }
   }
+
+  // 6. every test of the Playwright report ran and passed
+  let ran = 0;
+  let counted = 0;
+  if (results?.missingPlaywrightReport) fail('not measured: no Playwright report (run the journeys gate)');
+  if (results?.specs) {
+    for (const spec of results.specs) {
+      const step = spec.title.match(new RegExp(`@(${STEP.source})\\b`))?.[1];
+      const row = step && byStep.get(step);
+      // The one test that may be skipped: test.fixme('… @UJ-xx.Sy') of a slice of the current milestone that is not finished.
+      const openFixme =
+        row && row.milestone === currentMilestone && !finished.has(row.slice) && tests.get(step)?.fixme === true;
+      for (const run of spec.tests ?? []) {
+        ran++;
+        counted++;
+        if (passedIn(run)) continue;
+        if (openFixme && run.status === 'skipped') continue;
+        counted--;
+        fail(
+          `${spec.file ?? '?'}:${spec.line ?? '?'}: "${spec.title}" did not pass in the project ${run.projectName} (${describeRun(run)}); ` +
+            'only a test that ran and passed counts',
+        );
+      }
+    }
+    if (ran === 0) fail('not measured: the Playwright report holds no test');
+  }
+
   for (const line of open) console.log(`steps: open in milestone ${currentMilestone}: ${line}`);
   const inMilestone = rows.filter((r) => r.milestone === currentMilestone).length;
   console.log(
     `steps: ${rows.length} steps in phases 0-2; finished slices before ${nextSlice}: ${green} of ${required} required tests ` +
       `${results ? 'passed (judged by the Playwright and go test reports)' : 'present (sources only, results not judged)'}; ` +
-      `milestone ${currentMilestone}: ${inMilestone - open.length} of ${inMilestone} steps tested, ${open.length} open`,
+      `milestone ${currentMilestone}: ${inMilestone - open.length} of ${inMilestone} steps tested, ${open.length} open` +
+      (results?.specs
+        ? `; ${counted} of the ${ran} test runs of the Playwright report passed or are an open test.fixme`
+        : ''),
   );
 } else {
   console.error('usage: node ci/steps.mjs write|check');

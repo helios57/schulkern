@@ -13,8 +13,26 @@ cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 OUT="$ROOT/ci/.out"
 mkdir -p "$OUT"
-# Reports of an earlier run must not vouch for this one (the step gate reads them).
-rm -f "$OUT/go-test.json" "$OUT/playwright.json"
+# Reports and measurements of an earlier run must not vouch for this one (the step gate reads the
+# reports, the summary prints the sizes).
+rm -f "$OUT/go-test.json" "$OUT/playwright.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
+
+# Every gate, in the order they run. GATES_ONLY may name only these.
+GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard generated migrations frontend-build go-test vitest release-binary journeys gitleaks govulncheck npm-audit"
+for name in ${GATES_ONLY:-}; do
+  case " $GATES " in
+    *" $name "*) ;;
+    *)
+      echo "gates: GATES_ONLY names the unknown gate \"$name\"; nothing was judged. The gates are: $GATES"
+      exit 2
+      ;;
+  esac
+done
+
+# The name of every database clone of this run starts with this ID (internal/testfx), so the run
+# can prove after its tests that it left none behind, also next to another run on the same PostgreSQL.
+SCHULKERN_TEST_RUN_ID=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+export SCHULKERN_TEST_RUN_ID
 
 failed=""
 summary=""
@@ -50,6 +68,13 @@ fi
 
 gate() { # gate <name> <function>
   name=$1
+  case " $GATES " in
+    *" $name "*) ;;
+    *)
+      echo "gates: the gate \"$name\" is missing from the list GATES in ci/gates-inner.sh"
+      exit 2
+      ;;
+  esac
   if [ -n "${GATES_ONLY:-}" ]; then
     case " $GATES_ONLY " in *" $name "*) ;; *) return 0 ;; esac
   fi
@@ -69,25 +94,34 @@ gate() { # gate <name> <function>
 # --- set-up -----------------------------------------------------------------------------------
 
 install() {
-  # node_modules lives in a named volume; reinstall only when the lockfile changed.
-  want=$(sha256sum package-lock.json | cut -d' ' -f1)
-  if [ "$(cat node_modules/.lock-sha 2>/dev/null)" != "$want" ]; then
-    npm ci
-    echo "$want" > node_modules/.lock-sha
-  else
-    echo "node_modules is current"
-  fi
+  # node_modules lives in a named volume; reinstalled when the lockfile or a package.json changed.
+  sh ci/npm-install.sh
   node -e 'const [maj, min] = process.versions.node.split(".").map(Number); if (maj !== 24 || min < 15) { console.error("Node ^24.15 is required, this is " + process.version); process.exit(1) }'
   cd backend
   go mod download
   go mod verify
 }
 
-# What a killed run left behind: every per-test clone and every fixture template but the current
-# one. Always runs (also with GATES_ONLY), before any test opens a database.
+# What a killed run left behind: per-test clones and outdated fixture templates, when they have no
+# session and are older than a few minutes (another run on this machine keeps its own). Always runs
+# (also with GATES_ONLY), before any test opens a database.
 db_sweep() {
   cd backend
   go run ./tools/dbsweep
+}
+
+# After a test gate: every test and every test server has dropped its clone (the clones of this
+# run carry SCHULKERN_TEST_RUN_ID in their names).
+no_leftover_databases() {
+  (cd "$ROOT/backend" && go run ./tools/dbsweep -leftover)
+}
+
+# First command of every gate that reads git. A git that fails (not a repository; a worktree whose
+# git directory is not mounted, see ci/compose.sh) must fail the gate: `[ -n "$(git status …)" ]`
+# and `git tag | head` read a failure as "nothing changed" and "no tag".
+need_git() {
+  git rev-parse --git-dir > /dev/null
+  git rev-parse --verify --quiet HEAD > /dev/null
 }
 
 # The gates prove themselves: planted violations in a copy of the tree must fail (ci/selftest.sh).
@@ -122,26 +156,20 @@ eslint() {
 
 prettier() { npx prettier --check .; }
 
-deps() {
-  node ci/check-deps.mjs
-  cd backend
-  # wsgrpc lists quic-go and webtransport-go in its go.mod; they must never be linked (AGENTS.md §4).
-  go list -deps ./cmd/schulkern > "$OUT/release-deps.txt"
-  [ -s "$OUT/release-deps.txt" ] || { echo "deps: not measured: go list named no package"; return 1; }
-  if grep -E 'quic-go|webtransport' "$OUT/release-deps.txt"; then
-    echo "the release binary links the forbidden packages above"
-    return 1
-  fi
-  echo "deps: the release binary links no quic-go or webtransport package ($(wc -l < "$OUT/release-deps.txt") packages)"
-}
+# What is declared (go.mod, package.json, angular.json). What the release binary links is judged
+# in release-binary, what the bundle holds in frontend-build.
+deps() { node ci/check-deps.mjs; }
 
 clock_gate() { node ci/check-now.mjs; }
 styles() { node ci/check-styles.mjs; }
-locales() { node ci/check-locales.mjs; }
+locales() {
+  node ci/check-locales.mjs
+  node ci/check-template-text.mjs
+}
 
 skipguard() {
   cd backend
-  go run ./tools/skipguard -scripts ../ci,../.github/workflows .
+  go run ./tools/skipguard .
 }
 
 generated() {
@@ -153,20 +181,30 @@ generated() {
     echo "generated: no .proto files yet (first package in slice K3); buf lint, buf breaking and the drift check start then"
     return 0
   fi
+  need_git
   (cd proto && ../node_modules/.bin/buf lint)
   sh ci/gen.sh
-  if [ -n "$(git status --porcelain -- backend/internal/gen frontend/src/gen)" ]; then
+  # Into files, as plain commands: a failing git fails the gate.
+  git status --porcelain -- backend/internal/gen frontend/src/gen > "$OUT/generated-drift.txt"
+  if [ -s "$OUT/generated-drift.txt" ]; then
     echo "generated code differs from proto/ (run: ci/dev.sh npm run gen, and commit the result):"
-    git status --porcelain -- backend/internal/gen frontend/src/gen
+    cat "$OUT/generated-drift.txt"
     return 1
   fi
   # buf breaking compares with the last production tag (AGENTS.md §10).
-  tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
+  git tag --list 'v[0-9]*' --sort=-v:refname > "$OUT/tags.txt"
+  tag=$(head -n 1 "$OUT/tags.txt")
   if [ -n "$tag" ]; then
     (cd proto && ../node_modules/.bin/buf breaking --against "../.git#tag=$tag,subdir=proto")
   else
     echo "generated: buf breaking skipped, no production tag exists yet"
   fi
+}
+
+# A migration that the last rolled-out tag holds never changes (AGENTS.md §10).
+migrations() {
+  need_git
+  sh ci/check-migrations.sh
 }
 
 # --- build and tests ----------------------------------------------------------------------------
@@ -186,12 +224,19 @@ go_test() {
   # The JSON events feed the step gate; go-test-report.mjs prints them the way go test would.
   rc=0
   CGO_ENABLED=1 go test -json -race -tags e2e -count=1 -covermode=atomic -coverprofile="$OUT/cover.out" ./... > "$OUT/go-test.json" || rc=$?
+  # Fails on a failed test and on a skipped one: the gates have PostgreSQL, so nothing may skip.
   node ../ci/go-test-report.mjs "$OUT/go-test.json"
   [ "$rc" -eq 0 ] || { echo "go test failed (exit $rc)"; return 1; }
   node ../ci/check-coverage.mjs "$OUT/cover.out"
+  no_leftover_databases
 }
 
-vitest() { npm test --silent -w frontend; }
+vitest() {
+  # The JSON reporter writes ci/.out/vitest.json (frontend/angular.json); the report check fails on
+  # a skipped or todo test, which Vitest itself counts as success.
+  npm test --silent -w frontend
+  node ci/vitest-report.mjs "$OUT/vitest.json"
+}
 
 release_binary() {
   cd backend
@@ -218,19 +263,20 @@ release_binary() {
     echo "the release binary links the test build, the test fixtures, the settable clock or profiling (above)"
     return 1
   fi
-  if grep -a -q -E 'SCHULKERN_E2E_NOW|SCHULKERN_TEST_DB_URL' "$OUT/schulkern"; then
+  # wsgrpc lists quic-go and webtransport-go in its go.mod; they must never be linked (AGENTS.md §4).
+  if grep -E 'quic-go|webtransport' "$OUT/release-deps.txt"; then
+    echo "the release binary links the forbidden packages above"
+    return 1
+  fi
+  if grep -a -q -E 'SCHULKERN_E2E_NOW|SCHULKERN_TEST_DB_URL|SCHULKERN_TEST_SMTP_ADDR' "$OUT/schulkern"; then
     echo "the release binary holds strings of the test build"
     return 1
   fi
-  # One listening socket: internal/app opens it. A second listener in the release wiring (a debug
-  # port, a control port) would be a second way in.
-  grep -rnE --include='*.go' --exclude='*_test.go' 'net\.Listen(TCP|Unix|Packet)?\(|ListenAndServe|ListenConfig' internal > "$OUT/listeners.txt" || [ $? -eq 1 ]
-  if [ "$(wc -l < "$OUT/listeners.txt")" -ne 1 ] || ! grep -q '^internal/app/app\.go:' "$OUT/listeners.txt"; then
-    echo "internal/ must open a listening socket in exactly one place, internal/app/app.go; found:"
-    cat "$OUT/listeners.txt"
-    return 1
-  fi
-  echo "release binary: no test build, no test fixtures, no settable clock, no control listener, no pprof; one listener (internal/app)"
+  # One listening socket, in the sources (internal/ and cmd/schulkern) ...
+  sh "$ROOT/ci/check-listeners.sh"
+  echo "release binary: no test build, no test fixtures, no settable clock, no control listener, no pprof, no quic-go or webtransport ($(wc -l < "$OUT/release-deps.txt") packages linked)"
+  # ... and in the running binary: started the way an installation starts it, on a database clone.
+  go run ./tools/releasecheck "$OUT/schulkern"
   echo "image check (no schulkern-e2e in the image) starts with deploy/Dockerfile in slice K8"
 }
 
@@ -242,17 +288,35 @@ journeys() {
   PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" npx playwright test
   cd ..
   echo "journeys: ran against schulkern-e2e built with the race detector; no data race reported"
-  # The step gate on the results: every step of a finished slice has a test that ran and passed.
-  node ci/steps.mjs check --playwright="$OUT/playwright.json" --go="$OUT/go-test.json" > "$OUT/steps.txt"
+  # The step gate on the results: every test of the report passed (only a tagged test.fixme of the
+  # current milestone may be skipped), and every step of a finished slice has a test that ran and passed.
+  rc=0
+  node ci/steps.mjs check --playwright="$OUT/playwright.json" --go="$OUT/go-test.json" > "$OUT/steps.txt" 2>&1 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    cat "$OUT/steps.txt"
+    return 1
+  fi
   tail -n 1 "$OUT/steps.txt"
+  no_leftover_databases
 }
 
 # --- supply chain -------------------------------------------------------------------------------
 
 gitleaks() {
+  need_git
   # The working tree (also files not committed yet) and the history.
-  go -C tools tool gitleaks dir "$ROOT" --config "$ROOT/.gitleaks.toml" --no-banner --redact
-  go -C tools tool gitleaks git "$ROOT" --config "$ROOT/.gitleaks.toml" --no-banner --redact
+  go -C tools tool gitleaks dir "$ROOT" --config "$ROOT/.gitleaks.toml" --no-banner --no-color --redact
+  # gitleaks reports "0 commits scanned" and exits 0 when its `git log` fails, so the count is judged.
+  rc=0
+  go -C tools tool gitleaks git "$ROOT" --config "$ROOT/.gitleaks.toml" --no-banner --no-color --redact > "$OUT/gitleaks-git.txt" 2>&1 || rc=$?
+  cat "$OUT/gitleaks-git.txt"
+  [ "$rc" -eq 0 ] || return 1
+  commits=$(sed -n 's/.* \([0-9][0-9]*\) commits scanned.*/\1/p' "$OUT/gitleaks-git.txt" | head -n 1)
+  if [ "${commits:-0}" -lt 1 ]; then
+    echo "gitleaks: not measured: the scan of the history read no commit"
+    return 1
+  fi
+  echo "gitleaks: the working tree and $commits commits scanned"
 }
 
 govulncheck() {
@@ -282,6 +346,7 @@ gate colour-literals styles
 gate locale-parity locales
 gate skipguard skipguard
 gate generated generated
+gate migrations migrations
 gate frontend-build frontend_build
 gate go-test go_test
 gate vitest vitest
