@@ -40,3 +40,11 @@ Each requirement carries a unique identifier (`REQ-CUST-OPS-*`) referenced by Us
 | :--- | :--- | :--- |
 | `REQ-CUST-OPS-010` | MUST | **Care Slot Booking, Capacities & Waitlists:** Schools publish morning/afternoon care (`Randzeiten`/`Hort`) and holiday camp blocks with capacities, registration deadlines, and automatic waitlist promotion. |
 | `REQ-CUST-OPS-011` | MUST | **Check-In & Authorized Pickup Verification:** Care staff check children in/out and see the verified list of **authorized pickup persons** (`Abholberechtigte` with relationship, phone, and optional photo/ID note) plus any explicit pickup restrictions before releasing a child. |
+
+---
+
+## 5. Staff Absences & Temporary Substitutions (`Stellvertretung`)
+
+| ID | Priority | Requirement & Acceptance Criteria |
+| :--- | :--- | :--- |
+| `REQ-CUST-OPS-012` | MUST | **Date-Bounded Staff Substitution (`Stellvertretung`):** When a homeroom teacher, epoch teacher, care lead, or bus driver is absent, school administration assigns a substitute staff member for the exact date/period. The substitute immediately receives live access to that cohort's attendance list, consented allergy/emergency cards, urgent duty messages, or active bus manifest for the substitution window—automatically expiring when the period ends without altering permanent class ownership. |

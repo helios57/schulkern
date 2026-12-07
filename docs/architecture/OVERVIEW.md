@@ -73,7 +73,7 @@ Every external package increases supply-chain risk, compile time, binary size, a
 | :--- | :--- | :--- |
 | **Backend** | `github.com/helios57/NgGoRPC/wsgrpc/v2` | First-party gRPC-over-WebSocket/WebTransport multiplexing, flow control, ticket auth, and metrics (transitively uses `google.golang.org/grpc`, `google.golang.org/protobuf`, `coder/websocket`, and optional `quic-go/webtransport-go`). |
 | **Backend** | `github.com/jackc/pgx/v5` | Best-in-class pure-Go PostgreSQL wire driver supporting `LISTEN/NOTIFY`, `daterange`/`tstzrange`, `COPY`, and `pgxpool`. |
-| **Backend** | `golang.org/x/crypto` | Official Go extended library used strictly for memory-hard `argon2.IDKey` password hashing. |
+| **Backend** | `golang.org/x/crypto`, `golang.org/x/oauth2`, `github.com/go-webauthn/webauthn` | Vetted packages ported directly with our `lernja` auth implementation (`C:\workspace\lernja\lernja-identity`): `argon2.IDKey` (`m=19MiB, t=2, p=1`), OAuth2 + PKCE token exchange, and W3C WebAuthn Passkey COSE/CBOR verification. |
 | **Frontend** | `@angular/core`, `@angular/common`, `@angular/router`, `@angular/forms` | Core Angular 22 Zoneless framework & Signal Forms. |
 | **Frontend** | `nggorpc` (`v2.0.0`), `rxjs`, `@bufbuild/protobuf` / `ts-proto` wire runtime | First-party RPC client, Signal helpers (`nggorpc/signals`), and multi-tab sharing (`nggorpc/multi-tab`). |
 
@@ -87,7 +87,7 @@ Every external package increases supply-chain risk, compile time, binary size, a
 | **Chi / Gin / Echo** | Redundant since Go 1.22+. | Go stdlib `http.ServeMux` (`POST /auth/ws-ticket`, `GET /ical/v1/{token}`). |
 | **`goose` / `golang-migrate`** | Extra CLI/deps for sequential SQL files. | `internal/db/migrate.go` (~55 lines): `embed.FS` + `pg_advisory_lock` + transactional execution. |
 | **`msgraph-sdk-go`** | Adds ~50+ MB of generated Kiota code for 6 REST calls. | `internal/domain/m365/graph_client.go` (~150 lines): `net/http` + client-credentials token cache + `Retry-After` backoff. |
-| **`cel-go` / `expr-lang`** | Scripting VMs obscure business logic and hurt debuggability. | Typed Go policy structs (`SchoolPolicy`) stored as validated JSONB and evaluated by pure Go functions. |
+| **`cel-go` / `expr-lang`** | Scripting VMs obscure business logic and hurt debuggability. | Typed Protobuf policy messages (`SchoolPolicy`) stored as `BYTEA` (`ADR-LJ-015`) and evaluated by pure Go functions. |
 | **`go-ical` / `golang-ical`** | Trivial text format. | `internal/ical` (~80 lines): RFC 5545 writer with CRLF folding and `Europe/Zurich` `VTIMEZONE`. |
 | **Headless Chrome / wkhtmltopdf** | Massive RAM spike (300+ MB) and security surface for PDFs. | `internal/qrbill` (~350 lines): pure-Go PDF 1.4 vector writer + QR matrix (Helvetica is built into PDF 1.4 and mandated by SIX QR-bill!). |
 | **`@ngrx/signals` / Angular Material** | Extra abstraction layers and CSS bundle bloat. | Plain `@Injectable` Signal stores + `rpcSignal()` + clean custom CSS tokens (`< 15 KB` CSS). |

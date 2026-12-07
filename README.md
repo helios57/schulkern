@@ -43,8 +43,9 @@ schulkern/
 │       ├── core/               # Auth, nggorpc client/multi-tab setup, live-sync router, offline encrypted bus cache
 │       ├── features/           # Portal views: parent, student-os, teacher, kitchen, bus, care, finance, admin
 │       └── generated/          # ts-proto generated TypeScript types & service descriptors
-├── e2e/                        # Playwright E2E + Toxiproxy network chaos tests mapped 1:1 to UJ-01..UJ-06
-└── docs/                       # Architecture, separated requirements, user profiles & testable user journeys
+├── e2e/                        # Playwright E2E + Toxiproxy network chaos tests mapped 1:1 to UJ-01..UJ-07
+├── docs/                       # Architecture, separated requirements, user profiles & testable user journeys
+└── LICENSE                     # MIT License
 ```
 
 ---
@@ -58,6 +59,9 @@ schulkern/
 - [Real-Time Transport (`NgGoRPC v2.0.0`), Outbox & Multi-Tab Sync](docs/architecture/REALTIME-AND-TRANSPORT.md)
 - [In-House Authentication (`lernja` Pattern), Security & Swiss nDSG/DSV Compliance](docs/architecture/AUTH-AND-SECURITY.md)
 - [PostgreSQL 18 Temporal Data Model, Split-Family Billing & Audit Sink](docs/architecture/DATA-MODEL.md)
+- [Protobuf Contracts, `BYTEA` Discipline & Domain Primitives](docs/architecture/PROTO-CONTRACTS.md)
+- [Frontend Architecture, `320 px` Mobile-First UX, Swiss `i18n` & Accessibility](docs/architecture/FRONTEND-AND-UX.md)
+- [Production Operations, Deployment, Security Headers & Runbooks](docs/architecture/OPERATIONS-AND-DEPLOYMENT.md)
 
 ### Separated Requirements
 - **Customer Requirements (`REQ-CUST-*`):**
@@ -82,7 +86,14 @@ schulkern/
 - [UJ-04 — Announcements, Quiet-Hours Messaging, Conferences & iCal Sync](docs/user-journeys/UJ-04-communication-conferences-calendar.md)
 - [UJ-05 — Split-Household Tuition, SIX IG 2.4 QR-Billing & camt.054 Reconciliation](docs/user-journeys/UJ-05-tuition-qrbill-and-reconciliation.md)
 - [UJ-06 — nDSG Health Consent, Tamper-Evident Audit Log & OS M365 Lifecycle](docs/user-journeys/UJ-06-health-privacy-and-os-m365.md)
+- [UJ-07 — Day-1 CSV Onboarding, Staff Substitutions (`Stellvertretung`) & School Year Rollover](docs/user-journeys/UJ-07-import-substitutions-and-rollover.md)
 
 ### Archive
 - [Initial Domain & Architecture Research Draft (DE)](docs/archive/Architekturkonzept%20Schweizer%20Privatschul-Plattform.md)
+
+---
+
+## License & Pre-Open-Source Note
+
+Licensed under the [MIT License](LICENSE). *(Repository visibility remains private pending school approval for open-source publication; never commit real school names, real domains, or real student/parent PII.)*
 

@@ -1,8 +1,8 @@
 # User Journey `UJ-05`: Split-Household Tuition, SIX IG 2.4 QR-Billing & `camt.054` Reconciliation
 
 - **Primary Actors:** `UP-08` (Finance Admin Thomas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
-- **Covered Customer Requirements:** `REQ-CUST-FIN-001` – `REQ-CUST-FIN-009`
-- **Covered Technical Requirements:** `REQ-TECH-DB-006`, `REQ-TECH-SYS-005`, `REQ-TECH-RPC-005`
+- **Covered Customer Requirements:** `REQ-CUST-FIN-001` – `REQ-CUST-FIN-010`, `REQ-CUST-COMM-010`
+- **Covered Technical Requirements:** `REQ-TECH-DB-006`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-RPC-005`
 
 ---
 
@@ -38,6 +38,11 @@
 ### `UJ-05.S3` — Bexio, Abacus (`AbaConnect`) & Banana Accounting Exports + 10y Archive Check
 1. **Action:** `UP-08` triggers October accounting exports for **Bexio** (against local `auth.bexio.com` OAuth2 + REST test server), **Abacus** (`AbaConnect` ZIP containing valid XML + invoice PDFs), and **Banana** (UTF-8 TSV matching Swiss SME chart of accounts).
 2. **Expected Result:** All three exports validate cleanly against target schemas and record immutable batch digests.
+
+### `UJ-05.S4` — Exact 5-Rappen Split Remainder & Formal GeBüV Credit Note (`Gutschrift`)
+1. **Action (Odd Split Total):** Mael's (`UP-02`) net monthly contract after scholarship adjustment equals `CHF 1'000.05` (`100005` Rappen) split `50% / 50%` between Reto (`fr-CH` locale) and Sandra (`de-CH` locale).
+2. **Expected Result:** Deterministic 5-Rappen split assigns `CHF 500.05` (`50005` Rappen, French QR-bill labels) to primary share and `CHF 500.00` (`50000` Rappen, German QR-bill labels) to secondary share (`50005 + 50000 == 100005`, zero Rappen lost).
+3. **Action (Credit Note):** `UP-08` issues a formal partial `Gutschrift` (`CHF 45.00`) against `UP-01`'s finalized camp fee invoice. Original PDF remains untouched in the 10-year archive while a linked immutable Credit Note PDF reduces `UP-01`'s open balance live and exports as a reversing voucher.
 
 ---
 

@@ -10,6 +10,7 @@ Each requirement carries a unique identifier (`REQ-CUST-GOV-*`) referenced by Us
 | :--- | :--- | :--- |
 | `REQ-CUST-GOV-001` | MUST | **Invitation-Only Onboarding & Five Login Choices:** Nobody can self-register publicly. Invited parents and OS students can sign in frictionlessly via **Email Magic Link**, **Email + Password**, **Passkey (FaceID/TouchID)**, **Google Login**, or **Microsoft Login**, with optional 2FA for parents and **mandatory 2FA/Passkey** for all school staff, leadership, administration, and finance roles. |
 | `REQ-CUST-GOV-002` | MUST | **Secure School Document Repository:** Staff upload and share learning reports (*Lernberichte*), report cards (*Zeugnisse*), enrollment contracts, and official confirmations per student with role-based visibility, versioning, download audit trails, and configurable cantonal retention periods. |
+| `REQ-CUST-GOV-009` | MUST | **Day-1 CSV Bulk Import & Dry-Run Onboarding:** School administration can onboard an existing school (or incoming class cohort) by uploading structured CSV templates (Households/Guardians, Students & Enrollments, Weekly Schedules, Bus Stops/Subscriptions, Tuition Contracts). A mandatory **dry-run validation step** highlights every schema, Type S address, or `< 5` half-day error line-by-line before committing atomically, followed by controlled invitation-email waves. |
 
 ---
 

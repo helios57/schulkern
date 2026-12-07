@@ -30,4 +30,12 @@ Each requirement carries a unique identifier (`REQ-CUST-COMM-*`) referenced by U
 | ID | Priority | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
 | `REQ-CUST-COMM-008` | MUST | **Single Aggregated Calendar per Child:** Parents (and OS students) see a live week/month/agenda calendar combining all 8 time sources: (1) active weekly half-days, (2) allocated epoch & self-directed modules, (3) meal bookings, (4) bus pickup/drop-off times & stops, (5) after-school/holiday care, (6) active absences (visually overlaid on cancelled items), (7) excursions/camps/conferences, and (8) school holidays & cantonal public holidays. |
-| `REQ-CUST-COMM-009` | MUST | **Revocable Privacy-Safe iCal Subscription (`.ics`):** Each guardian can generate and 1-click rotate/revoke personal `webcal://` / HTTPS `.ics` subscription links (per child or combined across siblings) for Apple Calendar, Google Calendar, and Outlook, displaying neutral titles (`"Abgemeldet"`, `"Mittagstisch"`, `"Schulbus 07:42 Haltestelle Dorf"`) without confidential medical notes. |
+| `REQ-CUST-COMM-009` | MUST | **Revocable Privacy-Safe `.ics` Subscription:** Each guardian can generate and 1-click rotate/revoke personal `webcal://` / HTTPS `.ics` subscription links (per child or combined across siblings) for Apple Calendar, Google Calendar, and Outlook, displaying neutral titles (`"Abgemeldet"`, `"Mittagstisch"`, `"Schulbus 07:42 Haltestelle Dorf"`) without confidential medical notes. |
+
+---
+
+## 4. Multilingual Swiss UX (`i18n`) & Delivery Reliability
+
+| ID | Priority | Requirement & Acceptance Criteria |
+| :--- | :--- | :--- |
+| `REQ-CUST-COMM-010` | MUST | **Swiss Multilingual Portal (`de-CH`, `fr-CH`, `it-CH`, `en`) & Bounce Visibility:** Every user selects their preferred UI and notification language (`de-CH` default using strict Swiss `ss` orthography, plus `fr-CH`, `it-CH`, `en`), which also governs system emails and Swiss QR-bill payment-part labels. Hard SMTP bounces or delivery failures flag the affected guardian email on the administration dashboard so unreachable families are spotted immediately. |

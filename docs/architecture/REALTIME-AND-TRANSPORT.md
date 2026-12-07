@@ -27,7 +27,7 @@ Schulkern relies directly on the hardening features built into `NgGoRPC v2.0.0` 
 
 ## 2. Lossless Commit-Ordered Outbox & RBAC Fan-Out
 
-### Avoiding thePostgreSQL `IDENTITY` Out-of-Order Commit Trap
+### Avoiding the PostgreSQL `IDENTITY` Out-of-Order Commit Trap
 
 A naive outbox using `seq BIGINT GENERATED ALWAYS AS IDENTITY` with `WHERE seq > last_seen_seq` silently loses events whenever Transaction B (`seq = 102`) commits milliseconds before Transaction A (`seq = 101`). Schulkern eliminates this race completely:
 
