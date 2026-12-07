@@ -5,7 +5,7 @@
 - **Preconditions:**
   1. `UP-04`'s Primary class: 22 students expected Wednesday morning; Leo's absence unreported.
   2. Unreported-absence deadline `08:30`; guardian confirmation window 15 min.
-  3. Lina Graf (`UP-14`): active KESB pickup restriction for Daniel. Free-leave rules use the Fribourg defaults: 4 half-days per school year (unit `HALF_DAY`), 7 days' notice, assessment week `2027-03-22`–`26` blocked.
+  3. Lina Graf (`UP-14`): active KESB pickup restriction for Daniel. Leo already has 1 approved leave day this school year.
 
 ## Scenarios
 
@@ -23,9 +23,9 @@
 1. **Action:** `07:40`, Reto (`UP-02`) calls; `UP-12` records Mael absent (full day, *illness*), caller *"Reto Wyss, father"*.
 2. **Expected:** Full `UJ-03.S1` cascade. Reto and Sandra both get *"Absence recorded by the school office on your behalf"*. Record: `recorded_by = UP-12` plus caller details.
 
-### `UJ-09.S4` — Free Half-Days Within Quota, Leave Request Beyond Quota
-1. **Action:** `UP-01` requests a free full day for Leo (`2027-03-12`, 2 half-days), later 3 more days for a family trip.
-2. **Expected:** First auto-approved (quota `2 / 4` half-days), cascades as a one-day absence. Second (6 half-days) exceeds the remaining 2 → `UP-09` approves 1 day (`4 / 4`), rejects the rest with reason. A request inside the blocked assessment week, or with less than 7 days' notice, is never auto-approved and goes to `UP-09` with the reason shown. States live; quota exact.
+### `UJ-09.S4` — Leave Requests Decided Individually
+1. **Action:** `UP-01` requests a full day off for Leo (`2027-03-12`, 2 half-days), later 3 more days for a family trip.
+2. **Expected:** Both requests stay `PENDING` (nothing is approved automatically) and appear in `UP-09`'s queue with Leo's leave so far this year (`1 day`). `UP-09` approves the first, which cascades as a one-day absence, and approves 1 day of the trip, rejecting the rest with a reason. `UP-01` sees each state change live; the summary shows `3 days` approved.
 
 ### `UJ-09.S5` — Storm Closure Broadcast with Acknowledgement Tracking
 1. **Action:** `06:30`, `UP-09` sends template *"Schule geschlossen – Sturmwarnung"* school-wide in all UI languages.
@@ -56,10 +56,10 @@
 | Case | Trigger | Expected |
 | :--- | :--- | :--- |
 | `UJ-09.E1` | Class roll call not submitted by `08:30`. | *"Roll call missing"* task to `UP-12` and teacher; no mass parent alert until attendance is recorded. |
-| `UJ-09.E2` | Info-only Daniel (`UP-14`) reports Lina absent or requests a Joker day. | `PERMISSION_DENIED`. Missing-child alerts only if enabled for information-right holders (default: no). |
+| `UJ-09.E2` | Info-only Daniel (`UP-14`) reports Lina absent or requests leave. | `PERMISSION_DENIED`. Missing-child alerts only if enabled for information-right holders (default: no). |
 | `UJ-09.E3` | Guardian answers *"Leo is with me"* after escalation started. | Escalation closes with that outcome; secretary notified to stop calling. |
 | `UJ-09.E4` | Emergency broadcast while SMTP is down. | Portal and Web Push immediate; email retries with backoff; *"email delayed"* per household; acknowledgements count. |
 | `UJ-09.E5` | Two staff mark the same child at once, one offline. | Both marks kept (multi-witness); count +1 once; no conflict error. |
 | `UJ-09.E6` | `UP-11` opens an accident report from last week's substitution class. | `PERMISSION_DENIED` (substitution window expired). |
 | `UJ-09.E7` | First school day after spring DST (Monday `2027-03-29`). | Deadline fires `08:30` local, not `07:30`/`09:30` (`REQ-TECH-SYS-007`). |
-| `UJ-09.E8` | Nora's guardians request 3 *Schnupperlehre* days (`REQ-CUST-ACAD-015`). | Leave type `SCHNUPPERLEHRE`; Joker quota unchanged. `UP-01` downloads a transition document (attendance confirmation + report extract). |
+| `UJ-09.E8` | Nora's guardians request 3 *Schnupperlehre* days (`REQ-CUST-ACAD-015`). | Leave type `SCHNUPPERLEHRE`, listed separately in the leave summary. `UP-01` downloads a transition document (attendance confirmation + report extract). |

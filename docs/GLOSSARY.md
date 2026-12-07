@@ -8,7 +8,7 @@ The specifications use English as the working language but keep established Swis
 | :--- | :--- | :--- |
 | *Abholberechtigte* | `authorized_pickup_persons` | People allowed to pick up a child (e.g. grandparents), maintained by custodial guardians. |
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
-| *Dispensationsgesuch* | `leave_request` | Advance request for planned leave beyond normal absences. |
+| *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. The school leadership decides each one individually ([ADR-22](DECISIONS.md)). |
 | *Eigenmodul* / *Lernatelier* | `self_directed_module` | Student-proposed project module, approved and mentored by a teacher. |
 | *Elternmitarbeit* | `volunteer_shift` / `volunteer_obligation` | Parent volunteer work common in Swiss *Freie Schulen*, often with yearly hour obligations. |
 | *Elternrat* | parent council | Elected parent representatives. |
@@ -17,7 +17,7 @@ The specifications use English as the working language but keep established Swis
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The scheduling unit: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. |
 | *Hort* / *Randzeiten* | after-school care | Supervised care before/after lessons, booked and billed separately. |
-| *Jokertag* / *congé joker* / free half-days | `leave_quotas` | Leave without justification, limited per school year. Canton Fribourg: 4 half-days, at least 1 week's notice, no carry-over, not at the school start, on special days or during assessments. The school sets its own values ([ADR-22](DECISIONS.md)). |
+| *Jokertag* / *congé joker* | — | Cantonal free half-days in public schools (Fribourg: 4 per year). Not used by the partner school, so not modelled ([ADR-22](DECISIONS.md)). |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |

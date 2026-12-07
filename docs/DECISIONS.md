@@ -27,7 +27,7 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 | [ADR-19](#adr-19--public-endpoints-honeypot-and-rate-limits) | Public endpoints: honeypot and rate limits |
 | [ADR-20](#adr-20--boring-operations) | Boring operations |
 | [ADR-21](#adr-21--hosting-in-switzerland-or-the-eu) | Hosting in Switzerland or the EU |
-| [ADR-22](#adr-22--school-rules-are-settings-canton-fribourg-is-the-reference) | School rules are settings; canton Fribourg is the reference |
+| [ADR-22](#adr-22--school-rules-are-settings-leave-is-decided-individually) | School rules are settings; leave is decided individually |
 
 ---
 
@@ -132,14 +132,14 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 - **Decision:** a ~150-line `net/http` Graph client run as background jobs: create class → create team from template with teacher owner → poll → add members via `/groups/{id}/members` → archive at epoch end → remove on exit. `Retry-After` and backoff, never wait for OneNote. Only for `school_level >= 'OS'` with consent. Off unless `M365_*` is configured.
 - **Consequences:** everything else works without M365. SDS is documented as a manual fallback.
 
-### ADR-22 · School rules are settings; canton Fribourg is the reference
+### ADR-22 · School rules are settings; leave is decided individually
 - **Facts:**
   - The partner school is a private school in canton Fribourg and sets its own rules (owner, 2026-12-07). Private schools need an authorization from the DFAC, renewed every 4 years (LS Art. 76–85, RLS Art. 139–143).
-  - Fribourg public schools have granted 4 free half-days (*congés joker*) per school year since 2022/23: at least 1 week's notice, no carry-over, not at the August school start, on special days or during assessments; the school leadership may block further days.
-  - No source was found for a duty of Fribourg private schools to send pupil lists to municipalities (**unverified**; ask the SEJ). The Bern duty (VSV Art. 36) does not apply.
+  - Fribourg public schools have granted 4 free half-days (*congés joker*) per school year since 2022/23: at least 1 week's notice, no carry-over, not at the August school start, on special days or during assessments; the school leadership may block further days. The partner school has no such quota: every leave request is decided individually (owner, 2026-12-07).
+  - No source was found for a duty of Fribourg private schools to send pupil lists to municipalities (**unverified**, and the owner does not know; ask the SEJ before go-live). The Bern duty (VSV Art. 36) does not apply.
   - Sources: [private schools](https://www.fr.ch/formation-et-ecoles/scolarite-obligatoire/ouvrir-une-ecole-privee-dans-le-canton-de-fribourg) · [joker half-days](https://fr.ch/document/481371)
-- **Decision:** rules that differ between cantons or schools are settings in `school_settings`, never code: the leave rules (unit, amount, notice days, blocked dates), the school calendar and holidays, and the pupil-list template. Defaults are the Fribourg values. No per-canton rule packs.
-- **Consequences:** another canton or school only changes settings. The pupil-list export (`REQ-CUST-ADM-011`) is a `SHOULD` without a statutory deadline until a duty is confirmed.
+- **Decision:** no leave quota and no auto-approval. Every leave request goes to the school leadership, which sees the student's leave already approved this school year and decides. Other rules that differ between schools (calendar, holidays, pupil-list template) are settings in `school_settings`, never code. No per-canton rule packs.
+- **Consequences:** no quota table or rule engine. A school that later wants Fribourg-style joker half-days adds a quota as a new requirement. The pupil-list export (`REQ-CUST-ADM-011`) is a `SHOULD` without a statutory deadline until a duty is confirmed.
 
 ### ADR-15 · Languages: de-CH, fr-CH, en
 - **Facts:** the partner school is in the bilingual canton of Fribourg (French and German), with expat families. Translation upkeep scales with every string.

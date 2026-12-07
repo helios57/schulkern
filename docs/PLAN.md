@@ -14,7 +14,7 @@
 | 1 | Auth, accounts, devices, master data, import, health-tier foundation | UJ-01, UJ-11, UJ-07.S1, UJ-06.S1 | `GOV-001`, `-003`, `-004`, `-009`, `-012`, `-013`, `-015`, `-020`; `SEC-*` |
 | 2 | Schedules, epochs, allocation, learning documents | UJ-02 | `ACAD-*` (except `011`) |
 | 3 | Absence cascade, kitchen, bus, care, substitutions, printouts | UJ-03, UJ-07.S2 | `OPS-*`, `SEC-007` |
-| 3b | Roll call, missing-child alerts, free half-days, emergencies | UJ-09 | `SAFE-*`, `RPC-010` |
+| 3b | Roll call, missing-child alerts, leave requests, emergencies | UJ-09 | `SAFE-*`, `RPC-010` |
 | 4 | Announcements, threads, conferences, calendar, notifications | UJ-04 | `COMM-*`, `RPC-009` |
 | 5 | Tuition, QR-bills, reconciliation, accounting export | UJ-05 | `FIN-*` |
 | 5b | Admissions, family changes, withdrawal | UJ-08, UJ-10 | `ADM-*`, `GOV-010`, `-011` |
@@ -53,7 +53,7 @@ Then the health-tier foundation that Phases 2–3 depend on: `aesgcm` with AAD, 
 
 **3: Operations.** The single-transaction cascade to attendance, meals, bus and care. Kitchen view with menu/allergen matching on a paired tablet. Bus manifest with the offline vault on a home-screen-installed tablet. Care with pickup verification. Substitutions. A4 fallback prints.
 
-**3b: Safety.** Roll call, missing-child cases and escalation, late/early pickups, proxy absences, school-defined leave rules (quota, notice, blocked dates; Fribourg defaults), pickup restrictions, emergency broadcasts with acknowledgements. `SHOULD`: evacuation, excursion mode, incidents, medication.
+**3b: Safety.** Roll call, missing-child cases and escalation, late/early pickups, proxy absences, leave requests decided by leadership, pickup restrictions, emergency broadcasts with acknowledgements. `SHOULD`: evacuation, excursion mode, incidents, medication.
 
 **4: Communication.** Announcements with RSVP, read receipts and nudges; photo-consent enforcement; preferences, digests and email (Web Push `SHOULD`); threads with quiet hours and duty bypass; conferences with exclusion constraints; child calendar; iCal.
 
