@@ -4,17 +4,20 @@ Rationale: [ADR-07, ADR-08, ADR-10, ADR-18](../DECISIONS.md). Requirements: `REQ
 
 ## 1. Login Methods (One Session Engine)
 
-Accounts exist only by invitation (individual invite or roster import → `INVITED` → `/auth/invite/{token}`, 7 days). One account per person, several roles possible (`roles` bitmask, e.g. `TEACHER | GUARDIAN`).
+Accounts exist only by invitation (individual invite or an invitation wave after a roster import → `INVITED` → `/auth/invite/{token}`, 7 days). One account per person, several roles possible (`roles` bitmask, e.g. `TEACHER | GUARDIAN`). Students get accounts from the grade configured for student logins (default OS); younger children are represented by their guardians.
 
 | Method | Key controls |
 | :--- | :--- |
 | Magic link | 256-bit token, only SHA-256 stored, 10 min, max 3/h. `GET` shows a confirm button, only `POST` redeems (mail scanners can't burn links). Identical responses for unknown emails. |
-| Google / Microsoft | Authorization code + server-side PKCE (state in PG, 10 min). Only invited users with `email_verified` are linked; linking to an existing password account needs an authenticated confirmation. Often the easiest path for students and staff with school accounts. |
+| Google | Authorization code + server-side PKCE (state in PG, 10 min). Only invited users are linked, and only with `email_verified = true`. |
+| Microsoft | Same flow. Entra ID tokens carry no reliable `email_verified`, so the login is restricted to the school's configured tenant (issuer and `tid` checked, ID token verified against the tenant's JWKS with the stdlib), the optional claim `xms_edov` must be true when present (claim detail unverified), and the link is stored on `sub`. The easiest path for students and staff with school accounts. |
+| TOTP + recovery codes | RFC 6238, ±1 step, replay guard, secret encrypted; 10 single-use recovery codes. The first staff second factor to ship. |
 | Passkey | `go-webauthn` (user verification required, resident keys), conditional UI. Counts as first + second factor. |
-| TOTP + recovery codes | RFC 6238, ±1 step, replay guard, secret encrypted; 10 single-use recovery codes. |
 | Password | Argon2id per AGENTS.md §3, process-wide semaphore `cap 4` (≤ 76 MiB peak), `MigrateOnLogin`. Progressive lockout per account, never per IP (school NAT). Minimum length 12. |
 
-**MFA:** mandatory for staff on personal sessions; optional for guardians and students.
+Linking a provider to an existing password account needs an authenticated confirmation. **MFA:** mandatory for staff on personal sessions; optional for guardians and students.
+
+**Testers** ([ADR-25](../DECISIONS.md)): on a test instance `SCHULKERN_TESTERS=email:persona,…` binds real mailboxes to demo personas. They log in with a real magic link and TOTP; no login method is bypassed.
 
 ## 2. Sessions, Tickets, Shared Devices
 
@@ -25,31 +28,32 @@ Accounts exist only by invitation (individual invite or roster import → `INVIT
 
 ## 3. Authorization (`internal/core/authz`)
 
-One package decides everything (RPCs, downloads, event fan-out, iCal): **role bitmask + relationship facts + `device_scope`**, deny by default. Checks for a disabled feature never run, because its RPCs are not registered.
+One package decides everything (RPCs, downloads, event fan-out, iCal): **role bitmask + relationship facts + `device_scope`**, deny by default. Checks for a disabled feature never run, because its RPCs are not registered. Facts with a time limit (substitution, trip window) carry `valid_until` and are re-checked at every delivery.
 
 | Role | Scope via relationship facts |
 | :--- | :--- |
 | `GUARDIAN` | Per child via the `student_guardians` flags |
-| `STUDENT_OS` | Own data; student accounts from the grade configured for student logins (default OS) |
-| `TEACHER`, `MENTOR` | Assigned classes, modules, mentor groups + active substitution windows |
+| `STUDENT_OS` | Own data (the role name is kept even when the login grade is configured lower) |
+| `TEACHER`, `MENTOR` | Own classes, module offerings and mentees (`student_enrollments.mentor_user_id`) + active substitution windows |
 | `SECRETARY` | Proxy absences, admissions, contact changes, escalations |
 | `KITCHEN_STAFF`, `CARE_STAFF`, `BUS_DRIVER` | Minimised projections; trip data only inside active windows |
 | `FINANCE_ADMIN` | Finance only |
-| `SCHOOL_ADMIN`, `LEADERSHIP` | Operations, configuration, overrides; never audit-log content |
+| `SCHOOL_ADMIN` | Operations, configuration, school theme, overrides; never audit-log content. "Leadership" in the docs means this role |
 | `DPO_AUDITOR` | Audit logs, DSAR, retention and breach tools; no operational writes |
 | *device* / *applicant link* | `device_scope` view only / one applicant record via an expiring token |
 
-The contract is [PROFILES.md §3](../user-profiles/PROFILES.md); the generated test is `REQ-TECH-QA-008`. Who may override which soft rule ([ADR-23](../DECISIONS.md)) is part of the same matrix.
+The contract is [PROFILES.md §3](../user-profiles/PROFILES.md), including the table of which role owns (may override) which soft rule ([ADR-23](../DECISIONS.md)); the generated test is `REQ-TECH-QA-008`.
 
 ## 4. Step-Up & Recovery
 
 - **Step-up:** health and support-plan views, DSAR export, bank import, refunds, role grants, device pairing, recovery approval and revoke-all need a second factor ≤ 10 min old. Otherwise `FAILED_PRECONDITION: STEP_UP_REQUIRED`; the SPA prompts in place and retries with the same `idempotency_key`.
-- **Four-eyes staff recovery:** two distinct admins (one `SCHOOL_ADMIN`) approve; all credentials are revoked, a 15-minute recovery link is sent, and the user re-enrols a passkey and recovery codes before any RPC works.
-- **Login email change:** confirmed by old and new address; the old one can object within 24 h; other sessions are revoked.
+- **Four-eyes staff recovery:** opened by a secretary or an admin, approved by a different `SCHOOL_ADMIN`. All credentials are revoked, a 15-minute recovery link is sent, and the user re-enrols a second factor and recovery codes before any RPC works.
+- **Locked-out sole admin:** the operator runs `schulkern recover-admin --email …`, which sends the same recovery link, writes an admin audit row and emails the DPO.
+- **Login email change:** the new address confirms; the old one is notified and can object within 24 h; other sessions are revoked.
 
 ## 5. Health Tier & Access Log
 
-- **Encryption** (`internal/crypto`, used by `health`, `learning`, `safety`): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version` prefix; keys from `SCHULKERN_FIELD_KEYS` (first encrypts, all decrypt); `rotate-keys` re-encrypts online; an AAD mismatch fails closed with an alert.
-- **Access log:** every health-tier read, write, export or delete calls `audit.append(...)` in the same transaction; schema separation in [OPERATIONS §1](OPERATIONS-AND-DEPLOYMENT.md).
-- **Projections** for kitchen, bus and care contain only permitted fields (diet/allergen tags, never diagnoses). Email, push, iCal and printouts never contain health or absence details.
+- **Encryption** (`internal/crypto`, used by `health`, `learning`, `safety`): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version` prefix; keys from `SCHULKERN_FIELD_KEYS` (first encrypts, all decrypt); `rotate-keys` re-encrypts online, including rows of disabled features; an AAD mismatch fails closed with an alert.
+- **Access log:** every health-tier read, write, export or delete calls `audit.append(...)` in the same, short transaction; schema separation in [OPERATIONS §1](OPERATIONS-AND-DEPLOYMENT.md).
+- **Projections** for kitchen, bus and care contain only the core diet/allergen tags ([DATA-MODEL §3](DATA-MODEL.md)): consent-gated, never diagnoses, not health tier and not logged. Email, push, iCal and printouts never contain health or absence details, and push texts never name a child.
 - **DSAR export:** ZIP with JSON + PDF summary + documents, within 30 days (Art. 25 nDSG).

@@ -1,8 +1,8 @@
 # User Journey `UJ-04`: Announcements, Quiet-Hours Messaging, Conferences & iCal Sync
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-09` (School Admin)
-- **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-016`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-SEC-004`, `REQ-TECH-RPC-005`
-- **Features:** `comm`; S4 shows whatever enabled features feed the calendar (here all).
+- **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-016`, `REQ-CUST-GOV-010`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-009`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-004`, `REQ-TECH-QA-010`
+- **Features:** `comm`: S1–S6, S8, E1, E3–E5, E7. Core: the iCal feed (S4 token and file, E2) and notifications (S7, E6). S4's calendar shows whatever enabled features feed it (here all).
 - **Preconditions:** teacher quiet hours `17:30–07:30` Mon–Fri and all weekend; *Hort* duty `15:30–18:30` (`UP-07`); a 3-day OS *Klassenlager* running with a duty leader; `UP-04` offers 6 conference slots from `16:00` in 30-minute steps.
 
 "Live" means within 2 s without reload (AGENTS.md §6).
@@ -10,8 +10,8 @@
 ## Scenarios
 
 ### `UJ-04.S1` — Targeted Announcement, RSVP, Read Receipts & Reminder
-1. **Action:** `UP-04` publishes *Autumn Forest Excursion* to Grades 3–4 with a packing-list PDF and *"Needs school rain boots? Yes/No"*. `UP-01` answers *No*; `UP-04` clicks *Remind unread*.
-2. **Expected:** Live for `UP-01` and `UP-02` and in Leo's and Mael's calendars; emails in Mailpit without sensitive content. Counter `1 / 2 households read` live; the reminder reaches only `UP-02`.
+1. **Action:** `UP-04` publishes the event *Autumn Forest Excursion* to Grades 3–4 with a packing-list PDF, registration deadline `2026-10-02` and the option *"Needs school rain boots? Yes/No"*. `UP-01` registers Leo and answers *No*; `UP-04` clicks *Remind unread*. Sandra registers Mael one day after the deadline.
+2. **Expected:** Live for `UP-01` and `UP-02` and in Leo's and Mael's calendars; emails in Mailpit without sensitive content. Counter `1 / 3 households read` live; the reminder reaches only Reto and Sandra. The registration list shows Leo with *No*; Sandra's late registration gets the warning *"deadline passed"* and goes to `UP-04`, who accepts it with a reason.
 
 ### `UJ-04.S2` — Quiet-Hours Hold vs. Duty (*Hort* / *Lager*) Bypass
 1. **Action:** Tuesday `20:15`, `UP-01` messages `UP-04` about Leo's reading. Wednesday `17:45` she sends an urgent *Hort pickup delay* and an urgent camp message for Nora.
@@ -23,11 +23,11 @@
 
 ### `UJ-04.S4` — Child Calendar & Redacted `.ics` Feed
 1. **Action:** `UP-01` creates her iCal link, fetches it, then rotates it.
-2. **Expected:** Valid RFC 5545 (`CRLF`, 75-byte folding, `Europe/Zurich`, `Cache-Control: private, no-store`, `ETag`) with all 8 sources (schedule, epoch, meal, bus, care, absence, event, holiday). Leo's fever reads `Leo – Abgemeldet`. The old link returns `404` after rotation.
+2. **Expected:** Valid RFC 5545 (`CRLF`, 75-byte folding, `Europe/Zurich`, `Cache-Control: private, no-store`, `ETag`) with all 9 sources (schedule, epoch, meal, bus, care, absence, event, conference, holiday). Leo's fever reads `Leo – Abgemeldet`. The old link returns `404` after rotation.
 
 ### `UJ-04.S5` — Photo Consent on Publication
 1. **Action:** `UP-04` attaches 3 photos tagging Leo, Mael and a classmate without photo consent. Later `UP-01` revokes Leo's photo consent.
-2. **Expected:** Publishing stops (consent: hard stop), naming the child to `UP-04` only, with *remove* or *blur*; it publishes after removal. After the revocation Leo's photos are hidden from everyone within one minute.
+2. **Expected:** Publishing stops (consent: hard stop), naming the child to `UP-04` only and offering to remove the photo from the set; it publishes after removal. After the revocation Leo's photos are hidden from everyone within one minute.
 
 ### `UJ-04.S6` — Volunteer Shifts & Hour Obligation
 1. **Action:** `UP-09` publishes *Spring Cleaning* (`Sat 09:00–12:00`, 8 places, 3 h). `UP-01` signs up, then swaps to the afternoon garden shift.
@@ -51,4 +51,4 @@
 | `UJ-04.E4` | A 25 MB `.exe` renamed to `.pdf` is uploaded to a thread. | Rejected before storage (magic bytes, allow-list, size). |
 | `UJ-04.E5` | Messages held over the DST weekends (`2026-10-25`, `2027-03-28`). | Delivered once at `07:30` local on Monday. |
 | `UJ-04.E6` | A push endpoint returns `410 Gone`. | Subscription deleted, no retries; other devices still get pushes. |
-| `UJ-04.E7` | The *Elternrat* messages all Grade 3 parents (`REQ-CUST-COMM-016`). | `PENDING_APPROVAL` until leadership approves, then a one-way announcement; replies go 1:1 to the sender; no addresses exposed. |
+| `UJ-04.E7` | The *Elternrat* messages all Grade 3 parents (`REQ-CUST-COMM-016`). | `PENDING_APPROVAL` until `UP-09` approves, then a one-way announcement; replies go 1:1 to the sender; no addresses exposed. |

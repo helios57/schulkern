@@ -1,8 +1,8 @@
 # User Journey `UJ-05`: Split-Household Tuition, SIX IG 2.4 QR-Billing & `camt.054` Reconciliation
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
-- **Requirements:** `REQ-CUST-FIN-001` – `REQ-CUST-FIN-018`, `REQ-CUST-COMM-010`, `REQ-TECH-DB-006`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-RPC-005`
-- **Features:** `finance`; meal, bus and care lines appear only if those features are on.
+- **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-013`–`REQ-CUST-FIN-018`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
+- **Features:** `finance` for every step; meal, bus and care lines come from core `billable_lines` and appear only if those features are on.
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
   2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal/bus/care lines.
@@ -11,7 +11,7 @@
 ## Scenarios
 
 ### `UJ-05.S1` — Charge Aggregation, Split Invoices & QR-Bill PDF
-1. **Action:** `UP-08` runs October billing, reviews drafts (Leo's post-cutoff meal from `UJ-03.S2`, Mael's split, bus charges) and issues them.
+1. **Action:** `UP-08` runs October billing, reviews drafts (Leo's meals without the one waived in `UJ-03.S2`, Mael's split, bus charges) and issues them.
 2. **Expected:** One invoice each for `UP-01`, Reto and Sandra with its own 27-digit QRR; A4 PDFs archived with `sha256`. Reto's payload (Type `S`, `StrtNm Hofmatt`, empty `BldgNb`, `CHF`, `QRR`) passes SIX IG 2.4 validation. Each parent sees only their own invoice.
 
 ### `UJ-05.S2` — `camt.054` Batch, Partial Payment & Unmatched Queue

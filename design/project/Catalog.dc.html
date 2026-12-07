@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Epochen und Module</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; min-height: 900px; display: flex; flex-wrap: wrap">
+
+  <nav class="sk-side" aria-label="Hauptnavigation" style="min-height: 900px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px">
+      <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+      <div class="sk-sm sk-strong" style="line-height: 1.2">Freie Schule Aare</div>
+    </div>
+    <a href="#uebersicht"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="#personen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="#epochen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Epochen &amp; Module</a>
+    <a href="#exporte"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="ThemeStudio.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+        <div class="sk-over">Schuljahr 2026/27</div>
+        <h1 class="sk-h1">Epochen &amp; Module</h1>
+      </div>
+      <button type="button" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Modul hinzufügen</button>
+    </header>
+
+    <section aria-label="Epochen" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px">
+      <sc-for list="{{epochs}}" as="e" hint-placeholder-count="6">
+        <button type="button" class="sk-row" aria-pressed="{{e.on}}" style="flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px">
+          <span class="sk-strong">{{e.name}}</span>
+          <span class="sk-xs sk-muted sk-num">{{e.dates}}</span>
+          <span class="{{e.chipCls}}">{{e.state}}</span>
+        </button>
+      </sc-for>
+    </section>
+
+    <section class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <div style="flex: 1 1 320px">
+        <h2 class="sk-h3">Epoche 2 · Wunschfenster offen</h2>
+        <div class="sk-sm sk-muted sk-num">Wünsche 28.09.–09.10.2026 · Zuteilung 12.10.2026 · 52 von 55 eingegangen</div>
+      </div>
+      <button type="button" class="sk-btn">Erinnerung an 3 ohne Wunsch</button>
+      <button type="button" class="sk-btn">Wunschfenster bearbeiten</button>
+      <a href="AllocationBoard.dc.html" class="sk-btn sk-btn--primary">Zur Zuteilung</a>
+    </section>
+
+    <div class="sk-card" style="padding: 4px 8px; overflow-x: auto">
+      <table class="sk-table" style="min-width: 860px">
+        <thead>
+          <tr><th>Modul</th><th>Stufen</th><th>Halbtag</th><th>Raum</th><th>Lehrperson</th><th>Plätze</th><th>Voraussetzung</th><th>Wünsche</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+            <tr>
+              <td class="sk-strong">{{r.title}}</td>
+              <td>{{r.grades}}</td>
+              <td>{{r.slot}}</td>
+              <td>{{r.room}}</td>
+              <td>{{r.teacher}}</td>
+              <td class="sk-num">{{r.seats}}</td>
+              <td>{{r.prereq}}</td>
+              <td class="sk-num">{{r.wishes}}</td>
+              <td><span class="{{r.chipCls}}">{{r.state}}</span></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const ep = (n, dates, state, cls, on) => ({ name: 'Epoche ' + n, dates: dates, state: state, chipCls: 'sk-chip ' + cls, on: !!on });
+    const row = (title, grades, slot, room, teacher, seats, prereq, wishes, state, cls) => ({
+      title: title, grades: grades, slot: slot, room: room, teacher: teacher, seats: seats, prereq: prereq,
+      wishes: wishes, state: state, chipCls: 'sk-chip ' + (cls || 'sk-chip--ok')
+    });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      epochs: [
+        ep(1, '17.08.–25.09.2026', 'Abgeschlossen', ''),
+        ep(2, '19.10.–20.11.2026', 'Wunschfenster offen', 'sk-chip--primary', true),
+        ep(3, '23.11.–18.12.2026', 'Geplant', ''),
+        ep(4, '11.01.–12.02.2027', 'Geplant', ''),
+        ep(5, '01.03.–01.04.2027', 'Geplant', ''),
+        ep(6, '03.05.–04.06.2027', 'Geplant', '')
+      ],
+      rows: [
+        row('Holzwerkstatt II', 'OS 7–9', 'Do NM', 'Werkstatt', 'Lukas Meier', '6–12', 'Holzwerkstatt I', '19', 'Bereit'),
+        row('Robotik-Labor', 'OS 7–9', 'Do NM', 'Labor', 'Sarah Kunz', '4–8', 'keine', '14', 'Bereit'),
+        row('Gartenbau II', 'OS 7–9', 'Do NM', 'Garten', 'Andrea Frei', '5–10', 'Gartenbau I', '9', 'Bereit'),
+        row('Theater', '5.–9. Klasse', 'Di NM', 'Aula', 'Andrea Frei', '8–14', 'keine', '21', 'Bereit'),
+        row('Töpfern', '5.–9. Klasse', 'Di NM', 'Atelier', 'noch offen', '6–10', 'keine', '3', 'Wenig Wünsche', 'sk-chip--warn'),
+        row('Lernatelier Eigenmodul', 'OS 7–9', 'Di NM', 'Lernatelier', 'Lukas Meier', 'bis 16', 'keine', '10', 'Bereit')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

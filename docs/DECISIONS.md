@@ -2,16 +2,16 @@
 
 Binding decisions and the facts behind them (verified December 2026). To change one, edit it in place with the new facts and date; keep no superseded copy. Format: **Facts** (sources) → **Decision** → **Consequences**.
 
-Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 21) · Swiss Domain (14–17, 22) · Product Behaviour (12, 13, 23) · Quality & Operations (11, 20, 25).
+Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 21) · Swiss Domain (14–17, 22) · Product Behaviour (12, 13, 23, 26) · Quality & Operations (11, 20, 25).
 
 ---
 
 ## Platform
 
 ### ADR-01 · One Go binary + PostgreSQL, nothing else
-- **Facts:** target is 50–500 students on a 1–2 GB VPS. Every extra daemon (broker, IdP, cache, audit service) adds RAM, upgrades and failure modes a school cannot operate.
+- **Facts:** target is 50–300 students on a 1–2 GB VPS. Every extra daemon (broker, IdP, cache, audit service) adds RAM, upgrades and failure modes a school cannot operate.
 - **Decision:** one static Go binary (embedded SPA, RPC, HTTP, jobs, PDFs) + PostgreSQL 18 on a Unix socket. Queues, events, sessions, tickets and audit logs live in PostgreSQL.
-- **Consequences:** no Redis/Kafka/NATS/MinIO/Keycloak; background work runs in-process.
+- **Consequences:** no Redis/Kafka/NATS/MinIO/Keycloak; background work runs in-process. The only other process is Caddy for TLS (ADR-20), counted in the memory budget.
 
 ### ADR-02 · One installation per school
 - **Facts:** each school gets its own installation (owner, 2026-12-07). Separate databases make cross-school leaks impossible by construction.
@@ -19,15 +19,20 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 - **Consequences:** plain `pgx.Tx` and simpler keys. Revisit only if a hoster must run dozens of schools.
 
 ### ADR-24 · A small core plus independent features, with adapters
-- **Facts:** the owner (2026-12-07): the epoch modules matter now; every other part is optional, must work on its own, and must integrate with systems the school already runs (administration software, Microsoft 365, accounting, spreadsheets).
-- **Decision:** still one binary and one database (ADR-01), split into core and features.
-  - **Core** (always on): auth, `authz`, people (students, guardians, households, staff, classes, enrollments, non-medical diet/allergen tags), settings and calendar, admin audit trail, consents, documents, retention/DSAR, outbox, jobs, email, PDF, i18n, adapters, rollover.
-  - **Features** (switchable): `epochs` (epochs, course modules, wishes, allocation, *Eigenmodule*; **built first**), `schedules`, `learning`, `health`, `absences`, `meals`, `bus`, `care`, `safety`, `comm`, `finance`, `admissions`, `m365`.
-  - `SCHULKERN_FEATURES` lists the enabled features. A disabled feature registers no RPC service (`UNIMPLEMENTED`), route, menu entry, job or event consumer. All migrations always run, so enabling later needs no data step and disabling deletes nothing.
-  - A feature imports only `internal/core/...` and shared libraries, never another feature (CI import-graph check). Cross-feature effects are domain events handled only if the receiver is enabled. Without `schedules`, every half-day counts as attended and features check only their own slots.
-  - **Adapters:** Go interfaces in core, one package per external system: `RosterSource` (people, classes, enrollments in), `ExportSink` (allocations, schedules, absences, attendance out), `BillingSink` (billable lines out when `finance` is off), plus the OIDC logins. v1 ships CSV (upload or scheduled HTTPS fetch) and iCal. A named system's adapter is one package + a local `httptest` fake, built when needed.
-  - Imported records keep `external_source` + `external_id`. The source owns its fields; local edits are overrides (ADR-23) that survive syncs and appear in the sync report. Records missing from the source are flagged, never deleted.
-- **Consequences:** each feature's journey tests also run with only core + that feature. The `epochs` feature can ship before anything else.
+- **Facts:** the owner (2026-12-07): the epoch modules matter now; every other part is optional, must work on its own, and must integrate with systems the school already runs (administration software, Microsoft 365, accounting, spreadsheets). Which administration software the partner school uses is an open owner question ([PLAN Status](PLAN.md)).
+- **Decision:** one binary and one database (ADR-01), split into core and features.
+  - **Core** (always on): auth, `authz`, people (students, guardians, households, staff, classes, enrollments, rooms, diet/allergen tags), settings, theme (ADR-26), calendar and iCal, notifications (email, preferences, push subscriptions), admin audit trail, consents, documents, retention/DSAR, outbox, jobs, PDF, i18n, adapters, rollover.
+  - **Features** (switchable): `epochs` (epochs, modules, wishes, allocation, *Eigenmodule*; **built first**), `schedules`, `learning`, `health`, `absences` (incl. leave requests), `meals`, `bus`, `care`, `safety`, `comm` (announcements, threads, conferences), `finance`, `admissions`, `m365`.
+  - **Switch:** `SCHULKERN_FEATURES` lists the enabled features. A disabled feature registers no RPC service (`UNIMPLEMENTED`), route, menu entry, job or handler. All migrations always run, so enabling later needs no data step and disabling deletes nothing.
+  - **Isolation:** a feature imports only `internal/core/...` and shared libraries, never another feature (CI import-graph check); its tables reference only core tables.
+  - **Synchronous needs** use Go interfaces declared in core, implemented by the owning feature, with a default when it is off: `Presence` (half-days attended; default: all), `FeePreview`, `CalendarSource`, `Lifecycle{Preview,Apply}(tx)` (withdrawal, rollover, import, acceptance).
+  - **Cross-feature effects** use in-transaction handlers: core declares the fact (e.g. `StudentAbsenceChanged`, without the reason) and enabled features register `func(ctx, tx, ev)` handlers that run in the source transaction. Slow external effects become `background_jobs` enqueued in the same transaction. The outbox relay only fans out to clients.
+  - **Maintenance hooks always run:** period truncation, retention, DSAR and key rotation of every feature run even when the feature is disabled.
+  - **Shared core tables:** `billable_lines` (features write; `finance` or the `BillingSink` consumes), `override_requests` (ADR-23), `rooms`, `field_overrides`.
+  - **Adapters:** Go interfaces in core, one package per external system: `RosterSource` (people, classes, enrollments in), `ExportSink` (allocations, schedules, absences, attendance out), `BillingSink` (billable lines out when `finance` is off), plus the OIDC logins. v1 ships CSV and iCal. A named system's adapter is one package + a local `httptest` fake, built when needed.
+  - **Roster:** day-1 import and later syncs are one code path. Two UTF-8 CSV files with fixed English headers (`students.csv`, `staff.csv`; BOM tolerated, `;` or `,` sniffed), matched only on `external_id`; upload first, scheduled HTTPS fetch later. Valid rows are applied, invalid rows go to `sync_issues`. Invitations go out only in admin-started waves.
+  - **Ownership of imported data:** records keep `external_source` + `external_id`. The source owns its fields; local edits are stored in `field_overrides` (ADR-23), survive syncs and appear in the sync report. Records missing from the source are flagged, never deleted.
+- **Consequences:** each feature's journey tests also run with only core + that feature. The `epochs` feature ships before anything else.
 
 ### ADR-03 · Go ≥ 1.27 and its standard library
 - **Facts:** Go 1.27 (2026-08-19) added stdlib `uuid` and GA `encoding/json/v2`. Go 1.25 made `testing/synctest` GA, made GOMAXPROCS cgroup-aware and added `net/http.CrossOriginProtection` (Fetch-metadata CSRF defence). Go 1.26 made Green Tea GC the default. Go 1.24 added `os.Root`, `crypto/hkdf`, `crypto/pbkdf2`. The GC guide recommends `GOMEMLIMIT` with 5–10 % headroom. [go1.27](https://go.dev/doc/go1.27) · [go1.25](https://go.dev/doc/go1.25) · [gc-guide](https://go.dev/doc/gc-guide)
@@ -41,8 +46,9 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 
 ### ADR-05 · NgGoRPC v2 over WebSocket with a commit-ordered outbox
 - **Facts:** NgGoRPC v2 (first-party) multiplexes gRPC over one WebSocket with flow control, tickets, multi-tab sharing and `resilientStream` resume. Reading events by `IDENTITY` loses events when transactions commit out of order.
-- **Decision:** all interactive traffic uses one WebSocket per browser. Every mutation writes `domain_events`; a single-leader relay stamps `published_seq` in commit order; clients resume from `lastSeenPubSeq`. No WebTransport/QUIC.
-- **Consequences:** live updates on every screen without a second listener or UDP.
+- **Facts (sizing):** 150 sockets with 4 MiB send queues could hold 600 MiB, above the 250 MB peak budget; events are a few hundred bytes.
+- **Decision:** all interactive traffic uses one WebSocket per browser, with send and receive queues of `512 << 10` bytes. Every mutation writes `domain_events`; a single-leader relay stamps `published_seq` in commit order (assigned in an ordered subquery); clients resume from `lastSeenPubSeq` and drop events older than the `row_version` they hold. Events travel in one envelope `{type, entity_id, row_version, bytes payload}` that the lazy feature store decodes; a payload must be safe for all its scopes, and health-tier events carry IDs only. No WebTransport/QUIC.
+- **Consequences:** live updates on every screen without a second listener or UDP; core never imports feature messages.
 
 ### ADR-06 · PostgreSQL 18 enforces temporal invariants
 - **Facts:** PG 18 (2025-09-25) supports `PRIMARY KEY/UNIQUE … WITHOUT OVERLAPS` (GiST; scalar parts need `btree_gist`) and `FOREIGN KEY … PERIOD`. Temporal FKs allow only `NO ACTION`, may be `DEFERRABLE`, and the referenced key must not be deferrable. `uuidv7()` is built in; generated columns default to `VIRTUAL`. [CREATE TABLE](https://www.postgresql.org/docs/18/sql-createtable.html) · [release notes](https://www.postgresql.org/docs/18/release-18.html)
@@ -58,17 +64,18 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 
 ### ADR-10 · In-house auth ported from `lernja`, invitation only
 - **Facts:** external IdPs need their own runtime and DB. The `lernja` code is proven: Argon2id `m=19 MiB, t=2, p=1` (OWASP; `64 MiB` caused OOM under login bursts), PKCE, ceremonies in PG. Passkey conditional UI is widely available (Chrome/Edge 108, Firefox 119, Safari 16); `getClientCapabilities` is Baseline 2025. `go-webauthn/webauthn` is maintained but pre-1.0 (v0.18.x). [MDN BCD](https://github.com/mdn/browser-compat-data)
-- **Decision:** port magic link, password, TOTP, passkeys (conditional UI, feature-detected), Google/Microsoft OAuth with server-side PKCE, `__Host-` cookies and WS tickets. No public sign-up. Staff MFA is mandatory.
+- **Facts (Microsoft):** Microsoft Entra ID tokens carry no reliable `email_verified` claim; the optional claim `xms_edov` reports a verified email domain (**unverified** detail). [optional claims](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference)
+- **Decision:** port magic link, password, TOTP, passkeys (conditional UI, feature-detected), Google/Microsoft OAuth with server-side PKCE, `__Host-` cookies and WS tickets, each in the phase that first needs it ([PLAN](PLAN.md)). No public sign-up. Staff MFA is mandatory. Microsoft login accepts only the configured tenant (`tid` + issuer check), requires `xms_edov` when present, and links on `sub`. Account recovery is four-eyes: opened by the secretary or an admin, approved by a different admin; a locked-out sole admin is recovered with the operator command `schulkern recover-admin` (audited, mailed to the DPO).
 - **Consequences:** pin the `go-webauthn` minor version and test upgrades explicitly.
 
 ### ADR-07 · Field encryption only for the health tier
 - **Facts:** health data is sensitive (Art. 5 lit. c nDSG). Field encryption costs query capability and key management, so it pays off only where a leak hurts most.
-- **Decision:** `AES-256-GCM`, `AAD = student_id:field_name`, `key_version` for health profiles, support plans, medication and incident details. Everything else relies on `authz`, file permissions, disk/backup encryption and retention.
-- **Consequences:** one key set to rotate (`schulkern rotate-keys`).
+- **Decision:** `AES-256-GCM`, `AAD = student_id:field_name`, `key_version` for health profiles, support plans, medication and incident details. Everything else relies on `authz`, file permissions, disk/backup encryption and retention. Diet/allergen tags are a consent-gated projection in core, not health tier.
+- **Consequences:** one key set to rotate (`schulkern rotate-keys`); an offline copy of `SCHULKERN_FIELD_KEYS` is needed to read a restored health tier (ADR-20).
 
 ### ADR-08 · Health-data access log in a privilege-separated `audit` schema
 - **Facts:** Art. 4 DSV (amended 1 Dec 2025) requires private persons to log only for *large-scale* automated processing of sensitive data (or high-risk profiling) when preventive measures are insufficient; a 100–300-pupil school is most likely below that. Where it applies, it covers storing, changing, disclosing, deleting and accessing, kept ≥ 1 year, *separate* from the processing system, readable only by data-protection/security staff (Abs. 5). [SR 235.11](https://www.fedlex.admin.ch/eli/cc/2022/568/de)
-- **Decision:** as good practice aligned with Art. 4, every health-tier access calls `audit.append(...)` (`SECURITY DEFINER`) into a schema owned by a separate role: SHA-256 chain, no read/update/delete for the app role, daily off-host export, DPO-only viewer. No separate daemon.
+- **Decision:** as good practice aligned with Art. 4, every health-tier access calls `audit.append(...)` into a schema owned by a separate role, with a SHA-256 chain. The app role has no table rights there, only `EXECUTE` on five `SECURITY DEFINER` functions: `append`, `read_for_dpo`, `verify_chain`, `export_since`, `prune`. `install.sh` applies the frozen audit DDL as superuser; the app's migrations never touch it. Backups use `pg_dump --exclude-schema=audit` plus `export_since` (daily, off-host). Append transactions stay short. DPO-only viewer; no separate daemon.
 - **Consequences:** the school's DPO confirms adequacy. If the duty ever applies with stricter separation, the daily export becomes near-real-time.
 
 ### ADR-18 · Paired shared devices
@@ -116,31 +123,44 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 - **Facts:**
   - The partner school is a private school in canton Fribourg with its own rules (owner, 2026-12-07). Private schools need a DFAC authorization, renewed every 4 years (LS Art. 76–85, RLS Art. 139–143).
   - Fribourg public schools grant 4 free half-days (*congés joker*) per year since 2022/23. The partner school has no quota: each leave request is decided individually (owner).
-  - No source found for a Fribourg duty to send pupil lists to municipalities (**unverified**); the school sends them when an authority asks, with no deadline (owner). The Bern duty (VSV Art. 36) does not apply.
+  - No source found for a Fribourg duty to send pupil lists to municipalities (**unverified**); the school sends them when an authority asks, with no deadline (owner).
   - Sources: [private schools](https://www.fr.ch/formation-et-ecoles/scolarite-obligatoire/ouvrir-une-ecole-privee-dans-le-canton-de-fribourg) · [joker half-days](https://fr.ch/document/481371)
-- **Decision:** no leave quota or auto-approval: leadership decides each request, seeing the leave already approved this school year. Pupil lists are exported on request only. Calendar and holidays are `school_settings`, never code. No per-canton rule packs.
-- **Consequences:** no quota table or rule engine; a later quota would be a new requirement. `REQ-CUST-ADM-011` stays a `MUST` without due date or reminder.
+- **Decision:** no leave quota or auto-approval: leadership (the `SCHOOL_ADMIN` role) decides each request, seeing the leave already approved this school year. Pupil lists are exported on request only. Calendar and holidays are `school_settings`, never code. No per-canton rule packs.
+- **Consequences:** no quota table or rule engine. Pupil lists (`REQ-CUST-ADM-011`) have no due date or reminder.
 
 ### ADR-15 · Languages: de-CH, fr-CH, it-CH, en
 - **Facts:** Fribourg is bilingual (French/German), with expat families; the owner wants all four languages in v1 (2026-12-07). The QR-bill guidelines define receipt and payment-part labels in German, French, Italian and English.
 - **Decision:** v1 ships `de-CH` (always `ss`, never `ß`), `fr-CH`, `it-CH` and `en`, complete for UI, emails, PDFs and QR-bill labels. Romansh (allowed for QR-bill labels since v2.4) only on request.
-- **Consequences:** CI checks every key in all four locales. Claude writes the translations; testers check them via the screenshot gallery and feedback (ADR-25).
+- **Consequences:** a small signal-based i18n service with lazy per-feature JSON dictionaries (no `@angular/localize`), Go catalogs for emails and PDFs, and a CI key-parity check across all four locales. Claude writes the translations; testers check them via the screenshot gallery and feedback (ADR-25).
 
 ## Product Behaviour
 
 ### ADR-23 · Rules warn; staff can always override
 - **Facts:** owner's rule (2026-12-07): always allow overrides, never block. At 50–300 pupils staff know each case; a hard stop pushes them to paper or spreadsheets and the data never reaches the system.
-- **Decision:** business rules (minimum half-days, notice periods, wish windows, cutoffs, capacities, prerequisites, guardian schedule overlaps, missing export data, rollover checks, refunds above the balance, debtor acceptance) are **warnings**. Staff whose role owns the rule override with a reason, stored on the record, written to the admin audit trail and shown as a badge. Users without that role never hit a dead end: the request goes to the responsible staff member with the warning attached.
+- **Decision:** business rules (minimum half-days, notice periods, wish windows, cutoffs, capacities, prerequisites, guardian schedule overlaps, missing export data, rollover checks, refunds above the balance, debtor acceptance) are **warnings**.
+  - **Owner overrides:** staff whose role owns the rule override with a reason, stored on the record, written to the admin audit trail and shown as a badge. The "soft rule → owner role" table in [PROFILES §3](user-profiles/PROFILES.md) is part of the authorization contract.
+  - **Everyone else** never hits a dead end: the command is saved in `override_requests` (command, payload, warnings, status, decider) and goes to the owner role; approval replays it with `override_reason`.
+  - **Retries:** `processed_commands` is written only when a command commits, so an override or step-up retry with the same `idempotency_key` works.
 - **Not overridable** (each shows the way forward instead):
   - access control and security: `authz`, MFA/step-up, tickets, origins, upload checks, insecure boot config;
-  - consent and court orders: photo consent (remove or blur), KESB pickup restrictions (emergency authorization by `UP-09`);
+  - consent and court orders: photo consent (remove the child from the photo), KESB pickup restrictions (emergency authorization by `UP-09`);
   - data integrity and races: one family per slot or seat at a time, idempotency, one billing run per period, periods inside the enrollment (offer to extend), no prerequisite cycles;
   - output a bank or authority rejects: QR-bill currency/IBAN/reference rules, SIX character set (transliterate), Type S fields, GeBüV immutability (credit note instead).
 - **Consequences:** `override_reason`, `override_by`, `override_at` on records with soft rules. `FAILED_PRECONDITION` only for hard cases; soft rules return `warnings[]` and accept a retry with `override_reason`.
 
+### ADR-26 · Theme: design tokens, school theme by the admin, personal appearance by the user
+- **Facts:** the owner (2026-12-07): the theme must be adjustable by the admin and the user. `oklch()` and `color-mix()` work in all current browsers (Chrome 111, Firefox 113, Safari 16.2). The design source is [`design/README.md`](../design/README.md) with `design/project/sk.css`. [MDN BCD](https://github.com/mdn/browser-compat-data)
+- **Decision:**
+  - **Tokens:** components use only semantic tokens (`--sk-*`); CI rejects raw colour literals outside `tokens.css`. Lightness is fixed per token role, so a theme is five values: brand hue, intensity, accent hue, corner radius, font.
+  - **School theme** (admin only, audited): logo (SVG/PNG ≤ 200 KB, sanitised) and short name; brand hue (0–360); intensity (subtle / normal / strong); accent hue; corners (sharp 3 px / soft 10 px / round 18 px); font (Inter default / system / Atkinson Hyperlegible; self-hosted subsets ≤ 60 KB, only the chosen one loads); default scheme for new accounts. Six presets and a live preview in light and dark. Saving applies live to everyone, and to the login page, emails and PDFs.
+  - **Contrast by construction:** the server checks WCAG contrast (≥ 4.5:1 text, ≥ 3:1 controls) in both schemes and adjusts lightness if a colour would fail; it never rejects a colour (ADR-23).
+  - **Personal appearance** (every user): scheme (device / light / dark), high contrast (≥ 7:1), text size (100 / 112 / 125 %), language. Stored with the user, so it follows them across devices, and mirrored locally for the first paint; paired devices keep their own setting.
+  - **Delivery:** `GET /theme.css` (core, public, ~1 KB, `ETag`) sets the five properties on `:root` and loads before the app CSS; the theme adds no inline style or script, so the CSP is unchanged. `SchoolThemeChanged` makes clients swap the stylesheet link.
+- **Consequences:** no theming library and no per-theme builds. Storage is `school_settings.theme` and `users.appearance`; RPCs are `SettingsService.GetTheme/SetTheme` and `AccountService.SetAppearance`.
+
 ### ADR-12 · Email is guaranteed, Web Push is a bonus
 - **Facts:** on iOS/iPadOS, Web Push works only for Home Screen web apps (16.4+; Declarative Web Push since 18.4), and permission needs a user gesture. [WebKit](https://webkit.org/?p=13878)
-- **Decision:** every notification goes to the portal + email (instant or digest). Web Push is opt-in per device with neutral payloads; onboarding explains "Add to Home Screen" on iOS.
+- **Decision:** notifications are core (ADR-24): every one goes to the portal + email (instant or digest). Web Push is opt-in per device with neutral payloads that never name a child; onboarding explains "Add to Home Screen" on iOS. A hard bounce is a synchronous SMTP rejection.
 - **Consequences:** critical alerts never rely on push alone.
 
 ### ADR-13 · Offline only for trips; paper for everything else
@@ -152,19 +172,23 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 
 ### ADR-11 · Testing: real dependencies, pragmatic coverage
 - **Facts:** mocks hide integration bugs (SQL, transactions, constraints); merged unit+E2E coverage tooling is heavy; `synctest` makes concurrency timing deterministic.
-- **Decision:** no mocks (testdb PG clones, Mailpit, local `httptest` servers, real browsers). `go test -cover` ≥ 90 % on core packages; one Playwright test per journey step; offline via `context.setOffline()`; live updates asserted within 2 s; performance via a per-release benchmark (p95 `< 100 ms`).
+- **Decision:** no mocks (testdb PG clones, Mailpit, local `httptest` servers, real browsers). `go test -cover` ≥ 90 % on `internal/core/...`, `internal/domain/...`, `qrbill` and `iso20022`; one Playwright test per journey step (UJ-12 as Go integration tests), gated for the steps of started phases; offline via `context.setOffline()`; live updates asserted within 2 s; performance via a per-release benchmark (p95 `< 100 ms`).
 - **Consequences:** CI needs PostgreSQL 18 and Chromium; no millisecond assertions.
 
 ### ADR-25 · 100 % Claude Code development; users review designs and test builds
-- **Facts:** the owner (2026-12-07): no manual work. Claude Code writes all code, tests, docs and translations; users check designs, test the test versions and give feedback.
+- **Facts:** the owner (2026-12-07): no manual work. Claude Code writes all code, tests, docs and translations; users check designs, test the test versions and give feedback. The repository is on GitHub. An AI session remembers nothing beyond the repository.
 - **Decision:**
-  - **Automated checks only:** CI gates (AGENTS.md §6), an install-and-restore rehearsal on a fresh container, and an automated code and security review before each test build is announced. The only human step is users accepting a test build before production.
-  - **Test instance:** every green `main` build deploys to a test installation seeded with the synthetic demo school (`schulkern demo-seed`), reset nightly. Never real data.
-  - **Design review:** each build publishes screenshots of every journey step at 320 and 1280 px in all four locales.
-  - **Feedback:** test builds show a *Feedback* button (note, route, build ID, locale, viewport, optional screenshot). `schulkern feedback export` returns open items as Markdown; a Claude Code session turns each into a spec change (AGENTS.md §8), then code. Production builds have no button.
-- **Consequences:** the specs and AGENTS.md are the only memory between sessions. An external penetration test stays optional, at the school's choice.
+  - **Automated checks only:** CI (GitHub Actions) runs the gates (AGENTS.md §6) and an install-and-restore rehearsal on a fresh container. Before a phase is offered for acceptance, the session runs the automated code review and security review on the phase diff ([CLAUDE.md](../CLAUDE.md)).
+  - **One artifact:** the same binary runs everywhere. `SCHULKERN_ENV=test` enables feedback, the gallery and the demo seed, and is refused against a production database.
+  - **Deploy:** CI deploys over SSH with `deploy/install.sh`, the same script for test and production. Every green `main` build (a **test build**) goes to the **test instance**. Production is a manually triggered workflow: triggering it is the users' acceptance and the only human step in delivery.
+  - **Owner inputs (once):** test host + DNS, SMTP account, Microsoft/Google OAuth client registrations, CI secrets, tester list.
+  - **Test instance:** the synthetic demo school (`schulkern demo-seed`), never real data. `SCHULKERN_TESTERS=email:persona,…` binds real mailboxes to demo personas, with real magic links and TOTP (no bypass). The nightly reset re-seeds domain tables only; `feedback_items` and tester `users`/`auth_*` are kept.
+  - **Design review:** the upfront design is [`design/README.md`](../design/README.md). The journey tests publish screenshots at 320 and 1280 px to `/gallery/<sha>/`: the default locale on every build, the other three nightly.
+  - **Feedback:** test instances show a *Feedback* button (note, route, build ID = short SHA, locale, viewport, optional image attached by the tester). AI sessions fetch open items with the token-protected `GET /feedback/export` and close them with `POST /feedback/{id}/close?ref=<commit>`; the CLI offers the same. Each item becomes a spec change (AGENTS.md §8), then code.
+  - **State:** [`PLAN.md` → Status](PLAN.md) records the phase, the accepted build, the next step and open owner questions.
+- **Consequences:** the repository is the only memory between sessions. An external penetration test stays optional, at the school's choice.
 
 ### ADR-20 · Boring operations
 - **Facts:** a school has no on-call team. Let's Encrypt moves to 64-day (Feb 2027) and 45-day (Feb 2028) certificates; Caddy renews by lifetime ratio and ARI. A 300-student database is < 1 GB, so `pg_dump` takes seconds. [Let's Encrypt](https://letsencrypt.org/2025/12/02/from-90-to-45.html)
-- **Decision:** Caddy for TLS (no hard-coded renewal intervals). Upgrades = backup → swap binary → restart; migrations stay compatible with the previous binary, so rollback = previous binary. Hourly `pg_dump` on school days (RPO ≤ 1 h), encrypted with `age`, weekly automated restore test. A built-in watchdog sends alert emails. Releases ship checksums and pass `govulncheck`. Breach handling follows the incident procedure; incident records are kept ≥ 2 years (Art. 15 DSV).
-- **Consequences:** no Prometheus, WAL archiving or signing infrastructure required (`/metrics` exists for those who want it).
+- **Decision:** Caddy for TLS (no hard-coded renewal intervals). Upgrades = backup → swap binary → restart; migrations stay compatible with the previous binary, so rollback = previous binary. Hourly `pg_dump` on school days (RPO ≤ 1 h), encrypted with `age` (public key only on the server) and uploaded off-site with OpenSSH `sftp`. The weekly restore test restores the local pre-encryption dump and compares hashes; decryption is rehearsed in CI. `install.sh` tells the operator to store an offline copy of `SCHULKERN_FIELD_KEYS`. A built-in watchdog sends alert emails. Releases ship checksums and pass `govulncheck`. Breach handling follows the incident procedure; incident records are kept ≥ 2 years (Art. 15 DSV).
+- **Consequences:** no Prometheus, WAL archiving, S3 client or signing infrastructure required (`/metrics` is optional and loopback only).

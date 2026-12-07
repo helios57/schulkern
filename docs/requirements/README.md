@@ -2,7 +2,7 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 176 Requirements (140 MUST · 30 SHOULD · 6 COULD)
+## Catalogue: 179 Requirements (142 MUST · 31 SHOULD · 6 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
@@ -10,35 +10,35 @@
 | Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 17 |
 | Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 16 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 18 |
-| Governance, privacy, accounts, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 21 |
+| Governance, privacy, accounts, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 23 |
 | Admissions & lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 11 |
 | Attendance, safety, emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 12 |
 | Runtime, footprint, dependencies | `REQ-TECH-SYS` | [technical/01](technical/01-runtime-hardware-and-kiss.md) | 11 |
-| Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 10 |
+| Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 11 |
 | Database, jobs, storage | `REQ-TECH-DB` | [technical/03](technical/03-database-jobs-and-storage.md) | 9 |
 | Auth, authorization, crypto, privacy | `REQ-TECH-SEC` | [technical/04](technical/04-auth-crypto-and-compliance.md) | 13 |
 | Testing & quality | `REQ-TECH-QA` | [technical/05](technical/05-testing-quality-and-operations.md) | 11 |
 | Operations | `REQ-TECH-OPS` | [technical/06](technical/06-operations-and-lifecycle.md) | 10 |
 
-Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md)); unlisted IDs and all technical requirements belong to the core platform.
+Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md)); unlisted IDs and all technical requirements belong to the core platform. File names such as `01-core-academics-…` predate the core/feature split; the "Features" line in each file is what counts.
 
 ## Conventions
 
 - **IDs are never reused.** Dropped requirements are deleted; gaps such as `REQ-TECH-RPC-003` are intentional.
-- **Priority:** `MUST` = needed when its feature ships (core `MUST`s for every release). `SHOULD` = v1.x; leave room in the design. `COULD` = only on the school's request.
+- **Priority:** `MUST` = needed when its feature ships (core `MUST`s for every release). `SHOULD` = v1.x; leave room in the design. `COULD` = built only when the school asks for it; in no phase of the plan.
 - **The 50-student test:** a `MUST` is something a 50-student school would miss in its first year. Prefer a printout, a CLI command or a CSV export over a subsystem.
 - **Rules warn, staff override** ([ADR-23](../DECISIONS.md)): write business rules as warnings; hard stops only for access, consent and court orders, integrity, and bank/authority formats.
 - **Testable wording:** numbers, states and roles; no "fast" or "secure".
-- **Adding one:** next number, a journey step (happy path + denial or edge case), a matrix row, and the counts here and in AGENTS.md §1.
+- **Adding one:** next number, a journey step (happy path + denial or edge case), a matrix row, and the counts (AGENTS.md §8).
 
 ## Definition of Done
 
-1. Every journey step referencing the requirement has one tagged Playwright test, green with only core + its feature enabled and with all features.
-2. Allow and deny paths per persona are in the authorization matrix test.
+1. Every journey step referencing the requirement has one tagged Playwright test (UJ-12: Go integration test), green with only core + its feature enabled and with all features.
+2. Allow and deny paths per persona, and who may override which soft rule, are in the authorization matrix test.
 3. Go tests run against real PostgreSQL, no mocks.
 4. The UI works at 320 px, passes `axe-core` and has `de-CH`, `fr-CH`, `it-CH` and `en` strings.
 5. Personal data has a retention category and a health-tier decision.
-6. The users accepted it on the test build ([ADR-25](../DECISIONS.md)).
+6. The users accepted it on the test instance; the acceptance is recorded in [PLAN.md](../PLAN.md) Status ([ADR-25](../DECISIONS.md)).
 
 ## Out of Scope (v1)
 

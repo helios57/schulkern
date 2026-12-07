@@ -4,18 +4,18 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 0. TL;DR
 
-1. **State:** the specification is complete; no application code exists yet. Start at [PLAN.md](docs/PLAN.md) Phase 0. The first deliverable is the **`epochs` feature** on a minimal core. Don't skip phases.
+1. **State:** see [PLAN.md → Status](docs/PLAN.md) (phase, next step, open owner questions). The first deliverable is the **`epochs` feature** on a minimal core. Don't skip phases.
 2. **Who builds:** 100 % Claude Code. Users only review designs and test builds and send feedback; each item becomes a spec change, then code ([ADR-25](docs/DECISIONS.md)). Never add a step that needs a human, except users accepting a test build.
 3. **Modular:** a small core plus features that each work alone, and adapters to existing systems ([ADR-24](docs/DECISIONS.md)). A feature never imports another feature.
 4. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
-5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-25`). Change one only with new facts, in place.
+5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-26`). Change one only with new facts, in place.
 6. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks. Build the simplest thing that passes the journey step (§7).
 7. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
 8. **Never commit real personal data,** school names, IBANs or credentials. Use *Freie Schule Aare*, the personas, and `@example.ch` / `@demo.schulkern.test`.
 
 ## 1. Numbers (Keep Current)
 
-176 requirements (140 MUST · 30 SHOULD · 6 COULD) · 15 personas · 13 journeys with 164 steps · 25 ADRs. MIT license; the repository stays private until the partner school approves publication.
+179 requirements (142 MUST · 31 SHOULD · 6 COULD) · 15 personas · 13 journeys with 167 steps · 26 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -23,6 +23,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 | :--- | :--- |
 | Any | This file, [DECISIONS.md](docs/DECISIONS.md) |
 | Implementing | [PLAN.md](docs/PLAN.md) phase → its journeys → referenced requirement rows → matching [architecture](docs/architecture/) doc |
+| Building UI | [design/README.md](design/README.md) (tokens, components, theme), [FRONTEND-AND-UX](docs/architecture/FRONTEND-AND-UX.md) |
 | Changing specs | [requirements/README.md](docs/requirements/README.md), the matrix rows involved, §8 |
 | Feedback from test builds | [CLAUDE.md](CLAUDE.md) rule 8, then §8 |
 | Domain terms | [GLOSSARY.md](docs/GLOSSARY.md) |
@@ -33,7 +34,8 @@ Architecture: [OVERVIEW](docs/architecture/OVERVIEW.md) · [REALTIME-AND-TRANSPO
 
 | Source | Target | Keep exactly |
 | :--- | :--- | :--- |
-| `lernja-proto\sdk\go\testing\testdb\testdb.go`, `clock\clock.go` | `internal/testfx` | PG18 template clones via `pgx.ConnectConfig`; fail closed unless `SCHULKERN_TEST_DB_UNAVAILABLE=1`. **Port first.** |
+| `lernja-proto\sdk\go\testing\testdb\testdb.go` | `internal/testfx` | PG18 template clones via `pgx.ConnectConfig`; fail closed unless `SCHULKERN_TEST_DB_UNAVAILABLE=1`. **Port first.** |
+| `lernja-proto\sdk\go\clock\clock.go` | `internal/clock` | Runtime time source, injected everywhere. **Port first.** |
 | `lernja-proto\sdk\go\passwords\argon2id.go` | `internal/core/auth/passwords` | `m=19456 KiB, t=2, p=1`, `MigrateOnLogin`, semaphore `cap 4`. **Never `m=64 MiB`** (OOM). |
 | `lernja-identity\internal\handlers\{magic_link,password,totp,recovery,oauth,passkey,guardian_invite,guardian_link_revoke,erasure,export_subject_data}.go`, `internal\store\{oauth_state,passkey_ceremony,teacher_invite}.go` | `internal/core/auth`, `internal/core/compliance` | Hashed single-use tokens, server-side PKCE, ceremonies in PG with `DELETE … RETURNING`, anti-enumeration |
 | `lernja-gateway\internal\{cookies,middleware\security_headers,restauth}` | `internal/httpapi` | `__Host-session` 15m + `__Host-refresh` 7d (`SameSite=Strict; HttpOnly; Secure`), `ReadSessionID` fallback, sharded refresh mutex, per-account rate limit, headers |
@@ -44,44 +46,58 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 ## 4. Stack & Dependencies
 
 - **Runtime:** Go ≥ 1.27 (`CGO_ENABLED=0`, `< 25 MB`, `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB`) + PostgreSQL 18 on a Unix socket. Angular 22 (zoneless, Signal Forms, Vitest), embedded via `embed.FS`.
-- **Layout:** `internal/core/<pkg>` (always on), `internal/domain/<feature>` (switchable), shared libraries `internal/{httpapi,crypto,pdf,qrbill,iso20022,testfx}`.
+- **Layout:** repository `proto/ backend/ frontend/ e2e/ deploy/ design/ docs/`. In `backend/`: `internal/core/<pkg>` (always on), `internal/domain/<feature>` (switchable), shared libraries `internal/{httpapi,clock,crypto,pdf,qrbill,iso20022,testfx}`.
 - **Allowed runtime dependencies (exhaustive):**
   - **Go:** `github.com/helios57/NgGoRPC/wsgrpc/v2`, `github.com/jackc/pgx/v5`, `golang.org/x/crypto`, `golang.org/x/oauth2`, `github.com/go-webauthn/webauthn` (pin the minor version).
   - **Web:** `@angular/{core,common,router,forms}`, `nggorpc` ≥ 2 (`/signals`, `/multi-tab`), `rxjs`, `ts-proto` runtime.
   - **Ported with attribution:** the QR encoder from `rsc.io/qr` (BSD-3) in `internal/qrbill/qr`.
-  - **Host tools called by the CLI:** `pg_dump`/`pg_restore`, `age`.
+  - **Host tools called by the CLI:** `pg_dump`/`pg_restore`, `age`, `sftp`. Caddy terminates TLS in front.
   - Dev tools (Playwright, Vitest, `axe-core`, `protoc`, `buf`, Mailpit) are free to use.
 - **Stdlib instead of libraries:** `http.ServeMux`, `http.CrossOriginProtection`, `uuid`, `os.Root`, `crypto/ecdh` + `crypto/hkdf` (Web Push), `encoding/xml`, `testing/synctest`.
-- **Forbidden:** Redis, Kafka, NATS, RabbitMQ, MinIO, Envoy, any IdP (Keycloak, Authentik, ZITADEL), `coreos/go-oidc`, job-queue libraries, web frameworks (Chi/Gin/Echo), migration tools, `msgraph-sdk-go`, rule engines (`cel-go`, `expr-lang`), `go-ical`, headless Chrome / `wkhtmltopdf`, NgRx, Angular Material/PrimeNG, captchas, analytics, WebTransport.
+- **Own code instead of libraries:** i18n is a small signal-based service with lazy per-feature JSON dictionaries (Go catalogs for emails and PDFs, CI key-parity check); theming is CSS custom properties (§5).
+- **Forbidden:** Redis, Kafka, NATS, RabbitMQ, MinIO, Envoy, any IdP (Keycloak, Authentik, ZITADEL), `coreos/go-oidc`, job-queue libraries, web frameworks (Chi/Gin/Echo), migration tools, `msgraph-sdk-go`, rule engines (`cel-go`, `expr-lang`), `go-ical`, headless Chrome / `wkhtmltopdf`, NgRx, Angular Material/PrimeNG, `@angular/localize`, captchas, analytics, WebTransport.
 
 ## 5. Invariants
 
 **Transport**
-- `wsgrpc/v2` on the shared mux with exact `AllowedOrigins`, `MaxSendQueueBytes`/`MaxRecvQueueBytes 4 << 20`, `StreamWindowBytes 64 << 10`, `WriteTimeout 30s`, `SlowConsumerResetStream`, compression off. Shutdown calls **both** `wsgrpcSrv.Shutdown` and `httpSrv.Shutdown`.
-- Single-use 30 s WS tickets in PG (`DELETE … RETURNING`). Logout or role change → delete tickets + `CloseConnectionsWhere(…, 1008, …)`. Fact change → `AuthzFactsChanged` (affected streams only).
-- **Outbox:** never read `domain_events` by `IDENTITY`; a single-leader relay stamps `published_seq` in commit order.
+- `wsgrpc/v2` on the shared mux with exact `AllowedOrigins`, `MaxSendQueueBytes`/`MaxRecvQueueBytes 512 << 10`, `StreamWindowBytes 64 << 10`, `WriteTimeout 30s`, `SlowConsumerResetStream`, compression off. Shutdown calls **both** `wsgrpcSrv.Shutdown` and `httpSrv.Shutdown`.
+- Single-use 30 s WS tickets in PG (`DELETE … RETURNING`). Logout or role change → delete tickets + `CloseConnectionsWhere(…, 1008, …)`. Fact change → `AuthzFactsChanged` (affected streams only). Time-limited facts (substitution, trip window) carry `valid_until`, checked at delivery.
+- **Outbox:** never read `domain_events` by `IDENTITY`; a single-leader relay stamps `published_seq` in commit order (ordered subquery). Clients drop events older than the `row_version` they hold.
+- **Events:** one envelope `{type, entity_id, row_version, bytes payload}`, decoded by the lazy feature store. A payload must be safe for all its scopes; health-tier events carry IDs only.
 
 **Data**
 - One database = one school: no `tenant_id`, no RLS, plain `pgx.Tx`.
 - `btree_gist` + `citext`. `daterange` `WITHOUT OVERLAPS` keys; `PERIOD` FKs `NO ACTION DEFERRABLE INITIALLY DEFERRED` (referenced key not deferrable). Withdrawal: children first, then the enrollment, in one transaction.
 - `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`.
 - Bookings: `EXCLUDE … WHERE (status = 'CONFIRMED')` per teacher slot; a guardian's overlapping bookings are a warning.
+- Epochs: `modules` is the catalog, `module_offerings` the per-epoch offering with `slot_mask bit(10)`; one ranked wish list per student and epoch; allocation is the seeded lottery of `REQ-CUST-ACAD-009` (same input + seed = same result).
+- People: `student_enrollments.grade` is HarmoS 1–11 (level derived); staff are `users` with roles; `guardians.household_id` is nullable.
 - Protobuf `BYTEA` payloads (no untyped `JSONB`). Money is `BIGINT` Rappen; splits round to 5 Rappen with the remainder on share 0. `Europe/Zurich` wall-clock via `clock.Clock` (never `time.Now()` in domain code).
 - Guardian flags: `custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only`. `households` ≠ `billing_accounts`.
 - Migrations stay compatible with the previous binary. Every personal-data table has a retention category.
 
 **Features & adapters ([ADR-24](docs/DECISIONS.md))**
-- A feature imports only core, and its tables reference only core tables. Cross-feature effects are domain events, handled only if the receiver is enabled. Disabled = `UNIMPLEMENTED`, no routes, jobs or consumers; data is kept.
-- External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), keeping `external_source`/`external_id`.
+- A feature imports only core, and its tables reference only core tables. Disabled = `UNIMPLEMENTED`, no routes, jobs or handlers; data is kept.
+- Synchronous needs: Go interfaces declared in core, implemented by the owning feature, with a default when it is off (`Presence`, `FeePreview`, `CalendarSource`, `Lifecycle`).
+- Cross-feature effects: core declares the fact; enabled features register `func(ctx, tx, ev)` handlers that run in the source transaction. Slow external effects are `background_jobs` enqueued in that transaction. The relay only fans out to clients.
+- Maintenance hooks (period truncation, retention, DSAR, key rotation) of every feature always run, even when it is disabled.
+- Core owns notifications (email, preferences, push subscriptions), iCal, `rooms`, `billable_lines`, `override_requests` and `field_overrides`.
+- External data enters and leaves only through adapters (`RosterSource`, `ExportSink`, `BillingSink`), keeping `external_source`/`external_id`. Local edits to imported fields live in `field_overrides`.
 
 **Overrides, never dead ends ([ADR-23](docs/DECISIONS.md))**
-- Business rules warn; staff who own the rule override with a reason (stored, audited, badged). Other users send the request to staff instead of being refused.
+- Business rules warn; staff who own the rule (PROFILES §3, soft rule → owner role) override with a reason (stored, audited, badged). Other users' commands are saved in `override_requests` and go to the owner instead of being refused.
+- `processed_commands` is written only when a command commits, so an override or step-up retry with the same `idempotency_key` works.
 - Hard stops only for access control and security, consent and court orders, data integrity and races, and output a bank or authority rejects; each shows the way forward.
+
+**Theme ([ADR-26](docs/DECISIONS.md))**
+- Components use only semantic tokens (`--sk-*`); no raw colour literals outside `tokens.css` (CI check). Source: `design/project/sk.css`.
+- The school theme is five values served by `GET /theme.css`; personal appearance is `data-scheme`, `data-contrast` and `data-text` on the root element. No inline styles (strict CSP).
 
 **Security & privacy**
 - Authorization only via `internal/core/authz` (deny by default; role + relationship facts + `device_scope`), tested against PROFILES §3.
 - **Health tier** (health profiles, support plans, medication, incident details): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version`; every access through `audit.append(...)` into the separately owned `audit` schema.
-- Never log tokens, bodies, names or reasons. Never put health or absence details in email, push, iCal, kitchen or bus payloads.
+- Diet/allergen tags are a consent-gated projection in core, not health tier.
+- Never log tokens, bodies, names or reasons. Never put health or absence details in email, push, iCal, kitchen or bus payloads. Push texts never name a child.
 - Staff MFA is mandatory (paired devices excepted for their scope). Sensitive actions require step-up (second factor ≤ 10 min old).
 
 **Swiss specifics**
@@ -93,9 +109,9 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 ## 6. Testing
 
-1. **No mocks or bypasses:** `testdb` clones, `clock.Clock`, Mailpit, local `httptest` servers for OAuth/Graph/adapters, real browsers. Forbidden: SQL mocks, fake transports, `ForceLogin`, `SkipMFA`, test-mode flags, `time.Sleep` for timing.
+1. **No mocks or bypasses:** `testdb` clones, `clock.Clock`, Mailpit, local `httptest` servers for OAuth/Graph/adapters, real browsers. Forbidden: SQL mocks, fake transports, `ForceLogin`, `SkipMFA`, auth-bypassing test flags, `time.Sleep` for timing. Testers on the test instance log in for real (`SCHULKERN_TESTERS`, ADR-25).
 2. **Coverage:** `go test -cover` ≥ 90 % on `internal/core/...`, `internal/domain/...`, `qrbill` and `iso20022`. Vitest for stores and services.
-3. **Journey tests:** one Playwright test per `UJ-xx.Sy/Ez`, tagged `@UJ-xx.Sy`; live updates asserted "within 2 s, no reload".
+3. **Journey tests:** one Playwright test per `UJ-xx.Sy/Ez`, tagged `@UJ-xx.Sy` (UJ-12: Go integration tests); "live" means within 2 s without reload. The gate covers the steps of started phases ([PLAN.md](docs/PLAN.md)).
 4. **Feature-alone runs:** each feature's journey tests run with only core + that feature, and once with everything enabled.
 5. **Offline & timing:** `context.setOffline()` + server restarts; concurrency timing via `testing/synctest`.
 6. **After each test:** 0 connections, streams and subscribers; goroutines back to baseline.
@@ -108,7 +124,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 2. **The 50-student test** decides between `MUST` and `SHOULD`.
 3. **Boring wins:** a table + `SKIP LOCKED` over a framework, CSV over an API, a CLI command over a subsystem, paper over offline mode.
 4. **No new process or service** without a new ADR.
-5. **Only measurable numbers.** No sub-second E2E timings.
+5. **Only measurable numbers.** No sub-second E2E timings; say "live" (§6.3).
 6. **Override, don't block** (ADR-23): a new business rule is a warning with a staff override, not a new error path.
 7. **No speculative abstraction:** no plugins, rule engines, tenant UIs or flags beyond the feature switches (ADR-24). Build a piece only in the phase that first needs it.
 
@@ -125,13 +141,16 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 2. journey step(s) with a happy path and a denial/edge case, plus the journey's "Requirements" line;
 3. matrix row;
 4. PROFILES §3 if rights change;
-5. counts in §1, `requirements/README.md` and the matrix header;
+5. counts in §1, `README.md`, `requirements/README.md` and the matrix header;
 6. a fact-based ADR if a trade-off is involved.
 
 **Checks** (Git Bash from the repo root; each must print nothing):
 ```bash
 # matrix steps that do not exist in journeys
 comm -23 <(grep -oE 'UJ-[0-9]{2}\.[SE][0-9]+' docs/user-journeys/00-TRACEABILITY-MATRIX.md | sort -u) \
+         <(grep -ohE '^### `UJ-[0-9]{2}\.S[0-9]+|^\| `UJ-[0-9]{2}\.E[0-9]+' docs/user-journeys/UJ-*.md | grep -oE 'UJ-[0-9]{2}\.[SE][0-9]+' | sort -u)
+# journey steps missing from the matrix
+comm -13 <(grep -oE 'UJ-[0-9]{2}\.[SE][0-9]+' docs/user-journeys/00-TRACEABILITY-MATRIX.md | sort -u) \
          <(grep -ohE '^### `UJ-[0-9]{2}\.S[0-9]+|^\| `UJ-[0-9]{2}\.E[0-9]+' docs/user-journeys/UJ-*.md | grep -oE 'UJ-[0-9]{2}\.[SE][0-9]+' | sort -u)
 # requirements missing from the matrix
 comm -23 <(grep -ohE '^\| `REQ-[A-Z]+-[A-Z]+-[0-9]{3}' docs/requirements/*/*.md | grep -oE 'REQ-[A-Z]+-[A-Z]+-[0-9]{3}' | sort -u) \
@@ -146,6 +165,6 @@ grep -rn --include=*.md $'\xc3\x9f' . | grep -vE $'never .\xc3\x9f|no .\xc3\x9f|
 
 - **Language:** English docs and code; Swiss terms in *italics* with the code name in backticks. UI German uses `ss`.
 - **Style:** plain and factual; **bold** for emphasis, never capital letters.
-- **Commits:** Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `chore:`), one logical change each, with the agent co-author line. Work on `main` in the pre-code phase; push only when asked.
+- **Commits:** Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `chore:`), one logical change each, with the agent co-author line. Work on `main`, before and after the first code; CI must stay green. Push only when asked.
 - **Environment:** the developer machine is Windows 11 (PowerShell + Git Bash); CI and production are Linux, so anything that ships is POSIX shell.
 - `C:\workspace\lernja` is read-only.

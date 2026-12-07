@@ -1,0 +1,125 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-07T12:00:00Z"
+  },
+  "title": "Schulkern Design",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1640,
+      "title": "Design system"
+    },
+    "ThemeStudio.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "School theme (admin)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Appearance.dc.html": {
+      "x": 2880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Personal appearance (user)",
+      "is_interactive": true
+    },
+    "Login.dc.html": {
+      "x": 0,
+      "y": 2060,
+      "w": 390,
+      "h": 844,
+      "title": "Login"
+    },
+    "Wishes.dc.html": {
+      "x": 470,
+      "y": 2060,
+      "w": 390,
+      "h": 844,
+      "title": "Student: rank wishes",
+      "is_interactive": true
+    },
+    "MyModules.dc.html": {
+      "x": 940,
+      "y": 2060,
+      "w": 390,
+      "h": 844,
+      "title": "Parent: published modules"
+    },
+    "TeacherModule.dc.html": {
+      "x": 1410,
+      "y": 2060,
+      "w": 390,
+      "h": 844,
+      "title": "Teacher: module list"
+    },
+    "AllocationBoard.dc.html": {
+      "x": 0,
+      "y": 3324,
+      "w": 1440,
+      "h": 1140,
+      "title": "Office: allocation board",
+      "expand": "fill"
+    },
+    "Catalog.dc.html": {
+      "x": 1520,
+      "y": 3324,
+      "w": 1440,
+      "h": 900,
+      "title": "Office: epochs and module catalog",
+      "expand": "fill"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "ThemeStudio.dc.html",
+    "Appearance.dc.html",
+    "Login.dc.html",
+    "Wishes.dc.html",
+    "MyModules.dc.html",
+    "TeacherModule.dc.html",
+    "AllocationBoard.dc.html",
+    "Catalog.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Design system and adjustable theme",
+      "kind": "title1",
+      "maxW": 3270
+    },
+    "t2": {
+      "x": 0,
+      "y": 1760,
+      "text": "Epoch modules on the phone",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "t3": {
+      "x": 0,
+      "y": 3024,
+      "text": "Epoch modules in the office",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "n1": {
+      "x": 3350,
+      "y": 0,
+      "w": 420,
+      "text": "Every board has Tweaks: change the brand hue and switch light, dark or high contrast. The whole look follows from five theme values (hue, intensity, accent, corners, font).",
+      "fill": "blue"
+    }
+  },
+  "designSystems": []
+}

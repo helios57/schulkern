@@ -1,12 +1,12 @@
 # Customer Requirements — Tuition, QR-Bills & Accounting (`REQ-CUST-FIN`)
 
-**Feature** ([ADR-24](../../DECISIONS.md)): `finance`; without it, billable lines go to the `BillingSink` CSV. Standards: [ADR-14](../../DECISIONS.md), [ADR-16](../../DECISIONS.md).
+**Feature** ([ADR-24](../../DECISIONS.md)): `finance`. Other features write billable lines to core `billable_lines`; `finance` consumes them, and without it they go to the `BillingSink` CSV. Standards: [ADR-14](../../DECISIONS.md), [ADR-16](../../DECISIONS.md).
 
 | ID | Prio | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
 | `REQ-CUST-FIN-001` | MUST | **Family finance view:** billing guardians see contracts, instalments, itemised charges, open/overdue/paid status, payments and PDFs, live. |
 | `REQ-CUST-FIN-002` | MUST | **Tariffs & split debtors:** by grade and half-days, sibling and scholarship reductions, split shares per contract (50/50, or tuition to A and extras to B). |
-| `REQ-CUST-FIN-003` | MUST | **Variable charges:** at billing cutoff, billable meals, rides, care and event fees become draft lines for review. |
+| `REQ-CUST-FIN-003` | MUST | **Variable charges:** at billing cutoff, `billable_lines` (meals, rides, care, event fees) become draft invoice lines for review. |
 | `REQ-CUST-FIN-004` | MUST | **QR-bill PDF:** A4 receipt + payment part per SIX IG v2.4. `CHF`: QR-IBAN + 27-digit QRR; `EUR`: IBAN + SCOR or none (EUR + QR-IBAN is a hard stop). |
 | `REQ-CUST-FIN-005` | MUST | **Type S addresses:** postal code, town, country required; street and number optional (farms, *Postfach*). Warns on a house number in the street field; text outside the SIX character set is transliterated or flagged. |
 | `REQ-CUST-FIN-006` | MUST | **Bank reconciliation:** `camt.054`/`camt.053` `.001.08` upload; QRR/SCOR payments match automatically (partial and overpayments too), duplicates skipped via `AcctSvcrRef`, unmatched to a clearing queue. |

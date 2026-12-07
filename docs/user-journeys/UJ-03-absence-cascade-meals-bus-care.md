@@ -1,8 +1,8 @@
 # User Journey `UJ-03`: Atomic Absence Cascade across Classroom, Kitchen, Bus & Care
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-06` (Bus Driver Beat), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-12` (Secretary Andrea)
-- **Requirements:** `REQ-CUST-OPS-001`–`REQ-CUST-OPS-011`, `REQ-CUST-OPS-013`–`REQ-CUST-OPS-017`, `REQ-TECH-DB-003`, `REQ-TECH-RPC-002`, `REQ-TECH-RPC-005`, `REQ-TECH-SEC-007`, `REQ-TECH-QA-004`
-- **Features:** `absences`, `meals`, `bus`, `care`. A disabled one is simply skipped by the cascade (`UJ-13.E2`).
+- **Requirements:** `REQ-CUST-OPS-001`–`REQ-CUST-OPS-011`, `REQ-CUST-OPS-013`–`REQ-CUST-OPS-017`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-021`, `REQ-CUST-SAFE-012`, `REQ-TECH-SYS-009`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-003`, `REQ-TECH-SEC-007`, `REQ-TECH-QA-004`
+- **Features:** all four on here. `absences`: S1, S2, E1, E2, E4, E6, E8. `meals`: S2, S5. `bus`: S3, S6, E5, E7. `care`: S4, S8, E3. S7 prints each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`).
 - **Preconditions:**
   1. Leo, Tuesday: `AM + PM`, vegetarian meal, consented peanut-anaphylaxis tag, AM/PM ride *Route Nord* (*Dorfplatz*), *Hort* `15:30–17:30`. Free meal cancellation until `08:00`.
   2. Mael (`UP-02`) boards at *Hofmatt Abzweigung* (Reto) Mon–Tue, *Thun Bahnhof* (Sandra) Wed–Fri.
@@ -14,7 +14,7 @@
 
 ### `UJ-03.S1` — Absence before Cutoff (`07:15`), 5-Way Live Cascade
 1. **Action:** Tuesday `07:15`, `UP-01` reports Leo absent all day, *Illness*, confidential note *"38.8 °C fever"*.
-2. **Expected:** One transaction writes the absence, the meal override (not attending, not billable), both ride overrides and care `EXCUSED_ABSENT`. Live: `UP-04` sees *Absent (Illness)* with the note; kitchen vegetarian −1; Leo off the *Dorfplatz* manifest and the *Hort* roster; `UP-01`'s Tuesday shows *Abgemeldet*.
+2. **Expected:** One transaction writes the absence and, through the handlers that `meals`, `bus` and `care` register with core ([ADR-24](../DECISIONS.md)), the meal override (not attending, not billable), both ride overrides and care `EXCUSED_ABSENT`. Live: `UP-04` sees *Absent (Illness)* with the note; kitchen vegetarian −1; Leo off the *Dorfplatz* manifest and the *Hort* roster; `UP-01`'s Tuesday shows *Abgemeldet*.
 
 ### `UJ-03.S2` — Absence after Cutoff (`08:30`), Billable, *Kulanz*
 1. **Action:** Thursday `08:30`, `UP-01` reports Leo absent; later `UP-08` waives the meal (*Kulanz*) with a reason.
@@ -30,7 +30,7 @@
 
 ### `UJ-03.S5` — Weekly Menu with Allergens
 1. **Action:** `UP-05` publishes next week's menu (Tuesday vegetarian: *peanuts*, *celery*). `UP-04` adds himself and a guest speaker as staff/guest meals for Tuesday (`REQ-CUST-OPS-014`).
-2. **Expected:** Menu in the parent portal and Leo's calendar. Tuesday: red anaphylaxis badge for Leo only. Vegetarian +2 (name and menu only). Month-end staff export lists `UP-04`'s meal; the guest meal goes to the school cost centre.
+2. **Expected:** Menu in the parent portal (and Leo's calendar when `comm` is on). Tuesday: red anaphylaxis badge for Leo only. Vegetarian +2 (name and menu only). Month-end staff export lists `UP-04`'s meal; the guest meal goes to the school cost centre.
 
 ### `UJ-03.S6` — Bus Delay to Affected Families Only
 1. **Action:** `07:28`, `UP-06` taps *+10 min* on the morning trip.
@@ -38,18 +38,18 @@
 
 ### `UJ-03.S7` — Printable Outage Fallback
 1. **Action:** `07:00`, `UP-12` prints class rosters, kitchen list, *Route Nord* manifest and emergency cards.
-2. **Expected:** A4 portrait PDFs with print time, confidentiality footer and complete columns (PNG check); no absence reasons. Logged in the admin audit trail and, for the allergy tags, via `audit.append`.
+2. **Expected:** A4 portrait PDFs with print time, confidentiality footer and complete columns (PNG check); no absence reasons. Logged in the admin audit trail; the emergency cards (health tier) also via `audit.append`, the allergy tags not.
 
 ### `UJ-03.S8` — Same-Day Care & Holiday Care Week
 1. **Action:** `11:00`, `UP-01` books an extra *Hort* afternoon today (lead time `2 h`, 1 place left) and 3 days of the autumn holiday care week.
-2. **Expected:** Both succeed; `UP-07`'s roster updates live. A second family for the same place is waitlisted; `UP-07` may add them over capacity with a reason. Holiday days appear in Leo's calendar and as draft billing lines.
+2. **Expected:** Both succeed; `UP-07`'s roster updates live. A second family for the same place is waitlisted and promoted automatically (with a notification) when a booking is cancelled; `UP-07` may also add them over capacity with a reason. Holiday days appear in Leo's bookings and as billable lines.
 
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |
 | `UJ-03.E1` | Raw frames at kitchen and bus tablets for an absence noted *"Fever / migraine"*. | No reason or medical field in the frames (removed server-side). |
-| `UJ-03.E2` | `UP-01` cancels a morning absence at `10:30` (*"cleared for afternoon"*). | Afternoon class, *Hort* and return bus restored in one transaction; the meal follows the cutoff. |
+| `UJ-03.E2` | `UP-01` cancels a morning absence at `10:30` (*"cleared for afternoon"*). | Afternoon class, *Hort* and return bus restored in the same single transaction (registered handlers); the meal follows the meal cutoff. |
 | `UJ-03.E3` | Someone not on the pickup list, or under a restriction, wants Leo. | Red banner; release only after `UP-09` records a verified emergency authorization (court order: hard stop). |
 | `UJ-03.E4` | 30 absences at `07:30:00` while the kitchen tablet is offline for 30 s. | 30 consecutive `published_seq`; all delivered in order on reconnect. |
 | `UJ-03.E5` | *Different stop today* for Leo; the trip is full. | Alternatives (*not riding*, *direct pickup*) or *ask the office*; `UP-12` overbooks with a reason, manifest shows *+1 over capacity*. |

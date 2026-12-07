@@ -1,8 +1,8 @@
 # User Journey `UJ-09`: Roll Call, Missing-Child Alert, Leave Requests & Emergencies
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-12` (Secretary Andrea), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Anna & Daniel Graf), `UP-07` (Care Claudia), `UP-09` (School Admin)
-- **Requirements:** `REQ-CUST-SAFE-001`–`REQ-CUST-SAFE-012`, `REQ-CUST-OPS-016`, `REQ-CUST-COMM-011`, `REQ-CUST-ACAD-015`, `REQ-TECH-RPC-010`, `REQ-TECH-SEC-007`, `REQ-TECH-SEC-009`, `REQ-TECH-SEC-013`, `REQ-TECH-SYS-007`, `REQ-TECH-QA-010`
-- **Features:** `safety` + `absences`; cascades reach `meals`, `bus`, `care` when on; S7 needs `health`.
+- **Requirements:** `REQ-CUST-ACAD-015`, `REQ-CUST-OPS-007`, `REQ-CUST-OPS-016`, `REQ-CUST-COMM-011`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-010`, `REQ-CUST-ADM-009`, `REQ-CUST-SAFE-001`–`REQ-CUST-SAFE-012`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SEC-013`, `REQ-TECH-QA-004`, `REQ-TECH-QA-010`
+- **Features:** `safety`: S1, S2, S5, S6, S8–S10, E1, E3–E5, E7. `absences` (proxy absences, leave requests): S3, S4, E2, E8. `safety` + `health`: S7, E6. Cascades reach `meals`, `bus`, `care` when on.
 - **Preconditions:**
   1. `UP-04`'s class: 22 students expected Wednesday morning; Leo's absence unreported. Deadline `08:30`; guardian window 15 min.
   2. Lina Graf: active KESB pickup restriction for Daniel. Leo has 1 approved leave day this year.
@@ -11,15 +11,15 @@
 
 ## Scenarios
 
-### `UJ-09.S1` — 30-Second Roll Call & Missing-Child Alert with Escalation
+### `UJ-09.S1` — Roll Call & Missing-Child Alert with Escalation
 1. **Action:** `08:10`, `UP-04` opens roll call (reported absences prefilled), marks Leo *absent, not reported*, submits.
-2. **Expected:** Within 1 s each custodial guardian gets an unmutable alert (portal, push, email): *"Leo ist heute nicht in der Schule angekommen. Bitte bestätigen."*
+2. **Expected:** Live, each custodial guardian gets an unmutable alert. The portal shows *"Leo ist heute nicht in der Schule angekommen. Bitte bestätigen."*; push and email say only *"Wichtige Mitteilung der Schule – bitte sofort öffnen"* with a deep link (no name, no detail).
 3. **Action:** No answer by `08:25` (`clock.Clock`).
 4. **Expected:** `UP-12` gets an escalation task with emergency contacts, reaches the grandmother (*"ill, forgot to report"*), records a proxy absence (`UJ-09.S3`) and closes the case; timeline: alert → escalation → call → outcome.
 
 ### `UJ-09.S2` — Late Arrival & Pre-Announced Early Pickup
 1. **Action:** `UP-01` announces Leo's `11:00` pickup by *Ruth Keller*. Another child arrives `08:40`, marked `LATE`.
-2. **Expected:** `LATE` closes that child's open case. At `11:00` roll call shows the pickup; Ruth is on the list; Leo `LEFT_EARLY (11:02, Ruth Keller)`; afternoon bus and *Hort* updated.
+2. **Expected:** `LATE` closes that child's open case. At `11:00` roll call shows the pickup; Ruth is on the list; Leo `LEFT_EARLY (11:02, Ruth Keller)`; his return ride (and any *Hort* booking) for that day is cancelled.
 
 ### `UJ-09.S3` — Proxy Absence by Phone
 1. **Action:** `07:40`, Reto calls; `UP-12` records Mael absent (full day, illness), caller *"Reto Wyss, father"*.
@@ -39,11 +39,11 @@
 
 ### `UJ-09.S7` — Accident Report & Medication Administration
 1. **Action:** Leo falls at break; `UP-04` files an accident report (time, place, cooling pack, no doctor). At `15:45` `UP-07` records Leo's antihistamine dose.
-2. **Expected:** `UP-01` is notified live and can download the PDF. Both entries are health tier: encrypted, visible only to involved staff, leadership and guardians, each access via `audit.append`. A scheduled dose unrecorded after 30 min reminds `UP-07`.
+2. **Expected:** `UP-01` is notified live and can download the PDF. Both entries are health tier: encrypted, visible only to involved staff, `UP-09` and guardians, each access via `audit.append`. A scheduled dose unrecorded after 30 min reminds `UP-07`.
 
 ### `UJ-09.S8` — Pickup Restriction Enforcement
 1. **Action:** Daniel Graf comes to *Hort* for Lina.
-2. **Expected:** `UP-07` sees the red banner *"Abholung durch Vater nicht berechtigt (KESB-Entscheid)"* with the document reference; release blocked (court order), escalation to `UP-09` offered. Daniel's portal shows Lina's calendar, no trace of the restriction.
+2. **Expected:** `UP-07` sees the red banner *"Abholung durch Vater nicht berechtigt (KESB-Entscheid)"* with the document reference; release blocked (court order), escalation to `UP-09` offered. Daniel's portal shows Lina's information as before, with no trace of the restriction.
 
 ### `UJ-09.S9` — Excursion Mode with Offline Participant List
 1. **Action:** `UP-04` starts excursion mode for *Autumn Forest Excursion* (`09:00–15:00`) and loses network.

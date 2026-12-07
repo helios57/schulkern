@@ -1,9 +1,9 @@
 # User Journey `UJ-07`: Day-1 CSV Onboarding, Substitutions (*Stellvertretung*) & School Year Rollover
 
-- **Actors:** `UP-09` (School Admin), `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah Kunz), `UP-06` (Bus Driver Beat), `UP-01` / `UP-02` (Parents), `UP-03` (Student promoted to OS)
-- **Requirements:** `REQ-CUST-GOV-009`, `REQ-CUST-OPS-012`, `REQ-CUST-COMM-010`, `REQ-CUST-ACAD-011`, `REQ-CUST-ADM-006`, `REQ-CUST-ADM-008`, `REQ-CUST-ADM-011`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-RPC-008`, `REQ-TECH-DB-001`, `REQ-TECH-DB-007`, `REQ-CUST-GOV-021`
-- **Features:** all enabled; with fewer, the import reads only the enabled features' columns.
-- **Preconditions:** fresh installation, 2026/27. CSV bundle: 40 households (`fr-CH`/`it-CH`/`en` guardians, separated households, Type S addresses without house number), 55 students, half-day masks, bus stops, contracts; the first version has 3 problems.
+- **Actors:** `UP-09` (School Admin), `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah Kunz), `UP-06` (Bus Driver Beat), `UP-01` / `UP-02` (Parents)
+- **Requirements:** `REQ-CUST-ACAD-011`, `REQ-CUST-OPS-009`, `REQ-CUST-OPS-012`, `REQ-CUST-COMM-010`, `REQ-CUST-FIN-005`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-CUST-ADM-006`, `REQ-CUST-ADM-008`, `REQ-CUST-ADM-011`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-011`, `REQ-TECH-RPC-008`, `REQ-TECH-DB-001`, `REQ-TECH-DB-007`
+- **Features:** all enabled. S1, E1: the full import (roster adapter plus each enabled feature's files); the core-only import is asserted in `UJ-13.S1`/`E1`. S2, E2, E4: core substitution with `safety`, `health`, `bus` views. S3, S4, E3, E5: core rollover calling each feature's hook. S5, E6: core.
+- **Preconditions:** fresh installation, 2026/27. CSV bundle: `students.csv` and `staff.csv` (roster adapter, matched on `external_id`) plus one file per enabled feature (half-day masks, bus stops, contracts): 40 households (`fr-CH`/`it-CH`/`en` guardians, separated households, Type S addresses without house number), 55 students; the first version has 3 problems.
 
 ## Scenarios
 
@@ -11,18 +11,18 @@
 1. **Action:** `UP-09` uploads the bundle as a dry run.
 2. **Expected:** Nothing committed. Errors: row 24 IBAN checksum, row 31 missing postal code. Warning: row 12 below 5 half-days.
 3. **Action:** `UP-09` fixes the two errors, confirms row 12 with the override reason *"agreed reduced week"*, commits, and starts invitation wave 1 (primary guardians).
-4. **Expected:** Everything in one transaction; row 12 carries the override badge. Invitations in each guardian's language (`de-CH` with `ss`, `fr-CH`, `it-CH`, `en`). A simulated hard bounce shows *Email bounced* on `UP-09`'s dashboard (`REQ-CUST-COMM-010`).
+4. **Expected:** Everything in one transaction; row 12 carries the override badge. Invitations in each guardian's language (`de-CH` with `ss`, `fr-CH`, `it-CH`, `en`). No invitation leaves before the wave is started. An address the SMTP server rejects (`550`) shows *Email bounced* on `UP-09`'s dashboard (`REQ-CUST-COMM-010`).
 
 ### `UJ-07.S2` — Sick-Leave Substitution with Automatic Expiry
 1. **Action:** Wednesday `06:50`, `UP-04` reports sick for Wednesday and Thursday. `UP-09` assigns `UP-11` to his primary class for `[2026-11-04, 2026-11-06)`.
-2. **Expected:** `UP-11` sees the attendance list, Leo's anaphylaxis card (read via `audit.append`) and urgent logistics threads live; `UP-04` keeps ownership. From `2026-11-06 00:00` her requests get `PERMISSION_DENIED`.
+2. **Expected:** `UP-11` sees the attendance list, Leo's allergy tag, his emergency card (health tier, read logged via `audit.append`) and urgent logistics threads live; `UP-04` keeps ownership. From `2026-11-06 00:00` her requests get `PERMISSION_DENIED` and her open streams deliver nothing more (`valid_until`).
 
 ### `UJ-07.S3` — Rollover Wizard (*Schuljahreswechsel* `2026/27` → `2027/28`)
 1. **Action:** June 2027, `UP-09` previews and runs the rollover for `[2027-08-16, 2028-07-31)`.
 2. **Expected:** Grade 6 → Grade 7 (OS) with M365 consent requests queued (no provisioning before consent). Grade 9 graduates on `2027-07-31`, M365 removal scheduled, records kept. Continuing students' schedules, subscriptions and contracts continue seamlessly in the new period.
 
 ### `UJ-07.S4` — Re-Enrollment, Grade Repetition & Preview
-1. **Action:** April 2027, re-enrollment for 2027/28 opens. 52 of 55 families confirm, `UP-01` asks to add `Fri AM` for Leo, 3 do not respond. `UP-09` marks one Grade 4 student as repeating.
+1. **Action:** April 2027, re-enrollment for 2027/28 opens. 37 of 40 households confirm, `UP-01` asks to add `Wed PM` for Leo, 3 do not respond. `UP-09` marks one Grade 4 student as repeating.
 2. **Expected:** The dashboard lists the 3 non-responders. The rollover preview keeps the repeater in Grade 4 (Grade 4 tariff and modules) and shows Leo's change as pending from `2027-08-16`.
 
 ### `UJ-07.S5` — Pupil Lists on Request

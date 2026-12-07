@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Darstellung</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" data-text="{{text}}" style="--sk-h: {{hue}}; width: 390px; height: 844px; display: flex; flex-direction: column; overflow: hidden">
+
+  <div class="sk-topbar">
+    <a href="MyModules.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Zurück" style="margin-left: -10px">
+      <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <h1 class="sk-h3" style="flex: 1">Darstellung</h1>
+  </div>
+
+  <div style="flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 20px">
+
+    <div>
+      <div class="sk-label" id="ap-mode">Modus</div>
+      <div class="sk-seg" role="group" aria-labelledby="ap-mode" style="display: flex">
+        <sc-for list="{{modes}}" as="o" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <label class="sk-switch">
+      <input type="checkbox" checked="{{hc}}" onChange="{{toggleHc}}"><span></span>
+      <span style="flex: 1; display: flex; flex-direction: column">
+        <span class="sk-strong sk-sm">Hoher Kontrast</span>
+        <span class="sk-xs sk-muted">Kräftigere Linien und Texte</span>
+      </span>
+    </label>
+
+    <div>
+      <div class="sk-label" id="ap-text">Textgrösse</div>
+      <div class="sk-seg" role="group" aria-labelledby="ap-text" style="display: flex">
+        <sc-for list="{{sizes}}" as="o" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div>
+      <div class="sk-label" id="ap-lang">Sprache</div>
+      <div class="sk-seg" role="group" aria-labelledby="ap-lang" style="display: flex">
+        <sc-for list="{{langs}}" as="o" hint-placeholder-count="4">
+          <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div class="sk-over">So sieht es aus</div>
+      <div class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span class="sk-rank">1</span>
+          <div style="flex: 1; min-width: 0">
+            <div class="sk-h3">Holzwerkstatt II</div>
+            <div class="sk-sm sk-muted">Do Nachmittag · Lukas Meier</div>
+          </div>
+          <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Zugeteilt</span>
+        </div>
+        <button type="button" class="sk-btn sk-btn--primary sk-btn--block">Details ansehen</button>
+      </div>
+    </div>
+
+    <p class="sk-sm sk-muted" style="margin: 0">Die Farben legt die Schule fest. Diese Einstellungen gelten nur für dich, auf allen deinen Geräten.</p>
+  </div>
+
+  <nav class="sk-nav" aria-label="Hauptnavigation">
+    <a href="MyModules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Wishes.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="#konto" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'auto', hc: false, text: '100', lang: 'de' };
+  }
+  renderVals() {
+    const st = this.state;
+    const opt = (field, key, name) => ({ name: name, on: st[field] === key, pick: () => this.setState({ [field]: key }) });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: st.mode === 'dark' ? 'dark' : 'light',
+      contrast: st.hc ? 'high' : 'normal',
+      text: st.text,
+      hc: st.hc,
+      toggleHc: () => this.setState({ hc: !st.hc }),
+      modes: [opt('mode', 'auto', 'Wie das Gerät'), opt('mode', 'light', 'Hell'), opt('mode', 'dark', 'Dunkel')],
+      sizes: [opt('text', '100', 'Normal'), opt('text', '112', 'Gross'), opt('text', '125', 'Sehr gross')],
+      langs: [opt('lang', 'de', 'DE'), opt('lang', 'fr', 'FR'), opt('lang', 'it', 'IT'), opt('lang', 'en', 'EN')]
+    };
+  }
+}
+</script>
+</body>
+</html>

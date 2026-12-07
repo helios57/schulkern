@@ -1,42 +1,52 @@
 # Realtime & Transport
 
-Rationale: [ADR-05](../DECISIONS.md). Requirements: `REQ-TECH-RPC-*`, `REQ-TECH-DB-003`.
+Rationale: [ADR-05, ADR-24](../DECISIONS.md). Requirements: `REQ-TECH-RPC-*`, `REQ-TECH-DB-003`.
 
 ## 1. Two Surfaces on One `http.ServeMux`
 
-1. **NgGoRPC v2 (`wsgrpc/v2` + `nggorpc`):** all interactive traffic (unary, live stream, batches) over one WebSocket per browser, shared across tabs.
+1. **NgGoRPC v2 (`wsgrpc/v2` + `nggorpc`):** all interactive traffic (unary, live stream, batches) over one WebSocket per browser, shared across tabs. Send and receive queues are `512 << 10` bytes per socket; the other server options and shutdown are in [AGENTS.md §5](../../AGENTS.md).
 2. **Plain HTTP**, only where HTTP semantics are needed:
-   - core: `POST /auth/*` (login flows, `ws-ticket`), `GET /auth/oauth/{provider}/callback`, `GET /api/v1/documents/{id}`, `GET /api/v1/print/{list}`, `POST /api/v1/uploads/{kind}` (streamed, size-capped), `GET /healthz`, `/readyz`, `/metrics`; `POST /api/v1/feedback` in test builds only;
-   - features (registered only when enabled): `GET /api/v1/invoices/{id}/qr.pdf` (`finance`), `GET /ical/v1/{token}.ics` (`comm`), `GET|POST /inquiry` (`admissions`).
+   - core: `POST /auth/*` (login flows, `ws-ticket`), `GET /auth/oauth/{provider}/callback`, `GET /theme.css` (public, `ETag`), `GET /api/v1/documents/{id}`, `GET /api/v1/print/{list}`, `POST /api/v1/uploads/{kind}` (streamed, size-capped), `GET /ical/v1/{token}.ics`, `GET /healthz`, `/readyz`;
+   - core, only when `SCHULKERN_ENV=test`: `GET /feedback/export` and `POST /feedback/{id}/close?ref=<commit>`, both behind the bearer token `SCHULKERN_FEEDBACK_TOKEN`;
+   - features (registered only when enabled): `GET /api/v1/invoices/{id}/qr.pdf` (`finance`), `GET|POST /inquiry` (`admissions`).
 
-State-changing HTTP routes are wrapped in `http.CrossOriginProtection`. Server options and shutdown: [AGENTS.md §5](../../AGENTS.md).
+`/metrics` is served only on a loopback listener, never through Caddy. State-changing HTTP routes are wrapped in `http.CrossOriginProtection`.
 
-## 2. Commit-Ordered Outbox
+## 2. Facts, Handlers and the Commit-Ordered Outbox
 
-`WHERE seq > last_seen` over an `IDENTITY` column loses events when transactions commit out of order. Instead:
+Two mechanisms, with separate jobs:
 
-1. In the business transaction: write domain rows, `INSERT INTO domain_events (event_id uuidv7, published_seq NULL, scopes text[], entity_type, entity_id, payload bytea)`, `pg_notify('outbox_wakeup','')`.
-2. One relay (session advisory lock on a dedicated connection) stamps committed rows in batches:
+**In-transaction fact handlers (business effects).** Core declares facts such as `StudentAbsenceChanged` (IDs and dates, no reason text). Enabled features register `func(ctx, tx, ev)` handlers at startup; core calls them inside the source transaction, so the absence and its meal, bus and care overrides commit or roll back together, with no consumer cursor and no lost effect. Slow or external effects (email, Graph, exports) are `background_jobs` enqueued in the same transaction.
+
+**Outbox relay (live updates to clients only).** It never runs business logic. `WHERE seq > last_seen` over an `IDENTITY` column loses events when transactions commit out of order. Instead:
+
+1. In the business transaction: write domain rows, `INSERT INTO domain_events (event_id uuidv7, published_seq NULL, scopes text[], type, entity_id, row_version, payload bytea)`, `pg_notify('outbox_wakeup','')`.
+2. One relay (session advisory lock on a dedicated connection) stamps committed rows in batches, numbering them in order:
    ```sql
    WITH claimed AS (
-     SELECT event_id FROM domain_events
-     WHERE published_seq IS NULL
-     ORDER BY created_at, event_id LIMIT 256
-     FOR UPDATE SKIP LOCKED)
-   UPDATE domain_events e SET published_seq = nextval('domain_events_pub_seq')
-   FROM claimed c WHERE e.event_id = c.event_id
-   RETURNING e.published_seq, e.scopes, e.entity_type, e.entity_id, e.payload;
+     SELECT event_id, row_number() OVER (ORDER BY created_at, event_id) AS rn
+     FROM (SELECT event_id, created_at FROM domain_events
+           WHERE published_seq IS NULL
+           ORDER BY created_at, event_id LIMIT 256
+           FOR UPDATE SKIP LOCKED) c),
+   base AS (
+     UPDATE outbox_cursor SET last_seq = last_seq + (SELECT count(*) FROM claimed)
+     RETURNING last_seq - (SELECT count(*) FROM claimed) AS start)
+   UPDATE domain_events e SET published_seq = base.start + claimed.rn
+   FROM claimed, base WHERE e.event_id = claimed.event_id
+   RETURNING e.published_seq, e.scopes, e.type, e.entity_id, e.row_version, e.payload;
    ```
-3. **Fan-out:** event `scopes` (`school`, `guardian:<id>`, `student:<id>`, `class:<id>`, `module:<id>`, `staff`, `kitchen`, `bus_route:<id>`, `care`, `finance`, `admissions`, `safety:<class>`, `evacuation:<event>`, `dpo`, `device:<id>`) are matched against each stream's server-verified scopes. Each subscriber has a bounded channel (`cap 64`); a full channel resets only that stream (`RESOURCE_EXHAUSTED` → resync).
-4. **Cross-feature consumers:** the same relay feeds in-process handlers of enabled features (e.g. `AbsenceReported` → `meals`, `bus`, `care`), each idempotent by `event_id`. Effects that must be atomic with the source (the absence cascade) run in the source transaction only for enabled features.
+3. **Envelope:** clients receive `Event{published_seq, type, entity_id, row_version, bytes payload}`. The payload is decoded by the lazy store of the owning feature, so the shell never loads feature messages. A store drops an event whose `row_version` is not newer than the one it holds.
+4. **Fan-out:** event `scopes` (`school`, `guardian:<id>`, `student:<id>`, `class:<id>`, `module:<id>`, `staff`, `admin`, `kitchen`, `bus_route:<id>`, `care`, `finance`, `admissions`, `safety:<class>`, `evacuation:<event>`, `dpo`, `device:<id>`) are matched against each stream's server-verified scopes. A payload must be safe for every scope it is sent to; health-tier events carry IDs only. Each subscriber has a bounded channel (`cap 64`); a full channel resets only that stream (`RESOURCE_EXHAUSTED` → resync).
 5. **Resume:** `resilientStream` sends `lastSeenPubSeq`; the server replays up to 500 missed authorized events, else sends `SnapshotRequired` and the stores reload via unary RPCs. Published events older than 7 days are pruned.
 
 ## 3. Rights Changes While Connected
 
-Changes to guardian links, roles, substitution/trip windows or device pairings emit `AuthzFactsChanged{user_ids}`. The hub rebuilds those sessions' facts and closes only streams no longer allowed; the whole socket closes with `1008` only when the session is revoked. Effect: under 1 s (`UJ-10.S3`).
+Changes to guardian links, roles, substitutions or device pairings emit `AuthzFactsChanged{user_ids}`. The hub rebuilds those sessions' facts and closes only streams no longer allowed; the whole socket closes with `1008` only when the session is revoked. The effect is live (`UJ-10.S3`). Facts with a time limit (substitution, trip window) carry `valid_until`, which the hub checks at every delivery, so they expire without an event.
 
 ## 4. Frontend Wiring
 
 - `provideNgGoRpcMultiTab({ pingInterval: 20000 }, { channelName: 'schulkern-rpc' })`: one leader tab holds the socket; others proxy via `BroadcastChannel`.
 - Stores are `@Injectable` classes with `signal`/`computed`, `rpcSignal()` and `injectConnection()`, one per feature, created only when its lazy route loads.
+- `SchoolThemeChanged` makes every tab swap its `/theme.css` link ([FRONTEND §3](FRONTEND-AND-UX.md)).
 - `1008` → every tab enters `auth_failed`, clears its stores and goes to `/login` (no reconnect storm).

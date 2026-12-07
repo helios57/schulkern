@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Erscheinungsbild der Schule</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="{{vars}}; min-height: 1100px; display: flex; flex-wrap: wrap">
+
+  <nav class="sk-side" aria-label="Hauptnavigation" style="min-height: 1100px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px">
+      <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+      <div class="sk-sm sk-strong" style="line-height: 1.2">Freie Schule Aare</div>
+    </div>
+    <a href="#uebersicht"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="#personen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="AllocationBoard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Epochen &amp; Module</a>
+    <a href="#exporte"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="#einstellungen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+        <div class="sk-over">Einstellungen</div>
+        <h1 class="sk-h1">Erscheinungsbild der Schule</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Gilt für die App, die Anmeldeseite, E-Mails und PDF-Ausdrucke. Änderungen erscheinen bei allen innert 2 Sekunden, ohne Neuladen.</p>
+      </div>
+      <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-toast" role="status"><span class="sk-live"></span>Gespeichert · bei allen aktiv</div>
+      </sc-if>
+      <button type="button" class="sk-btn" onClick="{{reset}}">Zurücksetzen</button>
+      <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern</button>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+      <div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3">Vorlage</h2>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{presets}}" as="p" hint-placeholder-count="6">
+              <button type="button" class="sk-row" aria-pressed="{{p.on}}" onClick="{{p.pick}}">
+                <span style="width: 20px; height: 20px; border-radius: 50%; flex: none; background: {{p.dot}}"></span>{{p.name}}
+              </button>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3">Hauptfarbe</h2>
+          <div>
+            <label class="sk-label" for="hue">Farbton <span class="sk-muted sk-num">{{hue}}°</span></label>
+            <div aria-hidden="true" style="height: 10px; border-radius: 99px; background: linear-gradient(to right, oklch(.5 .12 0), oklch(.5 .12 60), oklch(.5 .12 120), oklch(.5 .12 180), oklch(.5 .12 240), oklch(.5 .12 300), oklch(.5 .12 360))"></div>
+            <input id="hue" type="range" min="0" max="360" step="1" value="{{hue}}" onChange="{{setHue}}" style="width: 100%; height: 44px; margin: 0; accent-color: var(--sk-primary)">
+          </div>
+          <div>
+            <div class="sk-label" id="lbl-int">Intensität</div>
+            <div class="sk-seg" role="group" aria-labelledby="lbl-int" style="display: flex">
+              <sc-for list="{{intensities}}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div>
+            <div class="sk-label" id="lbl-acc">Akzentfarbe</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-for list="{{accents}}" as="a" hint-placeholder-count="4">
+                <button type="button" class="sk-row" aria-pressed="{{a.on}}" onClick="{{a.pick}}" style="width: auto">
+                  <span style="width: 20px; height: 20px; border-radius: 50%; flex: none; background: {{a.dot}}"></span>{{a.name}}
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3">Form und Schrift</h2>
+          <div>
+            <div class="sk-label" id="lbl-cor">Ecken</div>
+            <div class="sk-seg" role="group" aria-labelledby="lbl-cor" style="display: flex">
+              <sc-for list="{{corners}}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div>
+            <div class="sk-label" id="lbl-font">Schrift</div>
+            <div class="sk-seg" role="group" aria-labelledby="lbl-font" style="display: flex">
+              <sc-for list="{{fonts}}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div>
+            <div class="sk-label" id="lbl-def">Standard für neue Konten</div>
+            <div class="sk-seg" role="group" aria-labelledby="lbl-def" style="display: flex">
+              <sc-for list="{{defaults}}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+
+        <section class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+          <div class="sk-logo" style="width: 56px; height: 56px"><svg class="sk-i" style="width: 30px; height: 30px" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+          <div style="flex: 1 1 200px">
+            <h2 class="sk-h3">Logo und Name</h2>
+            <div class="sk-sm sk-muted">SVG oder PNG, höchstens 200 KB. Ohne Logo zeigt die App die Initialen.</div>
+          </div>
+          <button type="button" class="sk-btn">Datei wählen</button>
+        </section>
+      </div>
+
+      <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <h2 class="sk-h3">Vorschau</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <sc-for list="{{previews}}" as="v" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div class="sk-over">{{v.label}}</div>
+              <div class="sk" data-scheme="{{v.scheme}}" style="{{vars}}; border: 1px solid var(--sk-border-strong); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column">
+                <div class="sk-topbar">
+                  <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+                  <div class="sk-sm sk-strong" style="flex: 1">Freie Schule Aare</div>
+                  <div class="sk-avatar">NK</div>
+                </div>
+                <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+                  <div>
+                    <div class="sk-over">Epoche 2 · 19.10.–20.11.2026</div>
+                    <div class="sk-h2">Deine Wünsche</div>
+                  </div>
+                  <div class="sk-card" style="display: flex; flex-direction: column; gap: 10px; padding: 12px">
+                    <div style="display: flex; align-items: center; gap: 10px">
+                      <span class="sk-rank">1</span>
+                      <div style="flex: 1; min-width: 0">
+                        <div class="sk-h3">Holzwerkstatt II</div>
+                        <div class="sk-xs sk-muted">Do Nachmittag · 12 Plätze</div>
+                      </div>
+                    </div>
+                    <div class="sk-meter"><span style="width: 75%"></span></div>
+                  </div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                    <span class="sk-chip sk-chip--primary">1. Wunsch</span>
+                    <span class="sk-chip sk-chip--accent">Neu</span>
+                    <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erfüllt</span>
+                  </div>
+                  <button type="button" class="sk-btn sk-btn--primary sk-btn--block">Wünsche speichern</button>
+                  <button type="button" class="sk-btn sk-btn--block">Eigenmodul vorschlagen</button>
+                </div>
+                <nav class="sk-nav" aria-label="{{v.navLabel}}">
+                  <a href="#start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+                  <a href="#module" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+                  <a href="#konto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+                </nav>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h3">Lesbarkeit</h2>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <span class="sk-sm" style="flex: 1 1 220px">Text auf Hauptfarbe (hell)</span>
+            <span class="sk-sm sk-strong sk-num">{{ratioLight}} : 1</span>
+            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>AA erfüllt</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <span class="sk-sm" style="flex: 1 1 220px">Text auf Hauptfarbe (dunkel)</span>
+            <span class="sk-sm sk-strong sk-num">{{ratioDark}} : 1</span>
+            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>AA erfüllt</span>
+          </div>
+          <p class="sk-sm sk-muted" style="margin: 0">Du wählst Farbton und Intensität. Die Helligkeit legt Schulkern selbst fest, damit Texte bei jeder Farbe lesbar bleiben. Hell, dunkel, hoher Kontrast und Textgrösse wählt jede Person für sich.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { h: 220, c: 0.11, ah: 70, corners: 'soft', font: 'inter', def: 'auto', saved: false };
+  }
+  luminance(L, C, hDeg) {
+    const h = hDeg * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h);
+    const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3);
+    const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3);
+    const s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * b, 3);
+    const cl = (x) => Math.min(1, Math.max(0, x));
+    const r = cl(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+    const g = cl(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+    const bl = cl(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  }
+  ratio(y1, y2) {
+    const hi = Math.max(y1, y2), lo = Math.min(y1, y2);
+    return ((hi + 0.05) / (lo + 0.05)).toFixed(1);
+  }
+  renderVals() {
+    const st = this.state;
+    const set = (patch) => () => this.setState(Object.assign({ saved: false }, patch));
+    const radius = { sharp: '3px', soft: '10px', round: '18px' }[st.corners];
+    const fontStacks = {
+      inter: '"Inter", system-ui, sans-serif',
+      system: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      atkinson: '"Atkinson Hyperlegible", system-ui, sans-serif'
+    };
+    const presets = [
+      { name: 'Aare', h: 220, c: 0.11, ah: 70 }, { name: 'Wald', h: 155, c: 0.1, ah: 60 },
+      { name: 'Beere', h: 355, c: 0.13, ah: 200 }, { name: 'Schiefer', h: 255, c: 0.05, ah: 70 },
+      { name: 'Terrakotta', h: 40, c: 0.12, ah: 220 }, { name: 'Violett', h: 300, c: 0.12, ah: 85 }
+    ];
+    const opt = (key, field, name) => ({ name: name, on: st[field] === key, pick: set({ [field]: key }) });
+    return {
+      vars: '--sk-h: ' + st.h + '; --sk-c: ' + st.c + '; --sk-ah: ' + st.ah + '; --sk-r: ' + radius + '; --sk-font: ' + fontStacks[st.font],
+      hue: st.h,
+      saved: st.saved,
+      setHue: (e) => this.setState({ h: Number(e.target.value), saved: false }),
+      reset: set({ h: 220, c: 0.11, ah: 70, corners: 'soft', font: 'inter', def: 'auto' }),
+      save: () => this.setState({ saved: true }),
+      presets: presets.map((p) => ({
+        name: p.name, dot: 'oklch(.5 ' + p.c + ' ' + p.h + ')',
+        on: st.h === p.h && st.c === p.c && st.ah === p.ah,
+        pick: set({ h: p.h, c: p.c, ah: p.ah })
+      })),
+      intensities: [
+        { name: 'Dezent', on: st.c <= 0.07, pick: set({ c: 0.05 }) },
+        { name: 'Normal', on: st.c > 0.07 && st.c < 0.14, pick: set({ c: 0.11 }) },
+        { name: 'Kräftig', on: st.c >= 0.14, pick: set({ c: 0.16 }) }
+      ],
+      accents: [
+        { name: 'Bernstein', ah: 70 }, { name: 'Koralle', ah: 30 }, { name: 'Türkis', ah: 200 }, { name: 'Flieder', ah: 300 }
+      ].map((a) => ({ name: a.name, dot: 'oklch(.8 .14 ' + a.ah + ')', on: st.ah === a.ah, pick: set({ ah: a.ah }) })),
+      corners: [opt('sharp', 'corners', 'Eckig'), opt('soft', 'corners', 'Weich'), opt('round', 'corners', 'Rund')],
+      fonts: [opt('inter', 'font', 'Inter'), opt('system', 'font', 'Systemschrift'), opt('atkinson', 'font', 'Atkinson')],
+      defaults: [opt('auto', 'def', 'Wie das Gerät'), opt('light', 'def', 'Hell'), opt('dark', 'def', 'Dunkel')],
+      previews: [
+        { label: 'Hell', scheme: 'light', navLabel: 'Vorschau hell' },
+        { label: 'Dunkel', scheme: 'dark', navLabel: 'Vorschau dunkel' }
+      ],
+      ratioLight: this.ratio(this.luminance(0.99, 0, 0), this.luminance(0.5, st.c, st.h)),
+      ratioDark: this.ratio(this.luminance(0.78, st.c * 0.9, st.h), this.luminance(0.18, 0.03, st.h))
+    };
+  }
+}
+</script>
+</body>
+</html>
