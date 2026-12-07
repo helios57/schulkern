@@ -2,7 +2,7 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 181 Requirements (144 MUST · 31 SHOULD · 6 COULD)
+## Catalogue: 183 Requirements (146 MUST · 31 SHOULD · 6 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
@@ -10,7 +10,7 @@
 | Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 17 |
 | Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 16 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 18 |
-| Governance, privacy, accounts, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 23 |
+| Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 25 |
 | Admissions & lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 11 |
 | Attendance, safety, emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 12 |
 | Runtime, footprint, dependencies | `REQ-TECH-SYS` | [technical/01](technical/01-runtime-hardware-and-kiss.md) | 11 |
@@ -30,10 +30,11 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 - **Rules warn, staff override** ([ADR-23](../DECISIONS.md)): write business rules as warnings; hard stops only for access, consent and court orders, integrity, and bank/authority formats.
 - **Testable wording:** numbers, states and roles; no "fast" or "secure".
 - **Adding one:** next number, a journey step (happy path + denial or edge case), a matrix row, and the counts (AGENTS.md §8).
+- **One clause, one check:** every clause of a requirement is asserted by a journey step; a clause no step can assert is reworded or removed. A customer `MUST` has at least one happy-path and one edge or denial step.
 
 ## Definition of Done
 
-1. Every journey step referencing the requirement has one tagged Playwright test (UJ-12: Go integration test), green with only core + its feature enabled and with all features.
+1. Every journey step referencing the requirement has one tagged Playwright test (UJ-12: Go integration test), green with only core + its feature enabled and with all features; the steps marked for the phone also at 390 px (`REQ-TECH-QA-003`).
 2. Allow and deny paths per persona, and who may override which soft rule, are in the authorization matrix test.
 3. Go tests run against real PostgreSQL, no mocks.
 4. The UI works at 320 px, passes `axe-core` and has `de-CH`, `fr-CH`, `it-CH` and `en` strings.

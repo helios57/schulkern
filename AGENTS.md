@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-181 requirements (144 MUST · 31 SHOULD · 6 COULD) · 15 personas · 13 journeys with 171 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
+183 requirements (146 MUST · 31 SHOULD · 6 COULD) · 15 personas · 17 journeys with 403 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -115,6 +115,8 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 1. **No mocks or bypasses:** `testdb` clones, `clock.Clock`, Mailpit, local `httptest` servers for OAuth/Graph/adapters, real browsers. Forbidden: SQL mocks, fake transports, `ForceLogin`, `SkipMFA`, auth-bypassing test flags, `time.Sleep` for timing. Testers on the test instance log in for real (`SCHULKERN_TESTERS`, ADR-25).
 2. **Coverage:** `go test -cover` ≥ 90 % on `internal/core/...`, `internal/domain/...`, `qrbill` and `iso20022`. Vitest for stores and services.
 3. **Journey tests:** one Playwright test per `UJ-xx.Sy/Ez`, tagged `@UJ-xx.Sy` (UJ-12: Go integration tests); "live" means within 2 s without reload. The gate covers the steps of started phases ([PLAN.md](docs/PLAN.md)).
+   - **Screen coverage:** every user-visible action, state and warning on a design board is asserted by at least one journey step. A step names its boards as `(screens: …)`; [design/README §6](design/README.md) lists the steps per board (check in §8). A board change without a step change is incomplete.
+   - **Phone:** the main path of every screen also runs at 390 px: the steps under *Phone* in each journey header run a second time in the phone project (390 × 844). The 320 px no-overflow check and `axe-core` run on every page of every test.
 4. **Feature-alone runs:** each feature's journey tests run with only core + that feature, and once with everything enabled.
 5. **Offline & timing:** `context.setOffline()` + server restarts; concurrency timing via `testing/synctest`.
 6. **After each test:** 0 connections, streams and subscribers; goroutines back to baseline.
@@ -141,8 +143,8 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 **In one commit:**
 1. requirement row (next number; dropped rows are deleted and their numbers never reused);
-2. journey step(s) with a happy path and a denial/edge case, plus the journey's "Requirements" line;
-3. matrix row;
+2. journey step(s) with a happy path and a denial/edge case, each one focused scenario with concrete data and its boards as `(screens: …)`, plus the journey's "Requirements", "Features" and "Phone" lines; a step that grows a second scenario is split into a new ID;
+3. matrix row, and for a screen the board row in [design/README §6](design/README.md);
 4. PROFILES §3 if rights change;
 5. counts in §1, `README.md`, `requirements/README.md` and the matrix header;
 6. a fact-based ADR if a trade-off is involved.
@@ -162,6 +164,23 @@ comm -23 <(grep -ohE '^\| `REQ-[A-Z]+-[A-Z]+-[0-9]{3}' docs/requirements/*/*.md 
 grep -ohE '^\| `REQ-[A-Z]+-[A-Z]+-[0-9]{3}' docs/requirements/*/*.md | grep -oE 'REQ-[A-Z0-9-]+' | sort | uniq -d
 # German sharp s (U+00DF) in docs, except the rule mentions themselves
 grep -rn --include=*.md $'\xc3\x9f' . | grep -vE $'never .\xc3\x9f|no .\xc3\x9f|zero .\xc3\x9f'
+# screen coverage (design/README §6): steps in the board table that do not exist
+comm -23 <(grep -E '^\| `[A-Z][A-Za-z]+` \|' design/README.md | grep -oE 'UJ-[0-9]{2}\.[SE][0-9]+' | sort -u) \
+         <(grep -ohE '^### `UJ-[0-9]{2}\.S[0-9]+|^\| `UJ-[0-9]{2}\.E[0-9]+' docs/user-journeys/UJ-*.md | grep -oE 'UJ-[0-9]{2}\.[SE][0-9]+' | sort -u)
+# boards in the table without any step (Main is the token board)
+grep -E '^\| `[A-Z][A-Za-z]+` \|' design/README.md | grep -vE 'UJ-[0-9]{2}\.[SE][0-9]+|^\| `Main` '
+# (screens: …) references to boards that do not exist in design/project
+comm -23 <(grep -ohE '\(screens: [^)]*\)' docs/user-journeys/UJ-*.md | grep -oE '`[A-Za-z]+`' | tr -d '`' | sort -u) \
+         <(ls design/project | sed -n 's/\.dc\.html$//p' | sort -u)
+# boards in design/project without a row in the table
+comm -13 <(grep -oE '^\| `[A-Z][A-Za-z]+` \|' design/README.md | tr -d '|` ' | sort -u) \
+         <(ls design/project | sed -n 's/\.dc\.html$//p' | grep -v 'Phone$' | sort -u)
+# boards a step names that are missing from that board's row in the table
+for f in docs/user-journeys/UJ-*.md; do
+  awk 'match($0, /UJ-[0-9][0-9]\.[SE][0-9]+/) && ($0 ~ /^### `UJ/ || $0 ~ /^\| `UJ/) { id = substr($0, RSTART, RLENGTH) }
+       { s = $0; while (match(s, /\(screens: [^)]*\)/)) { t = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
+           while (match(t, /`[A-Za-z]+`/)) { print substr(t, RSTART + 1, RLENGTH - 2), id; t = substr(t, RSTART + RLENGTH) } } }' "$f"
+done | while read -r board id; do grep -E "^\| \`$board\` \|" design/README.md | grep -q "\`$id\`" || echo "$board $id"; done
 ```
 
 ## 9. Conventions
@@ -171,3 +190,4 @@ grep -rn --include=*.md $'\xc3\x9f' . | grep -vE $'never .\xc3\x9f|no .\xc3\x9f|
 - **Commits:** Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `chore:`), one logical change each, with the agent co-author line. Work on `main`, before and after the first code; CI must stay green. Push only when asked.
 - **Environment:** the developer machine is Windows 11 (PowerShell + Git Bash); CI and production are Linux, so anything that ships is POSIX shell.
 - `C:\workspace\lernja` is read-only.
+- **The partner school's current system is inspiration for requirements, not a template** (owner, 2026-12-07): it is disliked and tedious to use. Take over what the school needs (data, rules, workflows), never its screens or interaction. No screenshots, texts, module lists or names from it in the repository; findings enter only as anonymised requirement changes.

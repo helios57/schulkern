@@ -1,38 +1,53 @@
 # User Journey `UJ-13`: Epoch Modules Alone, Adapters to Existing Systems & Test-Build Feedback
 
-- **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher/Coach Lukas), `UP-15` (Operator Ivo)
-- **Requirements:** `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`–`REQ-TECH-SYS-011`, `REQ-TECH-QA-011`
-- **Features:** core + `epochs` only for S1–S3 and E1–E3 (the point of this journey). S4 and E4 are core, on the test instance.
+- **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-15` (Operator Ivo)
+- **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-QA-011`
+- **Features:** core + `epochs` only for S1–S3 and E1–E3 (the point of this journey). S4–S7 and E4–E6 are core, on the test instance. The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
 - **Preconditions:**
   1. A fresh installation with `SCHULKERN_FEATURES=epochs` ([ADR-24](../DECISIONS.md)): no half-day schedules, meals, finance or other features.
-  2. The school's existing administration system exports two UTF-8 CSV files with fixed English headers and its own IDs: `students.csv` (56 rows: `external_id`, name, grade, class, optional student email, guardian 1/2 name + email; one row lacks the grade) and `staff.csv` (6 teachers).
+  2. The school's existing administration system exports two UTF-8 CSV files with fixed English headers and its own IDs: `students.csv` (56 rows: `external_id`, name, birth date, grade, class, optional student email, guardian 1/2 name + email; row 38 lacks the grade) and `staff.csv` (6 teachers).
   3. The test instance runs the same build with `SCHULKERN_ENV=test` and the synthetic demo school; `SCHULKERN_TESTERS` binds `UP-09`'s real mailbox to the admin persona ([ADR-25](../DECISIONS.md)).
+- **Phone (390 px):** S1 and S4 also run in the phone project (boards `RosterImport`, `Feedback`).
 
 "Live" means within 2 s without reload (AGENTS.md §6).
 
 ## Scenarios
 
 ### `UJ-13.S1` — Epochs Only, Roster from the Existing System
-1. **Action:** `UP-09` uploads both files as a dry run, commits, and starts invitation wave 1 (OS students, guardians, teachers).
-2. **Expected:** 55 students, their guardians (linked, `INVITED`, `custody` + `academic_view`), 6 teachers and the classes exist with `external_source = 'roster-csv'` and their `external_id`s; the row without a grade is listed in the sync report and not imported. The navigation shows only *People*, *Epochs & modules*, *Exports* and *Settings*. No invitation leaves before the wave; primary pupils get none (no login). Invited users sign in by magic link or the school's Microsoft accounts.
+1. **Action:** `UP-09` uploads both files, runs the dry run and commits (screens: `RosterImport`, `People`).
+2. **Expected:** 55 students, their guardians (linked, `custody` + `academic_view`, status *Noch nicht eingeladen*), 6 teachers and 5 classes exist with `external_source = 'roster-csv'` and their `external_id`s; row 38 is in the sync report and not imported. The navigation shows only *Übersicht*, *Personen*, *Module*, *Exporte* and *Einstellungen*. No invitation has left (Mailpit is empty); pupils below the login grade have the status *Ohne Login*.
 
-### `UJ-13.S2` — Full Epoch Cycle Without Schedules
-1. **Action:** `UP-09` checks the time windows in *Settings* (as in `UJ-02`) and creates Epoch 2 `[2026-10-26, 2026-12-19)` with its enrolment window. In *Meine Module* teacher `UP-04` creates the module *Holzwerkstatt II* (title, subject, kind, 2 WS, description; rule OS 7–9), offers it for Epoch 2 (Tue W4–W5, max 12), saves the draft and releases it. `UP-09` creates and releases, for their teachers, *Robotik-Labor* (OS 7–9, Tue W4, 1 WS, max 8), *Töpfern* (OS 7–9, Tue W4, 1 WS) and *Werken* (grades 3–6, Thu W4, 1 WS). No module has a prerequisite rule (fresh installation, no earlier epoch). The enrolment window opens. `UP-03` builds and submits her own plan, using the search list and the planner; Reto builds Mael's plan (*Werken*); class teacher `UP-04` enrols Leo in *Werken* on his behalf. Eleven OS students request *Robotik-Labor* with the alternative *Töpfern*. `UP-09` sends the reminder; the window closes (draw seed `20261009`); the coaches confirm the plans.
-2. **Expected:** *Holzwerkstatt II* gets a generated code; as a draft it is invisible to Nora, and on release it appears live in her planner and search list. As `UJ-02.S2`, checking only time windows because no half-day schedule exists: no student has two offerings in one window; *Robotik-Labor* confirms 8 in the seed's lottery order and moves the other 3 to *Töpfern*; same seed, same result; nothing is assigned automatically. Sandra sees Mael's plan as Reto does. Leo's enrolment is marked *entered by Lukas Meier* (audited). Students and guardians see *My week* live; `UP-04` sees his participant list and downloads it as CSV and A4 PDF. The emails (*window open*, *reminder*, *plan confirmed*) name no child and no module.
+### `UJ-13.S2` — Planning Without `schedules`: Time Windows Only
+1. **Action:** With Epoch 2 and its released offerings as in `UJ-02`, `UP-03` builds and submits her plan (screens: `Planner`).
+2. **Expected:** The planner works on time windows alone: no half-day hint appears anywhere, every window offers its offerings, and the plan is `SUBMITTED`. `WhoAmI` lists only `epochs`; no schedule entry is in the navigation; `schedules.v1` RPCs answer `UNIMPLEMENTED`.
 
-### `UJ-13.S3` — Results to the Existing System
-1. **Action:** After the plans are confirmed, `UP-09` opens *Exports* for Epoch 2; `UP-03` downloads her week as an `.ics` file from *My week*, and `UP-03` and `UP-04` subscribe to their iCal feeds.
-2. **Expected:** A CSV of enrolments with the students' `external_id`s and the Schulkern module codes. The downloaded file and Nora's iCal feed (core) list her windows weekly through Epoch 2; `UP-04`'s lists his offerings. With an export target configured, the same export runs after every confirmation or move.
+### `UJ-13.S3` — Enrolments Back to the Existing System
+1. **Action:** After the plans are confirmed, `UP-09` opens *Exporte*, picks *Epoche 2* and clicks *CSV herunterladen* (screens: `Exports`).
+2. **Expected:** `einschreibungen-epoche-2.csv`: one row per enrolment with the student's `external_id`, the Schulkern module code, group, weekday, time window and status; UTF-8, the same rows as the enrolment overview. The download is listed under *Verlauf* (time, export, by whom, *Heruntergeladen*, row count).
 
 ### `UJ-13.S4` — Feedback on a Test Build
-1. **Action:** On the test instance `UP-09` signs in as a tester (magic link to her real mailbox, TOTP), taps *Feedback* on the enrolment overview, writes *"Show the workload next to each name"* and attaches a photo of her screen.
-2. **Expected:** Stored with route, build ID (short commit SHA), locale, viewport and the image. The next Claude Code session fetches it with `GET /feedback/export` (token) or `schulkern feedback export`, turns it into a requirement/journey change and then code, and closes it with the commit reference (`POST /feedback/{id}/close?ref=<commit>`). The item and her tester account survive the nightly demo reset.
+1. **Action:** On the test instance `UP-09` signs in as a tester (sign-in link to her real mailbox, TOTP), taps *Feedback* on the page she is on (from Phase 2: the enrolment overview), writes *"Bitte die Wochenstunden neben jedem Namen anzeigen."*, attaches a photo of her screen and clicks *Feedback senden* (screens: `Feedback`).
+2. **Expected:** The form lists what is sent along (*Seite*, *Build*, *Sprache*, *Bildschirm*). After sending: *Danke für dein Feedback* with the item number and time. Stored: note, the route of that page (`/epochs/2/enrolments`), build ID (short commit SHA), locale `de-CH`, viewport and the image. *Weiteres Feedback* opens an empty form; *Zurück zur Seite* closes the sheet.
+
+### `UJ-13.S5` — An AI Session Fetches and Closes Feedback
+1. **Action:** A script calls `GET /feedback/export` with the token, then `POST /feedback/{id}/close?ref=3f2a91c` for the item of `UJ-13.S4`; the same with `schulkern feedback export`.
+2. **Expected:** The export lists the open item with all stored fields and a link to the image. After closing, the item carries the commit reference and is no longer in the export of open items.
+
+### `UJ-13.S6` — Nightly Reset Keeps Feedback and Testers
+1. **Action:** The nightly reset runs on the test instance (`clock.Clock`); before it, `UP-09` changed demo data (from Phase 1: a student's coach) and sent one feedback item.
+2. **Expected:** Domain tables are back at the demo seed (her change is gone); the feedback item, `UP-09`'s tester account, her second factor and her sessions survive.
+
+### `UJ-13.S7` — Screenshot Gallery of a Build
+1. **Action:** A tester opens `/gallery/<sha>/` of the running test build.
+2. **Expected:** One screenshot per journey step and screen at 320 px and 1280 px in the default locale, named by step ID. In production the path does not exist (`UJ-13.E4`).
 
 ## Edge Cases
 
 | ID | Trigger | Expected |
 | :--- | :--- | :--- |
-| `UJ-13.E1` | `UP-09` corrects Nora's name locally (reason *"spelling per passport"*); the next roster upload changes her class and no longer contains one student. | The class follows the source. The name stays as a `field_overrides` entry (badge, reason; [ADR-23](../DECISIONS.md)) and the sync report lists it. The missing student is flagged for review, never deleted. Rows are matched on `external_id` only. |
+| `UJ-13.E1` | Nora's first name is corrected locally (`UJ-17.S5`: *Norah* → *Nora*, reason *"Schreibweise gemäss Pass"*); the next roster upload still says *Norah* and moves her to class *OS 8/9* (screens: `RosterImport`, `PersonDetail`). | The dry run shows *Klasse: wird übernommen* and *Vorname: Override bleibt*. After the commit the class follows the source; the name stays *Nora* as a `field_overrides` entry (badge, reason; [ADR-23](../DECISIONS.md)) and the sync report lists it. Rows are matched on `external_id` only. |
 | `UJ-13.E2` | A client calls `ReportAbsence` while the `absences` feature is disabled. | `UNIMPLEMENTED`; no routes, jobs or handlers of disabled features run, except their maintenance hooks (retention, key rotation). Enabling the feature later works on the existing people data without a migration step. |
 | `UJ-13.E3` | A code change makes `internal/domain/epochs` import `internal/domain/schedules`. | CI fails the feature import-graph check; features may import only `internal/core/...` and shared libraries. |
-| `UJ-13.E4` | The same build runs with `SCHULKERN_ENV=production`. | No *Feedback* button; `/feedback/*` and `/gallery/*` answer `404`; `demo-seed` refuses to run against a production database. |
+| `UJ-13.E4` | The same build runs with `SCHULKERN_ENV=production` (screens: `Login`). | No *Feedback* button and no *Testversion* chip on the login page; `/feedback/*` and `/gallery/*` answer `404`; `demo-seed` refuses to run against a production database. |
+| `UJ-13.E5` | `GET /feedback/export` without a token or with a wrong one; `POST /feedback/999/close`. | `401` without any item data; `404` for the unknown item. |
+| `UJ-13.E6` | A tester opens the form, attaches an image, removes it, then clicks *Abbrechen*; later sends a note without an image (screens: `Feedback`). | *Abbrechen* stores nothing. The second item is stored without an image, and the confirmation does not mention one. |

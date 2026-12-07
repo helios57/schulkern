@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-06` (Bus Driver Beat), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-12` (Secretary Andrea)
 - **Requirements:** `REQ-CUST-OPS-001`–`REQ-CUST-OPS-011`, `REQ-CUST-OPS-013`–`REQ-CUST-OPS-017`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-021`, `REQ-CUST-SAFE-012`, `REQ-TECH-SYS-009`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-003`, `REQ-TECH-SEC-007`, `REQ-TECH-QA-004`
-- **Features:** all four on here. `absences`: S1, S2, E1, E2, E4, E6, E8. `meals`: S2, S5. `bus`: S3, S6, E5, E7. `care`: S4, S8, E3. S7 prints each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`).
+- **Features:** all four on here. `absences`: S1, S2, E1, E2, E4, E6, E8. `meals`: S2, S5, S9 (`COULD`, in no phase). `bus`: S3, S6, E5, E7. `care`: S4, S8, S10, E3, E9. S7 and E10 print each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`).
 - **Preconditions:**
   1. Leo, Tuesday: `AM + PM`, vegetarian meal, consented peanut-anaphylaxis tag, AM/PM ride *Route Nord* (*Dorfplatz*), *Hort* `15:30–17:30`. Free meal cancellation until `08:00`.
   2. Mael (`UP-02`) boards at *Hofmatt Abzweigung* (Reto) Mon–Tue, *Thun Bahnhof* (Sandra) Wed–Fri.
@@ -29,8 +29,8 @@
 2. **Expected:** Ruth is on the pickup list; `UP-07` records the pickup; `UP-01` sees *Picked up 17:15 (Ruth Keller)* live.
 
 ### `UJ-03.S5` — Weekly Menu with Allergens
-1. **Action:** `UP-05` publishes next week's menu (Tuesday vegetarian: *peanuts*, *celery*). `UP-04` adds himself and a guest speaker as staff/guest meals for Tuesday (`REQ-CUST-OPS-014`).
-2. **Expected:** Menu in the parent portal (and Leo's calendar when `comm` is on). Tuesday: red anaphylaxis badge for Leo only. Vegetarian +2 (name and menu only). Month-end staff export lists `UP-04`'s meal; the guest meal goes to the school cost centre.
+1. **Action:** `UP-05` publishes next week's menu (Tuesday vegetarian: *peanuts*, *celery*).
+2. **Expected:** Menu in the parent portal (and Leo's calendar when `comm` is on). On Tuesday's kitchen list Leo, and only Leo, carries the red anaphylaxis badge (declared allergen matches his consented tag).
 
 ### `UJ-03.S6` — Bus Delay to Affected Families Only
 1. **Action:** `07:28`, `UP-06` taps *+10 min* on the morning trip.
@@ -40,9 +40,17 @@
 1. **Action:** `07:00`, `UP-12` prints class rosters, kitchen list, *Route Nord* manifest and emergency cards.
 2. **Expected:** A4 portrait PDFs with print time, confidentiality footer and complete columns (PNG check); no absence reasons. Logged in the admin audit trail; the emergency cards (health tier) also via `audit.append`, the allergy tags not.
 
-### `UJ-03.S8` — Same-Day Care & Holiday Care Week
+### `UJ-03.S8` — Care Booking, Waitlist & Automatic Promotion
+1. **Action:** `UP-01` books *Hort* for Leo on Thursdays `15:30–17:30`; the Thursday group then has 12 of 12 places taken. A second family books the same Thursday; later `UP-01` cancels one Thursday before the care cutoff.
+2. **Expected:** `UP-01`'s booking succeeds and `UP-07`'s roster updates live. The second family is waitlisted for that Thursday and is promoted automatically, with a notification, when `UP-01` cancels.
+
+### `UJ-03.S9` — Staff & Guest Meals (`REQ-CUST-OPS-014`, `COULD`)
+1. **Action:** `UP-04` adds himself and a guest speaker as staff/guest meals for Tuesday.
+2. **Expected:** Vegetarian +2 on the kitchen list (name and menu only). The month-end staff export lists `UP-04`'s meal; the guest meal goes to the school cost centre.
+
+### `UJ-03.S10` — Same-Day Care & Holiday Care Week
 1. **Action:** `11:00`, `UP-01` books an extra *Hort* afternoon today (lead time `2 h`, 1 place left) and 3 days of the autumn holiday care week.
-2. **Expected:** Both succeed; `UP-07`'s roster updates live. A second family for the same place is waitlisted and promoted automatically (with a notification) when a booking is cancelled; `UP-07` may also add them over capacity with a reason. Holiday days appear in Leo's bookings and as billable lines.
+2. **Expected:** Both succeed; `UP-07`'s roster updates live. The holiday days appear in Leo's bookings and as billable lines.
 
 ## Edge Cases
 
@@ -50,9 +58,11 @@
 | :--- | :--- | :--- |
 | `UJ-03.E1` | Raw frames at kitchen and bus tablets for an absence noted *"Fever / migraine"*. | No reason or medical field in the frames (removed server-side). |
 | `UJ-03.E2` | `UP-01` cancels a morning absence at `10:30` (*"cleared for afternoon"*). | Afternoon class, *Hort* and return bus restored in the same single transaction (registered handlers); the meal follows the meal cutoff. |
-| `UJ-03.E3` | Someone not on the pickup list, or under a restriction, wants Leo. | Red banner; release only after `UP-09` records a verified emergency authorization (court order: hard stop). |
+| `UJ-03.E3` | `17:10`, a neighbour who is not on Leo's pickup list comes for him. | Red banner *not on the pickup list*; `UP-07` cannot record the release until `UP-09` records a verified emergency authorization (phone call with `UP-01`, audited). A court restriction is `UJ-09.S8`. |
 | `UJ-03.E4` | 30 absences at `07:30:00` while the kitchen tablet is offline for 30 s. | 30 consecutive `published_seq`; all delivered in order on reconnect. |
 | `UJ-03.E5` | *Different stop today* for Leo; the trip is full. | Alternatives (*not riding*, *direct pickup*) or *ask the office*; `UP-12` overbooks with a reason, manifest shows *+1 over capacity*. |
 | `UJ-03.E6` | Absence `Fri–Tue` over a weekend and a school holiday Monday. | Overrides only Fri and Tue; nothing billable for the other days. |
 | `UJ-03.E7` | Bus tablet dies mid-trip; `UP-06` continues on a spare phone. | Synced check-ins present, the rest re-entered; the dead tablet's later flush adds no duplicates. |
 | `UJ-03.E8` | `UP-01` reports an absence for a past date. | Warning *"date in the past"*; becomes a request to `UP-12`, who confirms with a reason (audited) or declines. |
+| `UJ-03.E9` | `13:00`, a family asks for a *Hort* place today on a full afternoon (12 of 12) and inside the `2 h` lead time. | Warnings *capacity* and *lead time*; the request goes to `UP-07`, who adds the child with a reason (*13 / 12*, badge, audit row) or declines with a reason; the family sees the outcome live. |
+| `UJ-03.E10` | The paired kitchen tablet requests the emergency-cards PDF and a class roster. | `PERMISSION_DENIED` for both; the kitchen list prints. Each print is in the audit trail. |

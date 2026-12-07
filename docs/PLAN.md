@@ -17,6 +17,7 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 2. SMTP relay and sender address, and the Microsoft/Google OAuth client registrations (the owner decides; needed before Phase 0, step 7 and Phase 1, step 3).
 3. Where does production for the school run: on the same cluster as the test instance, or elsewhere (own VM path of [ADR-20](DECISIONS.md))?
 4. Image build: GitHub Actions pushing to the owner's container registry, or a mirror on the hosting project's forge that builds it? Decide with the hosting project before Phase 0, step 7.
+5. Open points from the journey review (2026-12-07); until answered, the journeys assert the behaviour in brackets: (a) the room double-booking warning on the offering form is `REQ-CUST-ACAD-017` (`COULD`, `UJ-02.E7`, in no phase): build it in Phase 2? (b) The boards ask for a comment when a pending enrolment is accepted; the requirement makes it optional [optional; the steps always give one]. (c) May a teacher change the time of a released offering that already has enrolments? [only without enrolments, `UJ-14.S15`]. (d) What happens when a student changes a confirmed plan while the window is open? [not asserted; a submitted plan returns to `DRAFT`, `UJ-15.S14`]. (e) Where does a coach decide removal requests: the coach list has no panel for them yet [the school admin's inbox, `UJ-15.E2`].
 
 **Answered**
 - Hosting (2026-12-07): the owner's hosting project runs the test instance as containers on the owner's Kubernetes cluster in Switzerland and provides the namespace, DNS name, TLS, secret store and off-site backup mirror ([ADR-25](DECISIONS.md), [OPERATIONS §4](architecture/OPERATIONS-AND-DEPLOYMENT.md)). Host names and secrets stay out of this repository. When a first image exists, send its tag + digest and the `deploy/k8s/` path to the hosting project.
@@ -35,19 +36,19 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 
 | Phase | Delivers | Journey steps | Requirement focus (`REQ-CUST-…` unless marked `SYS`, `RPC`, `DB`, `SEC`, `QA`, `TECH-OPS`) |
 | :---: | :--- | :--- | :--- |
-| 0 | Walking skeleton, sessions, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S1 (without the passkey part), E2–E4; UJ-12.S1–S4, E2, E5, E6; UJ-13.S4, E3, E4 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-010` |
-| 1 | Minimal core: logins, `authz`, people, classes and coaches, time windows, roster upload, theme | UJ-01.S2–S4, E1, E5; UJ-11.S7, S8, E7; UJ-13.S1, E1, E2 | `GOV-001`, `-009`, `-015`, `-021`, `-022`, `-023`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
-| **2** | **`epochs` feature → first test version** | UJ-02.S2, S3, S5, S7, S8, E3, E4, E6, E9, E10; UJ-13.S2, S3 | `ACAD-006`–`010`, `-012`, `-018`, `-019`; `SYS-009` |
-| 3 | `schedules`; passkeys, password, account self-service; scheduled roster fetch | UJ-02.S1, S4, E1, E2, E5; UJ-01.S1 (passkey part); UJ-11.S1–S5, E1–E5 | `ACAD-001`–`005`, `-013`; `GOV-012`, `-013` |
-| 4 | `health`, `learning`, `absences`, `meals`, `bus`, `care`, device pairing | UJ-06.S1, E1, E2, E4, E5, E7; UJ-02.S6, E8; UJ-03 (all); UJ-07.S2, E2, E4; UJ-11.S6, E6; UJ-12.S5, E1, E4 | `GOV-003`, `-004`, `-020`; `ACAD-014`–`016`; `CUST-OPS-*`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
+| 0 | Walking skeleton, sessions, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S6, E2–E4, E6, E7; UJ-12.S1–S4, E2, E5–E7; UJ-13.S4–S7, E3–E6 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-010` |
+| 1 | Minimal core: logins, `authz`, people, classes and coaches, time windows, roster upload, theme | UJ-01.S1–S5, S7–S12, E1, E5, E8–E11; UJ-11.S1, S2, S7–S9, S12, S13, S15, S16, E7–E9, E12; UJ-13.S1, E1, E2; UJ-17.S1–S25, E1–E12, E22 | `GOV-001`, `-009`, `-015`, `-021`–`-025`; `COMM-010`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
+| **2** | **`epochs` feature → first test version** | UJ-02.S2, S3, S5, S7–S12, E3, E4, E6, E9–E13, E15; UJ-11.S10, S11, E10; UJ-13.S2, S3; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S26–S46, E13–E21 | `ACAD-006`–`010`, `-012`, `-018`, `-019`; `COMM-009`, `-011` (core part); `SYS-009` |
+| 3 | `schedules`; passkeys, password, account self-service; scheduled roster fetch | UJ-02.S1, S4, S13, S14, E1, E2, E5, E14; UJ-11.S3–S5, S14, E1–E5, E11 | `ACAD-001`–`005`, `-013`; `GOV-012`, `-013` |
+| 4 | `health`, `learning`, `absences`, `meals`, `bus`, `care`, device pairing | UJ-06.S1, E1, E2, E4, E5, E7; UJ-02.S6, E8; UJ-03 (all except S9); UJ-07.S2, E2, E4; UJ-11.S6, E6; UJ-12.S5, E1, E4 | `GOV-003`, `-004`, `-020`; `ACAD-014`–`016`; `CUST-OPS-*`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
 | 5 | `safety` | UJ-09 (all) | `SAFE-*`, `RPC-010` |
-| 6 | `comm` | UJ-04 (all) | `COMM-*`, `RPC-009` |
-| 7 | `finance` | UJ-05 (all except E9) | `FIN-*` |
-| 8 | `admissions`, family changes, withdrawal | UJ-08 (all); UJ-10.S1–S4, E1–E3, E5, E6 | `ADM-001`–`010`; `GOV-010`, `-011` |
-| 9 | Privacy rights, retention, `m365` | UJ-06.S2–S5, E6; UJ-10.S5, E4 | `GOV-002`, `-005`–`-008`, `-014`, `-016`–`-019`; `DB-008` |
-| 10 | Full import, rollover, pupil lists, incident response, benchmark → **v1.0** | UJ-07.S1, S3–S5, E1, E3, E5, E6; UJ-12.S6, E3 | `ACAD-011`; `ADM-011`; `TECH-OPS-005`, `-006`, `-008`, `-009`; `QA-009` |
+| 6 | `comm` | UJ-04 (all except E7) | `COMM-*`, `RPC-009` |
+| 7 | `finance` | UJ-05 (all except S10, E9) | `FIN-*` |
+| 8 | `admissions`, family changes, withdrawal | UJ-08 (all); UJ-10.S1–S4, E1–E3, E5, E7, E8 | `ADM-001`–`010`; `GOV-010`, `-011` |
+| 9 | Privacy rights, retention, `m365` | UJ-06.S2–S5, E6, E8, E9; UJ-10.S5, E4 | `GOV-002`, `-005`–`-008`, `-014`, `-016`–`-019`; `DB-008` |
+| 10 | Full import, rollover, pupil lists, incident response, benchmark → **v1.0** | UJ-07.S1, S3–S6, E1, E3, E5–E7; UJ-12.S6, E3 | `ACAD-011`; `ADM-011`; `TECH-OPS-005`, `-006`, `-008`, `-009`; `QA-009` |
 
-`COULD` items (`ACAD-017` / `UJ-02.E7`, `FIN-018` / `UJ-05.E9`) are built only when the school asks.
+`COULD` items (`ACAD-017` / `UJ-02.E7`, `OPS-014` / `UJ-03.S9`, `COMM-016` / `UJ-04.E7`, `FIN-017` / `UJ-05.S10`, `FIN-018` / `UJ-05.E9`, `GOV-019` / `UJ-10.E6`) are in no phase and built only when the school asks. Every other step is in exactly one phase. Steps listed under *Phone* in a journey header run a second time at 390 px in the same phase.
 
 ```mermaid
 flowchart LR
@@ -71,9 +72,10 @@ Exit: a tester logs in on the test instance with their own mailbox; a live delta
 1. `authz` + authorization matrix test, before the first feature RPC; admin audit trail;
 2. TOTP for staff (mandatory MFA) and the operator command `recover-admin`;
 3. Microsoft/Google login (students and staff often have school accounts);
-4. people, classes, enrollments, guardians with `external_source`/`external_id`; each student's coach (`coach_user_id`); the school's `time_windows` setting; roster upload (`students.csv`, `staff.csv`) with dry run, sync report, `field_overrides` and admin-started invitation waves;
-5. core notifications (email only), core iCal feeds, `ExportSink` (CSV);
-6. school theme and personal appearance ([ADR-26](DECISIONS.md)).
+4. people, classes, enrollments, guardians with `external_source`/`external_id`; each student's coach (`coach_user_id`); roster upload (`students.csv`, `staff.csv`) with dry run, sync report, `field_overrides` and admin-started invitation waves; the office screens for it (dashboard, people list, person page and form, classes and coaches, invitations; `REQ-CUST-GOV-025`);
+5. school settings (`REQ-CUST-GOV-024`: name, school year and holidays, languages, sign-in methods and login grade, workload bands, `time_windows`), the invitation page, the account page (devices, sign-out, second factor) and the audit trail viewer;
+6. core notifications (email only), core iCal feeds, `ExportSink` (CSV);
+7. school theme and personal appearance ([ADR-26](DECISIONS.md)).
 
 Exit: the demo roster imports on the test instance; invited testers of every role log in; the admin changes the school theme and all open clients restyle live; the authorization matrix test covers every core RPC.
 
@@ -83,7 +85,7 @@ Exit: the demo roster imports on the test instance; invited testers of every rol
 3. places: immediate confirmation without a maximum; `REQUESTED` with an optional alternative for limited offerings; the seeded draw at window close, waitlist and automatic promotion;
 4. decisions and coach view: the offering's teacher or the coach accepts or rejects pending enrolments (comment, live, neutral email); coachees' plans, confirmation (`DRAFT → SUBMITTED → CONFIRMED`), the lists of students without a confirmed plan and of undecided enrolments, removal requests after the window (`override_requests`);
 5. self modules (proposal, revision, approval); cancelling an under-filled offering; audited moves with notifications;
-6. *My week* timetable; participant lists as CSV and A4 PDF (first use of the PDF writer); iCal per student and teacher; enrolments CSV; neutral emails (window open, admin-started reminder, plan confirmed, changed);
+6. *My week* timetable; participant lists as CSV and A4 PDF (first use of the PDF writer); iCal per student, family and teacher (download and subscription); the exports page with the enrolments CSV, export target and history; the requests inbox; neutral emails (window open, admin-started reminder, enrolment decided, plan confirmed, changed) following each person's notification choice;
 7. completion at the end of the epoch (`COMPLETED` / `NOT_COMPLETED`, optional percentages, comment) with the epoch's WS enrolled vs. completed in the module overview;
 8. reports (`REQ-CUST-ACAD-019`): epoch report and year report per student (*Auswertung*), coach statistics with the remark (*Auswertungen*), all computed on request; then their PDFs with the writer from step 6 (student epoch report, year report, group overview, all coachees in one file).
 

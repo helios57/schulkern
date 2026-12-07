@@ -1,0 +1,125 @@
+# User Journey `UJ-15`: Students and Guardians Search, Plan the Week, Enrol and Export the Calendar
+
+- **Actors:** `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Info-only father Daniel), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin)
+- **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
+- **Features:** core + `epochs` for every step (Phase 2). Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
+- **Preconditions:**
+  1. School, time windows, Epoch 2 and offerings as in `UJ-02`; today is `2026-10-06` (`clock.Clock`), the enrolment window is open until `2026-10-09 18:00`.
+  2. Further released Epoch 2 offerings: *Kochen* (Mon W2, 1 WS, max 8, 5 requests), *Sport: Ballspiele* (Mon W4–W5, 2 WS), *Bewegung und Entspannung* (Mon W5, 1 WS), *Mathematik: Gleichungen* (Mon W5, 1.5 WS, rule *"Nur nach Absprache"*, Simon Graf), *Berufswahl* (Tue W1, 1 WS, rule *"ab OS 9"*, Petra Lang), *Freies Schreiben* (Tue W2, 1 WS), *Handarbeit* (Tue W3, 1 WS, max 10, 8 requests), *Englisch B1* (Wed W1, 1.5 WS, rule *"Englisch A2 besucht"*), *Schulgarten* (Thu W4, 1 WS), *Werken* (Thu W4, 1 WS, grades 3–6, `UP-04`), *Lesetagebuch* (no fixed time, 1 WS).
+  3. Nora's plan is a `DRAFT` with the 13 picks and *Lernzeit* of `UJ-02.S2` (`19 WS`); her free windows are Mon W5, Tue W3 and Thu W3.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`); on the phone the planner shows one day at a time with the day tabs.
+
+"Live" means within 2 s without reload (AGENTS.md §6).
+
+## Scenarios
+
+### `UJ-15.S1` — The Planner Lists Every Offering of a Time Window
+1. **Action:** `UP-03` opens *Dein Epochenplan* and looks at Tue W3, then picks *Lernzeit* there (screens: `Planner`).
+2. **Expected:** Tue W3 lists all released offerings of that window: *Geografie: Alpen · G2*, *Handarbeit* (*max. 10 · 8 angefragt*) and *Lernzeit*, each with kind and WS. Exactly one is chosen per window. After the pick the day tab reads *Di 5/5*; the meter stays at `19 WS` (*Lernzeit* has no WS); the state reads *Entwurf · gespeichert*.
+
+### `UJ-15.S2` — Choosing Another Offering Replaces the Choice
+1. **Action:** In Tue W2 `UP-03` picks *Freies Schreiben* (1 WS) instead of *Geografie: Alpen · G1* (1.5 WS) (screens: `Planner`, `TeacherModule`).
+2. **Expected:** One step: the *Geografie* enrolment is removed and *Freies Schreiben* is `CONFIRMED`; no clash warning. The meter reads `18,5 WS`. The participant list of *Geografie: Alpen · G1* loses her live.
+
+### `UJ-15.S3` — A Long Offering Covers Two Windows
+1. **Action:** `UP-03` picks *Sport: Ballspiele* (Mon W4–W5) in Mon W4, where *Mathematik: Prozentrechnen* was chosen (screens: `Planner`).
+2. **Expected:** *Mathematik* is replaced; Mon W5 shows *Sport: Ballspiele · bis 15:45* instead of a choice, and a previous pick in Mon W5 would be removed. The card shows *bis 15:45 · 2 WS*; the meter reads `19,5 WS`.
+
+### `UJ-15.S4` — Tapping Again Removes the Choice
+1. **Action:** `UP-03` taps her chosen *Chor* (Wed W2) again (screens: `Planner`).
+2. **Expected:** Wed W2 is free again (*Mi 1/2*); the enrolment is removed; the meter drops to `18 WS`; *Chor* has one participant fewer.
+
+### `UJ-15.S5` — Search by Module, Subject or Teacher
+1. **Action:** In *Module suchen* (filters off) `UP-03` types *"holz"*, then *"musik"*, then *"meier"* (screens: `Browse`).
+2. **Expected:** *"holz"* → *Holzwerkstatt II*; *"musik"* → *Chor* (subject); *"meier"* → the offerings taught by Lukas Meier. Each card shows subject, kind, WS, time, teacher, places and exactly one action: *Einschreiben*, *Platz anfragen* or, when enrolled, the state with *Entfernen*. Only released offerings are listed.
+
+### `UJ-15.S6` — Filter by Subject, Weekday and Kind
+1. **Action:** With *Nur freie Zeitfenster* off, `UP-03` sets *Fach: Mathematik*, then *Tag: Mo*, then *Art: Treffpunkt mit Aufträgen*; then *Tag: Ohne feste Zeit* alone (screens: `Browse`).
+2. **Expected:** Each chip shows its value and narrows the list and the count (*"n Module"*); the three together leave *Mathematik: Prozentrechnen* and *Mathematik: Gleichungen*. *Ohne feste Zeit* lists *Lesetagebuch*. *Filter zurücksetzen* restores the default.
+
+### `UJ-15.S7` — Filter *Nur freie Zeitfenster*
+1. **Action:** `UP-03` switches *Nur freie Zeitfenster* on (the default) and off (screens: `Browse`).
+2. **Expected:** On: only offerings whose windows are all free in her plan (Mon W5, Tue W3, Thu W3) and those without a fixed time, among them *Bewegung und Entspannung*, *Mathematik: Gleichungen*, *Handarbeit*, *Geografie: Alpen · G2* and *Lesetagebuch*; none in an occupied window. Off: every released offering, the others marked *"Zeitfenster schon belegt: …"* with the clashing module.
+
+### `UJ-15.S8` — Filter *Noch Plätze frei*
+1. **Action:** `UP-03` switches *Noch Plätze frei* on (screens: `Browse`).
+2. **Expected:** *Robotik-Labor* (11 requests for 8 places) disappears; *Kochen* (5 of 8) and offerings without a maximum stay.
+
+### `UJ-15.S9` — The Offering Page
+1. **Action:** `UP-03` opens *Holzwerkstatt II* from the list (screens: `Browse`, `OfferingInfo`).
+2. **Expected:** Description, subject, kind with its explanation, `2 WS` (*"zählen zu deinem Ziel von 22–24 WS"*), *Dienstag, 13:30–15:45 (zwei Zeitfenster)*, room, teacher. Rules with *Erfüllt* / *Nicht erfüllt* and the reason (*"In Epoche 1 abgeschlossen."*). Places: *"11 von 12 angefragt"* and the text that the draw decides on 09.10. if there are more requests than places.
+
+### `UJ-15.S10` — Request a Place with an Alternative
+1. **Action:** In a plan without *Holzwerkstatt II*, `UP-03` opens *Robotik-Labor* (Tue W4), picks the alternative *Töpfern* and clicks *Platz anfragen* (screens: `OfferingInfo`, `Planner`).
+2. **Expected:** `REQUESTED`: *"Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist; dein Ersatz ist Töpfern."* The planner shows *Platz angefragt* in Tue W4; the WS count toward the meter. An offering without a maximum shows *Einschreiben* and no alternative.
+
+### `UJ-15.S11` — Remove an Enrolment While the Window Is Open
+1. **Action:** `UP-03` clicks *Entfernen* on *Theater* in the search list (screens: `Browse`, `Planner`).
+2. **Expected:** Removed at once without a request; Thu W4–W5 are free in the planner; the meter drops by `2 WS`; the teacher's participant count drops live.
+
+### `UJ-15.S12` — A Rule Not Met: *Trotzdem einschreiben*
+1. **Action:** `UP-03` opens *Mathematik: Gleichungen* (rule *"Nur nach Absprache"*), writes the note *"Ich habe mit Herrn Graf gesprochen, er ist einverstanden."* and clicks *Trotzdem einschreiben* (screens: `Browse`, `OfferingInfo`, `Planner`, `CoachPlans`).
+2. **Expected:** The warning is visible before the tap. Saved as `PENDING` (*Wartet auf Entscheid*, `RULE_AGREEMENT`) with the note; the planner marks Mon W5; the meter stays at `19 WS` and adds *"1 Platz oder Entscheid offen."* The enrolment appears live for Simon Graf and for her coach `UP-04` (*1 Entscheid offen*).
+
+### `UJ-15.S13` — Weekly Hours Against the Target Band
+1. **Action:** `UP-03` (19 WS, band 22–24) adds *Bewegung und Entspannung* (1 WS), *Handarbeit* (1 WS, requested) and *Lesetagebuch* (1 WS) (screens: `Planner`, `Browse`).
+2. **Expected:** The meter and the module count update after every pick in both views: `20`, `21`, `22 WS`; the hint changes from *"Noch 3 WS bis zu deinem Ziel."* to *"Ziel erreicht."* Requested places count; pending enrolments do not.
+
+### `UJ-15.S14` — Changing a Submitted Plan
+1. **Action:** `UP-03` submits her plan (*Eingereicht*), then picks *Schulgarten* instead of *Theater* and clicks *Plan einreichen* again (screens: `Planner`, `CoachPlans`).
+2. **Expected:** The change sets the plan back to `DRAFT` (*Entwurf*); `UP-04`'s list follows live. After resubmitting it is `SUBMITTED` with the new time stamp.
+
+### `UJ-15.S15` — A Guardian Builds the Plan for a Child Without a Login
+1. **Action:** Reto opens Mael's Epoch 2 plan, picks *Werken* (Thu W4) and submits it. Sandra has Mael's week open (screens: `Planner`, `MyWeek`).
+2. **Expected:** Reto has the same planner and search list as a student, acting for Mael (Primary 4, no login). The enrolment is `CONFIRMED`; Sandra, in the other household, sees the plan and its state live. The plan appears on the list of Mael's coach `UP-04`.
+
+### `UJ-15.S16` — *My Week*: The Confirmed Timetable
+1. **Action:** On Tue `2026-12-08 09:00` (`clock.Clock`) `UP-03` opens *Meine Woche*; her plan is confirmed, the self module approved, *Handarbeit* pending (screens: `MyWeek`).
+2. **Expected:** The week grid by time window: *Holzwerkstatt II* and *Theater* span two rows, *Coaching* is fixed on Wed `11:00–11:45`, *Handarbeit* is marked *wartet auf Entscheid*, free windows read *Frei*. Header *"Bestätigt von Lukas Meier · 14 Module · 20,5 WS"*; *Ohne feste Zeit* lists the self module. *Als Nächstes* shows *Geografie: Alpen · G1* (`09:45`) and *Holzwerkstatt II* (`13:30`) with room and teacher. The closing week 14.–18.12. is announced.
+
+### `UJ-15.S17` — A Guardian Switches Between Children
+1. **Action:** `UP-01` opens *Start* and switches from *Nora · OS 8* to *Leo · 3. Klasse* (screens: `MyWeek`, `Completions`).
+2. **Expected:** Each child's own week, summary and calendar text; Leo's week shows *Werken* (Thu W4) and *"Werken wurde von Lukas Meier für Leo eingetragen."* The same switcher is on *Modulabschlüsse* and *Auswertung*. Nora, signed in herself, has no switcher and sees only her own data.
+
+### `UJ-15.S18` — Calendar File (`.ics`) of a Week Plan
+1. **Action:** `UP-03` clicks *.ics herunterladen* under *Kalender exportieren* (screens: `MyWeek`).
+2. **Expected:** A valid RFC 5545 file (`CRLF`, `Europe/Zurich`) with her confirmed modules for the weeks of Epoch 2: *Holzwerkstatt II* on 8 Tuesdays from 27.10. to 15.12.2026, `13:30–15:45`, with the room. Entries carry only title, time and room. The self module (no fixed time) and the pending *Handarbeit* are not in the file. The file is a snapshot and does not update.
+
+### `UJ-15.S19` — Calendar Subscription and Link Renewal
+1. **Action:** `UP-03` clicks *Kalender abonnieren*, fetches the private link, clicks *Link erneuern* and fetches both links (screens: `MyWeek`).
+2. **Expected:** The first link answers `200` with the same events as the file, `Cache-Control: private, no-store`. After renewing (*"Neuer Link erstellt. Der alte Link gilt nicht mehr."*) the old URL answers `404`, the new one `200`. When `UP-09` then moves Nora to another group (`UJ-17.S37`), the next fetch shows the new time.
+
+### `UJ-15.S20` — Module Completions per Epoch and School Year
+1. **Action:** `UP-03` opens *Meine Abschlüsse* and switches between *Epoche 1* and *Epoche 2*; `UP-01` opens the same for Leo (screens: `Completions`).
+2. **Expected:** Three tiles (*Epoche 1*, *Epoche 2*, *Schuljahr bisher*) with WS completed of WS enrolled and modules completed; the school-year tile is the sum of the epochs. The list shows each module with teacher, WS, status, *Tests · Aufträge* and the teacher's comment; empty values read *–*.
+
+### `UJ-15.S21` — A Self Module in a Time Window
+1. **Action:** `UP-03` proposes the self module *Kurzfilm* (`2` WS) and picks *Donnerstag, 11:00–12:00* from her free windows; `UP-04` approves (screens: `SelfModule`, `Planner`, `MyWeek`).
+2. **Expected:** The form offers only her free windows and *Ohne feste Zeit*. Before approval: *Vorgeschlagen*, *"Mit dem Selbstmodul wären es 21 WS."* After approval it occupies Thu W3 in the planner and *Meine Woche* and counts `2 WS`.
+
+### `UJ-15.S22` — A Prerequisite Met by an Earlier Epoch
+1. **Action:** In the Epoch 3 window (`2026-12-01`), `UP-03`, enrolled in *Holzwerkstatt II* in Epoch 2, opens *Holzwerkstatt III* (rule *"Holzwerkstatt II besucht"*) (screens: `OfferingInfo`).
+2. **Expected:** The rule reads *Erfüllt* and names the epoch attended; the action is *Platz anfragen*, without a warning. Attendance counts, whatever the completion says.
+
+### `UJ-15.S23` — A Guardian Proposes a Self Module for a Child Without a Login
+1. **Action:** Reto proposes *Vogelhaus bauen* (`1` WS, *Ohne feste Zeit*) for Mael; coach `UP-04` approves (screens: `SelfModule`, `SelfModuleReview`).
+2. **Expected:** Same form and states as for a student; after approval it is in Mael's plan and counts `1 WS`; Sandra sees it too.
+
+### `UJ-15.S24` — The Enrolment Window Opens
+1. **Action:** The clock reaches `2026-09-28 00:00`, the start of the Epoch 2 window (screens: `Planner`).
+2. **Expected:** Students with a login and the guardians of all students get one neutral email *Einschreibung offen* (no child, no module). The planner header reads *"Einschreiben bis Fr, 09.10., 18:00"* and the enrol actions are available; the day before they were not.
+
+## Edge Cases
+
+| Case ID | Trigger | Expected |
+| :--- | :--- | :--- |
+| `UJ-15.E1` | With *Nur freie Zeitfenster* off, `UP-03` enrols in *Robotik-Labor* (Tue W4), already taken by *Holzwerkstatt II*. `UP-04` accepts as her coach with the comment *"Robotik nur jede zweite Woche"* (screens: `Browse`, `OfferingInfo`, `CoachPlans`). | Warning *"Zeitfenster schon belegt: Holzwerkstatt II"* before the tap; saved as `PENDING` (`CLASH`). Accepted: `REQUESTED` (limited offering, draw ahead), both modules in Tue W4, badge with decider and comment; one audit row. |
+| `UJ-15.E2` | After the window closed, `UP-03` clicks *Entfernen* on *Chor*. `UP-09` approves the request with a reason (screens: `MyWeek`, `Browse`, `Requests`). | Warning *"Einschreibefenster geschlossen"*; nothing is removed; the request (`override_requests`, `WINDOW_CLOSED`) goes to her coach `UP-04` and is listed for him (`OverrideService`) and in the school admin's inbox. After approval the enrolment is removed, Nora sees it live, one audit row. |
+| `UJ-15.E3` | `UP-03` clicks *Einschreibung zurückziehen* on her pending *Mathematik: Gleichungen* (screens: `OfferingInfo`, `CoachPlans`). | The enrolment is gone; Mon W5 is free; it leaves the lists of Simon Graf and `UP-04` live. |
+| `UJ-15.E4` | `UP-03` opens the alternatives of *Robotik-Labor*, then calls `SetAlternative` with *Chor* (Wed W2) via raw RPC (screens: `OfferingInfo`). | The list offers only *Kein Ersatz* and the offerings of Tue W4. The raw call answers `INVALID_ARGUMENT` (another window). |
+| `UJ-15.E5` | `UP-01` opens Nora's plan and calls `Enrol` for Nora via raw RPC (screens: `Planner`). | Read-only: no enrol, remove or submit action (Nora has her own login); `PERMISSION_DENIED`. |
+| `UJ-15.E6` | Info-only father `UP-14` (Daniel) opens Lina's week and calls `Enrol` and the report route (screens: `MyWeek`). | He sees Lina's timetable read-only, without planner actions; `PERMISSION_DENIED` for the enrolment and for the report (`UJ-02.E12`). |
+| `UJ-15.E7` | `UP-03` requests Jonas Frei's plan, week, completions and calendar file by his ID; `UP-01` requests Mael's. | `PERMISSION_DENIED` for each; nothing about the other student is returned. |
+| `UJ-15.E8` | `UP-03` searches *"xyz"* (screens: `Browse`). | *"Kein Modul passt zu deiner Suche."* with *Filter zurücksetzen*; no error. |
+| `UJ-15.E9` | The feed of `UJ-15.S19` is fetched while one enrolment is `REQUESTED` and one `PENDING`; the access log is inspected. | Only `CONFIRMED` enrolments are in the feed; no notes, warnings or comments. The log shows `/ical/v1/[REDACTED].ics`. |
+| `UJ-15.E10` | `UP-03` submits a self-module proposal without a title (screens: `SelfModule`). | *"Gib deinem Selbstmodul einen Titel."* next to the field; nothing is sent; the other fields keep their text. |

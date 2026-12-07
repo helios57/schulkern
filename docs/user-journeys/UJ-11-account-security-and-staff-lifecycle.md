@@ -1,43 +1,78 @@
-# User Journey `UJ-11`: Device Management, Step-Up Auth, Staff Recovery, Offboarding & Theme
+# User Journey `UJ-11`: Account, Devices, Step-Up Auth, Staff Recovery, Offboarding & Theme
 
-- **Actors:** `UP-01` (Parent Mirjam), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-08` (Finance Thomas), `UP-09` (School Admin), `UP-12` (Secretary Andrea), `UP-11` (Substitute Sarah)
-- **Requirements:** `REQ-CUST-COMM-012`, `REQ-CUST-GOV-012`, `REQ-CUST-GOV-013`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-020`, `REQ-CUST-GOV-022`, `REQ-CUST-GOV-023`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-009`, `REQ-TECH-RPC-012`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-003`, `REQ-TECH-SEC-009`, `REQ-TECH-SEC-010`
-- **Features:** core for every step; S2 uses `finance`, S6/E6 `meals`. Phase 1: S7, S8, E7 (theme) and the `recover-admin` part of S3; the rest follows in Phase 3.
-- **Preconditions:** `UP-01` has a home-screen iPhone app (push), desktop Chrome and an iPad last used 3 days ago. School theme: preset *Aare*, soft corners, font Inter. `UP-04`: one passkey + TOTP. `UP-08`: last second factor 25 min ago.
+- **Actors:** `UP-01` (Parent Mirjam), `UP-03` (OS Student Nora), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-09` (School Admin), `UP-10` (DPO Marc), `UP-12` (Secretary Andrea), `UP-11` (Substitute Sarah), `UP-15` (Operator Ivo)
+- **Requirements:** `REQ-CUST-COMM-009`–`REQ-CUST-COMM-011`, `REQ-CUST-COMM-012`, `REQ-CUST-GOV-001`, `REQ-CUST-GOV-012`, `REQ-CUST-GOV-013`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-016`, `REQ-CUST-GOV-020`, `REQ-CUST-GOV-022`, `REQ-CUST-GOV-023`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-008`, `REQ-TECH-RPC-009`, `REQ-TECH-RPC-012`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`–`REQ-TECH-SEC-011`
+- **Features:** core for every step; S6/E6 use `meals`; S10, S11 and E10 use `epochs` (its notification category and timetable). Phase 1: S1, S2, S7–S9, S12, S13, S15, S16, E7–E9, E12. Phase 2: S10, S11, E10. Phase 3: S3–S5, S14, E1–E5, E11. Phase 4: S6, E6.
+- **Preconditions:** `UP-01` is signed in on an iPhone (home-screen app), desktop Chrome and an iPad last used 3 days ago; no second factor. School theme: preset *Aare*, soft corners, font Inter, default scheme *Wie das Gerät*. `UP-04`: TOTP (from Phase 3 also a passkey). `UP-09`: last second factor 25 min ago.
+- **Phone (390 px):** S1, S8, S10, S11, S13, S15 also run in the phone project (boards `Account`, `Appearance`, `ThemeStudio`).
+
+"Live" means within 2 s without reload (AGENTS.md §6).
 
 ## Scenarios
 
 ### `UJ-11.S1` — Device List & Remote Sign-Out
-1. **Action:** `UP-01` opens *Security → Devices* and revokes the iPad.
-2. **Expected:** List shows label, browser, approximate region, last activity. The iPad's session and push subscription are gone and its socket closes (`1008`); other devices keep working; email *"A device was signed out"*.
+1. **Action:** `UP-01` opens *Konto → Geräte und Sitzungen* and signs the iPad out (screens: `Account`).
+2. **Expected:** The list shows device label, browser, approximate region and last activity, with *Dieses Gerät* on the current one. The iPad's session (and its push subscription, once Web Push is on) is gone and its socket closes (`1008`); the other two devices keep working; email *"Ein Gerät wurde abgemeldet"*.
 
-### `UJ-11.S2` — Step-Up Re-Authentication for Sensitive Actions
-1. **Action:** `UP-08` starts a `camt.054` import.
-2. **Expected:** `STEP_UP_REQUIRED`; second-factor prompt (passkey or TOTP) in place; the import continues without re-upload; no further prompt for 10 min.
+### `UJ-11.S2` — Step-Up Re-Authentication for a Sensitive Action
+1. **Action:** `UP-09` (second factor 25 min old) saves a role change for Petra Lang (screens: `PersonDetail`, `Totp`).
+2. **Expected:** `STEP_UP_REQUIRED`; the prompt *Bestätige, dass du es bist* opens in place; after the code the same command commits without re-entering the form; no further prompt for 10 min.
 
 ### `UJ-11.S3` — Lost Phone: Four-Eyes Staff Recovery
-1. **Action:** `UP-04` lost passkey and TOTP and has no recovery codes. `UP-12` opens a recovery after an in-person check; `UP-09` approves (opened by the secretary or an admin, approved by a different admin).
-2. **Expected:** His sessions and credentials are revoked; a single-use 15-min link goes to his email; nothing works until he enrols a new passkey and recovery codes. Audit shows opener, approver and the reason. Opening alone leaves it pending. A locked-out sole admin is recovered by the operator with `schulkern recover-admin` (audited, mailed to the DPO).
+1. **Action:** `UP-04` lost passkey and TOTP and has no recovery codes. `UP-12` opens a recovery after an in-person check; `UP-09` approves.
+2. **Expected:** His sessions and credentials are revoked; a single-use 15-min link goes to his email; nothing works until he sets up a new second factor and recovery codes. The audit shows opener, approver and reason. Opened but not approved, it stays pending and changes nothing.
 
 ### `UJ-11.S4` — Staff Offboarding with Successor Handover
-1. **Action:** `UP-04` leaves on `2027-07-31`; `UP-09` schedules offboarding with successor `UP-11`.
-2. **Expected:** At `2027-07-31 23:59` his sessions end; threads, coachees, slots and duties move to `UP-11`; families see the new contact live; history keeps *"Lukas Meier"* as author. A guardian role would stay.
+1. **Action:** `UP-04` leaves on `2027-07-31`; `UP-09` clicks *Austritt planen* with successor `UP-11` (screens: `PersonDetail`).
+2. **Expected:** At `2027-07-31 23:59` his sessions end; threads, coachees, module offerings, slots and duties move to `UP-11`; families see the new contact live; history keeps *"Lukas Meier"* as author. A guardian role would stay.
 
 ### `UJ-11.S5` — Multi-Role User Switching Context
 1. **Action:** A teacher who is also a guardian logs in.
 2. **Expected:** One account, a role switcher (*Lehrperson* / *Elternteil*), MFA enforced. Guardian data never appears in teacher lists and vice versa (authorization matrix test).
 
 ### `UJ-11.S6` — Pairing the Kitchen Tablet
-1. **Action:** The kitchen tablet shows *Pair this device* with code `K7Q-4MXD`; `UP-09` enters it under *Devices → Pair*, scope `kitchen`, confirms with a passkey.
+1. **Action:** The kitchen tablet shows *Pair this device* with code `K7Q-4MXD`; `UP-09` enters it under *Devices → Pair*, scope `kitchen`, confirms with her second factor.
 2. **Expected:** The tablet shows the live kitchen view without personal login and survives restarts (90-day refresh); listed as *Kitchen tablet*, audited. Revoking closes its socket live and returns it to the pairing screen.
 
 ### `UJ-11.S7` — School Theme by the Administrator
-1. **Action:** `UP-09` opens *Settings → Appearance*, picks the preset *Wald*, corners *round*, uploads the school logo (SVG, 40 KB) and saves. `UP-01` (phone) and `UP-04` (desktop) have the app open.
-2. **Expected:** Before saving, the preview shows the theme in light and dark side by side. After saving, both open clients restyle live without reload; `GET /theme.css` has a new `ETag`; the login page and the next email carry the logo and colour; one admin audit row (before, after).
+1. **Action:** `UP-09` opens *Einstellungen → Erscheinungsbild*, picks the preset *Wald*, corners *Rund*, uploads the school logo (SVG, 40 KB) and saves. `UP-01` (phone) and `UP-04` (desktop) have the app open (screens: `ThemeStudio`).
+2. **Expected:** Before saving, the preview shows the theme in light and dark side by side and *Lesbarkeit* reads *AA erfüllt* for both. After saving (*"Gespeichert · bei allen aktiv"*), both open clients restyle live without reload; `GET /theme.css` has a new `ETag`; the login page and the next email carry the logo and colour; one admin audit row (before, after).
 
 ### `UJ-11.S8` — Personal Appearance on Every Device
-1. **Action:** On her phone `UP-01` sets *dark*, *high contrast* and text size `125 %`.
-2. **Expected:** Applied at once; her open desktop session switches live; after signing in on a fresh browser the same appearance loads with her account. `axe-core` passes with contrast `>= 7:1`, and there is no horizontal overflow at `320 px` with `125 %`. Other users and the school colours are unaffected; the paired kitchen tablet keeps its own setting.
+1. **Action:** On her phone `UP-01` sets *Dunkel*, *Hoher Kontrast* and text size *Sehr gross* (`125 %`) (screens: `Appearance`).
+2. **Expected:** Applied at once (*"Gespeichert und sofort angewendet"*), also in the preview card; her open desktop session switches live; after signing in on a fresh browser the same appearance loads with her account. `axe-core` passes with contrast `>= 7:1`, and there is no horizontal overflow at `320 px` with `125 %`. Other users and the school colours are unaffected; the paired kitchen tablet keeps its own setting.
+
+### `UJ-11.S9` — Sign Out Everywhere
+1. **Action:** `UP-01` clicks *Überall abmelden* and confirms (screens: `Account`, `Login`).
+2. **Expected:** All three sessions end, the current one included; every open tab shows the login page live (`1008`); the refresh cookies no longer work. A user with a second factor confirms with it (step-up) first.
+
+### `UJ-11.S10` — Notification Choice per Topic
+1. **Action:** `UP-01` sets *Module und Einschreibung* from *Sofort* to *Portal*. Coach `UP-04` then confirms Nora's plan (`UJ-02.S10`) (screens: `Account`).
+2. **Expected:** *"Gespeichert: Module und Einschreibung · Nur im Portal"*. The portal shows the notification *Plan bestätigt* live; Mailpit gets no email for `UP-01`. Nora (still *Sofort*) gets the neutral email at once. Only topics of enabled features are listed.
+
+### `UJ-11.S11` — Family Calendar from the Account Page
+1. **Action:** `UP-01` downloads *.ics herunterladen* under *Kalender exportieren*, then creates the subscription link, fetches it, clicks *Link erneuern* and fetches both links (screens: `Account`).
+2. **Expected:** The file holds the confirmed modules of Leo and Nora for the weeks of the epoch, each entry prefixed with the child's first name; titles, times and rooms only. The link is shown once (*"Wir zeigen ihn nur jetzt an"*) and *Link kopieren* copies it. After renewing, the old URL answers `404` and the new one `200` with the same events.
+
+### `UJ-11.S12` — Optional Second Factor for a Guardian
+1. **Action:** `UP-01` clicks *Einrichten* next to *Zweiter Faktor (Authenticator-App)*, activates TOTP and signs in again (screens: `Account`, `Totp`).
+2. **Expected:** 10 recovery codes are shown once; the account page reads *Aktiv*. Her next sign-in asks for the code. Guardians and students without a second factor are never asked.
+
+### `UJ-11.S13` — Language Follows the User
+1. **Action:** `UP-01` switches the language to *IT* under *Darstellung* (screens: `Appearance`, `Account`).
+2. **Expected:** The whole UI is Italian at once, on her other open device too; dates stay `dd.MM.yyyy`. The next email to her and the next PDF she exports are Italian. Other users are unaffected.
+
+### `UJ-11.S14` — More Sign-In Methods from the Account Page
+1. **Action:** From Phase 3, `UP-01` sets a password of 14 characters, adds a passkey (virtual authenticator) and connects her Google account (screens: `Account`, `Login`).
+2. **Expected:** Each method reads *Aktiv* and works on the login page (*Mit Passwort anmelden*, passkey prompt, Google); the passkey is listed with its label and date and can be removed. An email tells her about each new method. From this phase the invitation's method step also offers *Passkey* and *Passwort*, and the second-factor pages offer a passkey instead of the code.
+
+### `UJ-11.S15` — Theme Details: Colour, Shape, Font, Default Scheme
+1. **Action:** `UP-09` sets the hue to `300`, intensity *Kräftig*, accent *Türkis*, corners *Eckig*, font *Atkinson* and *Standard für neue Konten: Dunkel*, and saves (screens: `ThemeStudio`).
+2. **Expected:** The preview follows every control before saving. After saving, `/theme.css` carries the five values; open clients restyle live and load only the Atkinson font file. A person who accepts an invitation afterwards starts in the dark scheme; existing users keep their own choice.
+
+### `UJ-11.S16` — Locked-Out Sole Admin: `recover-admin`
+1. **Action:** `UP-09` is the only admin and has lost her second factor. `UP-15` runs `schulkern recover-admin --email admin@demo.schulkern.test` as a one-off Job.
+2. **Expected:** Her sessions and second factors are revoked; a single-use link goes to her email; she must set up a new second factor before anything works. One `admin_audit_log` row (actor *operator*), an email to the DPO `UP-10`; the Job output shows no personal data, and the operator gets no session.
 
 ## Edge Cases
 
@@ -49,4 +84,9 @@
 | `UJ-11.E4` | The offboarded teacher's open tab sends a request at `2027-08-01 00:00:05`. | Socket closed `1008`; `auth_failed`, no reconnects. |
 | `UJ-11.E5` | Passkey enrolment without user verification. | Rejected with an explanation; TOTP offered. |
 | `UJ-11.E6` | The kitchen tablet requests a health profile, finance or messaging. | `PERMISSION_DENIED`; *Sign in personally* offered (own login + MFA). |
-| `UJ-11.E7` | `UP-04` calls `SetTheme` via raw RPC. `UP-09` uploads a 1 MB logo, then saves hue `95` at intensity *strong*. | `PERMISSION_DENIED`. Warning naming the 200 KB limit; the old logo stays. The hue is saved: the server adjusts lightness so text contrast stays `>= 4.5:1` in both schemes (`axe-core` passes). |
+| `UJ-11.E7` | `UP-04` calls `SetTheme` via raw RPC. `UP-09` uploads a 1 MB logo, then saves hue `95` at intensity *Kräftig* (screens: `ThemeStudio`). | `PERMISSION_DENIED` for `UP-04`. Warning naming the 200 KB limit; the old logo stays. The hue is saved: the server adjusts lightness so text contrast stays `>= 4.5:1` in both schemes (`axe-core` passes). |
+| `UJ-11.E8` | `UP-09` changes the preset to *Beere* without saving, then clicks *Zurücksetzen* (screens: `ThemeStudio`). | While unsaved (*"Nicht gespeichert …"*) only her preview changes; `UP-01`'s open client and `/theme.css` stay as they were. *Zurücksetzen* restores the saved values; no audit row. |
+| `UJ-11.E9` | `UP-03` keeps *Wie das Gerät*; the browser's `prefers-color-scheme` switches from light to dark (screens: `Appearance`). | The app follows without reload. With *Hell* chosen it stays light. |
+| `UJ-11.E10` | `UP-01` sets *Module und Einschreibung* to *Täglich*; two of Nora's pending enrolments are decided at `10:00` and `14:00` (screens: `Account`). | No email at those times; one digest at `18:00` (`clock.Clock`) lists both, naming no child and no module. The portal showed both live. |
+| `UJ-11.E11` | `UP-01` sets a password of 11 characters (screens: `Account`). | Field error naming the minimum of 12; nothing saved. |
+| `UJ-11.E12` | In the step-up prompt `UP-09` enters a wrong code, then clicks *Abbrechen* (screens: `Totp`). | The error text of `UJ-01.E9`; after *Abbrechen* the role change is not saved and the form keeps her input. |

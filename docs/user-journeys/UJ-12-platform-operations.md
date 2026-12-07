@@ -42,3 +42,4 @@
 | `UJ-12.E4` | Role `schulkern_app` runs `UPDATE`/`DELETE` on `audit.entries`. | `permission denied`; only the granted functions (`append`, `read_for_dpo`, `verify_chain`, `export_since`, `prune`) work. |
 | `UJ-12.E5` | The backup CronJob fails for 2 nights (backup volume not writable). | Alert once the last recorded backup is > 26 h old; earlier backups are kept. |
 | `UJ-12.E6` | A second instance starts on the same database. | One migration lock and one relay leader; no duplicate `published_seq` or job runs. |
+| `UJ-12.E7` | `schulkern init` runs a second time on the initialised database. | Refuses with a precise error; settings, the admin account and the audit trail are unchanged; the output shows no personal data. |

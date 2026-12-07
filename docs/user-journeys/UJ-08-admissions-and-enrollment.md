@@ -11,9 +11,9 @@
 1. **Action:** Sophie Dubois (`UP-13`) opens `/inquiry` in French, enters Émile (born 2022, Kindergarten, entry `2027-08-16`), acknowledges the privacy notice and submits.
 2. **Expected:** One applicant (`INQUIRY`), no user account. Mailpit gets a French confirmation with an expiring applicant link. The inquiry appears live on `UP-12`'s board.
 
-### `UJ-08.S2` — Information Evening, Trial Day & Feedback
-1. **Action:** Via the link, Sophie books the information evening and a trial day (`2027-02-10`). `UP-12` sets `TRIAL_SCHEDULED`; `UP-04` records feedback (social integration, language, notes).
-2. **Expected:** Seats drop live; `.ics` invitations are sent. The feedback is visible to `UP-12` and `UP-09` only, never via the applicant link.
+### `UJ-08.S2` — Information Evening & Trial Day via the Applicant Link
+1. **Action:** Via the link, Sophie books the information evening and a trial day (`2027-02-10`). `UP-12` sets `TRIAL_SCHEDULED`.
+2. **Expected:** Seats drop live (40 → 39); `.ics` invitations are sent in French; the applicant's status shows on `UP-12`'s board.
 
 ### `UJ-08.S3` — Waitlist, then Offer
 1. **Action:** The last place goes to a priority sibling, so Émile is `WAITLISTED` (position 1, ahead of a later application). A family withdraws in March; `UP-09` offers Émile the place, valid 14 days.
@@ -27,6 +27,14 @@
 1. **Action:** `UP-01` applies for a third child from the parent portal.
 2. **Expected:** Linked to the Keller household (no duplicate guardians). On acceptance the sibling discount applies and the child appears live in `UP-01`'s child switcher.
 
+### `UJ-08.S6` — Trial-Day Feedback for Admissions Staff Only
+1. **Action:** After the trial day `UP-04` records feedback for Émile (social integration, language, notes); `UP-12` sets `TRIAL_COMPLETED`.
+2. **Expected:** The feedback is visible to `UP-12` and `UP-09`; `UP-04` sees only what he recorded.
+
+### `UJ-08.S7` — A Withdrawn Application Is Deleted After Retention
+1. **Action:** Another family withdraws its application through the applicant link on `2027-03-01`; the clock passes `2027-09-01` (`clock.Clock`).
+2. **Expected:** The status is `WITHDRAWN` at once and the place returns to the pipeline. After 6 months the nightly job deletes applicant, bookings and documents and lists them in the deletion report; the applicant link answers *"link no longer valid"*.
+
 ## Edge Cases
 
 | ID | Trigger | Expected |
@@ -36,3 +44,4 @@
 | `UJ-08.E3` | A declined applicant reaches 6 months after the decision (`clock.Clock`). | Applicant, feedback and documents deleted; entry in the deletion report. Waitlist opt-ins are kept until next year's decision. |
 | `UJ-08.E4` | Both guardians accept at the same moment. | One conversion; the second click shows *"already accepted"*. |
 | `UJ-08.E5` | Acceptance when an earlier promise already filled Kindergarten (`12/12`). | Warning *"Kindergarten full (12/12)"*; `UP-09` accepts with an override reason (`13/12`, badge, audit row) or moves the family to the waitlist. |
+| `UJ-08.E6` | The trial feedback is requested through Sophie's applicant link and by finance (`UP-08`). | `PERMISSION_DENIED` for both; the applicant page shows no trace of the feedback. |

@@ -32,8 +32,10 @@
 | Case | Trigger | Expected |
 | :--- | :--- | :--- |
 | `UJ-10.E1` | Info-only Daniel withdraws Lina. | `PERMISSION_DENIED`. |
-| `UJ-10.E2` | Anna changes her login email. | Links to both addresses; applies once the new one confirms and the old one has not objected within 24 h; other sessions revoked. |
+| `UJ-10.E2` | Anna changes her login email with *E-Mail ändern* (screens: `Account`). | Links to both addresses; applies once the new one confirms and the old one has not objected within 24 h; other sessions revoked. |
 | `UJ-10.E3` | A guardian is removed while holding an unused WS ticket. | Ticket deleted in the same transaction; redeem fails `401`. |
 | `UJ-10.E4` | Withdrawal during an epoch with an M365 team. | Membership removed on the effective date; team stays. |
 | `UJ-10.E5` | Two admins edit one guardian's flags at once. | Second save `ABORTED: STALE`; UI reloads. |
 | `UJ-10.E6` | An optional 10th-year student turns 18 (`REQ-CUST-GOV-019`). | Student asked to take over data rights; guardian access to messages, reports and health data becomes consent-based (default off); a paying guardian keeps invoices. |
+| `UJ-10.E7` | A new pupil starts on `2026-11-16`, in the middle of the month. | The first invoice bills November pro rata by day and shows the calculation; from December the full instalment. |
+| `UJ-10.E8` | At a withdrawal the final invoice (`CHF 600.00`) is lower than the `CHF 1'000.00` deposit. | The invoice is settled from the deposit; the remaining `CHF 400.00` becomes a credit that `UP-08` pays out through the refund flow (`UJ-05.S8`). |

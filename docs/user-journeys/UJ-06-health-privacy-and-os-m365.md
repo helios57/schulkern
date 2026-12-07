@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-03` (OS Student Nora, 14), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-09` (School Admin), `UP-10` (DPO Marc)
 - **Requirements:** `REQ-CUST-OPS-005`, `REQ-CUST-GOV-002`–`REQ-CUST-GOV-008`, `REQ-CUST-GOV-014`, `REQ-CUST-GOV-018`, `REQ-TECH-DB-004`, `REQ-TECH-DB-006`, `REQ-TECH-DB-008`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-006`
-- **Features:** `health`: S1, E1, E4, E5, E7. `epochs` + `m365`: S2. Core: S3–S5, E2, E6.
+- **Features:** `health`: S1, E1, E4, E5, E7. `epochs` + `m365`: S2, E9. Core: S3–S5, E2, E6, E8.
 - **Preconditions:** Leo (Grade 3) and Nora (Grade 8, OS) enrolled; field key `v1`; the app role may only execute the granted `audit` functions (`append`, `read_for_dpo`, `verify_chain`, `export_since`, `prune`). Nora has a health note (*hay fever*) with consent. Local Graph test server with `429` + `Retry-After`, `404` for young groups, async team creation.
 
 ## Scenarios
@@ -39,3 +39,5 @@
 | `UJ-06.E5` | `UP-01` revokes Leo's health consent while he has the anaphylaxis tag. | Details and note hidden at once. Only the flag *"safety-critical allergy: contact parents"* stays for supervising staff (kitchen, teachers, care) until `UP-09` closes a follow-up task with the parents: the vital-interest exception of `REQ-CUST-GOV-004`, recorded in the audit log. |
 | `UJ-06.E6` | A data-export request has been open for 25 days. | DPO dashboard shows it amber; red at 30 days. |
 | `UJ-06.E7` | Decrypt with a `key_version` no longer in `SCHULKERN_FIELD_KEYS`. | `CiphertextKeyUnavailable` + alert; never empty data. |
+| `UJ-06.E8` | Finance (`UP-08`) and another family's guardian request Nora's *Lernbericht* PDF by URL. | `PERMISSION_DENIED` for both; no entry in the download log except the denial. A second upload by `UP-04` becomes version 2; version 1 stays in the history. |
+| `UJ-06.E9` | Every request the M365 job of `UJ-06.S2` sent to the Graph test server is inspected. | Only school email, display name and class/epoch membership; no health, absence, address or finance field in any payload. |

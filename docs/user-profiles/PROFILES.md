@@ -68,10 +68,12 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
+| People list, manual entry, local corrections, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| School settings, time windows, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Personal appearance | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
-| Roles, staff lifecycle, guardian links | – | – | – | – | – | ◐ contact changes; open a recovery | – | – | – | – | ✓ | – | – | – |
+| Roles, staff lifecycle, guardian links and flags, account locks | – | – | – | – | – | ◐ contact changes; open a recovery | – | – | – | – | ✓ | – | – | – |
 | Administrative audit trail | – | – | – | – | – | – | – | – | – | – | R | R | – | – |
 | Health-data access log (`audit` schema) | – | – | – | – | – | – | – | – | – | – | – | R + verify | – | – |
 | DSAR export (Art. 25/28 nDSG) | ◐ own family | ◐ own data | ◐ own (OS) | – | – | – | – | – | – | – | ✓ on behalf | ✓ verify | – | – |
@@ -85,9 +87,12 @@ Only the owner (and always the school admin) may resend a command with `override
 | Soft rule (warning) | Owner |
 | :--- | :--- |
 | On an enrolment: module rule not met (grade range, prerequisite, agreement), clash in a time window, enrolment window passed | Decided by the offering's teacher or the student's coach (own coachees) |
+| Removing an enrolment after the enrolment window | The student's coach (own coachees) |
 | Workload below the minimum | The student's coach (own coachees) |
 | Offering over its maximum (add a student with a reason) | The offering's teacher |
-| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data | School admin |
+| Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
+| Completion recorded after the closing week | The offering's teacher (the coach for a self module) |
+| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data, overlapping epochs, a changed time window that is in use, cancelling an offering after the epoch started | School admin |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |

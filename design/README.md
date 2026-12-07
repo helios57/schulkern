@@ -60,18 +60,52 @@ Shells: phone = 56 px top bar + content + 64 px bottom nav (destinations come fr
 
 ## 6. Reference Screens
 
-| Board | Shows | Journey steps |
-| :--- | :--- | :--- |
-| `Main` | Tokens, type, shape, all primitives in both schemes | — |
-| `ThemeStudio` | Admin: presets, hue, intensity, accent, corners, font, logo, live preview, contrast check | `UJ-11.S7`, `UJ-11.E7` |
-| `Appearance` | User: scheme, high contrast, text size, language | `UJ-11.S8` |
-| `Login` | Magic link, Microsoft/Google, language switch, test-build badge | `UJ-01.S1`, `UJ-01.S2` |
-| `Planner` | Student: epoch plan as a week planner (day tabs, one row per time window, workload against the target band, place requested for a limited offering, submit to the coach) | `UJ-02.S2`, `UJ-02.E9`, `UJ-13.S2` |
-| `MyWeek` | Parent/student: confirmed week grid by time window, today's next module, completion of the last epoch | `UJ-02.S2`, `UJ-02.S7`, `UJ-13.S2` |
-| `TeacherModule` | Teacher: participants, module completion in the closing week, PDF | `UJ-02.S7`, `UJ-13.S2` |
-| `Catalog` | Office: epochs of the year, enrolment period, offerings by weekday and time window (subject, kind, workload, places) | `UJ-02.S5`, `UJ-13.S2` |
-| `CoachPlans` | Coach: coachees with plan state and workload, one plan as a week grid, hints, target band, confirm or send back | `UJ-02.S2`, `UJ-02.S5`, `UJ-02.E4`, `UJ-02.E6` |
-| `Enrolments` | Office: plan progress, limited offerings, draw preview for an oversubscribed offering, cancel an under-filled offering | `UJ-02.S2`, `UJ-02.S5` |
+Every board is a screen of the app: each action, state and warning on it is asserted by at least one journey step (`REQ-TECH-QA-003`), and every step names its boards as `(screens: …)`. The table lists the steps per board; the last column names the step that also runs at 390 px (the *Phone* board of the screen). The check in [AGENTS.md §8](../AGENTS.md) keeps table, boards and journeys in step.
+
+| Board | Shows | Journey steps | Also at 390 px |
+| :--- | :--- | :--- | :--- |
+| `Main` | Tokens, type, shape, all primitives in both schemes | — (design system, no user flow) | — |
+| `Login` | Sign-in link, Microsoft/Google, language switch, test-build chip | `UJ-01.S2`, `UJ-01.S6`, `UJ-01.S7`, `UJ-01.S12`, `UJ-01.E1`, `UJ-01.E10`, `UJ-01.E11`, `UJ-11.S9`, `UJ-11.S14`, `UJ-13.E4`, `UJ-17.S19`, `UJ-17.S21` | `UJ-01.S6` |
+| `LoginSent` | States: link sent (resend, limit), link opened (scanner-safe confirm), link expired | `UJ-01.S6`, `UJ-01.S9`, `UJ-01.E1`, `UJ-01.E6`, `UJ-01.E7`, `UJ-17.S10` | `UJ-01.S6` |
+| `Invite` | Invitation: who invites, role, children or class, language; choice of the next sign-in method | `UJ-01.S1`, `UJ-01.S3`, `UJ-01.S5`, `UJ-01.S7`, `UJ-01.E8`, `UJ-01.E11` | `UJ-01.S5` |
+| `Totp` | Second factor: set-up with recovery codes, challenge, wrong code, recovery code, step-up | `UJ-01.S3`, `UJ-01.S8`, `UJ-01.S9`, `UJ-01.S10`, `UJ-01.E9`, `UJ-11.S2`, `UJ-11.S12`, `UJ-11.E12` | `UJ-01.S8` |
+| `Account` | Profile, sign-in methods, devices and sessions, notification choices, calendar export | `UJ-04.S7`, `UJ-04.S11`, `UJ-10.E2`, `UJ-11.S1`, `UJ-11.S9`, `UJ-11.S10`, `UJ-11.S11`, `UJ-11.S12`, `UJ-11.S13`, `UJ-11.S14`, `UJ-11.E10`, `UJ-11.E11` | `UJ-11.S1` |
+| `Appearance` | User: scheme, high contrast, text size, language, preview | `UJ-11.S8`, `UJ-11.S13`, `UJ-11.E9`, `UJ-17.S21`, `UJ-17.E22` | `UJ-11.S8` |
+| `ThemeStudio` | Admin: presets, hue, intensity, accent, corners, font, default scheme, logo, preview, contrast check | `UJ-11.S7`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8` | `UJ-11.S15` |
+| `Feedback` | Test instance: feedback sheet (note, image, what is sent along), sent state | `UJ-13.S4`, `UJ-13.E6` | `UJ-13.S4` |
+| `Dashboard` | Office: what needs attention, quick links, epoch phases, last audit entries | `UJ-17.S1`, `UJ-17.S13`, `UJ-17.S16`, `UJ-17.S26`, `UJ-17.S45` | `UJ-17.S1` |
+| `People` | Office: students, guardians, staff; search, filters, selection, invite | `UJ-01.S1`, `UJ-13.S1`, `UJ-17.S2`, `UJ-17.S3`, `UJ-17.S4`, `UJ-17.S7`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S16`, `UJ-17.S22`, `UJ-17.E6`, `UJ-17.E11` | `UJ-17.S2` |
+| `PersonDetail` | Office: master data, local corrections, account and invitation, guardians and rights, roles, lock, offboarding | `UJ-01.S4`, `UJ-01.S11`, `UJ-11.S2`, `UJ-11.S4`, `UJ-13.E1`, `UJ-17.S4`, `UJ-17.S5`, `UJ-17.S6`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S15`, `UJ-17.S36`, `UJ-17.E3`, `UJ-17.E4` | `UJ-17.S4` |
+| `PersonEdit` | Office: edit or add a person, guardians and rights, reason for a correction of imported data | `UJ-17.S5`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.E1` | `UJ-17.S5` |
+| `RosterImport` | Office: roster sync in three steps (files, dry run with counts and issues, commit and report) | `UJ-13.S1`, `UJ-13.E1`, `UJ-17.S11`, `UJ-17.S12`, `UJ-17.S13`, `UJ-17.E2`, `UJ-17.E3`, `UJ-17.E4`, `UJ-17.E5` | `UJ-17.S12` |
+| `Invitations` | Office: new wave with recipients and email preview, sent waves, resend, undeliverable | `UJ-01.E8`, `UJ-17.S14`, `UJ-17.S15`, `UJ-17.S16`, `UJ-17.S22`, `UJ-17.E11` | `UJ-17.S14` |
+| `Classes` | Office: classes, coaches with their coachees, move coachees | `UJ-17.S17`, `UJ-17.S18`, `UJ-17.E8` | `UJ-17.S17` |
+| `SettingsSchool` | Admin: school, school year and holidays, languages, sign-in, workload bands | `UJ-01.E11`, `UJ-17.S19`, `UJ-17.S20`, `UJ-17.S21`, `UJ-17.S22`, `UJ-17.S23`, `UJ-17.S24`, `UJ-17.E9`, `UJ-17.E22` | `UJ-17.S19` |
+| `TimeWindows` | Admin: weekly grid per day, add, change, copy, week preview, warning for windows in use | `UJ-17.S24`, `UJ-17.S27`, `UJ-17.E10`, `UJ-17.E13` | `UJ-17.S24` |
+| `AuditTrail` | Admin, DPO: audit entries with filters and CSV export | `UJ-17.S18`, `UJ-17.S25`, `UJ-17.S36` | `UJ-17.S25` |
+| `Requests` | Office: open override requests with warnings and effect, approve or decline with a reason, decided list | `UJ-14.E4`, `UJ-15.E2`, `UJ-17.S45`, `UJ-17.S46`, `UJ-17.E21` | `UJ-17.S45` |
+| `Exports` | Office: enrolments CSV, participant lists, calendars, export target, history | `UJ-13.S3`, `UJ-17.S42`, `UJ-17.S43`, `UJ-17.S44`, `UJ-17.E19`, `UJ-17.E20` | `UJ-17.S42` |
+| `Epochs` | Admin: epochs of the year with states, form with overlap warning, copy offerings | `UJ-17.S28`, `UJ-17.S29`, `UJ-17.S30`, `UJ-17.E14`, `UJ-17.E15`, `UJ-17.E16` | `UJ-17.S28` |
+| `Catalog` | Office: offerings of an epoch by weekday and time window, filters, states and hints, reminder | `UJ-14.S6`, `UJ-14.S16`, `UJ-14.S17`, `UJ-17.S28`, `UJ-17.S30`, `UJ-17.S31`, `UJ-17.S32`, `UJ-17.S34`, `UJ-17.E13` | `UJ-17.S31` |
+| `OfferingDetail` | Office: places, pending decisions, participants, waitlist, facts; move, over the maximum, waitlist, cancel | `UJ-02.S9`, `UJ-16.E3`, `UJ-17.S34`, `UJ-17.S35`, `UJ-17.S37`, `UJ-17.S38`, `UJ-17.S39`, `UJ-17.S40`, `UJ-17.S41`, `UJ-17.E18` | `UJ-17.S34` |
+| `Enrolments` | Office: plan progress, limited offerings, draw preview and result, cancel an under-filled offering | `UJ-02.S5`, `UJ-02.S9`, `UJ-02.E11`, `UJ-17.S26`, `UJ-17.S32`, `UJ-17.S33`, `UJ-17.S40`, `UJ-17.E17` | `UJ-17.S32` |
+| `Modules` | Teacher: own modules with their offering state, places and pending decisions; all modules of the school | `UJ-02.E9`, `UJ-14.S1`, `UJ-14.S6`, `UJ-14.S7`, `UJ-14.S10`, `UJ-14.S12`, `UJ-14.S14`, `UJ-14.S15`, `UJ-14.S16`, `UJ-14.S19`, `UJ-14.E3`, `UJ-14.E4`, `UJ-16.S9` | `UJ-14.S19` |
+| `ModuleEdit` | Teacher: module form (title, subject, kind, weekly hours, description), rules, generated code | `UJ-02.E3`, `UJ-14.S1`, `UJ-14.S2`, `UJ-14.S3`, `UJ-14.S4`, `UJ-14.S5`, `UJ-14.S9`, `UJ-14.E1`, `UJ-14.E6`, `UJ-14.E8` | `UJ-14.S1` |
+| `OfferingEdit` | Teacher: offer for an epoch on the mini week grid, room, places, group, second teacher, personal offering, release with warnings | `UJ-02.E7`, `UJ-14.S6`, `UJ-14.S8`, `UJ-14.S9`, `UJ-14.S11`, `UJ-14.S12`, `UJ-14.S13`, `UJ-14.S15`, `UJ-14.S17`, `UJ-14.S18`, `UJ-14.E2`, `UJ-14.E5`, `UJ-14.E9` | `UJ-14.S6` |
+| `TeacherWeek` | Teacher: to-dos, pending decision, timetable by time window, own offerings, calendar export | `UJ-01.S8`, `UJ-16.S1`, `UJ-16.S8`, `UJ-16.S14` | `UJ-16.S1` |
+| `TeacherModule` | Teacher: participants, list as CSV/PDF, pending decision, module completion | `UJ-02.S7`, `UJ-02.E4`, `UJ-14.S19`, `UJ-15.S2`, `UJ-16.S8`, `UJ-16.S9`, `UJ-16.S10`, `UJ-16.S11`, `UJ-16.S12`, `UJ-16.E6`, `UJ-16.E7`, `UJ-17.S37` | `UJ-16.S9` |
+| `CoachPlans` | Coach: coachees with plan state and workload, one plan as a week grid, target band, pending decision, confirm, send back, enrol on behalf | `UJ-02.S2`, `UJ-02.S5`, `UJ-02.S10`, `UJ-02.E6`, `UJ-15.S12`, `UJ-15.S14`, `UJ-15.E1`, `UJ-15.E3`, `UJ-16.S2`, `UJ-16.S3`, `UJ-16.S4`, `UJ-16.S5`, `UJ-16.S6`, `UJ-16.S7`, `UJ-16.E2`, `UJ-16.E3`, `UJ-16.E4`, `UJ-16.E10`, `UJ-17.S18`, `UJ-17.S23`, `UJ-17.E17` | `UJ-16.S2` |
+| `SelfModuleReview` | Coach: self-module proposal, effect on the workload, approve or ask for a revision | `UJ-02.S3`, `UJ-15.S23`, `UJ-16.S13`, `UJ-16.E5` | `UJ-02.S3` |
+| `CoachReports` | Coach: statistics per epoch or school year, coachee summary, remark, group and combined PDF | `UJ-16.S15`, `UJ-16.S16`, `UJ-16.S17`, `UJ-16.S18`, `UJ-16.S19`, `UJ-16.S20`, `UJ-16.E9` | `UJ-16.S15` |
+| `Planner` | Student, guardian: epoch plan as a week planner (all offerings per time window, one choice), workload against the target band, submit | `UJ-02.S2`, `UJ-02.S3`, `UJ-13.S2`, `UJ-14.S7`, `UJ-14.S11`, `UJ-15.S1`, `UJ-15.S2`, `UJ-15.S3`, `UJ-15.S4`, `UJ-15.S10`, `UJ-15.S11`, `UJ-15.S12`, `UJ-15.S13`, `UJ-15.S14`, `UJ-15.S15`, `UJ-15.S21`, `UJ-15.S24`, `UJ-15.E5`, `UJ-16.S3`, `UJ-16.S4`, `UJ-16.S5`, `UJ-16.S6`, `UJ-17.S36`, `UJ-17.S40` | `UJ-15.S1` |
+| `Browse` | Student, guardian: search list with text search, filters, one action per offering, warnings, states | `UJ-02.S2`, `UJ-14.S7`, `UJ-14.S9`, `UJ-14.S13`, `UJ-14.S18`, `UJ-15.S5`, `UJ-15.S6`, `UJ-15.S7`, `UJ-15.S8`, `UJ-15.S9`, `UJ-15.S11`, `UJ-15.S12`, `UJ-15.S13`, `UJ-15.E1`, `UJ-15.E2`, `UJ-15.E8`, `UJ-16.S7` | `UJ-15.S5` |
+| `OfferingInfo` | Student, guardian: offering page with rules, places, alternative, warning, note, decision | `UJ-02.E4`, `UJ-02.E6`, `UJ-14.S2`, `UJ-15.S9`, `UJ-15.S10`, `UJ-15.S12`, `UJ-15.S22`, `UJ-15.E1`, `UJ-15.E3`, `UJ-15.E4`, `UJ-16.S7` | `UJ-15.S9` |
+| `SelfModule` | Student: self-module form and its states (draft, proposed, revision requested, approved) | `UJ-02.S3`, `UJ-15.S21`, `UJ-15.S23`, `UJ-15.E10` | `UJ-02.S3` |
+| `MyWeek` | Student, guardian: confirmed week grid, child switcher, next modules, calendar export | `UJ-01.S5`, `UJ-01.S7`, `UJ-02.S10`, `UJ-02.E6`, `UJ-15.S15`, `UJ-15.S16`, `UJ-15.S17`, `UJ-15.S18`, `UJ-15.S19`, `UJ-15.S21`, `UJ-15.E2`, `UJ-15.E6`, `UJ-16.S5`, `UJ-16.E10`, `UJ-17.S27`, `UJ-17.S37`, `UJ-17.S41`, `UJ-17.S46` | `UJ-15.S16` |
+| `Completions` | Student, guardian: module completions per epoch and school year | `UJ-02.S7`, `UJ-15.S17`, `UJ-15.S20`, `UJ-16.S11`, `UJ-16.S12`, `UJ-16.S13` | `UJ-15.S20` |
+| `Reports` | Student, guardian: epoch report and year report on screen, provisional state, PDF export | `UJ-02.S8`, `UJ-02.S11`, `UJ-02.S12`, `UJ-02.E12`, `UJ-02.E13`, `UJ-02.E15`, `UJ-16.S16` | `UJ-02.S8` |
+| `ReportPdf` | Server PDF: epoch report, A4 portrait, one page | `UJ-02.S11`, `UJ-02.E13` | — (PDF) |
+| `ReportYearPdf` | Server PDF: year report, A4 portrait, two pages | `UJ-02.S12` | — (PDF) |
 
 **Week grid:** the same grid (weekdays × the school's time windows) appears in `Planner` (one day at a time on the phone), `MyWeek` and `CoachPlans`; an offering that spans two windows spans two rows. Build it as one component.
 
@@ -82,3 +116,4 @@ Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards i
 1. Edit `project/sk.css` and the affected board(s); republish the canvas (same URL) so users can review it.
 2. After the users agree, port the change to `tokens.css` / the primitives and update the screenshots through the journey tests.
 3. A new screen for a later feature gets a board first, built only from existing tokens and primitives; a new primitive needs a line in §5.
+4. A new or changed board is finished only with its row in §6 and journey steps for every action, state and warning it shows ([AGENTS.md §6, §8](../AGENTS.md)); sample data follows the personas and the journeys' preconditions.
