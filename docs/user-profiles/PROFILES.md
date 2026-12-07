@@ -46,9 +46,10 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
 | Confirm an epoch plan | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / approve | ◐ propose (children without login) | – | ◐ propose own | ◐ approve (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
-| Epochs: catalog and offerings | R | R | R | R | – | R | – | – | – | – | ✓ | – | – | – |
-| Run the draw, cancel an offering, move | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit, release, copy; cancel without enrolments); R others | – | R | – | – | – | – | ✓ all | – | – | – |
+| Run the draw, move, cancel an offering with enrolments | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Participant lists (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Module completion: record / view | R own children | R | R own | ◐ record own offerings; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
@@ -78,23 +79,24 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 
 ### Soft Rules and Their Owners ([ADR-23](../DECISIONS.md), `REQ-CUST-GOV-021`)
 
-Only the owner (and always the school admin) may resend a command with `override_reason`. Anyone else gets `PERMISSION_DENIED` for the override; their request is saved in `override_requests` and goes to the owner.
+Only the owner (and always the school admin) may resend a command with `override_reason`. Anyone else gets `PERMISSION_DENIED` for the override; their request is saved in `override_requests` and goes to the owner. An enrolment with a warning needs no override: it is saved as `PENDING`, and the deciders in the first row accept or reject it ([ADR-27](../DECISIONS.md)).
 
 | Soft rule (warning) | Owner |
 | :--- | :--- |
-| Enrolment window passed, clash in a time window, workload below the minimum, missing prerequisite | The student's coach (own coachees) |
-| Offering over its maximum | The offering's teacher |
+| On an enrolment: module rule not met (grade range, prerequisite, agreement), clash in a time window, enrolment window passed | Decided by the offering's teacher or the student's coach (own coachees) |
+| Workload below the minimum | The student's coach (own coachees) |
+| Offering over its maximum (add a student with a reason) | The offering's teacher |
 | Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data | School admin |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
 | *Kulanz* waiver, refund above the balance, debtor without an accepted share | Finance |
 
-A teacher overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher's request goes to that owner.
+A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`, and their request goes to that owner. A teacher's request to cancel an own offering that has enrolments goes to the school admin.
 
 ### Notes
 
-- **Coach** ([ADR-27](../DECISIONS.md)): "own coachees" are the students whose `coach_user_id` is the teacher; "own offerings" are the module offerings the teacher is assigned to.
+- **Coach** ([ADR-27](../DECISIONS.md)): "own coachees" are the students whose `coach_user_id` is the teacher; "own offerings" are the module offerings the teacher is assigned to; "own modules" are the catalog modules the teacher created (`modules.owner_user_id`). A teacher may offer any catalog module, with themselves as its teacher. Draft offerings are visible only to their teachers, the office and the school admin.
 - **Mandatory MFA:** every staff role on personal sessions (`REQ-TECH-SEC-002`); step-up on top for sensitive actions (`REQ-TECH-SEC-010`).
 - **Four-eyes recovery** (`REQ-CUST-GOV-012`): the secretary or an admin opens it, a different admin approves; a locked-out sole admin needs the operator's `recover-admin`.
 - **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice, no health profile, no other settings.

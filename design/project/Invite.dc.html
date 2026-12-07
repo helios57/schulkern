@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einladung annehmen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@container sk (min-width:700px){
+  .au-card{padding:32px;border:1px solid var(--sk-border);border-radius:calc(var(--sk-r) + 8px);background:var(--sk-surface);box-shadow:var(--sk-shadow-2)}
+}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app sk-app--bare">
+  <main class="sk-main">
+
+    <div role="group" aria-label="Zustand im Entwurf" style="width: 100%; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px">
+      <span class="sk-over">Entwurf: eingeladene Person und Schritt wählen</span>
+      <div class="sk-seg" style="display: flex; flex-wrap: wrap">
+        <sc-for list="{{whos}}" as="v" hint-placeholder-count="2">
+          <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="padding: 0 8px">{{v.name}}</button>
+        </sc-for>
+      </div>
+      <div class="sk-seg" style="display: flex; flex-wrap: wrap">
+        <sc-for list="{{stepTabs}}" as="v" hint-placeholder-count="2">
+          <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="padding: 0 8px">{{v.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="au-card" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+        <span class="sk-sm sk-strong">Spiel-Schule</span>
+      </div>
+
+      <sc-if value="{{isStep1}}" hint-placeholder-val="{{ true }}">
+        <section aria-labelledby="iv-h1" style="display: flex; flex-direction: column; gap: 16px">
+          <ol class="sk-steps" aria-label="Fortschritt">
+            <li aria-current="step">1 · Einladung</li>
+            <li>2 · Anmeldung</li>
+          </ol>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <h1 class="sk-h1" id="iv-h1">{{welcome}}</h1>
+            <p style="margin: 0">{{lead}}</p>
+          </div>
+
+          <dl class="sk-kv" style="padding: 12px 14px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+            <dt style="margin-top: 0">Eingeladen von</dt><dd>Dr. Karin Tobler, Schulleitung</dd>
+            <dt>Deine Rolle</dt><dd>{{role}}</dd>
+            <dt>{{linkLabel}}</dt><dd>{{linkValue}}</dd>
+            <dt>Dein Konto</dt><dd style="overflow-wrap: anywhere">{{email}}</dd>
+            <dt>Gültig bis</dt><dd class="sk-num">28.09.2026</dd>
+          </dl>
+
+          <div class="sk-field">
+            <div class="sk-label" id="iv-lang">Sprache</div>
+            <div class="sk-seg" role="group" aria-labelledby="iv-lang" style="display: flex">
+              <sc-for list="{{langs}}" as="o" hint-placeholder-count="4">
+                <button type="button" lang="{{o.locale}}" aria-label="{{o.label}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="padding: 0 8px">{{o.name}}</button>
+              </sc-for>
+            </div>
+            <div class="sk-help">{{langHelp}}</div>
+          </div>
+
+          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{accept}}">Einladung annehmen</button>
+          <p class="sk-xs sk-muted" style="margin: 0; text-align: center">Ist die Einladung nicht für dich? Dann schliesse diese Seite und melde es der Schule.</p>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{isStep2}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="iv-h2" style="display: flex; flex-direction: column; gap: 16px">
+          <ol class="sk-steps" aria-label="Fortschritt">
+            <li data-done="true">1 · Einladung</li>
+            <li aria-current="step">2 · Anmeldung</li>
+          </ol>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="sk-chip sk-chip--ok" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Einladung angenommen</span>
+            <h1 class="sk-h1" id="iv-h2">Wie meldest du dich das nächste Mal an?</h1>
+            <p class="sk-muted" style="margin: 0">Wähle, was für dich am einfachsten ist. Unter «Konto» kannst du es jederzeit ändern.</p>
+          </div>
+
+          <div role="group" aria-labelledby="iv-h2" style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{methods}}" as="m" hint-placeholder-count="4">
+              <button type="button" class="sk-row" aria-pressed="{{m.on}}" onClick="{{m.pick}}" style="padding: 10px 12px">
+                <span style="flex: 1; min-width: 0">
+                  <span class="sk-strong" style="display: block">{{m.title}}</span>
+                  <span class="sk-xs sk-muted" style="display: block">{{m.meta}}</span>
+                </span>
+                <sc-if value="{{m.on}}" hint-placeholder-val="{{ false }}">
+                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M5 12l5 5 9-10"/></svg>
+                </sc-if>
+              </button>
+            </sc-for>
+          </div>
+
+          <a href="MyWeek.dc.html" class="sk-btn sk-btn--primary sk-btn--block">{{finishLabel}}</a>
+          <p class="sk-xs sk-muted" style="margin: 0; text-align: center">{{finishHint}}</p>
+        </section>
+      </sc-if>
+    </div>
+
+    <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px">
+      <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Testversion · Build 3f2a91c</span>
+      <a href="#datenschutz" class="sk-btn sk-btn--ghost" style="margin-right: -16px">Datenschutz</a>
+    </footer>
+
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { who: 'guardian', step: 1, lang: 'de', method: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const guardian = st.who === 'guardian';
+    const P = guardian
+      ? { welcome: 'Willkommen, Mirjam', lead: 'Die Spiel-Schule lädt dich zu ihrem Schulportal ein. Hier siehst du die Module und den Wochenplan deiner Kinder.',
+          role: 'Elternteil', linkLabel: 'Deine Kinder', linkValue: 'Leo Keller (3. Klasse) · Nora Keller (OS 8)', email: 'mirjam@example.ch' }
+      : { welcome: 'Willkommen, Nora', lead: 'Die Spiel-Schule lädt dich zu ihrem Schulportal ein. Hier wählst du deine Module und siehst deinen Wochenplan.',
+          role: 'Schülerin', linkLabel: 'Klasse und Coach', linkValue: 'OS 8 · Coach Lukas Meier', email: 'nora.keller@example.ch' };
+    const langNames = { de: 'Deutsch', fr: 'Französisch', it: 'Italienisch', en: 'Englisch' };
+    const lang = (key, name, label) => ({ name: name, label: label, locale: key, on: st.lang === key, pick: () => this.setState({ lang: key }) });
+    const all = {
+      link: { title: 'Anmeldelink per E-Mail', meta: 'Nichts einrichten: Du erhältst bei jeder Anmeldung einen Link.', finish: 'Fertig', hint: 'Du gelangst direkt zu deiner Übersicht.' },
+      microsoft: { title: 'Schulkonto (Microsoft)', meta: 'Mit dem Microsoft-Konto der Spiel-Schule anmelden.', finish: 'Mit Microsoft verbinden', hint: 'Du bestätigst einmal bei Microsoft und gelangst danach zu deiner Übersicht.' },
+      passkey: { title: 'Passkey', meta: 'Mit Fingerabdruck, Gesicht oder Geräte-PIN. Schnell und sicher.', finish: 'Passkey einrichten', hint: 'Dein Gerät fragt dich gleich nach Fingerabdruck, Gesicht oder PIN.' },
+      google: { title: 'Google-Konto', meta: 'Mit deinem Google-Konto anmelden.', finish: 'Mit Google verbinden', hint: 'Du bestätigst einmal bei Google und gelangst danach zu deiner Übersicht.' },
+      password: { title: 'Passwort', meta: 'Selbst gewählt, mindestens 12 Zeichen.', finish: 'Passwort festlegen', hint: 'Im nächsten Schritt wählst du dein Passwort.' }
+    };
+    const order = guardian ? ['link', 'passkey', 'google', 'password'] : ['microsoft', 'link', 'passkey', 'password'];
+    const chosen = order.indexOf(st.method) >= 0 ? st.method : order[0];
+    const setWho = (who) => () => this.setState({ who: who, method: '' });
+    return Object.assign({
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1060px',
+      whos: [
+        { name: 'Elternteil (Mirjam)', on: guardian, pick: setWho('guardian') },
+        { name: 'Schülerin (Nora)', on: !guardian, pick: setWho('student') }
+      ],
+      stepTabs: [
+        { name: '1 · Einladung', on: st.step === 1, pick: () => this.setState({ step: 1 }) },
+        { name: '2 · Anmeldung', on: st.step === 2, pick: () => this.setState({ step: 2 }) }
+      ],
+      isStep1: st.step === 1,
+      isStep2: st.step === 2,
+      langs: [lang('de', 'DE', 'Deutsch'), lang('fr', 'FR', 'Français'), lang('it', 'IT', 'Italiano'), lang('en', 'EN', 'English')],
+      langHelp: 'App und E-Mails erscheinen auf ' + langNames[st.lang] + '. Du kannst die Sprache später unter «Konto» ändern.',
+      accept: () => this.setState({ step: 2 }),
+      methods: order.map((key) => ({ title: all[key].title, meta: all[key].meta, on: chosen === key, pick: () => this.setState({ method: key }) })),
+      finishLabel: all[chosen].finish,
+      finishHint: all[chosen].hint
+    }, P);
+  }
+}
+</script>
+</body>
+</html>

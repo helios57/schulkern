@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Teilnehmerliste Holzwerkstatt II</title>
+<title>Holzwerkstatt II: Teilnehmende und Abschluss</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -15,83 +15,232 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; width: 390px; height: 844px; display: flex; flex-direction: column; overflow: hidden">
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
 
-  <div class="sk-topbar">
-    <a href="#module" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Zurück" style="margin-left: -10px">
-      <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-    </a>
-    <div class="sk-sm sk-strong" style="flex: 1">Meine Module</div>
-    <div class="sk-avatar" role="img" aria-label="Lukas Meier">LM</div>
-  </div>
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
 
-  <div style="flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
-    <header style="display: flex; flex-direction: column; gap: 8px">
-      <div class="sk-over">Epoche 2 · Di 13:30–15:45 · Werkstatt · 2 WS</div>
-      <h1 class="sk-h1">Holzwerkstatt II</h1>
-      <div style="display: flex; align-items: center; gap: 12px">
-        <div class="sk-meter" style="flex: 1"><span style="width: 92%"></span></div>
-        <span class="sk-sm sk-strong sk-num">11 von 12</span>
+  <main class="sk-main">
+    <div>
+      <a href="Modules.dc.html" class="sk-btn sk-btn--ghost" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
+    </div>
+
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over">Epoche 2 · Di 13:30–15:45 · Werkstatt · 2 WS</div>
+        <h1 class="sk-h1">Holzwerkstatt II</h1>
+        <div style="display: flex; align-items: center; gap: 12px; max-width: 360px">
+          <div class="sk-meter" style="flex: 1"><span style="width: {{placesPct}}"></span></div>
+          <span class="sk-sm sk-strong sk-num">{{places}}</span>
+        </div>
+      </div>
+      <div class="sk-actions" role="group" aria-label="Teilnehmerliste herunterladen">
+        <a href="#pdf" class="sk-btn" aria-label="Teilnehmerliste als PDF (A4)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste als PDF</a>
+        <a href="#csv" class="sk-btn" aria-label="Teilnehmerliste als CSV"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste als CSV</a>
       </div>
     </header>
 
-    <div class="sk-seg" role="group" aria-label="Ansicht" style="display: flex">
-      <button type="button" aria-pressed="false">Teilnehmende</button>
-      <button type="button" aria-pressed="true">Abschluss</button>
+    <section class="sk-card" aria-labelledby="tm-wait" style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+        <h2 class="sk-h3" id="tm-wait" style="flex: 1 1 160px">Einschreibung mit offener Regel</h2>
+        <sc-if value="{{dOpen}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wartet auf Entscheid</span></sc-if>
+        <sc-if value="{{dOk}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angenommen</span></sc-if>
+        <sc-if value="{{dNo}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückgewiesen</span></sc-if>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="sk-avatar" aria-hidden="true">YS</span>
+        <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Yara Sommer</span><span class="sk-xs sk-muted">OS 7 · Coach Petra Lang</span></span>
+      </div>
+      <div class="sk-sm" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; margin-top: 2px; color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong" style="color: var(--sk-warn)">Regel nicht erfüllt:</span> Nur wenn Holzwerkstatt I schon besucht wurde.</span></div>
+      <p class="sk-sm" style="margin: 0"><span class="sk-muted">Notiz von Yara:</span> «Ich habe zu Hause schon viel mit Holz gebaut.»</p>
+      <sc-if value="{{dOpen}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-field">
+          <label class="sk-label" for="tm-comment">Kommentar zum Entscheid</label>
+          <input class="sk-input" id="tm-comment" type="text" autocomplete="off" aria-invalid="{{dInvalid}}" value="{{dComment}}" onChange="{{setComment}}">
+          <sc-if value="{{dErr}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Kurzen Kommentar eintragen. Yara sieht ihn mit dem Entscheid.</div>
+          </sc-if>
+          <div class="sk-help">Entscheid mit Yara besprechen. Auch ihr Coach kann entscheiden. Der Kommentar wird gespeichert und Yara angezeigt.</div>
+        </div>
+        <div class="sk-actions">
+          <button type="button" class="sk-btn" onClick="{{accept}}" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
+          <button type="button" class="sk-btn" onClick="{{reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
+        </div>
+      </sc-if>
+      <div class="sk-sm" role="status">{{dStatus}}</div>
+    </section>
+
+    <div style="display: flex">
+      <div class="sk-seg" role="group" aria-label="Ansicht" style="flex: 0 1 360px; min-width: 0">
+        <button type="button" aria-pressed="{{viewList}}" onClick="{{showList}}">Teilnehmende</button>
+        <button type="button" aria-pressed="{{viewDone}}" onClick="{{showDone}}">Abschluss</button>
+      </div>
     </div>
-    <p class="sk-sm sk-muted" style="margin: 0">Abschlusswoche 14.–18.12. Trage für jede Person ein, ob das Modul abgeschlossen ist.</p>
 
-    <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
-      <sc-for list="{{students}}" as="s" hint-placeholder-count="7">
-        <li class="sk-row">
-          <span class="sk-avatar" aria-hidden="true">{{s.ini}}</span>
-          <span style="flex: 1; min-width: 0">
-            <span class="sk-strong" style="display: block">{{s.name}}</span>
-            <span class="sk-xs sk-muted">{{s.cls}}</span>
-          </span>
-          <sc-if value="{{s.done}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{s.tag}}</span></sc-if>
-          <sc-if value="{{s.notDone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>{{s.tag}}</span></sc-if>
-          <sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{s.tag}}</span></sc-if>
-        </li>
-      </sc-for>
-    </ul>
-    <p class="sk-xs sk-muted" style="margin: 0">Tippe auf eine Person für Prozente und Rückmeldung. Schülerinnen, Schüler und Eltern sehen den Abschluss sofort.</p>
-  </div>
+    <sc-if value="{{viewList}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="tm-list" style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h2" id="tm-list">Teilnehmende</h2>
+        <table class="sk-table sk-table--cards">
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col">Coach</th><th scope="col">Platz</th></tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="s" hint-placeholder-count="11">
+              <tr>
+                <td data-label="Name">{{s.name}}</td>
+                <td data-label="Klasse">{{s.cls}}</td>
+                <td data-label="Coach">{{s.coach}}</td>
+                <td data-label="Platz"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+    </sc-if>
 
-  <div style="flex: none; padding: 12px 16px; border-top: 1px solid var(--sk-border); background: var(--sk-surface); display: flex; gap: 8px">
-    <button type="button" class="sk-btn sk-btn--primary" style="flex: 2">Abschlüsse speichern</button>
-    <button type="button" class="sk-btn" style="flex: 1"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button>
-  </div>
+    <sc-if value="{{viewDone}}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="tm-done" style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <h2 class="sk-h2" id="tm-done" style="flex: 1 1 200px">Modulabschluss</h2>
+          <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Abschlusswoche 14.–18.12.</span>
+          <span class="sk-chip sk-num">{{progress}}</span>
+        </div>
+        <p class="sk-sm sk-muted" style="margin: 0">Für jede Person eintragen, ob das Modul abgeschlossen ist. Prozente und Kommentar sind freiwillig. Schülerinnen, Schüler und Eltern sehen den Abschluss nach dem Speichern sofort.</p>
 
-  <nav class="sk-nav" aria-label="Hauptnavigation">
-    <a href="#start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
-    <a href="#module" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
-    <a href="Appearance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
-  </nav>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{rows}}" as="s" hint-placeholder-count="11">
+            <li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; padding: 10px 12px">
+              <div style="flex: 1 1 170px; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px">
+                <span class="sk-avatar" aria-hidden="true">{{s.ini}}</span>
+                <span style="flex: 1; min-width: 0">
+                  <span class="sk-strong" style="display: block">{{s.name}}</span>
+                  <span class="sk-xs sk-muted">{{s.cls}}</span>
+                </span>
+                <sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">Offen</span></sc-if>
+              </div>
+              <div class="sk-seg" role="group" aria-label="{{s.groupLabel}}" style="flex: 2 1 320px; min-width: 0; display: flex">
+                <button type="button" aria-pressed="{{s.done}}" onClick="{{s.setDone}}" style="{{s.doneStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>Abgeschlossen</button>
+                <button type="button" aria-pressed="{{s.notDone}}" onClick="{{s.setNot}}" style="{{s.notStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</button>
+              </div>
+              <div class="sk-field" style="flex: 1 1 76px">
+                <label class="sk-label" for="{{s.idTests}}" style="margin-bottom: 2px">Tests %</label>
+                <input class="sk-input sk-num" id="{{s.idTests}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tests}}" onChange="{{s.setTests}}">
+              </div>
+              <div class="sk-field" style="flex: 1 1 76px">
+                <label class="sk-label" for="{{s.idTasks}}" style="margin-bottom: 2px">Aufträge %</label>
+                <input class="sk-input sk-num" id="{{s.idTasks}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tasks}}" onChange="{{s.setTasks}}">
+              </div>
+              <div class="sk-field" style="flex: 3 1 220px">
+                <label class="sk-label" for="{{s.idComment}}" style="margin-bottom: 2px">Kommentar</label>
+                <input class="sk-input" id="{{s.idComment}}" type="text" autocomplete="off" value="{{s.comment}}" onChange="{{s.setComment}}">
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div class="sk-actions">
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Abschlüsse speichern</button>
+          </div>
+          <div class="sk-sm sk-muted" role="status">{{saveStatus}}</div>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1960}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      view: 'done', dec: '', comment: '', err: false, saved: 'init',
+      rows: {
+        aline: { status: 'done', tests: '80', tasks: '85', comment: '' },
+        elin: { status: 'done', tests: '85', tasks: '85', comment: '' },
+        finn: { status: 'done', tests: '70', tasks: '75', comment: '' },
+        jonas: { status: 'not', tests: '40', tasks: '40', comment: 'Das Werkstück ist noch nicht fertig.' },
+        lara: { status: 'done', tests: '90', tasks: '90', comment: '' },
+        mia: { status: 'done', tests: '75', tasks: '80', comment: '' },
+        noah: { status: '', tests: '', tasks: '', comment: '' },
+        nora: { status: 'done', tests: '85', tasks: '90', comment: 'Sorgfältig gearbeitet, die Zinken sitzen sauber.' },
+        selin: { status: '', tests: '', tasks: '', comment: '' },
+        tim: { status: 'done', tests: '80', tasks: '70', comment: '' },
+        valentin: { status: 'done', tests: '65', tasks: '80', comment: '' },
+        yara: { status: '', tests: '', tasks: '', comment: '' }
+      }
+    };
+  }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
-    const row = (name, cls, kind, tag) => ({
-      name: name, cls: cls, tag: tag,
-      ini: name.split(' ').map((p) => p[0]).join(''),
-      done: kind === 'done', notDone: kind === 'not', open: kind === 'open'
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const accepted = st.dec === 'ok';
+    const people = [
+      ['aline', 'Aline Schmid', 'OS 8', 'Petra Lang'],
+      ['elin', 'Elin Bucher', 'OS 7', 'Lukas Meier'],
+      ['finn', 'Finn Gerber', 'OS 8', 'Lukas Meier'],
+      ['jonas', 'Jonas Frei', 'OS 9', 'Lukas Meier'],
+      ['lara', 'Lara Wenger', 'OS 7', 'Lukas Meier'],
+      ['mia', 'Mia Roth', 'OS 9', 'Lukas Meier'],
+      ['noah', 'Noah Zbinden', 'OS 8', 'Simon Graf'],
+      ['nora', 'Nora Keller', 'OS 8', 'Lukas Meier'],
+      ['selin', 'Selin Kaya', 'OS 7', 'Petra Lang'],
+      ['tim', 'Tim Aebi', 'OS 7', 'Lukas Meier'],
+      ['valentin', 'Valentin Roux', 'OS 9', 'Simon Graf']
+    ].concat(accepted ? [['yara', 'Yara Sommer', 'OS 7', 'Petra Lang']] : []);
+    const set = (id, patch) => this.setState({ rows: Object.assign({}, st.rows, { [id]: Object.assign({}, st.rows[id], patch) }), saved: 'dirty' });
+    const seg = (on, tone) => 'flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; white-space: normal; line-height: 1.15'
+      + (on ? '; color: var(--sk-' + tone + ')' : '');
+    const rows = people.map((p) => {
+      const r = st.rows[p[0]];
+      return {
+        name: p[1], cls: p[2], coach: p[3], ini: p[1].split(' ').map((s) => s[0]).join(''),
+        open: !r.status, done: r.status === 'done', notDone: r.status === 'not',
+        groupLabel: 'Abschluss von ' + p[1],
+        setDone: () => set(p[0], { status: 'done' }), setNot: () => set(p[0], { status: 'not' }),
+        doneStyle: seg(r.status === 'done', 'ok'), notStyle: seg(r.status === 'not', 'danger'),
+        idTests: 'tm-tests-' + p[0], idTasks: 'tm-tasks-' + p[0], idComment: 'tm-note-' + p[0],
+        tests: r.tests, tasks: r.tasks, comment: r.comment,
+        setTests: (e) => set(p[0], { tests: e.target.value }),
+        setTasks: (e) => set(p[0], { tasks: e.target.value }),
+        setComment: (e) => set(p[0], { comment: e.target.value })
+      };
     });
+    const entered = rows.filter((r) => !r.open).length;
+    const decide = (d) => () => (st.comment.trim() ? this.setState({ dec: d, err: false }) : this.setState({ err: true }));
+    let dStatus = '';
+    if (st.dec === 'ok') dStatus = 'Angenommen: «' + st.comment + '» Yara steht auf der Teilnehmerliste.';
+    if (st.dec === 'no') dStatus = 'Zurückgewiesen: «' + st.comment + '» Yara und ihr Coach sehen den Entscheid sofort.';
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      students: [
-        row('Elin Bucher', 'OS 7 · Aufträge 85 %', 'done', 'Abgeschlossen'),
-        row('Finn Gerber', 'OS 8 · Aufträge 70 %', 'done', 'Abgeschlossen'),
-        row('Jonas Frei', 'OS 9 · Aufträge 40 %', 'not', 'Nicht abgeschlossen'),
-        row('Lara Wenger', 'OS 7 · Aufträge 90 %', 'done', 'Abgeschlossen'),
-        row('Luca Bianchi', 'OS 8', 'open', 'Offen'),
-        row('Mia Roth', 'OS 9 · Aufträge 75 %', 'done', 'Abgeschlossen'),
-        row('Nora Keller', 'OS 8 · Aufträge 95 %', 'done', 'Abgeschlossen')
-      ]
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1960px',
+      places: people.length + ' von 12', placesPct: Math.round(100 * people.length / 12) + '%',
+      dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',
+      dComment: st.comment, setComment: (e) => this.setState({ comment: e.target.value, err: false }),
+      dInvalid: st.err ? 'true' : 'false', dErr: st.err,
+      accept: decide('ok'), reject: decide('no'), dStatus: dStatus,
+      viewList: st.view === 'list', viewDone: st.view === 'done',
+      showList: () => this.setState({ view: 'list' }), showDone: () => this.setState({ view: 'done' }),
+      rows: rows,
+      progress: entered + ' von ' + rows.length + ' eingetragen',
+      save: () => this.setState({ saved: 'saved' }),
+      saveStatus: st.saved === 'saved'
+        ? 'Gespeichert um 15:52. ' + entered + ' von ' + rows.length + ' Abschlüssen sind eingetragen und für die Familien sichtbar.'
+        : (st.saved === 'dirty' ? 'Änderungen noch nicht gespeichert.' : 'Zuletzt gespeichert am 15.12.2026, 16:40.')
     };
   }
 }

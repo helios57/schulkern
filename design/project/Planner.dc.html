@@ -15,176 +15,225 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; width: 390px; height: 844px; display: flex; flex-direction: column; overflow: hidden">
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
 
-  <div class="sk-topbar">
+  <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
-    <div class="sk-sm sk-strong" style="flex: 1">Spiel-Schule</div>
-    <div class="sk-avatar" role="img" aria-label="Nora Keller">NK</div>
-  </div>
-
-  <div style="flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
-    <header style="display: flex; flex-direction: column; gap: 6px">
-      <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
-      <h1 class="sk-h1">Dein Epochenplan</h1>
-      <div style="display: flex; flex-wrap: wrap; gap: 6px">
-        <span class="sk-chip">Entwurf</span>
-        <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Einschreiben bis Fr, 09.10., 18:00</span>
-      </div>
-    </header>
-
-    <section class="sk-card" aria-label="Wochenstunden" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px">
-      <div style="display: flex; align-items: baseline; gap: 8px">
-        <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{ws}}</span>
-        <span class="sk-sm sk-muted" style="flex: 1">Wochenstunden · Ziel 22–24</span>
-        <span class="sk-sm sk-muted sk-num">{{count}} Module</span>
-      </div>
-      <div class="sk-meter"><span style="width: {{wsPct}}"></span></div>
-      <div class="sk-xs sk-muted">{{wsHint}}</div>
-    </section>
-
-    <div class="sk-seg" role="group" aria-label="Wochentag" style="display: flex">
-      <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
-        <button type="button" aria-pressed="{{d.on}}" onClick="{{d.pick}}" style="padding: 0 6px">{{d.name}}</button>
-      </sc-for>
-    </div>
-
-    <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
-      <sc-for list="{{windows}}" as="w" hint-placeholder-count="4">
-        <li style="display: flex; gap: 10px; align-items: stretch">
-          <div class="sk-xs sk-muted sk-num" style="width: 42px; flex: none; padding-top: 6px; line-height: 1.3">{{w.from}}<br>{{w.to}}</div>
-          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
-            <sc-if value="{{w.filled}}" hint-placeholder-val="{{ true }}">
-              <div class="{{w.cls}}" style="flex-direction: row; align-items: center; gap: 8px; padding: 8px 4px 8px 10px">
-                <span style="flex: 1; min-width: 0">
-                  <span style="display: block; font-size: var(--sk-fs-sm)">{{w.title}}</span>
-                  <span style="display: block; font-weight: 500">{{w.meta}}</span>
-                  <sc-if value="{{w.pending}}" hint-placeholder-val="{{ false }}">
-                    <span style="display: block; font-weight: 500">Platz angefragt · Ziehung am 09.10. · Ersatz: Töpfern</span>
-                  </sc-if>
-                </span>
-                <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{w.removeLabel}}" onClick="{{w.remove}}">
-                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                </button>
-              </div>
-            </sc-if>
-            <sc-if value="{{w.free}}" hint-placeholder-val="{{ false }}">
-              <button type="button" class="sk-slot sk-slot--free" aria-expanded="{{w.open}}" onClick="{{w.toggle}}" style="font-size: var(--sk-fs-sm); padding: 8px 10px; cursor: pointer">Frei · Modul wählen</button>
-            </sc-if>
-            <sc-if value="{{w.open}}" hint-placeholder-val="{{ false }}">
-              <div style="display: flex; flex-direction: column; gap: 4px">
-                <sc-for list="{{w.options}}" as="o" hint-placeholder-count="2">
-                  <button type="button" class="sk-row" onClick="{{o.pick}}">
-                    <span style="flex: 1; min-width: 0">
-                      <span class="sk-strong" style="display: block">{{o.title}}</span>
-                      <span class="sk-xs sk-muted">{{o.meta}}</span>
-                    </span>
-                    <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  </button>
-                </sc-for>
-              </div>
-            </sc-if>
-          </div>
-        </li>
-      </sc-for>
-    </ol>
-  </div>
-
-  <div style="flex: none; padding: 12px 16px; border-top: 1px solid var(--sk-border); background: var(--sk-surface); display: flex; flex-direction: column; gap: 6px">
-    <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{submit}}">{{submitLabel}}</button>
-    <div class="sk-xs sk-muted" role="status" style="text-align: center">{{status}}</div>
-  </div>
-
-  <nav class="sk-nav" aria-label="Hauptnavigation">
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
     <a href="#module" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
-    <a href="Appearance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026 · Einschreiben bis Fr, 09.10., 18:00</div>
+        <h1 class="sk-h1">Dein Epochenplan</h1>
+      </div>
+      <nav class="sk-seg" aria-label="Ansicht">
+        <a href="#wochenplan" aria-current="page">Wochenplan</a>
+        <a href="Browse.dc.html">Module suchen</a>
+      </nav>
+    </div>
+
+    <section class="sk-card" aria-label="Dein Stand" style="position: sticky; top: 0; z-index: 2; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; box-shadow: var(--sk-shadow-1)">
+      <div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px">
+          <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{ws}}</span>
+          <span class="sk-sm sk-strong" style="flex: 1 1 auto">Wochenstunden</span>
+          <span class="sk-sm sk-muted sk-num" style="white-space: nowrap">Ziel 22–24 · {{count}} Module</span>
+        </div>
+        <div class="sk-meter"><span style="width: {{wsPct}}"></span></div>
+        <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
+      </div>
+      <div class="sk-actions">
+        <span class="sk-chip">{{stateLabel}}</span>
+        <button type="button" class="sk-btn sk-btn--primary" onClick="{{submit}}">{{submitLabel}}</button>
+      </div>
+    </section>
+
+    <p class="sk-sm sk-muted" style="margin: 0">Wähle in jedem Zeitfenster ein Modul. Du siehst alle Angebote, die in diesem Fenster stattfinden. Tippe noch einmal, um die Wahl aufzuheben.</p>
+
+    <div class="sk-only-phone">
+      <div class="sk-seg" role="group" aria-label="Wochentag" style="display: flex">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+          <button type="button" aria-pressed="{{d.on}}" onClick="{{d.pick}}" style="padding: 0 4px">{{d.name}} <span class="sk-xs sk-num" style="font-weight: 500">{{d.done}}</span></button>
+        </sc-for>
+      </div>
+    </div>
+
+    <section aria-label="Woche nach Zeitfenstern" style="display: grid; gap: 10px 8px; align-items: start; {{gridCols}}">
+      <sc-for list="{{heads}}" as="h" hint-placeholder-count="5">
+        <div class="sk-only-desk" style="{{h.style}}; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650">{{h.name}}</div>
+      </sc-for>
+      <sc-for list="{{cells}}" as="c" hint-placeholder-count="12">
+        <div style="{{c.style}}; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <div class="sk-xs sk-muted sk-num" style="font-weight: 650">{{c.time}}</div>
+          <sc-if value="{{c.covered}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-slot" style="min-height: 44px">{{c.coveredBy}}<span style="font-weight: 500">bis {{c.coveredUntil}}</span></div>
+          </sc-if>
+          <sc-if value="{{c.fixed}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-slot sk-slot--study" style="min-height: 44px">{{c.fixedTitle}}<span style="font-weight: 500">{{c.fixedMeta}}</span></div>
+          </sc-if>
+          <sc-if value="{{c.choose}}" hint-placeholder-val="{{ true }}">
+            <div role="radiogroup" aria-label="{{c.label}}" style="display: flex; flex-direction: column; gap: 4px">
+              <sc-for list="{{c.options}}" as="o" hint-placeholder-count="3">
+                <button type="button" role="radio" aria-checked="{{o.on}}" class="sk-row" onClick="{{o.pick}}" style="align-items: flex-start; gap: 8px; padding: 6px 8px">
+                  <span aria-hidden="true" style="{{o.dot}}"></span>
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+                    <span class="sk-strong" style="line-height: 1.25">{{o.title}}</span>
+                    <span class="sk-xs sk-muted">{{o.meta}}</span>
+                    <sc-if value="{{o.hasNote}}" hint-placeholder-val="{{ false }}"><span class="{{o.noteCls}}" style="align-self: flex-start; margin-top: 2px; white-space: normal">{{o.note}}</span></sc-if>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </section>
+
+    <section class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <div style="flex: 1 1 240px">
+        <h2 class="sk-h3">Ohne feste Zeit</h2>
+        <div class="sk-sm sk-muted">Selbstmodul «Solar-Wetterstation» · 1,5 WS · genehmigt von Lukas Meier</div>
+      </div>
+      <a href="SelfModule.dc.html" class="sk-btn">Selbstmodul vorschlagen</a>
+    </section>
+  </main>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      day: 'Di', open: '', submitted: false,
-      picks: {
-        'Mo1': 'lern', 'Mo2': 'gesch', 'Mo3': 'engl', 'Mo4': 'math',
-        'Di1': 'franz', 'Di2': 'geo', 'Di4': 'holz',
-        'Mi1': 'deutsch', 'Mi2': 'chor',
-        'Do1': 'nt', 'Do2': 'geom', 'Do4': 'theater',
-        'Fr1': 'recht', 'Fr2': 'rat'
+      day: 'Di', submitted: false,
+      sel: {
+        Mo1: 'lern-mo1', Mo2: 'gesch', Mo3: 'engl', Mo4: 'math',
+        Di1: 'franz', Di2: 'geo1', Di4: 'holz',
+        Mi1: 'deutsch', Mi2: 'chor',
+        Do1: 'nt1', Do2: 'geom', Do4: 'theater',
+        Fr1: 'recht', Fr2: 'rat'
       }
     };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
     const st = this.state;
-    const M = {
-      lern: { title: 'Lernzeit', kind: 'Betreute Lernzeit', ws: 0, study: true },
-      gesch: { title: 'Geschichte: Entdeckungen', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      engl: { title: 'Englisch A2', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      math: { title: 'Mathematik: Prozentrechnen', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      beweg: { title: 'Bewegung und Entspannung', kind: 'Treffpunkt', ws: 1 },
-      franz: { title: 'Französisch B1', kind: 'Treffpunkt', ws: 1.5 },
-      geo: { title: 'Geografie: Alpen · G1', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      hand: { title: 'Handarbeit', kind: 'Treffpunkt · max. 10', ws: 1 },
-      holz: { title: 'Holzwerkstatt II', kind: 'Treffpunkt · bis 15:45 · max. 12', ws: 2, pending: true },
-      deutsch: { title: 'Deutsch: Erzählen', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      chor: { title: 'Chor', kind: 'Treffpunkt', ws: 1 },
-      nt: { title: 'Naturlehre: Wasser · G1', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      geom: { title: 'Geometrie: Dreiecke', kind: 'Treffpunkt', ws: 1 },
-      werk: { title: 'Naturlehre: Wasser · G2', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      theater: { title: 'Theater', kind: 'Treffpunkt · bis 15:45', ws: 2 },
-      recht: { title: 'Deutsch: Rechtschreibung', kind: 'Treffpunkt mit Aufträgen', ws: 1.5 },
-      rat: { title: 'Klassenrat', kind: 'Treffpunkt', ws: 1 }
-    };
+    const TP = 'Treffpunkt', TA = 'Treffpunkt + Aufträge';
+    // [id, day, window, length, title, weekly hours, kind, note, note kind]
+    const O = [
+      ['deutsch-int', 'Mo', 1, 2, 'Deutsch intensiv', 3, TA],
+      ['gesch', 'Mo', 2, 1, 'Geschichte: Entdeckungen', 1.5, TA], ['kochen', 'Mo', 2, 1, 'Kochen', 1, TP, 'max. 8 · 5 angefragt', 'limit'],
+      ['engl', 'Mo', 3, 1, 'Englisch A2', 1.5, TA], ['gesch2', 'Mo', 3, 1, 'Geschichte: Mittelalter', 1.5, TA],
+      ['math', 'Mo', 4, 1, 'Mathematik: Prozentrechnen', 1.5, TA], ['sport', 'Mo', 4, 2, 'Sport: Ballspiele', 2, TP],
+      ['beweg', 'Mo', 5, 1, 'Bewegung und Entspannung', 1, TP], ['gleich', 'Mo', 5, 1, 'Mathematik: Gleichungen', 1.5, TA],
+      ['franz', 'Di', 1, 1, 'Französisch B1', 1.5, TP], ['beruf', 'Di', 1, 1, 'Berufswahl', 1, TP, 'Regel: ab OS 9', 'rule'],
+      ['geo1', 'Di', 2, 1, 'Geografie: Alpen · G1', 1.5, TA], ['schreib', 'Di', 2, 1, 'Freies Schreiben', 1, TP],
+      ['geo2', 'Di', 3, 1, 'Geografie: Alpen · G2', 1.5, TA], ['hand', 'Di', 3, 1, 'Handarbeit', 1, TP, 'max. 10 · 8 angefragt', 'limit'],
+      ['holz', 'Di', 4, 2, 'Holzwerkstatt II', 2, TP, 'max. 12 · 11 angefragt', 'limit'],
+      ['robo', 'Di', 4, 1, 'Robotik-Labor', 1, TP, 'max. 8 · 11 angefragt', 'limit'], ['toepf', 'Di', 4, 1, 'Töpfern', 1, TP],
+      ['gips', 'Di', 5, 1, 'Gipsen', 1, TP],
+      ['deutsch', 'Mi', 1, 1, 'Deutsch: Erzählen', 1.5, TA], ['englb1', 'Mi', 1, 1, 'Englisch B1', 1.5, TA, 'Regel: Englisch A2 besucht', 'rule'],
+      ['chor', 'Mi', 2, 1, 'Chor', 1, TP], ['englv', 'Mi', 2, 1, 'Englisch: Sprechen', 1.5, TA],
+      ['nt1', 'Do', 1, 1, 'Naturlehre: Wasser · G1', 1.5, TA], ['band', 'Do', 1, 1, 'Schulband', 1, TP, 'max. 9 · 7 angefragt', 'limit'],
+      ['geom', 'Do', 2, 1, 'Geometrie: Dreiecke', 1, TP], ['bruch1', 'Do', 2, 1, 'Bruchrechnen · G1', 1.5, TA],
+      ['nt2', 'Do', 3, 1, 'Naturlehre: Wasser · G2', 1.5, TA], ['bruch2', 'Do', 3, 1, 'Bruchrechnen · G2', 1.5, TA],
+      ['theater', 'Do', 4, 2, 'Theater', 2, TP], ['garten', 'Do', 4, 1, 'Schulgarten', 1, TP],
+      ['hand2', 'Do', 5, 1, 'Handarbeit · G2', 1, TP, 'max. 10 · 4 angefragt', 'limit'],
+      ['recht', 'Fr', 1, 1, 'Deutsch: Rechtschreibung', 1.5, TA], ['mal', 'Fr', 1, 1, 'Malatelier', 1, TP],
+      ['rat', 'Fr', 2, 1, 'Klassenrat', 1, TP], ['geom2', 'Fr', 2, 1, 'Geometrie: Dreiecke · G2', 1, TP]
+    ].map((a) => ({ id: a[0], d: a[1], w: a[2], len: a[3], title: a[4], ws: a[5], kind: a[6], note: a[7] || '', noteKind: a[8] || '' }));
     const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
     const short = [['08:45', '09:45'], ['10:00', '11:00']];
+    const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+    const longNames = { Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag' };
     const times = { Mo: full, Di: full, Mi: short, Do: full, Fr: short };
-    const options = { 'Mo5': ['beweg', 'lern'], 'Di3': ['hand', 'lern'], 'Do3': ['werk', 'lern'] };
-    const long = { 'Di4': true, 'Do4': true };
+    dayNames.forEach((d) => times[d].forEach((t, i) => {
+      if (!(d === 'Mi' && i === 2)) O.push({ id: 'lern-' + d.toLowerCase() + (i + 1), d: d, w: i + 1, len: 1, title: 'Lernzeit', ws: 0, kind: 'betreut, ohne WS', note: '', noteKind: '', study: true });
+    }));
+    const byId = {}; O.forEach((o) => { byId[o.id] = o; });
     const fmt = (n) => String(n).replace('.', ',');
-    const self = 1.5;
-    const ids = Object.keys(st.picks).map((k) => st.picks[k]);
-    const ws = ids.reduce((a, id) => a + M[id].ws, 0) + self;
-    const count = ids.filter((id) => !M[id].study).length + 1;
-    const rows = [];
-    times[st.day].forEach((t, i) => {
-      const key = st.day + (i + 1);
-      const prev = st.day + i;
-      if (long[prev] && st.picks[prev]) return;
-      const id = st.picks[key];
-      const m = id ? M[id] : null;
-      const isLong = !!(m && long[key]);
-      rows.push({
-        from: t[0], to: isLong ? times[st.day][i + 1][1] : t[1],
-        filled: !!m, free: !m, open: !m && st.open === key,
-        title: m ? m.title : '', meta: m ? m.kind + (m.ws ? ' · ' + fmt(m.ws) + ' WS' : '') : '',
-        pending: !!(m && m.pending),
-        cls: 'sk-slot' + (m && m.pending ? ' sk-slot--pending' : (m && m.study ? ' sk-slot--study' : '')),
-        removeLabel: m ? m.title + ' entfernen' : '',
-        remove: () => { const p = Object.assign({}, st.picks); delete p[key]; this.setState({ picks: p, submitted: false }); },
-        toggle: () => this.setState({ open: st.open === key ? '' : key }),
-        options: (options[key] || ['lern']).map((oid) => ({
-          title: M[oid].title, meta: M[oid].kind + (M[oid].ws ? ' · ' + fmt(M[oid].ws) + ' WS' : ''),
-          pick: () => this.setState({ picks: Object.assign({}, st.picks, { [key]: oid }), open: '', submitted: false })
-        }))
-      });
-    });
+    const selOf = (d, w) => st.sel[d + w] ? byId[st.sel[d + w]] : null;
+    const coveredBy = (d, w) => { const p = w > 1 ? selOf(d, w - 1) : null; return p && p.len === 2 ? p : null; };
+    const pick = (o) => () => {
+      const key = o.d + o.w;
+      const sel = Object.assign({}, st.sel);
+      if (sel[key] === o.id) { delete sel[key]; } else {
+        sel[key] = o.id;
+        if (o.len === 2) delete sel[o.d + (o.w + 1)];
+      }
+      this.setState({ sel: sel, submitted: false });
+    };
+    const dotStyle = (on) => 'flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid ' +
+      (on ? 'var(--sk-primary); background: radial-gradient(circle, var(--sk-primary) 0 45%, transparent 50%)' : 'var(--sk-border-strong)');
+    const optionVm = (o) => {
+      const on = st.sel[o.d + o.w] === o.id;
+      const until = times[o.d][o.w - 1 + o.len - 1][1];
+      let note = o.note, cls = 'sk-chip';
+      if (o.noteKind === 'rule') { cls = 'sk-chip sk-chip--warn'; note = on ? o.note + ' · wartet auf Entscheid' : o.note; }
+      if (o.noteKind === 'limit') { cls = on ? 'sk-chip sk-chip--accent' : 'sk-chip'; note = on ? 'Platz angefragt · ' + o.note : o.note; }
+      return {
+        title: o.title, on: on, pick: pick(o), dot: dotStyle(on),
+        meta: (o.len === 2 ? 'bis ' + until + ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS · ' : '') + o.kind,
+        hasNote: !!note, note: note, noteCls: cls
+      };
+    };
+    const cellVm = (d, i, style) => {
+      const w = i + 1;
+      const t = times[d][i];
+      const cov = coveredBy(d, w);
+      return {
+        style: style, time: t[0] + '–' + t[1], label: longNames[d] + ' ' + t[0],
+        covered: !!cov, coveredBy: cov ? cov.title : '', coveredUntil: t[1],
+        fixed: false, choose: !cov,
+        options: cov ? [] : O.filter((o) => o.d === d && o.w === w).map(optionVm)
+      };
+    };
+    const coaching = (style) => ({ style: style, time: '11:00–11:45', label: '', covered: false, fixed: true, fixedTitle: 'Coaching', fixedMeta: 'Lukas Meier', choose: false, options: [] });
+
+    const cells = [];
+    if (phone) {
+      times[st.day].forEach((t, i) => cells.push(cellVm(st.day, i, '')));
+      if (st.day === 'Mi') cells.push(coaching(''));
+    } else {
+      full.forEach((t, r) => dayNames.forEach((d, c) => {
+        const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + 2);
+        if (r < times[d].length) cells.push(cellVm(d, r, pos));
+        else if (d === 'Mi' && r === 2) cells.push(coaching(pos));
+      }));
+    }
+
+    const chosen = Object.keys(st.sel).map((k) => byId[st.sel[k]]);
+    const ws = chosen.reduce((a, o) => a + o.ws, 0) + 1.5;
+    const count = chosen.filter((o) => !o.study).length + 1;
+    const pending = chosen.filter((o) => o.noteKind).length;
     const missing = 22 - ws;
+    const totalWindows = (d) => times[d].length;
+    const doneWindows = (d) => times[d].filter((t, i) => selOf(d, i + 1) || coveredBy(d, i + 1)).length;
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px',
+      gridCols: phone ? 'grid-template-columns: minmax(0, 1fr)' : 'grid-template-columns: repeat(5, minmax(0, 1fr))',
+      heads: phone ? [] : dayNames.map((d, c) => ({ name: longNames[d], style: 'grid-column: ' + (c + 1) + '; grid-row: 1' })),
+      days: dayNames.map((d) => ({ name: d, on: st.day === d, done: doneWindows(d) + '/' + totalWindows(d), pick: () => this.setState({ day: d }) })),
+      cells: cells,
       ws: fmt(ws), count: count,
       wsPct: Math.min(100, Math.round(100 * ws / 24)) + '%',
-      wsHint: missing > 0 ? 'Noch ' + fmt(missing) + ' WS bis zu deinem Ziel. Mit Selbstmodul «Solar-Wetterstation» (1,5 WS).' : 'Ziel erreicht. Mit Selbstmodul «Solar-Wetterstation» (1,5 WS).',
-      days: ['Mo', 'Di', 'Mi', 'Do', 'Fr'].map((d) => ({ name: d, on: st.day === d, pick: () => this.setState({ day: d, open: '' }) })),
-      windows: rows,
+      wsHint: (missing > 0 ? 'Noch ' + fmt(missing) + ' WS bis zu deinem Ziel.' : 'Ziel erreicht.') + (pending === 1 ? ' 1 Platz oder Entscheid offen.' : (pending ? ' ' + pending + ' Plätze oder Entscheide offen.' : '')),
+      stateLabel: st.submitted ? 'Eingereicht' : 'Entwurf · gespeichert 14:02',
       submit: () => this.setState({ submitted: true }),
-      submitLabel: st.submitted ? 'Eingereicht' : 'Plan einreichen',
-      status: st.submitted ? 'Dein Coach Lukas Meier bestätigt den Plan.' : 'Entwurf gespeichert um 14:02'
+      submitLabel: st.submitted ? 'Eingereicht · Coach bestätigt' : 'Plan einreichen'
     };
   }
 }

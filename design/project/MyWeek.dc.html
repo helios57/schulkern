@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Noras Woche</title>
+<title>Meine Woche</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -15,110 +15,255 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; width: 390px; height: 844px; display: flex; flex-direction: column; overflow: hidden">
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
 
-  <div class="sk-topbar">
+  <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
-    <div class="sk-sm sk-strong" style="flex: 1">Spiel-Schule</div>
-    <div class="sk-avatar" role="img" aria-label="Mirjam Keller">MK</div>
-  </div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Mirjam Keller">MK</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="#start" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
 
-  <div style="flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
-
-    <div class="sk-seg" role="group" aria-label="Kind wählen" style="display: flex">
-      <button type="button" aria-pressed="true">Nora · OS 8</button>
-      <button type="button" aria-pressed="false">Leo · 3. Klasse</button>
+  <main class="sk-main">
+    <div style="display: flex">
+      <div class="sk-seg" role="group" aria-label="Kind wählen" style="flex: 0 1 360px; min-width: 0">
+        <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+          <button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="padding: 0 8px">{{k.label}}</button>
+        </sc-for>
+      </div>
     </div>
 
-    <header style="display: flex; flex-direction: column; gap: 6px">
-      <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
-      <h1 class="sk-h1">Noras Woche</h1>
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-        <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt von Lukas Meier</span>
-        <span class="sk-chip sk-num">14 Module · 20,5 WS</span>
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
+        <h1 class="sk-h1">{{title}}</h1>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt von Lukas Meier</span>
+          <span class="sk-chip sk-num">{{summary}}</span>
+          <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
+        </div>
       </div>
     </header>
 
-    <section aria-label="Stundenplan nach Zeitfenstern" style="display: grid; grid-template-columns: 34px repeat(5, minmax(0, 1fr)); gap: 3px; align-items: stretch">
-      <span></span>
-      <span class="sk-xs sk-muted" style="text-align: center">Mo</span>
-      <span class="sk-xs sk-muted" style="text-align: center">Di</span>
-      <span class="sk-xs sk-muted" style="text-align: center">Mi</span>
-      <span class="sk-xs sk-muted" style="text-align: center">Do</span>
-      <span class="sk-xs sk-muted" style="text-align: center">Fr</span>
-      <sc-for list="{{cells}}" as="c" hint-placeholder-count="30">
-        <sc-if value="{{c.isTime}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num" style="align-self: center">{{c.label}}</span></sc-if>
-        <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}"><div class="{{c.cls}}" style="{{c.style}}">{{c.label}}</div></sc-if>
-      </sc-for>
-    </section>
-    <div class="sk-xs sk-muted" style="display: flex; flex-wrap: wrap; gap: 4px 12px">
-      <span>Ohne feste Zeit: Selbstmodul «Solar-Wetterstation» (1,5 WS)</span>
-      <span>Abschlusswoche: 14.–18.12.</span>
-    </div>
+    <div class="sk-cols">
 
-    <article class="sk-card" style="display: flex; flex-direction: column; gap: 4px; padding: 12px 16px">
-      <div class="sk-over">Heute, Dienstag</div>
-      <div style="display: flex; align-items: center; gap: 10px">
-        <span class="sk-sm sk-muted sk-num" style="width: 44px">13:30</span>
-        <div style="flex: 1; min-width: 0">
-          <h2 class="sk-h3">Holzwerkstatt II</h2>
-          <div class="sk-sm sk-muted">bis 15:45 · Werkstatt · Lukas Meier</div>
+      <div style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <section aria-label="Woche nach Zeitfenstern">
+          <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1.3cqw, 10px) clamp(4px, 0.8cqw, 8px); align-items: stretch">
+            <div style="grid-column: 1; grid-row: 1; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650"><span class="sk-only-phone">Mo</span><span class="sk-only-desk">Montag</span></div>
+            <div style="grid-column: 2; grid-row: 1; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650"><span class="sk-only-phone">Di</span><span class="sk-only-desk">Dienstag</span></div>
+            <div style="grid-column: 3; grid-row: 1; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650"><span class="sk-only-phone">Mi</span><span class="sk-only-desk">Mittwoch</span></div>
+            <div style="grid-column: 4; grid-row: 1; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650"><span class="sk-only-phone">Do</span><span class="sk-only-desk">Donnerstag</span></div>
+            <div style="grid-column: 5; grid-row: 1; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650"><span class="sk-only-phone">Fr</span><span class="sk-only-desk">Freitag</span></div>
+            <sc-for list="{{cells}}" as="c" hint-placeholder-count="19">
+              <div style="{{c.style}}; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <div class="sk-xs sk-muted sk-num" style="font-weight: 650; {{timeAlign}}"><span class="sk-only-phone">{{c.start}}</span><span class="sk-only-desk">{{c.time}}</span></div>
+                <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}">
+                  <div class="{{c.cls}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px)">
+                    <span class="sk-only-phone" style="text-align: center"><abbr title="{{c.title}}" style="text-decoration: none">{{c.short}}</abbr></span>
+                    <span class="sk-only-desk" style="overflow-wrap: anywhere; hyphens: auto">{{c.title}}</span>
+                    <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 44px"></div></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+        <p class="sk-xs sk-muted" style="margin: 0">{{noTime}}</p>
+        <sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-row" style="background: var(--sk-accent-soft); border-color: transparent; color: var(--sk-accent-text)">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+            <span style="flex: 1; min-width: 0">{{pendingText}}</span>
+          </div>
+        </sc-if>
+        <div class="sk-row" style="background: var(--sk-primary-soft); border-color: transparent; color: var(--sk-primary-text)">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>
+          <span style="flex: 1; min-width: 0">Abschlusswoche 14.–18.12.: Tests und Abgaben. Danach stehen hier die Modulabschlüsse.</span>
         </div>
       </div>
-    </article>
 
-    <a href="#abschluss" class="sk-card" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; text-decoration: none; color: inherit">
-      <div style="display: flex; align-items: center; gap: 8px">
-        <h2 class="sk-h3" style="flex: 1">Epoche 1 abgeschlossen</h2>
-        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-      </div>
-      <div class="sk-meter"><span style="width: 92%"></span></div>
-      <div class="sk-sm sk-muted sk-num">12 von 13 Modulen · 18 von 19,5 WS abgeschlossen</div>
-    </a>
-  </div>
+      <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 
-  <nav class="sk-nav" aria-label="Hauptnavigation">
-    <a href="#start" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
-    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
-    <a href="Appearance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
-  </nav>
+        <section class="sk-card" aria-labelledby="mw-today" style="display: flex; flex-direction: column; gap: 10px">
+          <div>
+            <div class="sk-over">Heute, Dienstag, 08.12.</div>
+            <h2 class="sk-h3" id="mw-today">Als Nächstes</h2>
+          </div>
+          <sc-if value="{{hasToday}}" hint-placeholder-val="{{ true }}">
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{today}}" as="t" hint-placeholder-count="2">
+                <li style="display: flex; align-items: baseline; gap: 10px">
+                  <span class="sk-sm sk-muted sk-num" style="flex: none; width: 44px">{{t.time}}</span>
+                  <span style="flex: 1; min-width: 0">
+                    <span class="sk-strong" style="display: block">{{t.title}}</span>
+                    <span class="sk-sm sk-muted">{{t.meta}}</span>
+                  </span>
+                </li>
+              </sc-for>
+            </ol>
+          </sc-if>
+          <sc-if value="{{noToday}}" hint-placeholder-val="{{ false }}">
+            <p class="sk-sm sk-muted" style="margin: 0">{{todayEmpty}}</p>
+          </sc-if>
+        </section>
+
+        <section class="sk-card" aria-labelledby="mw-cal" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h3" id="mw-cal">Kalender exportieren</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">{{calText}}</p>
+          <div class="sk-actions">
+            <a href="#ics" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</a>
+            <button type="button" class="sk-btn" aria-expanded="{{subOpen}}" onClick="{{toggleSub}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Kalender abonnieren</button>
+          </div>
+          <sc-if value="{{subOpen}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--sk-border)">
+              <div>
+                <div class="sk-label" id="mw-feed-label">Privater Kalender-Link</div>
+                <p class="sk-sm sk-num" aria-labelledby="mw-feed-label" style="margin: 0; padding: 10px 12px; border-radius: var(--sk-r); background: var(--sk-sunken); overflow-wrap: anywhere">{{feedUrl}}</p>
+                <div class="sk-help">Füge den Link in deiner Kalender-App als Abo ein. Wer den Link kennt, sieht die Modulzeiten.</div>
+              </div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{copy}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Link kopieren</button>
+                <button type="button" class="sk-btn sk-btn--ghost" onClick="{{renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5"/></svg>Link erneuern</button>
+              </div>
+              <div class="sk-xs sk-muted" role="status">{{feedStatus}}</div>
+            </div>
+          </sc-if>
+        </section>
+
+        <a href="Completions.dc.html" class="sk-card" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none">
+          <span style="display: flex; align-items: center; gap: 8px">
+            <span class="sk-h3" style="flex: 1">Epoche 1: Modulabschlüsse</span>
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
+          <span class="sk-meter"><span style="width: {{e1Pct}}"></span></span>
+          <span class="sk-sm sk-muted sk-num">{{e1Text}}</span>
+        </a>
+      </aside>
+    </div>
+  </main>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kid: 'nora', sub: true, token: 0, msg: '' };
+  }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
-    const times = ['08:30', '09:45', '11:00', '13:30', '14:45'];
-    const grid = {
-      Mo: ['Lern*', 'Gesch', 'Engl', 'Math', ''],
-      Di: ['Franz', 'Geo', '', 'Holz+', '^'],
-      Mi: ['Deu', 'Chor', 'Coach*', '-', '-'],
-      Do: ['NT', 'Geom', '', 'Thea+', '^'],
-      Fr: ['Recht', 'Rat', '-', '-', '-']
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const fmt = (n) => String(n).replace('.', ',');
+    const M = {
+      lern: { t: 'Lernzeit', s: 'Lern', ws: 0, study: true },
+      gesch: { t: 'Geschichte: Entdeckungen', s: 'Gesch', ws: 1.5 },
+      engl: { t: 'Englisch A2', s: 'Engl', ws: 1.5 },
+      math: { t: 'Mathematik: Prozentrechnen', s: 'Math', ws: 1.5 },
+      franz: { t: 'Französisch B1', s: 'Franz', ws: 1.5 },
+      geo: { t: 'Geografie: Alpen · G1', s: 'Geo', ws: 1.5 },
+      holz: { t: 'Holzwerkstatt II', s: 'Holz', ws: 2, long: true },
+      deutsch: { t: 'Deutsch: Erzählen', s: 'Deu', ws: 1.5 },
+      chor: { t: 'Chor', s: 'Chor', ws: 1 },
+      coach: { t: 'Coaching', s: 'Coach', meta: 'Lukas Meier', study: true },
+      nt: { t: 'Naturlehre: Wasser · G1', s: 'NT', ws: 1.5 },
+      geom: { t: 'Geometrie: Dreiecke', s: 'Geom', ws: 1 },
+      hand: { t: 'Handarbeit', s: 'Hand', meta: 'wartet auf Entscheid', pending: true },
+      theater: { t: 'Theater', s: 'Thea', ws: 2, long: true },
+      recht: { t: 'Deutsch: Rechtschreibung', s: 'Recht', ws: 1.5 },
+      rat: { t: 'Klassenrat', s: 'Rat', ws: 1 },
+      werken: { t: 'Werken', s: 'Werk', ws: 1 }
     };
+    const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
+    const short = [['08:45', '09:45'], ['10:00', '11:00']];
+    const times = { Mo: full, Di: full, Mi: short, Do: full, Fr: short };
+    const dayKeys = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+    // per day and window: module id, '' = free window, '.' = nothing planned, '-' = no window, '^' = covered by the long offering above
+    const kids = {
+      nora: {
+        label: 'Nora · OS 8', title: 'Noras Woche', summary: '14 Module · 20,5 WS',
+        plan: {
+          Mo: ['lern', 'gesch', 'engl', 'math', ''],
+          Di: ['franz', 'geo', 'hand', 'holz', '^'],
+          Mi: ['deutsch', 'chor', 'coach', '-', '-'],
+          Do: ['nt', 'geom', '', 'theater', '^'],
+          Fr: ['recht', 'rat', '-', '-', '-']
+        },
+        noTime: 'Ohne feste Zeit: Selbstmodul «Solar-Wetterstation» (1,5 WS)',
+        pending: 'Handarbeit (Di 11:00, 1 WS) wartet auf Entscheid: Nora hat sich nach dem Einschreibefenster eingeschrieben. Ihr Coach oder die Lehrperson entscheidet mit ihr zusammen.',
+        today: [
+          { time: '09:45', title: 'Geografie: Alpen · G1', meta: 'bis 10:45 · Zimmer 4 · Petra Lang' },
+          { time: '13:30', title: 'Holzwerkstatt II', meta: 'bis 15:45 · Werkstatt · Lukas Meier' }
+        ],
+        todayEmpty: '',
+        calText: 'Noras Modulzeiten für alle Wochen der Epoche 2. Die Einträge zeigen nur Titel, Zeit und Raum.',
+        feed: ['k7Qm2xVd9TnR4wLp', 'b3Hs8ZcN5yGe1KuJ', 'p9Wf6AqM2rXt7DvC'],
+        e1Pct: '92%', e1Text: '12 von 13 Modulen · 18 von 19,5 WS abgeschlossen'
+      },
+      leo: {
+        label: 'Leo · 3. Klasse', title: 'Leos Woche', summary: '1 Modul · 1 WS',
+        plan: {
+          Mo: ['.', '.', '.', '.', '.'],
+          Di: ['.', '.', '.', '.', '.'],
+          Mi: ['.', '.', '-', '-', '-'],
+          Do: ['.', '.', '.', 'werken', '.'],
+          Fr: ['.', '.', '-', '-', '-']
+        },
+        noTime: 'Werken wurde von Lukas Meier für Leo eingetragen.',
+        pending: '',
+        today: [],
+        todayEmpty: 'Heute hat Leo kein Modul. Das nächste ist Werken am Donnerstag um 13:30 im Werkraum.',
+        calText: 'Leos Modulzeiten für alle Wochen der Epoche 2. Die Einträge zeigen nur Titel, Zeit und Raum.',
+        feed: ['t4Lc1NvB8sQy6HdE', 'm2Rj7KxP3zUa9FgW', 'h6Yd5TeS1cVn8BqL'],
+        e1Pct: '100%', e1Text: '1 von 1 Modul · 1 von 1 WS abgeschlossen'
+      }
+    };
+    const kid = kids[st.kid];
     const cells = [];
-    times.forEach((t, r) => {
-      cells.push({ isTime: true, isSlot: false, label: t, cls: '', style: '' });
-      ['Mo', 'Di', 'Mi', 'Do', 'Fr'].forEach((d, c) => {
-        const v = grid[d][r];
-        const col = 'grid-column: ' + (c + 2) + '; ';
-        if (v === '^') return;
-        if (v === '-') { cells.push({ isTime: false, isSlot: true, label: '', cls: '', style: col + 'grid-row: ' + (r + 2) }); return; }
-        const long = v.endsWith('+');
-        const study = v.endsWith('*');
-        const label = v.replace('+', '').replace('*', '');
-        cells.push({
-          isTime: false, isSlot: true, label: label,
-          cls: 'sk-slot' + (label === '' ? ' sk-slot--free' : (study ? ' sk-slot--study' : '')),
-          style: col + 'grid-row: ' + (r + 2) + (long ? ' / span 2' : '') + '; align-items: center; padding: 4px 2px'
-        });
+    full.forEach((x, r) => dayKeys.forEach((d, c) => {
+      const v = kid.plan[d][r];
+      if (v === '^' || v === '-') return;
+      const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + 2);
+      if (v === 'coach') {
+        cells.push({ style: pos, start: '11:00', time: '11:00–11:45', isSlot: true, isEmpty: false, cls: 'sk-slot sk-slot--study', title: M.coach.t, short: M.coach.s, meta: M.coach.meta });
+        return;
+      }
+      const t = times[d][r];
+      const m = v && v !== '.' ? M[v] : null;
+      const long = !!(m && m.long);
+      cells.push({
+        style: pos + (long ? ' / span 2' : ''), start: t[0], time: t[0] + '–' + (long ? times[d][r + 1][1] : t[1]),
+        isSlot: v !== '.', isEmpty: v === '.',
+        cls: 'sk-slot' + (!m ? ' sk-slot--free' : (m.pending ? ' sk-slot--pending' : (m.study ? ' sk-slot--study' : ''))),
+        title: m ? m.t : 'Frei', short: m ? m.s : 'frei',
+        meta: m ? (m.meta || (m.ws ? fmt(m.ws) + ' WS' : 'ohne WS')) : ''
       });
-    });
+    }));
+    const token = kid.feed[st.token % kid.feed.length];
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      cells: cells
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
+      kids: Object.keys(kids).map((id) => ({ label: kids[id].label, on: st.kid === id, pick: () => this.setState({ kid: id, token: 0, msg: '' }) })),
+      title: kid.title, summary: kid.summary, cells: cells, noTime: kid.noTime,
+      timeAlign: phone ? 'text-align: center' : '',
+      hasPending: !!kid.pending, pendingText: kid.pending,
+      today: kid.today, hasToday: kid.today.length > 0, noToday: kid.today.length === 0, todayEmpty: kid.todayEmpty,
+      calText: kid.calText,
+      subOpen: st.sub,
+      toggleSub: () => this.setState({ sub: !st.sub, msg: '' }),
+      feedUrl: 'https://spiel-schule.demo.schulkern.test/kalender/' + token + '.ics',
+      copy: () => this.setState({ msg: 'Link kopiert.' }),
+      renew: () => this.setState({ token: st.token + 1, msg: 'Neuer Link erstellt. Der alte Link gilt nicht mehr.' }),
+      feedStatus: st.msg,
+      e1Pct: kid.e1Pct, e1Text: kid.e1Text
     };
   }
 }

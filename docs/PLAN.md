@@ -78,17 +78,17 @@ Exit: a tester logs in on the test instance with their own mailbox; a live delta
 Exit: the demo roster imports on the test instance; invited testers of every role log in; the admin changes the school theme and all open clients restyle live; the authorization matrix test covers every core RPC.
 
 **2: Epoch modules** ([ADR-27](DECISIONS.md)). In order, each step usable on the test instance:
-1. epochs of the school year (default 5) with enrolment window and closing week; module catalog with kinds, prerequisites and cycle check; per-epoch offerings (group, weekday + windows or no fixed time, teachers, workload in WS, optional min/max, personal offerings);
-2. the week planner: a student builds the epoch plan per time window; warnings for a clash, a missing prerequisite and a workload below the minimum; total WS against the target band; guardians build it for children without a login, the coach or the office enrols on behalf (marked, audited);
+1. epochs of the school year (default 5) with enrolment window and closing week; teacher authoring in *Meine Module*: a module in one short form (title, subject, kind, weekly hours, description; generated code; optional rules with the cycle check), per-epoch offerings (group, weekday + windows or no fixed time, teachers, workload in WS, optional min/max, personal offerings), `DRAFT → RELEASED`, copy from an earlier epoch;
+2. the week planner and the search list (*Module suchen*) on the same plan: a student enrols in released offerings; enrolments with a rule, clash or window warning are saved as `PENDING`; a workload below the minimum warns on the plan; total WS against the target band; guardians build it for children without a login, the coach or the office enrols on behalf (marked, audited);
 3. places: immediate confirmation without a maximum; `REQUESTED` with an optional alternative for limited offerings; the seeded draw at window close, waitlist and automatic promotion;
-4. coach view: coachees' plans, confirmation (`DRAFT → SUBMITTED → CONFIRMED`), the list of students without a confirmed plan, change requests after the window (`override_requests`);
+4. decisions and coach view: the offering's teacher or the coach accepts or rejects pending enrolments (comment, live, neutral email); coachees' plans, confirmation (`DRAFT → SUBMITTED → CONFIRMED`), the lists of students without a confirmed plan and of undecided enrolments, removal requests after the window (`override_requests`);
 5. self modules (proposal, revision, approval); cancelling an under-filled offering; audited moves with notifications;
 6. *My week* timetable; participant lists as CSV and A4 PDF (first use of the PDF writer); iCal per student and teacher; enrolments CSV; neutral emails (window open, admin-started reminder, plan confirmed, changed);
 7. completion at the end of the epoch (`COMPLETED` / `NOT_COMPLETED`, optional percentages, comment) and the WS statistics per epoch and semester.
 
 Runs with only core + `epochs`; without `schedules` no half-day check applies.
 
-Exit: the testers run a full epoch cycle on the test instance (plan, draw, confirmation, timetable, completion) and accept it; the owner approves the production tag bump and the school imports its real roster.
+Exit: the testers run a full epoch cycle on the test instance (a teacher creates and releases a module, search and plan, a pending enrolment decided, draw, confirmation, timetable, completion) and accept it; the owner approves the production tag bump and the school imports its real roster.
 
 **3: Schedules & accounts.** Half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests (approve/reject/withdraw, split at the effective date, fee preview through `FeePreview` when `finance` is on); passkeys, password login, device list, step-up, four-eyes recovery, offboarding; scheduled HTTPS roster fetch.
 

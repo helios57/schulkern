@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einstellungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">{{shortName}}</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="#einstellungen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div class="sk-over">Schuljahr {{yearLabel}}</div>
+        <h1 class="sk-h1">Einstellungen</h1>
+      </div>
+    </div>
+
+    <nav aria-label="Weitere Einstellungen" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px">
+      <a href="TimeWindows.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        <span style="flex: 1; min-width: 0">
+          <span class="sk-strong" style="display: block">Zeitfenster</span>
+          <span class="sk-xs sk-muted" style="display: block">Mo, Di, Do: 5 · Mi, Fr: 2 und Coaching</span>
+        </span>
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+      <a href="ThemeStudio.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg>
+        <span style="flex: 1; min-width: 0">
+          <span class="sk-strong" style="display: block">Erscheinungsbild</span>
+          <span class="sk-xs sk-muted" style="display: block">Vorlage Aare · weiche Ecken · Inter</span>
+        </span>
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+      <a href="AuditTrail.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>
+        <span style="flex: 1; min-width: 0">
+          <span class="sk-strong" style="display: block">Protokoll</span>
+          <span class="sk-xs sk-muted" style="display: block">Wer hat was wann geändert</span>
+        </span>
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </nav>
+
+    <div class="sk-cols">
+
+      <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <section class="sk-card" aria-labelledby="ss-t-school" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-school" style="flex: 1">Schule</h2>
+            <sc-if value="{{viewSchool}}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Schule bearbeiten" onClick="{{openSchool}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewSchool}}" hint-placeholder-val="{{ false }}">
+            <dl class="sk-kv">
+              <dt>Name</dt><dd>{{schoolName}}</dd>
+              <dt>Kurzname</dt><dd>{{shortName}}</dd>
+            </dl>
+            <p class="sk-help" style="margin: 0">Der Kurzname steht in der Kopfzeile, in E-Mails und auf Ausdrucken. Das Logo wählst du unter <a href="ThemeStudio.dc.html">Erscheinungsbild</a>.</p>
+          </sc-if>
+          <sc-if value="{{editSchool}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-form">
+              <div class="sk-field">
+                <label class="sk-label" for="ss-name">Name</label>
+                <input class="sk-input" id="ss-name" type="text" autocomplete="organization" value="{{dName}}" onChange="{{setName}}">
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="ss-short">Kurzname</label>
+                <input class="sk-input" id="ss-short" type="text" autocomplete="off" value="{{dShort}}" onChange="{{setShort}}">
+                <div class="sk-help">Steht in der Kopfzeile, in E-Mails und auf Ausdrucken.</div>
+              </div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveSchool}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedSchool}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-cal" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-cal" style="flex: 1">Schuljahr und Ferien</h2>
+            <sc-if value="{{viewCal}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Schuljahr und Ferien bearbeiten" onClick="{{openCal}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewCal}}" hint-placeholder-val="{{ true }}">
+            <dl class="sk-kv">
+              <dt>Schuljahr {{yearLabel}}</dt><dd class="sk-num">{{yearDates}}</dd>
+            </dl>
+            <ul aria-label="Ferien und Feiertage" style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{holidays}}" as="h" hint-placeholder-count="8">
+                <li class="sk-sm" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+                  <span class="sk-strong">{{h.name}}</span>
+                  <span class="sk-num">{{h.dates}}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <p class="sk-help" style="margin: 0">Die Epochen liegen zwischen den Ferien. Du legst sie unter <a href="Catalog.dc.html">Module</a> an.</p>
+          </sc-if>
+          <sc-if value="{{editCal}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="ss-year-from">Erster Schultag</label>
+                  <input class="sk-input" id="ss-year-from" type="date" value="{{dYearFrom}}" onChange="{{setYearFrom}}">
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="ss-year-to">Letzter Schultag</label>
+                  <input class="sk-input" id="ss-year-to" type="date" value="{{dYearTo}}" onChange="{{setYearTo}}">
+                </div>
+              </div>
+              <ul aria-label="Ferien und Feiertage" style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{holidayForm}}" as="h" hint-placeholder-count="8">
+                  <li role="group" aria-label="{{h.label}}" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--sk-border)">
+                    <div style="display: flex; align-items: flex-end; gap: 8px">
+                      <div class="sk-field" style="flex: 1">
+                        <label class="sk-label" for="{{h.idName}}">Bezeichnung</label>
+                        <input class="sk-input" id="{{h.idName}}" type="text" autocomplete="off" value="{{h.name}}" onChange="{{h.setName}}">
+                      </div>
+                      <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{h.removeLabel}}" onClick="{{h.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px">
+                      <div class="sk-field">
+                        <label class="sk-label" for="{{h.idFrom}}">Von</label>
+                        <input class="sk-input" id="{{h.idFrom}}" type="date" value="{{h.from}}" onChange="{{h.setFrom}}" style="padding: 0 8px">
+                      </div>
+                      <div class="sk-field">
+                        <label class="sk-label" for="{{h.idTo}}">Bis</label>
+                        <input class="sk-input" id="{{h.idTo}}" type="date" value="{{h.to}}" onChange="{{h.setTo}}" style="padding: 0 8px">
+                      </div>
+                    </div>
+                  </li>
+                </sc-for>
+              </ul>
+              <button type="button" class="sk-btn" onClick="{{addHoliday}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Eintrag hinzufügen</button>
+              <div class="sk-help" style="margin-top: 0">Für einen einzelnen Tag reicht das Datum bei «Von». Einträge ohne Bezeichnung oder Datum werden nicht gespeichert.</div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveCal}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedCal}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
+      </div>
+
+      <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <section class="sk-card" aria-labelledby="ss-t-langs" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-langs" style="flex: 1">Sprachen</h2>
+            <sc-if value="{{viewLangs}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Sprachen bearbeiten" onClick="{{openLangs}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewLangs}}" hint-placeholder-val="{{ true }}">
+            <ul style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{langs}}" as="l" hint-placeholder-count="4">
+                <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--sk-border)">
+                  <span class="sk-strong" style="flex: 1; min-width: 0">{{l.name}}</span>
+                  <sc-if value="{{l.isDef}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary">Standard</span></sc-if>
+                  <sc-if value="{{l.on}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
+                  <sc-if value="{{l.off}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Aus</span></sc-if>
+                </li>
+              </sc-for>
+            </ul>
+            <p class="sk-help" style="margin: 0">App, E-Mails und Ausdrucke gibt es in den aktiven Sprachen. Jede Person wählt ihre Sprache im Konto.</p>
+          </sc-if>
+          <sc-if value="{{editLangs}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Angebotene Sprachen</legend>
+                <sc-for list="{{langChecks}}" as="l" hint-placeholder-count="4">
+                  <label class="sk-check"><input type="checkbox" checked="{{l.on}}" onChange="{{l.toggle}}">{{l.name}}</label>
+                </sc-for>
+                <sc-if value="{{errLangs}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-error" role="alert">Mindestens eine Sprache bleibt aktiv.</div>
+                </sc-if>
+              </fieldset>
+              <div class="sk-field">
+                <label class="sk-label" for="ss-deflang">Standardsprache</label>
+                <select class="sk-input" id="ss-deflang" value="{{dDefLang}}" onChange="{{setDefLang}}">
+                  <option value="de">Deutsch</option>
+                  <option value="fr">Français</option>
+                  <option value="it">Italiano</option>
+                  <option value="en">English</option>
+                </select>
+                <div class="sk-help">Gilt für neue Konten und die Anmeldeseite. Die Standardsprache ist immer aktiv.</div>
+              </div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveLangs}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedLangs}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-signin" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-signin" style="flex: 1">Anmeldung</h2>
+            <sc-if value="{{viewSignin}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Anmeldung bearbeiten" onClick="{{openSignin}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewSignin}}" hint-placeholder-val="{{ true }}">
+            <ul aria-label="Anmeldearten" style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{methods}}" as="m" hint-placeholder-count="3">
+                <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--sk-border)">
+                  <span style="flex: 1; min-width: 0"><span class="sk-strong">{{m.name}}</span> <span class="sk-xs sk-muted">{{m.note}}</span></span>
+                  <sc-if value="{{m.on}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
+                  <sc-if value="{{m.off}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Aus</span></sc-if>
+                </li>
+              </sc-for>
+            </ul>
+            <dl class="sk-kv">
+              <dt>Eigenes Login ab</dt><dd>{{gradeLabel}}</dd>
+            </dl>
+            <p class="sk-help" style="margin: 0">Jüngere Kinder haben kein Login: Ihre Eltern planen für sie, Coach oder Büro schreiben sie ein. Mitarbeitende melden sich immer mit einem zweiten Faktor an.</p>
+          </sc-if>
+          <sc-if value="{{editSignin}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Anmeldearten</legend>
+                <div class="sk-sm" style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+                  <span style="flex: 1; min-width: 0"><span class="sk-strong">Link per E-Mail</span> <span class="sk-xs sk-muted">bleibt immer aktiv, damit sich alle anmelden können</span></span>
+                  <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span>
+                </div>
+                <label class="sk-switch"><input type="checkbox" checked="{{dMs}}" onChange="{{toggleMs}}"><span></span>Microsoft-Konto der Schule</label>
+                <label class="sk-switch"><input type="checkbox" checked="{{dGoogle}}" onChange="{{toggleGoogle}}"><span></span>Google-Konto</label>
+              </fieldset>
+              <div class="sk-field">
+                <label class="sk-label" for="ss-grade">Eigenes Login ab</label>
+                <select class="sk-input" id="ss-grade" value="{{dGrade}}" onChange="{{setGrade}}">
+                  <option value="7">5. Klasse</option>
+                  <option value="8">6. Klasse</option>
+                  <option value="9">7. Klasse (Oberstufe)</option>
+                  <option value="10">8. Klasse</option>
+                  <option value="11">9. Klasse</option>
+                </select>
+                <div class="sk-help">Ab dieser Klasse laden wir Schülerinnen und Schüler mit einem eigenen Login ein. Für jüngere Kinder planen die Eltern.</div>
+              </div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveSignin}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedSignin}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-bands" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-bands" style="flex: 1">Wochenstunden</h2>
+            <sc-if value="{{viewBands}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Wochenstunden bearbeiten" onClick="{{openBands}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewBands}}" hint-placeholder-val="{{ true }}">
+            <ul aria-label="Bänder für Wochenstunden" style="list-style: none; margin: 0; padding: 0">
+              <sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
+                <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--sk-border)">
+                  <span class="sk-muted" style="width: 56px; flex: none">{{b.name}}</span>
+                  <span class="sk-strong sk-num" style="flex: 1; min-width: 0">{{b.range}}</span>
+                  <sc-if value="{{b.isMin}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary">Minimum {{b.min}} WS</span></sc-if>
+                </li>
+              </sc-for>
+            </ul>
+            <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 4px">
+              <div style="position: relative; height: 12px; border-radius: 99px; background: var(--sk-sunken); overflow: hidden">
+                <sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
+                  <span style="position: absolute; top: 0; bottom: 0; border-radius: 99px; background: var(--sk-primary); {{b.bar}}"></span>
+                </sc-for>
+              </div>
+              <div class="sk-xs sk-muted sk-num" style="display: flex; justify-content: space-between"><span>0</span><span>10</span><span>20</span><span>{{scaleMax}} WS</span></div>
+            </div>
+            <p class="sk-help" style="margin: 0">Der Coach wählt für jede Schülerin und jeden Schüler ein Band als Ziel. Liegt ein Plan unter dem Minimum, erscheint ein Hinweis; der Coach kann ihn mit Begründung trotzdem bestätigen.</p>
+          </sc-if>
+          <sc-if value="{{editBands}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <sc-for list="{{bandForm}}" as="b" hint-placeholder-count="3">
+                <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                  <legend class="sk-label" style="padding: 0">{{b.legend}}</legend>
+                  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                    <div class="sk-field">
+                      <label class="sk-xs sk-muted" for="{{b.idFrom}}" style="margin-bottom: 4px">Von (WS)</label>
+                      <input class="sk-input sk-num" id="{{b.idFrom}}" type="text" inputmode="decimal" autocomplete="off" value="{{b.from}}" aria-invalid="{{b.bad}}" onChange="{{b.setFrom}}">
+                    </div>
+                    <div class="sk-field">
+                      <label class="sk-xs sk-muted" for="{{b.idTo}}" style="margin-bottom: 4px">Bis (WS)</label>
+                      <input class="sk-input sk-num" id="{{b.idTo}}" type="text" inputmode="decimal" autocomplete="off" value="{{b.to}}" aria-invalid="{{b.bad}}" onChange="{{b.setTo}}">
+                    </div>
+                  </div>
+                  <sc-if value="{{b.bad}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte zwei Zahlen eingeben, «Von» höchstens so gross wie «Bis».</div>
+                  </sc-if>
+                </fieldset>
+              </sc-for>
+              <div class="sk-help" style="margin-top: 0">Für einen festen Wert bei «Von» und «Bis» dieselbe Zahl eingeben. Der tiefste Wert ist das Minimum.</div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveBands}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedBands}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      edit: 'school', draft: { name: 'Freie Spiel-Schule', short: 'Spiel-Schule' }, saved: '', err: '',
+      school: { name: 'Freie Spiel-Schule', short: 'Spiel-Schule' },
+      cal: {
+        from: '2026-08-17', to: '2027-07-02',
+        holidays: [
+          { id: 1, name: 'Herbstferien', from: '2026-10-12', to: '2026-10-23' },
+          { id: 2, name: 'Weihnachtsferien', from: '2026-12-21', to: '2027-01-01' },
+          { id: 3, name: 'Sportferien', from: '2027-02-22', to: '2027-02-26' },
+          { id: 4, name: 'Karfreitag bis Ostermontag', from: '2027-03-26', to: '2027-03-29' },
+          { id: 5, name: 'Frühlingsferien', from: '2027-04-26', to: '2027-04-30' },
+          { id: 6, name: 'Auffahrt und Brückentag', from: '2027-05-06', to: '2027-05-07' },
+          { id: 7, name: 'Pfingstmontag', from: '2027-05-17', to: '2027-05-17' },
+          { id: 8, name: 'Sommerferien', from: '2027-07-05', to: '2027-08-13' }
+        ]
+      },
+      langs: { on: { de: true, fr: true, it: false, en: true }, def: 'de' },
+      signin: { ms: true, google: false, grade: '9' },
+      bands: { list: [{ from: '16', to: '18' }, { from: '22', to: '24' }, { from: '28', to: '28' }] }
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const d = st.draft || {};
+    const is = (k) => st.edit === k;
+    const copy = (v) => JSON.parse(JSON.stringify(v));
+    const open = (k) => () => this.setState({ edit: k, draft: copy(st[k]), saved: '', err: '' });
+    const cancel = () => this.setState({ edit: '', draft: null, err: '' });
+    const setD = (patch) => this.setState({ draft: Object.assign({}, st.draft, patch), err: '' });
+    const commit = (k, value) => this.setState({ [k]: value, edit: '', draft: null, saved: k, err: '' });
+    const only = (k, fn) => (e) => { if (is(k)) fn(e); };
+
+    const dm = (iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.';
+    const dmy = (iso) => dm(iso) + iso.slice(0, 4);
+    const range = (a, b) => {
+      if (!a) return '';
+      if (!b || a === b) return dmy(a);
+      return (a.slice(0, 4) === b.slice(0, 4) ? dm(a) : dmy(a)) + '–' + dmy(b);
+    };
+
+    const LANGS = [['de', 'Deutsch'], ['fr', 'Français'], ['it', 'Italiano'], ['en', 'English']];
+    const GRADES = { '7': '5. Klasse', '8': '6. Klasse', '9': '7. Klasse (Oberstufe)', '10': '8. Klasse', '11': '9. Klasse' };
+
+    const num = (s) => { const t = String(s).trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+    const fmt = (n) => String(n).replace('.', ',');
+    const badBand = (b) => { const a = num(b.from); const z = num(b.to); return !(a > 0) || !(z >= a); };
+
+    const setHoliday = (i, patch) => setD({ holidays: d.holidays.map((h, j) => (j === i ? Object.assign({}, h, patch) : h)) });
+    const holidayForm = is('cal') ? d.holidays.map((h, i) => ({
+      label: h.name || 'Neuer Eintrag',
+      idName: 'ss-h-name-' + h.id, idFrom: 'ss-h-from-' + h.id, idTo: 'ss-h-to-' + h.id,
+      name: h.name, from: h.from, to: h.to,
+      removeLabel: (h.name || 'Neuen Eintrag') + ' entfernen',
+      setName: (e) => setHoliday(i, { name: e.target.value }),
+      setFrom: (e) => setHoliday(i, { from: e.target.value }),
+      setTo: (e) => setHoliday(i, { to: e.target.value }),
+      remove: () => setD({ holidays: d.holidays.filter((x, j) => j !== i) })
+    })) : [];
+    const saveCal = only('cal', () => {
+      const hs = d.holidays.filter((h) => h.name.trim() && h.from)
+        .map((h) => ({ id: h.id, name: h.name.trim(), from: h.from, to: h.to && h.to >= h.from ? h.to : h.from }))
+        .sort((a, b) => (a.from < b.from ? -1 : 1));
+      commit('cal', { from: d.from || st.cal.from, to: d.to || st.cal.to, holidays: hs });
+    });
+
+    const toggleLang = (code) => () => {
+      const on = Object.assign({}, d.on, { [code]: !d.on[code] });
+      const left = LANGS.filter((l) => on[l[0]]);
+      if (!left.length) { this.setState({ err: 'langs' }); return; }
+      setD({ on: on, def: on[d.def] ? d.def : left[0][0] });
+    };
+
+    const setBand = (i, patch) => setD({ list: d.list.map((b, j) => (j === i ? Object.assign({}, b, patch) : b)) });
+    const saveBands = only('bands', () => {
+      if (d.list.some(badBand)) { this.setState({ err: 'bands' }); return; }
+      commit('bands', { list: d.list.map((b) => ({ from: fmt(num(b.from)), to: fmt(num(b.to)) })) });
+    });
+    const bandNums = st.bands.list.map((b) => ({ a: num(b.from), z: num(b.to) }));
+    const minWs = Math.min.apply(null, bandNums.map((b) => b.a));
+    const scaleMax = Math.max(30, Math.ceil(Math.max.apply(null, bandNums.map((b) => b.z)) / 10) * 10);
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px',
+      cancel: cancel,
+
+      schoolName: st.school.name, shortName: st.school.short,
+      viewSchool: !is('school'), editSchool: is('school'), savedSchool: st.saved === 'school', openSchool: open('school'),
+      dName: is('school') ? d.name : '', dShort: is('school') ? d.short : '',
+      setName: only('school', (e) => setD({ name: e.target.value })),
+      setShort: only('school', (e) => setD({ short: e.target.value })),
+      saveSchool: only('school', () => commit('school', { name: d.name.trim() || st.school.name, short: d.short.trim() || st.school.short })),
+
+      yearLabel: st.cal.from.slice(0, 4) + '/' + st.cal.to.slice(2, 4),
+      yearDates: dmy(st.cal.from) + '–' + dmy(st.cal.to),
+      holidays: st.cal.holidays.map((h) => ({ name: h.name, dates: range(h.from, h.to) })),
+      viewCal: !is('cal'), editCal: is('cal'), savedCal: st.saved === 'cal', openCal: open('cal'),
+      dYearFrom: is('cal') ? d.from : '', dYearTo: is('cal') ? d.to : '',
+      setYearFrom: only('cal', (e) => setD({ from: e.target.value })),
+      setYearTo: only('cal', (e) => setD({ to: e.target.value })),
+      holidayForm: holidayForm,
+      addHoliday: only('cal', () => setD({ holidays: d.holidays.concat([{ id: d.holidays.reduce((m, h) => Math.max(m, h.id), 0) + 1, name: '', from: '', to: '' }]) })),
+      saveCal: saveCal,
+
+      langs: LANGS.map((l) => ({ name: l[1], on: !!st.langs.on[l[0]], off: !st.langs.on[l[0]], isDef: st.langs.def === l[0] })),
+      viewLangs: !is('langs'), editLangs: is('langs'), savedLangs: st.saved === 'langs', openLangs: open('langs'),
+      langChecks: is('langs') ? LANGS.map((l) => ({ name: l[1], on: !!d.on[l[0]], toggle: toggleLang(l[0]) })) : [],
+      errLangs: st.err === 'langs',
+      dDefLang: is('langs') ? d.def : 'de',
+      setDefLang: only('langs', (e) => setD({ def: e.target.value, on: Object.assign({}, d.on, { [e.target.value]: true }) })),
+      saveLangs: only('langs', () => commit('langs', copy(d))),
+
+      methods: [
+        { name: 'Link per E-Mail', note: 'immer verfügbar', on: true, off: false },
+        { name: 'Microsoft-Konto der Schule', note: '', on: st.signin.ms, off: !st.signin.ms },
+        { name: 'Google-Konto', note: '', on: st.signin.google, off: !st.signin.google }
+      ],
+      gradeLabel: GRADES[st.signin.grade],
+      viewSignin: !is('signin'), editSignin: is('signin'), savedSignin: st.saved === 'signin', openSignin: open('signin'),
+      dMs: is('signin') ? d.ms : false, dGoogle: is('signin') ? d.google : false, dGrade: is('signin') ? d.grade : '9',
+      toggleMs: only('signin', () => setD({ ms: !d.ms })),
+      toggleGoogle: only('signin', () => setD({ google: !d.google })),
+      setGrade: only('signin', (e) => setD({ grade: e.target.value })),
+      saveSignin: only('signin', () => commit('signin', copy(d))),
+
+      bands: bandNums.map((b, i) => ({
+        name: 'Band ' + (i + 1),
+        range: b.a === b.z ? fmt(b.a) + ' WS' : fmt(b.a) + '–' + fmt(b.z) + ' WS',
+        isMin: b.a === minWs, min: fmt(minWs),
+        bar: 'left: ' + (100 * b.a / scaleMax) + '%; width: ' + (100 * Math.max(b.z - b.a, 0.5) / scaleMax) + '%'
+      })),
+      scaleMax: scaleMax,
+      viewBands: !is('bands'), editBands: is('bands'), savedBands: st.saved === 'bands', openBands: open('bands'),
+      bandForm: is('bands') ? d.list.map((b, i) => ({
+        legend: 'Band ' + (i + 1),
+        idFrom: 'ss-band-from-' + i, idTo: 'ss-band-to-' + i,
+        from: b.from, to: b.to,
+        bad: st.err === 'bands' && badBand(b),
+        setFrom: (e) => setBand(i, { from: e.target.value }),
+        setTo: (e) => setBand(i, { to: e.target.value })
+      })) : [],
+      saveBands: saveBands
+    };
+  }
+}
+</script>
+</body>
+</html>

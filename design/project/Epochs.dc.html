@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Epochen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
+        <div class="sk-over">Schuljahr 2026/27 · {{count}} Epochen</div>
+        <h1 class="sk-h1">Epochen</h1>
+      </div>
+      <div class="sk-actions">
+        <button type="button" class="sk-btn sk-btn--primary" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Epoche hinzufügen</button>
+      </div>
+    </div>
+
+    <section aria-label="Epochen des Schuljahres 2026/27">
+      <div style="overflow-x: auto">
+        <table class="sk-table sk-table--cards">
+          <thead>
+            <tr><th>Epoche</th><th>Dauer</th><th>Einschreibung</th><th>Abschlusswoche</th><th>Angebote</th><th>Status</th><th>Aktion</th></tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{epochs}}" as="e" hint-placeholder-count="5">
+              <tr>
+                <td style="white-space: nowrap">{{e.name}}</td>
+                <td data-label="Dauer" class="sk-num" style="white-space: nowrap">{{e.range}}</td>
+                <td data-label="Einschreibung" class="sk-num" style="white-space: nowrap">{{e.enrol}}</td>
+                <td data-label="Abschlusswoche" class="sk-num" style="white-space: nowrap">{{e.closing}}</td>
+                <td data-label="Angebote" class="sk-num" style="white-space: nowrap">{{e.offers}}</td>
+                <td data-label="Status">
+                  <span style="display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px">
+                    <span class="{{e.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.icon}}"/></svg>{{e.state}}</span>
+                    <sc-if value="{{e.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                  </span>
+                </td>
+                <td data-label="Aktion"><button type="button" class="sk-btn" aria-pressed="{{e.on}}" aria-label="{{e.editLabel}}" style="flex: none; {{e.btnStyle}}" onClick="{{e.edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="sk-cols">
+
+      <section class="sk-card" aria-labelledby="ep-form-title" style="flex: 2 1 420px; min-width: 0">
+        <div class="sk-form">
+          <div>
+            <h2 class="sk-h2" id="ep-form-title">{{formTitle}}</h2>
+            <div class="sk-sm sk-muted">Der Status einer Epoche ergibt sich aus diesen Daten.</div>
+          </div>
+
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+            <legend class="sk-h3" style="padding: 0; margin-bottom: 8px">Dauer</legend>
+            <div class="sk-fieldrow">
+              <div class="sk-field">
+                <label class="sk-label" for="ep-start">Beginn</label>
+                <input class="sk-input" id="ep-start" type="date" value="{{fStart}}" onChange="{{setStart}}">
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="ep-end">Ende</label>
+                <input class="sk-input" id="ep-end" type="date" value="{{fEnd}}" aria-invalid="{{errEnd}}" onChange="{{setEnd}}">
+                <sc-if value="{{errEnd}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Das Ende liegt vor dem Beginn.</div>
+                </sc-if>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+            <legend class="sk-h3" style="padding: 0; margin-bottom: 8px">Einschreibefenster</legend>
+            <div class="sk-fieldrow">
+              <div class="sk-field">
+                <label class="sk-label" for="ep-en-from">Offen ab</label>
+                <input class="sk-input" id="ep-en-from" type="date" value="{{fEnFrom}}" onChange="{{setEnFrom}}">
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="ep-en-to">Schliesst am</label>
+                <input class="sk-input" id="ep-en-to" type="date" value="{{fEnTo}}" onChange="{{setEnTo}}">
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="ep-en-time">Schliesst um</label>
+                <input class="sk-input" id="ep-en-time" type="time" value="{{fEnTime}}" onChange="{{setEnTime}}">
+              </div>
+            </div>
+            <div class="sk-help">Beim Schliessen werden die Plätze in begrenzten Angeboten ausgelost. Danach ändern Lernende ihren Plan nur noch über den Coach.</div>
+          </fieldset>
+
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+            <legend class="sk-h3" style="padding: 0; margin-bottom: 8px">Abschlusswoche</legend>
+            <div class="sk-fieldrow">
+              <div class="sk-field">
+                <label class="sk-label" for="ep-cl-from">Von</label>
+                <input class="sk-input" id="ep-cl-from" type="date" value="{{fClFrom}}" aria-invalid="{{errClosing}}" onChange="{{setClFrom}}">
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="ep-cl-to">Bis</label>
+                <input class="sk-input" id="ep-cl-to" type="date" value="{{fClTo}}" aria-invalid="{{errClosing}}" onChange="{{setClTo}}">
+              </div>
+            </div>
+            <sc-if value="{{errClosing}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Die Abschlusswoche muss innerhalb der Epoche liegen.</div>
+            </sc-if>
+            <div class="sk-help">Tests und Abgaben. Der Planer und «Meine Woche» markieren diese Woche.</div>
+          </fieldset>
+
+          <sc-if value="{{warn}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-banner" role="alert">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                <div><span class="sk-strong">{{warnTitle}}</span> {{warnText}} Datum anpassen oder mit Begründung speichern.</div>
+                <div class="sk-field">
+                  <label class="sk-label" for="ep-reason">Begründung</label>
+                  <input class="sk-input" id="ep-reason" type="text" autocomplete="off" placeholder="z. B. Beschluss der Teamsitzung" value="{{reason}}" aria-invalid="{{errReason}}" onChange="{{setReason}}">
+                  <sc-if value="{{errReason}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht gespeichert.</div>
+                  </sc-if>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" onClick="{{reset}}">Verwerfen</button>
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">{{saveLabel}}</button>
+            </div>
+            <div class="sk-xs sk-muted" role="status">{{status}}</div>
+          </div>
+        </div>
+      </section>
+
+      <aside style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <section class="sk-card" aria-labelledby="ep-copy-title" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h3" id="ep-copy-title">Angebote aus Epoche kopieren</h2>
+          <div class="sk-sm sk-muted">Übernimmt Modul, Gruppe, Zeitfenster, Raum, Lehrpersonen, Wochenstunden und Plätze nach {{selName}}. Einschreibungen werden nicht kopiert.</div>
+          <div class="sk-field">
+            <label class="sk-label" for="ep-copy-src">Kopieren aus</label>
+            <select class="sk-input" id="ep-copy-src" value="{{copySrc}}" onChange="{{setCopySrc}}">
+              <sc-for list="{{sources}}" as="s" hint-placeholder-count="2">
+                <option value="{{s.n}}">{{s.label}}</option>
+              </sc-for>
+            </select>
+            <div class="sk-help">Die Kopien sind Entwürfe. Sichtbar werden sie erst, wenn die Lehrperson oder das Büro sie freigibt.</div>
+          </div>
+          <button type="button" class="sk-btn sk-btn--block" onClick="{{copy}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15V4h11"/></svg>{{copyLabel}}</button>
+          <div class="sk-xs sk-muted" role="status">{{copyStatus}}</div>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ep-legend-title" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="ep-legend-title">Status einer Epoche</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{legend}}" as="l" hint-placeholder-count="4">
+              <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px">
+                <span class="{{l.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{l.icon}}"/></svg>{{l.state}}</span>
+                <span class="sk-xs sk-muted" style="flex: 1 1 140px">{{l.text}}</span>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const ep = (n, start, end, enFrom, enTo, clFrom, clTo, offers) => ({
+      n: n, start: start, end: end, enFrom: enFrom, enTo: enTo, enTime: '18:00', clFrom: clFrom, clTo: clTo, offers: offers, ovr: false
+    });
+    const eps = [
+      ep(1, '2026-08-17', '2026-10-09', '2026-06-15', '2026-06-26', '2026-10-05', '2026-10-09', 64),
+      ep(2, '2026-10-26', '2026-12-18', '2026-09-28', '2026-10-09', '2026-12-14', '2026-12-18', 68),
+      ep(3, '2027-01-04', '2027-02-19', '2026-11-30', '2026-12-11', '2027-02-15', '2027-02-19', 0),
+      ep(4, '2027-03-01', '2027-04-23', '2027-02-01', '2027-02-12', '2027-04-19', '2027-04-23', 0),
+      ep(5, '2027-05-03', '2027-07-02', '2027-04-05', '2027-04-16', '2027-06-28', '2027-07-02', 0)
+    ];
+    this.state = {
+      eps: eps, sel: 3, form: Object.assign({}, eps[2], { end: '2027-03-05' }),
+      reason: '', tried: false, status: 'Ungespeicherte Änderung: Das Ende war der 19.02.2027.',
+      copySrc: '2', copyStatus: ''
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const f = st.form;
+    const today = '2026-10-06';
+    const d = (iso) => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : 'offen';
+    const dm = (iso) => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : 'offen';
+    const range = (a, b) => (a && b && a.slice(0, 7) === b.slice(0, 7) ? a.slice(8, 10) + '.' : (a && b && a.slice(0, 4) === b.slice(0, 4) ? dm(a) : d(a))) + '–' + d(b);
+    const icons = {
+      done: 'M5 12l5 5 9-10',
+      running: 'M8 5l11 7-11 7z',
+      open: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2',
+      planned: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4'
+    };
+    const chips = { done: 'sk-chip', running: 'sk-chip sk-chip--ok', open: 'sk-chip sk-chip--primary', planned: 'sk-chip' };
+    const labels = { done: 'Abgeschlossen', running: 'Läuft', open: 'Einschreibung offen', planned: 'Geplant' };
+    const stateOf = (e) => {
+      if (today > e.end) return 'done';
+      if (today >= e.start) return 'running';
+      if (today >= e.enFrom && today <= e.enTo) return 'open';
+      return 'planned';
+    };
+    const pick = (e) => () => this.setState({ sel: e.n, form: Object.assign({}, e), reason: '', tried: false, status: '' });
+    const set = (k) => (ev) => this.setState({ form: Object.assign({}, f, { [k]: ev.target.value }), tried: false, status: '' });
+
+    const exists = st.eps.some((e) => e.n === f.n);
+    const errEnd = !!(f.start && f.end && f.end < f.start);
+    const errClosing = !!(!errEnd && f.start && f.end && f.clFrom && f.clTo && (f.clFrom < f.start || f.clTo > f.end || f.clTo < f.clFrom));
+    const hit = errEnd || !f.start || !f.end ? null : st.eps.find((o) => o.n !== f.n && f.start <= o.end && f.end >= o.start);
+    const warn = !!hit;
+    const from = hit ? (f.start > hit.start ? f.start : hit.start) : '';
+    const to = hit ? (f.end < hit.end ? f.end : hit.end) : '';
+    const errReason = warn && st.tried && !st.reason.trim();
+    const sources = st.eps.filter((o) => o.n !== f.n && o.offers > 0).reverse();
+    const src = sources.find((o) => String(o.n) === st.copySrc) || sources[0];
+
+    const save = () => {
+      if (!f.start || !f.end) return this.setState({ tried: true, status: 'Nicht gespeichert: Bitte Beginn und Ende angeben.' });
+      if (errEnd || errClosing) return this.setState({ tried: true, status: 'Nicht gespeichert: Bitte die markierten Daten korrigieren.' });
+      if (warn && !st.reason.trim()) return this.setState({ tried: true, status: '' });
+      const saved = Object.assign({}, f, { ovr: warn });
+      const eps = exists ? st.eps.map((e) => (e.n === f.n ? saved : e)) : st.eps.concat([saved]);
+      this.setState({
+        eps: eps, form: saved, tried: false, reason: '',
+        status: warn ? 'Mit Begründung gespeichert um 14:02. Im Protokoll festgehalten.' : 'Gespeichert um 14:02.'
+      });
+    };
+    const copy = () => {
+      if (!exists) return this.setState({ copyStatus: 'Zuerst die Epoche speichern, dann kopieren.' });
+      if (!src) return this.setState({ copyStatus: 'Keine andere Epoche mit Angeboten vorhanden.' });
+      const eps = st.eps.map((e) => (e.n === f.n ? Object.assign({}, e, { offers: e.offers + src.offers }) : e));
+      this.setState({
+        eps: eps, form: Object.assign({}, f, { offers: f.offers + src.offers }),
+        copyStatus: src.offers + ' Angebote aus Epoche ' + src.n + ' als Entwürfe nach Epoche ' + f.n + ' kopiert.'
+      });
+    };
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
+      count: st.eps.length,
+      epochs: st.eps.map((e) => {
+        const s = stateOf(e);
+        const closingNow = s === 'running' && today >= e.clFrom && today <= e.clTo;
+        const on = e.n === st.sel;
+        return {
+          name: 'Epoche ' + e.n, range: range(e.start, e.end),
+          enrol: range(e.enFrom, e.enTo),
+          closing: range(e.clFrom, e.clTo),
+          offers: e.offers ? String(e.offers) : 'noch keine',
+          state: labels[s] + (closingNow ? ' · Abschlusswoche' : ''), chipCls: chips[s], icon: icons[s], ovr: e.ovr,
+          on: on, editLabel: 'Epoche ' + e.n + ' bearbeiten', edit: pick(e),
+          btnStyle: on ? 'border-color: var(--sk-primary); background: var(--sk-primary-soft); color: var(--sk-primary-text)' : ''
+        };
+      }),
+      add: () => {
+        const n = st.eps.length + 1;
+        this.setState({
+          sel: n, reason: '', tried: false, status: '',
+          form: { n: n, start: '', end: '', enFrom: '', enTo: '', enTime: '18:00', clFrom: '', clTo: '', offers: 0, ovr: false }
+        });
+      },
+      formTitle: exists ? 'Epoche ' + f.n + ' bearbeiten' : 'Epoche ' + f.n + ' hinzufügen',
+      selName: 'Epoche ' + f.n,
+      fStart: f.start, fEnd: f.end, fEnFrom: f.enFrom, fEnTo: f.enTo, fEnTime: f.enTime, fClFrom: f.clFrom, fClTo: f.clTo,
+      setStart: set('start'), setEnd: set('end'), setEnFrom: set('enFrom'), setEnTo: set('enTo'), setEnTime: set('enTime'),
+      setClFrom: set('clFrom'), setClTo: set('clTo'),
+      errEnd: errEnd, errClosing: errClosing,
+      warn: warn,
+      warnTitle: hit ? 'Überschneidung mit Epoche ' + hit.n + '.' : '',
+      warnText: hit ? 'Epoche ' + f.n + ' (' + range(f.start, f.end) + ') und Epoche ' + hit.n + ' (' + range(hit.start, hit.end) + ') würden vom ' + dm(from) + ' bis ' + d(to) + ' gleichzeitig laufen.' : '',
+      reason: st.reason, errReason: errReason,
+      setReason: (ev) => this.setState({ reason: ev.target.value }),
+      saveLabel: warn ? 'Trotzdem speichern' : 'Speichern',
+      save: save,
+      reset: () => {
+        const e = st.eps.find((x) => x.n === f.n);
+        this.setState({ form: e ? Object.assign({}, e) : Object.assign({}, st.eps[st.eps.length - 1]), sel: e ? e.n : st.eps.length, reason: '', tried: false, status: 'Änderungen verworfen.' });
+      },
+      status: st.status,
+      sources: sources.map((o) => ({ n: String(o.n), label: 'Epoche ' + o.n + ' · ' + o.offers + ' Angebote' })),
+      copySrc: src ? String(src.n) : '',
+      setCopySrc: (ev) => this.setState({ copySrc: ev.target.value, copyStatus: '' }),
+      copyLabel: src ? src.offers + ' Angebote kopieren' : 'Angebote kopieren',
+      copy: copy,
+      copyStatus: st.copyStatus,
+      legend: [
+        { state: labels.planned, chipCls: chips.planned, icon: icons.planned, text: 'Vor dem Einschreibefenster.' },
+        { state: labels.open, chipCls: chips.open, icon: icons.open, text: 'Lernende bauen ihren Plan.' },
+        { state: labels.running, chipCls: chips.running, icon: icons.running, text: 'Zwischen Beginn und Ende.' },
+        { state: labels.done, chipCls: chips.done, icon: icons.done, text: 'Nach dem Ende; Abschlüsse sind erfasst.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

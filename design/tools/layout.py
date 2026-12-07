@@ -1,0 +1,99 @@
+"""Rebuild design/project/canvas.json from the boards on disk.
+
+Usage (repo root):  python design/tools/layout.py
+Every screen <Name>.dc.html (desktop, fluid) is placed next to its phone wrapper <Name>Phone.dc.html.
+Sections and order are defined below; a screen whose file is missing is skipped. Heights come from each
+board's $preview, "is_interactive" from the presence of event handlers. Keeps createdOnFiles and title.
+"""
+import io, json, os, re
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'project')
+SECTIONS = [
+    ('Design system and adjustable theme', [
+        ('Main', 'Design system'), ('ThemeStudio', 'School theme (admin)'), ('Appearance', 'Personal appearance')]),
+    ('Sign-in and account', [
+        ('Login', 'Login'), ('LoginSent', 'Login: link sent and confirm'), ('Invite', 'Invitation'),
+        ('Totp', 'Second factor'), ('Account', 'Account and calendar export'), ('Feedback', 'Test build: feedback')]),
+    ('Students and guardians: find modules and enrol', [
+        ('Browse', 'Find modules and enrol'), ('OfferingInfo', 'Module details'), ('Planner', 'Epoch plan (week planner)'),
+        ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions')]),
+    ('Teachers and coaches: create, release, decide', [
+        ('Modules', 'My modules'), ('ModuleEdit', 'Create a module'), ('OfferingEdit', 'Offer for an epoch and release'),
+        ('TeacherWeek', 'Teacher: my week'), ('TeacherModule', 'Participants and completion'),
+        ('CoachPlans', 'Coach: plans of my coachees'), ('SelfModuleReview', 'Coach: review a self module')]),
+    ('Office: people and import', [
+        ('Dashboard', 'Dashboard'), ('People', 'People'), ('PersonDetail', 'Person'), ('PersonEdit', 'Add or edit a person'),
+        ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches')]),
+    ('Office: epochs and offerings', [
+        ('Epochs', 'Epochs of the year'), ('Catalog', 'Offerings of an epoch'), ('OfferingDetail', 'Offering'),
+        ('Enrolments', 'Enrolments and draw')]),
+    ('Office: settings and governance', [
+        ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
+        ('Requests', 'Requests'), ('Exports', 'Exports')]),
+]
+PAIRS_PER_ROW = 4
+DESK_W, PHONE_W, PHONE_H, GAP, PAIR_GAP, ROW_GAP, TITLE_GAP = 1280, 390, 844, 80, 200, 160, 420
+
+
+def read(name):
+    path = os.path.join(ROOT, name)
+    return io.open(path, encoding='utf-8').read() if os.path.exists(path) else None
+
+
+def preview_height(src, default):
+    m = re.search(r'"\$preview"\s*:\s*\{\s*"width"\s*:\s*\d+\s*,\s*"height"\s*:\s*(\d+)', src)
+    return int(m.group(1)) if m else default
+
+
+index_path = os.path.join(ROOT, 'canvas.json')
+old = json.load(io.open(index_path, encoding='utf-8'))
+boards, order, notes = {}, [], {}
+y = 0
+for s, (section, screens) in enumerate(SECTIONS):
+    present = [(n, t) for n, t in screens if read(n + '.dc.html')]
+    if not present:
+        continue
+    rows = [present[i:i + PAIRS_PER_ROW] for i in range(0, len(present), PAIRS_PER_ROW)]
+    width = 0
+    for r, row in enumerate(rows):
+        if r == 0:
+            title_y = y
+            y += 300
+        x, row_h = 0, PHONE_H
+        for name, title in row:
+            src = read(name + '.dc.html')
+            h = preview_height(src, 900)
+            interactive = 'onClick=' in src or 'onChange=' in src
+            entry = {'x': x, 'y': y, 'w': DESK_W, 'h': h, 'title': title}
+            if name != 'Main':
+                entry['expand'] = 'fill'
+            if interactive:
+                entry['is_interactive'] = True
+            boards[name + '.dc.html'] = entry
+            order.append(name + '.dc.html')
+            x += DESK_W + GAP
+            if read(name + 'Phone.dc.html'):
+                p = {'x': x, 'y': y, 'w': PHONE_W, 'h': PHONE_H, 'title': title + ' (phone)'}
+                if interactive:
+                    p['is_interactive'] = True
+                boards[name + 'Phone.dc.html'] = p
+                order.append(name + 'Phone.dc.html')
+                x += PHONE_W
+            x += PAIR_GAP
+            row_h = max(row_h, h)
+        width = max(width, x - PAIR_GAP)
+        y += row_h + ROW_GAP
+    notes['t%d' % (s + 1)] = {'x': 0, 'y': title_y, 'text': section, 'kind': 'title1', 'maxW': max(width, 1800)}
+    y += TITLE_GAP - ROW_GAP
+
+listed = set(boards)
+for f in sorted(os.listdir(ROOT)):
+    if f.endswith('.dc.html') and f not in listed:
+        print('not in a section (left out of the canvas index):', f)
+
+out = {
+    'v': 3, 'createdOnFiles': old['createdOnFiles'], 'title': old.get('title', 'Schulkern Design'),
+    'launch': {'view': 'canvas'}, 'pages': [], 'boards': boards, 'order': order, 'notes': notes, 'designSystems': [],
+}
+io.open(index_path, 'w', encoding='utf-8', newline='\n').write(json.dumps(out, indent=2, ensure_ascii=False) + '\n')
+print(len(boards), 'boards in', len(notes), 'sections; canvas height', y)

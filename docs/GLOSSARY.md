@@ -10,21 +10,24 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
 | *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |
 | *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. Leadership decides each one individually; there is no quota ([ADR-22](DECISIONS.md)). |
-| *Einschreibung* | `enrolment` | A student's place in an offering for one epoch: `CONFIRMED` at once, or `REQUESTED` until the draw when the offering has a maximum, then `CONFIRMED` or `WAITLISTED`. |
+| *Einschreibung* | `enrolment` | A student's place in an offering for one epoch: `CONFIRMED` at once, or `REQUESTED` until the draw when the offering has a maximum, then `CONFIRMED` or `WAITLISTED`. With a warning it is `PENDING` first, then accepted or `REJECTED`. |
 | *Elternmitarbeit* | `volunteer_shift` | Parent volunteer work, often with yearly hour obligations. |
 | *Elternrat* | parent council | Elected parent representatives. |
 | *Epoche* | `epoch` | A teaching block of the school year (5 by default, 7–8 weeks between holidays) with an enrolment window before it and a closing week at its end. |
 | *Epochenplan* | `epoch_plan` | A student's week plan for one epoch: the offerings picked per time window, `DRAFT → SUBMITTED → CONFIRMED` by the coach. |
-| *Modul* | `module` | Course in the catalog (code, title, subject, kind, grades, prerequisites). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
-| *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. |
-| *Modulabschlussblatt* | `module_completion` | Per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional percentages and a comment. Feeds the workload statistics and prerequisites. |
+| *Modul* | `module` | Course in the catalog, created by a teacher (generated code, title, subject, kind, weekly hours, description, optional rules). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
+| *Modulregel* | `module_rule` | Optional rule of a module: grade range (*"ab OS 8"*), prerequisite (modules attended before) or agreement (*"nur nach Absprache"*). It never blocks an enrolment; it warns, and the teacher or coach decides ([ADR-27](DECISIONS.md)). |
+| *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. `DRAFT → RELEASED → CANCELLED`. |
+| *freigeben* | `release` | The teacher's step that turns a draft offering into a `RELEASED` one: visible to students and guardians at once and open for enrolment during the enrolment window. |
+| *wartet auf Entscheid* | `PENDING` | State of an enrolment that carries a warning (module rule, clash, window closed) until the offering's teacher or the student's coach accepts or rejects it. |
+| *Modulabschlussblatt* | `module_completion` | Per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional percentages and a comment. Feeds the workload statistics and is shown next to a prerequisite rule. |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
-| *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules and owns the plan's soft rules. |
+| *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |
 | *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
 | *Lernbericht* | learning report | Qualitative semester report (often instead of grades). |
 | *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |

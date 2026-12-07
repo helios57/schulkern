@@ -34,7 +34,7 @@ The source of truth is [`design/project/sk.css`](../../design/project/sk.css) (t
 
 ## 5. Warnings & Overrides ([ADR-23](../DECISIONS.md))
 
-One shared `sk-warning` sheet renders `warnings[]`: the rule's owner sees *Override* with a required reason field and resends the same command (same `idempotency_key`); others see *Send to the office* (in `epochs`: *Send to my coach*), which stores an override request ([PROTO §4](PROTO-CONTRACTS.md)). Overridden records show an *Override* badge with the reason on hover/tap.
+One shared `sk-warning` sheet renders `warnings[]`: the rule's owner sees *Override* with a required reason field and resends the same command (same `idempotency_key`); others see *Send to the office* (in `epochs`: *Send to my coach*), which stores an override request ([PROTO §4](PROTO-CONTRACTS.md)). Overridden records show an *Override* badge with the reason on hover/tap. Enrolment warnings in `epochs` need no override: the warning is shown on the offering before the tap, the sheet takes an optional note, and the enrolment is saved as *wartet auf Entscheid* (§7).
 
 ## 6. PWA & Caching
 
@@ -51,11 +51,18 @@ One shared `sk-warning` sheet renders `warnings[]`: the rule's owner sees *Overr
 - **Device mode:** paired tablets show only their scope view, with *Sign in personally* for anything else.
 - **Week views:** `epochs` has its own *My week* view, so it works without `comm`; the merged child calendar (all `CalendarSource`s) ships with `comm`.
 - **`epochs` screens** ([ADR-27](../DECISIONS.md), boards in [`design/`](../../design/README.md)), all built on one week grid component (weekdays × `time_windows`; one column per day on a phone):
-  - *Epoch plan* (student, guardian, coach on behalf): pick offerings per window, kind and workload on every card, running workload against the target band, optional alternative for limited offerings, warnings via `sk-warning`, *Submit*.
-  - *My week*: the confirmed timetable with states (`REQUESTED`, `WAITLISTED`), self modules and the closing week marked.
-  - *Coach list*: coachees with plan state, workload vs. band and open requests; confirm or change a plan.
+  - *Meine Module* (teacher): own modules with their offerings per epoch, each with its state (`DRAFT`, `RELEASED`), enrolments vs. places and the number of pending decisions. Actions: *Modul erstellen*, *Für Epoche anbieten*, *Aus letzter Epoche übernehmen*, *Freigeben*.
+  - *Modul erstellen*: one short form with title, subject, kind, weekly hours and description; the code is generated. Rules (grade range, modules attended before, agreement) sit in a collapsed *Regeln* section. Saving offers *Für Epoche anbieten* as the next step.
+  - *Für Epoche anbieten*: epoch, then weekday and window(s) picked on the week grid or *ohne feste Zeit*; group, room, second teacher, minimum and maximum are optional. *Als Entwurf speichern* or *Freigeben*; a released offering appears live for students.
+  - *Epoch plan* (student, guardian, coach on behalf) with two views of the same plan:
+    - *Week planner*: pick released offerings per window, kind and workload on every card, optional alternative for limited offerings.
+    - *Module suchen*: the epoch's released offerings as a list with a text search (module, subject, teacher) and filter chips (subject, weekday, kind, *passt in meine freien Zeitfenster*, *Plätze frei*). Each row has one action: *Einschreiben*, *Platz anfragen* (offering with a maximum) or *Eingeschrieben* → *Entfernen*.
+    - Both show a rule, clash or window warning on the offering before the tap, the enrolment state (*wartet auf Entscheid*, `REQUESTED`, `CONFIRMED`, `REJECTED` with the comment), the running workload against the target band with pending enrolments as *offen*, and *Submit*.
+  - *My week*: the confirmed timetable with states (`PENDING`, `REQUESTED`, `WAITLISTED`), self modules and the closing week marked.
+  - *Pending decisions* (*Offene Entscheide*; in *Meine Module* for own offerings and in the coach list for own coachees): student, offering, warnings, the student's note; *Annehmen* (comment optional) or *Ablehnen* (comment required).
+  - *Coach list*: coachees with plan state, workload vs. band, pending decisions and open requests; confirm or change a plan.
   - *Enrolment overview* (office): per offering requests vs. places, draw result and waitlist, under-filled offerings with *Cancel*, move with reason.
-  - *Catalog*: offerings by weekday and window, filter by subject, kind and grade.
+  - *Catalog* (office): all modules and offerings of an epoch in every state, by weekday and window; filter by subject, kind and teacher; the same forms as the teacher's.
   - *Participant list* (teacher): participants per offering, CSV/PDF, completion entry at the end of the epoch.
 - **Test instance** ([ADR-25](../DECISIONS.md)): when `WhoAmI` reports `SCHULKERN_ENV=test`, every route shows a *Feedback* button (note, route, build ID, locale, viewport, and an image the tester may attach). It is the same build that ships to production, where the button and its service are off.
 - **Selectors:** `data-e2e="<area>.<component>.<action>"` on every interactive element; tests never select by CSS class or translated text. The same tests produce the screenshot gallery (default locale on every build, the other three nightly).

@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Personen importieren</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Personen importieren</h1>
+        <div class="sk-sm sk-muted">Abgleich mit der Schulverwaltung über zwei CSV-Dateien. Der erste Import und jeder spätere Abgleich laufen gleich ab.</div>
+      </div>
+    </header>
+
+    <nav aria-label="Bereich Personen" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="sk-btn sk-btn--ghost" href="People.dc.html">Liste</a>
+      <a class="sk-btn sk-btn--ghost" href="Classes.dc.html">Klassen und Coaches</a>
+      <a class="sk-btn sk-btn--ghost" href="Invitations.dc.html">Einladungen</a>
+      <a class="sk-btn sk-btn--ghost" href="#import" aria-current="page" style="background: var(--sk-primary-soft)">Import</a>
+    </nav>
+
+    <ol class="sk-steps" aria-label="Schritte des Imports">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+        <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}">
+          <li data-done="true"><button type="button" aria-label="{{s.aria}}" onClick="{{s.go}}" style="min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">{{s.label}}</button></li>
+        </sc-if>
+        <sc-if value="{{s.open}}" hint-placeholder-val="{{ true }}">
+          <li aria-current="{{s.cur}}"><button type="button" aria-label="{{s.aria}}" onClick="{{s.go}}" style="min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">{{s.label}}</button></li>
+        </sc-if>
+      </sc-for>
+    </ol>
+
+    <sc-if value="{{isStep1}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="ri-s1" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 class="sk-h2" id="ri-s1">Dateien wählen</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">UTF-8 · Semikolon oder Komma als Trennzeichen · Datum JJJJ-MM-TT · feste englische Spaltennamen. Schülerinnen, Schüler und Mitarbeitende werden nur über <span class="sk-strong">external_id</span> zugeordnet, Eltern über die E-Mail-Adresse.</p>
+        </div>
+
+        <div class="sk-cols">
+          <section class="sk-card" aria-labelledby="ri-f1" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <h3 class="sk-h3" id="ri-f1" style="flex: 1 1 140px">students.csv</h3>
+              <sc-if value="{{studentsChosen}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></sc-if>
+              <sc-if value="{{studentsEmpty}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Fehlt noch</span></sc-if>
+            </div>
+            <div class="sk-xs sk-muted">Schülerinnen und Schüler mit Stufe, Klasse und bis zu zwei Eltern</div>
+            <sc-if value="{{studentsEmpty}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-drop">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+                <div>students.csv hierher ziehen</div>
+                <button type="button" class="sk-btn" onClick="{{chooseStudents}}">Datei wählen</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{studentsChosen}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-row" style="padding: 6px 4px 6px 12px">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+                <span style="flex: 1; min-width: 0">
+                  <span class="sk-strong" style="display: block">students.csv</span>
+                  <span class="sk-xs sk-muted sk-num" style="display: block">55 Zeilen · 6 KB · Trennzeichen ;</span>
+                </span>
+                <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="students.csv entfernen" onClick="{{removeStudents}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+            </sc-if>
+            <div>
+              <div class="sk-over" id="ri-c1">Erwartete Spalten</div>
+              <ul aria-labelledby="ri-c1" style="list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px">
+                <sc-for list="{{studentCols}}" as="c" hint-placeholder-count="13">
+                  <li class="sk-chip">{{c.name}}</li>
+                </sc-for>
+              </ul>
+            </div>
+            <div><a class="sk-btn sk-btn--ghost" href="#vorlage-students" style="padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Vorlage students.csv</a></div>
+          </section>
+
+          <section class="sk-card" aria-labelledby="ri-f2" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <h3 class="sk-h3" id="ri-f2" style="flex: 1 1 140px">staff.csv</h3>
+              <sc-if value="{{staffChosen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></sc-if>
+              <sc-if value="{{staffEmpty}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Fehlt noch</span></sc-if>
+            </div>
+            <div class="sk-xs sk-muted">Mitarbeitende mit Rollen; die Spalte class nennt die Klasse der Klassenlehrperson</div>
+            <sc-if value="{{staffEmpty}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-drop">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+                <div>staff.csv hierher ziehen</div>
+                <button type="button" class="sk-btn" onClick="{{chooseStaff}}">Datei wählen</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{staffChosen}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-row" style="padding: 6px 4px 6px 12px">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+                <span style="flex: 1; min-width: 0">
+                  <span class="sk-strong" style="display: block">staff.csv</span>
+                  <span class="sk-xs sk-muted sk-num" style="display: block">6 Zeilen · 1 KB · Trennzeichen ;</span>
+                </span>
+                <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="staff.csv entfernen" onClick="{{removeStaff}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+            </sc-if>
+            <div>
+              <div class="sk-over" id="ri-c2">Erwartete Spalten</div>
+              <ul aria-labelledby="ri-c2" style="list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px">
+                <sc-for list="{{staffCols}}" as="c" hint-placeholder-count="6">
+                  <li class="sk-chip">{{c.name}}</li>
+                </sc-for>
+              </ul>
+            </div>
+            <div><a class="sk-btn sk-btn--ghost" href="#vorlage-staff" style="padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Vorlage staff.csv</a></div>
+          </section>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+          <div class="sk-sm sk-muted" role="status" style="flex: 1 1 220px; min-width: 0">{{s1Hint}}</div>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn sk-btn--primary" aria-disabled="{{s1Blocked}}" onClick="{{run}}" style="opacity: {{s1Opacity}}">Probelauf starten</button>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isStep2}}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="ri-s2" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 class="sk-h2" id="ri-s2">Probelauf prüfen</h2>
+          <p class="sk-sm sk-muted sk-num" style="margin: 0">Probelauf vom 07.10.2026, 08:12 · students.csv 55 Zeilen · staff.csv 6 Zeilen. Es wurde noch nichts geändert.</p>
+        </div>
+
+        <ul aria-label="Ergebnis in Zahlen" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px">
+          <li class="sk-card" style="padding: 12px 14px">
+            <div class="sk-sm sk-muted" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu</div>
+            <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">0</div>
+          </li>
+          <li class="sk-card" style="padding: 12px 14px">
+            <div class="sk-sm sk-muted" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Geändert</div>
+            <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">3</div>
+          </li>
+          <li class="sk-card" style="padding: 12px 14px">
+            <div class="sk-sm sk-muted" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Unverändert</div>
+            <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">57</div>
+          </li>
+          <li class="sk-card" style="padding: 12px 14px; border-color: var(--sk-warn)">
+            <div class="sk-sm" style="display: flex; align-items: center; gap: 6px; color: var(--sk-warn)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Fehlt in der Datei</div>
+            <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">1</div>
+          </li>
+          <li class="sk-card" style="padding: 12px 14px; border-color: var(--sk-danger)">
+            <div class="sk-sm" style="display: flex; align-items: center; gap: 6px; color: var(--sk-danger)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</div>
+            <div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">1</div>
+          </li>
+        </ul>
+
+        <section aria-labelledby="ri-err" style="display: flex; flex-direction: column; gap: 8px">
+          <h3 class="sk-h3" id="ri-err">Fehler · 1 Zeile wird nicht übernommen</h3>
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr><th scope="col">Problem</th><th scope="col">Datei</th><th scope="col">Zeile</th><th scope="col">Spalte</th><th scope="col">Was tun</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+                    <span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</span>
+                    <span>Stufe fehlt</span>
+                  </span>
+                </td>
+                <td data-label="Datei">students.csv</td>
+                <td data-label="Zeile" class="sk-num">38</td>
+                <td data-label="Spalte">grade</td>
+                <td data-label="Was tun">In der Schulverwaltung ergänzen und beim nächsten Abgleich wieder hochladen.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section aria-labelledby="ri-miss" style="display: flex; flex-direction: column; gap: 8px">
+          <h3 class="sk-h3" id="ri-miss">Fehlt in der Datei · 1 Person</h3>
+          <div class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px">
+            <span style="flex: 1 1 200px; min-width: 0">
+              <span class="sk-strong" style="display: block">Levin Kaufmann</span>
+              <span class="sk-xs sk-muted sk-num" style="display: block">S-1019 · 5. Klasse · 5./6. Klasse</span>
+            </span>
+            <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Wird markiert, nicht gelöscht</span>
+            <span class="sk-sm sk-muted" style="flex: 1 1 100%">Die Person bleibt mit allen Daten erhalten und trägt danach den Hinweis «Fehlt im Import», bis das Büro sie geprüft hat.</span>
+          </div>
+        </section>
+
+        <section aria-labelledby="ri-chg" style="display: flex; flex-direction: column; gap: 8px">
+          <h3 class="sk-h3" id="ri-chg">Änderungen · 3 Personen</h3>
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr><th scope="col">Person</th><th scope="col">Feld</th><th scope="col">Bisher</th><th scope="col">Im Import</th><th scope="col">Ergebnis</th></tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{changes}}" as="c" hint-placeholder-count="4">
+                <tr>
+                  <td>
+                    <span style="min-width: 0">
+                      <span style="display: block">{{c.name}}</span>
+                      <span class="sk-xs sk-muted sk-num" style="display: block; font-weight: 400">{{c.ext}}</span>
+                    </span>
+                  </td>
+                  <td data-label="Feld">{{c.field}}</td>
+                  <td data-label="Bisher" style="overflow-wrap: anywhere">{{c.before}}</td>
+                  <td data-label="Im Import" style="overflow-wrap: anywhere">{{c.after}}</td>
+                  <td data-label="Ergebnis">
+                    <span style="display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left">
+                      <sc-if value="{{c.isApply}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Wird übernommen</span></sc-if>
+                      <sc-if value="{{c.isKeep}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override bleibt</span></sc-if>
+                      <sc-if value="{{c.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu, noch nicht eingeladen</span></sc-if>
+                      <span class="sk-xs sk-muted">{{c.note}}</span>
+                    </span>
+                  </td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <p class="sk-sm sk-muted" style="margin: 0">staff.csv: 6 Zeilen, alle unverändert.</p>
+        </section>
+
+        <div class="sk-actions" style="justify-content: flex-end">
+          <button type="button" class="sk-btn" onClick="{{toStep1}}">Zurück zu den Dateien</button>
+          <button type="button" class="sk-btn sk-btn--primary" onClick="{{toStep3}}">Weiter zum Übernehmen</button>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isStep3}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="ri-s3" style="display: flex; flex-direction: column; gap: 16px; max-width: 720px">
+        <h2 class="sk-h2" id="ri-s3">{{s3Title}}</h2>
+
+        <sc-if value="{{isPending}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
+            <div class="sk-strong">Das passiert beim Übernehmen</div>
+            <ul class="sk-sm" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+              <li>3 Personen werden geändert; 1 Elternteil wird neu angelegt und verknüpft.</li>
+              <li>1 lokale Korrektur bleibt erhalten (Override bei Nora Keller).</li>
+              <li>1 Person wird als «Fehlt im Import» markiert. Nichts wird gelöscht.</li>
+              <li>1 Zeile mit Fehler wird nicht übernommen und steht im Abgleichsbericht.</li>
+              <li>Es gehen keine Einladungen raus. Die startet das Büro als Welle.</li>
+            </ul>
+            <p class="sk-sm sk-muted" style="margin: 0">Alle Änderungen werden zusammen gespeichert: ganz oder gar nicht.</p>
+          </div>
+          <div class="sk-actions" style="justify-content: flex-end">
+            <button type="button" class="sk-btn" onClick="{{toStep2}}">Zurück zur Prüfung</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{commit}}">Jetzt übernehmen</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isCommitted}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 10px; border-color: var(--sk-ok)">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Übernommen</span>
+              <span class="sk-sm sk-muted sk-num">07.10.2026, 08:14 · Karin Tobler</span>
+            </div>
+            <dl class="sk-kv">
+              <dt>Geändert</dt>
+              <dd class="sk-num">3 Personen</dd>
+              <dt>Neu</dt>
+              <dd class="sk-num">1 Elternteil</dd>
+              <dt>Override beibehalten</dt>
+              <dd class="sk-num">1 Feld</dd>
+              <dt>Als fehlend markiert</dt>
+              <dd class="sk-num">1 Person</dd>
+              <dt>Nicht übernommen</dt>
+              <dd class="sk-num">1 Zeile (students.csv, Zeile 38)</dd>
+            </dl>
+            <p class="sk-sm sk-muted" style="margin: 0">Der Abgleichsbericht ist gespeichert und bleibt hier abrufbar.</p>
+          </div>
+          <div class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; background: var(--sk-accent-soft); border-color: transparent">
+            <div style="flex: 1 1 240px; min-width: 0">
+              <div class="sk-strong">1 neue Person ist noch nicht eingeladen</div>
+              <div class="sk-sm">Petra Gerber, Elternteil von Finn Gerber. Einladungen gehen nur mit einer Welle raus.</div>
+            </div>
+            <div class="sk-actions">
+              <a class="sk-btn sk-btn--primary" href="Invitations.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Zu den Einladungen</a>
+            </div>
+          </div>
+          <div class="sk-actions">
+            <a class="sk-btn" href="People.dc.html">Zur Personenliste</a>
+            <button type="button" class="sk-btn sk-btn--ghost" onClick="{{restart}}">Neuen Abgleich starten</button>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 2, students: true, staff: true, committed: false };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const ready = st.students && st.staff;
+    const names = ['Dateien', 'Prüfen', 'Übernehmen'];
+    const col = (name) => ({ name: name });
+    const ch = (name, ext, field, before, after, kind, note) => ({
+      name: name, ext: ext, field: field, before: before, after: after, note: note || '',
+      isApply: kind === 'apply', isKeep: kind === 'keep', isNew: kind === 'new'
+    });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      steps: names.map((n, i) => {
+        const done = i + 1 < st.step || (i === 2 && st.committed);
+        const current = i + 1 === st.step;
+        return {
+          label: (i + 1) + ' ' + n, done: done && !current, open: !done || current,
+          cur: current ? 'step' : 'false',
+          aria: 'Schritt ' + (i + 1) + ' von 3: ' + n + (done && !current ? ' (erledigt)' : ''),
+          go: () => { if (i === 0 || ready) this.setState({ step: i + 1 }); }
+        };
+      }),
+      isStep1: st.step === 1, isStep2: st.step === 2, isStep3: st.step === 3,
+      studentsChosen: st.students, studentsEmpty: !st.students,
+      staffChosen: st.staff, staffEmpty: !st.staff,
+      chooseStudents: () => this.setState({ students: true }),
+      removeStudents: () => this.setState({ students: false, committed: false }),
+      chooseStaff: () => this.setState({ staff: true }),
+      removeStaff: () => this.setState({ staff: false, committed: false }),
+      studentCols: ['external_id', 'first_name', 'last_name', 'birth_date', 'grade', 'class', 'student_email (optional)',
+        'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian2_first_name', 'guardian2_last_name', 'guardian2_email'].map(col),
+      staffCols: ['external_id', 'first_name', 'last_name', 'email', 'roles', 'class (optional)'].map(col),
+      s1Hint: ready ? 'Der Probelauf ändert nichts. Er zeigt, was beim Übernehmen passieren würde.' : 'Für den Probelauf braucht es beide Dateien.',
+      s1Blocked: !ready,
+      s1Opacity: ready ? '1' : '.55',
+      run: () => { if (ready) this.setState({ step: 2, committed: false }); },
+      changes: [
+        ch('Nora Keller', 'S-1042', 'Klasse', 'OS 7/8', 'OS 8/9', 'apply'),
+        ch('Nora Keller', 'S-1042', 'Vorname', 'Nora (lokal korrigiert)', 'Norah', 'keep', 'Schreibweise gemäss Pass'),
+        ch('Tim Aebi', 'S-1003', 'Geburtsdatum', '02.05.2013', '05.02.2013', 'apply'),
+        ch('Finn Gerber', 'S-1027', 'Elternteil 2', 'keiner', 'Petra Gerber, petra.gerber@example.ch', 'new')
+      ],
+      toStep1: () => this.setState({ step: 1 }),
+      toStep2: () => this.setState({ step: 2 }),
+      toStep3: () => this.setState({ step: 3 }),
+      s3Title: st.committed ? 'Import übernommen' : 'Übernehmen',
+      isPending: !st.committed, isCommitted: st.committed,
+      commit: () => this.setState({ committed: true }),
+      restart: () => this.setState({ step: 1, students: false, staff: false, committed: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

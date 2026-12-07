@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Übersicht</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="#uebersicht" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over">Mittwoch, 07.10.2026</div>
+        <h1 class="sk-h1">Übersicht</h1>
+      </div>
+      <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px; min-height: 24px"><span class="sk-live"></span>Live</span>
+    </header>
+
+    <div class="sk-cols">
+
+      <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <section aria-labelledby="db-todo" style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3" id="db-todo">Braucht Aufmerksamkeit</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+          <li>
+            <a class="sk-row" href="Enrolments.dc.html" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">8 ohne bestätigten Epochenplan</span>
+                <span class="sk-xs sk-muted" style="display: block">5 eingereicht, 3 ohne Plan · Fenster schliesst Fr, 09.10., 18:00</span>
+              </span>
+              <span class="sk-live" role="img" aria-label="Live"></span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="sk-row" href="#anfragen" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">2 offene Anfragen</span>
+                <span class="sk-xs sk-muted" style="display: block">Planänderungen mit Warnung · die älteste wartet seit 04.10. bei Coach Lukas Meier</span>
+              </span>
+              <span class="sk-live" role="img" aria-label="Live"></span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="sk-row" href="RosterImport.dc.html" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">Import: 1 Zeile nicht übernommen</span>
+                <span class="sk-xs sk-muted" style="display: block">Abgleich vom 14.09.2026 · students.csv, Zeile 38: Stufe fehlt</span>
+              </span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="sk-row" href="Invitations.dc.html" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">17 Einladungen noch nicht angenommen</span>
+                <span class="sk-xs sk-muted" style="display: block">Welle 1 vom 15.09. und Welle 2 vom 01.10. · 1 Person noch nicht eingeladen</span>
+              </span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="sk-row" href="People.dc.html" style="padding: 10px 12px; text-decoration: none">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">2 E-Mails unzustellbar</span>
+                <span class="sk-xs sk-muted" style="display: block">Der Mailserver hat die Adresse abgelehnt. Adresse bei der Person prüfen, dann erneut einladen.</span>
+              </span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="db-quick" style="display: flex; flex-direction: column; gap: 8px">
+        <h2 class="sk-h3" id="db-quick">Schnellzugriff</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px">
+          <a class="sk-btn sk-btn--primary" href="Enrolments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Einschreibungen öffnen</a>
+          <a class="sk-btn" href="RosterImport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Personen importieren</a>
+          <a class="sk-btn" href="Invitations.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Einladungen senden</a>
+        </div>
+      </section>
+      </div>
+
+      <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <section class="sk-card" aria-labelledby="db-epoch" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
+            <h2 class="sk-h2" id="db-epoch">Einschreibung läuft</h2>
+            <div><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>bis Fr, 09.10., 18:00</span></div>
+          </div>
+          <ol aria-label="Phasen der Epoche 2" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+            <li aria-current="step" style="display: flex; align-items: flex-start; gap: 10px">
+              <span class="sk-rank" aria-hidden="true">1</span>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-sm sk-strong" style="display: block">Einschreibung <span class="sk-chip sk-chip--primary">Jetzt</span></span>
+                <span class="sk-xs sk-muted sk-num" style="display: block">28.09.–09.10.2026</span>
+              </span>
+            </li>
+            <li style="display: flex; align-items: flex-start; gap: 10px">
+              <span class="sk-rank sk-rank--soft" aria-hidden="true">2</span>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-sm sk-strong" style="display: block">Ziehung für begrenzte Angebote</span>
+                <span class="sk-xs sk-muted sk-num" style="display: block">Fr, 09.10.2026, 18:00</span>
+              </span>
+            </li>
+            <li style="display: flex; align-items: flex-start; gap: 10px">
+              <span class="sk-rank sk-rank--soft" aria-hidden="true">3</span>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-sm sk-strong" style="display: block">Epoche läuft</span>
+                <span class="sk-xs sk-muted sk-num" style="display: block">26.10.–18.12.2026</span>
+              </span>
+            </li>
+            <li style="display: flex; align-items: flex-start; gap: 10px">
+              <span class="sk-rank sk-rank--soft" aria-hidden="true">4</span>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-sm sk-strong" style="display: block">Abschlusswoche</span>
+                <span class="sk-xs sk-muted sk-num" style="display: block">14.–18.12.2026</span>
+              </span>
+            </li>
+          </ol>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; align-items: baseline; gap: 8px">
+              <span class="sk-sm sk-strong sk-num" style="flex: 1">47 von 55 Plänen bestätigt</span>
+              <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
+            </div>
+            <div class="sk-meter" role="img" aria-label="47 von 55 Plänen bestätigt"><span style="width: 85%"></span></div>
+          </div>
+          <p class="sk-xs sk-muted" style="margin: 0">Epoche 1 (17.08.–09.10.2026) ist in der Abschlusswoche.</p>
+        </section>
+      </aside>
+    </div>
+
+    <section aria-labelledby="db-audit" style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+        <h2 class="sk-h3" id="db-audit" style="flex: 1 1 200px">Letzte Einträge im Protokoll</h2>
+        <a class="sk-btn sk-btn--ghost" href="AuditTrail.dc.html">Ganzes Protokoll</a>
+      </div>
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr><th scope="col">Was</th><th scope="col">Wer</th><th scope="col">Wann</th><th scope="col">Begründung</th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{audit}}" as="a" hint-placeholder-count="5">
+            <tr>
+              <td>
+                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+                  <span>{{a.what}}</span>
+                  <sc-if value="{{a.override}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                </span>
+              </td>
+              <td data-label="Wer" style="white-space: nowrap">{{a.who}}</td>
+              <td data-label="Wann" class="sk-num" style="white-space: nowrap">{{a.when}}</td>
+              <td data-label="Begründung">{{a.reason}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const au = (what, who, when, reason, override) => ({ what: what, who: who, when: when, reason: reason || 'keine', override: !!override });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
+      audit: [
+        au('Leo Keller in «Werken» eingeschrieben (in Vertretung)', 'Pascal Wenger', '07.10.2026, 08:02'),
+        au('Coach von Emma Vogel geändert: Daniel Ryser → Sarah Kunz', 'Karin Tobler', '06.10.2026, 16:40'),
+        au('Vorname von Nora Keller lokal korrigiert: «Norah» → «Nora»', 'Karin Tobler', '06.10.2026, 11:15', 'Schreibweise gemäss Pass', true),
+        au('Zeitfenster-Konflikt im Plan von Jonas Frei zugelassen', 'Lukas Meier', '05.10.2026, 15:22', 'Chor nur jede zweite Woche', true),
+        au('Schuldesign geändert: Vorlage Aare', 'Karin Tobler', '01.10.2026, 09:05')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

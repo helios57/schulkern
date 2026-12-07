@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konto</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Mirjam Keller">MK</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="#konto" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+
+  <main class="sk-main">
+    <header style="display: flex; flex-direction: column; gap: 4px">
+      <div class="sk-over">Mirjam Keller · Elternteil von Leo und Nora</div>
+      <h1 class="sk-h1">Konto</h1>
+    </header>
+
+    <div class="sk-cols" style="align-items: stretch">
+
+      <section class="sk-card" aria-labelledby="ac-profile" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <h2 class="sk-h3" id="ac-profile">Profil</h2>
+        <dl class="sk-kv">
+          <dt style="margin-top: 0">Name</dt><dd>Mirjam Keller</dd>
+          <dt>E-Mail für die Anmeldung</dt><dd style="overflow-wrap: anywhere">mirjam@example.ch</dd>
+          <dt>Sprache</dt><dd>Deutsch</dd>
+        </dl>
+        <div class="sk-actions">
+          <button type="button" class="sk-btn">E-Mail ändern</button>
+          <a href="Appearance.dc.html" class="sk-btn">Sprache ändern</a>
+        </div>
+        <p class="sk-xs sk-muted" style="margin: 0">Stimmt dein Name nicht? Melde es dem Sekretariat. Eine neue E-Mail-Adresse bestätigst du per Link; die bisherige Adresse wird informiert.</p>
+      </section>
+
+      <section class="sk-card" aria-labelledby="ac-signin" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+        <h2 class="sk-h3" id="ac-signin">Anmeldung</h2>
+        <ul style="margin: 0; padding: 0; list-style: none">
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 0">
+            <div style="flex: 1 1 170px; min-width: 0">
+              <div class="sk-sm sk-strong">Anmeldelink per E-Mail</div>
+              <div class="sk-xs sk-muted" style="overflow-wrap: anywhere">an mirjam@example.ch</div>
+            </div>
+            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span>
+          </li>
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+            <div style="flex: 1 1 170px; min-width: 0">
+              <div class="sk-sm sk-strong">Passkey</div>
+              <div class="sk-xs sk-muted">«iPhone von Mirjam» · seit 02.09.2026</div>
+            </div>
+            <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span>
+            <button type="button" class="sk-btn" aria-label="Passkey verwalten">Verwalten</button>
+          </li>
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+            <div style="flex: 1 1 170px; min-width: 0">
+              <div class="sk-sm sk-strong">Passwort</div>
+              <div class="sk-xs sk-muted">Nicht festgelegt · mindestens 12 Zeichen</div>
+            </div>
+            <button type="button" class="sk-btn" aria-label="Passwort festlegen">Festlegen</button>
+          </li>
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+            <div style="flex: 1 1 170px; min-width: 0">
+              <div class="sk-sm sk-strong">Google-Konto</div>
+              <div class="sk-xs sk-muted">Nicht verbunden</div>
+            </div>
+            <button type="button" class="sk-btn" aria-label="Google-Konto verbinden">Verbinden</button>
+          </li>
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+            <div style="flex: 1 1 170px; min-width: 0">
+              <div class="sk-sm sk-strong">Zweiter Faktor (Authenticator-App)</div>
+              <div class="sk-xs sk-muted">Freiwillig für Eltern, Schülerinnen und Schüler · mit Wiederherstellungscodes</div>
+            </div>
+            <a href="Totp.dc.html" class="sk-btn" aria-label="Zweiten Faktor einrichten">Einrichten</a>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="sk-card" aria-labelledby="ac-devices" style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 class="sk-h3" id="ac-devices">Geräte und Sitzungen</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Auf diesen Geräten bist du angemeldet. Kennst du eines nicht, melde es ab.</p>
+      </div>
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr><th scope="col">Gerät</th><th scope="col">Browser</th><th scope="col">Region (ungefähr)</th><th scope="col">Zuletzt aktiv</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Aktion</span></th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{devices}}" as="d" hint-placeholder-count="3">
+            <tr>
+              <td data-label="Gerät">
+                <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px">{{d.label}}
+                  <sc-if value="{{d.current}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Dieses Gerät</span></sc-if>
+                </span>
+              </td>
+              <td data-label="Browser">{{d.browser}}</td>
+              <td data-label="Region">{{d.region}}</td>
+              <td data-label="Zuletzt aktiv" class="sk-num">{{d.last}}</td>
+              <td data-label="" style="text-align: right"><button type="button" class="sk-btn" aria-label="{{d.outLabel}}" onClick="{{d.out}}">Abmelden</button></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <div class="sk-xs sk-muted" role="status">{{deviceStatus}}</div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--sk-border)">
+        <p class="sk-sm sk-muted" style="flex: 1 1 220px; min-width: 0; margin: 0">Telefon verloren oder unsicher? Melde alle Geräte ab, auch dieses. Danach meldest du dich neu an.</p>
+        <button type="button" class="sk-btn sk-btn--danger" onClick="{{outAll}}">Überall abmelden</button>
+      </div>
+    </section>
+
+    <div class="sk-cols" style="align-items: stretch">
+
+      <section class="sk-card" aria-labelledby="ac-notify" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <h2 class="sk-h3" id="ac-notify">Benachrichtigungen</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Alles steht immer im Portal. Wähle pro Thema, ob du zusätzlich eine E-Mail erhältst.</p>
+        <ul style="margin: 0; padding: 0; list-style: none">
+          <sc-for list="{{categories}}" as="c" hint-placeholder-count="3">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--sk-border)">
+              <div id="{{c.id}}" style="flex: 1 1 150px; min-width: 0">
+                <div class="sk-sm sk-strong">{{c.title}}</div>
+                <div class="sk-xs sk-muted">{{c.now}}</div>
+              </div>
+              <div class="sk-seg" role="group" aria-labelledby="{{c.id}}" style="display: flex; flex-wrap: wrap; max-width: 100%">
+                <sc-for list="{{c.opts}}" as="o" hint-placeholder-count="3">
+                  <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="padding: 0 10px">{{o.name}}</button>
+                </sc-for>
+              </div>
+            </li>
+          </sc-for>
+          <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0">
+            <div style="flex: 1 1 150px; min-width: 0">
+              <div class="sk-sm sk-strong">Notfälle und Vermisstmeldungen</div>
+              <div class="sk-xs sk-muted">Lassen sich nicht stummschalten.</div>
+            </div>
+            <span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Immer sofort</span>
+          </li>
+        </ul>
+        <dl class="sk-xs sk-muted" style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px">
+          <dt class="sk-strong">Sofort</dt><dd style="margin: 0">E-Mail, sobald etwas Neues da ist</dd>
+          <dt class="sk-strong">Täglich</dt><dd style="margin: 0">eine Zusammenfassung um 18:00</dd>
+          <dt class="sk-strong">Portal</dt><dd style="margin: 0">keine E-Mail, nur im Portal</dd>
+        </dl>
+        <label class="sk-switch" style="padding-top: 8px; border-top: 1px solid var(--sk-border)">
+          <input type="checkbox" checked="{{push}}" onChange="{{togglePush}}"><span></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <span class="sk-strong sk-sm">Push auf diesem Gerät</span>
+            <span class="sk-xs sk-muted">Kurzer Hinweis ohne Namen und Details</span>
+          </span>
+        </label>
+        <div class="sk-xs sk-muted" role="status">{{notifyStatus}}</div>
+      </section>
+
+      <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <section class="sk-card" aria-labelledby="ac-cal" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <h2 class="sk-h3" id="ac-cal">Kalender exportieren</h2>
+            <p class="sk-sm sk-muted" style="margin: 0">Familienkalender für Leo und Nora mit den bestätigten Modulen. Die Titel sind neutral und enthalten keine vertraulichen Angaben.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</button>
+            <div class="sk-help">Einmalige Datei mit dem heutigen Stand. Sie aktualisiert sich nicht.</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--sk-border)">
+            <h3 class="sk-h3" id="ac-feed">Kalender abonnieren</h3>
+            <p class="sk-sm sk-muted" style="margin: 0">Füge diesen Link in dein Kalender-Programm ein. Es holt Änderungen danach selbst ab.</p>
+            <div class="sk-num" aria-labelledby="ac-feed" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken); font-size: var(--sk-fs-sm); overflow-wrap: anywhere">{{feedUrl}}</div>
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" onClick="{{copyFeed}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v10H9zM5 15V5h10"/></svg>Link kopieren</button>
+              <button type="button" class="sk-btn" onClick="{{renewFeed}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v4h-4"/></svg>Link erneuern</button>
+            </div>
+            <div class="sk-xs sk-muted" role="status">{{feedStatus}}</div>
+            <p class="sk-xs sk-muted" style="margin: 0">Der Link ist privat: Wer ihn kennt, sieht den Kalender. Nach dem Erneuern gilt nur noch der neue Link. Wir zeigen ihn nur jetzt an; brauchst du ihn später wieder, erneuere ihn.</p>
+          </div>
+        </section>
+
+        <a href="Appearance.dc.html" class="sk-card" style="display: flex; align-items: center; gap: 12px; min-height: 44px; text-decoration: none; color: inherit">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8l6-2M12 12h8M12 16l6 2"/></svg>
+          <span style="flex: 1; min-width: 0">
+            <span class="sk-strong" style="display: block">Darstellung</span>
+            <span class="sk-xs sk-muted" style="display: block">Hell oder dunkel, Kontrast, Textgrösse, Sprache</span>
+          </span>
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1540}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      gone: {}, deviceStatus: '',
+      notify: { ann: 'daily', msg: 'now', mod: 'now' }, push: true, notifyStatus: '',
+      token: 'q7Zk4mR2vLx9HcN8pWd3TfYb', feedStatus: ''
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const all = [
+      { key: 'iphone', label: 'iPhone (App auf dem Home-Bildschirm)', browser: 'Safari', region: 'Zürich', last: 'Jetzt', current: true },
+      { key: 'desktop', label: 'Windows-Computer', browser: 'Chrome', region: 'Zürich', last: 'Heute, 08:12', current: false },
+      { key: 'ipad', label: 'iPad', browser: 'Safari', region: 'Zürich', last: 'Fr, 02.10.2026, 19:40', current: false }
+    ];
+    const short = { iphone: 'iPhone', desktop: 'Windows-Computer', ipad: 'iPad' };
+    const devices = all.filter((d) => !st.gone[d.key]).map((d) => Object.assign({}, d, {
+      outLabel: short[d.key] + ' abmelden',
+      out: () => this.setState({
+        gone: Object.assign({}, st.gone, { [d.key]: true }),
+        deviceStatus: d.current
+          ? 'Du wirst auf diesem Gerät abgemeldet.'
+          : short[d.key] + ' abgemeldet. Du erhältst eine E-Mail zur Bestätigung.'
+      })
+    }));
+    const names = { now: 'Sofort', daily: 'Täglich', portal: 'Portal' };
+    const nowText = { now: 'E-Mail sofort', daily: 'Tägliche Zusammenfassung', portal: 'Nur im Portal' };
+    const cat = (key, title) => ({
+      id: 'ac-cat-' + key, title: title, now: nowText[st.notify[key]],
+      opts: ['now', 'daily', 'portal'].map((o) => ({
+        name: names[o], on: st.notify[key] === o,
+        pick: () => this.setState({ notify: Object.assign({}, st.notify, { [key]: o }), notifyStatus: 'Gespeichert: ' + title + ' · ' + nowText[o] })
+      }))
+    });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1540px',
+      devices: devices,
+      deviceStatus: st.deviceStatus,
+      outAll: () => this.setState({ deviceStatus: 'Bestätige mit deinem Passkey. Danach sind alle Geräte abgemeldet, auch dieses.' }),
+      categories: [cat('ann', 'Mitteilungen der Schule'), cat('msg', 'Nachrichten'), cat('mod', 'Module und Einschreibung')],
+      push: st.push,
+      togglePush: () => this.setState({ push: !st.push, notifyStatus: st.push ? 'Gespeichert: Push auf diesem Gerät aus' : 'Gespeichert: Push auf diesem Gerät ein' }),
+      notifyStatus: st.notifyStatus,
+      feedUrl: 'https://app.schulkern.test/ical/v1/' + st.token + '.ics',
+      copyFeed: () => this.setState({ feedStatus: 'Link kopiert.' }),
+      renewFeed: () => this.setState({ token: 'Lm5Xw2Qe8RtY4uJ7nB6vKs3D', feedStatus: 'Neuer Link erstellt. Der alte Link funktioniert nicht mehr.' }),
+      feedStatus: st.feedStatus
+    };
+  }
+}
+</script>
+</body>
+</html>

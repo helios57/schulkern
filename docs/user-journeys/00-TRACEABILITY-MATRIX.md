@@ -34,7 +34,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-006` | MUST | Epoch year | `UP-09` | `UJ-02.S2`, `UJ-02.S7`, `UJ-13.S2` |
 | `REQ-CUST-ACAD-007` | MUST | Module catalog & offerings | `UP-04`, `UP-09` | `UJ-02.S2`, `UJ-13.S2`, `UJ-02.E3` |
 | `REQ-CUST-ACAD-008` | MUST | Epoch plan & enrolment | `UP-03`, `UP-02`, `UP-04` | `UJ-02.S2`, `UJ-13.S2`, `UJ-02.E4`, `UJ-02.E9` |
-| `REQ-CUST-ACAD-009` | MUST | Fair places & plan confirmation | `UP-03`, `UP-04`, `UP-09` | `UJ-02.S2`, `UJ-02.S5`, `UJ-13.S2` |
+| `REQ-CUST-ACAD-009` | MUST | Fair places & plan confirmation | `UP-03`, `UP-04`, `UP-09` | `UJ-02.S2`, `UJ-02.S5`, `UJ-13.S2`, `UJ-02.E4` |
 | `REQ-CUST-ACAD-010` | MUST | Self modules (*Selbstmodule*) | `UP-03`, `UP-04` | `UJ-02.S3` |
 | `REQ-CUST-ACAD-011` | MUST | School-year rollover (*Schuljahreswechsel*) | `UP-09` | `UJ-07.S3`, `UJ-07.E3`, `UJ-07.E5` |
 | `REQ-CUST-ACAD-012` | MUST | Changes & cancellations | `UP-09`, `UP-04`, `UP-03` | `UJ-02.S5`, `UJ-13.S2`, `UJ-02.E6` |
@@ -69,7 +69,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-006` | MUST | Conference booking | `UP-01`, `UP-04` | `UJ-04.S3`, `UJ-04.E1` |
 | `REQ-CUST-COMM-007` | MUST | Separated parents | `UP-02`, `UP-04` | `UJ-04.S3` |
 | `REQ-CUST-COMM-008` | MUST | Child calendar | `UP-01`, `UP-03` | `UJ-04.S4`, `UJ-03.S1` |
-| `REQ-CUST-COMM-009` | MUST | iCal feed | `UP-01`, `UP-03`, `UP-04` | `UJ-04.S4`, `UJ-13.S3`, `UJ-04.E2` |
+| `REQ-CUST-COMM-009` | MUST | Calendar export (iCal) | `UP-01`, `UP-03`, `UP-04` | `UJ-04.S4`, `UJ-13.S3`, `UJ-04.E2` |
 | `REQ-CUST-COMM-010` | MUST | Languages & bounces | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-07.S1` |
 | `REQ-CUST-COMM-011` | MUST | Notification preferences | `UP-01` | `UJ-04.S7`, `UJ-09.S1` |
 | `REQ-CUST-COMM-012` | SHOULD | Web Push (opt-in per device) | `UP-01` | `UJ-04.S7`, `UJ-04.E6`, `UJ-11.S1` |

@@ -12,122 +12,765 @@
   "boards": {
     "Main.dc.html": {
       "x": 0,
-      "y": 0,
+      "y": 300,
       "w": 1280,
       "h": 1640,
       "title": "Design system"
     },
     "ThemeStudio.dc.html": {
-      "x": 1360,
-      "y": 0,
-      "w": 1440,
-      "h": 1100,
+      "x": 1560,
+      "y": 300,
+      "w": 1280,
+      "h": 1320,
       "title": "School theme (admin)",
       "expand": "fill",
       "is_interactive": true
     },
-    "Appearance.dc.html": {
-      "x": 2880,
-      "y": 0,
+    "ThemeStudioPhone.dc.html": {
+      "x": 2920,
+      "y": 300,
       "w": 390,
       "h": 844,
-      "title": "Personal appearance (user)",
+      "title": "School theme (admin) (phone)",
+      "is_interactive": true
+    },
+    "Appearance.dc.html": {
+      "x": 3510,
+      "y": 300,
+      "w": 1280,
+      "h": 720,
+      "title": "Personal appearance",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AppearancePhone.dc.html": {
+      "x": 4870,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "Personal appearance (phone)",
       "is_interactive": true
     },
     "Login.dc.html": {
       "x": 0,
-      "y": 2060,
+      "y": 2660,
+      "w": 1280,
+      "h": 960,
+      "title": "Login",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "LoginPhone.dc.html": {
+      "x": 1360,
+      "y": 2660,
       "w": 390,
       "h": 844,
-      "title": "Login"
+      "title": "Login (phone)",
+      "is_interactive": true
     },
-    "TeacherModule.dc.html": {
-      "x": 1410,
-      "y": 2060,
+    "LoginSent.dc.html": {
+      "x": 1950,
+      "y": 2660,
+      "w": 1280,
+      "h": 860,
+      "title": "Login: link sent and confirm",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "LoginSentPhone.dc.html": {
+      "x": 3310,
+      "y": 2660,
       "w": 390,
       "h": 844,
-      "title": "Teacher: participants and module completion"
+      "title": "Login: link sent and confirm (phone)",
+      "is_interactive": true
     },
-    "Catalog.dc.html": {
+    "Invite.dc.html": {
+      "x": 3900,
+      "y": 2660,
+      "w": 1280,
+      "h": 1060,
+      "title": "Invitation",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "InvitePhone.dc.html": {
+      "x": 5260,
+      "y": 2660,
+      "w": 390,
+      "h": 844,
+      "title": "Invitation (phone)",
+      "is_interactive": true
+    },
+    "Totp.dc.html": {
+      "x": 5850,
+      "y": 2660,
+      "w": 1280,
+      "h": 1240,
+      "title": "Second factor",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TotpPhone.dc.html": {
+      "x": 7210,
+      "y": 2660,
+      "w": 390,
+      "h": 844,
+      "title": "Second factor (phone)",
+      "is_interactive": true
+    },
+    "Account.dc.html": {
       "x": 0,
-      "y": 3324,
-      "w": 1440,
-      "h": 980,
-      "title": "Office: epochs and module offerings",
-      "expand": "fill"
+      "y": 4060,
+      "w": 1280,
+      "h": 1540,
+      "title": "Account and calendar export",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AccountPhone.dc.html": {
+      "x": 1360,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "Account and calendar export (phone)",
+      "is_interactive": true
+    },
+    "Feedback.dc.html": {
+      "x": 1950,
+      "y": 4060,
+      "w": 1280,
+      "h": 900,
+      "title": "Test build: feedback",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FeedbackPhone.dc.html": {
+      "x": 3310,
+      "y": 4060,
+      "w": 390,
+      "h": 844,
+      "title": "Test build: feedback (phone)",
+      "is_interactive": true
+    },
+    "Browse.dc.html": {
+      "x": 0,
+      "y": 6320,
+      "w": 1280,
+      "h": 2400,
+      "title": "Find modules and enrol",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BrowsePhone.dc.html": {
+      "x": 1360,
+      "y": 6320,
+      "w": 390,
+      "h": 844,
+      "title": "Find modules and enrol (phone)",
+      "is_interactive": true
+    },
+    "OfferingInfo.dc.html": {
+      "x": 1950,
+      "y": 6320,
+      "w": 1280,
+      "h": 860,
+      "title": "Module details",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "OfferingInfoPhone.dc.html": {
+      "x": 3310,
+      "y": 6320,
+      "w": 390,
+      "h": 844,
+      "title": "Module details (phone)",
+      "is_interactive": true
     },
     "Planner.dc.html": {
-      "x": 470,
-      "y": 2060,
+      "x": 3900,
+      "y": 6320,
+      "w": 1280,
+      "h": 1500,
+      "title": "Epoch plan (week planner)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PlannerPhone.dc.html": {
+      "x": 5260,
+      "y": 6320,
       "w": 390,
       "h": 844,
-      "title": "Student: epoch plan (week planner)",
+      "title": "Epoch plan (week planner) (phone)",
       "is_interactive": true
     },
     "MyWeek.dc.html": {
-      "x": 940,
-      "y": 2060,
+      "x": 5850,
+      "y": 6320,
+      "w": 1280,
+      "h": 1100,
+      "title": "My week and calendar export",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MyWeekPhone.dc.html": {
+      "x": 7210,
+      "y": 6320,
       "w": 390,
       "h": 844,
-      "title": "Parent: my week and completion"
+      "title": "My week and calendar export (phone)",
+      "is_interactive": true
+    },
+    "SelfModule.dc.html": {
+      "x": 0,
+      "y": 8880,
+      "w": 1280,
+      "h": 1260,
+      "title": "Propose a self module",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SelfModulePhone.dc.html": {
+      "x": 1360,
+      "y": 8880,
+      "w": 390,
+      "h": 844,
+      "title": "Propose a self module (phone)",
+      "is_interactive": true
+    },
+    "Completions.dc.html": {
+      "x": 1950,
+      "y": 8880,
+      "w": 1280,
+      "h": 1500,
+      "title": "Module completions",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompletionsPhone.dc.html": {
+      "x": 3310,
+      "y": 8880,
+      "w": 390,
+      "h": 844,
+      "title": "Module completions (phone)",
+      "is_interactive": true
+    },
+    "Modules.dc.html": {
+      "x": 0,
+      "y": 11100,
+      "w": 1280,
+      "h": 1000,
+      "title": "My modules",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModulesPhone.dc.html": {
+      "x": 1360,
+      "y": 11100,
+      "w": 390,
+      "h": 844,
+      "title": "My modules (phone)",
+      "is_interactive": true
+    },
+    "ModuleEdit.dc.html": {
+      "x": 1950,
+      "y": 11100,
+      "w": 1280,
+      "h": 1620,
+      "title": "Create a module",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModuleEditPhone.dc.html": {
+      "x": 3310,
+      "y": 11100,
+      "w": 390,
+      "h": 844,
+      "title": "Create a module (phone)",
+      "is_interactive": true
+    },
+    "OfferingEdit.dc.html": {
+      "x": 3900,
+      "y": 11100,
+      "w": 1280,
+      "h": 1680,
+      "title": "Offer for an epoch and release",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "OfferingEditPhone.dc.html": {
+      "x": 5260,
+      "y": 11100,
+      "w": 390,
+      "h": 844,
+      "title": "Offer for an epoch and release (phone)",
+      "is_interactive": true
+    },
+    "TeacherWeek.dc.html": {
+      "x": 5850,
+      "y": 11100,
+      "w": 1280,
+      "h": 1620,
+      "title": "Teacher: my week",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TeacherWeekPhone.dc.html": {
+      "x": 7210,
+      "y": 11100,
+      "w": 390,
+      "h": 844,
+      "title": "Teacher: my week (phone)",
+      "is_interactive": true
+    },
+    "TeacherModule.dc.html": {
+      "x": 0,
+      "y": 12940,
+      "w": 1280,
+      "h": 1960,
+      "title": "Participants and completion",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TeacherModulePhone.dc.html": {
+      "x": 1360,
+      "y": 12940,
+      "w": 390,
+      "h": 844,
+      "title": "Participants and completion (phone)",
+      "is_interactive": true
     },
     "CoachPlans.dc.html": {
-      "x": 1520,
-      "y": 3324,
-      "w": 1440,
-      "h": 1040,
+      "x": 1950,
+      "y": 12940,
+      "w": 1280,
+      "h": 1520,
       "title": "Coach: plans of my coachees",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CoachPlansPhone.dc.html": {
+      "x": 3310,
+      "y": 12940,
+      "w": 390,
+      "h": 844,
+      "title": "Coach: plans of my coachees (phone)",
+      "is_interactive": true
+    },
+    "SelfModuleReview.dc.html": {
+      "x": 3900,
+      "y": 12940,
+      "w": 1280,
+      "h": 880,
+      "title": "Coach: review a self module",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SelfModuleReviewPhone.dc.html": {
+      "x": 5260,
+      "y": 12940,
+      "w": 390,
+      "h": 844,
+      "title": "Coach: review a self module (phone)",
+      "is_interactive": true
+    },
+    "Dashboard.dc.html": {
+      "x": 0,
+      "y": 15620,
+      "w": 1280,
+      "h": 1000,
+      "title": "Dashboard",
       "expand": "fill"
     },
+    "DashboardPhone.dc.html": {
+      "x": 1360,
+      "y": 15620,
+      "w": 390,
+      "h": 844,
+      "title": "Dashboard (phone)"
+    },
+    "People.dc.html": {
+      "x": 1950,
+      "y": 15620,
+      "w": 1280,
+      "h": 1360,
+      "title": "People",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PeoplePhone.dc.html": {
+      "x": 3310,
+      "y": 15620,
+      "w": 390,
+      "h": 844,
+      "title": "People (phone)",
+      "is_interactive": true
+    },
+    "PersonDetail.dc.html": {
+      "x": 3900,
+      "y": 15620,
+      "w": 1280,
+      "h": 1180,
+      "title": "Person",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PersonDetailPhone.dc.html": {
+      "x": 5260,
+      "y": 15620,
+      "w": 390,
+      "h": 844,
+      "title": "Person (phone)",
+      "is_interactive": true
+    },
+    "PersonEdit.dc.html": {
+      "x": 5850,
+      "y": 15620,
+      "w": 1280,
+      "h": 1280,
+      "title": "Add or edit a person",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PersonEditPhone.dc.html": {
+      "x": 7210,
+      "y": 15620,
+      "w": 390,
+      "h": 844,
+      "title": "Add or edit a person (phone)",
+      "is_interactive": true
+    },
+    "RosterImport.dc.html": {
+      "x": 0,
+      "y": 17140,
+      "w": 1280,
+      "h": 1160,
+      "title": "Roster import (CSV)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RosterImportPhone.dc.html": {
+      "x": 1360,
+      "y": 17140,
+      "w": 390,
+      "h": 844,
+      "title": "Roster import (CSV) (phone)",
+      "is_interactive": true
+    },
+    "Invitations.dc.html": {
+      "x": 1950,
+      "y": 17140,
+      "w": 1280,
+      "h": 1160,
+      "title": "Invitations",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "InvitationsPhone.dc.html": {
+      "x": 3310,
+      "y": 17140,
+      "w": 390,
+      "h": 844,
+      "title": "Invitations (phone)",
+      "is_interactive": true
+    },
+    "Classes.dc.html": {
+      "x": 3900,
+      "y": 17140,
+      "w": 1280,
+      "h": 1320,
+      "title": "Classes and coaches",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ClassesPhone.dc.html": {
+      "x": 5260,
+      "y": 17140,
+      "w": 390,
+      "h": 844,
+      "title": "Classes and coaches (phone)",
+      "is_interactive": true
+    },
+    "Epochs.dc.html": {
+      "x": 0,
+      "y": 19180,
+      "w": 1280,
+      "h": 1440,
+      "title": "Epochs of the year",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "EpochsPhone.dc.html": {
+      "x": 1360,
+      "y": 19180,
+      "w": 390,
+      "h": 844,
+      "title": "Epochs of the year (phone)",
+      "is_interactive": true
+    },
+    "Catalog.dc.html": {
+      "x": 1950,
+      "y": 19180,
+      "w": 1280,
+      "h": 1200,
+      "title": "Offerings of an epoch",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CatalogPhone.dc.html": {
+      "x": 3310,
+      "y": 19180,
+      "w": 390,
+      "h": 844,
+      "title": "Offerings of an epoch (phone)",
+      "is_interactive": true
+    },
+    "OfferingDetail.dc.html": {
+      "x": 3900,
+      "y": 19180,
+      "w": 1280,
+      "h": 1760,
+      "title": "Offering",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "OfferingDetailPhone.dc.html": {
+      "x": 5260,
+      "y": 19180,
+      "w": 390,
+      "h": 844,
+      "title": "Offering (phone)",
+      "is_interactive": true
+    },
     "Enrolments.dc.html": {
-      "x": 3040,
-      "y": 3324,
-      "w": 1440,
-      "h": 1100,
-      "title": "Office: enrolments and draw",
-      "expand": "fill"
+      "x": 5850,
+      "y": 19180,
+      "w": 1280,
+      "h": 1360,
+      "title": "Enrolments and draw",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "EnrolmentsPhone.dc.html": {
+      "x": 7210,
+      "y": 19180,
+      "w": 390,
+      "h": 844,
+      "title": "Enrolments and draw (phone)",
+      "is_interactive": true
+    },
+    "SettingsSchool.dc.html": {
+      "x": 0,
+      "y": 21660,
+      "w": 1280,
+      "h": 1380,
+      "title": "School settings",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SettingsSchoolPhone.dc.html": {
+      "x": 1360,
+      "y": 21660,
+      "w": 390,
+      "h": 844,
+      "title": "School settings (phone)",
+      "is_interactive": true
+    },
+    "TimeWindows.dc.html": {
+      "x": 1950,
+      "y": 21660,
+      "w": 1280,
+      "h": 1260,
+      "title": "Time windows",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TimeWindowsPhone.dc.html": {
+      "x": 3310,
+      "y": 21660,
+      "w": 390,
+      "h": 844,
+      "title": "Time windows (phone)",
+      "is_interactive": true
+    },
+    "AuditTrail.dc.html": {
+      "x": 3900,
+      "y": 21660,
+      "w": 1280,
+      "h": 1420,
+      "title": "Audit trail",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AuditTrailPhone.dc.html": {
+      "x": 5260,
+      "y": 21660,
+      "w": 390,
+      "h": 844,
+      "title": "Audit trail (phone)",
+      "is_interactive": true
+    },
+    "Requests.dc.html": {
+      "x": 5850,
+      "y": 21660,
+      "w": 1280,
+      "h": 1340,
+      "title": "Requests",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RequestsPhone.dc.html": {
+      "x": 7210,
+      "y": 21660,
+      "w": 390,
+      "h": 844,
+      "title": "Requests (phone)",
+      "is_interactive": true
+    },
+    "Exports.dc.html": {
+      "x": 0,
+      "y": 23240,
+      "w": 1280,
+      "h": 1800,
+      "title": "Exports",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ExportsPhone.dc.html": {
+      "x": 1360,
+      "y": 23240,
+      "w": 390,
+      "h": 844,
+      "title": "Exports (phone)",
+      "is_interactive": true
     }
   },
   "order": [
     "Main.dc.html",
     "ThemeStudio.dc.html",
+    "ThemeStudioPhone.dc.html",
     "Appearance.dc.html",
+    "AppearancePhone.dc.html",
     "Login.dc.html",
+    "LoginPhone.dc.html",
+    "LoginSent.dc.html",
+    "LoginSentPhone.dc.html",
+    "Invite.dc.html",
+    "InvitePhone.dc.html",
+    "Totp.dc.html",
+    "TotpPhone.dc.html",
+    "Account.dc.html",
+    "AccountPhone.dc.html",
+    "Feedback.dc.html",
+    "FeedbackPhone.dc.html",
+    "Browse.dc.html",
+    "BrowsePhone.dc.html",
+    "OfferingInfo.dc.html",
+    "OfferingInfoPhone.dc.html",
     "Planner.dc.html",
+    "PlannerPhone.dc.html",
     "MyWeek.dc.html",
+    "MyWeekPhone.dc.html",
+    "SelfModule.dc.html",
+    "SelfModulePhone.dc.html",
+    "Completions.dc.html",
+    "CompletionsPhone.dc.html",
+    "Modules.dc.html",
+    "ModulesPhone.dc.html",
+    "ModuleEdit.dc.html",
+    "ModuleEditPhone.dc.html",
+    "OfferingEdit.dc.html",
+    "OfferingEditPhone.dc.html",
+    "TeacherWeek.dc.html",
+    "TeacherWeekPhone.dc.html",
     "TeacherModule.dc.html",
-    "Catalog.dc.html",
+    "TeacherModulePhone.dc.html",
     "CoachPlans.dc.html",
-    "Enrolments.dc.html"
+    "CoachPlansPhone.dc.html",
+    "SelfModuleReview.dc.html",
+    "SelfModuleReviewPhone.dc.html",
+    "Dashboard.dc.html",
+    "DashboardPhone.dc.html",
+    "People.dc.html",
+    "PeoplePhone.dc.html",
+    "PersonDetail.dc.html",
+    "PersonDetailPhone.dc.html",
+    "PersonEdit.dc.html",
+    "PersonEditPhone.dc.html",
+    "RosterImport.dc.html",
+    "RosterImportPhone.dc.html",
+    "Invitations.dc.html",
+    "InvitationsPhone.dc.html",
+    "Classes.dc.html",
+    "ClassesPhone.dc.html",
+    "Epochs.dc.html",
+    "EpochsPhone.dc.html",
+    "Catalog.dc.html",
+    "CatalogPhone.dc.html",
+    "OfferingDetail.dc.html",
+    "OfferingDetailPhone.dc.html",
+    "Enrolments.dc.html",
+    "EnrolmentsPhone.dc.html",
+    "SettingsSchool.dc.html",
+    "SettingsSchoolPhone.dc.html",
+    "TimeWindows.dc.html",
+    "TimeWindowsPhone.dc.html",
+    "AuditTrail.dc.html",
+    "AuditTrailPhone.dc.html",
+    "Requests.dc.html",
+    "RequestsPhone.dc.html",
+    "Exports.dc.html",
+    "ExportsPhone.dc.html"
   ],
   "notes": {
     "t1": {
       "x": 0,
-      "y": -300,
+      "y": 0,
       "text": "Design system and adjustable theme",
       "kind": "title1",
-      "maxW": 3270
+      "maxW": 5260
     },
     "t2": {
       "x": 0,
-      "y": 1760,
-      "text": "Epoch modules on the phone",
+      "y": 2360,
+      "text": "Sign-in and account",
       "kind": "title1",
-      "maxW": 1800
+      "maxW": 7600
     },
     "t3": {
       "x": 0,
-      "y": 3024,
-      "text": "Epoch modules for coach and office",
+      "y": 6020,
+      "text": "Students and guardians: find modules and enrol",
       "kind": "title1",
-      "maxW": 4480
+      "maxW": 7600
     },
-    "n1": {
-      "x": 3350,
-      "y": 0,
-      "w": 420,
-      "text": "Every board has Tweaks: change the brand hue and switch light, dark or high contrast. The whole look follows from five theme values (hue, intensity, accent, corners, font).",
-      "fill": "blue"
+    "t4": {
+      "x": 0,
+      "y": 10800,
+      "text": "Teachers and coaches: create, release, decide",
+      "kind": "title1",
+      "maxW": 7600
+    },
+    "t5": {
+      "x": 0,
+      "y": 15320,
+      "text": "Office: people and import",
+      "kind": "title1",
+      "maxW": 7600
+    },
+    "t6": {
+      "x": 0,
+      "y": 18880,
+      "text": "Office: epochs and offerings",
+      "kind": "title1",
+      "maxW": 7600
+    },
+    "t7": {
+      "x": 0,
+      "y": 21360,
+      "text": "Office: settings and governance",
+      "kind": "title1",
+      "maxW": 7600
     }
   },
   "designSystems": []

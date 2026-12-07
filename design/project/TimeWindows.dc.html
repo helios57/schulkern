@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zeitfenster</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+        <h1 class="sk-h1">Zeitfenster</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Das Wochenraster der Schule. Ein Angebot belegt ein Zeitfenster oder zwei aufeinanderfolgende.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
+          <sc-if value="{{dirty}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Nicht gespeichert</span></sc-if>
+          <sc-if value="{{clean}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gespeichert</span></sc-if>
+          <span class="sk-chip">{{totalLabel}}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sk-cols">
+
+      <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <div class="sk-seg" role="group" aria-label="Wochentag" style="display: flex">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+            <button type="button" aria-pressed="{{d.on}}" aria-label="{{d.long}}" onClick="{{d.pick}}" style="padding: 0 6px">{{d.name}}</button>
+          </sc-for>
+        </div>
+
+        <section class="sk-card" aria-labelledby="tw-t-day" style="display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-bottom: 8px">
+            <h2 class="sk-h3" id="tw-t-day" style="flex: 1 1 auto">{{dayTitle}}</h2>
+            <span class="sk-sm sk-muted sk-num">{{daySummary}}</span>
+          </div>
+          <ol style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{rows}}" as="w" hint-placeholder-count="5">
+              <li role="group" aria-label="{{w.group}}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 12px 0; border-top: 1px solid var(--sk-border)">
+                <span class="sk-rank sk-rank--soft" aria-hidden="true" style="margin-bottom: 8px">{{w.n}}</span>
+                <div style="flex: 2 1 200px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                  <div class="sk-field">
+                    <label class="sk-label" for="{{w.idS}}">Beginn</label>
+                    <input class="sk-input sk-num" id="{{w.idS}}" type="time" value="{{w.s}}" aria-invalid="{{w.hasErr}}" onChange="{{w.setS}}" style="padding: 0 8px">
+                  </div>
+                  <div class="sk-field">
+                    <label class="sk-label" for="{{w.idE}}">Ende</label>
+                    <input class="sk-input sk-num" id="{{w.idE}}" type="time" value="{{w.e}}" aria-invalid="{{w.hasErr}}" onChange="{{w.setE}}" style="padding: 0 8px">
+                  </div>
+                </div>
+                <div style="flex: 1 1 110px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px">
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px">
+                    <span class="sk-xs sk-muted">{{w.useText}}</span>
+                    <sc-if value="{{w.changed}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Geändert</span></sc-if>
+                    <sc-if value="{{w.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu</span></sc-if>
+                  </span>
+                  <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{w.removeLabel}}" onClick="{{w.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+                </div>
+                <sc-if value="{{w.hasErr}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-error" role="alert" style="flex: 1 1 100%; margin-top: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{w.err}}</div>
+                </sc-if>
+                <sc-if value="{{w.blocked}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-sm" role="status" style="flex: 1 1 100%; padding: 10px 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+                    <span class="sk-strong">{{w.blockedTitle}}</span> Es kann darum nicht entfernt werden. Verschiebe diese Angebote zuerst oder sage sie ab. Beginn und Ende kannst du ändern.
+                    <a href="Catalog.dc.html" class="sk-strong" style="display: flex; align-items: center; width: fit-content; min-height: 44px">Zu den Angeboten</a>
+                  </div>
+                </sc-if>
+              </li>
+            </sc-for>
+          </ol>
+          <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-empty">An diesem Tag gibt es noch kein Zeitfenster.</div>
+          </sc-if>
+          <button type="button" class="sk-btn" onClick="{{add}}" style="margin-top: 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Zeitfenster hinzufügen</button>
+        </section>
+
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 8px">
+          <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+            <legend class="sk-h3" style="padding: 0; margin-bottom: 4px">{{copyLegend}}</legend>
+            <div style="display: flex; flex-wrap: wrap; gap: 0 20px">
+              <sc-for list="{{copyDays}}" as="c" hint-placeholder-count="4">
+                <label class="sk-check"><input type="checkbox" checked="{{c.on}}" onChange="{{c.toggle}}">{{c.name}}</label>
+              </sc-for>
+            </div>
+          </fieldset>
+          <div class="sk-help" style="margin-top: 0">Beginn und Ende der gewählten Tage werden ersetzt. Zeitfenster, die dort schon genutzt werden, bleiben bestehen.</div>
+          <button type="button" class="sk-btn" onClick="{{doCopy}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Kopieren</button>
+          <sc-if value="{{hasCopyNote}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-sm sk-strong" role="status">{{note}}</div>
+          </sc-if>
+        </section>
+      </div>
+
+      <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <section class="sk-card" aria-labelledby="tw-t-prev" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="tw-t-prev">Wochenvorschau</h2>
+          <div role="img" aria-label="{{previewAlt}}">
+            <div style="display: grid; grid-template-columns: 36px repeat(5, minmax(0, 1fr)); padding-bottom: 12px">
+              <span></span>
+              <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+                <span class="sk-xs" style="{{d.headStyle}}">{{d.name}}</span>
+              </sc-for>
+            </div>
+            <div style="position: relative; height: {{gridH}}">
+              <sc-for list="{{hours}}" as="h" hint-placeholder-count="9">
+                <div style="position: absolute; left: 0; right: 0; border-top: 1px solid var(--sk-border); {{h.style}}">
+                  <span class="sk-xs sk-muted sk-num" style="position: absolute; left: 0; top: -9px; padding-right: 4px; background: var(--sk-surface)">{{h.label}}</span>
+                </div>
+              </sc-for>
+              <sc-for list="{{blocks}}" as="b" hint-placeholder-count="21">
+                <div class="{{b.cls}}" style="{{b.style}}">
+                  <span class="sk-num">{{b.s}}</span>
+                  <sc-if value="{{b.two}}" hint-placeholder-val="{{ true }}"><span class="sk-num" style="font-weight: 500">{{b.e}}</span></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <p class="sk-xs sk-muted" style="margin: 8px 0 0">Farbig: der gewählte Tag. Umrandet: geänderte Zeitfenster, die schon genutzt werden.</p>
+        </section>
+
+        <section aria-label="Speichern" style="display: flex; flex-direction: column; gap: 8px">
+          <sc-if value="{{showBanner}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-banner">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                <div><span class="sk-strong">{{bannerTitle}}</span> Wochenpläne und Kalender zeigen danach die neuen Zeiten. Du kannst trotzdem ändern, mit Begründung.</div>
+                <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px">
+                  <sc-for list="{{affected}}" as="a" hint-placeholder-count="2">
+                    <li><span class="sk-strong sk-num">{{a.text}}</span><br>{{a.meta}}</li>
+                  </sc-for>
+                </ul>
+                <div class="sk-field">
+                  <label class="sk-label" for="tw-reason">Begründung</label>
+                  <input class="sk-input" id="tw-reason" type="text" autocomplete="off" value="{{reason}}" aria-invalid="{{reasonErr}}" onChange="{{setReason}}">
+                  <sc-if value="{{reasonErr}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-error" role="alert">Bitte eine Begründung angeben.</div>
+                  </sc-if>
+                  <div class="sk-help">Die Begründung steht im Protokoll.</div>
+                </div>
+                <div class="sk-actions">
+                  <button type="button" class="sk-btn" onClick="{{discard}}">Änderungen verwerfen</button>
+                  <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveAnyway}}">Trotzdem ändern</button>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{showPlainSave}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" onClick="{{discard}}">Änderungen verwerfen</button>
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{savePlain}}">Speichern</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{clean}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-sm sk-muted">Keine ungespeicherten Änderungen.</div>
+          </sc-if>
+          <sc-if value="{{hasSaveNote}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-sm sk-strong" role="status">{{note}}</div>
+          </sc-if>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const mk = (day, list) => list.map((r, i) => ({ id: day + (i + 1), s: r[0], e: r[1] }));
+    const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
+    const short = [['08:45', '09:45'], ['10:00', '11:00'], ['11:00', '11:45']];
+    const saved = { Mo: mk('Mo', full), Di: mk('Di', full), Mi: mk('Mi', short), Do: mk('Do', full), Fr: mk('Fr', short) };
+    const draft = JSON.parse(JSON.stringify(saved));
+    draft.Mo[3] = { id: 'Mo4', s: '13:45', e: '14:45' };
+    draft.Mo[4] = { id: 'Mo5', s: '15:00', e: '16:00' };
+    this.state = {
+      day: 'Mo', saved: saved, draft: draft, copyTo: {}, seq: 1, blocked: '', note: '', noteAt: '',
+      reason: 'Längere Mittagspause am Montag', reasonErr: false
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const day = st.day;
+    const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+    const LONG = { Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag' };
+    const copy = (v) => JSON.parse(JSON.stringify(v));
+
+    const use = (n, enr) => {
+      const t = n === 1 ? '1 Angebot' : n + ' Angebote';
+      return { text: t, meta: t + ' mit ' + enr + ' Einschreibungen', title: n === 1 ? 'von 1 Angebot' : 'von ' + n + ' Angeboten' };
+    };
+    const coaching = { text: 'Coaching · 6 Gruppen', meta: 'Coaching der 6 Gruppen', title: 'vom Coaching' };
+    const USE = {
+      Mo1: use(3, 36), Mo2: use(3, 33), Mo3: use(4, 41), Mo4: use(3, 34), Mo5: use(2, 21),
+      Di1: use(2, 26), Di2: use(1, 14), Di3: use(2, 20), Di4: use(3, 26), Di5: use(2, 18),
+      Mi1: use(4, 44), Mi2: use(4, 47), Mi3: coaching,
+      Do1: use(3, 35), Do2: use(4, 43), Do3: use(3, 30), Do4: use(4, 39), Do5: use(3, 27),
+      Fr1: use(4, 45), Fr2: use(3, 38), Fr3: coaching
+    };
+    const savedById = {};
+    DAYS.forEach((x) => st.saved[x].forEach((w, i) => { savedById[w.id] = { s: w.s, e: w.e, day: x, n: i + 1 }; }));
+
+    const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const p2 = (n) => (n < 10 ? '0' : '') + n;
+    const toTime = (m) => { const c = Math.min(m, 23 * 60 + 59); return p2(Math.floor(c / 60)) + ':' + p2(c % 60); };
+    const bad = (w) => !w.s || !w.e || !(w.s < w.e);
+    const clash = (list, i) => {
+      if (bad(list[i])) return -1;
+      for (let j = 0; j < list.length; j++) {
+        if (j !== i && !bad(list[j]) && list[j].s < list[i].e && list[i].s < list[j].e) return j;
+      }
+      return -1;
+    };
+    const errOf = (list, i) => {
+      if (bad(list[i])) return 'Das Ende muss nach dem Beginn liegen.';
+      const j = clash(list, i);
+      return j >= 0 ? 'Überschneidet sich mit Zeitfenster ' + (j + 1) + '.' : '';
+    };
+    const isChanged = (w) => { const sv = savedById[w.id]; return !!(sv && USE[w.id] && (sv.s !== w.s || sv.e !== w.e)); };
+
+    const list = st.draft[day];
+    const setTime = (i, key) => (e) => {
+      const dr = copy(st.draft);
+      dr[day][i][key] = e.target.value;
+      this.setState({ draft: dr, note: '', blocked: '' });
+    };
+    const remove = (w, i) => () => {
+      if (USE[w.id]) { this.setState({ blocked: w.id, note: '' }); return; }
+      const dr = copy(st.draft);
+      dr[day].splice(i, 1);
+      this.setState({ draft: dr, note: '', blocked: '' });
+    };
+    const add = () => {
+      const dr = copy(st.draft);
+      const last = dr[day].reduce((m, w) => (!bad(w) && w.e > m ? w.e : m), '08:15');
+      const s = toMin(last) + 15;
+      dr[day].push({ id: 'N' + st.seq, s: toTime(s), e: toTime(s + 60) });
+      this.setState({ draft: dr, seq: st.seq + 1, note: '', blocked: '' });
+    };
+    const rows = list.map((w, i) => {
+      const u = USE[w.id];
+      const err = errOf(list, i);
+      return {
+        n: i + 1, group: 'Zeitfenster ' + (i + 1),
+        idS: 'tw-s-' + w.id, idE: 'tw-e-' + w.id, s: w.s, e: w.e,
+        setS: setTime(i, 's'), setE: setTime(i, 'e'),
+        useText: u ? u.text : 'Noch nicht genutzt',
+        changed: isChanged(w), isNew: !savedById[w.id],
+        hasErr: !!err, err: err,
+        remove: remove(w, i), removeLabel: 'Zeitfenster ' + (i + 1) + ' entfernen',
+        blocked: st.blocked === w.id,
+        blockedTitle: u ? 'Zeitfenster ' + (i + 1) + ' wird ' + u.title + ' genutzt.' : ''
+      };
+    });
+
+    const doCopy = () => {
+      const targets = DAYS.filter((x) => x !== day && st.copyTo[x]);
+      if (!targets.length) { this.setState({ note: 'Wähle zuerst mindestens einen Tag.', noteAt: 'copy' }); return; }
+      const dr = copy(st.draft);
+      let seq = st.seq;
+      let kept = 0;
+      targets.forEach((t) => {
+        const old = dr[t];
+        const next = list.map((w, i) => (old[i] ? { id: old[i].id, s: w.s, e: w.e } : { id: 'N' + (seq++), s: w.s, e: w.e }));
+        old.slice(list.length).forEach((w) => { if (USE[w.id]) { next.push(w); kept++; } });
+        dr[t] = next;
+      });
+      this.setState({
+        draft: dr, seq: seq, copyTo: {}, blocked: '', noteAt: 'copy',
+        note: LONG[day] + ' kopiert auf ' + targets.map((t) => LONG[t]).join(', ') + '.' + (kept ? ' Genutzte Zeitfenster, die bestehen blieben: ' + kept + '.' : '')
+      });
+    };
+
+    const valid = [];
+    DAYS.forEach((x, c) => st.draft[x].forEach((w) => { if (!bad(w)) valid.push({ day: x, c: c, w: w }); }));
+    const h0 = valid.length ? Math.floor(Math.min.apply(null, valid.map((a) => toMin(a.w.s))) / 60) : 8;
+    const h1 = valid.length ? Math.ceil(Math.max.apply(null, valid.map((a) => toMin(a.w.e))) / 60) : 16;
+    const PX = 0.8;
+    const hours = [];
+    for (let h = h0; h <= h1; h++) hours.push({ label: p2(h) + ':00', style: 'top: ' + Math.round((h - h0) * 60 * PX) + 'px' });
+    const blocks = valid.map((a) => {
+      const top = Math.round((toMin(a.w.s) - h0 * 60) * PX);
+      const hgt = Math.max(16, Math.round((toMin(a.w.e) - toMin(a.w.s)) * PX) - 2);
+      const kind = isChanged(a.w) ? ' sk-slot--warn' : (!savedById[a.w.id] ? ' sk-slot--pending' : (a.day === day ? '' : ' sk-slot--study'));
+      return {
+        s: a.w.s, e: a.w.e, two: hgt >= 40, cls: 'sk-slot' + kind,
+        style: 'position: absolute; left: calc(36px + (100% - 36px) * ' + a.c + ' / 5 + 2px); width: calc((100% - 36px) / 5 - 4px); top: ' + top + 'px; height: ' + hgt + 'px; min-height: 0; padding: 2px; align-items: center; text-align: center'
+      };
+    });
+    const summary = (x) => {
+      const ok = st.draft[x].filter((w) => !bad(w));
+      const n = st.draft[x].length;
+      if (!ok.length) return n + ' Zeitfenster';
+      const first = ok.reduce((m, w) => (w.s < m ? w.s : m), ok[0].s);
+      const end = ok.reduce((m, w) => (w.e > m ? w.e : m), ok[0].e);
+      return n + ' Zeitfenster, ' + first + '–' + end;
+    };
+
+    const affected = [];
+    DAYS.forEach((x) => st.saved[x].forEach((sv, i) => {
+      const w = st.draft[x].find((o) => o.id === sv.id);
+      if (w && isChanged(w)) {
+        affected.push({ text: x + ', Zeitfenster ' + (i + 1) + ': ' + sv.s + '–' + sv.e + ' → ' + (w.s || '?') + '–' + (w.e || '?'), meta: 'Genutzt: ' + USE[sv.id].meta });
+      }
+    }));
+    const invalidDays = DAYS.filter((x) => st.draft[x].some((w, i) => errOf(st.draft[x], i)));
+    const dirty = JSON.stringify(st.saved) !== JSON.stringify(st.draft);
+    const save = (needsReason) => () => {
+      if (invalidDays.length) { this.setState({ noteAt: 'save', note: 'Bitte zuerst die markierten Zeiten korrigieren (' + invalidDays.join(', ') + ').' }); return; }
+      if (needsReason && !st.reason.trim()) { this.setState({ reasonErr: true, note: '' }); return; }
+      const sorted = {};
+      DAYS.forEach((x) => { sorted[x] = st.draft[x].slice().sort((a, b) => (a.s < b.s ? -1 : 1)); });
+      this.setState({
+        saved: sorted, draft: copy(sorted), reason: '', reasonErr: false, blocked: '', noteAt: 'save',
+        note: needsReason ? 'Gespeichert um 14:07. Die Begründung steht im Protokoll.' : 'Gespeichert um 14:07.'
+      });
+    };
+    const total = DAYS.reduce((n, x) => n + st.draft[x].length, 0);
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1260px',
+      dirty: dirty, clean: !dirty,
+      totalLabel: total + ' Zeitfenster pro Woche',
+      days: DAYS.map((x) => ({
+        name: x, long: LONG[x], on: day === x,
+        headStyle: 'text-align: center' + (day === x ? '; font-weight: 700; color: var(--sk-primary-text)' : '; color: var(--sk-muted)'),
+        pick: () => this.setState({ day: x, blocked: '', copyTo: {} })
+      })),
+      dayTitle: LONG[day],
+      daySummary: summary(day),
+      rows: rows,
+      noRows: !rows.length,
+      add: add,
+      copyLegend: LONG[day] + ' auf andere Tage kopieren',
+      copyDays: DAYS.filter((x) => x !== day).map((x) => ({
+        name: LONG[x], on: !!st.copyTo[x],
+        toggle: () => this.setState({ copyTo: Object.assign({}, st.copyTo, { [x]: !st.copyTo[x] }), note: '' })
+      })),
+      doCopy: doCopy,
+      previewAlt: 'Wochenvorschau. ' + DAYS.map((x) => LONG[x] + ': ' + summary(x)).join('. ') + '.',
+      gridH: Math.round((h1 - h0) * 60 * PX) + 8 + 'px',
+      hours: hours,
+      blocks: blocks,
+      showBanner: affected.length > 0,
+      showPlainSave: dirty && !affected.length,
+      bannerTitle: affected.length === 1 ? '1 genutztes Zeitfenster ändert sich.' : affected.length + ' genutzte Zeitfenster ändern sich.',
+      affected: affected,
+      reason: st.reason, reasonErr: st.reasonErr,
+      setReason: (e) => this.setState({ reason: e.target.value, reasonErr: false }),
+      saveAnyway: save(true),
+      savePlain: save(false),
+      discard: () => this.setState({ draft: copy(st.saved), blocked: '', reasonErr: false, copyTo: {}, noteAt: 'save', note: 'Änderungen verworfen.' }),
+      note: st.note,
+      hasCopyNote: !!st.note && st.noteAt === 'copy',
+      hasSaveNote: !!st.note && st.noteAt === 'save'
+    };
+  }
+}
+</script>
+</body>
+</html>

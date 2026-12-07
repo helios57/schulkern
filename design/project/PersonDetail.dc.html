@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Person</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div class="sk-over" id="pd-variant">Beispiel auf diesem Entwurf</div>
+      <div class="sk-seg" role="group" aria-labelledby="pd-variant" style="display: flex; align-self: flex-start; max-width: 100%">
+        <sc-for list="{{variants}}" as="v" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="padding: 0 8px">{{v.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <header class="sk-pagehead">
+      <div>
+        <a class="sk-btn sk-btn--ghost" href="People.dc.html" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Personen</a>
+        <h1 class="sk-h1">{{name}}</h1>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
+          <span class="sk-chip">{{kind}}</span>
+          <sc-if value="{{isActive}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
+          <sc-if value="{{isInvited}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Eingeladen</span></sc-if>
+          <sc-if value="{{isImport}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Import</span></sc-if>
+          <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Manuell</span></sc-if>
+          <sc-if value="{{isStudent}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>1 lokale Korrektur</span></sc-if>
+        </div>
+      </div>
+      <div class="sk-actions">
+        <sc-if value="{{isStudent}}" hint-placeholder-val="{{ true }}"><a class="sk-btn" href="Classes.dc.html">Coach wechseln</a></sc-if>
+        <sc-if value="{{isTeacher}}" hint-placeholder-val="{{ false }}"><a class="sk-btn" href="Classes.dc.html">Coachees ansehen</a></sc-if>
+        <sc-if value="{{isInvited}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{reinvite}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Erneut einladen</button></sc-if>
+        <a class="sk-btn sk-btn--primary" href="PersonEdit.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</a>
+      </div>
+    </header>
+
+    <sc-if value="{{reinvited}}" hint-placeholder-val="{{ false }}">
+      <div><span class="sk-toast" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Einladung erneut gesendet. Der neue Link gilt 7 Tage.</span></div>
+    </sc-if>
+
+    <sc-if value="{{isStudent}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-cols">
+        <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+          <section class="sk-card" aria-labelledby="pd-master" style="display: flex; flex-direction: column; gap: 8px">
+            <h2 class="sk-h3" id="pd-master">Stammdaten</h2>
+            <dl class="sk-kv">
+              <dt>Vorname</dt>
+              <dd>Nora <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></dd>
+              <dt>Nachname</dt>
+              <dd>Keller</dd>
+              <dt>Geburtsdatum</dt>
+              <dd class="sk-num">14.03.2012</dd>
+              <dt>Stufe</dt>
+              <dd>OS 8 (8. Schuljahr)</dd>
+              <dt>Klasse</dt>
+              <dd>OS 7/8 · Klassenlehrperson Lukas Meier</dd>
+              <dt>Coach</dt>
+              <dd>Lukas Meier</dd>
+              <dt>Ziel pro Epoche</dt>
+              <dd>22–24 Wochenstunden</dd>
+              <dt>E-Mail</dt>
+              <dd style="overflow-wrap: anywhere">nora.keller@example.ch</dd>
+              <dt>Sprache</dt>
+              <dd>Deutsch</dd>
+              <dt>Externe ID</dt>
+              <dd class="sk-num">S-1042</dd>
+              <dt>Quelle</dt>
+              <dd>Import aus der Schulverwaltung (students.csv) · letzter Abgleich 14.09.2026</dd>
+            </dl>
+          </section>
+
+          <section class="sk-card" aria-labelledby="pd-over" style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="sk-h3" id="pd-over">Lokale Korrekturen</h2>
+            <p class="sk-sm sk-muted" style="margin: 0">Importierte Felder gehören der Schulverwaltung. Eine lokale Korrektur bleibt beim nächsten Import erhalten und steht im Abgleichsbericht.</p>
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken)">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                <span class="sk-strong" style="flex: 1 1 120px">Vorname</span>
+                <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span>
+              </div>
+              <dl class="sk-kv">
+                <dt>Hier</dt>
+                <dd>Nora</dd>
+                <dt>Im Import</dt>
+                <dd>Norah</dd>
+                <dt>Begründung</dt>
+                <dd>Schreibweise gemäss Pass</dd>
+                <dt>Korrigiert von</dt>
+                <dd class="sk-num">Karin Tobler · 06.10.2026, 11:15</dd>
+              </dl>
+              <div><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 8px 0 0">Korrektur aufheben</button></div>
+            </div>
+          </section>
+        </div>
+
+        <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <section class="sk-card" aria-labelledby="pd-account" style="display: flex; flex-direction: column; gap: 8px">
+            <h2 class="sk-h3" id="pd-account">Konto und Einladung</h2>
+            <dl class="sk-kv">
+              <dt>Status</dt>
+              <dd><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></dd>
+              <dt>Einladung</dt>
+              <dd class="sk-num">Welle 1 · gesendet 15.09.2026 · angenommen 16.09.2026</dd>
+              <dt>Anmeldung</dt>
+              <dd>Microsoft-Konto der Schule, Passkey</dd>
+              <dt>Zweiter Faktor</dt>
+              <dd>Freiwillig · Passkey eingerichtet</dd>
+              <dt>Letzte Anmeldung</dt>
+              <dd class="sk-num">06.10.2026, 13:48</dd>
+            </dl>
+          </section>
+
+          <section class="sk-card" aria-labelledby="pd-guardians" style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="sk-h3" id="pd-guardians">Eltern</h2>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+              <li style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <span style="flex: 1 1 140px; min-width: 0">
+                    <span class="sk-strong" style="display: block">Mirjam Keller</span>
+                    <span class="sk-xs sk-muted" style="display: block; overflow-wrap: anywhere">mirjam@example.ch</span>
+                  </span>
+                  <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px" role="list" aria-label="Erteilte Rechte">
+                  <span class="sk-chip sk-chip--primary" role="listitem"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Sorgerecht</span>
+                  <span class="sk-chip sk-chip--primary" role="listitem"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulisches</span>
+                </div>
+                <div class="sk-xs sk-muted">Nicht erteilt: Rechnungen, Abholen, Einwilligungen, Nur Information</div>
+              </li>
+            </ul>
+            <div class="sk-actions">
+              <a class="sk-btn" href="PersonEdit.dc.html">Rechte bearbeiten</a>
+              <a class="sk-btn sk-btn--ghost" href="PersonEdit.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Elternteil verknüpfen</a>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <section aria-label="Konto sperren" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+        <div class="sk-sm sk-muted" style="flex: 1 1 240px; min-width: 0">Sperren beendet alle Sitzungen. Daten und Epochenplan bleiben erhalten; die Sperre lässt sich aufheben und wird protokolliert.</div>
+        <button type="button" class="sk-btn sk-btn--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Konto sperren</button>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isStaff}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-cols">
+        <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+          <section class="sk-card" aria-labelledby="pd-roles" style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="sk-h3" id="pd-roles">Rollen</h2>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+              <sc-for list="{{roles}}" as="r" hint-placeholder-count="3">
+                <li class="sk-row" style="flex-wrap: wrap; padding: 8px 12px">
+                  <span style="flex: 1 1 150px; min-width: 0">
+                    <span class="sk-strong" style="display: block">{{r.label}}</span>
+                    <span class="sk-xs sk-muted" style="display: block">{{r.sub}}</span>
+                  </span>
+                  <sc-if value="{{r.on}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Zugewiesen</span></sc-if>
+                  <sc-if value="{{r.off}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Nicht zugewiesen</span></sc-if>
+                </li>
+              </sc-for>
+            </ul>
+            <p class="sk-help" style="margin: 0">Rollen ändern verlangt eine frische Bestätigung mit dem zweiten Faktor und wird protokolliert.</p>
+            <div><a class="sk-btn" href="#rollen">Rollen bearbeiten</a></div>
+          </section>
+
+          <section class="sk-card" aria-labelledby="pd-smaster" style="display: flex; flex-direction: column; gap: 8px">
+            <h2 class="sk-h3" id="pd-smaster">Stammdaten</h2>
+            <dl class="sk-kv">
+              <sc-for list="{{staffKv}}" as="k" hint-placeholder-count="4">
+                <dt>{{k.k}}</dt>
+                <dd style="overflow-wrap: anywhere">{{k.v}}</dd>
+              </sc-for>
+            </dl>
+          </section>
+        </div>
+
+        <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <section class="sk-card" aria-labelledby="pd-saccount" style="display: flex; flex-direction: column; gap: 8px">
+            <h2 class="sk-h3" id="pd-saccount">Konto und Einladung</h2>
+            <dl class="sk-kv">
+              <dt>Zweiter Faktor</dt>
+              <dd>
+                <sc-if value="{{mfaOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingerichtet</span></sc-if>
+                <sc-if value="{{mfaMissing}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Noch nicht eingerichtet</span></sc-if>
+                <span class="sk-xs sk-muted" style="display: block; margin-top: 2px">{{mfaNote}}</span>
+              </dd>
+              <sc-for list="{{accountKv}}" as="k" hint-placeholder-count="4">
+                <dt>{{k.k}}</dt>
+                <dd class="sk-num">{{k.v}}</dd>
+              </sc-for>
+            </dl>
+          </section>
+        </aside>
+      </div>
+
+      <section aria-label="Austritt" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+        <div class="sk-sm sk-muted" style="flex: 1 1 240px; min-width: 0">Der Austritt gilt ab einem Datum und beendet dann alle Sitzungen. Coachees, Module und Aufgaben gehen an eine Nachfolge; Vergangenes bleibt zugeordnet.</div>
+        <button type="button" class="sk-btn sk-btn--danger">Austritt planen</button>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { who: 'student', reinvited: false };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const kv = (k, v) => ({ k: k, v: v });
+    const role = (label, sub, on) => ({ label: label, sub: sub, on: on, off: !on });
+    const people = {
+      student: { name: 'Nora Keller', kind: 'Schülerin', status: 'active', source: 'import' },
+      teacher: {
+        name: 'Lukas Meier', kind: 'Mitarbeiter', status: 'active', source: 'import',
+        roles: [
+          role('Lehrperson', 'Coach von 8 · Klassenlehrperson OS 7/8', true),
+          role('Sekretariat', 'Stammdaten, Import, Einschreiben in Vertretung', false),
+          role('Schuladministration', 'Alle Einstellungen, Rollen und Protokoll', false)
+        ],
+        staffKv: [
+          kv('E-Mail', 'lukas.meier@example.ch'), kv('Sprache', 'Deutsch'), kv('Externe ID', 'P-104'),
+          kv('Quelle', 'Import aus der Schulverwaltung (staff.csv) · letzter Abgleich 14.09.2026')
+        ],
+        mfaOk: true, mfaNote: 'Pflicht für Mitarbeitende · Passkey und TOTP',
+        accountKv: [
+          kv('Einladung', 'Welle 1 · gesendet 15.09.2026 · angenommen 15.09.2026'),
+          kv('Anmeldung', 'Passwort, Passkey'), kv('Letzte Anmeldung', '07.10.2026, 07:41')
+        ]
+      },
+      office: {
+        name: 'Andrea Brunner', kind: 'Mitarbeiterin', status: 'invited', source: 'manual',
+        roles: [
+          role('Lehrperson', 'Kann Coach und Klassenlehrperson sein', false),
+          role('Sekretariat', 'Stammdaten, Import, Einschreiben in Vertretung', true),
+          role('Schuladministration', 'Alle Einstellungen, Rollen und Protokoll', false)
+        ],
+        staffKv: [
+          kv('E-Mail', 'andrea.brunner@example.ch'), kv('Sprache', 'Deutsch'), kv('Externe ID', 'keine'),
+          kv('Quelle', 'Manuell erfasst von Karin Tobler · 01.10.2026')
+        ],
+        mfaOk: false, mfaNote: 'Pflicht für Mitarbeitende · wird bei der ersten Anmeldung eingerichtet',
+        accountKv: [
+          kv('Einladung', 'Welle 2 · gesendet 01.10.2026 · noch nicht angenommen'),
+          kv('Anmeldung', 'noch keine'), kv('Letzte Anmeldung', 'noch nie')
+        ]
+      }
+    };
+    const p = people[st.who];
+    const isStaff = st.who !== 'student';
+    const labels = { student: 'Schülerin', teacher: 'Lehrperson', office: 'Sekretariat' };
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1180px',
+      variants: Object.keys(labels).map((k) => ({ label: labels[k], on: st.who === k, pick: () => this.setState({ who: k, reinvited: false }) })),
+      name: p.name, kind: p.kind,
+      isStudent: !isStaff, isStaff: isStaff, isTeacher: st.who === 'teacher',
+      isActive: p.status === 'active', isInvited: p.status === 'invited',
+      isImport: p.source === 'import', isManual: p.source === 'manual',
+      roles: p.roles || [], staffKv: p.staffKv || [], accountKv: p.accountKv || [],
+      mfaOk: !!p.mfaOk, mfaMissing: isStaff && !p.mfaOk, mfaNote: p.mfaNote || '',
+      reinvited: st.reinvited,
+      reinvite: () => this.setState({ reinvited: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

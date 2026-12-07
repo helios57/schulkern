@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Modul bearbeiten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Konto</a>
+  </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <a href="Modules.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
+        <h1 class="sk-h1">Modul bearbeiten</h1>
+      </div>
+    </div>
+
+    <div class="sk-form">
+
+      <div class="sk-field">
+        <label class="sk-label" for="me-title">Titel</label>
+        <input class="sk-input" id="me-title" type="text" autocomplete="off" value="Holzwerkstatt II">
+      </div>
+
+      <div class="sk-field">
+        <label class="sk-label" for="me-subject">Fach</label>
+        <input class="sk-input" id="me-subject" type="text" autocomplete="off" list="me-subjects" value="Gestalten">
+        <datalist id="me-subjects">
+          <option value="Deutsch"></option>
+          <option value="Englisch"></option>
+          <option value="Französisch"></option>
+          <option value="Geografie"></option>
+          <option value="Geschichte"></option>
+          <option value="Gestalten"></option>
+          <option value="Mathematik"></option>
+          <option value="Musik"></option>
+          <option value="Naturlehre"></option>
+          <option value="Sport"></option>
+          <option value="Technik"></option>
+          <option value="ohne Fach"></option>
+        </datalist>
+      </div>
+
+      <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+        <legend class="sk-label" style="padding: 0">Art</legend>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
+            <label class="sk-row" style="align-items: flex-start; gap: 12px; padding: 10px 12px; cursor: pointer; {{k.style}}">
+              <input type="radio" name="me-kind" checked="{{k.on}}" onChange="{{k.pick}}" style="flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--sk-primary)">
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">{{k.name}}</span>
+                <span class="sk-xs sk-muted" style="display: block">{{k.text}}</span>
+              </span>
+            </label>
+          </sc-for>
+        </div>
+      </fieldset>
+
+      <div class="sk-field">
+        <span class="sk-label" id="me-ws-label">Wochenstunden</span>
+        <sc-if value="{{hasWs}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-seg" role="group" aria-labelledby="me-ws-label" style="display: flex; max-width: 320px">
+            <sc-for list="{{wsOptions}}" as="w" hint-placeholder-count="4">
+              <button type="button" aria-pressed="{{w.on}}" onClick="{{w.pick}}" style="padding: 0 6px">{{w.label}}</button>
+            </sc-for>
+          </div>
+          <div class="sk-help">So viel zählt das Modul im Epochenplan. Beim Anbieten lässt sich der Wert noch anpassen.</div>
+        </sc-if>
+        <sc-if value="{{noWs}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-sm sk-muted">Lernzeit zählt keine Wochenstunden.</div>
+        </sc-if>
+      </div>
+
+      <div class="sk-field">
+        <label class="sk-label" for="me-desc">Beschreibung</label>
+        <textarea class="sk-input" id="me-desc" rows="5">Wir bauen ein eigenes Möbelstück aus Massivholz: planen, zuschneiden, verbinden, ölen. Du arbeitest mit Stechbeitel, Japansäge und Ständerbohrmaschine.</textarea>
+        <div class="sk-help">Das lesen Schülerinnen, Schüler und Eltern im Planer.</div>
+      </div>
+
+      <section aria-labelledby="me-rules-title" style="display: flex; flex-direction: column; gap: 8px">
+        <h2 class="sk-h3" id="me-rules-title">Regeln</h2>
+        <div class="sk-sm sk-muted">Regeln sperren niemanden aus. Wer sie nicht erfüllt, kann sich trotzdem einschreiben; du oder der Coach entscheidet dann.</div>
+
+        <sc-if value="{{noRules}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-sm">Keine Regeln: Alle können sich einschreiben.</div>
+        </sc-if>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{rules}}" as="r" hint-placeholder-count="2">
+            <li class="sk-row" style="flex-wrap: wrap; padding: 4px 4px 4px 12px; {{r.style}}">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="{{r.icon}}"/></svg>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">{{r.text}}</span>
+                <span class="sk-xs sk-muted" style="display: block">{{r.kindLabel}}</span>
+              </span>
+              <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{r.removeLabel}}" onClick="{{r.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              <sc-if value="{{r.err}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-error" role="alert" style="flex: 1 1 100%; align-items: flex-start; margin: 0 8px 8px 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg><span>{{r.errText}}</span></div>
+              </sc-if>
+            </li>
+          </sc-for>
+        </ul>
+
+        <sc-if value="{{notAdding}}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="sk-btn" aria-expanded="false" onClick="{{openAdd}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Regel hinzufügen</button>
+        </sc-if>
+
+        <sc-if value="{{adding}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: calc(var(--sk-r) + 4px); background: var(--sk-sunken)">
+            <div role="group" aria-labelledby="me-add-label" style="display: flex; flex-direction: column; gap: 6px">
+              <span class="sk-label" id="me-add-label" style="margin: 0">Neue Regel</span>
+              <sc-for list="{{addKinds}}" as="a" hint-placeholder-count="3">
+                <button type="button" class="sk-row" aria-pressed="{{a.on}}" onClick="{{a.pick}}">
+                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{a.icon}}"/></svg>
+                  <span style="flex: 1; min-width: 0">
+                    <span class="sk-strong" style="display: block">{{a.name}}</span>
+                    <span class="sk-xs sk-muted" style="display: block">{{a.example}}</span>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+
+            <sc-if value="{{addIsGrade}}" hint-placeholder-val="{{ true }}">
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+                <div class="sk-field">
+                  <label class="sk-label" for="me-from">Von Klasse</label>
+                  <input class="sk-input" id="me-from" type="number" inputmode="numeric" min="1" max="9" value="{{addFrom}}" onChange="{{setAddFrom}}">
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="me-to">Bis Klasse</label>
+                  <input class="sk-input" id="me-to" type="number" inputmode="numeric" min="1" max="9" value="{{addTo}}" onChange="{{setAddTo}}">
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{addIsMod}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-field">
+                <label class="sk-label" for="me-mod">Dieses Modul muss abgeschlossen sein</label>
+                <select class="sk-input" id="me-mod" value="{{addMod}}" onChange="{{setAddMod}}">
+                  <sc-for list="{{modOptions}}" as="o" hint-placeholder-count="6">
+                    <option value="{{o.v}}">{{o.label}}</option>
+                  </sc-for>
+                </select>
+              </div>
+            </sc-if>
+
+            <div class="sk-sm">So steht es im Planer: <span class="sk-strong">«{{addPreview}}»</span></div>
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" onClick="{{closeAdd}}">Abbrechen</button>
+              <button type="button" class="sk-btn" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)" onClick="{{addRule}}">Regel hinzufügen</button>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+
+      <section aria-label="Weitere Angaben" style="display: flex; flex-direction: column; gap: 10px">
+        <button type="button" class="sk-row" aria-expanded="{{more}}" aria-controls="me-more" onClick="{{toggleMore}}">
+          <span style="flex: 1; min-width: 0">
+            <span class="sk-strong" style="display: block">Weitere Angaben</span>
+            <span class="sk-xs sk-muted" style="display: block">Code HOLZ-2, automatisch vergeben</span>
+          </span>
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{moreChev}}"/></svg>
+        </button>
+        <div id="me-more">
+          <sc-if value="{{more}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-field">
+              <label class="sk-label" for="me-code">Code</label>
+              <input class="sk-input" id="me-code" type="text" autocomplete="off" autocapitalize="characters" value="HOLZ-2" style="max-width: 200px">
+              <div class="sk-help">Wird aus dem Titel gebildet und ist eindeutig. Erscheint in Listen und Exporten.</div>
+            </div>
+          </sc-if>
+        </div>
+      </section>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div class="sk-actions">
+          <button type="button" class="sk-btn" onClick="{{save}}">Speichern</button>
+          <sc-if value="{{canOffer}}" hint-placeholder-val="{{ true }}">
+            <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--primary">Speichern und für Epoche anbieten</a>
+          </sc-if>
+          <sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern und für Epoche anbieten</button>
+          </sc-if>
+        </div>
+        <div class="{{statusCls}}" role="status">{{status}}</div>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"simple","options":["simple","cycle error"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kind: 'T', ws: '2', rules: null, adding: false, addKind: 'grade', addFrom: '8', addTo: '9', addMod: '', more: false, status: '', tried: false };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const cur = 'HOLZ-2';
+    const names = {
+      'HOLZ-1': 'Holzwerkstatt I', 'HOLZ-2': 'Holzwerkstatt II', 'HOLZ-3': 'Holzwerkstatt III', 'ROBO-1': 'Robotik-Labor',
+      'TOEPF-1': 'Töpfern', 'WERK-1': 'Werken', 'VELO-1': 'Werkstatt: Velo flicken'
+    };
+    const requires = { 'HOLZ-3': ['HOLZ-2'] };
+    const preset = [{ k: 'grade', from: 8, to: 9 }, { k: 'mod', id: 'HOLZ-1' }];
+    const rules = st.rules || (this.props.view === 'cycle error' ? preset.concat([{ k: 'mod', id: 'HOLZ-3' }]) : preset);
+    const icons = {
+      grade: 'M3 10l9-5 9 5-9 5zM7 12.5V17c3 2 7 2 10 0v-4.5', mod: 'M5 12l5 5 9-10',
+      talk: 'M5 5h14v10H10l-5 4z', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6'
+    };
+    const kindLabels = { grade: 'Klassenstufe', mod: 'Modul schon besucht', talk: 'Absprache' };
+    const gradeText = (from, to) => {
+      const a = Math.max(1, Math.min(9, Number(from) || 1));
+      const b = Math.max(a, Math.min(9, Number(to) || 9));
+      if (b >= 9) return a <= 1 ? 'Alle Klassen' : 'Ab der ' + a + '. Klasse';
+      if (a <= 1) return 'Bis zur ' + b + '. Klasse';
+      return a === b ? 'Nur ' + a + '. Klasse' : a + '. bis ' + b + '. Klasse';
+    };
+    const text = (r) => (r.k === 'grade' ? gradeText(r.from, r.to) : (r.k === 'mod' ? names[r.id] + ' besucht' : 'Nur nach Absprache mit der Lehrperson'));
+    const path = (from, seen) => {
+      const next = from === cur ? rules.filter((r) => r.k === 'mod').map((r) => r.id) : (requires[from] || []);
+      for (let i = 0; i < next.length; i++) {
+        if (next[i] === cur) return [from];
+        if (seen.indexOf(next[i]) < 0) {
+          const rest = path(next[i], seen.concat([next[i]]));
+          if (rest) return [from].concat(rest);
+        }
+      }
+      return null;
+    };
+    const cycle = (r) => {
+      if (r.k !== 'mod') return '';
+      const p = path(r.id, [r.id]);
+      if (!p) return '';
+      const via = p.slice(1).map((id) => '«' + names[id] + '»').join(' und ');
+      return 'Das geht nicht: «' + names[r.id] + '» setzt ' + (via ? 'über ' + via + ' ' : 'selbst ') + '«' + names[cur] + '» voraus. So entstünde ein Kreis, und niemand könnte beginnen. Entferne diese Regel oder ändere zuerst die Regel bei «' + names[r.id] + '».';
+    };
+    const hasCycle = rules.some((r) => !!cycle(r));
+    const used = rules.filter((r) => r.k === 'mod').map((r) => r.id);
+    const modOptions = Object.keys(names).filter((id) => id !== cur && used.indexOf(id) < 0);
+    const addMod = modOptions.indexOf(st.addMod) >= 0 ? st.addMod : (modOptions[0] || '');
+    const draft = st.addKind === 'grade' ? { k: 'grade', from: st.addFrom, to: st.addTo } : (st.addKind === 'mod' ? { k: 'mod', id: addMod } : { k: 'talk' });
+    const kinds = [
+      ['T', 'Treffpunkt', 'Geführtes Treffen im Zeitfenster.'],
+      ['TA', 'Treffpunkt mit Aufträgen', 'Geführtes Treffen, dazu Aufträge für die Lernzeit.'],
+      ['SA', 'Selbstauftrag', 'Aufträge ohne feste Zeit; die Lernenden teilen sich die Arbeit selbst ein.'],
+      ['SM', 'Selbstmodul', 'Selbst gestaltetes Vorhaben, mit dem Coach vereinbart.'],
+      ['L', 'Lernzeit', 'Betreute Lernzeit im Zeitfenster; zählt keine Wochenstunden.']
+    ];
+    const addRule = () => {
+      if (draft.k === 'mod' && !draft.id) return;
+      const rest = rules.filter((r) => !(draft.k === 'grade' && r.k === 'grade') && !(draft.k === 'talk' && r.k === 'talk'));
+      this.setState({ rules: rest.concat([draft]), adding: false, status: '', tried: false });
+    };
+    const save = () => this.setState({ tried: true, status: hasCycle ? 'Nicht gespeichert: Zuerst den Kreis bei den Regeln auflösen.' : 'Gespeichert um 14:02.' });
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
+      kinds: kinds.map((k) => ({
+        name: k[1], text: k[2], on: st.kind === k[0],
+        style: st.kind === k[0] ? 'border-color: var(--sk-primary); background: var(--sk-primary-soft)' : '',
+        pick: () => this.setState({ kind: k[0], status: '' })
+      })),
+      hasWs: st.kind !== 'L', noWs: st.kind === 'L',
+      wsOptions: ['1', '1,5', '2', '3'].map((w) => ({ label: w, on: st.ws === w, pick: () => this.setState({ ws: w, status: '' }) })),
+      noRules: rules.length === 0,
+      rules: rules.map((r, i) => {
+        const err = cycle(r);
+        return {
+          text: text(r), kindLabel: kindLabels[r.k], icon: icons[r.k], removeLabel: 'Regel «' + text(r) + '» entfernen',
+          err: !!err, errText: err, style: err ? 'border-color: var(--sk-danger)' : '',
+          remove: () => this.setState({ rules: rules.filter((x, j) => j !== i), status: '', tried: false })
+        };
+      }),
+      adding: st.adding, notAdding: !st.adding,
+      openAdd: () => this.setState({ adding: true }), closeAdd: () => this.setState({ adding: false }),
+      addKinds: [
+        ['grade', 'Klassenstufe von–bis', 'z. B. «Ab der 8. Klasse»'],
+        ['mod', 'Modul schon besucht', 'z. B. «Holzwerkstatt I besucht»'],
+        ['talk', 'Nur nach Absprache', 'Zuerst mit dir sprechen, dann einschreiben']
+      ].map((a) => ({ name: a[1], example: a[2], icon: icons[a[0]], on: st.addKind === a[0], pick: () => this.setState({ addKind: a[0] }) })),
+      addIsGrade: st.addKind === 'grade', addIsMod: st.addKind === 'mod',
+      addFrom: st.addFrom, setAddFrom: (ev) => this.setState({ addFrom: ev.target.value }),
+      addTo: st.addTo, setAddTo: (ev) => this.setState({ addTo: ev.target.value }),
+      addMod: addMod, setAddMod: (ev) => this.setState({ addMod: ev.target.value }),
+      modOptions: modOptions.map((id) => ({ v: id, label: names[id] })),
+      addPreview: draft.k === 'mod' && !draft.id ? 'kein weiteres Modul vorhanden' : text(draft),
+      addRule: addRule,
+      more: st.more, moreChev: st.more ? icons.up : icons.down, toggleMore: () => this.setState({ more: !st.more }),
+      canOffer: !hasCycle, blocked: hasCycle,
+      save: save,
+      status: st.status,
+      statusCls: st.tried && hasCycle ? 'sk-error' : 'sk-xs sk-muted'
+    };
+  }
+}
+</script>
+</body>
+</html>

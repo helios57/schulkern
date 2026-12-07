@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Angebot: Robotik-Labor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
+        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026 · Stand 12.10.2026</div>
+        <h1 class="sk-h1">Robotik-Labor · G1</h1>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 2px">
+          <span class="{{stateChipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{stateIcon}}"/></svg>{{stateLabel}}</span>
+          <span class="sk-chip">1 Regel</span>
+          <span class="sk-sm sk-muted sk-num">Di 13:30–14:30 · Zimmer 5 · Sarah Kunz</span>
+          <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
+        </div>
+      </div>
+      <div class="sk-actions">
+        <button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste als CSV</button>
+        <button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste als PDF</button>
+        <a href="OfferingEdit.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</a>
+      </div>
+    </div>
+
+    <sc-if value="{{cancelled}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="status" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        <div style="flex: 1; min-width: 0"><span class="sk-strong">Abgesagt am 12.10.2026.</span> {{cancelledText}}</div>
+      </div>
+    </sc-if>
+
+    <div class="sk-cols">
+
+      <div style="flex: 999 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <section class="sk-card" aria-label="Plätze" style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: baseline; gap: 8px">
+            <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{count}}</span>
+            <span class="sk-sm sk-muted" style="flex: 1; min-width: 0">Plätze bestätigt</span>
+            <sc-if value="{{overMax}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+          </div>
+          <div class="sk-meter"><span style="width: {{pct}}"></span></div>
+          <div class="sk-xs sk-muted sk-num">{{summary}}</div>
+        </section>
+
+        <sc-if value="{{showWaiting}}" hint-placeholder-val="{{ true }}">
+          <section aria-labelledby="od-wait-title" style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <h2 class="sk-h3" id="od-wait-title">Wartet auf Entscheid</h2>
+              <span class="{{waitingChipCls}}">{{waitingCount}}</span>
+            </div>
+            <div class="sk-sm sk-muted">Regeln sperren niemanden aus. Wer eine Regel nicht erfüllt, kann sich trotzdem einschreiben; die Lehrperson des Angebots oder der Coach entscheidet zusammen mit dem Kind. Das Büro kann für beide entscheiden.</div>
+            <sc-if value="{{noWaiting}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-sm" role="status">Niemand wartet auf einen Entscheid.</div>
+            </sc-if>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{waiting}}" as="w" hint-placeholder-count="1">
+                <li class="sk-card" style="display: flex; flex-direction: column; gap: 10px; border-color: var(--sk-accent)">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px">
+                    <span style="flex: 1 1 160px; min-width: 0"><span class="sk-strong">{{w.name}}</span> <span class="sk-xs sk-muted">· {{w.cls}} · Coach {{w.coach}}</span></span>
+                    <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Wartet seit {{w.since}}</span>
+                  </div>
+                  <dl class="sk-kv">
+                    <dt>Regel nicht erfüllt</dt><dd>{{w.rules}}</dd>
+                    <dt>Notiz von {{w.first}}</dt><dd>«{{w.note}}»</dd>
+                  </dl>
+                  <div class="sk-field">
+                    <label class="sk-label" for="{{w.cid}}">Kurzer Kommentar zum Entscheid</label>
+                    <input class="sk-input" id="{{w.cid}}" type="text" autocomplete="off" placeholder="z. B. Mit Ben und seinem Coach besprochen" value="{{w.comment}}" aria-invalid="{{w.err}}" onChange="{{w.setComment}}">
+                    <sc-if value="{{w.err}}" hint-placeholder-val="{{ false }}">
+                      <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Bitte einen kurzen Kommentar schreiben. {{w.first}} und die Eltern sehen ihn.</div>
+                    </sc-if>
+                  </div>
+                  <div class="sk-actions">
+                    <button type="button" class="sk-btn" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)" onClick="{{w.accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
+                    <button type="button" class="sk-btn" onClick="{{w.reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
+                  </div>
+                </li>
+              </sc-for>
+            </ul>
+            <h3 class="sk-over" style="margin: 4px 0 0">Entschieden</h3>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+              <sc-for list="{{decided}}" as="x" hint-placeholder-count="2">
+                <li class="sk-row" style="flex-wrap: wrap; align-items: flex-start; padding: 10px 12px">
+                  <span style="flex: 1 1 200px; min-width: 0">
+                    <span class="sk-strong">{{x.name}}</span> <span class="sk-xs sk-muted">· {{x.cls}} · {{x.rules}}</span>
+                    <span class="sk-sm" style="display: block">{{x.by}}, {{x.date}}: «{{x.comment}}»</span>
+                  </span>
+                  <span class="{{x.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg>{{x.label}}</span>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+        </sc-if>
+
+        <section aria-labelledby="od-part-title" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="od-part-title">Teilnehmende</h2>
+          <div style="overflow-x: auto">
+            <table class="sk-table sk-table--cards">
+              <thead>
+                <tr><th>Name</th><th>Klasse</th><th>Coach</th><th>Status</th><th>Hinweis</th></tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{people}}" as="p" hint-placeholder-count="9">
+                  <tr>
+                    <td style="white-space: nowrap">{{p.name}}</td>
+                    <td data-label="Klasse" style="white-space: nowrap">{{p.cls}}</td>
+                    <td data-label="Coach" style="white-space: nowrap">{{p.coach}}</td>
+                    <td data-label="Status">
+                      <span style="display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px">
+                        <span class="{{p.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{p.icon}}"/></svg>{{p.label}}</span>
+                        <sc-if value="{{p.byCoach}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>vom Coach eingeschrieben</span></sc-if>
+                        <sc-if value="{{p.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                      </span>
+                    </td>
+                    <td data-label="Hinweis" class="sk-muted">{{p.hint}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="od-wl-title" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="od-wl-title">Warteliste in Losreihenfolge</h2>
+          <sc-if value="{{noWaitlist}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-sm sk-muted">Die Warteliste ist leer.</div>
+          </sc-if>
+          <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+            <sc-for list="{{waitlist}}" as="q" hint-placeholder-count="3">
+              <li class="sk-row" style="flex-wrap: wrap">
+                <span class="sk-rank sk-rank--soft" aria-label="{{q.posLabel}}">{{q.pos}}</span>
+                <span style="flex: 1 1 150px; min-width: 0">{{q.name}} <span class="sk-xs sk-muted">· {{q.cls}} · {{q.note}}</span></span>
+                <span class="{{q.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{q.icon}}"/></svg>{{q.label}}</span>
+              </li>
+            </sc-for>
+          </ol>
+          <div class="sk-xs sk-muted">Wird ein Platz frei, rückt Platz 1 sofort nach. Die Reihenfolge stammt aus der Ziehung vom 09.10.2026 (Seed 20261009).</div>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <section class="sk-card" aria-labelledby="od-facts-title">
+          <h2 class="sk-h3" id="od-facts-title" style="margin-bottom: 6px">Angaben</h2>
+          <dl class="sk-kv">
+            <dt>Modul</dt><dd><a href="ModuleEdit.dc.html" style="display: inline-block; margin: -13px 0; padding: 13px 0">Robotik-Labor</a> (ROBO-1)</dd>
+            <dt>Fach und Art</dt><dd>Technik · Treffpunkt</dd>
+            <dt>Gruppe</dt><dd>G1 (G2: Do 09:45–10:45)</dd>
+            <dt>Zeitfenster</dt><dd class="sk-num">Di 13:30–14:30</dd>
+            <dt>Raum</dt><dd>Zimmer 5</dd>
+            <dt>Lehrperson</dt><dd>Sarah Kunz</dd>
+            <dt>Aufwand</dt><dd class="sk-num">1 WS</dd>
+            <dt>Plätze</dt><dd class="sk-num">höchstens 8, kein Minimum</dd>
+            <dt>Regeln</dt><dd>Ab der 7. Klasse</dd>
+            <dt>Ziehung</dt><dd class="sk-num">09.10.2026, 18:00 · Seed 20261009</dd>
+          </dl>
+        </section>
+
+        <section class="sk-card" aria-labelledby="od-act-title" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="od-act-title">Aktionen</h2>
+
+          <sc-if value="{{cancelled}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-sm sk-muted">Dieses Angebot ist abgesagt. Die Daten bleiben erhalten.</div>
+          </sc-if>
+
+          <sc-if value="{{active}}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="sk-row" aria-expanded="{{moveOpen}}" onClick="{{toggleMove}}">
+              <span class="sk-strong" style="flex: 1; min-width: 0">In andere Gruppe verschieben</span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{moveChev}}"/></svg>
+            </button>
+            <sc-if value="{{moveOpen}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 8px">
+                <div class="sk-field">
+                  <label class="sk-label" for="od-move-who">Schülerin oder Schüler</label>
+                  <select class="sk-input" id="od-move-who" value="{{moveWho}}" onChange="{{setMoveWho}}">
+                    <sc-for list="{{moveOptions}}" as="m" hint-placeholder-count="8">
+                      <option value="{{m.v}}">{{m.label}}</option>
+                    </sc-for>
+                  </select>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="od-move-to">Nach</label>
+                  <select class="sk-input" id="od-move-to" value="{{moveTo}}" onChange="{{setMoveTo}}">
+                    <option value="Robotik-Labor · G2">G2 · Do 09:45–10:45 (5 von 8)</option>
+                    <option value="Töpfern">Töpfern · Di 13:30–14:30</option>
+                  </select>
+                  <div class="sk-help">Andere Gruppe des Moduls oder ein Angebot im selben Zeitfenster.</div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="od-move-reason">Begründung</label>
+                  <input class="sk-input" id="od-move-reason" type="text" autocomplete="off" value="{{moveReason}}" aria-invalid="{{moveErr}}" onChange="{{setMoveReason}}">
+                  <sc-if value="{{moveErr}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht verschoben.</div>
+                  </sc-if>
+                </div>
+                <div class="sk-xs sk-muted">Informiert werden per Portal und neutraler E-Mail: die Schülerin oder der Schüler, die Erziehungsberechtigten und die Lehrpersonen beider Angebote. «Meine Woche» und beide Teilnehmerlisten ändern sich sofort. Der Wechsel steht im Protokoll (vorher, nachher, Begründung).</div>
+                <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{move}}">Verschieben</button>
+                <div class="sk-xs sk-muted" role="status">{{moveStatus}}</div>
+              </div>
+            </sc-if>
+
+            <button type="button" class="sk-row" aria-expanded="{{addOpen}}" onClick="{{toggleAdd}}">
+              <span class="sk-strong" style="flex: 1; min-width: 0">Über das Maximum einschreiben</span>
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{addChev}}"/></svg>
+            </button>
+            <sc-if value="{{addOpen}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 8px">
+                <sc-if value="{{hasCandidates}}" hint-placeholder-val="{{ true }}">
+                  <div class="sk-field">
+                    <label class="sk-label" for="od-add-who">Schülerin oder Schüler</label>
+                    <select class="sk-input" id="od-add-who" value="{{addWho}}" onChange="{{setAddWho}}">
+                      <sc-for list="{{addOptions}}" as="a" hint-placeholder-count="4">
+                        <option value="{{a.v}}">{{a.label}}</option>
+                      </sc-for>
+                    </select>
+                  </div>
+                  <div class="sk-banner" role="alert">
+                    <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+                    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                      <div><span class="sk-strong">Das Angebot ist voll ({{count}}).</span> {{addText}}</div>
+                      <div class="sk-field">
+                        <label class="sk-label" for="od-add-reason">Begründung</label>
+                        <input class="sk-input" id="od-add-reason" type="text" autocomplete="off" placeholder="z. B. Absprache mit Sarah Kunz" value="{{addReason}}" aria-invalid="{{addErr}}" onChange="{{setAddReason}}">
+                        <sc-if value="{{addErr}}" hint-placeholder-val="{{ false }}">
+                          <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht eingeschrieben.</div>
+                        </sc-if>
+                      </div>
+                      <div class="sk-actions">
+                        <button type="button" class="sk-btn sk-btn--primary" onClick="{{add}}">Trotzdem einschreiben</button>
+                        <sc-if value="{{canQueue}}" hint-placeholder-val="{{ true }}">
+                          <button type="button" class="sk-btn" onClick="{{queue}}">Auf die Warteliste</button>
+                        </sc-if>
+                      </div>
+                    </div>
+                  </div>
+                </sc-if>
+                <div class="sk-xs sk-muted" role="status">{{addStatus}}</div>
+              </div>
+            </sc-if>
+
+            <div style="margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--sk-border); display: flex; flex-direction: column; gap: 8px">
+              <button type="button" class="sk-btn sk-btn--danger sk-btn--block" aria-expanded="{{cancelOpen}}" onClick="{{toggleCancel}}">Angebot absagen</button>
+              <sc-if value="{{cancelOpen}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-banner" role="alert" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)">
+                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+                  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                    <div class="sk-strong">Was beim Absagen passiert</div>
+                    <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px">
+                      <sc-for list="{{consequences}}" as="c" hint-placeholder-count="4">
+                        <li>{{c.text}}</li>
+                      </sc-for>
+                    </ul>
+                    <div class="sk-actions">
+                      <button type="button" class="sk-btn sk-btn--danger" onClick="{{cancel}}">Ja, Angebot absagen</button>
+                      <button type="button" class="sk-btn" onClick="{{toggleCancel}}">Nicht absagen</button>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const p = (name, cls, coach, extra) => Object.assign({ name: name, cls: cls, coach: coach, byCoach: false, ovr: false, hint: '' }, extra || {});
+    this.state = {
+      confirmed: [
+        p('Tim Aebi', 'OS 7', 'Andrea Frei'), p('Sofia Berisha', 'OS 9', 'Nina Hofer'), p('Noah Steiner', 'OS 7', 'Andrea Frei'),
+        p('Yara Haddad', 'OS 8', 'Lukas Meier'), p('Finn Gerber', 'OS 8', 'Lukas Meier'),
+        p('Emma Vogel', '6. Klasse', 'Andrea Frei', { byCoach: true, hint: 'eingeschrieben von Andrea Frei' }),
+        p('Lena Hug', 'OS 7', 'Pascal Egli'), p('Elin Bucher', 'OS 7', 'Nina Hofer')
+      ],
+      requested: [p('Mia Lehmann', 'OS 8', 'Lukas Meier', { hint: 'nach Fensterschluss, vom Coach angenommen · kein Platz frei' })],
+      waitlist: [
+        p('Jonas Frei', 'OS 9', 'Nina Hofer', { note: 'Los 9 · durch die Ziehung in Töpfern' }),
+        p('Lara Wenger', 'OS 7', 'Pascal Egli', { note: 'Los 10 · durch die Ziehung in Töpfern' }),
+        p('Luca Bianchi', 'OS 8', 'Lukas Meier', { note: 'Los 11 · kein Ersatz gewählt, beim Coach' })
+      ],
+      waiting: [{
+        id: 'ben', name: 'Ben Kaufmann', first: 'Ben', cls: '6. Klasse', coach: 'Andrea Frei', since: '07.10.',
+        rules: 'Ab der 7. Klasse (Ben ist in der 6. Klasse)', short: 'Ab der 7. Klasse',
+        note: 'Ich baue zu Hause Lego-Roboter und möchte gern mitmachen.'
+      }],
+      decided: [
+        { name: 'Emma Vogel', cls: '6. Klasse', rules: 'Ab der 7. Klasse', ok: true, by: 'Sarah Kunz (Lehrperson)', date: '02.10.2026', comment: 'Mit Emma und ihrem Coach besprochen. Sie hat schon programmiert.' },
+        { name: 'Levin Marti', cls: '6. Klasse', rules: 'Ab der 7. Klasse', ok: false, by: 'Andrea Frei (Coach)', date: '05.10.2026', comment: 'Zusammen besprochen: Levin nimmt zuerst Werken.' }
+      ],
+      comments: {}, tried: '',
+      panel: 'move', moveWho: 'Tim Aebi', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
+      addWho: 'Mia Lehmann', addReason: '', addTried: false, addStatus: '',
+      cancelOpen: false, cancelled: false
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const max = 8;
+    const icons = {
+      check: 'M5 12l5 5 9-10', x: 'M6 6l12 12M18 6L6 18', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2',
+      list: 'M4 7h16M4 12h16M4 17h10', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6'
+    };
+    const gone = { label: 'Abgesagt', chipCls: 'sk-chip sk-chip--danger', icon: icons.x };
+    const chip = (kind) => (st.cancelled ? gone : {
+      ok: { label: 'Bestätigt', chipCls: 'sk-chip sk-chip--ok', icon: icons.check },
+      req: { label: 'Angefragt', chipCls: 'sk-chip sk-chip--accent', icon: icons.clock },
+      wl: { label: 'Warteliste', chipCls: 'sk-chip', icon: icons.list }
+    }[kind]);
+    const n = st.confirmed.length;
+    const candidates = st.requested.concat(st.waitlist);
+    const cand = candidates.find((c) => c.name === st.addWho) || candidates[0];
+    const candQueued = !!cand && st.waitlist.some((c) => c.name === cand.name);
+    const mover = st.confirmed.find((c) => c.name === st.moveWho) || st.confirmed[0];
+    const without = (list, name) => list.filter((c) => c.name !== name);
+
+    const move = () => {
+      if (!st.moveReason.trim()) return this.setState({ moveTried: true, moveStatus: '' });
+      if (!mover) return;
+      const next = st.waitlist[0];
+      const confirmed = without(st.confirmed, mover.name).concat(next ? [Object.assign({}, next, { hint: 'von der Warteliste nachgerückt' })] : []);
+      this.setState({
+        confirmed: confirmed, waitlist: st.waitlist.slice(1), moveTried: false,
+        moveWho: confirmed.length ? confirmed[0].name : '',
+        moveStatus: mover.name + ' ist jetzt in ' + st.moveTo + '. Alle Betroffenen sind informiert.' + (next ? ' ' + next.name + ' rückt von der Warteliste nach.' : '')
+      });
+    };
+    const add = () => {
+      if (!cand) return;
+      if (!st.addReason.trim()) return this.setState({ addTried: true, addStatus: '' });
+      const rest = candidates.filter((c) => c.name !== cand.name);
+      this.setState({
+        confirmed: st.confirmed.concat([Object.assign({}, cand, { ovr: true, hint: 'über dem Maximum · Begründung im Protokoll' })]),
+        requested: without(st.requested, cand.name), waitlist: without(st.waitlist, cand.name),
+        addTried: false, addReason: '', addWho: rest.length ? rest[0].name : '',
+        addStatus: cand.name + ' ist eingeschrieben (' + (n + 1) + ' / ' + max + '). Die Begründung steht im Protokoll.'
+      });
+    };
+    const queue = () => {
+      if (!cand || candQueued) return;
+      this.setState({
+        requested: without(st.requested, cand.name),
+        waitlist: st.waitlist.concat([Object.assign({}, cand, { note: 'nach der Ziehung dazugekommen' })]),
+        addStatus: cand.name + ' steht jetzt auf der Warteliste, Platz ' + (st.waitlist.length + 1) + '.'
+      });
+    };
+    const decide = (w, ok) => () => {
+      const comment = (st.comments[w.id] || '').trim();
+      if (!comment) return this.setState({ tried: w.id });
+      this.setState({
+        waiting: st.waiting.filter((x) => x.id !== w.id), tried: '',
+        decided: [{ name: w.name, cls: w.cls, rules: w.short, ok: ok, by: 'Karin Tobler (Schulleitung)', date: '12.10.2026', comment: comment }].concat(st.decided),
+        requested: ok ? st.requested.concat([{ name: w.name, cls: w.cls, coach: w.coach, byCoach: false, ovr: false, hint: 'Regel-Entscheid: angenommen · kein Platz frei' }]) : st.requested
+      });
+    };
+    const total = n + st.requested.length + st.waitlist.length;
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1760px',
+      cancelled: st.cancelled, active: !st.cancelled,
+      stateLabel: st.cancelled ? 'Abgesagt' : 'Freigegeben',
+      stateChipCls: st.cancelled ? 'sk-chip sk-chip--danger' : 'sk-chip sk-chip--ok',
+      stateIcon: st.cancelled ? icons.x : icons.check,
+      cancelledText: total + ' Lernende und ihre Coaches sind informiert (Portal und neutrale E-Mail) und wählen im Zeitfenster Di 13:30–14:30 neu.',
+      count: n + ' / ' + max, overMax: n > max,
+      pct: Math.min(100, Math.round(100 * n / max)) + '%',
+      summary: st.waitlist.length + ' auf der Warteliste · ' + st.requested.length + ' angefragt · ' + st.waiting.length + ' wartet auf Entscheid',
+      showWaiting: !st.cancelled,
+      waitingCount: String(st.waiting.length), noWaiting: st.waiting.length === 0,
+      waitingChipCls: st.waiting.length ? 'sk-chip sk-chip--accent sk-num' : 'sk-chip sk-num',
+      waiting: st.waiting.map((w) => Object.assign({}, w, {
+        cid: 'od-c-' + w.id, comment: st.comments[w.id] || '', err: st.tried === w.id && !(st.comments[w.id] || '').trim(),
+        setComment: (ev) => this.setState({ comments: Object.assign({}, st.comments, { [w.id]: ev.target.value }) }),
+        accept: decide(w, true), reject: decide(w, false)
+      })),
+      decided: st.decided.map((x) => Object.assign({}, x, {
+        label: x.ok ? 'Angenommen' : 'Zurückgewiesen', chipCls: x.ok ? 'sk-chip sk-chip--ok' : 'sk-chip', icon: x.ok ? icons.check : icons.x
+      })),
+      people: st.confirmed.map((c) => Object.assign({}, c, chip('ok'))).concat(st.requested.map((c) => Object.assign({}, c, chip('req')))),
+      waitlist: st.waitlist.map((c, i) => Object.assign({}, c, chip('wl'), { pos: i + 1, posLabel: 'Wartelistenplatz ' + (i + 1) })),
+      noWaitlist: st.waitlist.length === 0,
+      moveOpen: st.panel === 'move', moveChev: st.panel === 'move' ? icons.up : icons.down,
+      toggleMove: () => this.setState({ panel: st.panel === 'move' ? '' : 'move', cancelOpen: false }),
+      moveWho: mover ? mover.name : '', setMoveWho: (ev) => this.setState({ moveWho: ev.target.value, moveStatus: '' }),
+      moveOptions: st.confirmed.map((c) => ({ v: c.name, label: c.name + ' · ' + c.cls })),
+      moveTo: st.moveTo, setMoveTo: (ev) => this.setState({ moveTo: ev.target.value }),
+      moveReason: st.moveReason, setMoveReason: (ev) => this.setState({ moveReason: ev.target.value }),
+      moveErr: st.moveTried && !st.moveReason.trim(),
+      move: move, moveStatus: st.moveStatus,
+      addOpen: st.panel === 'add', addChev: st.panel === 'add' ? icons.up : icons.down,
+      toggleAdd: () => this.setState({ panel: st.panel === 'add' ? '' : 'add', cancelOpen: false }),
+      hasCandidates: candidates.length > 0,
+      addWho: cand ? cand.name : '', setAddWho: (ev) => this.setState({ addWho: ev.target.value, addStatus: '' }),
+      addOptions: candidates.map((c) => ({ v: c.name, label: c.name + (st.waitlist.some((q) => q.name === c.name) ? ' (Warteliste)' : ' (angefragt)') })),
+      addText: cand ? cand.name + ' wäre die ' + (n + 1) + '. Person bei höchstens ' + max + ' Plätzen.' + (st.waitlist.length ? ' Auf der Warteliste stehen ' + st.waitlist.length + ' Lernende.' : '') + ' Mit Begründung geht es trotzdem; der Eintrag erhält das Zeichen «Override».' : '',
+      addReason: st.addReason, setAddReason: (ev) => this.setState({ addReason: ev.target.value }),
+      addErr: st.addTried && !st.addReason.trim(),
+      add: add, queue: queue, canQueue: !!cand && !candQueued,
+      addStatus: st.addStatus,
+      cancelOpen: st.cancelOpen,
+      toggleCancel: () => this.setState({ cancelOpen: !st.cancelOpen, panel: '' }),
+      consequences: [
+        { text: n + ' bestätigte Einschreibungen, ' + st.requested.length + ' Anfragen und ' + st.waitlist.length + ' Wartelistenplätze werden aufgehoben.' },
+        { text: 'Das Zeitfenster Di 13:30–14:30 wird in diesen Plänen wieder frei; die Lernenden wählen dort neu.' },
+        { text: 'Die Lernenden, ihre Coaches und Sarah Kunz werden informiert (Portal und neutrale E-Mail).' },
+        { text: 'Das Angebot bleibt als «Abgesagt» sichtbar. Möglich bis zum Epochenbeginn am 26.10.2026.' }
+      ],
+      cancel: () => this.setState({ cancelled: true, cancelOpen: false, panel: '' })
+    };
+  }
+}
+</script>
+</body>
+</html>

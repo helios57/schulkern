@@ -13,63 +13,126 @@
 <style>
 body{margin:0}
 a{color:inherit}
+@container sk (min-width:700px){
+  .au-card{padding:32px;border:1px solid var(--sk-border);border-radius:calc(var(--sk-r) + 8px);background:var(--sk-surface);box-shadow:var(--sk-shadow-2)}
+}
 </style>
 </helmet>
-<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; width: 390px; height: 844px; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 24px; overflow: hidden">
+<div class="sk sk-frame" lang="{{locale}}" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app sk-app--bare">
+  <main class="sk-main">
 
-  <div style="display: flex; justify-content: flex-end">
-    <div class="sk-seg" role="group" aria-label="Sprache">
-      <button type="button" aria-pressed="true">DE</button>
-      <button type="button" aria-pressed="false">FR</button>
-      <button type="button" aria-pressed="false">IT</button>
-      <button type="button" aria-pressed="false">EN</button>
+    <div style="display: flex; justify-content: flex-end">
+      <div class="sk-seg" role="group" aria-label="{{tLang}}">
+        <sc-for list="{{langs}}" as="o" hint-placeholder-count="4">
+          <button type="button" lang="{{o.locale}}" aria-label="{{o.label}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+        </sc-for>
+      </div>
     </div>
-  </div>
 
-  <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 24px; text-align: center">
-    <div class="sk-logo" style="width: 64px; height: 64px">
-      <svg class="sk-i" style="width: 34px; height: 34px" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg>
+    <div class="au-card" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 20px">
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+        <div class="sk-logo" style="width: 64px; height: 64px">
+          <svg class="sk-i" style="width: 34px; height: 34px" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg>
+        </div>
+        <h1 class="sk-h1">Spiel-Schule</h1>
+        <p class="sk-muted" style="margin: 0">{{tLead}}</p>
+      </div>
+
+      <form class="sk-form" style="gap: 12px; max-width: none">
+        <div class="sk-field">
+          <label class="sk-label" for="login-mail">{{tMail}}</label>
+          <input class="sk-input" id="login-mail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.ch" aria-describedby="login-hint">
+        </div>
+        <button type="button" class="sk-btn sk-btn--primary sk-btn--block">{{tSend}}</button>
+        <p class="sk-sm sk-muted" id="login-hint" style="margin: 0; text-align: center">{{tHint}}</p>
+      </form>
+
+      <div role="separator" style="display: flex; align-items: center; gap: 12px">
+        <div style="flex: 1; height: 1px; background: var(--sk-border)"></div>
+        <span class="sk-sm sk-muted">{{tOr}}</span>
+        <div style="flex: 1; height: 1px; background: var(--sk-border)"></div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <button type="button" class="sk-btn sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{tMicrosoft}}</button>
+        <button type="button" class="sk-btn sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{tGoogle}}</button>
+        <a href="#passwort" class="sk-btn sk-btn--ghost sk-btn--block" style="white-space: normal; line-height: 1.25; padding: 8px 16px">{{tPassword}}</a>
+      </div>
+
+      <p class="sk-xs sk-muted" style="margin: 0; text-align: center">{{tInvite}}</p>
     </div>
-    <h1 class="sk-h1">Spiel-Schule</h1>
-    <p class="sk-muted" style="margin: 0">Melde dich an, um Module zu wählen und deinen Plan zu sehen.</p>
-  </div>
 
-  <form style="display: flex; flex-direction: column; gap: 12px">
-    <div>
-      <label class="sk-label" for="login-mail">E-Mail</label>
-      <input class="sk-input" id="login-mail" type="email" autocomplete="email" placeholder="name@example.ch">
-    </div>
-    <button type="button" class="sk-btn sk-btn--primary sk-btn--block">Anmeldelink senden</button>
-    <p class="sk-sm sk-muted" style="margin: 0; text-align: center">Du erhältst einen Link per E-Mail. Er ist 10 Minuten gültig.</p>
-  </form>
+    <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px">
+      <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>{{tTest}}</span>
+      <a href="#datenschutz" class="sk-btn sk-btn--ghost" style="margin-right: -16px">{{tPrivacy}}</a>
+    </footer>
 
-  <div style="display: flex; align-items: center; gap: 12px">
-    <div style="flex: 1; height: 1px; background: var(--sk-border)"></div>
-    <span class="sk-sm sk-muted">oder</span>
-    <div style="flex: 1; height: 1px; background: var(--sk-border)"></div>
-  </div>
-
-  <div style="display: flex; flex-direction: column; gap: 10px">
-    <button type="button" class="sk-btn sk-btn--block">Mit Schulkonto anmelden (Microsoft)</button>
-    <button type="button" class="sk-btn sk-btn--block">Mit Google anmelden</button>
-    <a href="#passwort" class="sk-btn sk-btn--ghost sk-btn--block">Mit Passwort anmelden</a>
-  </div>
-
-  <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px">
-    <span class="sk-chip sk-chip--accent">Testversion · Build 3f2a91c</span>
-    <a href="#datenschutz" class="sk-sm sk-muted">Datenschutz</a>
-  </div>
+  </main>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":960}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { lang: 'de' };
+  }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
-    return {
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const T = {
+      de: {
+        locale: 'de-CH', tLang: 'Sprache',
+        tLead: 'Melde dich an, um Module zu wählen und deinen Plan zu sehen.',
+        tMail: 'E-Mail', tSend: 'Anmeldelink senden',
+        tHint: 'Du erhältst einen Link per E-Mail. Er ist 10 Minuten gültig.',
+        tOr: 'oder',
+        tMicrosoft: 'Mit Schulkonto anmelden (Microsoft)', tGoogle: 'Mit Google anmelden', tPassword: 'Mit Passwort anmelden',
+        tInvite: 'Konten gibt es nur auf Einladung der Schule.',
+        tTest: 'Testversion · Build 3f2a91c', tPrivacy: 'Datenschutz'
+      },
+      fr: {
+        locale: 'fr-CH', tLang: 'Langue',
+        tLead: 'Connecte-toi pour choisir tes modules et voir ton plan.',
+        tMail: 'E-mail', tSend: 'Envoyer le lien de connexion',
+        tHint: 'Tu reçois un lien par e-mail. Il est valable 10 minutes.',
+        tOr: 'ou',
+        tMicrosoft: 'Se connecter avec le compte de l’école (Microsoft)', tGoogle: 'Se connecter avec Google', tPassword: 'Se connecter avec un mot de passe',
+        tInvite: 'Les comptes sont créés uniquement sur invitation de l’école.',
+        tTest: 'Version de test · Build 3f2a91c', tPrivacy: 'Protection des données'
+      },
+      it: {
+        locale: 'it-CH', tLang: 'Lingua',
+        tLead: 'Accedi per scegliere i moduli e vedere il tuo piano.',
+        tMail: 'E-mail', tSend: 'Invia il link di accesso',
+        tHint: 'Ricevi un link via e-mail. È valido 10 minuti.',
+        tOr: 'oppure',
+        tMicrosoft: 'Accedi con l’account della scuola (Microsoft)', tGoogle: 'Accedi con Google', tPassword: 'Accedi con la password',
+        tInvite: 'Gli account vengono creati solo su invito della scuola.',
+        tTest: 'Versione di prova · Build 3f2a91c', tPrivacy: 'Protezione dei dati'
+      },
+      en: {
+        locale: 'en', tLang: 'Language',
+        tLead: 'Sign in to choose modules and see your plan.',
+        tMail: 'Email', tSend: 'Send sign-in link',
+        tHint: 'You will get a link by email. It is valid for 10 minutes.',
+        tOr: 'or',
+        tMicrosoft: 'Sign in with your school account (Microsoft)', tGoogle: 'Sign in with Google', tPassword: 'Sign in with a password',
+        tInvite: 'Accounts are created by invitation from the school only.',
+        tTest: 'Test version · Build 3f2a91c', tPrivacy: 'Privacy'
+      }
+    };
+    const lang = (key, name, label, locale) => ({ name: name, label: label, locale: locale, on: st.lang === key, pick: () => this.setState({ lang: key }) });
+    return Object.assign({
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
-      contrast: mode === 'high contrast' ? 'high' : 'normal'
-    };
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 960px',
+      langs: [lang('de', 'DE', 'Deutsch', 'de'), lang('fr', 'FR', 'Français', 'fr'), lang('it', 'IT', 'Italiano', 'it'), lang('en', 'EN', 'English', 'en')]
+    }, T[st.lang]);
   }
 }
 </script>

@@ -27,7 +27,7 @@ QR-bills and privacy — one installation per school, a single Go binary on a 1 
 
 ## ✨ Why Schulkern
 
-> **Starts with epoch modules.** The first version does one thing well: each epoch, students build their week in a planner, time window by time window, together with their coach. The planner adds up the workload in weekly hours and warns about clashes and missing prerequisites. Where places are limited, a fair and repeatable draw decides. Teachers get their lists, and at the end of the epoch everyone sees which modules were completed. It runs on its own, fed by a roster export from the software the school already uses. Everything below follows feature by feature, in the school's order.
+> **Starts with epoch modules.** The first version does one thing well: teachers create their modules in one short form and release them for an epoch; students find them in a search list or the week planner and build their week, time window by time window, together with their coach. The plan adds up the workload in weekly hours. Module rules ("from grade 8", "only after module XY") and clashes warn but never block: the teacher or coach decides. Where places are limited, a fair and repeatable draw decides. Teachers get their lists, and at the end of the epoch everyone sees which modules were completed. It runs on its own, fed by a roster export from the software the school already uses. Everything below follows feature by feature, in the school's order.
 
 It's 07:12 on a Tuesday. Leo has a fever.
 
@@ -58,7 +58,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 **👨‍👩‍👧 For families**
 - One-tap absences with a 5-way live cascade
 - Child switcher, half-day schedule & change requests
-- Epoch week planner: pick modules per time window, see the workload in weekly hours, propose self modules
+- Epoch plan: search the released modules or pick them per time window in the week planner, see the workload in weekly hours, propose self modules
 - Completion overview per epoch: which modules are done, how many weekly hours count
 - Lunch, bus and after-school care bookings with fair cutoffs
 - One calendar per child + private `.ics` feed
@@ -76,6 +76,8 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Structured 1:1 threads protected by **quiet hours**
 - Announcements with RSVPs, read receipts and 1-click nudges
 - Collision-free parent conference booking
+- Own modules: create one in a short form, offer and release it for an epoch, copy it from the last epoch
+- Module rules that warn instead of block; the teacher or coach accepts or rejects such an enrolment
 - Coaching view: confirm each coachee's epoch plan, approve self modules, enrol on a student's behalf
 - Participant lists per module (CSV, PDF) and module completion at the end of the epoch
 - Learning reports and support plans
@@ -180,7 +182,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 | :--- | :--- |
 | 🤖 [`AGENTS.md`](AGENTS.md) | Engineering rules for Claude Code sessions (`CLAUDE.md` imports it) |
 | 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Current status, phased delivery plan with exit criteria |
-| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 26 fact-based architecture decisions |
+| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 27 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, screens for the epoch modules |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
 | 📋 [`docs/requirements/`](docs/requirements/README.md) | 180 requirements in 13 areas, conventions, definition of done, non-goals |
@@ -218,7 +220,7 @@ schulkern/
 | Phase | Delivers |
 | :---: | :--- |
 | **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: logins, permissions, people, roster import, school theme |
-| **2** | 🎯 **Epoch modules: week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview → first test version** |
+| **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview → first test version** |
 | **3–9** | Schedules & accounts · health, learning & daily operations · safety · communication · finance · admissions · privacy & M365, in the school's order |
 | **10** | Full import, rollover, incident response, benchmark → **v1.0** |
 

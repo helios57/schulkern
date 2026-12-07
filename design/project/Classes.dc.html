@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Klassen und Coaches</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Klassen und Coaches</h1>
+        <div class="sk-sm sk-muted sk-num">5 Klassen · 6 Lehrpersonen · 55 Schülerinnen und Schüler</div>
+      </div>
+    </header>
+
+    <nav aria-label="Bereich Personen" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="sk-btn sk-btn--ghost" href="People.dc.html">Liste</a>
+      <a class="sk-btn sk-btn--ghost" href="#klassen" aria-current="page" style="background: var(--sk-primary-soft)">Klassen und Coaches</a>
+      <a class="sk-btn sk-btn--ghost" href="Invitations.dc.html">Einladungen</a>
+      <a class="sk-btn sk-btn--ghost" href="RosterImport.dc.html">Import</a>
+    </nav>
+
+    <section aria-labelledby="cl-classes" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 class="sk-h2" id="cl-classes">Klassen</h2>
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr><th scope="col">Klasse</th><th scope="col">Stufen</th><th scope="col">Klassenlehrperson</th><th scope="col">Schülerinnen und Schüler</th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{classes}}" as="k" hint-placeholder-count="5">
+            <tr>
+              <td>{{k.name}}</td>
+              <td data-label="Stufen">{{k.grades}}</td>
+              <td data-label="Klassenlehrperson">{{k.teacher}}</td>
+              <td data-label="Schülerinnen und Schüler" class="sk-num">{{k.count}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <p class="sk-xs sk-muted" style="margin: 0">Klassen, Zuteilung und Klassenlehrpersonen kommen aus dem Import (Schulverwaltung).</p>
+    </section>
+
+    <section aria-labelledby="cl-coach" style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 class="sk-h2" id="cl-coach">Coaches zuweisen</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Jede Schülerin und jeder Schüler hat einen Coach (Lernbegleitung). Ohne eigene Zuweisung ist es die Klassenlehrperson. Der Coach begleitet und bestätigt den Epochenplan.</p>
+      </div>
+
+      <div class="sk-cols">
+        <div role="group" aria-label="Coach wählen" style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{coaches}}" as="c" hint-placeholder-count="6">
+            <button type="button" class="sk-row" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="padding: 8px 12px">
+              <span class="sk-avatar" aria-hidden="true">{{c.ini}}</span>
+              <span style="flex: 1; min-width: 0">
+                <span class="sk-strong" style="display: block">{{c.name}}</span>
+                <span class="sk-xs sk-muted" style="display: block">{{c.sub}}</span>
+              </span>
+              <span class="sk-chip sk-num">{{c.count}}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <section class="sk-card" aria-labelledby="cl-list" style="flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px">
+            <h3 class="sk-h3" id="cl-list" style="flex: 1 1 200px">Coachees von {{coachName}}</h3>
+            <span class="sk-sm sk-muted sk-num">{{coacheeCount}}</span>
+          </div>
+
+          <sc-if value="{{hasCoachees}}" hint-placeholder-val="{{ true }}">
+            <label class="sk-check"><input type="checkbox" checked="{{allSel}}" onChange="{{toggleAll}}">Alle auswählen</label>
+            <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 12px; border-top: 1px solid var(--sk-border)">
+              <sc-for list="{{coachees}}" as="p" hint-placeholder-count="8">
+                <li style="border-bottom: 1px solid var(--sk-border)">
+                  <label class="sk-check" style="padding: 4px 0">
+                    <input type="checkbox" checked="{{p.sel}}" onChange="{{p.toggle}}">
+                    <span style="min-width: 0">
+                      <span class="sk-strong" style="display: block">{{p.name}}</span>
+                      <span class="sk-xs sk-muted" style="display: block">{{p.sub}}</span>
+                    </span>
+                  </label>
+                </li>
+              </sc-for>
+            </ul>
+          </sc-if>
+          <sc-if value="{{noCoachees}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-empty">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 5-6 8-6s6 2 8 6"/></svg>
+              <div>{{coachName}} hat im Moment keine Coachees.</div>
+            </div>
+          </sc-if>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding-top: 4px">
+            <div class="sk-field" style="flex: 1 1 200px">
+              <label class="sk-label" for="cl-target">{{moveLabel}}</label>
+              <select class="sk-input" id="cl-target" value="{{target}}" onChange="{{setTarget}}">
+                <option value="">Coach wählen</option>
+                <option value="Andrea Frei">Andrea Frei</option>
+                <option value="Miriam Hofer">Miriam Hofer</option>
+                <option value="Sarah Kunz">Sarah Kunz</option>
+                <option value="Lukas Meier">Lukas Meier</option>
+                <option value="Daniel Ryser">Daniel Ryser</option>
+                <option value="Pascal Wenger">Pascal Wenger</option>
+              </select>
+            </div>
+            <div class="sk-actions">
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{move}}">{{moveBtn}}</button>
+            </div>
+          </div>
+          <div class="sk-sm" role="status" style="min-height: 20px; color: {{msgColor}}">{{msg}}</div>
+        </section>
+      </div>
+    </section>
+
+    <section aria-labelledby="cl-log" style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+        <h2 class="sk-h3" id="cl-log" style="flex: 1 1 200px">Letzte Änderungen an Coaches</h2>
+        <a class="sk-btn sk-btn--ghost" href="AuditTrail.dc.html">Ganzes Protokoll</a>
+      </div>
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr><th scope="col">Was</th><th scope="col">Wer</th><th scope="col">Wann</th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{log}}" as="a" hint-placeholder-count="2">
+            <tr>
+              <td>{{a.what}}</td>
+              <td data-label="Wer">{{a.who}}</td>
+              <td data-label="Wann" class="sk-num">{{a.when}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { coach: 'Lukas Meier', sel: { 'Lara Wenger': true, 'Tim Aebi': true }, target: '', moved: {}, log: [], msg: '', ok: true };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+
+    const students = [
+      'Ben Ammann|Kindergarten|Basisstufe|Miriam Hofer', 'Lia Bachmann|1. Klasse|Basisstufe|Miriam Hofer',
+      'Noel Christen|2. Klasse|Basisstufe|Miriam Hofer', 'Mara Egli|Kindergarten|Basisstufe|Miriam Hofer',
+      'Jan Fischer|1. Klasse|Basisstufe|Miriam Hofer', 'Zoe Hug|2. Klasse|Basisstufe|Miriam Hofer',
+      'Nils Jost|Kindergarten|Basisstufe|Miriam Hofer', 'Ida Kälin|1. Klasse|Basisstufe|Miriam Hofer',
+      'Max Lauber|2. Klasse|Basisstufe|Miriam Hofer', 'Ella Marti|Kindergarten|Basisstufe|Miriam Hofer',
+      'Leo Keller|3. Klasse|3./4. Klasse|Pascal Wenger', 'Mael Wyss|4. Klasse|3./4. Klasse|Pascal Wenger',
+      'Anna Nussbaum|3. Klasse|3./4. Klasse|Pascal Wenger', 'Rafael Oberli|4. Klasse|3./4. Klasse|Pascal Wenger',
+      'Lea Pfister|3. Klasse|3./4. Klasse|Pascal Wenger', 'Samuel Rüegg|4. Klasse|3./4. Klasse|Pascal Wenger',
+      'Nina Schär|3. Klasse|3./4. Klasse|Pascal Wenger', 'Tobias Suter|4. Klasse|3./4. Klasse|Pascal Wenger',
+      'Alina Tanner|3. Klasse|3./4. Klasse|Pascal Wenger',
+      'Emma Vogel|6. Klasse|5./6. Klasse|Sarah Kunz', 'Levin Kaufmann|5. Klasse|5./6. Klasse|Daniel Ryser',
+      'Julia Widmer|6. Klasse|5./6. Klasse|Daniel Ryser', 'Dario Zaugg|5. Klasse|5./6. Klasse|Daniel Ryser',
+      'Selina Arnold|6. Klasse|5./6. Klasse|Daniel Ryser', 'Marco Bieri|5. Klasse|5./6. Klasse|Daniel Ryser',
+      'Laura Dubach|6. Klasse|5./6. Klasse|Daniel Ryser', 'Simon Eggenberger|5. Klasse|5./6. Klasse|Daniel Ryser',
+      'Chloé Favre|5. Klasse|5./6. Klasse|Daniel Ryser',
+      'Nora Keller|OS 8|OS 7/8|Lukas Meier', 'Jonas Frei|OS 9|OS 8/9|Lukas Meier',
+      'Luca Bianchi|OS 8|OS 7/8|Lukas Meier', 'Elin Bucher|OS 7|OS 7/8|Lukas Meier',
+      'Finn Gerber|OS 8|OS 7/8|Lukas Meier', 'Lara Wenger|OS 7|OS 7/8|Lukas Meier',
+      'Mia Roth|OS 9|OS 8/9|Lukas Meier', 'Tim Aebi|OS 7|OS 7/8|Lukas Meier',
+      'Noah Steiner|OS 7|OS 7/8|Sarah Kunz', 'Yara Haddad|OS 8|OS 8/9|Sarah Kunz',
+      'Ronja Zürcher|OS 7|OS 7/8|Sarah Kunz', 'Elias Burri|OS 8|OS 7/8|Sarah Kunz',
+      'Lena Flückiger|OS 7|OS 7/8|Sarah Kunz', 'David Gashi|OS 8|OS 7/8|Sarah Kunz',
+      'Élodie Rochat|OS 7|OS 7/8|Sarah Kunz', 'Joel Stalder|OS 8|OS 8/9|Sarah Kunz',
+      'Mira Wüthrich|OS 7|OS 7/8|Sarah Kunz', 'Nico Zbinden|OS 7|OS 7/8|Sarah Kunz',
+      'Sofia Berisha|OS 9|OS 8/9|Andrea Frei', 'Jana Hofmann|OS 9|OS 8/9|Andrea Frei',
+      'Kevin Imhof|OS 9|OS 8/9|Andrea Frei', 'Leonie Käser|OS 9|OS 8/9|Andrea Frei',
+      'Matteo Lombardi|OS 9|OS 8/9|Andrea Frei', 'Olivia Nyffeler|OS 8|OS 8/9|Andrea Frei',
+      'Robin Portmann|OS 9|OS 8/9|Andrea Frei', 'Sara Ramadani|OS 9|OS 8/9|Andrea Frei',
+      'Valentin Sigrist|OS 8|OS 8/9|Andrea Frei'
+    ].map((s) => { const p = s.split('|'); return { name: p[0], grade: p[1], cls: p[2], coach: st.moved[p[0]] || p[3] }; });
+
+    const classDefs = [
+      ['Basisstufe', 'Kindergarten bis 2. Klasse', 'Miriam Hofer'], ['3./4. Klasse', '3. und 4. Klasse', 'Pascal Wenger'],
+      ['5./6. Klasse', '5. und 6. Klasse', 'Daniel Ryser'], ['OS 7/8', 'OS 7 und OS 8', 'Lukas Meier'], ['OS 8/9', 'OS 8 und OS 9', 'Andrea Frei']
+    ];
+    const coachDefs = [
+      ['Andrea Frei', 'Klassenlehrperson OS 8/9'], ['Miriam Hofer', 'Klassenlehrperson Basisstufe'], ['Sarah Kunz', 'ohne eigene Klasse'],
+      ['Lukas Meier', 'Klassenlehrperson OS 7/8'], ['Daniel Ryser', 'Klassenlehrperson 5./6. Klasse'], ['Pascal Wenger', 'Klassenlehrperson 3./4. Klasse']
+    ];
+    const last = (n) => n.split(' ').slice(-1)[0];
+    const mine = students.filter((p) => p.coach === st.coach).sort((a, b) => last(a.name).localeCompare(last(b.name), 'de'));
+    const picked = mine.filter((p) => st.sel[p.name]);
+    const allSel = mine.length > 0 && picked.length === mine.length;
+    const baseLog = [{ what: 'Coach von Emma Vogel: Daniel Ryser → Sarah Kunz', who: 'Karin Tobler', when: '06.10.2026, 16:40' }];
+
+    const move = () => {
+      if (!picked.length) { this.setState({ msg: 'Zuerst Coachees auswählen.', ok: false }); return; }
+      if (!st.target) { this.setState({ msg: 'Zuerst den neuen Coach wählen.', ok: false }); return; }
+      if (st.target === st.coach) { this.setState({ msg: 'Die Auswahl ist bereits bei ' + st.coach + '. Bitte einen anderen Coach wählen.', ok: false }); return; }
+      const moved = Object.assign({}, st.moved);
+      const entries = picked.map((p) => {
+        moved[p.name] = st.target;
+        return { what: 'Coach von ' + p.name + ': ' + st.coach + ' → ' + st.target, who: 'Karin Tobler', when: '07.10.2026, 09:30' };
+      });
+      this.setState({
+        moved: moved, sel: {}, log: entries.concat(st.log), ok: true,
+        msg: (picked.length === 1 ? '1 Coachee' : picked.length + ' Coachees') + ' zu ' + st.target + ' verschoben. Die Änderung steht im Protokoll.'
+      });
+    };
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1320px',
+      classes: classDefs.map((c) => ({ name: c[0], grades: c[1], teacher: c[2], count: students.filter((p) => p.cls === c[0]).length })),
+      coaches: coachDefs.map((c) => {
+        const n = students.filter((p) => p.coach === c[0]).length;
+        return {
+          name: c[0], sub: c[1], ini: c[0].split(' ').map((w) => w[0]).join(''),
+          count: n + (n === 1 ? ' Coachee' : ' Coachees'), on: st.coach === c[0],
+          pick: () => this.setState({ coach: c[0], sel: {}, msg: '' })
+        };
+      }),
+      coachName: st.coach,
+      coacheeCount: mine.length + (mine.length === 1 ? ' Coachee' : ' Coachees'),
+      hasCoachees: mine.length > 0, noCoachees: mine.length === 0,
+      coachees: mine.map((p) => ({
+        name: p.name, sub: p.grade + ' · Klasse ' + p.cls, sel: !!st.sel[p.name],
+        toggle: () => {
+          const sel = Object.assign({}, st.sel);
+          if (sel[p.name]) delete sel[p.name]; else sel[p.name] = true;
+          this.setState({ sel: sel, msg: '' });
+        }
+      })),
+      allSel: allSel,
+      toggleAll: () => {
+        const sel = {};
+        if (!allSel) mine.forEach((p) => { sel[p.name] = true; });
+        this.setState({ sel: sel, msg: '' });
+      },
+      moveLabel: picked.length ? picked.length + ' ausgewählte verschieben zu' : 'Ausgewählte verschieben zu',
+      target: st.target,
+      setTarget: (e) => this.setState({ target: e.target.value, msg: '' }),
+      moveBtn: picked.length ? 'Verschieben (' + picked.length + ')' : 'Verschieben',
+      move: move,
+      msg: st.msg,
+      msgColor: st.ok ? 'var(--sk-ok)' : 'var(--sk-danger)',
+      log: st.log.concat(baseLog)
+    };
+  }
+}
+</script>
+</body>
+</html>

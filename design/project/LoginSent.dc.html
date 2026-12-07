@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anmeldelink</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@container sk (min-width:700px){
+  .au-card{padding:32px;border:1px solid var(--sk-border);border-radius:calc(var(--sk-r) + 8px);background:var(--sk-surface);box-shadow:var(--sk-shadow-2)}
+}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app sk-app--bare">
+  <main class="sk-main">
+
+    <div role="group" aria-label="Zustand im Entwurf" style="width: 100%; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px">
+      <span class="sk-over">Entwurf: Zustand wählen</span>
+      <div class="sk-seg" style="display: flex; flex-wrap: wrap">
+        <sc-for list="{{views}}" as="v" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="padding: 0 8px">{{v.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <sc-if value="{{isSent}}" hint-placeholder-val="{{ true }}">
+      <section class="au-card" aria-labelledby="ls-sent" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <div aria-hidden="true" style="display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--sk-primary-soft); color: var(--sk-primary-text)">
+          <svg class="sk-i" style="width: 28px; height: 28px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>
+        </div>
+        <h1 class="sk-h1" id="ls-sent">Schau in dein Postfach</h1>
+        <p style="margin: 0">Wenn es zu <strong style="overflow-wrap: anywhere">mirjam@example.ch</strong> ein Konto gibt, ist ein Anmeldelink unterwegs.</p>
+        <ul class="sk-sm" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+          <li style="display: flex; gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Der Link ist 10 Minuten gültig und funktioniert einmal.</span></li>
+          <li style="display: flex; gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/></svg><span>Angemeldet wird das Gerät, auf dem du den Link öffnest.</span></li>
+        </ul>
+
+        <div style="height: 1px; background: var(--sk-border)"></div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3">Keine E-Mail erhalten?</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">Prüfe den Spam-Ordner und die Schreibweise der Adresse. Pro Stunde kannst du 3 Links anfordern.</p>
+          <button type="button" class="sk-btn sk-btn--block" onClick="{{resend}}">Link erneut senden</button>
+          <div class="sk-xs sk-muted" role="status" style="min-height: 18px; text-align: center">{{resendStatus}}</div>
+          <a href="Login.dc.html" class="sk-btn sk-btn--ghost sk-btn--block">Andere E-Mail-Adresse verwenden</a>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isConfirm}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="ls-confirm" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+          <span class="sk-sm sk-strong">Spiel-Schule</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 class="sk-h1" id="ls-confirm">Anmelden als Mirjam Keller</h1>
+          <p class="sk-muted" style="margin: 0; overflow-wrap: anywhere">mirjam@example.ch</p>
+        </div>
+        <form style="display: flex; flex-direction: column; gap: 8px">
+          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{confirm}}">Anmelden</button>
+          <div class="sk-xs sk-muted" role="status" style="min-height: 18px; text-align: center">{{confirmStatus}}</div>
+        </form>
+        <p class="sk-sm sk-muted" style="margin: 0">Warum dieser Schritt? Manche E-Mail-Programme öffnen Links automatisch, um sie zu prüfen. Erst dein Klick auf «Anmelden» meldet dich an.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Hast du keinen Link angefordert? Dann schliesse diese Seite. Ohne deinen Klick passiert nichts.</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isExpired}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="ls-expired" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <div aria-hidden="true" style="display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--sk-warn-soft); color: var(--sk-warn)">
+          <svg class="sk-i" style="width: 28px; height: 28px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        </div>
+        <h1 class="sk-h1" id="ls-expired">Dieser Link gilt nicht mehr</h1>
+        <p style="margin: 0">Anmeldelinks sind 10 Minuten gültig und funktionieren einmal. Fordere einen neuen an, das dauert nur einen Moment.</p>
+        <a href="Login.dc.html" class="sk-btn sk-btn--primary sk-btn--block">Neuen Link anfordern</a>
+      </section>
+    </sc-if>
+
+    <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px">
+      <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Testversion · Build 3f2a91c</span>
+      <a href="#datenschutz" class="sk-btn sk-btn--ghost" style="margin-right: -16px">Datenschutz</a>
+    </footer>
+
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'sent', sends: 1, confirmed: false };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const view = (key, name) => ({ name: name, on: st.view === key, pick: () => this.setState({ view: key, confirmed: false }) });
+    let resendStatus = '';
+    if (st.sends === 2) resendStatus = 'Neuer Link gesendet um 14:03. Noch 1 Link in dieser Stunde.';
+    if (st.sends >= 3) resendStatus = 'Neuer Link gesendet um 14:05. Weitere Links gibt es wieder ab 15:02.';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 860px',
+      views: [view('sent', 'Link gesendet'), view('confirm', 'Link geöffnet'), view('expired', 'Link abgelaufen')],
+      isSent: st.view === 'sent',
+      isConfirm: st.view === 'confirm',
+      isExpired: st.view === 'expired',
+      resend: () => this.setState({ sends: Math.min(3, st.sends + 1) }),
+      resendStatus: resendStatus,
+      confirm: () => this.setState({ confirmed: true }),
+      confirmStatus: st.confirmed ? 'Angemeldet. Deine Übersicht wird geöffnet.' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

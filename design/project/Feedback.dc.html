@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Feedback zur Testversion</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@container sk (min-width:700px){
+  .fb-layer{place-items:center;padding:32px;-webkit-backdrop-filter:brightness(.55) saturate(.8);backdrop-filter:brightness(.55) saturate(.8)}
+  .fb-dialog{max-width:560px;border:1px solid var(--sk-border);border-radius:calc(var(--sk-r) + 8px);box-shadow:var(--sk-shadow-2);overflow:hidden}
+}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; position: relative; {{frame}}">
+<div class="sk-app" aria-hidden="{{appHidden}}">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
+        <h1 class="sk-h1">Einschreibungen Epoche 2</h1>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Fenster schliesst Fr, 09.10., 18:00</span>
+          <span class="sk-chip">55 Schülerinnen und Schüler</span>
+          <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
+        </div>
+      </div>
+    </header>
+
+    <section aria-label="Stand" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px">
+      <div class="sk-card" style="padding: 12px 16px"><div class="sk-sm sk-muted">Pläne bestätigt</div><div class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">47 von 55</div></div>
+      <div class="sk-card" style="padding: 12px 16px"><div class="sk-sm sk-muted">Eingereicht</div><div class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">5</div></div>
+      <div class="sk-card" style="padding: 12px 16px"><div class="sk-sm sk-muted">Ohne Plan</div><div class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">3</div></div>
+    </section>
+
+    <section class="sk-card" aria-labelledby="fb-plans" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 class="sk-h3" id="fb-plans">Pläne nach Schülerin und Schüler</h2>
+      <table class="sk-table sk-table--cards">
+        <thead><tr><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col">Coach</th><th scope="col">Plan</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Name">Elin Aebischer</td><td data-label="Klasse">OS 7</td><td data-label="Coach">Lukas Meier</td><td data-label="Plan"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></td></tr>
+          <tr><td data-label="Name">Noah Gerber</td><td data-label="Klasse">OS 8</td><td data-label="Coach">Lukas Meier</td><td data-label="Plan"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.500"/></svg>Ohne Plan</span></td></tr>
+          <tr><td data-label="Name">Lara Hofer</td><td data-label="Klasse">OS 9</td><td data-label="Coach">Petra Lang</td><td data-label="Plan"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></td></tr>
+          <tr><td data-label="Name">Nora Keller</td><td data-label="Klasse">OS 8</td><td data-label="Coach">Lukas Meier</td><td data-label="Plan"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Eingereicht</span></td></tr>
+          <tr><td data-label="Name">Jonas Roth</td><td data-label="Klasse">OS 7</td><td data-label="Coach">Petra Lang</td><td data-label="Plan"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></td></tr>
+          <tr><td data-label="Name">Mia Zbinden</td><td data-label="Klasse">OS 9</td><td data-label="Coach">Lukas Meier</td><td data-label="Plan"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+
+<sc-if value="{{isClosed}}" hint-placeholder-val="{{ false }}">
+  <button type="button" class="sk-btn" onClick="{{open}}" style="position: absolute; right: 16px; bottom: 80px; z-index: 1; border-color: transparent; border-radius: 99px; background: var(--sk-accent); color: var(--sk-on-accent); box-shadow: var(--sk-shadow-2)">
+    <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Feedback
+  </button>
+</sc-if>
+
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{ true }}">
+  <div class="fb-layer" style="position: absolute; inset: 0; z-index: 2; display: grid; overflow: auto">
+    <section class="fb-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-title" style="width: 100%; min-width: 0; display: flex; flex-direction: column; background: var(--sk-surface)">
+      <header class="sk-topbar">
+        <h2 class="sk-h3" id="fb-title" style="flex: 1; min-width: 0">Feedback zur Testversion</h2>
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Schliessen" onClick="{{close}}" style="margin-right: -10px">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <sc-if value="{{isForm}}" hint-placeholder-val="{{ true }}">
+        <form class="sk-form" style="max-width: none; padding: 16px">
+          <p class="sk-sm sk-muted" style="margin: 0">Was ist dir aufgefallen? Schreibe kurz, was du erwartet hast und was stattdessen zu sehen war.</p>
+
+          <div class="sk-field">
+            <label class="sk-label" for="fb-note">Notiz</label>
+            <textarea class="sk-input" id="fb-note" name="note" rows="4" aria-describedby="fb-note-help">Bitte die Wochenstunden neben jedem Namen anzeigen.</textarea>
+            <div class="sk-help" id="fb-note-help">Die Testversion enthält nur erfundene Daten. Schreibe keine echten Personendaten in die Notiz.</div>
+          </div>
+
+          <div class="sk-field">
+            <div class="sk-label" id="fb-image">Bild <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></div>
+            <sc-if value="{{noImage}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-drop" aria-labelledby="fb-image fb-image-add" onClick="{{attach}}" style="width: 100%; padding: 16px; font-family: var(--sk-font); cursor: pointer">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="9" cy="9" r="1.500"/></svg>
+                <span class="sk-strong" id="fb-image-add" style="color: var(--sk-text)">Bild anhängen</span>
+                <span class="sk-xs">Ein Foto oder Bildschirmfoto der Stelle</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{hasImage}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-row" style="padding: 4px 4px 4px 12px">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="9" cy="9" r="1.500"/></svg>
+                <span style="flex: 1; min-width: 0">
+                  <span class="sk-strong" style="display: block; overflow-wrap: anywhere">bildschirm-einschreibungen.jpg</span>
+                  <span class="sk-xs sk-muted sk-num">1,4 MB</span>
+                </span>
+                <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Bild entfernen" onClick="{{detach}}">
+                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+              </div>
+            </sc-if>
+          </div>
+
+          <section aria-labelledby="fb-context" style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--sk-r); background: var(--sk-sunken)">
+            <h3 class="sk-over" id="fb-context" style="margin: 0">Wird automatisch mitgeschickt</h3>
+            <dl class="sk-kv">
+              <dt style="margin-top: 0">Seite</dt><dd style="overflow-wrap: anywhere">Einschreibungen Epoche 2 · /epochs/2/enrolments</dd>
+              <dt>Build</dt><dd class="sk-num">3f2a91c</dd>
+              <dt>Sprache</dt><dd>de-CH</dd>
+              <dt>Bildschirm</dt><dd class="sk-num">{{viewport}}</dd>
+            </dl>
+          </section>
+
+          <div class="sk-actions" style="justify-content: flex-end">
+            <button type="button" class="sk-btn" onClick="{{close}}">Abbrechen</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{send}}">Feedback senden</button>
+          </div>
+        </form>
+      </sc-if>
+
+      <sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px 24px; text-align: center">
+          <div aria-hidden="true" style="display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--sk-ok-soft); color: var(--sk-ok)">
+            <svg class="sk-i" style="width: 28px; height: 28px" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+          </div>
+          <h3 class="sk-h2">Danke für dein Feedback</h3>
+          <p style="margin: 0; max-width: 400px">{{sentText}}</p>
+          <p class="sk-sm sk-muted sk-num" style="margin: 0">Feedback Nr. 27 · gesendet um 14:06</p>
+          <div class="sk-actions" style="align-self: stretch; justify-content: center; padding-top: 8px">
+            <button type="button" class="sk-btn" onClick="{{again}}">Weiteres Feedback</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{close}}">Zurück zur Seite</button>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'form', image: false };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const open = st.view !== 'closed';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      appHidden: open ? 'true' : 'false',
+      isOpen: open,
+      isClosed: !open,
+      isForm: st.view === 'form',
+      isSent: st.view === 'sent',
+      noImage: !st.image,
+      hasImage: st.image,
+      viewport: phone ? '390 × 844' : '1280 × 900',
+      sentText: 'Deine Notiz ist gespeichert, zusammen mit Seite, Build, Sprache und Bildschirmgrösse' + (st.image ? ' und deinem Bild.' : '.'),
+      open: () => this.setState({ view: 'form' }),
+      close: () => this.setState({ view: 'closed' }),
+      send: () => this.setState({ view: 'sent' }),
+      again: () => this.setState({ view: 'form', image: false }),
+      attach: () => this.setState({ image: true }),
+      detach: () => this.setState({ image: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

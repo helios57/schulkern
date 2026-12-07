@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Person bearbeiten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div class="sk-over" id="pe-variant">Beispiel auf diesem Entwurf</div>
+      <div class="sk-seg" role="group" aria-labelledby="pe-variant" style="align-self: flex-start">
+        <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+          <button type="button" aria-pressed="{{m.on}}" onClick="{{m.pick}}">{{m.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <header class="sk-pagehead">
+      <div>
+        <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}"><a class="sk-btn sk-btn--ghost" href="PersonDetail.dc.html" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Nora Keller</a></sc-if>
+        <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}"><a class="sk-btn sk-btn--ghost" href="People.dc.html" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Personen</a></sc-if>
+        <h1 class="sk-h1">{{title}}</h1>
+        <div class="sk-sm sk-muted">{{lead}}</div>
+      </div>
+    </header>
+
+    <form aria-label="{{title}}" style="display: flex; flex-direction: column; gap: 16px">
+      <div class="sk-cols">
+
+        <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <section class="sk-card">
+            <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+              <legend class="sk-h3" style="padding: 0; margin-bottom: 12px">Person</legend>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-first">Vorname</label>
+                  <input class="sk-input" id="pe-first" type="text" autocomplete="off" value="{{first}}" onChange="{{setFirst}}" aria-invalid="{{firstBad}}">
+                  <sc-if value="{{firstBad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Vorname fehlt.</div></sc-if>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-last">Nachname</label>
+                  <input class="sk-input" id="pe-last" type="text" autocomplete="off" value="{{last}}" onChange="{{setLast}}" aria-invalid="{{lastBad}}">
+                  <sc-if value="{{lastBad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Nachname fehlt.</div></sc-if>
+                </div>
+              </div>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-birth">Geburtsdatum</label>
+                  <input class="sk-input" id="pe-birth" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{birth}}" onChange="{{setBirth}}" aria-describedby="pe-birth-h">
+                  <div class="sk-help" id="pe-birth-h">Format TT.MM.JJJJ</div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-lang">Sprache</label>
+                  <select class="sk-input" id="pe-lang" aria-describedby="pe-lang-h">
+                    <option value="de-CH" selected>Deutsch</option>
+                    <option value="fr-CH">Français</option>
+                    <option value="it-CH">Italiano</option>
+                    <option value="en">English</option>
+                  </select>
+                  <div class="sk-help" id="pe-lang-h">Gilt für App, E-Mails und PDFs.</div>
+                </div>
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="pe-mail">E-Mail (für das Login, optional)</label>
+                <input class="sk-input" id="pe-mail" type="email" inputmode="email" autocomplete="off" value="{{mail}}" onChange="{{setMail}}" aria-describedby="pe-mail-h">
+                <div class="sk-help" id="pe-mail-h">Ein Login gibt es ab der Oberstufe. Für jüngere Kinder planen die Eltern.</div>
+              </div>
+              <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+                <div class="sk-sm sk-muted">Externe ID <span class="sk-num sk-strong">S-1042</span> · ordnet die Person dem Import zu und ist nicht änderbar. Name, Geburtsdatum, Stufe, Klasse und E-Mail kommen aus dem Import.</div>
+              </sc-if>
+              <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-sm sk-muted">Manuell erfasste Personen haben keine externe ID. Der Import verändert sie nicht.</div>
+              </sc-if>
+            </fieldset>
+          </section>
+
+          <section class="sk-card">
+            <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+              <legend class="sk-h3" style="padding: 0; margin-bottom: 12px">Schule</legend>
+              <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+                <div class="sk-fieldrow">
+                  <div class="sk-field">
+                    <label class="sk-label" for="pe-grade">Stufe</label>
+                    <select class="sk-input" id="pe-grade" onChange="{{setGrade}}">
+                      <option value="Kindergarten">Kindergarten</option>
+                      <option value="1. Klasse">1. Klasse</option>
+                      <option value="2. Klasse">2. Klasse</option>
+                      <option value="3. Klasse">3. Klasse</option>
+                      <option value="4. Klasse">4. Klasse</option>
+                      <option value="5. Klasse">5. Klasse</option>
+                      <option value="6. Klasse">6. Klasse</option>
+                      <option value="OS 7">OS 7</option>
+                      <option value="OS 8" selected>OS 8</option>
+                      <option value="OS 9">OS 9</option>
+                    </select>
+                  </div>
+                  <div class="sk-field">
+                    <label class="sk-label" for="pe-class">Klasse</label>
+                    <select class="sk-input" id="pe-class" onChange="{{setCls}}">
+                      <option value="Basisstufe">Basisstufe</option>
+                      <option value="3./4. Klasse">3./4. Klasse</option>
+                      <option value="5./6. Klasse">5./6. Klasse</option>
+                      <option value="OS 7/8" selected>OS 7/8</option>
+                      <option value="OS 8/9">OS 8/9</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-coach">Coach</label>
+                  <select class="sk-input" id="pe-coach" aria-describedby="pe-coach-h">
+                    <option value="Andrea Frei">Andrea Frei</option>
+                    <option value="Miriam Hofer">Miriam Hofer</option>
+                    <option value="Sarah Kunz">Sarah Kunz</option>
+                    <option value="Lukas Meier" selected>Lukas Meier (Klassenlehrperson)</option>
+                    <option value="Daniel Ryser">Daniel Ryser</option>
+                    <option value="Pascal Wenger">Pascal Wenger</option>
+                  </select>
+                  <div class="sk-help" id="pe-coach-h">Ohne Auswahl ist die Klassenlehrperson Coach. Ziel pro Epoche: 22–24 Wochenstunden; das Band legt der Coach im Epochenplan fest.</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-fieldrow">
+                  <div class="sk-field">
+                    <label class="sk-label" for="pn-grade">Stufe</label>
+                    <select class="sk-input" id="pn-grade">
+                      <option value="" selected>Bitte wählen</option>
+                      <option value="Kindergarten">Kindergarten</option>
+                      <option value="1. Klasse">1. Klasse</option>
+                      <option value="2. Klasse">2. Klasse</option>
+                      <option value="3. Klasse">3. Klasse</option>
+                      <option value="4. Klasse">4. Klasse</option>
+                      <option value="5. Klasse">5. Klasse</option>
+                      <option value="6. Klasse">6. Klasse</option>
+                      <option value="OS 7">OS 7</option>
+                      <option value="OS 8">OS 8</option>
+                      <option value="OS 9">OS 9</option>
+                    </select>
+                  </div>
+                  <div class="sk-field">
+                    <label class="sk-label" for="pn-class">Klasse</label>
+                    <select class="sk-input" id="pn-class">
+                      <option value="" selected>Bitte wählen</option>
+                      <option value="Basisstufe">Basisstufe</option>
+                      <option value="3./4. Klasse">3./4. Klasse</option>
+                      <option value="5./6. Klasse">5./6. Klasse</option>
+                      <option value="OS 7/8">OS 7/8</option>
+                      <option value="OS 8/9">OS 8/9</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pn-coach">Coach</label>
+                  <select class="sk-input" id="pn-coach" aria-describedby="pn-coach-h">
+                    <option value="" selected>Klassenlehrperson (Standard)</option>
+                    <option value="Andrea Frei">Andrea Frei</option>
+                    <option value="Miriam Hofer">Miriam Hofer</option>
+                    <option value="Sarah Kunz">Sarah Kunz</option>
+                    <option value="Lukas Meier">Lukas Meier</option>
+                    <option value="Daniel Ryser">Daniel Ryser</option>
+                    <option value="Pascal Wenger">Pascal Wenger</option>
+                  </select>
+                  <div class="sk-help" id="pn-coach-h">Ohne Auswahl ist die Klassenlehrperson Coach. Das Ziel pro Epoche legt der Coach im Epochenplan fest.</div>
+                </div>
+              </sc-if>
+            </fieldset>
+          </section>
+        </div>
+
+        <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <section class="sk-card">
+            <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+              <legend class="sk-h3" style="padding: 0; margin-bottom: 12px">Eltern</legend>
+
+              <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                    <span style="flex: 1 1 140px; min-width: 0">
+                      <span class="sk-strong" style="display: block">Mirjam Keller</span>
+                      <span class="sk-xs sk-muted" style="display: block; overflow-wrap: anywhere">mirjam@example.ch</span>
+                    </span>
+                    <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 8px">Verknüpfung lösen</button>
+                  </div>
+                  <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+                    <legend class="sk-label" style="padding: 0">Rechte von Mirjam Keller</legend>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 12px">
+                      <sc-for list="{{flags}}" as="fl" hint-placeholder-count="6">
+                        <label class="sk-check"><input type="checkbox" checked="{{fl.on}}" onChange="{{fl.toggle}}">{{fl.label}}</label>
+                      </sc-for>
+                    </div>
+                  </fieldset>
+                  <div class="sk-help" style="margin: 0">Importierte Eltern starten mit Sorgerecht und Schulisches. Jede Änderung wird protokolliert.</div>
+                </div>
+              </sc-if>
+
+              <div style="display: flex; flex-direction: column; gap: 14px; padding: 12px; border: 1px dashed var(--sk-border-strong); border-radius: var(--sk-r)">
+                <div class="sk-strong sk-sm">Elternteil hinzufügen</div>
+                <div class="sk-fieldrow">
+                  <div class="sk-field">
+                    <label class="sk-label" for="pe-gfirst">Vorname</label>
+                    <input class="sk-input" id="pe-gfirst" type="text" autocomplete="off" value="{{gFirst}}" onChange="{{setGFirst}}">
+                  </div>
+                  <div class="sk-field">
+                    <label class="sk-label" for="pe-glast">Nachname</label>
+                    <input class="sk-input" id="pe-glast" type="text" autocomplete="off" value="{{gLast}}" onChange="{{setGLast}}">
+                  </div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-gmail">E-Mail</label>
+                  <input class="sk-input" id="pe-gmail" type="email" inputmode="email" autocomplete="off" value="{{gMail}}" onChange="{{setGMail}}" aria-invalid="{{gMailBad}}" aria-describedby="pe-gmail-h">
+                  <sc-if value="{{gMailBad}}" hint-placeholder-val="{{ true }}"><div class="sk-error" id="pe-gmail-e"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Die E-Mail-Adresse ist unvollständig, zum Beispiel name@example.ch.</div></sc-if>
+                  <div class="sk-help" id="pe-gmail-h">Bestehende Eltern werden an der E-Mail-Adresse erkannt und nur verknüpft.</div>
+                </div>
+                <div class="sk-actions">
+                  <button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Hinzufügen</button>
+                  <button type="button" class="sk-btn sk-btn--ghost" onClick="{{clearG}}">Verwerfen</button>
+                </div>
+              </div>
+              <div class="sk-help" style="margin: 0">Einladungen gehen nie beim Speichern raus, sondern erst mit einer Einladungswelle.</div>
+            </fieldset>
+          </section>
+        </div>
+      </div>
+
+      <sc-if value="{{hasDiff}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-banner" role="group" aria-labelledby="pe-diff-h">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <div><span class="sk-strong" id="pe-diff-h">{{diffTitle}}</span> Der nächste Import überschreibt die Korrektur nicht; sie erscheint im Abgleichsbericht und mit Override-Kennzeichen bei der Person. Dafür braucht es eine Begründung.</div>
+            <sc-for list="{{diffs}}" as="d" hint-placeholder-count="1">
+              <div class="sk-field" style="max-width: 560px">
+                <label class="sk-label" for="{{d.id}}">{{d.label}}</label>
+                <input class="sk-input" id="{{d.id}}" type="text" autocomplete="off" value="{{d.reason}}" onChange="{{d.set}}" aria-invalid="{{d.bad}}">
+                <sc-if value="{{d.bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Begründung fehlt.</div></sc-if>
+                <div class="sk-help">{{d.help}}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+        <div class="sk-sm" role="status" style="flex: 1 1 220px; min-width: 0; color: {{statusColor}}">{{status}}</div>
+        <div class="sk-actions">
+          <a class="sk-btn" href="PersonDetail.dc.html">Abbrechen</a>
+          <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">{{saveLabel}}</button>
+        </div>
+      </div>
+    </form>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.startState('edit');
+  }
+  startState(mode) {
+    const edit = mode === 'edit';
+    return {
+      mode: mode, tried: false, saved: false,
+      f: edit
+        ? { first: 'Nora', last: 'Keller', birth: '14.03.2012', mail: 'nora.keller@example.ch', grade: 'OS 8', cls: 'OS 7/8', gFirst: 'Peter', gLast: 'Keller', gMail: 'peter.keller@example' }
+        : { first: '', last: '', birth: '', mail: '', grade: '', cls: '', gFirst: '', gLast: '', gMail: '' },
+      reasons: { first: 'Schreibweise gemäss Pass' },
+      flags: { custody: true, academic: true }
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const f = st.f;
+    const edit = st.mode === 'edit';
+    const set = (key) => (e) => this.setState({ f: Object.assign({}, f, { [key]: e.target.value }), saved: false });
+
+    const source = { first: 'Norah', last: 'Keller', birth: '14.03.2012', mail: 'nora.keller@example.ch', grade: 'OS 8', cls: 'OS 7/8' };
+    const names = { first: 'Vorname', last: 'Nachname', birth: 'Geburtsdatum', mail: 'E-Mail', grade: 'Stufe', cls: 'Klasse' };
+    const diffs = !edit ? [] : Object.keys(source).filter((k) => f[k].trim() !== source[k]).map((k) => {
+      const reason = st.reasons[k] || '';
+      return {
+        id: 'pe-reason-' + k, label: 'Begründung für ' + names[k], reason: reason,
+        help: 'Hier «' + f[k] + '» · im Import «' + source[k] + '»',
+        missing: !reason.trim(), bad: st.tried && !reason.trim(),
+        set: (e) => this.setState({ reasons: Object.assign({}, st.reasons, { [k]: e.target.value }), saved: false })
+      };
+    });
+
+    const mailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
+    const gMailBad = f.gMail.trim() !== '' && !mailOk(f.gMail);
+    const firstBad = st.tried && !f.first.trim();
+    const lastBad = st.tried && !f.last.trim();
+    const problems = [];
+    if (!f.first.trim()) problems.push('Vorname');
+    if (!f.last.trim()) problems.push('Nachname');
+    if (gMailBad) problems.push('E-Mail des neuen Elternteils');
+    diffs.forEach((d) => { if (d.missing) problems.push(d.label); });
+
+    const flagNames = [['custody', 'Sorgerecht'], ['academic', 'Schulisches'], ['billing', 'Rechnungen'], ['pickup', 'Abholen'], ['consent', 'Einwilligungen'], ['info', 'Nur Information']];
+    let status = '';
+    if (st.saved) status = 'Gespeichert um 09:14. Die Änderung steht im Protokoll.';
+    else if (st.tried && problems.length) status = 'Noch nicht gespeichert. Bitte prüfen: ' + problems.join(', ') + '.';
+    else if (gMailBad) status = '1 Feld braucht eine Korrektur: E-Mail des neuen Elternteils.';
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1280px',
+      modes: [['edit', 'Bearbeiten'], ['new', 'Neu erfassen']].map((m) => ({ label: m[1], on: st.mode === m[0], pick: () => this.setState(this.startState(m[0])) })),
+      isEdit: edit, isNew: !edit,
+      title: edit ? 'Nora Keller bearbeiten' : 'Schülerin oder Schüler erfassen',
+      lead: edit ? 'Schülerin · OS 8 · aus dem Import' : 'Für Personen, die nicht aus dem Import kommen.',
+      first: f.first, last: f.last, birth: f.birth, mail: f.mail,
+      setFirst: set('first'), setLast: set('last'), setBirth: set('birth'), setMail: set('mail'),
+      setGrade: set('grade'), setCls: set('cls'),
+      firstBad: firstBad, lastBad: lastBad,
+      gFirst: f.gFirst, gLast: f.gLast, gMail: f.gMail,
+      setGFirst: set('gFirst'), setGLast: set('gLast'), setGMail: set('gMail'),
+      gMailBad: gMailBad,
+      clearG: () => this.setState({ f: Object.assign({}, f, { gFirst: '', gLast: '', gMail: '' }), saved: false }),
+      flags: flagNames.map((n) => ({
+        label: n[1], on: !!st.flags[n[0]],
+        toggle: () => this.setState({ flags: Object.assign({}, st.flags, { [n[0]]: !st.flags[n[0]] }), saved: false })
+      })),
+      hasDiff: diffs.length > 0,
+      diffTitle: diffs.length === 1 ? '1 Feld weicht vom Import ab.' : diffs.length + ' Felder weichen vom Import ab.',
+      diffs: diffs,
+      status: status,
+      statusColor: st.saved ? 'var(--sk-ok)' : 'var(--sk-danger)',
+      saveLabel: diffs.length ? 'Mit Korrektur speichern' : 'Speichern',
+      save: () => this.setState(problems.length ? { tried: true, saved: false } : { tried: false, saved: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

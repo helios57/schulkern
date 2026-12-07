@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Module suchen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026 · Einschreiben bis Fr, 09.10., 18:00</div>
+        <h1 class="sk-h1">Module suchen</h1>
+      </div>
+      <nav class="sk-seg" aria-label="Ansicht">
+        <a href="Planner.dc.html">Wochenplan</a>
+        <a href="#suche" aria-current="page">Module suchen</a>
+      </nav>
+    </div>
+
+    <section class="sk-card" aria-label="Dein Stand" style="position: sticky; top: 0; z-index: 2; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--sk-shadow-1)">
+      <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px">
+        <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{ws}}</span>
+        <span class="sk-sm sk-strong" style="flex: 1 1 auto">Wochenstunden</span>
+        <span class="sk-sm sk-muted sk-num" style="white-space: nowrap">Ziel 22–24 · {{count}} Module</span>
+      </div>
+      <div class="sk-meter"><span style="width: {{wsPct}}"></span></div>
+      <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
+    </section>
+
+    <section aria-label="Suche und Filter" style="display: flex; flex-direction: column; gap: 10px">
+      <div class="sk-field" style="max-width: 560px">
+        <label class="sk-label" for="br-q">Modul, Fach oder Lehrperson suchen</label>
+        <input class="sk-input" id="br-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="z. B. Holz, Musik, Meier" value="{{q}}" onChange="{{setQ}}">
+      </div>
+      <div role="group" aria-label="Filter" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{chips}}" as="f" hint-placeholder-count="5">
+          <sc-if value="{{f.isDrop}}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="sk-btn" aria-expanded="{{f.open}}" onClick="{{f.click}}" style="{{f.style}}">{{f.label}}<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          </sc-if>
+          <sc-if value="{{f.isToggle}}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="sk-btn" aria-pressed="{{f.on}}" onClick="{{f.click}}" style="{{f.style}}">
+              <sc-if value="{{f.on}}" hint-placeholder-val="{{ true }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if>{{f.label}}</button>
+          </sc-if>
+        </sc-for>
+      </div>
+      <sc-if value="{{hasPanel}}" hint-placeholder-val="{{ false }}">
+        <div role="group" aria-label="{{panelLabel}}" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border: 1px solid var(--sk-border); border-radius: calc(var(--sk-r) + 4px); background: var(--sk-surface)">
+          <sc-for list="{{panel}}" as="p" hint-placeholder-count="6">
+            <button type="button" class="sk-btn" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </section>
+
+    <section aria-label="Ergebnisse" style="display: flex; flex-direction: column; gap: 10px">
+      <p class="sk-over" role="status" style="margin: 0">{{countLabel}}</p>
+
+      <sc-if value="{{hasCards}}" hint-placeholder-val="{{ true }}">
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px">
+          <sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+            <li class="sk-card" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; min-width: 0">
+              <a href="OfferingInfo.dc.html" style="display: flex; flex-direction: column; gap: 6px; min-height: 44px; text-decoration: none">
+                <span style="display: flex; align-items: flex-start; gap: 8px">
+                  <h2 class="sk-h3" style="flex: 1; min-width: 0; font-size: var(--sk-fs-lg)">{{c.title}}</h2>
+                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg>
+                </span>
+                <span style="display: flex; flex-wrap: wrap; gap: 4px">
+                  <span class="sk-chip">{{c.subject}}</span>
+                  <span class="sk-chip">{{c.kind}}</span>
+                  <span class="sk-chip sk-chip--primary sk-num">{{c.wsLabel}}</span>
+                </span>
+                <span class="sk-sm sk-num"><span class="sk-strong">{{c.when}}</span> · {{c.teacher}}</span>
+                <span class="sk-sm sk-muted sk-num">{{c.places}}</span>
+              </a>
+
+              <sc-if value="{{c.ruleOk}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-xs" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><span><span class="sk-strong" style="color: var(--sk-ok)">Regel erfüllt:</span> {{c.rule}}</span></div>
+              </sc-if>
+              <sc-if value="{{c.ruleBad}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-xs" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong" style="color: var(--sk-warn)">Regel nicht erfüllt:</span> {{c.rule}}</span></div>
+              </sc-if>
+              <sc-if value="{{c.clash}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-xs" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong" style="color: var(--sk-warn)">Zeitfenster schon belegt:</span> {{c.clashWith}}</span></div>
+              </sc-if>
+
+              <div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+                <sc-if value="{{c.canAct}}" hint-placeholder-val="{{ true }}">
+                  <button type="button" class="sk-btn sk-btn--block" onClick="{{c.act}}" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{c.actLabel}}</button>
+                </sc-if>
+                <sc-if value="{{c.needsDecision}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-xs sk-muted">Dein Coach oder die Lehrperson entscheidet dann.</div>
+                </sc-if>
+                <sc-if value="{{c.isMine}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px">
+                    <sc-if value="{{c.isIn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingeschrieben</span></sc-if>
+                    <sc-if value="{{c.isReq}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Platz angefragt</span></sc-if>
+                    <sc-if value="{{c.isWait}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wartet auf Entscheid</span></sc-if>
+                    <button type="button" class="sk-btn sk-btn--ghost" aria-label="{{c.removeLabel}}" onClick="{{c.remove}}" style="margin-right: -10px">Entfernen</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{c.isWait}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-field">
+                    <label class="sk-label" for="{{c.noteId}}">Warum möchtest du das Modul? (optional)</label>
+                    <input class="sk-input" id="{{c.noteId}}" type="text" autocomplete="off" value="{{c.note}}" onChange="{{c.setNote}}">
+                  </div>
+                </sc-if>
+                <sc-if value="{{c.isRej}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
+                    <span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückgewiesen</span>
+                    <span class="sk-sm">{{c.rejText}}</span>
+                  </div>
+                </sc-if>
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+      </sc-if>
+
+      <sc-if value="{{noCards}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-empty sk-card">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+          <div class="sk-strong">Kein Modul passt zu deiner Suche.</div>
+          <div>Ändere den Suchtext oder nimm einen Filter weg.</div>
+          <button type="button" class="sk-btn" onClick="{{reset}}">Filter zurücksetzen</button>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      q: '', subject: '', day: '', kind: '', open: '', fit: true, free: false,
+      mine: { math: 'in', holz: 'req', chor: 'in', theater: 'in', beruf: 'rej' },
+      notes: {}
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const fmt = (n) => String(n).replace('.', ',');
+    const GT = 'Treffpunkt';
+    const GA = 'Treffpunkt mit Aufträgen';
+    // win: weekday + window numbers; rule: [text, met for Nora (OS 8)]
+    const offers = [
+      { id: 'kochen', title: 'Kochen', subject: 'Hauswirtschaft', kind: GT, ws: 1, day: 'Mo', win: ['Mo2'], when: 'Mo 09:45–10:45', teacher: 'Ruth Ammann', max: 8, count: 5 },
+      { id: 'math', title: 'Mathematik: Prozentrechnen', subject: 'Mathematik', kind: GA, ws: 1.5, day: 'Mo', win: ['Mo4'], when: 'Mo 13:30–14:30', teacher: 'Lukas Meier', count: 17 },
+      { id: 'sport', title: 'Sport: Ballspiele', subject: 'Sport', kind: GT, ws: 2, day: 'Mo', win: ['Mo4', 'Mo5'], when: 'Mo 13:30–15:45', teacher: 'Carla Hofer', count: 18 },
+      { id: 'beweg', title: 'Bewegung und Entspannung', subject: 'Sport', kind: GT, ws: 1, day: 'Mo', win: ['Mo5'], when: 'Mo 14:45–15:45', teacher: 'Carla Hofer', count: 14 },
+      { id: 'gleich', title: 'Mathematik: Gleichungen', subject: 'Mathematik', kind: GA, ws: 1.5, day: 'Mo', win: ['Mo5'], when: 'Mo 14:45–15:45', teacher: 'Simon Graf', count: 9, rule: ['Nur nach Absprache mit der Lehrperson.', false] },
+      { id: 'beruf', title: 'Berufswahl', subject: 'Berufswahl', kind: GT, ws: 1, day: 'Di', win: ['Di1'], when: 'Di 08:30–09:30', teacher: 'Petra Lang', count: 12, rule: ['Erst ab 9. Klasse.', false],
+        rej: 'Lukas Meier: «Berufswahl ist für die 9. Klasse gedacht. Wir planen es zusammen für das nächste Schuljahr.»' },
+      { id: 'hand', title: 'Handarbeit', subject: 'Gestalten', kind: GT, ws: 1, day: 'Di', win: ['Di3'], when: 'Di 11:00–12:00', teacher: 'Ruth Ammann', max: 10, count: 8 },
+      { id: 'holz', title: 'Holzwerkstatt II', subject: 'Werken', kind: GT, ws: 2, day: 'Di', win: ['Di4', 'Di5'], when: 'Di 13:30–15:45', teacher: 'Lukas Meier', max: 12, count: 11, rule: ['Nur wenn Holzwerkstatt I schon besucht wurde.', true] },
+      { id: 'robo', title: 'Robotik-Labor', subject: 'Technik', kind: GT, ws: 1, day: 'Di', win: ['Di4'], when: 'Di 13:30–14:30', teacher: 'Simon Graf', max: 8, count: 11 },
+      { id: 'toepf', title: 'Töpfern', subject: 'Gestalten', kind: GT, ws: 1, day: 'Di', win: ['Di4'], when: 'Di 13:30–14:30', teacher: 'Ruth Ammann', count: 4 },
+      { id: 'englb1', title: 'Englisch B1', subject: 'Englisch', kind: GA, ws: 1.5, day: 'Mi', win: ['Mi1'], when: 'Mi 08:45–09:45', teacher: 'Carla Hofer', count: 11, rule: ['Nur wenn Englisch A2 schon besucht wurde.', false] },
+      { id: 'chor', title: 'Chor', subject: 'Musik', kind: GT, ws: 1, day: 'Mi', win: ['Mi2'], when: 'Mi 10:00–11:00', teacher: 'Jan Brunner', count: 23 },
+      { id: 'bruch2', title: 'Bruchrechnen · G2', subject: 'Mathematik', kind: GA, ws: 1.5, day: 'Do', win: ['Do3'], when: 'Do 11:00–12:00', teacher: 'Simon Graf', count: 13 },
+      { id: 'theater', title: 'Theater', subject: 'Theater', kind: GT, ws: 2, day: 'Do', win: ['Do4', 'Do5'], when: 'Do 13:30–15:45', teacher: 'Carla Hofer', count: 15 },
+      { id: 'garten', title: 'Schulgarten', subject: 'Natur und Technik', kind: GT, ws: 1, day: 'Do', win: ['Do4'], when: 'Do 13:30–14:30', teacher: 'Simon Graf', count: 10 },
+      { id: 'lese', title: 'Lesetagebuch', subject: 'Deutsch', kind: 'Selbstauftrag', ws: 1, day: 'Ohne feste Zeit', win: [], when: 'Ohne feste Zeit', teacher: 'Petra Lang', count: 22 }
+    ];
+    // windows taken by Nora's modules that are not in this list
+    const fixed = { Mo1: 'Lernzeit', Mo2: 'Geschichte: Entdeckungen', Mo3: 'Englisch A2', Di1: 'Französisch B1', Di2: 'Geografie: Alpen · G1', Mi1: 'Deutsch: Erzählen', Do1: 'Naturlehre: Wasser · G1', Do2: 'Geometrie: Dreiecke', Fr1: 'Deutsch: Rechtschreibung', Fr2: 'Klassenrat' };
+    const startMine = { math: 1, holz: 1, chor: 1, theater: 1 };
+    const active = (id) => st.mine[id] === 'in' || st.mine[id] === 'req' || st.mine[id] === 'wait';
+    // weekly hours: 14 WS in 10 modules that are not in this list (incl. the self module) + confirmed and requested ones here
+    const ws = offers.reduce((a, o) => a + (st.mine[o.id] === 'in' || st.mine[o.id] === 'req' ? o.ws : 0), 14);
+    const count = offers.reduce((a, o) => a + (st.mine[o.id] === 'in' || st.mine[o.id] === 'req' ? 1 : 0), 10);
+    const taken = Object.assign({}, fixed);
+    offers.forEach((o) => { if (active(o.id)) o.win.forEach((k) => { taken[k] = o.title; }); });
+
+    const pill = (on) => 'border-radius: 99px; padding: 6px 14px; white-space: normal; line-height: 1.2; text-align: left'
+      + (on ? '; border-color: var(--sk-primary); background: var(--sk-primary-soft); color: var(--sk-primary-text)' : '');
+    const groups = {
+      subject: { name: 'Fach', options: Array.from(new Set(offers.map((o) => o.subject))).sort() },
+      day: { name: 'Tag', options: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Ohne feste Zeit'] },
+      kind: { name: 'Art', options: Array.from(new Set(offers.map((o) => o.kind))) }
+    };
+    const drop = (key) => ({
+      isDrop: true, isToggle: false, on: !!st[key], open: st.open === key,
+      label: groups[key].name + (st[key] ? ': ' + st[key] : ''), style: pill(!!st[key]),
+      click: () => this.setState({ open: st.open === key ? '' : key })
+    });
+    const toggle = (key, label) => ({
+      isDrop: false, isToggle: true, on: st[key], open: false, label: label, style: pill(st[key]),
+      click: () => this.setState({ [key]: !st[key], open: '' })
+    });
+    const g = groups[st.open];
+    const panel = g ? [''].concat(g.options).map((v) => ({
+      label: v || 'Alle', on: st[st.open] === v, style: pill(st[st.open] === v),
+      pick: () => this.setState({ [st.open]: v, open: '' })
+    })) : [];
+
+    const q = st.q.trim().toLowerCase();
+    const cards = [];
+    offers.forEach((o) => {
+      const state = st.mine[o.id] || '';
+      const other = o.win.map((k) => taken[k]).filter((t) => t && t !== o.title);
+      const clash = !state && other.length > 0;
+      const hay = (o.title + ' ' + o.subject + ' ' + o.teacher + ' ' + o.kind).toLowerCase();
+      if (q && hay.indexOf(q) < 0) return;
+      if (st.subject && o.subject !== st.subject) return;
+      if (st.day && o.day !== st.day) return;
+      if (st.kind && o.kind !== st.kind) return;
+      if (st.fit && state !== 'wait' && state !== 'rej' && (other.length > 0 || (startMine[o.id] && !!state))) return;
+      const n = o.count + (state === 'in' || state === 'req' ? (startMine[o.id] ? 0 : 1) : (startMine[o.id] ? -1 : 0));
+      if (st.free && o.max && n >= o.max) return;
+      const ruleBad = !!o.rule && !o.rule[1];
+      const issue = clash || ruleBad;
+      const mineNow = state === 'in' || state === 'req' || state === 'wait';
+      cards.push({
+        title: o.title, subject: o.subject, kind: o.kind, wsLabel: o.ws ? fmt(o.ws) + ' WS' : 'ohne WS',
+        when: o.when, teacher: o.teacher,
+        places: !o.max ? n + ' eingeschrieben · ohne Platzgrenze'
+          : (n > o.max ? n + ' Anfragen für ' + o.max + ' Plätze · Ziehung am 09.10.' : n + ' von ' + o.max + ' Plätzen angefragt'),
+        rule: o.rule ? o.rule[0] : '', ruleOk: !!o.rule && o.rule[1], ruleBad: ruleBad,
+        clash: clash, clashWith: other.join(', '),
+        canAct: !state, needsDecision: !state && issue,
+        actLabel: issue ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben'),
+        act: () => this.setState({ mine: Object.assign({}, st.mine, { [o.id]: issue ? 'wait' : (o.max ? 'req' : 'in') }) }),
+        isMine: mineNow, isIn: state === 'in', isReq: state === 'req', isWait: state === 'wait', isRej: state === 'rej',
+        removeLabel: o.title + ' entfernen',
+        remove: () => { const m = Object.assign({}, st.mine); delete m[o.id]; this.setState({ mine: m }); },
+        noteId: 'br-note-' + o.id, note: st.notes[o.id] || '',
+        setNote: (e) => this.setState({ notes: Object.assign({}, st.notes, { [o.id]: e.target.value }) }),
+        rejText: o.rej || ''
+      });
+    });
+    const missing = 22 - ws;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2400px',
+      ws: fmt(ws), count: count, wsPct: Math.min(100, Math.round(100 * ws / 24)) + '%',
+      wsHint: missing > 0 ? 'Noch ' + fmt(missing) + ' WS bis zu deinem Ziel.' : 'Ziel erreicht.',
+      q: st.q, setQ: (e) => this.setState({ q: e.target.value }),
+      chips: [drop('subject'), drop('day'), drop('kind'), toggle('fit', 'Passt in meine freien Zeitfenster'), toggle('free', 'Noch Plätze frei')],
+      hasPanel: !!g, panelLabel: g ? g.name + ' wählen' : '', panel: panel,
+      cards: cards, hasCards: cards.length > 0, noCards: cards.length === 0,
+      countLabel: cards.length === 1 ? '1 Modul' : cards.length + ' Module',
+      reset: () => this.setState({ q: '', subject: '', day: '', kind: '', open: '', fit: true, free: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

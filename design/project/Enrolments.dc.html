@@ -15,37 +15,40 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; min-height: 1100px; display: flex; flex-wrap: wrap">
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
 
-  <nav class="sk-side" aria-label="Hauptnavigation" style="min-height: 1100px">
-    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px">
-      <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
-      <div class="sk-sm sk-strong" style="line-height: 1.2">Spiel-Schule</div>
-    </div>
-    <a href="#uebersicht"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
-    <a href="#personen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
-    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Epochen &amp; Module</a>
-    <a href="#exporte"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
-    <a href="ThemeStudio.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</a>
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
 
-  <main style="flex: 999 1 560px; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 20px">
-
-    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px">
-        <div class="sk-over">Epochen › Epoche 2 · 26.10.–18.12.2026</div>
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
+        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
         <h1 class="sk-h1">Einschreibungen Epoche 2</h1>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-          <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Fenster schliesst Fr, 09.10., 18:00</span>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 2px">
+          <span class="{{windowChipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>{{windowLabel}}</span>
           <span class="sk-chip">55 Schülerinnen und Schüler</span>
           <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
         </div>
       </div>
-      <button type="button" class="sk-btn">Erinnerung an 3 ohne Plan</button>
-      <a href="Catalog.dc.html" class="sk-btn">Angebote</a>
-    </header>
+      <div class="sk-actions">
+        <button type="button" class="sk-btn" onClick="{{remind}}">Erinnerung an 3 ohne Plan</button>
+      </div>
+    </div>
 
-    <section aria-label="Stand" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+    <section aria-label="Stand der Pläne" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px">
       <sc-for list="{{stats}}" as="t" hint-placeholder-count="4">
         <div class="sk-card" style="padding: 12px 16px">
           <div class="sk-sm sk-muted">{{t.label}}</div>
@@ -54,37 +57,62 @@ a{color:inherit}
       </sc-for>
     </section>
 
-    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <section class="sk-card" aria-labelledby="en-noplan-title" style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <h2 class="sk-h3" id="en-noplan-title" style="flex: 1; min-width: 0">Pläne bestätigt</h2>
+        <span class="sk-sm sk-strong sk-num">47 / 55</span>
+      </div>
+      <div class="sk-meter" role="img" aria-label="47 von 55 Plänen bestätigt"><span style="width: 85%"></span></div>
+      <div class="sk-sm"><span class="sk-strong">Ohne Plan:</span> Mia Lehmann (OS 8, Coach Lukas Meier) · Dario Costa (OS 7, Coach Andrea Frei) · Selin Kaya (OS 9, Coach Nina Hofer)</div>
+      <div class="sk-xs sk-muted" role="status">{{remindStatus}}</div>
+    </section>
 
-      <section aria-label="Angebote mit begrenzten Plätzen" style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-        <h2 class="sk-h3">Angebote mit begrenzten Plätzen</h2>
-        <sc-for list="{{offers}}" as="o" hint-placeholder-count="5">
+    <div class="sk-cols">
+
+      <section aria-labelledby="en-limited-title" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3" id="en-limited-title">Angebote mit begrenzten Plätzen</h2>
+        <sc-for list="{{offers}}" as="o" hint-placeholder-count="6">
           <article class="sk-card" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; border-color: {{o.border}}">
-            <div style="display: flex; align-items: flex-start; gap: 10px">
-              <div style="flex: 1; min-width: 0">
-                <div class="sk-h3">{{o.title}}</div>
-                <div class="sk-xs sk-muted">{{o.meta}}</div>
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px">
+              <div style="flex: 1 1 150px; min-width: 0">
+                <h3 class="sk-h3"><a href="OfferingDetail.dc.html" style="display: inline-block; margin: -12px 0; padding: 12px 0">{{o.title}}</a></h3>
+                <div class="sk-xs sk-muted sk-num">{{o.meta}}</div>
               </div>
-              <span class="{{o.chipCls}}">{{o.state}}</span>
+              <span class="{{o.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{o.icon}}"/></svg>{{o.state}}</span>
             </div>
             <div style="display: flex; align-items: center; gap: 10px">
               <div class="{{o.meterCls}}" style="flex: 1"><span style="width: {{o.pct}}"></span></div>
               <span class="sk-sm sk-strong sk-num">{{o.count}}</span>
             </div>
-            <sc-if value="{{o.low}}" hint-placeholder-val="{{ false }}">
+            <sc-if value="{{o.canCancel}}" hint-placeholder-val="{{ false }}">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-                <span class="sk-sm sk-muted" style="flex: 1 1 160px">Bei einer Absage wählen die 3 Eingeschriebenen neu; ihre Coaches werden informiert.</span>
-                <button type="button" class="sk-btn sk-btn--danger">Angebot absagen</button>
+                <span class="sk-sm sk-muted" style="flex: 1 1 160px">{{o.cancelText}}</span>
+                <button type="button" class="sk-btn sk-btn--danger" aria-expanded="{{o.asking}}" onClick="{{o.ask}}">Angebot absagen</button>
               </div>
+            </sc-if>
+            <sc-if value="{{o.asking}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-banner" role="alert" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                  <div><span class="sk-strong">{{o.title}} wirklich absagen?</span> {{o.askText}}</div>
+                  <div class="sk-actions">
+                    <button type="button" class="sk-btn sk-btn--danger" onClick="{{o.cancel}}">Ja, absagen</button>
+                    <button type="button" class="sk-btn" onClick="{{o.keep}}">Nicht absagen</button>
+                  </div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{o.cancelled}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-sm" role="status">{{o.cancelledText}}</div>
             </sc-if>
           </article>
         </sc-for>
       </section>
 
-      <aside class="sk-sheet" aria-label="Ziehung Robotik-Labor" style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+      <aside class="sk-sheet" aria-labelledby="en-draw-title" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
         <div>
-          <div class="sk-over">Ziehung · Vorschau</div>
-          <h2 class="sk-h2">Robotik-Labor</h2>
+          <div class="sk-over">{{drawOver}}</div>
+          <h2 class="sk-h2" id="en-draw-title">Robotik-Labor · G1</h2>
           <div class="sk-sm sk-muted sk-num">Di 13:30–14:30 · 11 Anfragen für 8 Plätze · Seed 20261009</div>
         </div>
         <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
@@ -92,56 +120,104 @@ a{color:inherit}
             <li class="sk-row">
               <span class="{{d.rankCls}}">{{d.pos}}</span>
               <span style="flex: 1; min-width: 0">{{d.name}} <span class="sk-xs sk-muted">· {{d.cls}}</span></span>
-              <sc-if value="{{d.won}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Platz</span></sc-if>
-              <sc-if value="{{d.lost}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent">{{d.next}}</span></sc-if>
+              <sc-if value="{{d.won}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{d.wonLabel}}</span></sc-if>
+              <sc-if value="{{d.lost}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>{{d.next}}</span></sc-if>
             </li>
           </sc-for>
         </ol>
-        <p class="sk-xs sk-muted" style="margin: 0">Die Reihenfolge wird aus dem Seed berechnet. Gleicher Seed, gleiches Ergebnis. Wer keinen Platz erhält, bleibt auf der Warteliste und rückt nach, sobald ein Platz frei wird.</p>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px">
-          <button type="button" class="sk-btn sk-btn--primary">Ziehung ausführen</button>
-          <button type="button" class="sk-btn">Platz zusätzlich vergeben</button>
+        <p class="sk-xs sk-muted" style="margin: 0">Die Reihenfolge wird aus dem Seed berechnet. Gleicher Seed, gleiches Ergebnis. Wer keinen Platz erhält, bleibt auf der Warteliste und rückt nach, sobald ein Platz frei wird. Nichts wird automatisch zugeteilt, ausser dem selbst gewählten Ersatz.</p>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div class="sk-actions">
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{runDraw}}">{{drawLabel}}</button>
+            <a href="OfferingDetail.dc.html" class="sk-btn">{{detailLabel}}</a>
+          </div>
+          <div class="sk-xs sk-muted" role="status">{{drawStatus}}</div>
         </div>
       </aside>
     </div>
   </main>
 </div>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1440,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1360}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { reminded: false, drawn: 0, asking: false, cancelled: false };
+  }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
-    const off = (title, meta, n, cap, state, kind) => ({
-      title: title, meta: meta, count: n + ' / ' + cap, pct: Math.min(100, Math.round(100 * n / cap)) + '%',
-      state: state, low: kind === 'low',
-      meterCls: kind === 'ok' ? 'sk-meter' : 'sk-meter sk-meter--warn',
-      chipCls: 'sk-chip' + (kind === 'ok' ? ' sk-chip--ok' : (kind === 'over' ? ' sk-chip--accent' : ' sk-chip--warn')),
-      border: kind === 'over' ? 'var(--sk-primary)' : 'var(--sk-border)'
-    });
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const drawn = st.drawn > 0;
+    const icons = { check: 'M5 12l5 5 9-10', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2', warn: 'M12 4l9 16H3zM12 10v4M12 17v.5', x: 'M6 6l12 12M18 6L6 18' };
+    const off = (title, meta, n, cap, kind) => {
+      const low = kind === 'low';
+      const gone = low && st.cancelled;
+      const moved = low && drawn ? 2 : 0;
+      const count = n + moved;
+      const over = kind === 'over';
+      const state = gone ? 'Abgesagt' : (over ? (drawn ? '8 Plätze vergeben · 3 auf der Warteliste' : 'Ziehung nötig') : (low ? 'Unter Mindestgrösse' : 'Reicht für alle'));
+      return {
+        title: title, meta: meta, count: (over && drawn ? cap : count) + ' / ' + cap,
+        pct: Math.min(100, Math.round(100 * count / cap)) + '%',
+        state: state,
+        icon: gone ? icons.x : (over ? (drawn ? icons.check : icons.clock) : (low ? icons.warn : icons.check)),
+        meterCls: kind === 'ok' || (over && drawn) ? 'sk-meter' : 'sk-meter sk-meter--warn',
+        chipCls: 'sk-chip' + (gone ? ' sk-chip--danger' : (kind === 'ok' || (over && drawn) ? ' sk-chip--ok' : (over ? ' sk-chip--accent' : ' sk-chip--warn'))),
+        border: over && !drawn ? 'var(--sk-primary)' : 'var(--sk-border)',
+        canCancel: low && !gone,
+        cancelText: 'Bei einer Absage wählen die ' + count + ' Eingeschriebenen neu; ihre Coaches werden informiert.',
+        asking: low && st.asking && !gone,
+        askText: count + ' Lernende und ihre Coaches werden informiert (Portal und neutrale E-Mail). Das Zeitfenster Di 13:30–14:30 wird in ihren Plänen wieder frei. Möglich bis zum Epochenbeginn am 26.10.2026.',
+        ask: () => this.setState({ asking: !st.asking }),
+        keep: () => this.setState({ asking: false }),
+        cancel: () => this.setState({ cancelled: true, asking: false }),
+        cancelled: gone,
+        cancelledText: 'Abgesagt am 06.10.2026, 14:05. ' + count + ' Lernende und ihre Coaches sind informiert und wählen im Zeitfenster Di 13:30–14:30 neu.'
+      };
+    };
     const dr = (pos, name, cls, next) => ({
-      pos: pos, name: name, cls: cls, won: !next, lost: !!next, next: next || '',
+      pos: pos, name: name, cls: cls, won: !next, lost: !!next,
+      wonLabel: drawn ? 'Bestätigt' : 'Platz',
+      next: next ? (drawn ? 'Warteliste · ' + next : (next === 'an Coach' ? 'an Coach' : 'Ersatz: ' + next)) : '',
       rankCls: next ? 'sk-rank sk-rank--soft' : 'sk-rank'
     });
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1360px',
+      windowLabel: drawn ? 'Fenster geschlossen seit Fr, 09.10., 18:00' : 'Fenster schliesst Fr, 09.10., 18:00',
+      windowChipCls: drawn ? 'sk-chip' : 'sk-chip sk-chip--primary',
+      remind: () => this.setState({ reminded: true }),
+      remindStatus: st.reminded
+        ? 'Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02.'
+        : 'Nichts wird automatisch zugeteilt. Wer bei Fensterschluss keinen bestätigten Plan hat, erscheint auf der Liste des Coachs.',
       stats: [
         { label: 'Pläne bestätigt', value: '47 von 55' }, { label: 'Eingereicht', value: '5' },
-        { label: 'Ohne Plan', value: '3' }, { label: 'Überbuchte Angebote', value: '1 von 6' }
+        { label: 'Ohne Plan', value: '3' }, { label: 'Überbuchte Angebote', value: drawn ? '0 von 6' : '1 von 6' }
       ],
       offers: [
-        off('Robotik-Labor', 'Di 13:30–14:30 · Sarah Kunz · max. 8', 11, 8, 'Ziehung nötig', 'over'),
-        off('Holzwerkstatt II', 'Di 13:30–15:45 · Lukas Meier · 6–12', 11, 12, 'Reicht für alle', 'ok'),
-        off('Handarbeit', 'Di 11:00–12:00 · Sarah Kunz · max. 10', 8, 10, 'Reicht für alle', 'ok'),
-        off('Schulband', 'Do 08:30–09:30 · Andrea Frei · max. 9', 7, 9, 'Reicht für alle', 'ok'),
-        off('Töpfern', 'Di 13:30–14:30 · mindestens 6', 3, 6, 'Unter Mindestgrösse', 'low')
+        off('Robotik-Labor · G1', 'Di 13:30–14:30 · Sarah Kunz · max. 8', 11, 8, 'over'),
+        off('Holzwerkstatt II', 'Di 13:30–15:45 · Lukas Meier · 6–12', 11, 12, 'ok'),
+        off('Handarbeit', 'Di 11:00–12:00 · Sarah Kunz · max. 10', 8, 10, 'ok'),
+        off('Schulband', 'Do 08:30–09:30 · Andrea Frei · max. 9', 7, 9, 'ok'),
+        off('Robotik-Labor · G2', 'Do 09:45–10:45 · Sarah Kunz · max. 8', 5, 8, 'ok'),
+        off('Töpfern', 'Di 13:30–14:30 · Ruth Amstutz · mindestens 6', 3, 6, 'low')
       ],
+      drawOver: drawn ? 'Ziehung · Ergebnis vom 09.10.2026, 18:00' : 'Ziehung · Vorschau',
       draw: [
         dr(1, 'Tim Aebi', 'OS 7'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'Noah Steiner', 'OS 7'), dr(4, 'Yara Haddad', 'OS 8'),
-        dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Lina Graf', 'OS 7'), dr(8, 'Elin Bucher', 'OS 7'),
-        dr(9, 'Jonas Frei', 'OS 9', 'Ersatz: Töpfern'), dr(10, 'Lara Wenger', 'OS 7', 'Ersatz: Töpfern'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
-      ]
+        dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Lena Hug', 'OS 7'), dr(8, 'Elin Bucher', 'OS 7'),
+        dr(9, 'Jonas Frei', 'OS 9', 'Töpfern'), dr(10, 'Lara Wenger', 'OS 7', 'Töpfern'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
+      ],
+      runDraw: () => this.setState({ drawn: st.drawn + 1 }),
+      drawLabel: drawn ? 'Ziehung wiederholen' : 'Ziehung ausführen',
+      detailLabel: drawn ? 'Zum Angebot' : 'Platz zusätzlich vergeben',
+      drawStatus: st.drawn > 1
+        ? 'Wiederholt: gleiches Ergebnis, Prüfsumme 9c41…e07a stimmt überein.'
+        : (drawn ? 'Ziehung ausgeführt. 8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Prüfsumme 9c41…e07a.' : 'Stand jetzt. Gezogen wird, wenn das Fenster schliesst.')
     };
   }
 }

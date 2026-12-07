@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einladungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Einladungen</h1>
+        <div class="sk-sm sk-muted">Konten gibt es nur auf Einladung. Einladungen gehen nie automatisch raus, sondern in Wellen, die das Büro hier startet.</div>
+      </div>
+    </header>
+
+    <nav aria-label="Bereich Personen" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="sk-btn sk-btn--ghost" href="People.dc.html">Liste</a>
+      <a class="sk-btn sk-btn--ghost" href="Classes.dc.html">Klassen und Coaches</a>
+      <a class="sk-btn sk-btn--ghost" href="#einladungen" aria-current="page" style="background: var(--sk-primary-soft)">Einladungen</a>
+      <a class="sk-btn sk-btn--ghost" href="RosterImport.dc.html">Import</a>
+    </nav>
+
+    <section class="sk-card" aria-labelledby="iv-new" style="display: flex; flex-direction: column; gap: 14px">
+      <h2 class="sk-h2" id="iv-new">{{newTitle}}</h2>
+
+      <sc-if value="{{justSent}}" hint-placeholder-val="{{ false }}">
+        <div><span class="sk-toast" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{sentLabel}}</span></div>
+      </sc-if>
+
+      <div class="sk-cols">
+        <fieldset style="flex: 1 1 280px; min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 2px">
+          <legend class="sk-h3" style="padding: 0; margin-bottom: 8px">Gruppen</legend>
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+            <sc-if value="{{g.has}}" hint-placeholder-val="{{ false }}">
+              <label class="sk-check" style="flex-wrap: wrap; padding: 4px 0">
+                <input type="checkbox" checked="{{g.on}}" onChange="{{g.toggle}}">
+                <span style="flex: 1 1 110px; min-width: 0">{{g.label}}</span>
+                <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{g.pending}}</span>
+              </label>
+            </sc-if>
+            <sc-if value="{{g.none}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-check" style="flex-wrap: wrap; padding: 4px 0; cursor: default">
+                <span aria-hidden="true" style="width: 20px; flex: none"></span>
+                <span class="sk-muted" style="flex: 1 1 110px; min-width: 0">{{g.label}}</span>
+                <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Alle eingeladen</span>
+              </div>
+            </sc-if>
+          </sc-for>
+          <div class="sk-help">Zur Auswahl stehen nur Personen, die noch keine Einladung erhalten haben. Kinder unter der Login-Stufe erhalten keine; ihre Eltern planen für sie.</div>
+        </fieldset>
+
+        <div style="flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <sc-if value="{{hasPreview}}" hint-placeholder-val="{{ true }}">
+            <section aria-labelledby="iv-prev" style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px">
+                <h3 class="sk-h3" id="iv-prev" style="flex: 1 1 160px">{{previewTitle}}</h3>
+                <sc-for list="{{langCounts}}" as="l" hint-placeholder-count="2">
+                  <span class="sk-chip">{{l.label}}</span>
+                </sc-for>
+              </div>
+              <table class="sk-table sk-table--cards">
+                <thead>
+                  <tr><th scope="col">Name</th><th scope="col">Gruppe</th><th scope="col">E-Mail</th><th scope="col">Sprache der E-Mail</th></tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{recipients}}" as="p" hint-placeholder-count="2">
+                    <tr>
+                      <td>{{p.name}}</td>
+                      <td data-label="Gruppe">{{p.group}}</td>
+                      <td data-label="E-Mail" style="overflow-wrap: anywhere">{{p.mail}}</td>
+                      <td data-label="Sprache der E-Mail">{{p.lang}}</td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </section>
+
+            <section aria-labelledby="iv-mail" style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                <h3 class="sk-h3" id="iv-mail" style="flex: 1 1 160px">Text der E-Mail</h3>
+                <div class="sk-seg" role="group" aria-label="Sprache der Vorschau">
+                  <sc-for list="{{mailLangs}}" as="o" hint-placeholder-count="2">
+                    <button type="button" lang="{{o.locale}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <figure lang="{{mailLocale}}" aria-label="Vorschau der E-Mail" style="margin: 0; padding: 16px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken); display: flex; flex-direction: column; gap: 10px">
+                <div class="sk-sm"><span class="sk-muted">{{mailSubjectLabel}}</span> <span class="sk-strong">{{mailSubject}}</span></div>
+                <div class="sk-sm">{{mailHello}}</div>
+                <div class="sk-sm">{{mailBody}}</div>
+                <div><span class="sk-btn sk-btn--primary">{{mailButton}}</span></div>
+                <div class="sk-xs sk-muted">{{mailFoot}}</div>
+              </figure>
+              <div class="sk-help" style="margin: 0">Jede Person erhält den Text in ihrer Sprache. Die E-Mail nennt kein Kind und kein Modul.</div>
+            </section>
+
+            <div class="sk-actions" style="justify-content: flex-end">
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{send}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>{{sendLabel}}</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{pickFirst}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-empty">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>
+              <div>Eine Gruppe wählen, dann zeigt die Vorschau, wer die Einladung erhält.</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-empty">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+              <div>Niemand wartet auf eine Einladung. Neue Personen erscheinen hier nach dem nächsten Import oder sobald sie erfasst sind.</div>
+              <a class="sk-btn" href="RosterImport.dc.html">Personen importieren</a>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="iv-sent" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="sk-h2" id="iv-sent">Gesendete Wellen</h2>
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr><th scope="col">Welle</th><th scope="col">Gruppen</th><th scope="col">Gesendet</th><th scope="col">Angenommen</th><th scope="col">Offen</th><th scope="col">Unzustellbar</th><th scope="col">Aktion</th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{waves}}" as="w" hint-placeholder-count="2">
+            <tr>
+              <td>
+                <span style="min-width: 0">
+                  <span style="display: block">{{w.name}}</span>
+                  <span class="sk-xs sk-muted sk-num" style="display: block; font-weight: 400; white-space: nowrap">{{w.date}}</span>
+                </span>
+              </td>
+              <td data-label="Gruppen">{{w.groups}}</td>
+              <td data-label="Gesendet" class="sk-num">{{w.sent}}</td>
+              <td data-label="Angenommen">
+                <span style="display: inline-flex; align-items: center; gap: 8px">
+                  <span class="sk-num">{{w.accepted}}</span>
+                  <span class="sk-meter" role="img" aria-label="{{w.pctLabel}}" style="width: 56px"><span style="width: {{w.pct}}"></span></span>
+                </span>
+              </td>
+              <td data-label="Offen" class="sk-num">{{w.open}}</td>
+              <td data-label="Unzustellbar">
+                <sc-if value="{{w.hasBounce}}" hint-placeholder-val="{{ false }}">
+                  <span style="display: inline-flex; align-items: center; gap: 8px">
+                    <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{w.bounced}}</span>
+                    <a href="People.dc.html" class="sk-sm" style="display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; color: var(--sk-primary-text)">Adressen prüfen</a>
+                  </span>
+                </sc-if>
+                <sc-if value="{{w.noBounce}}" hint-placeholder-val="{{ true }}"><span class="sk-num">0</span></sc-if>
+              </td>
+              <td data-label="Aktion">
+                <sc-if value="{{w.canResend}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" aria-label="{{w.resendAria}}" onClick="{{w.resend}}">{{w.resendLabel}}</button></sc-if>
+                <sc-if value="{{w.resent}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erneut gesendet</span></sc-if>
+                <sc-if value="{{w.nothingOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-muted">alle angenommen</span></sc-if>
+              </td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <p class="sk-xs sk-muted" style="margin: 0">Ein Einladungslink gilt 7 Tage und nur einmal. «Erneut senden» schickt den Offenen einen neuen Link; unzustellbare Adressen werden dabei ausgelassen.</p>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { on: { guardians: true }, lang: 'de', sent: false, resent: {} };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+
+    const waiting = st.sent ? [] : [
+      { name: 'Petra Gerber', key: 'guardians', group: 'Eltern', mail: 'petra.gerber@example.ch', lang: 'de' },
+      { name: 'Hélène Favre', key: 'guardians', group: 'Eltern', mail: 'helene.favre@example.ch', lang: 'fr' }
+    ];
+    const groupDefs = [
+      ['os', 'OS-Schülerinnen und -Schüler'], ['guardians', 'Eltern'], ['teachers', 'Lehrpersonen'], ['staff', 'Weitere Mitarbeitende']
+    ];
+    const groups = groupDefs.map((d) => {
+      const n = waiting.filter((p) => p.key === d[0]).length;
+      return {
+        label: d[1], has: n > 0, none: n === 0, on: !!st.on[d[0]],
+        pending: n + ' noch nicht eingeladen',
+        toggle: () => this.setState({ on: Object.assign({}, st.on, { [d[0]]: !st.on[d[0]] }) })
+      };
+    });
+    const langNames = { de: 'Deutsch', fr: 'Français', it: 'Italiano', en: 'English' };
+    const picked = waiting.filter((p) => st.on[p.key]);
+    const present = Object.keys(langNames).filter((k) => picked.some((p) => p.lang === k));
+    const lang = present.indexOf(st.lang) >= 0 ? st.lang : (present[0] || 'de');
+    const mails = {
+      de: {
+        locale: 'de-CH', subjectLabel: 'Betreff:', subject: 'Deine Einladung zur Spiel-Schule', hello: 'Guten Tag',
+        body: 'Die Spiel-Schule lädt dich ein. Mit dem Knopf richtest du dein Konto ein und wählst, wie du dich künftig anmeldest.',
+        button: 'Konto einrichten',
+        foot: 'Der Link gilt 7 Tage und nur einmal. Danach sendet dir das Büro gern eine neue Einladung.'
+      },
+      fr: {
+        locale: 'fr-CH', subjectLabel: 'Objet :', subject: 'Votre invitation à la Spiel-Schule', hello: 'Bonjour',
+        body: 'La Spiel-Schule vous invite. Le bouton ci-dessous vous permet de créer votre compte et de choisir votre mode de connexion.',
+        button: 'Créer mon compte',
+        foot: 'Le lien est valable 7 jours et ne peut être utilisé qu’une seule fois. Passé ce délai, le secrétariat vous envoie volontiers une nouvelle invitation.'
+      }
+    };
+    const m = mails[lang] || mails.de;
+
+    const wave = (id, name, date, groupsLabel, sent, accepted, open, bounced) => {
+      const done = !!st.resent[id];
+      return {
+        name: name, date: date, groups: groupsLabel, sent: sent, accepted: accepted, open: open, bounced: bounced,
+        pct: Math.round(100 * accepted / sent) + '%',
+        pctLabel: accepted + ' von ' + sent + ' angenommen',
+        hasBounce: bounced > 0, noBounce: bounced === 0,
+        canResend: open > 0 && !done, resent: open > 0 && done, nothingOpen: open === 0,
+        resendLabel: 'Erneut senden (' + open + ')',
+        resendAria: name + ': ' + open + ' offene Einladungen erneut senden',
+        resend: () => this.setState({ resent: Object.assign({}, st.resent, { [id]: true }) })
+      };
+    };
+    const waves = [];
+    if (st.sent) waves.push(wave('w3', 'Welle 3', '07.10.2026, 09:20', 'Eltern', 2, 0, 2, 0));
+    waves.push(wave('w2', 'Welle 2', '01.10.2026, 09:05', 'Weitere Mitarbeitende', 1, 0, 1, 0));
+    waves.push(wave('w1', 'Welle 1', '15.09.2026, 10:30', 'OS-Schülerinnen und -Schüler, Eltern, Lehrpersonen', 117, 99, 16, 2));
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      newTitle: st.sent ? 'Neue Welle' : 'Neue Welle (Welle 3)',
+      justSent: st.sent,
+      sentLabel: 'Welle 3 gesendet: 2 Einladungen',
+      groups: groups,
+      hasPreview: picked.length > 0,
+      pickFirst: waiting.length > 0 && picked.length === 0,
+      allDone: waiting.length === 0,
+      previewTitle: picked.length === 1 ? '1 Einladung' : picked.length + ' Einladungen',
+      langCounts: present.map((k) => ({ label: langNames[k] + ' ' + picked.filter((p) => p.lang === k).length })),
+      recipients: picked.map((p) => ({ name: p.name, group: p.group, mail: p.mail, lang: langNames[p.lang] })),
+      mailLangs: present.map((k) => ({ name: langNames[k], locale: k, on: lang === k, pick: () => this.setState({ lang: k }) })),
+      mailLocale: m.locale, mailSubjectLabel: m.subjectLabel, mailSubject: m.subject, mailHello: m.hello,
+      mailBody: m.body, mailButton: m.button, mailFoot: m.foot,
+      sendLabel: 'Welle 3 senden (' + picked.length + ')',
+      send: () => this.setState({ sent: true, on: {} }),
+      waves: waves
+    };
+  }
+}
+</script>
+</body>
+</html>

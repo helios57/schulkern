@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Protokoll</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+        <h1 class="sk-h1">Protokoll</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Wer hat was wann geändert, mit Begründung. Einträge lassen sich nicht ändern oder löschen und bleiben 10 Jahre erhalten.</p>
+      </div>
+      <div class="sk-actions">
+        <button type="button" class="sk-btn" onClick="{{exportCsv}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>CSV exportieren</button>
+      </div>
+    </div>
+
+    <section class="sk-card" aria-label="Filter">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px">
+        <div class="sk-field">
+          <label class="sk-label" for="at-from">Von</label>
+          <input class="sk-input" id="at-from" type="date" value="{{from}}" onChange="{{setFrom}}" style="padding: 0 8px">
+        </div>
+        <div class="sk-field">
+          <label class="sk-label" for="at-to">Bis</label>
+          <input class="sk-input" id="at-to" type="date" value="{{to}}" onChange="{{setTo}}" style="padding: 0 8px">
+        </div>
+        <div class="sk-field">
+          <label class="sk-label" for="at-person">Person</label>
+          <select class="sk-input" id="at-person" value="{{person}}" onChange="{{setPerson}}" style="padding: 0 8px">
+            <option value="">Alle Personen</option>
+            <option value="Andrea Brunner">Andrea Brunner</option>
+            <option value="Karin Tobler">Karin Tobler</option>
+            <option value="Lukas Meier">Lukas Meier</option>
+          </select>
+        </div>
+        <div class="sk-field">
+          <label class="sk-label" for="at-type">Aktion</label>
+          <select class="sk-input" id="at-type" value="{{type}}" onChange="{{setType}}" style="padding: 0 8px">
+            <option value="">Alle Aktionen</option>
+            <option value="override">Override</option>
+            <option value="behalf">Einschreibung im Namen</option>
+            <option value="draw">Ziehung</option>
+            <option value="coach">Coach-Wechsel</option>
+            <option value="move">Verschiebung</option>
+            <option value="theme">Erscheinungsbild</option>
+            <option value="role">Rollen</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
+      <span class="sk-sm sk-strong sk-num" role="status">{{countLabel}}</span>
+      <span class="sk-sm sk-muted" role="status">{{note}}</span>
+    </div>
+
+    <sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr><th scope="col">Zeit</th><th scope="col">Person</th><th scope="col">Aktion</th><th scope="col">Betrifft</th><th scope="col">Änderung</th><th scope="col">Begründung</th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="11">
+            <tr>
+              <td class="sk-num" data-label="Zeit" style="white-space: nowrap">{{r.time}}</td>
+              <td data-label="Person"><span>{{r.actor}} <span class="sk-xs sk-muted" style="white-space: nowrap">{{r.role}}</span></span></td>
+              <td data-label="Aktion">
+                <sc-if value="{{r.isOverride}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                <sc-if value="{{r.isOther}}" hint-placeholder-val="{{ true }}"><span class="sk-chip">{{r.action}}</span></sc-if>
+              </td>
+              <td data-label="Betrifft"><span style="text-align: left">{{r.object}}</span></td>
+              <td data-label="Änderung"><span style="text-align: left">{{r.change}}</span></td>
+              <td data-label="Begründung">
+                <sc-if value="{{r.hasReason}}" hint-placeholder-val="{{ true }}"><span style="text-align: left">{{r.reason}}</span></sc-if>
+                <sc-if value="{{r.noReason}}" hint-placeholder-val="{{ false }}"><span class="sk-muted">keine nötig</span></sc-if>
+              </td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </sc-if>
+    <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-card sk-empty">
+        <span>Für diesen Filter gibt es keine Einträge.</span>
+        <button type="button" class="sk-btn" onClick="{{resetFilter}}">Filter zurücksetzen</button>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { from: '2026-10-01', to: '2026-10-27', person: '', type: '', note: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const LABEL = {
+      override: 'Override', behalf: 'Einschreibung im Namen', draw: 'Ziehung', coach: 'Coach-Wechsel',
+      move: 'Verschiebung', theme: 'Erscheinungsbild', role: 'Rollen'
+    };
+    const en = (iso, hm, actor, role, type, object, change, reason) => ({
+      iso: iso, time: iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) + ', ' + hm,
+      actor: actor, role: role, type: type, action: LABEL[type],
+      isOverride: type === 'override', isOther: type !== 'override',
+      object: object, change: change, reason: reason || '', hasReason: !!reason, noReason: !reason
+    });
+    const all = [
+      en('2026-10-27', '10:42', 'Karin Tobler', 'Schulleitung', 'move', 'Noah Steiner, OS 7', 'Geografie: Alpen, Gruppe G1 → G2 (Di 11:00)', 'Ausgleich der Gruppengrössen'),
+      en('2026-10-26', '15:12', 'Lukas Meier', 'Coach', 'override', 'Emma Vogel, 6. Klasse', 'Töpfern (Di 13:30): nicht eingeschrieben → bestätigt. Regel: Einschreibefenster geschlossen', 'Wechsel in der ersten Woche mit dem Coach abgesprochen'),
+      en('2026-10-26', '08:05', 'Lukas Meier', 'Coach', 'override', 'Leo Keller, 3. Klasse', 'Chor (Mi 10:00): nicht eingeschrieben → bestätigt. Regel: Einschreibefenster geschlossen', 'Familie war in der Einschreibewoche abwesend'),
+      en('2026-10-22', '10:14', 'Karin Tobler', 'Schulleitung', 'theme', 'Erscheinungsbild der Schule', 'Akzentfarbe: Koralle → Bernstein', ''),
+      en('2026-10-19', '09:02', 'Karin Tobler', 'Schulleitung', 'coach', 'Finn Gerber, OS 8', 'Coach: Andrea Frei → Lukas Meier', 'Wunsch der Familie nach dem Standortgespräch'),
+      en('2026-10-12', '09:30', 'Karin Tobler', 'Schulleitung', 'override', 'Export Einschreibungen Epoche 2', 'Export erstellt. Regel: fehlende Exportdaten (2 Personen ohne externe ID)', 'Gastschüler, in der Schulverwaltung nicht erfasst'),
+      en('2026-10-09', '18:00', 'Karin Tobler', 'Schulleitung', 'draw', 'Epoche 2', 'Seed 20261009. Robotik-Labor: 8 Plätze vergeben, 3 auf der Warteliste', ''),
+      en('2026-10-08', '14:31', 'Lukas Meier', 'Coach', 'behalf', 'Leo Keller, 3. Klasse', 'Werken (Do 13:30): nicht eingeschrieben → bestätigt', ''),
+      en('2026-10-07', '16:48', 'Lukas Meier', 'Coach', 'override', 'Jonas Frei, OS 9', 'Plan bestätigt mit 15 WS. Regel: Wochenstunden unter dem Minimum (16 WS)', 'Reduziertes Pensum bis zu den Herbstferien, mit den Eltern vereinbart'),
+      en('2026-10-06', '11:15', 'Andrea Brunner', 'Sekretariat', 'behalf', 'Elin Bucher, OS 7', 'Chor (Mi 10:00): nicht eingeschrieben → bestätigt', ''),
+      en('2026-10-05', '08:40', 'Karin Tobler', 'Schulleitung', 'role', 'Sarah Kunz', 'Rollen: keine → Lehrperson', '')
+    ];
+    const rows = all.filter((r) =>
+      (!st.from || r.iso >= st.from) && (!st.to || r.iso <= st.to) &&
+      (!st.person || r.actor === st.person) && (!st.type || r.type === st.type));
+    const patch = (key) => (e) => this.setState({ [key]: e.target.value, note: '' });
+    const n = rows.length;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1420px',
+      from: st.from, to: st.to, person: st.person, type: st.type,
+      setFrom: patch('from'), setTo: patch('to'), setPerson: patch('person'), setType: patch('type'),
+      rows: rows, hasRows: n > 0, noRows: n === 0,
+      countLabel: n === 1 ? '1 Eintrag' : n + ' Einträge',
+      note: st.note,
+      exportCsv: () => this.setState({ note: n ? 'protokoll.csv mit ' + (n === 1 ? '1 Eintrag' : n + ' Einträgen') + ' heruntergeladen.' : 'Kein Eintrag zum Exportieren. Ändere zuerst den Filter.' }),
+      resetFilter: () => this.setState({ from: '2026-10-01', to: '2026-10-27', person: '', type: '', note: '' })
+    };
+  }
+}
+</script>
+</body>
+</html>
