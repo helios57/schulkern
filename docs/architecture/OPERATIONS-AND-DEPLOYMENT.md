@@ -66,11 +66,13 @@ The daily export makes tampering detectable twice: by the chain and by compariso
 
 ## 3. HTTP Security Headers (Ported from `lernja-gateway`)
 
-- **`Content-Security-Policy`:** `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' wss:; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; upgrade-insecure-requests`
+- **`Content-Security-Policy`:** `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' wss://<host>; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; upgrade-insecure-requests`
 - **`Strict-Transport-Security`:** `max-age=63072000; includeSubDomains`
 - **`X-Content-Type-Options`:** `nosniff` · **`Referrer-Policy`:** `strict-origin-when-cross-origin` (`no-referrer` on `/auth/*`)
 - **`Permissions-Policy`:** `camera=(), microphone=(), geolocation=(), payment=(), usb=()`
 - **`Cross-Origin-Opener-Policy`** and **`Cross-Origin-Resource-Policy`:** `same-origin`
+
+`connect-src` is built from `SCHULKERN_BASE_URL` (the own host only; `ws://<host>` in development). Assets: `index.html` and unhashed files answer with an `ETag` and `no-cache` (304 on `If-None-Match`); only the build's hashed names (`main`, `polyfills`, `styles`, lazy chunks, `media/*`) are `immutable`; dot files are 404.
 
 `style-src` has no `'unsafe-inline'` (`lernja` allows it): the Angular build has one global stylesheet, no component `styles` and `inlineCritical: false` ([AGENTS.md §5](../../AGENTS.md)); a Playwright fixture fails any test whose page reports a CSP violation. The school logo is a PNG re-encoded by the server and served at `GET /logo.png` (public, `ETag`, `nosniff`).
 

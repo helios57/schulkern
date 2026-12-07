@@ -4,7 +4,7 @@ Rationale: [ADR-02, ADR-06, ADR-07, ADR-09, ADR-23, ADR-24](../DECISIONS.md). On
 
 ## 1. Modelling Rules
 
-1. **Keys:** `uuidv7()` primary keys; extensions `btree_gist` and `citext`; emails `CITEXT`.
+1. **Keys:** `uuidv7()` primary keys (`PRIMARY KEY DEFAULT uuidv7()`, the one allowed use of the database clock); extensions `btree_gist` and `citext`; emails `CITEXT`.
 2. **Time:** half-open `[start, end)`; `daterange` for validity, `tstzrange` for slots.
 3. **Temporal keys:** `PRIMARY KEY (student_id, …, valid_period WITHOUT OVERLAPS)`. Children reference `student_enrollments (student_id, PERIOD active_period)` with `NO ACTION DEFERRABLE INITIALLY DEFERRED`. Withdrawal truncates child periods through every feature's `Lifecycle` hook, then the enrollment, in one transaction. History is never deleted.
 4. **Bookings:** `EXCLUDE USING gist (teacher_id WITH =, slot_period WITH &&) WHERE (status = 'CONFIRMED')`. A guardian's overlapping bookings are a service warning, not a constraint.

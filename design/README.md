@@ -158,6 +158,6 @@ Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards i
 ## 7. Changing the Design
 
 1. Edit `project/sk.css` and the affected board(s); republish the canvas (same URL) so users can review it.
-2. After the users agree, port the change to `tokens.css` / the primitives and update the screenshots through the journey tests.
+2. After the users agree, port the change with `ci/dev.sh npm run port:css -w frontend` (`tokens.css` and `sk.css` in the app are generated; the `generated` gate fails when they differ from the port's output) and update the screenshots through the journey tests.
 3. A new screen for a later feature gets a board first, built only from existing tokens and primitives; a new primitive needs a line in §5.
 4. A new or changed board is finished only with its row in §6 and journey steps for every action, state and warning it shows ([AGENTS.md §6, §8](../AGENTS.md)); sample data follows the personas and the journeys' preconditions.

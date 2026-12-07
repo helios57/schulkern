@@ -29,7 +29,7 @@ The source of truth is [`design/project/sk.css`](../../design/project/sk.css) (t
 ## 4. Locales & Formats
 
 - `de-CH` (default), `fr-CH`, `it-CH`, `en`, all four complete in v1 ([ADR-15](../DECISIONS.md)); `users.preferred_locale` also governs emails, PDFs and QR-bill labels.
-- **Mechanism:** a small signal-based translation service with one JSON dictionary per feature and locale, loaded lazily with the feature (no `@angular/localize`; the locale can change at runtime). Emails and PDFs use Go catalogs. CI checks that every key exists in all four locales.
+- **Mechanism:** a small signal-based translation service with one JSON dictionary per feature and locale, loaded lazily with the feature (no `@angular/localize`; the locale can change at runtime). Emails and PDFs use Go catalogs. CI checks that every key exists in all four locales. Keys are typed: the compiler derives the key union from the `de-CH` dictionaries (one line per dictionary in `core/i18n/keys.ts`), so an unknown key fails the build.
 - Swiss formats in every locale: `CHF 1'250.00` from integer Rappen, `dd.MM.yyyy`, 24-hour times, weeks start Monday, `Europe/Zurich`.
 
 ## 5. Warnings & Overrides ([ADR-23](../DECISIONS.md))
