@@ -63,4 +63,4 @@ Then the health-tier foundation that Phases 2–3 depend on: `aesgcm` with AAD, 
 
 **6: Privacy & M365.** Co-consent, DPO viewer, DSAR export, documents, the retention job, deletion requests, privacy notices. M365 via Graph behind its config flag ([ADR-17](DECISIONS.md)). The release never depends on it.
 
-**7: Release.** Rollover wizard with re-enrollment and repetition; pupil lists per home municipality; operator CLI (`init`, `backup`/`restore`, `rotate-keys`, `revoke-all-sessions`, `export-fiscal-year`), watchdog, install guide, `UJ-12`; benchmark on `1 vCPU / 1 GB`; full manual restore. Optional external penetration test before the first school goes live.
+**7: Release.** Rollover wizard with re-enrollment and repetition; pupil lists on request; operator CLI (`init`, `backup`/`restore`, `rotate-keys`, `revoke-all-sessions`, `export-fiscal-year`), watchdog, install guide, `UJ-12`; benchmark on `1 vCPU / 1 GB`; full manual restore. Optional external penetration test before the first school goes live.
