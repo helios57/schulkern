@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,6 +31,7 @@ a{color:inherit}
     <a href="#exporte" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -131,6 +132,7 @@ a{color:inherit}
             <div class="sk-help sk-num">{{feedCount}}</div>
           </div>
           <ul style="list-style: none; margin: 0; padding: 0">
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Wird ein Link erneuert, wird die Person informiert: ihr alter Kalender-Link gilt nicht mehr.</span></div>
             <sc-for list="{{feeds}}" as="f" hint-placeholder-count="6">
               <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
                 <span style="flex: 1 1 100px; min-width: 0">
@@ -147,7 +149,7 @@ a{color:inherit}
                     <div class="sk-sm sk-num" style="padding: 10px 12px; border: 1px solid var(--sk-border-strong); border-radius: var(--sk-r); background: var(--sk-surface); overflow-wrap: anywhere">{{f.link}}</div>
                     <div class="sk-actions">
                       <button type="button" class="sk-btn" onClick="{{f.copyLink}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Link kopieren</button>
-                      <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
+                      <button type="button" class="sk-btn" onClick="{{f.renew}}" title="Die Person wird informiert: ihr alter Link gilt nicht mehr"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
                     </div>
                   </div>
                 </sc-if>
@@ -155,7 +157,7 @@ a{color:inherit}
                   <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                     <div class="sk-sm"><span class="sk-strong">{{f.sinceText}}</span> Aus Sicherheitsgründen zeigen wir ihn nicht noch einmal an. Ist er verloren oder in falsche Hände geraten, erneuere ihn: Der bisherige Link funktioniert dann nicht mehr.</div>
                     <div class="sk-actions">
-                      <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
+                      <button type="button" class="sk-btn" onClick="{{f.renew}}" title="Die Person wird informiert: ihr alter Link gilt nicht mehr"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
                     </div>
                   </div>
                 </sc-if>
@@ -163,7 +165,7 @@ a{color:inherit}
                   <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                     <div class="sk-sm">Noch kein Abo-Link. Mit einem Abo-Link bleibt der Kalender in der Kalender-App von selbst aktuell.</div>
                     <div class="sk-actions">
-                      <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abo-Link erstellen</button>
+                      <button type="button" class="sk-btn" onClick="{{f.renew}}" title="Die Person wird informiert: ihr alter Link gilt nicht mehr"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abo-Link erstellen</button>
                     </div>
                   </div>
                 </sc-if>
@@ -181,59 +183,6 @@ a{color:inherit}
           </sc-if>
         </section>
 
-        <section class="sk-card" aria-labelledby="ex-t-target" style="display: flex; flex-direction: column; gap: 10px">
-          <div style="display: flex; align-items: center; gap: 8px">
-            <h2 class="sk-h3" id="ex-t-target" style="flex: 1">Exportziel</h2>
-            <sc-if value="{{tOn}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
-            <sc-if value="{{tOff}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Aus</span></sc-if>
-          </div>
-          <sc-if value="{{tView}}" hint-placeholder-val="{{ true }}">
-            <p class="sk-help" style="margin: 0">Freiwillig: Schulkern sendet die Einschreibungen zusätzlich an ein anderes System. Der Download bleibt immer möglich.</p>
-            <sc-if value="{{tOn}}" hint-placeholder-val="{{ true }}">
-              <dl class="sk-kv">
-                <dt>Adresse</dt><dd class="sk-num" style="overflow-wrap: anywhere">{{tUrl}}</dd>
-                <dt>Token</dt><dd>gesetzt am {{tTokenAt}}, wird nicht angezeigt</dd>
-                <dt>Sendet</dt><dd>nach jeder Bestätigung oder Verschiebung</dd>
-                <dt>Letzter Lauf</dt>
-                <dd style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px">
-                  <span class="sk-num">{{lastAt}}</span>
-                  <sc-if value="{{lastOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Zugestellt</span></sc-if>
-                  <span class="sk-xs sk-muted sk-num">{{lastText}}</span>
-                </dd>
-              </dl>
-            </sc-if>
-            <div class="sk-actions">
-              <button type="button" class="sk-btn" onClick="{{openTarget}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>{{tEditLabel}}</button>
-              <sc-if value="{{tOn}}" hint-placeholder-val="{{ true }}">
-                <button type="button" class="sk-btn" onClick="{{sendNow}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M4 4h16"/></svg>Jetzt senden</button>
-              </sc-if>
-            </div>
-          </sc-if>
-          <sc-if value="{{tEdit}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-form">
-              <label class="sk-switch"><input type="checkbox" checked="{{dOn}}" onChange="{{toggleOn}}"><span></span>Exportziel aktiv</label>
-              <div class="sk-field">
-                <label class="sk-label" for="ex-url">Adresse (HTTPS)</label>
-                <input class="sk-input" id="ex-url" type="url" inputmode="url" autocomplete="off" value="{{dUrl}}" aria-invalid="{{tErr}}" onChange="{{setUrl}}">
-                <sc-if value="{{tErr}}" hint-placeholder-val="{{ false }}">
-                  <div class="sk-error" role="alert">Die Adresse muss mit https:// beginnen.</div>
-                </sc-if>
-              </div>
-              <div class="sk-field">
-                <label class="sk-label" for="ex-token">Token</label>
-                <input class="sk-input" id="ex-token" type="password" autocomplete="off" value="{{dToken}}" onChange="{{setToken}}">
-                <div class="sk-help">Leer lassen, um den bisherigen Token zu behalten. Er wird nach dem Speichern nicht mehr angezeigt.</div>
-              </div>
-              <div class="sk-actions">
-                <button type="button" class="sk-btn" onClick="{{cancelTarget}}">Abbrechen</button>
-                <button type="button" class="sk-btn" onClick="{{saveTarget}}">Speichern</button>
-              </div>
-            </div>
-          </sc-if>
-          <sc-if value="{{hasNoteTarget}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-sm sk-strong" role="status">{{note}}</div>
-          </sc-if>
-        </section>
       </div>
     </div>
 
@@ -254,7 +203,7 @@ a{color:inherit}
                 <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px">
                   <sc-if value="{{x.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{x.statusText}}</span></sc-if>
                   <sc-if value="{{x.fail}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>{{x.statusText}}</span></sc-if>
-                  <sc-if value="{{x.override}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                  <sc-if value="{{x.override}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
                   <span class="sk-xs sk-muted sk-num">{{x.detail}}</span>
                 </span>
               </td>
@@ -281,10 +230,10 @@ class Component extends DCLogic {
       tEdit: false, tDraft: null, tErr: false,
       last: { at: '27.10.2026, 10:42', text: '672 Zeilen' },
       history: [
-        h('27.10.2026, 10:42', 'Einschreibungen Epoche 2 (CSV)', 'automatisch nach einer Verschiebung', 'Exportziel', true, 'Zugestellt', '672 Zeilen'),
+        h('27.10.2026, 10:42', 'Einschreibungen Epoche 2 (CSV)', 'Karin Tobler', 'Download', true, 'Heruntergeladen', '672 Zeilen'),
         h('27.10.2026, 08:15', 'Teilnehmerliste Holzwerkstatt II (PDF)', 'Andrea Brunner', 'Download', true, 'Heruntergeladen', '12 Teilnehmende'),
-        h('26.10.2026, 15:20', 'Einschreibungen Epoche 2 (CSV)', 'Karin Tobler', 'Exportziel', true, 'Zugestellt', '672 Zeilen'),
-        h('26.10.2026, 15:12', 'Einschreibungen Epoche 2 (CSV)', 'automatisch nach einer Bestätigung', 'Exportziel', false, 'Fehlgeschlagen', 'Ziel nicht erreichbar'),
+        h('26.10.2026, 15:20', 'Einschreibungen Epoche 2 (CSV)', 'Karin Tobler', 'Download', true, 'Heruntergeladen', '672 Zeilen'),
+        h('26.10.2026, 15:12', 'Einschreibungen Epoche 2 (CSV)', 'Andrea Brunner', 'Download', true, 'Heruntergeladen', '671 Zeilen'),
         h('12.10.2026, 09:30', 'Einschreibungen Epoche 2 (CSV)', 'Karin Tobler', 'Download', true, 'Heruntergeladen', '671 Zeilen', true)
       ]
     };
@@ -295,7 +244,7 @@ class Component extends DCLogic {
     const st = this.state;
     const NOW = '27.10.2026, 14:05';
     const EP = {
-      '2': { label: 'Epoche 2', stats: '55 Schülerinnen und Schüler · 672 Einschreibungen · Stand 27.10.2026, 10:42', rows: 672, missing: 2, file: 'einschreibungen-epoche-2.csv' },
+      '2': { label: 'Epoche 2', stats: '55 Schülerinnen und Schüler · 672 Einschreibungen · Stand 27.10.2026, 10:42 · Spalte «trial» für Schnuppern', rows: 672, missing: 2, file: 'einschreibungen-epoche-2.csv' },
       '1': { label: 'Epoche 1', stats: '54 Schülerinnen und Schüler · 655 Einschreibungen · abgeschlossen am 09.10.2026', rows: 655, missing: 0, file: 'einschreibungen-epoche-1.csv' }
     };
     const ep = EP[st.epoch] || EP['2'];
@@ -422,7 +371,7 @@ class Component extends DCLogic {
       openTarget: () => this.setState({ tEdit: true, tDraft: { on: st.target.on, url: st.target.url, token: '' }, tErr: false, note: '' }),
       cancelTarget: () => this.setState({ tEdit: false, tDraft: null, tErr: false }),
       sendNow: () => this.setState({
-        history: addHist(hrow('Einschreibungen ' + ep.label + ' (CSV)', 'Exportziel', 'Zugestellt', ep.rows + ' Zeilen')),
+        history: addHist(hrow('Einschreibungen ' + ep.label + ' (CSV)', 'Download', 'Heruntergeladen', ep.rows + ' Zeilen')),
         last: { at: NOW, text: ep.rows + ' Zeilen' }, noteAt: 'target', note: 'Einschreibungen ' + ep.label + ' an das Exportziel gesendet.'
       }),
       dOn: d.on, dUrl: d.url, dToken: d.token, tErr: st.tErr,

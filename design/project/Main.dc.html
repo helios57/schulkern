@@ -15,7 +15,7 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; --sk-r: {{radius}}; --sk-font: {{font}}; width: 1280px; min-height: 2200px; padding: 56px; display: flex; flex-direction: column; gap: 40px">
+<div class="sk" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; --sk-r: {{radius}}; --sk-font: {{font}}; width: 1280px; min-height: 2920px; padding: 56px; display: flex; flex-direction: column; gap: 40px">
 
   <header style="display: flex; align-items: center; gap: 20px">
     <div class="sk-logo" style="width: 56px; height: 56px">
@@ -101,7 +101,7 @@ a{color:inherit}
             <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span>
             <span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abgesagt</span>
             <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Wartet auf Entscheid</span>
-            <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span>
+            <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span>
             <span class="sk-chip sk-chip--primary">Treffpunkt · 2 WS</span>
           </div>
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end">
@@ -224,7 +224,7 @@ a{color:inherit}
         <div class="sk-over">sk-kv · label and value list</div>
         <div class="sk-card">
           <dl class="sk-kv">
-            <dt>Modul</dt><dd>Holzwerkstatt II (HOLZ-2)</dd>
+            <dt>Modul</dt><dd>Holzwerkstatt II (WER-002)</dd>
             <dt>Zeitfenster</dt><dd class="sk-num">Di 13:30–15:45</dd>
             <dt>Raum</dt><dd>Werkraum</dd>
             <dt>Aufwand</dt><dd class="sk-num">2 WS</dd>
@@ -264,9 +264,45 @@ a{color:inherit}
       </div>
     </div>
   </section>
+
+  <section style="display: flex; flex-direction: column; gap: 16px">
+    <h2 class="sk-h2">System states and compact patterns</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div class="sk-over">One banner under the top bar</div>
+        <div class="sk-sysbar" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Keine Verbindung. Wir versuchen es wieder …</span></div>
+        <div class="sk-sysbar" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5"/></svg><span>Verbindung wieder da. Alles ist aktuell.</span></div>
+        <div class="sk-sysbar" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Deine Sitzung ist abgelaufen. <a href="Login.dc.html">Neu anmelden</a>; deine Eingaben bleiben.</span></div>
+        <div class="sk-over">One toast</div>
+        <div class="sk-toast" role="status" style="align-self: flex-start">Das hat nicht geklappt. Bitte nochmals versuchen.</div>
+        <div class="sk-toast" role="status" style="align-self: flex-start; padding: 2px 6px 2px 14px"><span>Chor entfernt</span><button type="button" style="min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline">Rückgängig</button></div>
+        <div class="sk-xs sk-muted">A toast stays 6 s (with «Rückgängig» until the next action) and is announced by the shell's one polite live region.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div class="sk-over">Loading (skeleton, no spinner page)</div>
+        <div class="sk-card" aria-busy="true" style="display: flex; flex-direction: column; gap: 10px"><span class="sk-skeleton" style="width: 60%"></span><span class="sk-skeleton" style="width: 90%"></span><span class="sk-skeleton" style="width: 40%"></span></div>
+        <div class="sk-over">Not found or no permission</div>
+        <div class="sk-empty sk-card"><span class="sk-strong" style="color: var(--sk-text)">Diese Seite gibt es nicht oder du darfst sie nicht sehen.</span><a href="Home.dc.html" class="sk-btn">Zum Start</a></div>
+        <div class="sk-over">Server error</div>
+        <div class="sk-empty sk-card"><span class="sk-strong" style="color: var(--sk-text)">Da ist etwas schiefgegangen.</span><span>Nichts ist verloren. Versuche es in einem Moment nochmals.</span><button type="button" class="sk-btn">Nochmals versuchen</button></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div class="sk-over">Compact list (phone variant of long tables), notice rows</div>
+        <ul class="sk-list">
+          <li data-unread="true"><span class="sk-dot" aria-hidden="true"></span><span class="sk-list-main"><span class="sk-list-meta">Holzwerkstatt II · <span class="sk-strong">Neu</span></span><span class="sk-list-title">Zeit: Di 13:30 → Do 13:30</span><span class="sk-list-meta">Lukas Meier · Heute, 14:02</span></span></li>
+          <li><span class="sk-dot sk-dot--read" aria-hidden="true"></span><span class="sk-list-main"><span class="sk-list-title">Dein Plan für Epoche 2</span><span class="sk-list-meta">Eingereicht → bestätigt · 07.10.2026</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></li>
+        </ul>
+        <div class="sk-over">Effect line + message (every form that tells others)</div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die 11 Lernenden, ihre Eltern und ihre Coaches werden informiert.</span></div>
+        <div class="sk-field"><label class="sk-label" for="main-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="main-msg" rows="1" style="min-height: 44px"></textarea></div>
+        <div class="sk-over">Segmented control: chosen = tint + ring</div>
+        <div class="sk-seg" role="group" aria-label="Beispiel" style="display: flex"><button type="button" aria-pressed="false">noch am Üben</button><button type="button" aria-pressed="true">gut</button><button type="button" aria-pressed="false">sehr gut</button></div>
+      </div>
+    </div>
+  </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"corners":{"editor":"enum","default":"soft","options":["sharp","soft","round"],"section":"School theme"},"font":{"editor":"enum","default":"Inter","options":["Inter","System","Atkinson Hyperlegible"],"section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1280,"height":2200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"corners":{"editor":"enum","default":"soft","options":["sharp","soft","round"],"section":"School theme"},"font":{"editor":"enum","default":"Inter","options":["Inter","System","Atkinson Hyperlegible"],"section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":1280,"height":2920}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';

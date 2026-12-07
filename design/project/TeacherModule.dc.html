@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -30,6 +30,7 @@ a{color:inherit}
     <a href="Modules.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach · Konto</span></span></a>
 
   <main class="sk-main">
     <div>
@@ -58,6 +59,8 @@ a{color:inherit}
         <sc-if value="{{dOk}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angenommen</span></sc-if>
         <sc-if value="{{dNo}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückgewiesen</span></sc-if>
       </div>
+      <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" aria-expanded="{{decShown}}" onClick="{{toggleDec}}" style="align-self: flex-start">{{decToggle}}</button>
+      <sc-if value="{{decShown}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; align-items: center; gap: 10px">
         <span class="sk-avatar" aria-hidden="true">YS</span>
         <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Yara Sommer</span><span class="sk-xs sk-muted">OS 8 · Coach Petra Lang</span></span>
@@ -75,12 +78,28 @@ a{color:inherit}
         </div>
         <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Yara, ihre Eltern und ihr Coach Petra Lang werden informiert (Portal und neutrale E-Mail).</span></div>
         <div class="sk-actions">
-          <button type="button" class="sk-btn sk-btn--soft" onClick="{{accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
           <button type="button" class="sk-btn" onClick="{{reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
+          <button type="button" class="sk-btn sk-btn--soft" onClick="{{accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
         </div>
       </sc-if>
       <div class="sk-sm" role="status">{{dStatus}}</div>
+      </sc-if>
     </section>
+
+    <sc-if value="{{hasCap}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="tm-cap" style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
+        <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="tm-cap">Anfrage: Platz über dem Maximum</h2><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{capState}}</span></div>
+        <p class="sk-sm" style="margin: 0"><span class="sk-strong">Karin Tobler</span> (Schulleitung) möchte Ben Kaufmann als 13. Person aufnehmen (höchstens 12 Plätze): «Ben ist neu an der Schule und hat das Einschreibefenster verpasst.»</p>
+        <sc-if value="{{capOpen}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Ben, seine Eltern, sein Coach und die Schulleitung werden informiert.</span></div>
+          <div class="sk-field"><label class="sk-label" for="tm-capmsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="tm-capmsg" rows="1" style="min-height: 44px"></textarea></div>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" onClick="{{capNo}}">Zurückweisen</button>
+            <button type="button" class="sk-btn sk-btn--soft" onClick="{{capYes}}">Annehmen</button>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
 
     <div style="display: flex">
       <div class="sk-seg" role="group" aria-label="Ansicht" style="flex: 0 1 360px; min-width: 0">
@@ -122,11 +141,11 @@ a{color:inherit}
     <sc-if value="{{viewDone}}" hint-placeholder-val="{{ true }}">
       <section aria-labelledby="tm-done" style="display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-          <h2 class="sk-h2" id="tm-done" style="flex: 1 1 200px">Modulabschluss</h2>
+          <h2 class="sk-h2" id="tm-done" style="flex: 1 1 200px">Abgeschlossen?</h2>
           <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Abschlusswoche 14.–18.12.</span>
           <span class="sk-chip sk-num">{{progress}}</span>
         </div>
-        <p class="sk-sm sk-muted" style="margin: 0">Für jede Person eintragen, ob das Modul abgeschlossen ist. Alles andere ist freiwillig: Prozente, Kommentar und das Abschlussblatt mit Lernkontrolle, zweitem Versuch und Lernzielen. Schülerinnen, Schüler und Eltern sehen den Abschluss nach dem Speichern sofort.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Für jede Person Ja oder Nein wählen. Alles andere ist freiwillig und steht im Abschlussblatt: Prozente, Kommentar, Lernkontrolle, zweiter Versuch und Lernziele. Schülerinnen, Schüler und Eltern sehen den Abschluss nach dem Speichern sofort.</p>
 
         <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
           <sc-for list="{{rows}}" as="s" hint-placeholder-count="11">
@@ -142,25 +161,25 @@ a{color:inherit}
                   </span>
                 </span>
               </div>
-              <div class="sk-seg" role="group" aria-label="{{s.groupLabel}}" style="flex: 2 1 270px; min-width: 0; display: flex">
-                <button type="button" aria-pressed="{{s.done}}" onClick="{{s.setDone}}" style="{{s.doneStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>Abgeschlossen</button>
-                <button type="button" aria-pressed="{{s.notDone}}" onClick="{{s.setNot}}" style="{{s.notStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</button>
+              <div class="sk-seg" role="group" aria-label="{{s.groupLabel}}" style="flex: 2 1 230px; min-width: 0; display: flex">
+                <button type="button" aria-pressed="{{s.done}}" onClick="{{s.setDone}}" style="{{s.doneStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>Ja</button>
+                <button type="button" aria-pressed="{{s.notDone}}" onClick="{{s.setNot}}" style="{{s.notStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 6l12 12M18 6L6 18"/></svg>Nein</button>
               </div>
-              <div class="sk-field" style="flex: 1 1 76px">
-                <label class="sk-label" for="{{s.idTests}}" style="margin-bottom: 2px">Tests %</label>
-                <input class="sk-input sk-num" id="{{s.idTests}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tests}}" onChange="{{s.setTests}}">
-              </div>
-              <div class="sk-field" style="flex: 1 1 76px">
-                <label class="sk-label" for="{{s.idTasks}}" style="margin-bottom: 2px">Aufträge %</label>
-                <input class="sk-input sk-num" id="{{s.idTasks}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tasks}}" onChange="{{s.setTasks}}">
-              </div>
-              <div class="sk-field" style="flex: 3 1 180px">
-                <label class="sk-label" for="{{s.idComment}}" style="margin-bottom: 2px">Kommentar</label>
-                <input class="sk-input" id="{{s.idComment}}" type="text" autocomplete="off" value="{{s.comment}}" onChange="{{s.setComment}}">
-              </div>
-              <button type="button" class="sk-btn sk-btn--ghost" aria-expanded="{{s.sheetOpen}}" aria-label="{{s.sheetLabel}}" onClick="{{s.toggleSheet}}" style="flex: 0 0 auto; padding: 0 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.chev}}"/></svg>Blatt</button>
+              <button type="button" class="sk-btn sk-btn--ghost" aria-expanded="{{s.sheetOpen}}" aria-label="{{s.sheetLabel}}" onClick="{{s.toggleSheet}}" style="flex: 0 0 auto; padding: 0 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.chev}}"/></svg>Abschlussblatt</button>
                 <sc-if value="{{s.sheetOpen}}" hint-placeholder-val="{{ false }}">
                   <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding-top: 10px; border-top: 1px solid var(--sk-border)">
+                    <div class="sk-field" style="flex: 1 1 76px">
+                      <label class="sk-label" for="{{s.idTests}}" style="margin-bottom: 2px">Lernkontrollen %</label>
+                      <input class="sk-input sk-num" id="{{s.idTests}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tests}}" onChange="{{s.setTests}}">
+                    </div>
+                    <div class="sk-field" style="flex: 1 1 76px">
+                      <label class="sk-label" for="{{s.idTasks}}" style="margin-bottom: 2px">Aufträge %</label>
+                      <input class="sk-input sk-num" id="{{s.idTasks}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tasks}}" onChange="{{s.setTasks}}">
+                    </div>
+                    <div class="sk-field" style="flex: 3 1 180px">
+                      <label class="sk-label" for="{{s.idComment}}" style="margin-bottom: 2px">Kommentar</label>
+                      <textarea class="sk-input" id="{{s.idComment}}" rows="1" style="min-height: 44px" value="{{s.comment}}" onChange="{{s.setComment}}"></textarea>
+                    </div>
                     <div class="sk-field" style="flex: 1 1 140px">
                       <label class="sk-label" for="{{s.idDate}}" style="margin-bottom: 2px">Lernkontrolle am</label>
                       <input class="sk-input sk-num" id="{{s.idDate}}" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{s.date}}" onChange="{{s.setDate}}">
@@ -201,11 +220,21 @@ a{color:inherit}
         </ul>
         <p class="sk-xs sk-muted" style="margin: 0">{{trialNote}}</p>
 
-        <div style="display: flex; flex-direction: column; gap: 6px">
-          <div class="sk-actions">
+        <sc-if value="{{isLate}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+              <span><span class="sk-strong">Die Abschlusswoche ist vorbei (14.–18.12.).</span> Du kannst trotzdem eintragen; es braucht eine Begründung.</span>
+              <label class="sk-label" for="tm-late" style="margin: 0">Begründung</label>
+              <input class="sk-input" id="tm-late" type="text" autocomplete="off" placeholder="z. B. Lernkontrolle krankheitshalber nachgeholt">
+            </div>
+          </div>
+        </sc-if>
+        <div class="sk-pin-bottom" style="display: flex; flex-direction: column; gap: 6px">
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Beim Speichern werden die Lernenden, ihre Eltern und ihre Coaches informiert.</span></div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+            <span class="sk-sm sk-muted sk-num" role="status" style="flex: 1 1 160px">{{saveStatus}}</span>
             <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Abschlüsse speichern</button>
           </div>
-          <div class="sk-sm sk-muted" role="status">{{saveStatus}}</div>
         </div>
       </section>
     </sc-if>
@@ -213,7 +242,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1900}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -303,7 +332,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2300px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1900px',
       trials: trials, trialNote: 'Schnuppern: Ronja Zürcher (OS 7) ist dabei, ohne Abschlussblatt und ohne Wochenstunden.',
       places: people.length + ' von 12 · 1 Schnuppern', placesPct: Math.round(100 * people.length / 12) + '%',
       dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',
@@ -315,6 +344,11 @@ class Component extends DCLogic {
       rows: rows,
       progress: entered + ' von ' + rows.length + ' eingetragen',
       save: () => this.setState({ saved: 'saved' }),
+      decShown: !!st.decShown, toggleDec: () => this.setState({ decShown: !st.decShown }), decToggle: st.decShown ? 'Zuklappen' : 'Yara Sommer, OS 8 · Regel nicht erfüllt · jetzt entscheiden',
+      isLate: (this.props.stand ?? 'Normal') === 'Nach der Abschlusswoche',
+      hasCap: (this.props.stand ?? 'Normal') === 'Anfrage über dem Maximum', capOpen: !st.cap,
+      capState: st.cap === 'yes' ? 'Angenommen' : (st.cap === 'no' ? 'Zurückgewiesen' : 'Wartet auf dich'),
+      capYes: () => this.setState({ cap: 'yes' }), capNo: () => this.setState({ cap: 'no' }),
       saveStatus: st.saved === 'saved'
         ? 'Gespeichert um 15:52. ' + entered + ' von ' + rows.length + ' Abschlüssen sind eingetragen und für die Familien sichtbar.'
         : (st.saved === 'dirty' ? 'Änderungen noch nicht gespeichert.' : 'Zuletzt gespeichert am 15.12.2026, 16:40.')

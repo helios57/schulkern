@@ -204,6 +204,7 @@ done | while read -r board id; do grep -E "^\| \`$board\` \|" design/README.md |
 - **Commits:** Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `chore:`), one logical change each, with the agent co-author line. Work on `main`, before and after the first code; CI must stay green. Push only when asked; the owner may grant standing permission to push `main` after green local gates (recorded here when given).
 - **Environment:** the developer machine is Windows 11 (PowerShell + Git Bash); CI and production are Linux, so anything that ships is POSIX shell and `.gitattributes` sets `* text=auto eol=lf` (with a `.gitignore` for build output and local env files). There is no `make` and no `gcc` locally: task entry points are `go run` or npm scripts, and `-race` runs in CI.
 - `C:\workspace\lernja` is read-only.
+- **Toolchain in Docker** (owner, 2026-12-07): nothing is installed on a developer machine or CI runner besides Docker and a POSIX shell. Go, Node, buf, Playwright, PostgreSQL and Mailpit run as pinned images through `ci/gates.sh` and `deploy/compose.yaml`.
 - **The partner school's current system is inspiration for requirements, not a template** (owner, 2026-12-07): it is disliked and tedious to use. Take over what the school needs (data, rules, workflows), never its screens or interaction. No screenshots, texts, module lists or names from it in the repository; findings enter only as anonymised requirement changes.
 
 ## 10. Working Mode for Agents

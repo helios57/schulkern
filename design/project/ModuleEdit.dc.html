@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -30,12 +30,14 @@ a{color:inherit}
     <a href="Modules.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
         <a href="Modules.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
-        <h1 class="sk-h1">Modul bearbeiten</h1>
+        <h1 class="sk-h1">{{pageTitle}}</h1>
+        <sc-if value="{{isOffice}}" hint-placeholder-val="{{ false }}"><div class="sk-sm sk-muted">Schulleitung: Du bearbeitest das Modul für eine Lehrperson.</div></sc-if>
       </div>
     </div>
 
@@ -43,27 +45,25 @@ a{color:inherit}
 
       <div class="sk-field">
         <label class="sk-label" for="me-title">Titel</label>
-        <input class="sk-input" id="me-title" type="text" autocomplete="off" value="Holzwerkstatt II">
+        <input class="sk-input" id="me-title" type="text" autocomplete="off" value="{{titleVal}}" aria-invalid="{{titleInv}}" aria-describedby="me-title-err">
+        <div id="me-title-err"><sc-if value="{{showErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Bitte einen Titel eintragen.</div></sc-if></div>
       </div>
+      <sc-if value="{{isOffice}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-field">
+          <label class="sk-label" for="me-owner">Lehrperson</label>
+          <select class="sk-input" id="me-owner"><option>Lukas Meier</option><option>Petra Lang</option><option>Simon Hunziker</option><option>Ruth Ammann</option><option>Daniel Ryser</option><option>Miriam Hofer</option></select>
+          <div class="sk-help">Das Modul gehört dieser Lehrperson; sie wird informiert.</div>
+        </div>
+      </sc-if>
+      <div style="display: none"></div>
 
       <div class="sk-fieldrow">
         <div class="sk-field">
           <label class="sk-label" for="me-subject">Fach</label>
-          <input class="sk-input" id="me-subject" type="text" autocomplete="off" list="me-subjects" value="Gestalten">
-          <datalist id="me-subjects">
-            <option value="Deutsch"></option>
-            <option value="Englisch"></option>
-            <option value="Französisch"></option>
-            <option value="Geografie"></option>
-            <option value="Geschichte"></option>
-            <option value="Gestalten"></option>
-            <option value="Mathematik"></option>
-            <option value="Musik"></option>
-            <option value="Naturlehre"></option>
-            <option value="Sport"></option>
-            <option value="Technik"></option>
-            <option value="ohne Fach"></option>
-          </datalist>
+          <select class="sk-input" id="me-subject" value="{{subjectVal}}">
+            <sc-for list="{{subjects}}" as="x" hint-placeholder-count="12"><option value="{{x.v}}">{{x.v}}</option></sc-for>
+          </select>
+          <div class="sk-help">Die Fächerliste pflegt die Schulleitung in den Einstellungen. Das Fach bestimmt den Code.</div>
         </div>
         <div class="sk-field">
           <label class="sk-label" for="me-kind">Art</label>
@@ -93,7 +93,8 @@ a{color:inherit}
 
       <div class="sk-field">
         <label class="sk-label" for="me-desc">Beschreibung</label>
-        <textarea class="sk-input" id="me-desc" rows="5">Wir bauen ein eigenes Möbelstück aus Massivholz: planen, zuschneiden, verbinden, ölen. Du arbeitest mit Stechbeitel, Japansäge und Ständerbohrmaschine.</textarea>
+        <textarea class="sk-input" id="me-desc" rows="5" value="{{descVal}}" aria-invalid="{{titleInv}}" aria-describedby="me-desc-err"></textarea>
+        <div id="me-desc-err"><sc-if value="{{showErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Bitte kurz beschreiben, worum es geht.</div></sc-if></div>
         <div class="sk-help">Das lesen Schülerinnen, Schüler und Eltern im Planer.</div>
       </div>
 
@@ -143,11 +144,11 @@ a{color:inherit}
               <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
                 <div class="sk-field">
                   <label class="sk-label" for="me-from">Von Klasse</label>
-                  <input class="sk-input" id="me-from" type="number" inputmode="numeric" min="1" max="9" value="{{addFrom}}" onChange="{{setAddFrom}}">
+                  <select class="sk-input" id="me-from" value="{{addFrom}}" onChange="{{setAddFrom}}"><sc-for list="{{gradeOptions}}" as="g" hint-placeholder-count="9"><option value="{{g.v}}">{{g.label}}</option></sc-for></select>
                 </div>
                 <div class="sk-field">
                   <label class="sk-label" for="me-to">Bis Klasse</label>
-                  <input class="sk-input" id="me-to" type="number" inputmode="numeric" min="1" max="9" value="{{addTo}}" onChange="{{setAddTo}}">
+                  <select class="sk-input" id="me-to" value="{{addTo}}" onChange="{{setAddTo}}"><sc-for list="{{gradeOptions}}" as="g" hint-placeholder-count="9"><option value="{{g.v}}">{{g.label}}</option></sc-for></select>
                 </div>
               </div>
             </sc-if>
@@ -231,29 +232,32 @@ a{color:inherit}
         <button type="button" class="sk-row" aria-expanded="{{more}}" aria-controls="me-more" onClick="{{toggleMore}}">
           <span style="flex: 1; min-width: 0">
             <span class="sk-strong" style="display: block">Weitere Angaben</span>
-            <span class="sk-xs sk-muted" style="display: block">Code HOLZ-2, automatisch vergeben</span>
+            <span class="sk-xs sk-muted" style="display: block">{{codeLine}}</span>
           </span>
           <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{moreChev}}"/></svg>
         </button>
         <div id="me-more">
           <sc-if value="{{more}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-field">
-              <label class="sk-label" for="me-code">Code</label>
-              <input class="sk-input" id="me-code" type="text" autocomplete="off" autocapitalize="characters" value="HOLZ-2" style="max-width: 200px">
-              <div class="sk-help">Wird aus dem Titel gebildet und ist eindeutig. Erscheint in Listen und Exporten.</div>
-            </div>
+            <dl class="sk-kv">
+              <dt>Code</dt>
+              <dd class="sk-num">{{codeText}}</dd>
+            </dl>
+            <div class="sk-help">Der Code setzt sich aus dem Kürzel des Fachs und einer Laufnummer zusammen. Er lässt sich nicht ändern und erscheint in Listen und Exporten.</div>
           </sc-if>
         </div>
       </section>
 
       <div style="display: flex; flex-direction: column; gap: 6px">
         <div class="sk-actions">
-          <button type="button" class="sk-btn" onClick="{{save}}">Speichern</button>
-          <sc-if value="{{canOffer}}" hint-placeholder-val="{{ true }}">
-            <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--primary">Speichern und für Epoche anbieten</a>
+          <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="sk-btn" onClick="{{save}}">Nur speichern</button>
+            <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--primary">Speichern und anbieten</a>
           </sc-if>
-          <sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}">
-            <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern und für Epoche anbieten</button>
+          <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{canOffer}}" hint-placeholder-val="{{ true }}">
+              <a href="OfferingEdit.dc.html" class="sk-btn">Für Epoche 3 anbieten</a>
+            </sc-if>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern</button>
           </sc-if>
         </div>
         <div class="{{statusCls}}" role="status">{{status}}</div>
@@ -263,7 +267,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"simple","options":["simple","cycle error"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"simple","options":["simple","cycle error","new","new with errors","office"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -275,14 +279,16 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
-    const cur = 'HOLZ-2';
+    const view = this.props.view ?? 'simple';
+    const isNew = view === 'new' || view === 'new with errors';
+    const cur = 'WER-002';
     const names = {
-      'HOLZ-1': 'Holzwerkstatt I', 'HOLZ-2': 'Holzwerkstatt II', 'HOLZ-3': 'Holzwerkstatt III', 'ROBO-1': 'Robotik-Labor',
-      'TOEPF-1': 'Töpfern', 'WERK-1': 'Werken', 'VELO-1': 'Werkstatt: Velo flicken'
+      'WER-001': 'Holzwerkstatt I', 'WER-002': 'Holzwerkstatt II', 'WER-003': 'Holzwerkstatt III', 'TEC-002': 'Robotik-Labor',
+      'GST-001': 'Töpfern', 'WER-004': 'Werken', 'TEC-001': 'Werkstatt: Velo flicken'
     };
-    const requires = { 'HOLZ-3': ['HOLZ-2'] };
-    const preset = [{ k: 'grade', from: 8, to: 9 }, { k: 'mod', id: 'HOLZ-1' }];
-    const rules = st.rules || (this.props.view === 'cycle error' ? preset.concat([{ k: 'mod', id: 'HOLZ-3' }]) : preset);
+    const requires = { 'WER-003': ['WER-002'] };
+    const preset = [{ k: 'grade', from: 8, to: 9 }, { k: 'mod', id: 'WER-001' }];
+    const rules = st.rules || (this.props.view === 'cycle error' ? preset.concat([{ k: 'mod', id: 'WER-003' }]) : preset);
     const icons = {
       grade: 'M3 10l9-5 9 5-9 5zM7 12.5V17c3 2 7 2 10 0v-4.5', mod: 'M5 12l5 5 9-10',
       talk: 'M5 5h14v10H10l-5 4z', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6'
@@ -383,7 +389,14 @@ class Component extends DCLogic {
       canAddGoal: st.goals.length < 15, goalsFull: st.goals.length >= 15,
       addGoal: () => this.setState({ goals: st.goals.concat(['']) }),
       more: st.more, moreChev: st.more ? icons.up : icons.down, toggleMore: () => this.setState({ more: !st.more }),
-      canOffer: !hasCycle, blocked: hasCycle,
+      canOffer: !hasCycle, isNew: isNew, isEdit: !isNew, isOffice: view === 'office',
+      pageTitle: isNew ? 'Neues Modul' : 'Modul bearbeiten',
+      titleVal: isNew ? '' : 'Holzwerkstatt II', subjectVal: isNew ? 'Deutsch' : 'Werken',
+      descVal: isNew ? '' : 'Wir bauen ein eigenes Möbelstück aus Massivholz: planen, zuschneiden, verbinden, ölen. Du arbeitest mit Stechbeitel, Japansäge und Ständerbohrmaschine.',
+      showErr: view === 'new with errors', titleInv: view === 'new with errors' ? 'true' : 'false',
+      subjects: ['Deutsch', 'Englisch', 'Französisch', 'Geografie', 'Geschichte', 'Gestalten', 'Mathematik', 'Musik', 'Naturlehre', 'Sport', 'Technik', 'Theater', 'Werken', 'ohne Fach'].map((v) => ({ v: v })),
+      gradeOptions: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ v: String(n), label: n >= 7 ? 'OS ' + n : n + '. Klasse' })),
+      codeLine: isNew ? 'Code: wird beim Speichern vergeben' : 'Code WER-002, automatisch vergeben', codeText: isNew ? 'wird beim Speichern vergeben' : 'WER-002',
       save: save,
       status: st.status,
       statusCls: st.tried && hasCycle ? 'sk-error' : 'sk-xs sk-muted'

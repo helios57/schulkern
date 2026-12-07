@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">{{shortName}}</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,6 +31,7 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="#einstellungen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -82,6 +83,7 @@ a{color:inherit}
             <dl class="sk-kv">
               <dt>Name</dt><dd>{{schoolName}}</dd>
               <dt>Kurzname</dt><dd>{{shortName}}</dd>
+              <dt>Datenschutzerklärung</dt><dd style="overflow-wrap: anywhere">https://spiel-schule.example.ch/datenschutz</dd>
             </dl>
             <p class="sk-help" style="margin: 0">Der Kurzname steht in der Kopfzeile, in E-Mails und auf Ausdrucken. Das Logo wählst du unter <a href="ThemeStudio.dc.html">Erscheinungsbild</a>.</p>
           </sc-if>
@@ -286,9 +288,31 @@ a{color:inherit}
           </sc-if>
         </section>
 
+        <section class="sk-card" aria-labelledby="ss-t-rooms" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-rooms" style="flex: 1">Räume</h2>
+            <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Räume bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+          </div>
+          <ul aria-label="Räume" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px">
+            <li class="sk-chip">Zimmer 2</li><li class="sk-chip">Zimmer 3</li><li class="sk-chip">Zimmer 4</li><li class="sk-chip">Zimmer 5</li><li class="sk-chip">Werkraum</li><li class="sk-chip">Atelier</li><li class="sk-chip">Labor</li><li class="sk-chip">Aula</li><li class="sk-chip">Lernraum</li><li class="sk-chip">Küche</li>
+          </ul>
+          <p class="sk-help" style="margin: 0">Diese Namen stehen beim Anbieten eines Moduls zur Auswahl. Ein Raum, der in Angeboten vorkommt, lässt sich umbenennen, aber nicht löschen.</p>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-subjects" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-subjects" style="flex: 1">Fächer</h2>
+            <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Fächer bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+          </div>
+          <ul class="sk-sm sk-num" aria-label="Fächer mit Kürzel" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px">
+            <li>Deutsch · <span class="sk-strong">DEU</span></li><li>Englisch · <span class="sk-strong">ENG</span></li><li>Französisch · <span class="sk-strong">FRA</span></li><li>Geografie · <span class="sk-strong">GEO</span></li><li>Geschichte · <span class="sk-strong">GES</span></li><li>Gestalten · <span class="sk-strong">GST</span></li><li>Mathematik · <span class="sk-strong">MAT</span></li><li>Musik · <span class="sk-strong">MUS</span></li><li>Naturlehre · <span class="sk-strong">NAT</span></li><li>Sport · <span class="sk-strong">SPO</span></li><li>Technik · <span class="sk-strong">TEC</span></li><li>Theater · <span class="sk-strong">THE</span></li><li>Werken · <span class="sk-strong">WER</span></li>
+          </ul>
+          <p class="sk-help" style="margin: 0">Das Kürzel aus drei Buchstaben bildet mit einer Laufnummer den Modulcode, zum Beispiel WER-002. Module ohne Fach bekommen das Kürzel der Schule.</p>
+        </section>
+
         <section class="sk-card" aria-labelledby="ss-t-bands" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
-            <h2 class="sk-h3" id="ss-t-bands" style="flex: 1">Wochenstunden</h2>
+            <h2 class="sk-h3" id="ss-t-bands" style="flex: 1">Wochenstunden <span class="sk-chip" style="margin-left: 6px">nur mit Modulen</span></h2>
             <sc-if value="{{viewBands}}" hint-placeholder-val="{{ true }}">
               <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Wochenstunden bearbeiten" onClick="{{openBands}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
             </sc-if>
@@ -350,7 +374,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -441,7 +465,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1800px',
       cancel: cancel,
 
       schoolName: st.school.name, shortName: st.school.short,

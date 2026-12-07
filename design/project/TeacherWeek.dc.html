@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="#start" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -30,6 +30,7 @@ a{color:inherit}
     <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach · Konto</span></span></a>
 
   <main class="sk-main">
     <header class="sk-pagehead">
@@ -229,7 +230,7 @@ class Component extends DCLogic {
     const feed = ['w5Tn8KqL2vXe7RmA', 'c1Zp6HdS9bYu3GfN', 'j8Vx4MtB7kQa2WsD'];
     const todos = [
       { n: '2', title: 'Pläne bestätigen', sub: 'Nora Keller, Jonas Flury · eingereicht', href: 'CoachPlans.dc.html' },
-      { n: '1', title: 'Einschreibung einer Coachee wartet auf Entscheid', sub: 'Nora Keller · Mathematik: Gleichungen · Regel nicht erfüllt', href: 'CoachPlans.dc.html' },
+      { n: '1', title: 'Einschreibung aus deiner Coaching-Gruppe wartet auf Entscheid', sub: 'Nora Keller · Mathematik: Gleichungen · Regel nicht erfüllt', href: 'CoachPlans.dc.html' },
       { n: '1', title: 'Selbstmodul-Vorschlag prüfen', sub: 'Nora Keller · Solar-Wetterstation · 1,5 WS', href: 'SelfModuleReview.dc.html' },
       { n: '5', title: 'Modulabschlüsse eintragen', sub: 'Abschlusswoche 14.–18.12. · 5 Angebote mit Abschluss', href: 'TeacherModule.dc.html' }
     ];

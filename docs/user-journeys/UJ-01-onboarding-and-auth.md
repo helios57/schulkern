@@ -29,7 +29,7 @@
 2. **Expected:** Live, all 3 tabs show `auth_failed`, stores are cleared, no reconnect attempts, redirect to the login page. The server deleted his tickets and closed the socket with `1008`. His status reads *Gesperrt*; one audit row. Mailpit holds the neutral email *Konto gesperrt* for him (no reason given; whom to contact).
 
 ### `UJ-01.S5` — Invitation: Language and Next Sign-In Method
-1. **Action:** Guardian Carla Bianchi (`carla.bianchi@example.ch`, mother of Luca) opens her invitation, switches the language to *FR*, clicks *Einladung annehmen* and keeps *Anmeldelink per E-Mail* (screens: `Invite`).
+1. **Action:** Guardian Carla Bianchi (`carla.bianchi@example.ch`, mother of Luca) opens her invitation, switches the language to *FR*, clicks *Einladung annehmen* and keeps *Anmeldelink per E-Mail* (screens: `Invite`, `Home`).
 2. **Expected:** Step 1 shows who invited her (*Dr. Karin Tobler, Schulleitung*), her role *Elternteil*, her child (*Luca Bianchi, OS 8*), her account email and *Gültig bis* (7 days after sending). Step 2 offers *Anmeldelink per E-Mail* and *Google-Konto* for guardians (a student gets *Schulkonto (Microsoft)* first). *Fertig* opens her start page in French: the child overview with Luca, his class and his coach. The next email to her is French.
 
 ### `UJ-01.S6` — Sign-In Link: Sent, Confirm, Signed In

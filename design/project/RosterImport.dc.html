@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,6 +31,7 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <header class="sk-pagehead">
@@ -232,7 +233,7 @@ a{color:inherit}
                   <td data-label="Ergebnis">
                     <span style="display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left">
                       <sc-if value="{{c.isApply}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Wird übernommen</span></sc-if>
-                      <sc-if value="{{c.isKeep}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override bleibt</span></sc-if>
+                      <sc-if value="{{c.isKeep}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme bleibt</span></sc-if>
                       <sc-if value="{{c.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu, noch nicht eingeladen</span></sc-if>
                       <span class="sk-xs sk-muted">{{c.note}}</span>
                     </span>
@@ -260,7 +261,7 @@ a{color:inherit}
             <div class="sk-strong">Das passiert beim Übernehmen</div>
             <ul class="sk-sm" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
               <li>3 Personen werden geändert; 1 Elternteil wird neu angelegt und verknüpft.</li>
-              <li>1 lokale Korrektur bleibt erhalten (Override bei Nora Keller).</li>
+              <li>1 lokale Korrektur bleibt erhalten (Ausnahme bei Nora Keller).</li>
               <li>1 Person wird als «Fehlt im Import» markiert. Nichts wird gelöscht.</li>
               <li>1 Zeile mit Fehler wird nicht übernommen und steht im Abgleichsbericht.</li>
               <li>Es gehen keine Einladungen raus. Die startet das Büro als Welle.</li>
@@ -284,7 +285,7 @@ a{color:inherit}
               <dd class="sk-num">3 Personen</dd>
               <dt>Neu</dt>
               <dd class="sk-num">1 Elternteil</dd>
-              <dt>Override beibehalten</dt>
+              <dt>Ausnahme beibehalten</dt>
               <dd class="sk-num">1 Feld</dd>
               <dt>Als fehlend markiert</dt>
               <dd class="sk-num">1 Person</dd>
@@ -352,9 +353,9 @@ class Component extends DCLogic {
       removeStudents: () => this.setState({ students: false, committed: false }),
       chooseStaff: () => this.setState({ staff: true }),
       removeStaff: () => this.setState({ staff: false, committed: false }),
-      studentCols: ['external_id', 'first_name', 'last_name', 'birth_date', 'grade', 'class', 'student_email (optional)',
+      studentCols: ['external_id', 'first_name', 'last_name', 'birth_date', 'grade', 'class', 'student_email (freiwillig)',
         'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian2_first_name', 'guardian2_last_name', 'guardian2_email'].map(col),
-      staffCols: ['external_id', 'first_name', 'last_name', 'email', 'roles', 'class (optional)'].map(col),
+      staffCols: ['external_id', 'first_name', 'last_name', 'email', 'roles', 'class (freiwillig)'].map(col),
       s1Hint: ready ? 'Der Probelauf ändert nichts. Er zeigt, was beim Übernehmen passieren würde.' : 'Für den Probelauf braucht es beide Dateien.',
       s1Blocked: !ready,
       s1Opacity: ready ? '1' : '.55',

@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,6 +31,7 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -119,7 +120,7 @@ a{color:inherit}
         <div>
           <div class="sk-over">{{drawOver}}</div>
           <h2 class="sk-h2" id="en-draw-title">Robotik-Labor · G1</h2>
-          <div class="sk-sm sk-muted sk-num">Di 13:30–14:30 · 11 Anfragen für 8 Plätze · Seed 20261009</div>
+          <div class="sk-sm sk-muted sk-num">Di 13:30–14:30 · 11 Anfragen für 8 Plätze</div>
         </div>
         <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
           <sc-for list="{{draw}}" as="d" hint-placeholder-count="11">
@@ -131,10 +132,9 @@ a{color:inherit}
             </li>
           </sc-for>
         </ol>
-        <p class="sk-xs sk-muted" style="margin: 0">Die Reihenfolge wird aus dem Seed berechnet. Gleicher Seed, gleiches Ergebnis. Wer keinen Platz erhält, bleibt auf der Warteliste und rückt nach, sobald ein Platz frei wird. Nichts wird automatisch zugeteilt, ausser dem selbst gewählten Ersatz.</p>
+        <p class="sk-xs sk-muted" style="margin: 0">Das Los entscheidet pro Angebot; die Reihenfolge ist nachvollziehbar gespeichert. Wer keinen Platz erhält, bleibt auf der Warteliste und rückt nach, sobald ein Platz frei wird. Nichts wird automatisch zugeteilt, ausser dem selbst gewählten Ersatz.</p>
         <div style="display: flex; flex-direction: column; gap: 6px">
           <div class="sk-actions">
-            <button type="button" class="sk-btn sk-btn--primary" onClick="{{runDraw}}">{{drawLabel}}</button>
             <a href="OfferingDetail.dc.html" class="sk-btn">{{detailLabel}}</a>
           </div>
           <div class="sk-xs sk-muted" role="status">{{drawStatus}}</div>
@@ -145,7 +145,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1360}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Nach der Ziehung","options":["Nach der Ziehung","Fenster noch offen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1360}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -155,7 +155,8 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
-    const drawn = st.drawn > 0;
+    // the draw runs by itself when the enrolment window closes; there is no preview and no button
+    const drawn = (this.props.stand ?? 'Nach der Ziehung') === 'Nach der Ziehung';
     const icons = { check: 'M5 12l5 5 9-10', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2', warn: 'M12 4l9 16H3zM12 10v4M12 17v.5', x: 'M6 6l12 12M18 6L6 18' };
     const off = (title, meta, n, cap, kind) => {
       const low = kind === 'low';
@@ -184,7 +185,7 @@ class Component extends DCLogic {
       };
     };
     const dr = (pos, name, cls, next) => ({
-      pos: pos, name: name, cls: cls, won: !next, lost: !!next,
+      pos: pos, name: name, cls: cls, won: drawn && !next, lost: drawn && !!next,
       wonLabel: drawn ? 'Bestätigt' : 'Platz',
       next: next ? (drawn ? 'Warteliste · ' + next : (next === 'an Coach' ? 'an Coach' : 'Ersatz: ' + next)) : '',
       rankCls: next ? 'sk-rank sk-rank--soft' : 'sk-rank'
@@ -212,7 +213,7 @@ class Component extends DCLogic {
         off('Robotik-Labor · G2', 'Do 09:45–10:45 · Simon Hunziker · max. 8', 5, 8, 'ok'),
         off('Töpfern', 'Di 13:30–14:30 · Ruth Ammann · mindestens 6', 3, 6, 'low')
       ],
-      drawOver: drawn ? 'Ziehung · Ergebnis vom 09.10.2026, 18:00' : 'Ziehung · Vorschau',
+      drawOver: drawn ? 'Automatische Ziehung · Ergebnis vom 09.10.2026, 18:00' : 'Automatische Ziehung am Fr, 09.10.2026, 18:00',
       draw: [
         dr(1, 'Olivia Nyffeler', 'OS 8'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'David Gashi', 'OS 8'), dr(4, 'Yara Sommer', 'OS 8'),
         dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Valentin Sigrist', 'OS 8'), dr(8, 'Matteo Lombardi', 'OS 9'),
@@ -221,9 +222,7 @@ class Component extends DCLogic {
       runDraw: () => this.setState({ drawn: st.drawn + 1 }),
       drawLabel: drawn ? 'Ziehung wiederholen' : 'Ziehung ausführen',
       detailLabel: drawn ? 'Zum Angebot' : 'Platz zusätzlich vergeben',
-      drawStatus: st.drawn > 1
-        ? 'Wiederholt: gleiches Ergebnis, Prüfsumme 9c41…e07a stimmt überein.'
-        : (drawn ? 'Ziehung ausgeführt. 8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Prüfsumme 9c41…e07a.' : 'Stand jetzt. Gezogen wird, wenn das Fenster schliesst.')
+      drawStatus: drawn ? '8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Alle sind informiert.' : 'Gezogen wird von selbst, wenn das Einschreibefenster schliesst. Bis dahin steht hier nur, wer angefragt hat.'
     };
   }
 }

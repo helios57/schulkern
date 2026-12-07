@@ -82,6 +82,8 @@ The brand block and menu markup are identical on every screen of a role (copy fr
 
 Mark the current entry with `aria-current="page"`.
 
+The avatar in the brand block is the account menu (`<details class="sk-acct">` with name, role, *Konto*, *Darstellung*, *Abmelden*); after the menu comes the sidebar footer `<a class="sk-me">` (shown from 1024 px). An installation without `epochs` has only *Start* → `Home` and *Konto*. Copy both blocks from an existing board.
+
 ## 5. Mobile first and best practice
 
 1. **Design the phone layout first**, then let it widen. Use the responsive helpers in `sk.css`, not fixed widths: `sk-cols` (wrapping columns: children get `flex: <grow> 1 <min-width>px; min-width: 0`), `sk-pagehead` (title + actions), `sk-actions`, `sk-fieldrow` (1 → 2 columns), `sk-kv` (label/value list), `sk-table sk-table--cards` (table on desktop, cards on phones; every `<td>` needs `data-label`), `sk-only-phone` / `sk-only-desk` (only when the two layouts truly differ, as in the planner's week grid).
@@ -95,6 +97,12 @@ Mark the current entry with `aria-current="page"`.
 9. **Live and feedback:** live data carries the `sk-live` dot; saving shows an inline `role="status"` text or an `sk-toast`; empty lists use `sk-empty` with the next action.
 10. **Copy:** `de-CH` (always `ss`, never the sharp s), short, addressed with *du* for students and guardians and neutral imperative for staff. Dates `dd.MM.yyyy`, 24-hour times, `1,5 WS`.
 11. **Calendar export:** every timetable view offers *Kalender exportieren*: `.ics herunterladen` (one-time file) and *Kalender abonnieren* (private feed link, with *Link erneuern*).
+
+11. **Decisions and wording:** the primary action is the last button of a group. Verbs: *Annehmen / Zurückweisen* (enrolment, request, self module), *Bestätigen / Zurückgeben* (plan). Optional fields read *(freiwillig)*; the message field is always the auto-growing textarea *Nachricht dazu (freiwillig)*. Dates are text fields `dd.MM.yyyy`, never the native date picker.
+12. **Three widths:** look at 390 px, 768 px (icon rail; planner day tabs; list then detail) and 1280 px. A phone's first screen shows the main thing: pin the main action (`sk-pin-bottom`) and the workload band (`sk-pin-top`).
+13. **Phone weeks:** a read-only week on a phone is the mini grid with module codes plus a day list with full title, time, room and teacher; every cell and row links to the offering. Never invent short names.
+14. **Inline styles:** allowed on boards for one-off geometry only; anything repeated becomes a class in `sk.css`. The application has no inline styles (strict CSP).
+15. **Demo switches** (Tweaks) live in `data-props`, not in the screen markup.
 
 ## 6. Sample data
 

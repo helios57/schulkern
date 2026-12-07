@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -30,6 +30,7 @@ a{color:inherit}
     <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach · Konto</span></span></a>
 
   <main class="sk-main">
     <div>
@@ -43,7 +44,7 @@ a{color:inherit}
         <div style="display: flex; flex-wrap: wrap; gap: 6px">
           <sc-if value="{{isProposed}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Vorgeschlagen</span></sc-if>
           <sc-if value="{{isRevision}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Überarbeitung verlangt</span></sc-if>
-          <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Genehmigt</span></sc-if>
+          <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angenommen</span></sc-if>
           <span class="sk-chip sk-num">1,5 WS</span>
         </div>
       </div>
@@ -87,7 +88,7 @@ a{color:inherit}
             <div class="sk-sm sk-num" style="display: flex; gap: 8px"><span style="flex: 1">Mit dem Selbstmodul</span><span class="sk-strong">20,5 WS</span></div>
             <div class="sk-meter"><span style="width: 85%"></span></div>
           </div>
-          <p class="sk-xs sk-muted" style="margin: 0">Ziel 22–24 WS: mit dem Selbstmodul noch 1,5 WS darunter. Das Minimum der Schule (16 WS) ist erfüllt. Das Selbstmodul zählt erst, wenn es genehmigt ist.</p>
+          <p class="sk-xs sk-muted" style="margin: 0">Ziel 22–24 WS: mit dem Selbstmodul noch 1,5 WS darunter. Das Minimum der Schule (16 WS) ist erfüllt. Das Selbstmodul zählt erst, wenn es angenommen ist.</p>
         </section>
 
         <section class="sk-card" aria-labelledby="sr-decide" style="display: flex; flex-direction: column; gap: 10px">
@@ -99,11 +100,12 @@ a{color:inherit}
               <sc-if value="{{err}}" hint-placeholder-val="{{ false }}">
                 <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Für eine Überarbeitung kurz notieren, was fehlt.</div>
               </sc-if>
-              <div class="sk-help">Nötig für eine Überarbeitung, freiwillig beim Genehmigen. Nora sieht den Kommentar sofort.</div>
+              <div class="sk-help">Nötig für eine Überarbeitung, freiwillig beim Annehmen. Nora sieht den Kommentar sofort.</div>
             </div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Nora und ihre Eltern werden informiert, beim Annehmen wie beim Verlangen einer Überarbeitung.</span></div>
             <div class="sk-actions">
-              <button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Genehmigen</button>
-              <button type="button" class="sk-btn" onClick="{{revise}}" style="flex: 1 1 auto">Überarbeitung verlangen</button>
+              <button type="button" class="sk-btn" onClick="{{revise}}" style="flex: 1 1 auto">Zurückweisen zur Überarbeitung</button>
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
             </div>
           </sc-if>
           <sc-if value="{{decided}}" hint-placeholder-val="{{ false }}">
@@ -139,6 +141,7 @@ a{color:inherit}
             <sc-if value="{{doneErr}}" hint-placeholder-val="{{ false }}">
               <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zuerst «Abgeschlossen» oder «Nicht abgeschlossen» wählen.</div>
             </sc-if>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Nora und ihre Eltern werden über den Abschluss informiert.</span></div>
             <div class="sk-actions">
               <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveDone}}">Abschluss speichern</button>
             </div>
@@ -185,7 +188,7 @@ class Component extends DCLogic {
       doneStatus: st.doneSaved === 'yes' ? 'Gespeichert um 15:52: abgeschlossen. Die 1,5 WS zählen in Noras Auswertung als abgeschlossen.'
         : (st.doneSaved === 'no' ? 'Gespeichert um 15:52: nicht abgeschlossen. Nora und ihre Eltern sehen den Abschluss und deinen Kommentar.' : ''),
       status: stage === 'approved'
-        ? 'Genehmigt. Das Selbstmodul steht in Noras Plan und zählt mit 1,5 WS: 20,5 WS.'
+        ? 'Angenommen. Das Selbstmodul steht in Noras Plan und zählt mit 1,5 WS: 20,5 WS.'
         : 'Überarbeitung verlangt. Nora kann den Vorschlag anpassen und neu einreichen; ihr Plan bleibt bei 19 WS.'
     };
   }

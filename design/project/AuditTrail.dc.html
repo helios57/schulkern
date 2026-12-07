@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,6 +31,7 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -68,7 +69,7 @@ a{color:inherit}
           <label class="sk-label" for="at-type">Aktion</label>
           <select class="sk-input" id="at-type" value="{{type}}" onChange="{{setType}}" style="padding: 0 8px">
             <option value="">Alle Aktionen</option>
-            <option value="override">Override</option>
+            <option value="override">Ausnahme</option>
             <option value="behalf">Einschreibung im Namen</option>
             <option value="draw">Ziehung</option>
             <option value="coach">Coach-Wechsel</option>
@@ -96,7 +97,7 @@ a{color:inherit}
               <td class="sk-num" data-label="Zeit" style="white-space: nowrap">{{r.time}}</td>
               <td data-label="Person"><span>{{r.actor}} <span class="sk-xs sk-muted" style="white-space: nowrap">{{r.role}}</span></span></td>
               <td data-label="Aktion">
-                <sc-if value="{{r.isOverride}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                <sc-if value="{{r.isOverride}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
                 <sc-if value="{{r.isOther}}" hint-placeholder-val="{{ true }}"><span class="sk-chip">{{r.action}}</span></sc-if>
               </td>
               <td data-label="Betrifft"><span style="text-align: left">{{r.object}}</span></td>
@@ -131,7 +132,7 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const LABEL = {
-      override: 'Override', behalf: 'Einschreibung im Namen', draw: 'Ziehung', coach: 'Coach-Wechsel',
+      override: 'Ausnahme', behalf: 'Einschreibung im Namen', draw: 'Ziehung', coach: 'Coach-Wechsel',
       move: 'Verschiebung', theme: 'Erscheinungsbild', role: 'Rollen'
     };
     const en = (iso, hm, actor, role, type, object, change, reason) => ({

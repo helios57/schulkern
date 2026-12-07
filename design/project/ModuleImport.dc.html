@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,6 +31,7 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <div>
@@ -187,7 +188,7 @@ a{color:inherit}
           </div>
         </section>
         <sc-if value="{{hasSkipped}}" hint-placeholder-val="{{ false }}">
-          <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div><div class="sk-strong">In Schulkern geändert, übersprungen: 1 Modul</div><div class="sk-sm">«Holzwerkstatt II» wurde nach dem ersten Import von Lukas Meier bearbeitet. Sein Text bleibt; die Zeile aus der Datei wurde nicht übernommen.</div></div></div>
+          <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div><div class="sk-strong">Schon vorhanden, übersprungen: 1 Modul</div><div class="sk-sm">«Holzwerkstatt II» wurde nach dem ersten Import von Lukas Meier bearbeitet. Sein Text bleibt; die Zeile aus der Datei wurde nicht übernommen.</div></div></div>
         </sc-if>
         <section aria-labelledby="mi-tell" style="display: flex; flex-direction: column; gap: 8px">
           <h3 class="sk-h3" id="mi-tell">{{tellTitle}}</h3>
@@ -229,8 +230,7 @@ class Component extends DCLogic {
     });
     const labels = ['Dateien wählen', 'Probelauf prüfen', 'Übernommen'];
     const count = (n, c, u, s, e) => [
-      { k: 'Neu', v: String(n) }, { k: 'Geändert', v: String(c) }, { k: 'Unverändert', v: String(u) },
-      { k: 'In Schulkern geändert, übersprungen', v: String(s) }, { k: 'Fehler', v: String(e) }
+      { k: 'Neu', v: String(n) }, { k: 'Schon vorhanden', v: String(c + u + s) }, { k: 'Fehler', v: String(e) }
     ];
     const err = (what, f, row, col, fix) => ({ isErr: true, isSkip: false, what: what, file: f, row: row, col: col, fix: fix });
     const issues = [
@@ -238,7 +238,7 @@ class Component extends DCLogic {
       err('Lehrperson L-99 unbekannt', 'offerings.csv', '9', 'teacher_external_ids', 'Lehrperson zuerst unter «Personen» erfassen oder die ID korrigieren.'),
       err('Zeitfenster «Mo 6» gibt es nicht', 'offerings.csv', '31', 'first_window', 'Am Montag gibt es die Zeitfenster 1 bis 5.'),
       err('Modul des Angebots fehlt', 'offerings.csv', '58', 'module_external_id', 'Gehört zum Modul in modules.csv, Zeile 17: zuerst dort korrigieren.')
-    ].concat(second ? [{ isErr: false, isSkip: true, what: 'In Schulkern geändert', file: 'modules.csv', row: '6', col: 'description', fix: 'Nichts: der Text aus Schulkern bleibt. Soll die Datei gelten, das Modul in Schulkern anpassen.' }] : []);
+    ].concat(second ? [{ isErr: false, isSkip: true, what: 'Schon vorhanden', file: 'modules.csv', row: '6', col: 'description', fix: 'Nichts: der Text aus Schulkern bleibt. Soll die Datei gelten, das Modul in Schulkern anpassen.' }] : []);
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -271,11 +271,11 @@ class Component extends DCLogic {
       commitLabel: second ? 'Übernehmen (nichts Neues)' : '39 Module und 69 Angebote übernehmen',
       doneChip: second ? 'Nichts Neues · 1 Modul übersprungen' : '39 Module und 69 Angebote übernommen',
       report: second ? [
-        { k: 'Module', v: 'Neu 0 · Unverändert 38 · In Schulkern geändert, übersprungen 1 · Fehler 1' },
+        { k: 'Module', v: 'Neu 0 · Schon vorhanden, übersprungen 39 · Fehler 1' },
         { k: 'Angebote', v: 'Neu 0 · Unverändert 69 · Fehler 3' },
         { k: 'Sichtbar für Familien', v: 'Unverändert' }
       ] : [
-        { k: 'Module', v: 'Neu 39 (mit erzeugtem Code) · In Schulkern geändert, übersprungen 0 · Fehler 1' },
+        { k: 'Module', v: 'Neu 39 (mit erzeugtem Code) · Schon vorhanden, übersprungen 0 · Fehler 1' },
         { k: 'Angebote', v: 'Neu 69, alle als Entwurf in Epoche 3 · Fehler 3' },
         { k: 'Sichtbar für Familien', v: 'Noch nichts: erst nach der Freigabe durch die Lehrperson' },
         { k: 'Nicht übernommen', v: '4 Zeilen, siehe Bericht' }

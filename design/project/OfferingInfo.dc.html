@@ -22,13 +22,14 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
+    <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
     <a href="Planner.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">NK</span><span><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin · Konto</span></span></a>
 
   <main class="sk-main">
     <div>
@@ -42,6 +43,7 @@ a{color:inherit}
         <sc-if value="{{hasTopic}}" hint-placeholder-val="{{ true }}">
           <div class="sk-strong">Thema dieser Epoche: {{topic}}</div>
         </sc-if>
+        <div class="sk-sm" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px; margin-top: 1px"><path d="{{planIcon}}"/></svg><span><span class="sk-strong sk-num">{{planWhen}}</span> {{planLine}}</span></div>
         <div style="display: flex; flex-wrap: wrap; gap: 6px">
           <span class="sk-chip">{{subject}}</span>
           <span class="sk-chip">{{kind}}</span>
@@ -54,10 +56,6 @@ a{color:inherit}
           <sc-if value="{{isRej}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückgewiesen</span></sc-if>
         </div>
       </div>
-      <nav class="sk-seg" aria-label="Ansicht">
-        <a href="Planner.dc.html">Wochenplan</a>
-        <a href="Browse.dc.html" aria-current="page">Module suchen</a>
-      </nav>
     </header>
 
     <div style="{{layout}}">
@@ -125,9 +123,9 @@ a{color:inherit}
           <p class="sk-sm sk-muted" style="margin: 0">{{placesText}}</p>
         </section>
 
-        <sc-if value="{{showAlt}}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{showAltSide}}" hint-placeholder-val="{{ true }}">
           <fieldset class="sk-card" style="margin: 0; min-width: 0; display: flex; flex-direction: column">
-            <legend class="sk-h3" style="float: left; width: 100%; padding: 0; margin-bottom: 4px">Ersatz für dieses Zeitfenster (optional)</legend>
+            <legend class="sk-h3" style="float: left; width: 100%; padding: 0; margin-bottom: 4px">Ersatz für dieses Zeitfenster (freiwillig)</legend>
             <sc-for list="{{alts}}" as="a" hint-placeholder-count="3">
               <label class="sk-check"><input type="radio" name="oi-alt" checked="{{a.on}}" onChange="{{a.pick}}"><span>{{a.label}}</span></label>
             </sc-for>
@@ -141,7 +139,7 @@ a{color:inherit}
             <div style="flex: 1; min-width: 0"><span class="sk-strong">{{warnTitle}}</span> {{warnText}} Du kannst dich trotzdem einschreiben. Dein Coach oder die Lehrperson entscheidet dann.</div>
           </div>
           <div class="sk-field">
-            <label class="sk-label" for="oi-note">Warum möchtest du das Modul? (optional)</label>
+            <label class="sk-label" for="oi-note">Nachricht dazu (freiwillig)</label>
             <textarea class="sk-input" id="oi-note" rows="3" value="{{note}}" onChange="{{setNote}}"></textarea>
             <div class="sk-help">Eine kurze Notiz hilft beim Entscheid.</div>
           </div>
@@ -160,8 +158,8 @@ a{color:inherit}
             <h2 class="sk-h3" id="oi-trial">Erst reinschauen?</h2>
             <p class="sk-sm sk-muted" style="margin: 0">Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs.</p>
             <sc-if value="{{trialOpen}}" hint-placeholder-val="{{ true }}">
-              <label class="sk-label" for="oi-tnote">Notiz (freiwillig)</label>
-              <input class="sk-input" id="oi-tnote" type="text" autocomplete="off" placeholder="z. B. Möchte zwei Wochen reinschauen." value="{{tnote}}" onChange="{{setTnote}}">
+              <label class="sk-label" for="oi-tnote">Nachricht dazu (freiwillig)</label>
+              <textarea class="sk-input" id="oi-tnote" rows="2" style="min-height: 64px" placeholder="z. B. Möchte zwei Wochen reinschauen." value="{{tnote}}" onChange="{{setTnote}}"></textarea>
               <button type="button" class="sk-btn" onClick="{{askTrial}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</button>
             </sc-if>
             <sc-if value="{{trialAsked}}" hint-placeholder-val="{{ false }}">
@@ -182,6 +180,14 @@ a{color:inherit}
       <div class="sk-pin-bottom" style="{{actBar}}">
         <sc-if value="{{hasStatus}}" hint-placeholder-val="{{ false }}">
           <div class="sk-sm" role="status">{{status}}</div>
+        </sc-if>
+        <sc-if value="{{showAltPin}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-field">
+            <label class="sk-label" for="oi-altsel" style="margin-bottom: 2px">Ersatz, falls du keinen Platz bekommst (freiwillig)</label>
+            <select class="sk-input" id="oi-altsel" value="{{alt}}" onChange="{{setAlt}}">
+              <sc-for list="{{alts}}" as="a" hint-placeholder-count="3"><option value="{{a.id}}">{{a.label}}</option></sc-for>
+            </select>
+          </div>
         </sc-if>
         <sc-if value="{{showAct}}" hint-placeholder-val="{{ true }}">
           <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{act}}">{{actLabel}}</button>
@@ -270,7 +276,7 @@ class Component extends DCLogic {
     const over = !!o.max && count > o.max;
 
     let placesBig = count + ' eingeschrieben';
-    let placesText = 'Ohne Platzgrenze: Dein Platz ist sofort bestätigt. Das Modul findet ab 6 Teilnehmenden statt.';
+    let placesText = 'Dein Platz ist sofort bestätigt. Das Modul findet ab 6 Teilnehmenden statt.';
     if (o.max && closed) {
       placesBig = count + ' von ' + o.max + ' bestätigt';
       placesText = '1 Platz ist frei. Freie Plätze werden jetzt der Reihe nach vergeben.';
@@ -288,7 +294,7 @@ class Component extends DCLogic {
       closed: ['Einschreibefenster geschlossen.', 'Die Einschreibung lief bis Fr, 09.10., 18:00.']
     };
     const w = warnings[warn] || ['', ''];
-    const altLabels = { none: 'Kein Ersatz', toepf: 'Töpfern · 1 WS · ohne Platzgrenze', robo: 'Robotik-Labor · 1 WS · höchstens 8 Plätze' };
+    const altLabels = { none: 'Kein Ersatz', toepf: 'Töpfern · 1 WS', robo: 'Robotik-Labor · 1 WS · höchstens 8 Plätze' };
 
     let status = '';
     if (isReq) status = 'Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist' + (st.alt !== 'none' ? '; dein Ersatz ist ' + altLabels[st.alt].split(' · ')[0] + '.' : '.');
@@ -318,8 +324,11 @@ class Component extends DCLogic {
       hasMax: !!o.max, placesBig: placesBig, placesText: placesText,
       meterCls: over ? 'sk-meter sk-meter--warn' : 'sk-meter',
       meterPct: o.max ? Math.min(100, Math.round(100 * count / o.max)) + '%' : '0%',
-      showAlt: !!o.max && !warn && !isTrial,
-      alts: Object.keys(altLabels).map((id) => ({ label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
+      showAltSide: !!o.max && !warn && !isTrial && !phone, showAltPin: !!o.max && !warn && !isTrial && phone && !done,
+      alt: st.alt, setAlt: (e) => this.setState({ alt: e.target.value }),
+      planWhen: o.win.split(' (')[0], planLine: warn === 'clash' ? 'ist in deinem Plan belegt durch Holzwerkstatt II.' : (done || isTrial ? 'steht in deinem Plan.' : 'ist in deinem Plan frei.'),
+      planIcon: warn === 'clash' ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
+      alts: Object.keys(altLabels).map((id) => ({ id: id, label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],
       note: st.note, setNote: (e) => this.setState({ note: e.target.value }),
       hasTopic: !!o.topic, topic: o.topic || '',

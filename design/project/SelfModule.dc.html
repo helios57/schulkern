@@ -22,13 +22,14 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
+    <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
     <a href="Planner.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">NK</span><span><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin · Konto</span></span></a>
 
   <main class="sk-main">
     <div>
@@ -43,7 +44,7 @@ a{color:inherit}
           <sc-if value="{{isDraft}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">Entwurf</span></sc-if>
           <sc-if value="{{isProposed}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Vorgeschlagen</span></sc-if>
           <sc-if value="{{isRevision}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Überarbeitung verlangt</span></sc-if>
-          <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Genehmigt von Lukas Meier</span></sc-if>
+          <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angenommen von Lukas Meier</span></sc-if>
           <span class="sk-chip sk-num">{{wsChip}}</span>
         </div>
       </div>
@@ -76,7 +77,7 @@ a{color:inherit}
     <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}">
       <div class="sk-row" style="background: var(--sk-ok-soft); border-color: transparent; color: var(--sk-ok)">
         <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
-        <span style="flex: 1; min-width: 0">Genehmigt am 07.10.2026. Das Selbstmodul steht in deinem Wochenplan unter «Ohne feste Zeit» und zählt zu deinen Wochenstunden.</span>
+        <span style="flex: 1; min-width: 0">Angenommen am 07.10.2026. Das Selbstmodul steht in deinem Wochenplan unter «Ohne feste Zeit» und zählt zu deinen Wochenstunden.</span>
       </div>
     </sc-if>
 
@@ -110,10 +111,10 @@ a{color:inherit}
                     <button type="button" aria-pressed="{{w.on}}" onClick="{{w.pick}}" style="padding: 0 6px">{{w.label}}</button>
                   </sc-for>
                 </div>
-                <div class="sk-help">Zählt zu deinem Ziel, sobald dein Coach genehmigt hat.</div>
+                <div class="sk-help">Zählt zu deinem Ziel, sobald dein Coach angenommen hat.</div>
               </fieldset>
               <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
-                <legend class="sk-label" style="padding: 0">Zeitfenster (optional)</legend>
+                <legend class="sk-label" style="padding: 0">Zeitfenster (freiwillig)</legend>
                 <sc-for list="{{winOptions}}" as="o" hint-placeholder-count="4">
                   <label class="sk-check"><input type="radio" name="sm-win" checked="{{o.on}}" onChange="{{o.pick}}"><span>{{o.label}}</span></label>
                 </sc-for>
@@ -165,8 +166,8 @@ a{color:inherit}
           <h2 class="sk-h3" id="sm-how">So läuft es</h2>
           <ol class="sk-sm sk-muted" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px">
             <li>Du schlägst Titel, Ziele, Vereinbarungen und Wochenstunden vor.</li>
-            <li>Dein Coach genehmigt oder bittet um eine Überarbeitung.</li>
-            <li>Genehmigt zählt das Selbstmodul zu deinem Plan.</li>
+            <li>Dein Coach angenommen oder bittet um eine Überarbeitung.</li>
+            <li>Angenommen zählt das Selbstmodul zu deinem Plan.</li>
           </ol>
         </section>
       </aside>
@@ -175,7 +176,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Überarbeitung verlangt","options":["Neuer Vorschlag","Vorgeschlagen","Überarbeitung verlangt","Genehmigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Überarbeitung verlangt","options":["Neuer Vorschlag","Vorgeschlagen","Überarbeitung verlangt","Angenommen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -195,7 +196,7 @@ class Component extends DCLogic {
       'Neuer Vorschlag': { stage: 'draft', v: { title: '', goals: '', commit: '', ws: '1', win: 'none' } },
       'Vorgeschlagen': { stage: 'proposed', v: filled },
       'Überarbeitung verlangt': { stage: 'revision', v: filled },
-      'Genehmigt': { stage: 'approved', v: Object.assign({}, filled, { commit: commit2 }) }
+      'Angenommen': { stage: 'approved', v: Object.assign({}, filled, { commit: commit2 }) }
     };
     const cs = cases[ex] || cases['Überarbeitung verlangt'];
     const sent = st.sentFor === ex;
@@ -224,7 +225,7 @@ class Component extends DCLogic {
       isDraft: stage === 'draft', isProposed: stage === 'proposed', isRevision: stage === 'revision', isApproved: approved,
       editing: editing, reading: !editing,
       wsChip: fmt(ws) + ' WS', wsLabel: fmt(ws) + ' WS', winLabel: wins[win],
-      steps: ['Vorschlagen', 'Coach prüft', 'Genehmigt'].map((label, i) => ({ label: label, done: i < cur, cur: i === cur, todo: i > cur })),
+      steps: ['Vorschlagen', 'Coach prüft', 'Angenommen'].map((label, i) => ({ label: label, done: i < cur, cur: i === cur, todo: i > cur })),
       title: title, goals: get('goals'), commit: get('commit'),
       setTitle: (e) => set('title', e.target.value),
       setGoals: (e) => set('goals', e.target.value),
@@ -238,7 +239,7 @@ class Component extends DCLogic {
       total: fmt(total), totalPct: Math.min(100, Math.round(100 * total / 24)) + '%',
       totalHint: approved
         ? 'Das Selbstmodul zählt mit ' + fmt(ws) + ' WS. Noch ' + fmt(22 - total) + ' WS bis zu deinem Ziel.'
-        : 'Mit dem Selbstmodul wären es ' + fmt(19 + ws) + ' WS. Es zählt, sobald es genehmigt ist.'
+        : 'Mit dem Selbstmodul wären es ' + fmt(19 + ws) + ' WS. Es zählt, sobald es angenommen ist.'
     };
   }
 }

@@ -26,7 +26,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -35,6 +35,7 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <header class="sk-pagehead">
@@ -152,6 +153,14 @@ a{color:inherit}
           </div>
         </div>
       </sc-if>
+      <section aria-labelledby="fb-mine" style="display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px">
+        <div class="sk-cluster"><h3 class="sk-h3 sk-grow" id="fb-mine">Mein Feedback</h3><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div>
+        <ul class="sk-list">
+          <li><span class="sk-list-main"><span class="sk-list-title">Im Wochenplan fehlt bei Lernzeit der Raum.</span><span class="sk-list-meta sk-num">Heute, 14:02 · Seite «Dein Epochenplan»</span></span><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">«Plan einreichen» war auf dem Telefon verdeckt.</span><span class="sk-list-meta sk-num">05.12.2026 · erledigt in Build 3f9c2ab</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erledigt</span></li>
+        </ul>
+        <p class="sk-xs sk-muted" style="margin: 0">Die Liste zeigt nur dein eigenes Feedback und aktualisiert sich von selbst, auch wenn ein Punkt erledigt wird.</p>
+      </section>
     </section>
   </div>
 </sc-if>

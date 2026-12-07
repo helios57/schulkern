@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,6 +31,7 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -67,7 +68,7 @@ a{color:inherit}
           <div style="display: flex; align-items: baseline; gap: 8px">
             <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{count}}</span>
             <span class="sk-sm sk-muted" style="flex: 1; min-width: 0">Plätze bestätigt</span>
-            <sc-if value="{{overMax}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+            <sc-if value="{{overMax}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
           </div>
           <div class="sk-meter"><span style="width: {{pct}}"></span></div>
           <div class="sk-xs sk-muted sk-num">{{summary}}</div>
@@ -142,7 +143,7 @@ a{color:inherit}
                       <span class="sk-stack">
                         <span class="{{p.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{p.icon}}"/></svg>{{p.label}}</span>
                         <sc-if value="{{p.byCoach}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>vom Coach eingeschrieben</span></sc-if>
-                        <sc-if value="{{p.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+                        <sc-if value="{{p.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
                         <sc-if value="{{p.hasHint}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted">{{p.hint}}</span></sc-if>
                       </span>
                     </td>
@@ -167,7 +168,7 @@ a{color:inherit}
               </li>
             </sc-for>
           </ol>
-          <div class="sk-xs sk-muted">Wird ein Platz frei, rückt Platz 1 sofort nach. Die Reihenfolge stammt aus der Ziehung vom 09.10.2026 (Seed 20261009).</div>
+          <div class="sk-xs sk-muted">Wird ein Platz frei, rückt Platz 1 sofort nach. Die Reihenfolge stammt aus der Ziehung vom 09.10.2026.</div>
         </section>
       </div>
 
@@ -176,7 +177,7 @@ a{color:inherit}
         <section class="sk-card" aria-labelledby="od-facts-title">
           <h2 class="sk-h3" id="od-facts-title" style="margin-bottom: 6px">Angaben</h2>
           <dl class="sk-kv">
-            <dt>Modul</dt><dd><a href="ModuleEdit.dc.html" style="display: inline-block; margin: -13px 0; padding: 13px 0">Robotik-Labor</a> (ROBO-1)</dd>
+            <dt>Modul</dt><dd><a href="ModuleEdit.dc.html" style="display: inline-block; margin: -13px 0; padding: 13px 0">Robotik-Labor</a> (TEC-002)</dd>
             <dt>Fach und Art</dt><dd>Technik · Treffpunkt</dd>
             <dt>Gruppe</dt><dd>G1 (G2: Do 09:45–10:45)</dd>
             <dt>Zeitfenster</dt><dd class="sk-num">Di 13:30–14:30</dd>
@@ -185,7 +186,7 @@ a{color:inherit}
             <dt>Aufwand</dt><dd class="sk-num">1 WS</dd>
             <dt>Plätze</dt><dd class="sk-num">höchstens 8, kein Minimum</dd>
             <dt>Regeln</dt><dd>Ab OS 8</dd>
-            <dt>Ziehung</dt><dd class="sk-num">09.10.2026, 18:00 · Seed 20261009</dd>
+            <dt>Ziehung</dt><dd class="sk-num">09.10.2026, 18:00 · automatisch</dd>
           </dl>
         </section>
 

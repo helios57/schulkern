@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
@@ -31,13 +31,14 @@ a{color:inherit}
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
         <a href="Dashboard.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a>
         <h1 class="sk-h1">Anfragen</h1>
-        <p class="sk-sm sk-muted" style="margin: 0">Wer eine Regel nicht selbst übersteuern darf, schickt eine Anfrage, zum Beispiel für eine Abmeldung nach dem Einschreibefenster oder einen Platz über dem Maximum. Die zuständige Person bewilligt sie oder lehnt sie ab, mit Begründung. Einschreibungen mit Warnung stehen nicht hier: über sie entscheidet die Lehrperson oder der Coach.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Wer eine Regel nicht selbst übersteuern darf, schickt eine Anfrage, zum Beispiel für eine Abmeldung nach dem Einschreibefenster oder einen Platz über dem Maximum. Die zuständige Person angenommen sie oder lehnt sie ab, mit Begründung. Einschreibungen mit Warnung stehen nicht hier: über sie entscheidet die Lehrperson oder der Coach.</p>
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px">
           <span class="sk-chip sk-chip--primary">{{openLabel}}</span>
           <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
@@ -95,15 +96,16 @@ a{color:inherit}
             <label class="sk-label" for="rq-reason">Begründung</label>
             <input class="sk-input" id="rq-reason" type="text" autocomplete="off" value="{{reason}}" aria-invalid="{{reasonErr}}" onChange="{{setReason}}">
             <sc-if value="{{reasonErr}}" hint-placeholder-val="{{ false }}">
-              <div class="sk-error" role="alert">Bitte eine Begründung angeben, auch beim Ablehnen.</div>
+              <div class="sk-error" role="alert">Bitte eine Begründung angeben, auch beim Zurückweisen.</div>
             </sc-if>
             <div class="sk-help">{{dHelp}}</div>
           </div>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Wer gefragt hat und die betroffene Familie werden über den Entscheid informiert.</span></div>
           <div class="sk-actions">
-            <button type="button" class="sk-btn" onClick="{{decline}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Ablehnen</button>
-            <button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bewilligen</button>
+            <button type="button" class="sk-btn" onClick="{{decline}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
           </div>
-          <p class="sk-xs sk-muted" style="margin: 0">Beim Bewilligen wird die Anfrage sofort ausgeführt und im Protokoll vermerkt. Wer gefragt hat, sieht die Entscheidung ohne Neuladen.</p>
+          <p class="sk-xs sk-muted" style="margin: 0">Beim Annehmen wird die Anfrage sofort ausgeführt und im Protokoll vermerkt. Wer gefragt hat, sieht die Entscheidung ohne Neuladen.</p>
         </section>
       </div>
     </sc-if>
@@ -130,7 +132,7 @@ a{color:inherit}
               <td data-label="Anfrage"><span>{{x.who}}<br><span class="sk-sm" style="font-weight: 400">{{x.what}}</span></span></td>
               <td data-label="Hinweis"><span style="text-align: left">{{x.warn}}</span></td>
               <td data-label="Ergebnis">
-                <sc-if value="{{x.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bewilligt</span></sc-if>
+                <sc-if value="{{x.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angenommen</span></sc-if>
                 <sc-if value="{{x.no}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abgelehnt</span></sc-if>
               </td>
               <td data-label="Entschieden von"><span style="text-align: left">{{x.by}}<br><span class="sk-xs sk-muted sk-num">{{x.at}}</span></span></td>
@@ -192,7 +194,7 @@ class Component extends DCLogic {
       this.setState({
         pending: rest, decided: [row].concat(st.decided), sel: rest.length ? rest[0].id : '',
         reason: '', reasonErr: false,
-        note: ok ? 'Bewilligt: ' + cur.done : 'Abgelehnt: ' + cur.who + ' sieht deine Begründung.'
+        note: ok ? 'Angenommen: ' + cur.done : 'Abgelehnt: ' + cur.who + ' sieht deine Begründung.'
       });
     };
     const n = st.pending.length;

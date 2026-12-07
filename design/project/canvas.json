@@ -14,7 +14,7 @@
       "x": 0,
       "y": 300,
       "w": 1280,
-      "h": 2200,
+      "h": 2920,
       "title": "Design system"
     },
     "ThemeStudio.dc.html": {
@@ -53,7 +53,7 @@
     },
     "Login.dc.html": {
       "x": 0,
-      "y": 3220,
+      "y": 3940,
       "w": 1280,
       "h": 960,
       "title": "Login",
@@ -62,7 +62,7 @@
     },
     "LoginPhone.dc.html": {
       "x": 1360,
-      "y": 3220,
+      "y": 3940,
       "w": 390,
       "h": 844,
       "title": "Login (phone)",
@@ -70,7 +70,7 @@
     },
     "LoginSent.dc.html": {
       "x": 1950,
-      "y": 3220,
+      "y": 3940,
       "w": 1280,
       "h": 860,
       "title": "Login: link sent and confirm",
@@ -79,7 +79,7 @@
     },
     "LoginSentPhone.dc.html": {
       "x": 3310,
-      "y": 3220,
+      "y": 3940,
       "w": 390,
       "h": 844,
       "title": "Login: link sent and confirm (phone)",
@@ -87,7 +87,7 @@
     },
     "Invite.dc.html": {
       "x": 3900,
-      "y": 3220,
+      "y": 3940,
       "w": 1280,
       "h": 1060,
       "title": "Invitation",
@@ -96,7 +96,7 @@
     },
     "InvitePhone.dc.html": {
       "x": 5260,
-      "y": 3220,
+      "y": 3940,
       "w": 390,
       "h": 844,
       "title": "Invitation (phone)",
@@ -104,7 +104,7 @@
     },
     "Totp.dc.html": {
       "x": 5850,
-      "y": 3220,
+      "y": 3940,
       "w": 1280,
       "h": 1240,
       "title": "Second factor",
@@ -113,15 +113,30 @@
     },
     "TotpPhone.dc.html": {
       "x": 7210,
-      "y": 3220,
+      "y": 3940,
       "w": 390,
       "h": 844,
       "title": "Second factor (phone)",
       "is_interactive": true
     },
-    "Account.dc.html": {
+    "Home.dc.html": {
       "x": 0,
-      "y": 4620,
+      "y": 5340,
+      "w": 1280,
+      "h": 900,
+      "title": "Start without modules (core)",
+      "expand": "fill"
+    },
+    "HomePhone.dc.html": {
+      "x": 1360,
+      "y": 5340,
+      "w": 390,
+      "h": 844,
+      "title": "Start without modules (core) (phone)"
+    },
+    "Account.dc.html": {
+      "x": 1950,
+      "y": 5340,
       "w": 1280,
       "h": 1540,
       "title": "Account and calendar export",
@@ -129,16 +144,16 @@
       "is_interactive": true
     },
     "AccountPhone.dc.html": {
-      "x": 1360,
-      "y": 4620,
+      "x": 3310,
+      "y": 5340,
       "w": 390,
       "h": 844,
       "title": "Account and calendar export (phone)",
       "is_interactive": true
     },
     "Notifications.dc.html": {
-      "x": 1950,
-      "y": 4620,
+      "x": 3900,
+      "y": 5340,
       "w": 1280,
       "h": 1320,
       "title": "Notifications",
@@ -146,16 +161,16 @@
       "is_interactive": true
     },
     "NotificationsPhone.dc.html": {
-      "x": 3310,
-      "y": 4620,
+      "x": 5260,
+      "y": 5340,
       "w": 390,
       "h": 844,
       "title": "Notifications (phone)",
       "is_interactive": true
     },
     "Feedback.dc.html": {
-      "x": 3900,
-      "y": 4620,
+      "x": 5850,
+      "y": 5340,
       "w": 1280,
       "h": 900,
       "title": "Test build: feedback",
@@ -163,8 +178,8 @@
       "is_interactive": true
     },
     "FeedbackPhone.dc.html": {
-      "x": 5260,
-      "y": 4620,
+      "x": 7210,
+      "y": 5340,
       "w": 390,
       "h": 844,
       "title": "Test build: feedback (phone)",
@@ -172,7 +187,7 @@
     },
     "Browse.dc.html": {
       "x": 0,
-      "y": 6880,
+      "y": 7600,
       "w": 1280,
       "h": 1000,
       "title": "Find modules and enrol",
@@ -181,7 +196,7 @@
     },
     "BrowsePhone.dc.html": {
       "x": 1360,
-      "y": 6880,
+      "y": 7600,
       "w": 390,
       "h": 844,
       "title": "Find modules and enrol (phone)",
@@ -189,7 +204,7 @@
     },
     "OfferingInfo.dc.html": {
       "x": 1950,
-      "y": 6880,
+      "y": 7600,
       "w": 1280,
       "h": 1060,
       "title": "Module details",
@@ -198,7 +213,7 @@
     },
     "OfferingInfoPhone.dc.html": {
       "x": 3310,
-      "y": 6880,
+      "y": 7600,
       "w": 390,
       "h": 844,
       "title": "Module details (phone)",
@@ -206,16 +221,16 @@
     },
     "Planner.dc.html": {
       "x": 3900,
-      "y": 6880,
+      "y": 7600,
       "w": 1280,
-      "h": 1780,
+      "h": 2240,
       "title": "Epoch plan (week planner)",
       "expand": "fill",
       "is_interactive": true
     },
     "PlannerPhone.dc.html": {
       "x": 5260,
-      "y": 6880,
+      "y": 7600,
       "w": 390,
       "h": 844,
       "title": "Epoch plan (week planner) (phone)",
@@ -223,16 +238,16 @@
     },
     "MyWeek.dc.html": {
       "x": 5850,
-      "y": 6880,
+      "y": 7600,
       "w": 1280,
-      "h": 1000,
+      "h": 1300,
       "title": "My week and calendar export",
       "expand": "fill",
       "is_interactive": true
     },
     "MyWeekPhone.dc.html": {
       "x": 7210,
-      "y": 6880,
+      "y": 7600,
       "w": 390,
       "h": 844,
       "title": "My week and calendar export (phone)",
@@ -240,7 +255,7 @@
     },
     "SelfModule.dc.html": {
       "x": 0,
-      "y": 8820,
+      "y": 10000,
       "w": 1280,
       "h": 1260,
       "title": "Propose a self module",
@@ -249,7 +264,7 @@
     },
     "SelfModulePhone.dc.html": {
       "x": 1360,
-      "y": 8820,
+      "y": 10000,
       "w": 390,
       "h": 844,
       "title": "Propose a self module (phone)",
@@ -257,7 +272,7 @@
     },
     "Completions.dc.html": {
       "x": 1950,
-      "y": 8820,
+      "y": 10000,
       "w": 1280,
       "h": 1980,
       "title": "Module completions",
@@ -266,7 +281,7 @@
     },
     "CompletionsPhone.dc.html": {
       "x": 3310,
-      "y": 8820,
+      "y": 10000,
       "w": 390,
       "h": 844,
       "title": "Module completions (phone)",
@@ -274,7 +289,7 @@
     },
     "SelfReflection.dc.html": {
       "x": 3900,
-      "y": 8820,
+      "y": 10000,
       "w": 1280,
       "h": 1360,
       "title": "Self-reflection",
@@ -283,7 +298,7 @@
     },
     "SelfReflectionPhone.dc.html": {
       "x": 5260,
-      "y": 8820,
+      "y": 10000,
       "w": 390,
       "h": 844,
       "title": "Self-reflection (phone)",
@@ -291,7 +306,7 @@
     },
     "Reports.dc.html": {
       "x": 5850,
-      "y": 8820,
+      "y": 10000,
       "w": 1280,
       "h": 2280,
       "title": "Epoch and year report",
@@ -300,7 +315,7 @@
     },
     "ReportsPhone.dc.html": {
       "x": 7210,
-      "y": 8820,
+      "y": 10000,
       "w": 390,
       "h": 844,
       "title": "Epoch and year report (phone)",
@@ -308,7 +323,7 @@
     },
     "ReportPdf.dc.html": {
       "x": 0,
-      "y": 11260,
+      "y": 12440,
       "w": 794,
       "h": 1123,
       "title": "PDF: epoch report (A4)",
@@ -316,7 +331,7 @@
     },
     "ReportYearPdf.dc.html": {
       "x": 1074,
-      "y": 11260,
+      "y": 12440,
       "w": 794,
       "h": 1123,
       "title": "PDF: year report (A4)",
@@ -324,16 +339,16 @@
     },
     "Modules.dc.html": {
       "x": 0,
-      "y": 13103,
+      "y": 14283,
       "w": 1280,
-      "h": 1020,
+      "h": 1300,
       "title": "My modules",
       "expand": "fill",
       "is_interactive": true
     },
     "ModulesPhone.dc.html": {
       "x": 1360,
-      "y": 13103,
+      "y": 14283,
       "w": 390,
       "h": 844,
       "title": "My modules (phone)",
@@ -341,7 +356,7 @@
     },
     "ModuleEdit.dc.html": {
       "x": 1950,
-      "y": 13103,
+      "y": 14283,
       "w": 1280,
       "h": 1100,
       "title": "Create a module",
@@ -350,7 +365,7 @@
     },
     "ModuleEditPhone.dc.html": {
       "x": 3310,
-      "y": 13103,
+      "y": 14283,
       "w": 390,
       "h": 844,
       "title": "Create a module (phone)",
@@ -358,7 +373,7 @@
     },
     "OfferingEdit.dc.html": {
       "x": 3900,
-      "y": 13103,
+      "y": 14283,
       "w": 1280,
       "h": 1300,
       "title": "Offer for an epoch and release",
@@ -367,7 +382,7 @@
     },
     "OfferingEditPhone.dc.html": {
       "x": 5260,
-      "y": 13103,
+      "y": 14283,
       "w": 390,
       "h": 844,
       "title": "Offer for an epoch and release (phone)",
@@ -375,7 +390,7 @@
     },
     "TeacherWeek.dc.html": {
       "x": 5850,
-      "y": 13103,
+      "y": 14283,
       "w": 1280,
       "h": 1660,
       "title": "Teacher: my week",
@@ -384,7 +399,7 @@
     },
     "TeacherWeekPhone.dc.html": {
       "x": 7210,
-      "y": 13103,
+      "y": 14283,
       "w": 390,
       "h": 844,
       "title": "Teacher: my week (phone)",
@@ -392,16 +407,16 @@
     },
     "TeacherModule.dc.html": {
       "x": 0,
-      "y": 14923,
+      "y": 16103,
       "w": 1280,
-      "h": 2300,
+      "h": 1900,
       "title": "Participants and completion",
       "expand": "fill",
       "is_interactive": true
     },
     "TeacherModulePhone.dc.html": {
       "x": 1360,
-      "y": 14923,
+      "y": 16103,
       "w": 390,
       "h": 844,
       "title": "Participants and completion (phone)",
@@ -409,16 +424,16 @@
     },
     "CoachPlans.dc.html": {
       "x": 1950,
-      "y": 14923,
+      "y": 16103,
       "w": 1280,
-      "h": 1560,
+      "h": 1700,
       "title": "Coach: plans of my coachees",
       "expand": "fill",
       "is_interactive": true
     },
     "CoachPlansPhone.dc.html": {
       "x": 3310,
-      "y": 14923,
+      "y": 16103,
       "w": 390,
       "h": 844,
       "title": "Coach: plans of my coachees (phone)",
@@ -426,7 +441,7 @@
     },
     "SelfModuleReview.dc.html": {
       "x": 3900,
-      "y": 14923,
+      "y": 16103,
       "w": 1280,
       "h": 880,
       "title": "Coach: review a self module",
@@ -435,7 +450,7 @@
     },
     "SelfModuleReviewPhone.dc.html": {
       "x": 5260,
-      "y": 14923,
+      "y": 16103,
       "w": 390,
       "h": 844,
       "title": "Coach: review a self module (phone)",
@@ -443,7 +458,7 @@
     },
     "CoachReports.dc.html": {
       "x": 5850,
-      "y": 14923,
+      "y": 16103,
       "w": 1280,
       "h": 1660,
       "title": "Coach: statistics and reports",
@@ -452,7 +467,7 @@
     },
     "CoachReportsPhone.dc.html": {
       "x": 7210,
-      "y": 14923,
+      "y": 16103,
       "w": 390,
       "h": 844,
       "title": "Coach: statistics and reports (phone)",
@@ -460,7 +475,7 @@
     },
     "Dashboard.dc.html": {
       "x": 0,
-      "y": 17943,
+      "y": 18723,
       "w": 1280,
       "h": 1000,
       "title": "Dashboard",
@@ -468,14 +483,14 @@
     },
     "DashboardPhone.dc.html": {
       "x": 1360,
-      "y": 17943,
+      "y": 18723,
       "w": 390,
       "h": 844,
       "title": "Dashboard (phone)"
     },
     "People.dc.html": {
       "x": 1950,
-      "y": 17943,
+      "y": 18723,
       "w": 1280,
       "h": 1360,
       "title": "People",
@@ -484,7 +499,7 @@
     },
     "PeoplePhone.dc.html": {
       "x": 3310,
-      "y": 17943,
+      "y": 18723,
       "w": 390,
       "h": 844,
       "title": "People (phone)",
@@ -492,7 +507,7 @@
     },
     "PersonDetail.dc.html": {
       "x": 3900,
-      "y": 17943,
+      "y": 18723,
       "w": 1280,
       "h": 1180,
       "title": "Person",
@@ -501,7 +516,7 @@
     },
     "PersonDetailPhone.dc.html": {
       "x": 5260,
-      "y": 17943,
+      "y": 18723,
       "w": 390,
       "h": 844,
       "title": "Person (phone)",
@@ -509,7 +524,7 @@
     },
     "PersonEdit.dc.html": {
       "x": 5850,
-      "y": 17943,
+      "y": 18723,
       "w": 1280,
       "h": 1280,
       "title": "Add or edit a person",
@@ -518,7 +533,7 @@
     },
     "PersonEditPhone.dc.html": {
       "x": 7210,
-      "y": 17943,
+      "y": 18723,
       "w": 390,
       "h": 844,
       "title": "Add or edit a person (phone)",
@@ -526,7 +541,7 @@
     },
     "RosterImport.dc.html": {
       "x": 0,
-      "y": 19463,
+      "y": 20243,
       "w": 1280,
       "h": 1160,
       "title": "Roster import (CSV)",
@@ -535,7 +550,7 @@
     },
     "RosterImportPhone.dc.html": {
       "x": 1360,
-      "y": 19463,
+      "y": 20243,
       "w": 390,
       "h": 844,
       "title": "Roster import (CSV) (phone)",
@@ -543,7 +558,7 @@
     },
     "Invitations.dc.html": {
       "x": 1950,
-      "y": 19463,
+      "y": 20243,
       "w": 1280,
       "h": 1160,
       "title": "Invitations",
@@ -552,7 +567,7 @@
     },
     "InvitationsPhone.dc.html": {
       "x": 3310,
-      "y": 19463,
+      "y": 20243,
       "w": 390,
       "h": 844,
       "title": "Invitations (phone)",
@@ -560,7 +575,7 @@
     },
     "Classes.dc.html": {
       "x": 3900,
-      "y": 19463,
+      "y": 20243,
       "w": 1280,
       "h": 1440,
       "title": "Classes and coaches",
@@ -569,7 +584,7 @@
     },
     "ClassesPhone.dc.html": {
       "x": 5260,
-      "y": 19463,
+      "y": 20243,
       "w": 390,
       "h": 844,
       "title": "Classes and coaches (phone)",
@@ -577,7 +592,7 @@
     },
     "Epochs.dc.html": {
       "x": 0,
-      "y": 21623,
+      "y": 22403,
       "w": 1280,
       "h": 1440,
       "title": "Epochs of the year",
@@ -586,7 +601,7 @@
     },
     "EpochsPhone.dc.html": {
       "x": 1360,
-      "y": 21623,
+      "y": 22403,
       "w": 390,
       "h": 844,
       "title": "Epochs of the year (phone)",
@@ -594,7 +609,7 @@
     },
     "Catalog.dc.html": {
       "x": 1950,
-      "y": 21623,
+      "y": 22403,
       "w": 1280,
       "h": 1200,
       "title": "Offerings of an epoch",
@@ -603,7 +618,7 @@
     },
     "CatalogPhone.dc.html": {
       "x": 3310,
-      "y": 21623,
+      "y": 22403,
       "w": 390,
       "h": 844,
       "title": "Offerings of an epoch (phone)",
@@ -611,7 +626,7 @@
     },
     "OfferingDetail.dc.html": {
       "x": 3900,
-      "y": 21623,
+      "y": 22403,
       "w": 1280,
       "h": 1780,
       "title": "Offering",
@@ -620,7 +635,7 @@
     },
     "OfferingDetailPhone.dc.html": {
       "x": 5260,
-      "y": 21623,
+      "y": 22403,
       "w": 390,
       "h": 844,
       "title": "Offering (phone)",
@@ -628,7 +643,7 @@
     },
     "Enrolments.dc.html": {
       "x": 5850,
-      "y": 21623,
+      "y": 22403,
       "w": 1280,
       "h": 1360,
       "title": "Enrolments and draw",
@@ -637,7 +652,7 @@
     },
     "EnrolmentsPhone.dc.html": {
       "x": 7210,
-      "y": 21623,
+      "y": 22403,
       "w": 390,
       "h": 844,
       "title": "Enrolments and draw (phone)",
@@ -645,7 +660,7 @@
     },
     "ModuleImport.dc.html": {
       "x": 0,
-      "y": 23563,
+      "y": 24343,
       "w": 1280,
       "h": 1180,
       "title": "Catalog import (CSV)",
@@ -654,7 +669,7 @@
     },
     "ModuleImportPhone.dc.html": {
       "x": 1360,
-      "y": 23563,
+      "y": 24343,
       "w": 390,
       "h": 844,
       "title": "Catalog import (CSV) (phone)",
@@ -662,16 +677,16 @@
     },
     "SettingsSchool.dc.html": {
       "x": 0,
-      "y": 25463,
+      "y": 26243,
       "w": 1280,
-      "h": 1380,
+      "h": 1800,
       "title": "School settings",
       "expand": "fill",
       "is_interactive": true
     },
     "SettingsSchoolPhone.dc.html": {
       "x": 1360,
-      "y": 25463,
+      "y": 26243,
       "w": 390,
       "h": 844,
       "title": "School settings (phone)",
@@ -679,7 +694,7 @@
     },
     "TimeWindows.dc.html": {
       "x": 1950,
-      "y": 25463,
+      "y": 26243,
       "w": 1280,
       "h": 1300,
       "title": "Time windows",
@@ -688,7 +703,7 @@
     },
     "TimeWindowsPhone.dc.html": {
       "x": 3310,
-      "y": 25463,
+      "y": 26243,
       "w": 390,
       "h": 844,
       "title": "Time windows (phone)",
@@ -696,7 +711,7 @@
     },
     "AuditTrail.dc.html": {
       "x": 3900,
-      "y": 25463,
+      "y": 26243,
       "w": 1280,
       "h": 1420,
       "title": "Audit trail",
@@ -705,7 +720,7 @@
     },
     "AuditTrailPhone.dc.html": {
       "x": 5260,
-      "y": 25463,
+      "y": 26243,
       "w": 390,
       "h": 844,
       "title": "Audit trail (phone)",
@@ -713,7 +728,7 @@
     },
     "Requests.dc.html": {
       "x": 5850,
-      "y": 25463,
+      "y": 26243,
       "w": 1280,
       "h": 1340,
       "title": "Requests",
@@ -722,7 +737,7 @@
     },
     "RequestsPhone.dc.html": {
       "x": 7210,
-      "y": 25463,
+      "y": 26243,
       "w": 390,
       "h": 844,
       "title": "Requests (phone)",
@@ -730,7 +745,7 @@
     },
     "Exports.dc.html": {
       "x": 0,
-      "y": 27043,
+      "y": 28203,
       "w": 1280,
       "h": 1800,
       "title": "Exports",
@@ -739,7 +754,7 @@
     },
     "ExportsPhone.dc.html": {
       "x": 1360,
-      "y": 27043,
+      "y": 28203,
       "w": 390,
       "h": 844,
       "title": "Exports (phone)",
@@ -760,6 +775,8 @@
     "InvitePhone.dc.html",
     "Totp.dc.html",
     "TotpPhone.dc.html",
+    "Home.dc.html",
+    "HomePhone.dc.html",
     "Account.dc.html",
     "AccountPhone.dc.html",
     "Notifications.dc.html",
@@ -845,42 +862,42 @@
     },
     "t2": {
       "x": 0,
-      "y": 2920,
+      "y": 3640,
       "text": "Sign-in and account",
       "kind": "title1",
       "maxW": 7600
     },
     "t3": {
       "x": 0,
-      "y": 6580,
+      "y": 7300,
       "text": "Students and guardians: find modules and enrol",
       "kind": "title1",
       "maxW": 7600
     },
     "t4": {
       "x": 0,
-      "y": 12803,
+      "y": 13983,
       "text": "Teachers and coaches: create, release, decide",
       "kind": "title1",
       "maxW": 7600
     },
     "t5": {
       "x": 0,
-      "y": 17643,
+      "y": 18423,
       "text": "Office: people and import",
       "kind": "title1",
       "maxW": 7600
     },
     "t6": {
       "x": 0,
-      "y": 21323,
+      "y": 22103,
       "text": "Office: epochs and offerings",
       "kind": "title1",
       "maxW": 7600
     },
     "t7": {
       "x": 0,
-      "y": 25163,
+      "y": 25943,
       "text": "Office: settings and governance",
       "kind": "title1",
       "maxW": 7600

@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
@@ -30,6 +30,7 @@ a{color:inherit}
     <a href="Modules.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach · Konto</span></span></a>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -48,7 +49,7 @@ a{color:inherit}
             <h2 class="sk-h2" id="oe-done-title">Freigegeben</h2>
             <div>Schülerinnen und Schüler können sich einschreiben.</div>
           </div>
-          <sc-if value="{{overridden}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
+          <sc-if value="{{overridden}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
         </div>
         <dl class="sk-kv">
           <dt>Angebot</dt><dd>Holzwerkstatt I{{groupSuffix}} · {{epName}}</dd>
@@ -68,6 +69,19 @@ a{color:inherit}
 
     <sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
       <div class="sk-form">
+        <sc-if value="{{isOffice}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-fieldrow">
+            <div class="sk-field">
+              <label class="sk-label" for="oe-module">Modul</label>
+              <select class="sk-input" id="oe-module"><option>Holzwerkstatt I · WER-001</option><option>Holzwerkstatt II · WER-002</option><option>Robotik-Labor · TEC-002</option><option>Töpfern · GST-001</option></select>
+            </div>
+            <div class="sk-field">
+              <label class="sk-label" for="oe-teacher">Lehrperson</label>
+              <select class="sk-input" id="oe-teacher"><option>Lukas Meier</option><option>Petra Lang</option><option>Simon Hunziker</option><option>Ruth Ammann</option><option>Daniel Ryser</option><option>Miriam Hofer</option></select>
+              <div class="sk-help">Die Lehrperson wird informiert.</div>
+            </div>
+          </div>
+        </sc-if>
 
         <div class="sk-field">
           <label class="sk-label" for="oe-epoch">Epoche</label>
@@ -156,6 +170,16 @@ a{color:inherit}
               <input class="sk-input" id="oe-max" type="number" inputmode="numeric" min="1" placeholder="–" value="{{max}}" onChange="{{setMax}}">
             </div>
           </div>
+          <sc-if value="{{errMinMax}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>«Mindestens» darf nicht grösser sein als «Höchstens».</div></sc-if>
+          <sc-if value="{{belowConfirmed}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner" style="margin-top: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+                <span><span class="sk-strong sk-num">{{belowText}}</span> Niemand verliert seinen Platz; das Angebot zeigt den Hinweis, bis wieder Plätze frei sind.</span>
+                <label class="sk-label" for="oe-capreason" style="margin: 0">Begründung</label>
+                <input class="sk-input" id="oe-capreason" type="text" autocomplete="off" placeholder="z. B. Nur sechs Werkbänke frei">
+              </div>
+            </div>
+          </sc-if>
           <div class="sk-help">{{seatsHelp}}</div>
         </fieldset>
 
@@ -233,8 +257,8 @@ a{color:inherit}
         <sc-if value="{{isChange}}" hint-placeholder-val="{{ false }}">
           <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{effectLine}}</span></div>
           <div class="sk-field">
-            <label class="sk-label" for="oe-msg">Nachricht an die Eingeschriebenen <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
-            <input class="sk-input" id="oe-msg" type="text" autocomplete="off" maxlength="200" placeholder="z. B. Der Werkraum ist am Dienstag besetzt." value="{{msg}}" onChange="{{setMsg}}">
+            <label class="sk-label" for="oe-msg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+            <textarea class="sk-input" id="oe-msg" rows="2" style="min-height: 64px" maxlength="200" placeholder="z. B. Der Werkraum ist am Dienstag besetzt." value="{{msg}}" onChange="{{setMsg}}"></textarea>
             <div class="sk-help">Steht in der Mitteilung mit der alten und der neuen Zeit. Eine Begründung brauchst du nicht: Dein Angebot darfst du jederzeit ändern.</div>
           </div>
         </sc-if>
@@ -254,27 +278,49 @@ a{color:inherit}
           </sc-if>
           <div class="sk-xs sk-muted" role="status">{{status}}</div>
         </div>
+        <sc-if value="{{isChange}}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="oe-cancel" style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+            <h2 class="sk-h3" id="oe-cancel">Angebot absagen</h2>
+            <sc-if value="{{cancelClosed}}" hint-placeholder-val="{{ true }}">
+              <p class="sk-sm sk-muted" style="margin: 0">Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die 11 Lernenden um und informiert alle. Du stellst die Anfrage.</p>
+              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger" onClick="{{openCancel}}">Absage anfragen</button></div>
+            </sc-if>
+            <sc-if value="{{cancelOpen}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-field">
+                <label class="sk-label" for="oe-creason">Grund der Absage</label>
+                <textarea class="sk-input" id="oe-creason" rows="2" style="min-height: 64px" placeholder="z. B. Werkraum wird umgebaut"></textarea>
+              </div>
+              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schulleitung wird informiert. Die 11 Lernenden, ihre Eltern und ihre Coaches erfahren es, sobald die Schulleitung abgesagt hat.</span></div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{closeCancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--danger" onClick="{{sendCancel}}">Absage an die Schulleitung senden</button>
+              </div>
+            </sc-if>
+            <div class="sk-xs sk-muted" role="status">{{cancelStatus}}</div>
+            <p class="sk-xs sk-muted" style="margin: 0">Ohne Einschreibungen sagst du selbst ab: «Angebot absagen» mit einer Bestätigung, niemand muss informiert werden.</p>
+          </section>
+        </sc-if>
       </div>
     </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled","enrolled, fewer places","minimum above maximum","office"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       touched: false, ep: '2', day: 'Do', first: 4, len: 2, none: false, room: 'Werkraum', min: '', max: '12', ws: '2',
       group: '', taken: null, more: false, personal: false, reason: '', tried: false, released: false, overridden: false, status: '',
-      topic: '', pass: '', msg: '', isChange: false
+      topic: '', pass: '', msg: '', isChange: false, cancel: '', office: false
     };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     // enrolled: the teacher changes a released offering that has enrolments (Holzwerkstatt II, Tue → Thu); no reason, everybody is informed
-    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true } };
+    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true }, 'enrolled, fewer places': { isChange: true, day: 'Di', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', max: '6' }, 'minimum above maximum': { min: '14', max: '12' }, office: { office: true } };
     const cur = this.state.touched ? this.state : Object.assign({}, this.state, presets[this.props.view] || {});
     const up = (patch) => this.setState(Object.assign({}, cur, patch, { touched: true }));
 
@@ -363,7 +409,12 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
       released: cur.released, editing: !cur.released, overridden: cur.overridden,
-      isChange: isChange, isNew: !isChange,
+      isChange: isChange, isNew: !isChange, isOffice: !!cur.office,
+      errMinMax: !!cur.min && !!cur.max && Number(cur.min) > Number(cur.max),
+      belowConfirmed: isChange && !!cur.max && Number(cur.max) < 11, belowText: '11 / ' + cur.max + ': Mehr bestätigte Einschreibungen als Plätze.',
+      cancelClosed: cur.cancel === '', cancelOpen: cur.cancel === 'open',
+      openCancel: () => up({ cancel: 'open' }), closeCancel: () => up({ cancel: '' }), sendCancel: () => up({ cancel: 'sent' }),
+      cancelStatus: cur.cancel === 'sent' ? 'Anfrage gesendet um 14:05. Die Schulleitung entscheidet; du wirst informiert.' : '',
       overLine: (isChange ? 'Holzwerkstatt II · Gestalten · Treffpunkt · freigegeben für Epoche 2' : 'Holzwerkstatt I' + (cur.group ? ' · ' + cur.group : '') + ' · Gestalten · Treffpunkt'),
       pageTitle: isChange ? 'Angebot ändern' : 'Für Epoche anbieten',
       effectLine: (cur.none || cur.day !== 'Di' || cur.first !== 4 || cur.len !== 2 || cur.room !== 'Werkraum')

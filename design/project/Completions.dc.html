@@ -22,13 +22,14 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <span class="sk-avatar" role="img" aria-label="{{who}}">{{initials}}</span>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">Angemeldet</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
     <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
+  <a class="sk-me" href="Account.dc.html"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">Angemeldet · Konto</span></span></a>
 
   <main class="sk-main">
     <sc-if value="{{isParent}}" hint-placeholder-val="{{ false }}">
@@ -41,6 +42,11 @@ a{color:inherit}
       </div>
     </sc-if>
 
+    <nav class="sk-seg" aria-label="Start" style="align-self: flex-start">
+      <a href="MyWeek.dc.html">Woche</a>
+      <a href="Completions.dc.html" aria-current="page">Abschlüsse</a>
+      <a href="Reports.dc.html">Auswertung</a>
+    </nav>
     <header class="sk-pagehead">
       <div>
         <div class="sk-over">Schuljahr 2026/27 · {{kidLine}}</div>
@@ -49,10 +55,6 @@ a{color:inherit}
           <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
           <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Abschlusswoche Epoche 2: 14.–18.12.</span>
         </div>
-      </div>
-      <div class="sk-actions">
-        <a href="Reports.dc.html" class="sk-btn">{{reportLink}}</a>
-        <a href="MyWeek.dc.html" class="sk-btn">{{weekLink}}</a>
       </div>
     </header>
 

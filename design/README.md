@@ -62,7 +62,41 @@ Communication: `sk-notice-line` (effect line before a primary action whose savin
 
 Figures: `sk-stat` on an `sk-card` (key-figure tile: `sk-over` label, `sk-stat-value` + unit, optional chip, hint line) · `sk-bar` (`--sm`) with `sk-bar-track` (planned or enrolled), `sk-bar-fill` (done) and an optional `sk-bar-tick` (target), always next to the label and the numbers as text · `sk-legend` with `sk-key` (`--track`, `--tick`). PDF boards (`ReportPdf`, `ReportYearPdf`) keep their own black-ink styles.
 
-Shells: phone = 56 px top bar + content + 64 px bottom nav (destinations come from the enabled features); desktop = 220 px sidebar + content, master–detail where a board needs it.
+Shells (one markup, three tiers; container query on the canvas, media query in the app): phone < 700 px = 56 px top bar + content + 64 px bottom nav (destinations come from the enabled features; short labels); tablet 700–1023 px = 72 px icon rail; desktop ≥ 1024 px = 220 px sidebar with the signed-in person at its foot (`sk-me`). The avatar in the top bar is the account menu (`sk-acct`: name, role, *Konto*, *Darstellung*, *Abmelden*, other roles). The week grid of the planner appears from 900 px (`sk-only-wide` / `sk-until-wide`, day tabs below); master and detail sit side by side only from 1024 px (`sk-split`, `sk-from-desk` / `sk-below-desk`: below it list, then detail with a back link). In the app the document scrolls and the bottom bar and pinned bands add `env(safe-area-inset-bottom)`.
+
+More primitives: spacing and radius tokens (`--sk-space-1…8`, `--sk-r-card`, `--sk-r-sheet`), `sk-vstack`, `sk-cluster`, `sk-grow`; `sk-list` (compact list: title, one meta line, status right; rows may be links; `data-unread`, `sk-dot`), `sk-chiprow` (one scrolling row of filter chips on phones), `sk-vh-phone` (heading kept for assistive technology only on phones), `sk-sysbar` (the one system banner: connection, session), `sk-skeleton` (loading). The segmented control marks the chosen option with tint + ring; buttons and segments may wrap (no `nowrap`), so long labels and other languages fit at 320 px.
+
+**Boards and the application:** boards may carry inline `style` attributes for one-off geometry; the application has none (strict CSP, one global stylesheet ported from `sk.css`). Dynamic geometry (grid position, meter width) is set through class + custom property bindings or `<progress>`.
+
+### Components to build (Angular)
+
+| Component | Boards | Variants |
+| :--- | :--- | :--- |
+| Shell (brand, bell, account menu, navigation) | all signed-in | student 3, teacher 4, office 5 entries; bottom bar, rail, sidebar; bare (`Login`, `LoginSent`, `Invite`, `Totp`) |
+| Page head | most | over-line, title, chips, actions, back link |
+| Button | all | primary, soft, ghost, flush, danger, icon, block; link as button |
+| Field | forms | text, select, auto-growing textarea, number, search, time, text date `dd.MM.yyyy`, percent; help, error (`aria-invalid` + `aria-describedby`) |
+| Message field + effect line | every form that tells others | who is told, *Nachricht dazu (freiwillig)* |
+| Segmented control | many | toggle, navigation links, with icon, three-level rating, day tabs with count |
+| Switch, checkbox | few | — |
+| Chip | most | neutral, primary, accent, ok, warn, danger; always icon + word for a status |
+| Card, sheet | most | — |
+| Warning banner (override) | 15 | plain; with reason field and *Trotzdem …* |
+| Decision card | `TeacherWeek`, `TeacherModule`, `CoachPlans`, `OfferingDetail` | open, accepted, rejected; trial; request (removal, place over the maximum) |
+| Toast | several | plain, with *Rückgängig* |
+| System banner, skeleton, error and not-found states | `Main` | connection lost / back, session expired, loading, server error |
+| Workload band | `Planner`, `Browse`, `CoachPlans`, `SelfModuleReview` | pinned on phone; hint line |
+| Meter, value bar, legend, stat tile | reports, lists | places, progress; bar with target tick |
+| Week grid | `Planner`, `MyWeek`, `CoachPlans`, `TeacherWeek`, `OfferingEdit`, `TimeWindows` | choose (radio group per window with *Frei lassen*, info button, warning sheet), read (codes on phones + day list), pick, preview; cell states chosen, pending, study, free, empty, warn, covered, fixed |
+| Option row | `Planner`, `ModuleEdit`, `OfferingInfo`, `Classes`, `Requests` | radio, pressed |
+| Compact list / data table | lists | list on phones, table on desktop; cards variant |
+| Key/value list, steps, file drop, empty state, collapse | several | — |
+| Filter chips | `Browse` | dropdown, toggle; one scrolling row on phones |
+| Offering card, module card (one block per offering, epoch control), coachee row, notice row, completion row + sheet, rule row | `Browse`; `Modules`; `CoachPlans`; `Notifications`; `TeacherModule`; `ModuleEdit`, `OfferingInfo` | — |
+| Calendar export | `MyWeek`, `TeacherWeek`, `Account` | file, subscription, renew |
+| Child switcher, language switch, section tabs | guardian views; `Login`, `Appearance`; people section, student *Start* | — |
+| Person picker | `OfferingEdit`, `Classes`, `OfferingDetail` | a `<select>` (about 55 students) |
+| Not drawn | — | step-up sheet (uses the sheet + field components) |
 
 ## 6. Reference Screens
 
@@ -75,6 +109,7 @@ Every board is a screen of the app: each action, state and warning on it is asse
 | `LoginSent` | States: link sent (resend, limit), link opened (scanner-safe confirm), link expired | `UJ-01.S6`, `UJ-01.S9`, `UJ-01.E1`, `UJ-01.E6`, `UJ-01.E7`, `UJ-17.S10` | `UJ-01.S6` |
 | `Invite` | Invitation: who invites, role, children or class, language; choice of the next sign-in method | `UJ-01.S1`, `UJ-01.S3`, `UJ-01.S5`, `UJ-01.S7`, `UJ-01.E8`, `UJ-01.E11` | `UJ-01.S5` |
 | `Totp` | Second factor: set-up with recovery codes, challenge, wrong code, recovery code, step-up | `UJ-01.S3`, `UJ-01.S8`, `UJ-01.S9`, `UJ-01.S10`, `UJ-01.E9`, `UJ-11.S2`, `UJ-11.S12`, `UJ-11.E12` | `UJ-01.S8` |
+| `Home` | Core start page of an installation without `epochs`: a guardian sees the child overview (class, class teacher, coach), everyone else a short start with notifications and account | `UJ-01.S5` |
 | `Account` | Profile, sign-in methods, devices and sessions, notification choices, calendar export | `UJ-01.S7`, `UJ-04.S7`, `UJ-04.S11`, `UJ-10.E2`, `UJ-11.S1`, `UJ-11.S9`, `UJ-11.S10`, `UJ-11.S11`, `UJ-11.S12`, `UJ-11.S13`, `UJ-11.S14`, `UJ-11.E10`, `UJ-11.E11`, `UJ-17.E7` | `UJ-11.S1` |
 | `Notifications` | Everyone: notification list behind the bell in the header (unread count; what changed before → after, who did it, the optional message, time; link to the subject; read state) | `UJ-02.S16`, `UJ-11.S17`, `UJ-11.E13`, `UJ-11.E14` | `UJ-11.S17` |
 | `Appearance` | User: scheme, high contrast, text size, language, preview | `UJ-11.S8`, `UJ-11.S13`, `UJ-11.E9`, `UJ-17.S21`, `UJ-17.E22` | `UJ-11.S8` |

@@ -14,7 +14,7 @@ SECTIONS = [
         ('Main', 'Design system'), ('ThemeStudio', 'School theme (admin)'), ('Appearance', 'Personal appearance')]),
     ('Sign-in and account', [
         ('Login', 'Login'), ('LoginSent', 'Login: link sent and confirm'), ('Invite', 'Invitation'),
-        ('Totp', 'Second factor'), ('Account', 'Account and calendar export'), ('Notifications', 'Notifications'), ('Feedback', 'Test build: feedback')]),
+        ('Totp', 'Second factor'), ('Home', 'Start without modules (core)'), ('Account', 'Account and calendar export'), ('Notifications', 'Notifications'), ('Feedback', 'Test build: feedback')]),
     ('Students and guardians: find modules and enrol', [
         ('Browse', 'Find modules and enrol'), ('OfferingInfo', 'Module details'), ('Planner', 'Epoch plan (week planner)'),
         ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions'), ('SelfReflection', 'Self-reflection'),
