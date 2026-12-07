@@ -40,7 +40,7 @@
 .sk-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--sk-border);border-radius:calc(var(--sk-r) + 3px);background:var(--sk-sunken)}
 /* segmented control: options share the row and may wrap inside; the chosen one is tinted and ringed (never colour alone: also aria-pressed / aria-current) */
 .sk-seg{max-width:100%}
-.sk-seg button,.sk-seg a{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 10px;border:0;border-radius:var(--sk-r);
+.sk-seg button,.sk-seg a{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 10px;border:0;border-radius:var(--sk-r);
   background:transparent;color:var(--sk-muted);font:650 var(--sk-fs-sm)/1.15 var(--sk-font);text-align:center;text-decoration:none;cursor:pointer}
 .sk-seg button[aria-pressed="true"],.sk-seg button[aria-checked="true"],.sk-seg a[aria-current="page"]{background:var(--sk-primary-soft);color:var(--sk-primary-text);box-shadow:inset 0 0 0 2px var(--sk-primary)}
 .sk-switch{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
@@ -210,8 +210,8 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
 .sk-cluster{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sk-space-2);min-width:0}
 .sk-grow{flex:1 1 0;min-width:0}
 /* compact list: title, one meta line, status on the right; rows may be links (phone variant of long tables) */
-.sk-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;border:1px solid var(--sk-border);border-radius:var(--sk-r-card);background:var(--sk-surface);overflow:hidden}
-.sk-list > li,.sk-list > a{display:flex;align-items:center;gap:var(--sk-space-3);min-height:56px;padding:8px 12px;border-bottom:1px solid var(--sk-border);color:var(--sk-text);text-decoration:none;font-size:var(--sk-fs-sm)}
+.sk-list{display:flex;flex:none;flex-direction:column;margin:0;padding:0;list-style:none;border:1px solid var(--sk-border);border-radius:var(--sk-r-card);background:var(--sk-surface);overflow:hidden}
+.sk-list > li,.sk-list > a{display:flex;flex:none;align-items:center;gap:var(--sk-space-3);min-height:56px;padding:8px 12px;border-bottom:1px solid var(--sk-border);color:var(--sk-text);text-decoration:none;font-size:var(--sk-fs-sm)}
 .sk-list > :last-child{border-bottom:0}
 .sk-list > a:hover{background:var(--sk-sunken)}
 .sk-list-main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -239,6 +239,7 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
 .sk-sysbar .sk-i{color:var(--sk-warn)}
 .sk-skeleton{display:block;height:14px;border-radius:6px;background:var(--sk-sunken)}
 /* heading kept for assistive technology but not shown on phones (the tabs name the view) */
+.sk-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sk-vh-phone{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* one scrolling row of filter chips on phones */
 .sk-chiprow{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
@@ -294,7 +295,12 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
   .sk-app--bare{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
   .sk-brand{flex-direction:row;gap:8px;padding:16px 10px 8px 20px}
   .sk-brand > span:not([class]){display:revert}
-  .sk-acct{display:none}
+  /* the account menu opens from the person block at the foot of the sidebar (.sk-me is its visible label) */
+  .sk-acct{position:static;margin:0}
+  .sk-acct > summary{position:absolute;left:0;bottom:0;z-index:4;width:220px;height:61px;border-radius:0}
+  .sk-acct > summary:hover{background:color-mix(in oklch,var(--sk-text) 6%,transparent)}
+  .sk-acct > summary .sk-avatar{display:none}
+  .sk-account{top:auto;right:auto;left:10px;bottom:66px;margin-top:0}
   .sk-bell{width:40px}
   .sk-menu{padding:8px 12px 16px}
   .sk-menu a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:44px;padding:0 12px;font-size:var(--sk-fs-sm);text-align:left}

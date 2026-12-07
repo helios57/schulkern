@@ -16,8 +16,10 @@
 //	SCHULKERN_TEST_DB_UNAVAILABLE=1  declares that there is no PostgreSQL here:
 //	                                 tests skip instead of failing
 //
-// The same functions serve Go tests (NewPool, NewEmpty) and the journey
-// harness (cmd/schulkern-e2e: EnsureTemplate, CreateClone, DropDatabase).
+// The same functions serve Go tests (NewPool, NewEmpty, GoroutineBaseline),
+// the journey harness (cmd/schulkern-e2e: EnsureTemplate, CreateClone,
+// DropDatabase) and the start of a gate or journey run (Sweep, through
+// tools/dbsweep).
 package testfx
 
 import (
@@ -27,7 +29,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -263,3 +268,78 @@ func uniqueName() string {
 }
 
 func ident(name string) string { return pgx.Identifier{name}.Sanitize() }
+
+// Sweep drops what a killed run left behind: every clone and every template
+// except the one for the current migrations. A process that is killed cannot
+// drop its clone, and every change of the migrations leaves the previous
+// template. It runs at the start of ci/gates.sh and of a journey run, never
+// while tests run: it would take their clones away. It returns the names it
+// dropped.
+func Sweep(ctx context.Context, admin *pgx.ConnConfig) ([]string, error) {
+	keep, err := TemplateName()
+	if err != nil {
+		return nil, err
+	}
+	return sweep(ctx, admin, clonePrefix, templatePrefix, keep)
+}
+
+func sweep(ctx context.Context, admin *pgx.ConnConfig, clones, templates, keep string) ([]string, error) {
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		return nil, fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	// Not while a template is being built (its temporary name has the template prefix).
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", templateLockKey); err != nil {
+		return nil, fmt.Errorf("testfx: taking the template lock: %w", err)
+	}
+
+	rows, err := conn.Query(ctx, "SELECT datname FROM pg_database ORDER BY datname")
+	if err != nil {
+		return nil, fmt.Errorf("testfx: listing the databases: %w", err)
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("testfx: listing the databases: %w", err)
+	}
+	var dropped []string
+	for _, name := range names {
+		leftover := strings.HasPrefix(name, clones) || (strings.HasPrefix(name, templates) && name != keep)
+		if !leftover {
+			continue
+		}
+		if err := DropDatabase(ctx, admin, name); err != nil {
+			return dropped, err
+		}
+		dropped = append(dropped, name)
+	}
+	return dropped, nil
+}
+
+// GoroutineBaseline notes how many goroutines run now and returns the check
+// for the end of the test: once the thing under test has shut down, no more
+// goroutines may run than before (AGENTS.md §6.6). The check waits for
+// goroutines that are still unwinding and fails with their stacks.
+func GoroutineBaseline(t testing.TB) (check func()) {
+	t.Helper()
+	return goroutineBaseline(t, 5*time.Second)
+}
+
+func goroutineBaseline(t testing.TB, patience time.Duration) func() {
+	before := runtime.NumGoroutine()
+	return func() {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), patience)
+		defer cancel()
+		for runtime.NumGoroutine() > before {
+			if ctx.Err() != nil {
+				stacks := make([]byte, 1<<16)
+				stacks = stacks[:runtime.Stack(stacks, true)]
+				t.Fatalf("testfx: %d goroutines run after the shutdown, %d ran before the start:\n%s",
+					runtime.NumGoroutine(), before, stacks)
+				return
+			}
+			runtime.Gosched()
+		}
+	}
+}

@@ -1,13 +1,16 @@
 // Bundle gate (REQ-TECH-SYS-004): the initial JavaScript and CSS of the built app, gzipped. Initial
 // means what index.html loads before anything is shown: its scripts, stylesheets and module
-// preloads, plus the largest locale dictionary (one is always fetched before the first render).
-import { readFileSync, readdirSync } from 'node:fs';
+// preloads, plus the shell's dictionary of one locale (it is fetched before the first render; the
+// largest locale counts). The dictionary chunks are identified from the build stats
+// (dist/schulkern/browser-stats.json): the outputs that hold src/i18n/<locale>/shell.json.
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'frontend', 'dist', 'schulkern', 'browser');
+const statsPath = join(root, 'frontend', 'dist', 'schulkern', 'browser-stats.json');
 const budget = JSON.parse(readFileSync(join(root, 'ci', 'budgets.json'), 'utf8')).initialBundleGzipBytes;
 
 const gz = (name) => gzipSync(readFileSync(join(dist, name)), { level: 9 }).length;
@@ -26,12 +29,25 @@ for (const name of initial) {
   if (name.endsWith('.css')) css += gz(name);
   else js += gz(name);
 }
-// The dictionaries are the lazy chunks under 2 KB (one small JSON module per locale); one of them is
-// always loaded, so the largest counts.
-const dictionaries = readdirSync(dist).filter(
-  (n) => /^chunk-.*\.js$/.test(n) && !initial.has(n) && readFileSync(join(dist, n)).length < 2048,
-);
-const locale = Math.max(0, ...dictionaries.map(gz));
+
+if (!existsSync(statsPath)) {
+  console.error('bundle: not measured: dist/schulkern/browser-stats.json is missing (statsJson in angular.json)');
+  process.exit(2);
+}
+const stats = JSON.parse(readFileSync(statsPath, 'utf8'));
+const perLocale = new Map(); // locale -> gzip bytes of the lazy chunks that hold its shell dictionary
+for (const [output, { inputs }] of Object.entries(stats.outputs ?? {})) {
+  if (initial.has(output)) continue; // already counted
+  for (const input of Object.keys(inputs ?? {})) {
+    const dictionary = input.match(/(?:^|\/)src\/i18n\/([^/]+)\/shell\.json$/);
+    if (dictionary) perLocale.set(dictionary[1], (perLocale.get(dictionary[1]) ?? 0) + gz(output));
+  }
+}
+if (perLocale.size === 0 && !Object.keys(stats.inputs ?? {}).some((i) => /src\/i18n\/[^/]+\/shell\.json$/.test(i))) {
+  console.error('bundle: not measured: the build stats name no shell dictionary (src/i18n/<locale>/shell.json)');
+  process.exit(2);
+}
+const locale = Math.max(0, ...perLocale.values());
 
 const total = js + css + locale;
 const kb = (n) => (n / 1024).toFixed(1);

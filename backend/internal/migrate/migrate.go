@@ -4,8 +4,16 @@
 //
 // A file runs in one transaction together with its schema_migrations row. A
 // file whose first line is the marker "-- schulkern:no-transaction" runs
-// outside a transaction and must hold exactly one statement (CREATE INDEX
-// CONCURRENTLY).
+// outside a transaction and must hold exactly one statement with IF NOT
+// EXISTS (CREATE INDEX CONCURRENTLY IF NOT EXISTS …).
+//
+// Recovery of a no-transaction file: its statement and its schema_migrations
+// row are two steps. If the process dies between them, the next start runs
+// the statement again, which IF NOT EXISTS turns into a no-op, and records the
+// row. If the statement itself was interrupted, PostgreSQL leaves an invalid
+// index behind that IF NOT EXISTS would accept; the runner therefore refuses
+// to record a file while the database holds an invalid index and names it:
+// drop that index (DROP INDEX CONCURRENTLY <name>) and start again.
 package migrate
 
 import (
@@ -79,6 +87,9 @@ func Load(files fs.FS) ([]Migration, error) {
 		if mig.NoTx && !singleStatement(text) {
 			return nil, fmt.Errorf("migrate: %s has the no-transaction marker and must hold exactly one statement", e.Name())
 		}
+		if mig.NoTx && !ifNotExists.MatchString(sqlComment.ReplaceAllString(text, "")) {
+			return nil, fmt.Errorf("migrate: %s has the no-transaction marker and must use IF NOT EXISTS, so that it can run again after a crash", e.Name())
+		}
 		out = append(out, mig)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Version < out[j].Version })
@@ -98,7 +109,10 @@ func Checksum(files fs.FS) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-var sqlComment = regexp.MustCompile(`(?m)--.*$`)
+var (
+	sqlComment  = regexp.MustCompile(`(?m)--.*$`)
+	ifNotExists = regexp.MustCompile(`(?i)\bIF\s+NOT\s+EXISTS\b`)
+)
 
 // singleStatement reports whether the text holds one statement: after removing
 // line comments and the final semicolon no semicolon is left.
@@ -123,6 +137,11 @@ func Apply(ctx context.Context, conn *pgx.Conn, files fs.FS, now time.Time) (int
 	if err != nil {
 		return 0, err
 	}
+	return ApplyLoaded(ctx, conn, migs, now)
+}
+
+// ApplyLoaded is Apply for files that Load has read already.
+func ApplyLoaded(ctx context.Context, conn *pgx.Conn, migs []Migration, now time.Time) (int, error) {
 	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", lockKey); err != nil {
 		return 0, fmt.Errorf("migrate: taking the lock: %w", err)
 	}
@@ -151,13 +170,10 @@ func Apply(ctx context.Context, conn *pgx.Conn, files fs.FS, now time.Time) (int
 	return count, nil
 }
 
-// Pending returns how many files are not applied yet (0 = the schema is
-// current). It fails with ErrChanged like Apply.
-func Pending(ctx context.Context, q Querier, files fs.FS) (int, error) {
-	migs, err := Load(files)
-	if err != nil {
-		return 0, err
-	}
+// Pending returns how many of the loaded files are not applied yet (0 = the
+// schema is current). It fails with ErrChanged like Apply. The caller loads
+// the files once (Load); this runs on every readiness probe.
+func Pending(ctx context.Context, q Querier, migs []Migration) (int, error) {
 	applied, err := appliedChecksums(ctx, q)
 	if err != nil {
 		return 0, err
@@ -213,6 +229,15 @@ func applyOne(ctx context.Context, conn *pgx.Conn, m Migration, now time.Time) e
 	if m.NoTx {
 		if _, err := conn.Exec(ctx, m.SQL); err != nil {
 			return err
+		}
+		// An interrupted CREATE INDEX CONCURRENTLY leaves an invalid index that IF NOT EXISTS accepts.
+		var invalid *string
+		if err := conn.QueryRow(ctx,
+			"SELECT min(indexrelid::regclass::text) FROM pg_index WHERE NOT indisvalid").Scan(&invalid); err != nil {
+			return err
+		}
+		if invalid != nil {
+			return fmt.Errorf("the index %s is invalid (an earlier run was interrupted); drop it and start again", *invalid)
 		}
 		_, err := conn.Exec(ctx, recordSQL, m.Version, m.Name, m.Checksum, now)
 		return err

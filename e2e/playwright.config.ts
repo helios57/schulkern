@@ -20,7 +20,13 @@ export default defineConfig<HarnessOptions>({
   // "Live" means within 2 s without reload (AGENTS.md §6.3); no assertion waits longer.
   expect: { timeout: 2_000 },
 
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  // The JSON report feeds the step gate (ci/steps.mjs): a finished step counts only when its test
+  // passed in the project core-only. ci/gates-inner.sh sets PLAYWRIGHT_JSON_OUTPUT_NAME.
+  reporter: [
+    ['list'],
+    ['html', { open: 'never', outputFolder: 'playwright-report' }],
+    ['json', { outputFile: process.env['PLAYWRIGHT_JSON_OUTPUT_NAME'] ?? 'test-results/report.json' }],
+  ],
 
   use: {
     locale: 'de-CH',

@@ -1,15 +1,52 @@
 #!/bin/sh
 # Every gate (AGENTS.md §10). Runs inside the toolchain container; start it with ci/gates.sh.
 # GATES_ONLY="gofmt go-test" runs only the named gates (a slice is done only after a full run).
+#
+# Rules for a gate function (the runner's self-test and ci/selftest.sh hold them up):
+#   - it runs under `set -e`: every command's failure fails the gate, not only the last one's;
+#   - no pipeline whose left side is the judged command (`check | tee`): a pipeline has the status
+#     of its last command. Write to a file and print the file;
+#   - no `judged-command || true`, and no judged command inside `if`, `&&` or `||` unless that
+#     status is exactly what is tested.
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 OUT="$ROOT/ci/.out"
 mkdir -p "$OUT"
+# Reports of an earlier run must not vouch for this one (the step gate reads them).
+rm -f "$OUT/go-test.json" "$OUT/playwright.json"
 
 failed=""
 summary=""
 started=$(date +%s)
+
+# Runs a gate function in a subshell with `set -e` and leaves its status in gate_rc. The subshell is
+# a plain command, never the condition of `if`, `&&` or `||`: there the shell ignores `set -e` and
+# only the last command of the function would count.
+run_gate() {
+  (
+    set -e
+    cd "$ROOT"
+    "$1"
+  )
+  gate_rc=$?
+}
+
+# The runner proves itself first: a gate whose first command fails must fail.
+runner_selftest_gate() {
+  false
+  true
+}
+run_gate runner_selftest_gate
+if [ "$gate_rc" -eq 0 ]; then
+  echo "gates: the runner reports a failing gate as ok (set -e is not in effect); nothing was judged"
+  exit 2
+fi
+run_gate true
+if [ "$gate_rc" -ne 0 ]; then
+  echo "gates: the runner reports a passing gate as failed; nothing was judged"
+  exit 2
+fi
 
 gate() { # gate <name> <function>
   name=$1
@@ -18,7 +55,8 @@ gate() { # gate <name> <function>
   fi
   printf '\n=== %s ===\n' "$name"
   t0=$(date +%s)
-  if (set -e; cd "$ROOT"; "$2"); then
+  run_gate "$2"
+  if [ "$gate_rc" -eq 0 ]; then
     result=ok
   else
     result=FAIL
@@ -40,9 +78,20 @@ install() {
     echo "node_modules is current"
   fi
   node -e 'const [maj, min] = process.versions.node.split(".").map(Number); if (maj !== 24 || min < 15) { console.error("Node ^24.15 is required, this is " + process.version); process.exit(1) }'
-  (cd backend && go mod download)
-  (cd backend && go mod verify)
+  cd backend
+  go mod download
+  go mod verify
 }
+
+# What a killed run left behind: every per-test clone and every fixture template but the current
+# one. Always runs (also with GATES_ONLY), before any test opens a database.
+db_sweep() {
+  cd backend
+  go run ./tools/dbsweep
+}
+
+# The gates prove themselves: planted violations in a copy of the tree must fail (ci/selftest.sh).
+selftest() { sh ci/selftest.sh; }
 
 # --- static checks ------------------------------------------------------------------------------
 
@@ -60,10 +109,9 @@ govet() {
   cd backend
   go vet ./...
   go vet -tags e2e ./...
-  cp go.mod "$OUT/go.mod.before" && cp go.sum "$OUT/go.sum.before"
-  go mod tidy
-  cmp -s go.mod "$OUT/go.mod.before" && cmp -s go.sum "$OUT/go.sum.before" || { echo "go.mod or go.sum is not tidy (go mod tidy changed it)"; return 1; }
-  echo "go vet: ok (with and without the e2e tag); go.mod is tidy"
+  # Prints the diff and fails when go.mod or go.sum would change; it never writes them.
+  go mod tidy -diff
+  echo "go vet: ok (with and without the e2e tag); go.mod and go.sum are tidy"
 }
 
 eslint() {
@@ -78,13 +126,13 @@ deps() {
   node ci/check-deps.mjs
   cd backend
   # wsgrpc lists quic-go and webtransport-go in its go.mod; they must never be linked (AGENTS.md §4).
-  linked=$(go list -deps ./cmd/schulkern | grep -E 'quic-go|webtransport' || true)
-  if [ -n "$linked" ]; then
-    echo "the release binary links forbidden packages:"
-    echo "$linked"
+  go list -deps ./cmd/schulkern > "$OUT/release-deps.txt"
+  [ -s "$OUT/release-deps.txt" ] || { echo "deps: not measured: go list named no package"; return 1; }
+  if grep -E 'quic-go|webtransport' "$OUT/release-deps.txt"; then
+    echo "the release binary links the forbidden packages above"
     return 1
   fi
-  echo "deps: the release binary links no quic-go or webtransport package"
+  echo "deps: the release binary links no quic-go or webtransport package ($(wc -l < "$OUT/release-deps.txt") packages)"
 }
 
 clock_gate() { node ci/check-now.mjs; }
@@ -97,6 +145,10 @@ skipguard() {
 }
 
 generated() {
+  # The stylesheets ported from design/project/sk.css: what is on disk must be what the script
+  # writes, so neither a stale port nor a hand edit of tokens.css or sk.css passes.
+  node frontend/scripts/port-sk-css.mjs --check
+
   if ! find proto -name '*.proto' | grep -q .; then
     echo "generated: no .proto files yet (first package in slice K3); buf lint, buf breaking and the drift check start then"
     return 0
@@ -120,14 +172,22 @@ generated() {
 # --- build and tests ----------------------------------------------------------------------------
 
 frontend_build() {
+  # ng build type-checks the templates, so an unknown i18n key fails here (core/i18n/keys.ts).
   npm run --silent build -w frontend
-  node ci/bundle-size.mjs | tee "$OUT/bundle.txt"
+  # What is shipped, not only what is declared: every package in the bundle is on the allowed list.
+  node ci/check-deps.mjs --bundle
+  node ci/bundle-size.mjs > "$OUT/bundle.txt"
+  cat "$OUT/bundle.txt"
 }
 
 go_test() {
   cd backend
   # -race needs cgo (the toolchain image has gcc). The e2e tag adds the tests of the test build.
-  CGO_ENABLED=1 go test -race -tags e2e -count=1 -covermode=atomic -coverprofile="$OUT/cover.out" ./...
+  # The JSON events feed the step gate; go-test-report.mjs prints them the way go test would.
+  rc=0
+  CGO_ENABLED=1 go test -json -race -tags e2e -count=1 -covermode=atomic -coverprofile="$OUT/cover.out" ./... > "$OUT/go-test.json" || rc=$?
+  node ../ci/go-test-report.mjs "$OUT/go-test.json"
+  [ "$rc" -eq 0 ] || { echo "go test failed (exit $rc)"; return 1; }
   node ../ci/check-coverage.mjs "$OUT/cover.out"
 }
 
@@ -138,23 +198,39 @@ release_binary() {
   CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT/schulkern" ./cmd/schulkern
   size=$(wc -c < "$OUT/schulkern")
   limit=$(node -p 'require("../ci/budgets.json").binaryBytes')
-  echo "release binary: $size bytes ($((size / 1048576)) MB), static, limit $limit bytes" | tee "$OUT/binary.txt"
+  echo "release binary: $size bytes ($((size / 1048576)) MB), static, limit $limit bytes" > "$OUT/binary.txt"
+  cat "$OUT/binary.txt"
   [ "$size" -lt "$limit" ] || { echo "the release binary is too large"; return 1; }
 
   # The test build never ships (ADR-11): it needs its build tag, and nothing of it is in the release.
-  if go build -o /dev/null ./cmd/schulkern-e2e 2>/dev/null; then
+  if go build -o /dev/null ./cmd/schulkern-e2e > "$OUT/e2e-without-tag.txt" 2>&1; then
     echo "cmd/schulkern-e2e builds without the e2e tag"
     return 1
   fi
-  if go list -deps ./cmd/schulkern | grep -E 'schulkern-e2e|internal/testfx|^net/http/pprof$|^runtime/pprof$'; then
-    echo "the release binary links the test build, the test fixtures or profiling"
+  if ! grep -q 'build constraints exclude all Go files' "$OUT/e2e-without-tag.txt"; then
+    echo "cmd/schulkern-e2e does not build without the e2e tag, but not because of its build constraint:"
+    cat "$OUT/e2e-without-tag.txt"
     return 1
   fi
-  if grep -a -c -E 'SCHULKERN_E2E_NOW|SCHULKERN_TEST_DB_URL' "$OUT/schulkern" >/dev/null; then
+  go list -deps ./cmd/schulkern > "$OUT/release-deps.txt"
+  [ -s "$OUT/release-deps.txt" ] || { echo "release binary: not measured: go list named no package"; return 1; }
+  if grep -E 'schulkern-e2e|internal/testfx|internal/clock/clocktest|^net/http/pprof$|^runtime/pprof$' "$OUT/release-deps.txt"; then
+    echo "the release binary links the test build, the test fixtures, the settable clock or profiling (above)"
+    return 1
+  fi
+  if grep -a -q -E 'SCHULKERN_E2E_NOW|SCHULKERN_TEST_DB_URL' "$OUT/schulkern"; then
     echo "the release binary holds strings of the test build"
     return 1
   fi
-  echo "release binary: no test build, no test fixtures, no control listener, no pprof"
+  # One listening socket: internal/app opens it. A second listener in the release wiring (a debug
+  # port, a control port) would be a second way in.
+  grep -rnE --include='*.go' --exclude='*_test.go' 'net\.Listen(TCP|Unix|Packet)?\(|ListenAndServe|ListenConfig' internal > "$OUT/listeners.txt" || [ $? -eq 1 ]
+  if [ "$(wc -l < "$OUT/listeners.txt")" -ne 1 ] || ! grep -q '^internal/app/app\.go:' "$OUT/listeners.txt"; then
+    echo "internal/ must open a listening socket in exactly one place, internal/app/app.go; found:"
+    cat "$OUT/listeners.txt"
+    return 1
+  fi
+  echo "release binary: no test build, no test fixtures, no settable clock, no control listener, no pprof; one listener (internal/app)"
   echo "image check (no schulkern-e2e in the image) starts with deploy/Dockerfile in slice K8"
 }
 
@@ -162,8 +238,13 @@ journeys() {
   node ci/steps.mjs check
   # The test build is compiled with -race (fixtures/global-setup.ts); a race report in a server's
   # output fails its test (fixtures/harness.ts).
-  (cd e2e && npx playwright test)
+  cd e2e
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" npx playwright test
+  cd ..
   echo "journeys: ran against schulkern-e2e built with the race detector; no data race reported"
+  # The step gate on the results: every step of a finished slice has a test that ran and passed.
+  node ci/steps.mjs check --playwright="$OUT/playwright.json" --go="$OUT/go-test.json" > "$OUT/steps.txt"
+  tail -n 1 "$OUT/steps.txt"
 }
 
 # --- supply chain -------------------------------------------------------------------------------
@@ -182,6 +263,15 @@ govulncheck() {
 npm_audit() { npm audit --omit=dev --audit-level=low; }
 
 gate install install
+# always, whatever GATES_ONLY says
+printf '\n=== db-sweep ===\n'
+run_gate db_sweep
+if [ "$gate_rc" -ne 0 ]; then
+  failed="$failed db-sweep"
+  summary="${summary}FAIL  db-sweep
+"
+fi
+gate selftest selftest
 gate gofmt gofmt_gate
 gate go-vet govet
 gate eslint eslint

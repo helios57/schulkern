@@ -40,6 +40,8 @@ go tool pprof -top -nodecount=30 -sample_index=alloc_space "$binary" "$OUT/alloc
 go tool pprof -proto -sample_index=inuse_space "$OUT"/pprof/*.heap.pprof > "$OUT/heap.pprof" 2>/dev/null
 go tool pprof -top -nodecount=30 -sample_index=inuse_space "$binary" "$OUT/heap.pprof" > "$OUT/heap.txt" 2>/dev/null
 
-node ci/profile-summary.mjs $baseline | tee "$OUT/summary.txt"
+# Not through a pipe: a pipeline has the status of its last command, and a failing summary must fail.
+node ci/profile-summary.mjs $baseline > "$OUT/summary.txt"
+cat "$OUT/summary.txt"
 echo "profile: details in ci/.out/profile/ (cpu.txt, allocs.txt, heap.txt, sql.txt, screens.tsv, traces/)"
 exit $status

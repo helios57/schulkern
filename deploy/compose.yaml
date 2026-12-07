@@ -31,6 +31,10 @@ services:
       context: ../ci/toolchain
     image: schulkern-toolchain:local
     working_dir: /work
+    # An init process reaps the browsers and test servers a run leaves behind and passes signals on;
+    # Chromium needs more shared memory than Docker's default 64 MB.
+    init: true
+    shm_size: 1gb
     depends_on:
       postgres:
         condition: service_healthy
@@ -42,7 +46,6 @@ services:
       SCHULKERN_TEST_SMTP_ADDR: mailpit:1025
       SCHULKERN_TEST_MAILPIT_URL: http://mailpit:8025
       GATES_ONLY: ${GATES_ONLY:-}
-      GITHUB_ACTIONS: ${GITHUB_ACTIONS:-}
     volumes:
       - ..:/work
       # Dependencies and caches live in named volumes, not on the (slow on Windows) bind mount.

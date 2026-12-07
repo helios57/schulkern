@@ -1,9 +1,10 @@
 // Coverage gate (REQ-TECH-QA-002): >= 90 % of the statements of internal/core/..., internal/domain/...,
-// internal/qrbill and internal/iso20022, generated code excluded. Reads a Go cover profile.
+// internal/qr (the ported QR encoder, AGENTS.md §4), internal/qrbill and internal/iso20022, generated
+// code excluded. Reads a Go cover profile.
 import { readFileSync } from 'node:fs';
 
 const THRESHOLD = 90;
-const SCOPES = ['internal/core/', 'internal/domain/', 'internal/qrbill/', 'internal/iso20022/'];
+const SCOPES = ['internal/core/', 'internal/domain/', 'internal/qr/', 'internal/qrbill/', 'internal/iso20022/'];
 const MODULE = 'github.com/helios57/schulkern/backend/';
 
 const profile = process.argv[2];

@@ -10,7 +10,12 @@ import (
 
 func scanSource(t *testing.T, src string) result {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "x_test.go")
+	return scanNamed(t, "x_test.go", src)
+}
+
+func scanNamed(t *testing.T, name, src string) result {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), name)
 	if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -62,10 +67,40 @@ func TestA(t *testing.T) {
 		{"stale allowance", `package x
 //skipguard:allow nothing here
 func F() {}`, []string{"stale-allowance"}, 0, 0},
-		{"not a testing handle", `package x
+		{"any receiver in a test file", `package x
 type s struct{}
 func (s) Skip() {}
-func F(t s) { t.Skip() }`, nil, 0, 0},
+func F(t s) { t.Skip() }`, []string{"no-skip"}, 0, 0},
+		{"a handle reached through a field", `package x
+import "testing"
+type suite struct{ t *testing.T }
+func (s suite) run() { s.t.Skip("later") }`, []string{"no-skip"}, 0, 0},
+		{"the method taken as a value", `package x
+import "testing"
+func TestA(t *testing.T) { later := t.SkipNow; later() }`, []string{"no-skip"}, 0, 0},
+		{"TestMain", `package x
+import ("os"; "testing")
+func TestMain(m *testing.M) { os.Exit(0) }`, []string{"no-testmain"}, 0, 0},
+		{"TestMain with a reason", `package x
+import ("os"; "testing")
+//skipguard:allow starts the shared fixture and always calls m.Run
+func TestMain(m *testing.M) { os.Exit(m.Run()) }`, nil, 0, 1},
+		{"unused build tag", `//go:build integration
+
+package x
+import "testing"
+func TestA(t *testing.T) {}`, []string{"no-build-tag"}, 0, 0},
+		{"negated or combined build tag", `//go:build e2e && !race
+
+package x`, []string{"no-build-tag"}, 0, 0},
+		{"old build tag syntax", `// +build ignore
+
+package x`, []string{"no-build-tag"}, 0, 0},
+		{"the e2e build tag", `//go:build e2e
+
+package x
+import "testing"
+func TestA(t *testing.T) {}`, nil, 0, 0},
 		{"bypass name", `package x
 func ForceLogin() {}
 var x = "SkipMFA=1"
@@ -87,6 +122,27 @@ var x = "SkipMFA=1"
 				t.Errorf("short skips = %d (want %d), allowances = %d (want %d)", res.shortSkips, tc.shorts, len(res.allowances), tc.allowed)
 			}
 		})
+	}
+}
+
+// Outside test files the receiver decides (a production type may have a Skip method), and build
+// constraints are the business of the compiler.
+func TestRules_nonTestFiles(t *testing.T) {
+	res := scanNamed(t, "x.go", `//go:build linux
+
+package x
+type s struct{}
+func (s) Skip() {}
+func F(t s) { t.Skip() }
+func TestMain() {}`)
+	if len(res.findings) != 0 {
+		t.Fatalf("findings = %v, want none", res.findings)
+	}
+	res = scanNamed(t, "fixture.go", `package x
+import "testing"
+func Need(tb testing.TB) { tb.Skip("no database") }`)
+	if len(res.findings) != 1 || !strings.Contains(res.findings[0], "[no-skip]") {
+		t.Fatalf("findings = %v, want one no-skip", res.findings)
 	}
 }
 

@@ -42,8 +42,8 @@ func serve() error {
 		return err
 	}
 	select {
-	case err := <-a.Done():
-		return err
+	case <-a.Done():
+		// The server stopped by itself; Shutdown releases the pool and returns that error.
 	case <-ctx.Done():
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)

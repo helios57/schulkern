@@ -11,8 +11,16 @@
 //	no-skip      no t.Skip, t.Skipf or t.SkipNow on a *testing.T, *testing.B or
 //	             testing.TB, unless it sits inside `if testing.Short()` or carries
 //	             a `//skipguard:allow <reason>` directive on its line or the line
-//	             above. Allowances are printed on every run; one that suppresses
-//	             nothing is a finding.
+//	             above. In a _test.go file the rule covers every .Skip, .Skipf
+//	             and .SkipNow selector, whatever its receiver and whether it is
+//	             called or only named (a wrapper, a struct field, a method
+//	             value). Allowances are printed on every run; one that
+//	             suppresses nothing is a finding.
+//	no-testmain  no TestMain without a directive: it decides whether m.Run() is
+//	             called at all, so a package's tests can pass without running.
+//	no-build-tag no build constraint in a _test.go file other than `e2e` (the
+//	             test build's tag, which the gates always set): a test behind a
+//	             tag nobody passes compiles nowhere and counts as green.
 //	no-bypass    none of the bypass names (ForceLogin, SkipMFA) as an identifier
 //	             or inside a string literal. Comments may name them.
 //	no-short     no script or workflow passes -short to `go test`; otherwise the
@@ -26,6 +34,7 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -128,6 +137,7 @@ func scanFile(fset *token.FileSet, path string, res *result) error {
 		return fmt.Errorf("parse %s: %w", path, err)
 	}
 	res.goFiles++
+	isTest := strings.HasSuffix(path, "_test.go")
 
 	allowed := map[int]*allowance{}
 	for _, group := range file.Comments {
@@ -164,15 +174,36 @@ func scanFile(fset *token.FileSet, path string, res *result) error {
 		})
 	}
 
+	if isTest {
+		for _, group := range file.Comments {
+			for _, c := range group.List {
+				if c.Pos() > file.Package || !(constraint.IsGoBuild(c.Text) || constraint.IsPlusBuild(c.Text)) {
+					continue
+				}
+				expr, err := constraint.Parse(c.Text)
+				if tag, ok := expr.(*constraint.TagExpr); err != nil || !ok || tag.Tag != "e2e" {
+					res.findings = append(res.findings, fset.Position(c.Pos()).String()+
+						": [no-build-tag] a test file behind a build constraint other than `e2e` is compiled by no gate and counts as green")
+				}
+			}
+		}
+	}
+
 	ast.Inspect(file, func(n ast.Node) bool {
 		switch fn := n.(type) {
 		case *ast.FuncDecl:
+			if isTest && fn.Recv == nil && fn.Name.Name == "TestMain" {
+				if pos := fset.Position(fn.Pos()); !suppress(allowed, pos.Line) {
+					res.findings = append(res.findings, pos.String()+
+						": [no-testmain] TestMain decides whether the tests run at all; remove it, or state why with //skipguard:allow <reason>")
+				}
+			}
 			if fn.Body != nil {
-				walkSkips(fset, fn.Body, testingParams(fn.Type), allowed, res)
+				walkSkips(fset, fn.Body, testingParams(fn.Type), isTest, allowed, res)
 			}
 			return false
 		case *ast.FuncLit:
-			walkSkips(fset, fn.Body, testingParams(fn.Type), allowed, res)
+			walkSkips(fset, fn.Body, testingParams(fn.Type), isTest, allowed, res)
 			return false
 		}
 		return true
@@ -233,7 +264,18 @@ func condIsShort(e ast.Expr) bool {
 	return false
 }
 
-func walkSkips(fset *token.FileSet, body ast.Node, handles map[string]bool, allowed map[int]*allowance, res *result) {
+func walkSkips(fset *token.FileSet, body ast.Node, handles map[string]bool, isTest bool, allowed map[int]*allowance, res *result) {
+	report := func(at token.Pos, inShort bool) {
+		pos := fset.Position(at)
+		switch {
+		case inShort:
+			res.shortSkips++
+		case suppress(allowed, pos.Line):
+		default:
+			res.findings = append(res.findings, pos.String()+
+				": [no-skip] a skipped test reports success without running; fail instead, or guard a slow test with `if testing.Short()`")
+		}
+	}
 	var visit func(node ast.Node, inShort bool)
 	visit = func(node ast.Node, inShort bool) {
 		switch v := node.(type) {
@@ -249,19 +291,17 @@ func walkSkips(fset *token.FileSet, body ast.Node, handles map[string]bool, allo
 			}
 			return
 		case *ast.FuncLit:
-			walkSkips(fset, v.Body, testingParams(v.Type), allowed, res)
+			walkSkips(fset, v.Body, testingParams(v.Type), isTest, allowed, res)
 			return
+		case *ast.SelectorExpr:
+			// In a test file every Skip selector counts: a call on any receiver, or the method
+			// taken as a value and called elsewhere.
+			if isTest && isSkipName(v.Sel.Name) {
+				report(v.Pos(), inShort)
+			}
 		case *ast.CallExpr:
-			if name, ok := skipCall(v); ok && handles[name] {
-				pos := fset.Position(v.Pos())
-				switch {
-				case inShort:
-					res.shortSkips++
-				case suppress(allowed, pos.Line):
-				default:
-					res.findings = append(res.findings, pos.String()+
-						": [no-skip] a skipped test reports success without running; fail instead, or guard a slow test with `if testing.Short()`")
-				}
+			if name, ok := skipCall(v); ok && handles[name] && !isTest {
+				report(v.Pos(), inShort)
 			}
 		}
 		for _, child := range children(node) {
@@ -286,9 +326,7 @@ func skipCall(call *ast.CallExpr) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	switch sel.Sel.Name {
-	case "Skip", "Skipf", "SkipNow":
-	default:
+	if !isSkipName(sel.Sel.Name) {
 		return "", false
 	}
 	id, ok := sel.X.(*ast.Ident)
@@ -296,6 +334,10 @@ func skipCall(call *ast.CallExpr) (string, bool) {
 		return "", false
 	}
 	return id.Name, true
+}
+
+func isSkipName(name string) bool {
+	return name == "Skip" || name == "Skipf" || name == "SkipNow"
 }
 
 func children(n ast.Node) []ast.Node {

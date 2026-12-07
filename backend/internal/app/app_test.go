@@ -2,16 +2,23 @@ package app
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -19,14 +26,18 @@ func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)
 
 func start(t *testing.T) (*App, string) {
 	t.Helper()
-	pool := testfx.NewPool(t)
+	return startOn(t, testfx.NewPool(t))
+}
+
+func startOn(t *testing.T, pool *pgxpool.Pool) (*App, string) {
+	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg := Config{Env: EnvDevelopment, ListenAddr: ln.Addr().String()}
 	a, err := Start(context.Background(), cfg, Options{
-		Clock:    clock.NewFakeClock(time.Date(2026, 8, 17, 8, 0, 0, 0, clock.Zurich)),
+		Clock:    clocktest.NewFakeClock(time.Date(2026, 8, 17, 8, 0, 0, 0, clock.Zurich)),
 		Listener: ln,
 		DB:       pool.Config().ConnConfig,
 		Log:      quiet(),
@@ -49,7 +60,9 @@ func status(t *testing.T, url string) (int, string) {
 }
 
 func TestStart_servesProbesAndShutsDown(t *testing.T) {
-	a, base := start(t)
+	pool := testfx.NewPool(t) // before the baseline: its goroutines outlive the app
+	atRest := testfx.GoroutineBaseline(t)
+	a, base := startOn(t, pool)
 
 	if code, body := status(t, base+"/healthz"); code != 200 || body != "ok\n" {
 		t.Fatalf("/healthz: %d %q", code, body)
@@ -61,9 +74,8 @@ func TestStart_servesProbesAndShutsDown(t *testing.T) {
 		t.Fatalf("Quiesce: %v", err)
 	}
 	http.DefaultClient.CloseIdleConnections()
-	if s := a.Stats(); s.Connections != 0 || s.Streams != 0 || s.Subscribers != 0 {
-		t.Fatalf("stats at rest: %+v", s)
-	}
+	// The server marks a connection idle just after it has written the answer the client already holds.
+	eventually(t, "the stats are back at rest", func() bool { return a.Stats() == Stats{} })
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -72,6 +84,158 @@ func TestStart_servesProbesAndShutsDown(t *testing.T) {
 	}
 	if _, err := http.Get(base + "/healthz"); err == nil {
 		t.Fatal("the server still answers after Shutdown")
+	}
+	select {
+	case <-a.Done():
+	default:
+		t.Fatal("Done is not closed after Shutdown")
+	}
+	if err := a.Err(); err != nil {
+		t.Fatalf("Err after a Shutdown: %v", err)
+	}
+	// A second call returns at once (it used to wait forever for a second serve result).
+	if err := returns(t, func() error { return a.Shutdown(context.Background()) }); err != nil {
+		t.Fatalf("second Shutdown: %v", err)
+	}
+	http.DefaultClient.CloseIdleConnections()
+	atRest()
+}
+
+// eventually waits until cond holds and fails the test if it never does.
+func eventually(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for !cond() {
+		if ctx.Err() != nil {
+			t.Fatalf("never happened: %s", what)
+		}
+		runtime.Gosched()
+	}
+}
+
+// returns runs f and fails the test if it does not come back.
+func returns(t *testing.T, f func() error) error {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- f() }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(10 * time.Second):
+		t.Fatal("the call did not return")
+		return nil
+	}
+}
+
+// The server ends by itself when its listener fails. Done reports it, Err says why, and Shutdown
+// still returns (it used to block on a result that had been read already) and releases the pool.
+func TestShutdown_afterTheServerEndedByItself(t *testing.T) {
+	pool := testfx.NewPool(t)
+	atRest := testfx.GoroutineBaseline(t)
+	a, _ := startOn(t, pool)
+
+	if err := a.Err(); err != nil {
+		t.Fatalf("Err while serving: %v", err)
+	}
+	a.listener.Close() // what a failing socket looks like to http.Server.Serve
+	select {
+	case <-a.Done():
+	case <-time.After(10 * time.Second):
+		t.Fatal("Done was not closed after the listener failed")
+	}
+	if a.Err() == nil {
+		t.Fatal("Err is nil although the server ended by itself")
+	}
+	for range 2 {
+		err := returns(t, func() error { return a.Shutdown(context.Background()) })
+		if !errors.Is(err, net.ErrClosed) {
+			t.Fatalf("Shutdown = %v; want the error that ended the server", err)
+		}
+	}
+	if _, err := a.pool.Exec(context.Background(), "SELECT 1"); err == nil {
+		t.Fatal("the pool is still open after Shutdown")
+	}
+	atRest()
+}
+
+// A request that outlives the grace period is cut: Shutdown returns the context's error instead of
+// waiting for the client, and nothing of the server stays behind.
+func TestShutdown_cutsConnectionsWhenTheContextExpires(t *testing.T) {
+	pool := testfx.NewPool(t)
+	atRest := testfx.GoroutineBaseline(t)
+	a, base := startOn(t, pool)
+
+	// A request in flight: /readyz reads schema_migrations, which this transaction keeps locked.
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, "LOCK TABLE schema_migrations IN ACCESS EXCLUSIVE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{Transport: &http.Transport{}}
+	defer client.CloseIdleConnections()
+	answered := make(chan error, 1)
+	go func() {
+		res, err := client.Get(base + "/readyz")
+		if err == nil {
+			res.Body.Close()
+			err = fmt.Errorf("the request was answered with %d", res.StatusCode)
+		}
+		answered <- err
+	}()
+	eventually(t, "the request is in flight", func() bool { return a.Stats().Connections == 1 })
+
+	grace, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancel()
+	err = returns(t, func() error { return a.Shutdown(grace) })
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Shutdown = %v; want the deadline", err)
+	}
+	// The server cut the connection: the client gets a transport error, not an answer.
+	select {
+	case err := <-answered:
+		var transport *url.Error
+		if !errors.As(err, &transport) {
+			t.Fatalf("the client got %v; want its connection cut", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the request in flight was not cut")
+	}
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	client.CloseIdleConnections()
+	atRest()
+}
+
+// Start owns an injected listener: on every failure it is closed, so the port is free again.
+func TestStart_closesTheInjectedListenerOnFailure(t *testing.T) {
+	pool := testfx.NewPool(t)
+	broken := pool.Config().ConnConfig.Copy()
+	broken.Database = "schulkern_missing"
+	cases := map[string]func(*Options) Config{
+		"invalid DSN":          func(*Options) Config { return Config{DBURL: "postgres://app@%zz/db"} },
+		"unreachable database": func(o *Options) Config { o.DB = broken; return Config{} },
+	}
+	for name, prepare := range cases {
+		t.Run(name, func(t *testing.T) {
+			ln, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			opts := Options{Listener: ln, Log: quiet()}
+			cfg := prepare(&opts)
+			if _, err := Start(context.Background(), cfg, opts); err == nil {
+				t.Fatal("Start succeeded")
+			}
+			if _, err := ln.Accept(); !errors.Is(err, net.ErrClosed) {
+				t.Fatalf("Accept on the injected listener: %v; want it closed", err)
+			}
+		})
 	}
 }
 
@@ -173,6 +337,9 @@ func TestStats_concurrentConnections(t *testing.T) {
 func TestStart_concurrentRequests(t *testing.T) {
 	a, base := start(t)
 	defer a.Shutdown(context.Background())
+	// Before the shutdown: a connection the client opened and never used is "new" to the server,
+	// which waits five seconds before it treats such a connection as idle.
+	defer http.DefaultClient.CloseIdleConnections()
 
 	var wg sync.WaitGroup
 	for i := range 24 {

@@ -1,12 +1,12 @@
 /* Generated from design/project/sk.css by frontend/scripts/port-sk-css.mjs. Do not edit: change the
-   design source and run the script. Theme values and semantic tokens; the only stylesheet that may hold colour literals. */
+   design source and run the script. Theme values and semantic tokens; the only stylesheet that may hold colour literals. The school theme defaults sit in @layer sk-defaults, so the unlayered /theme.css wins. */
 
+@layer sk-defaults{:root{--sk-h:220; --sk-c:.11; --sk-ah:70; --sk-r:10px; --sk-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
 :root{
-  --sk-h:220; --sk-c:.11; --sk-ah:70; --sk-r:10px; --sk-scale:1;
+  --sk-scale:1;
   /* spacing scale and derived radii: use these, not raw px */
   --sk-space-1:4px; --sk-space-2:8px; --sk-space-3:12px; --sk-space-4:16px; --sk-space-5:20px; --sk-space-6:24px; --sk-space-8:32px;
   --sk-r-card:calc(var(--sk-r) + 4px); --sk-r-sheet:calc(var(--sk-r) + 8px); --sk-r-pill:99px;
-  --sk-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 
   --sk-fs-xs:calc(12px*var(--sk-scale)); --sk-fs-sm:calc(14px*var(--sk-scale)); --sk-fs-md:calc(16px*var(--sk-scale));
   --sk-fs-lg:calc(18px*var(--sk-scale)); --sk-fs-xl:calc(22px*var(--sk-scale)); --sk-fs-2xl:calc(28px*var(--sk-scale));

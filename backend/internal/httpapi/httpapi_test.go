@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -14,10 +15,15 @@ import (
 )
 
 var build = fstest.MapFS{
-	"index.html":        {Data: []byte("<!doctype html><app-root></app-root>")},
-	"main-AB12CD34.js":  {Data: []byte("console.log(1)")},
-	"favicon.ico":       {Data: []byte("ico")},
-	"chunk-D-cKwrN5.js": {Data: []byte("lazy")},
+	"index.html":                 {Data: []byte("<!doctype html><app-root></app-root>")},
+	"main-AB12CD34.js":           {Data: []byte("console.log(1)")},
+	"favicon.ico":                {Data: []byte("ico")},
+	"chunk-7K2LQ9XA.js":          {Data: []byte("lazy")},
+	"chunk-D-cKwrN5.js":          {Data: []byte("lazy too")},
+	"icon-settings.js":           {Data: []byte("from public/, not fingerprinted")},
+	"media/inter-AB12CD34.woff2": {Data: []byte("font")},
+	".gitkeep":                   {},
+	"media/.hidden.txt":          {Data: []byte("hidden")},
 }
 
 func get(t *testing.T, h http.Handler, method, target string) (*http.Response, string) {
@@ -61,10 +67,11 @@ func TestProbes_readyWithoutCheck(t *testing.T) {
 }
 
 func TestSecurityHeaders_onEveryResponse(t *testing.T) {
-	h := NewHandler(Options{Web: build})
+	base, _ := url.Parse("https://schule.example.ch")
+	h := NewHandler(Options{Web: build, BaseURL: base})
 	want := map[string]string{
 		"Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
-			"font-src 'self'; connect-src 'self' wss:; manifest-src 'self'; worker-src 'self'; object-src 'none'; " +
+			"font-src 'self'; connect-src 'self' wss://schule.example.ch; manifest-src 'self'; worker-src 'self'; object-src 'none'; " +
 			"frame-ancestors 'none'; form-action 'self'; base-uri 'self'; upgrade-insecure-requests",
 		"Strict-Transport-Security":    "max-age=63072000; includeSubDomains",
 		"X-Content-Type-Options":       "nosniff",
@@ -90,6 +97,30 @@ func TestSecurityHeaders_onEveryResponse(t *testing.T) {
 	}
 }
 
+// connect-src names the installation's own socket origin and no other host (never a bare "wss:").
+func TestSecurityHeaders_connectSourceFollowsTheBaseURL(t *testing.T) {
+	cases := map[string]string{
+		"https://schule.example.ch":      "connect-src 'self' wss://schule.example.ch;",
+		"https://schule.example.ch:8443": "connect-src 'self' wss://schule.example.ch:8443;",
+		"http://127.0.0.1:41873":         "connect-src 'self' ws://127.0.0.1:41873;",
+		"":                               "connect-src 'self';",
+	}
+	for raw, want := range cases {
+		var base *url.URL
+		if raw != "" {
+			base, _ = url.Parse(raw)
+		}
+		res, _ := get(t, NewHandler(Options{Web: build, BaseURL: base}), "GET", "/")
+		policy := res.Header.Get("Content-Security-Policy")
+		if !strings.Contains(policy, want) {
+			t.Errorf("base %q: policy %q lacks %q", raw, policy, want)
+		}
+		if strings.Contains(policy, "wss:;") || strings.Contains(policy, "wss: ") || strings.Contains(policy, "ws: ") || strings.Contains(policy, "*") {
+			t.Errorf("base %q: policy %q allows sockets to any host", raw, policy)
+		}
+	}
+}
+
 func TestFrontend(t *testing.T) {
 	h := NewHandler(Options{Web: build})
 	cases := []struct {
@@ -102,8 +133,16 @@ func TestFrontend(t *testing.T) {
 		{"/index.html", 200, "<app-root>", "no-cache"},
 		{"/login/confirm", 200, "<app-root>", "no-cache"},
 		{"/main-AB12CD34.js", 200, "console.log", "public, max-age=31536000, immutable"},
-		{"/chunk-D-cKwrN5.js", 200, "lazy", "public, max-age=31536000, immutable"},
+		{"/chunk-7K2LQ9XA.js", 200, "lazy", "public, max-age=31536000, immutable"},
+		{"/chunk-D-cKwrN5.js", 200, "lazy too", "public, max-age=31536000, immutable"},
+		{"/media/inter-AB12CD34.woff2", 200, "font", "public, max-age=31536000, immutable"},
+		// Only the names the Angular build fingerprints are immutable; a name that merely looks hashed is revalidated.
+		{"/icon-settings.js", 200, "from public/", "no-cache"},
 		{"/favicon.ico", 200, "ico", "no-cache"},
+		// Dot files are embedded with the placeholder directory but never served.
+		{"/.gitkeep", 404, "", ""},
+		{"/media/.hidden.txt", 404, "", ""},
+		{"/.well-known", 404, "", ""},
 		{"/main-FFFFFFFF.js", 404, "", ""},
 		{"/../../etc/passwd", 307, "", ""}, // the mux cleans the path; nothing outside the build is reachable
 	}
@@ -115,6 +154,66 @@ func TestFrontend(t *testing.T) {
 		if tc.cache != "" && res.Header.Get("Cache-Control") != tc.cache {
 			t.Errorf("%s: Cache-Control = %q, want %q", tc.target, res.Header.Get("Cache-Control"), tc.cache)
 		}
+	}
+}
+
+// index.html and assets without a content hash in their name carry an ETag and answer 304 to a
+// client that holds the current version; hashed assets are immutable and need none.
+func TestFrontend_revalidation(t *testing.T) {
+	web := fstest.MapFS{
+		"index.html":       {Data: []byte("<!doctype html>" + strings.Repeat("<p>Schulkern</p>", 100))},
+		"favicon.ico":      {Data: []byte("ico")},
+		"main-AB12CD34.js": {Data: []byte("console.log(1)")},
+	}
+	h := NewHandler(Options{Web: web})
+	fetch := func(target string, header map[string]string) *http.Response {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", target, nil)
+		for k, v := range header {
+			req.Header.Set(k, v)
+		}
+		h.ServeHTTP(rec, req)
+		return rec.Result()
+	}
+
+	for _, target := range []string{"/", "/login/confirm", "/favicon.ico"} {
+		for _, encoding := range []string{"", "gzip"} {
+			first := fetch(target, map[string]string{"Accept-Encoding": encoding})
+			etag := first.Header.Get("ETag")
+			if first.StatusCode != 200 || !strings.HasPrefix(etag, `"`) || first.Header.Get("Cache-Control") != "no-cache" {
+				t.Fatalf("%s (%q): %d, ETag %q, Cache-Control %q", target, encoding, first.StatusCode, etag, first.Header.Get("Cache-Control"))
+			}
+			for _, sent := range []string{etag, "W/" + etag, `"other", ` + etag, "*"} {
+				again := fetch(target, map[string]string{"Accept-Encoding": encoding, "If-None-Match": sent})
+				body, _ := io.ReadAll(again.Body)
+				if again.StatusCode != 304 || len(body) != 0 || again.Header.Get("ETag") != etag || again.Header.Get("Cache-Control") != "no-cache" {
+					t.Errorf("%s (%q) If-None-Match %s: %d with %d bytes, ETag %q", target, encoding, sent, again.StatusCode, len(body), again.Header.Get("ETag"))
+				}
+			}
+			if stale := fetch(target, map[string]string{"Accept-Encoding": encoding, "If-None-Match": `"0123456789abcdef01234567"`}); stale.StatusCode != 200 {
+				t.Errorf("%s (%q) with a stale validator: %d; want the file", target, encoding, stale.StatusCode)
+			}
+		}
+	}
+	// The gzip and the plain form are different representations.
+	plain, zipped := fetch("/", nil).Header.Get("ETag"), fetch("/", map[string]string{"Accept-Encoding": "gzip"}).Header.Get("ETag")
+	if plain == zipped {
+		t.Errorf("the plain and the gzip form of index.html share the validator %s", plain)
+	}
+	// A changed file has another validator.
+	web["favicon.ico"] = &fstest.MapFile{Data: []byte("new")}
+	before := fetch("/favicon.ico", nil).Header.Get("ETag")
+	if after := NewHandler(Options{Web: web}); before == "" {
+		t.Fatal("no ETag")
+	} else {
+		rec := httptest.NewRecorder()
+		after.ServeHTTP(rec, httptest.NewRequest("GET", "/favicon.ico", nil))
+		if rec.Result().Header.Get("ETag") == before {
+			t.Error("the ETag did not change with the file")
+		}
+	}
+	if res := fetch("/main-AB12CD34.js", nil); res.Header.Get("ETag") != "" || res.Header.Get("Cache-Control") != "public, max-age=31536000, immutable" {
+		t.Errorf("hashed asset: ETag %q, Cache-Control %q", res.Header.Get("ETag"), res.Header.Get("Cache-Control"))
 	}
 }
 

@@ -83,6 +83,7 @@ func databaseExists(t *testing.T, name string) bool {
 }
 
 func TestRun_servesOnItsOwnCloneAndCleansUp(t *testing.T) {
+	atRest := testfx.GoroutineBaseline(t)
 	h := startHarness(t, nil)
 
 	res, err := http.Get(h.ready.URL + "/readyz")
@@ -126,6 +127,9 @@ func TestRun_servesOnItsOwnCloneAndCleansUp(t *testing.T) {
 	if _, err := http.Get(h.ready.URL + "/healthz"); err == nil {
 		t.Fatal("the server still answers after shutdown")
 	}
+	// Nothing of the process is left: app, control listener and their connections (AGENTS.md §6.6).
+	http.DefaultClient.CloseIdleConnections()
+	atRest()
 }
 
 func TestControl_clock(t *testing.T) {

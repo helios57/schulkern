@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Dictionary, I18n, LOCALES, Locale, pickLocale } from './i18n';
+import { Dictionary, I18n, I18nKey, LOCALES, Locale, pickLocale } from './i18n';
 import { shellDictionary } from '../shell/shell.i18n';
 
 describe('pickLocale', () => {
@@ -22,23 +22,25 @@ describe('I18n', () => {
     en: { hello: 'Hello {name}', plain: 'Close' },
   };
   const loader = (locale: Locale) => Promise.resolve(texts[locale]);
+  // The "demo" feature exists only in this spec, so its keys are not in the typed union.
+  const demo = (key: string) => key as I18nKey;
 
   it('returns the text of the current locale and fills placeholders', async () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('demo', loader);
 
-    expect(i18n.t('demo.plain')).toBe('Schliessen');
-    expect(i18n.t('demo.hello', { name: 'Nora' })).toBe('Grüezi Nora');
-    expect(i18n.t('demo.hello', {})).toBe('Grüezi {name}');
+    expect(i18n.t(demo('demo.plain'))).toBe('Schliessen');
+    expect(i18n.t(demo('demo.hello'), { name: 'Nora' })).toBe('Grüezi Nora');
+    expect(i18n.t(demo('demo.hello'), {})).toBe('Grüezi {name}');
   });
 
   it('shows the key when a text or a feature is missing', async () => {
     const i18n = TestBed.inject(I18n);
     await i18n.register('demo', loader);
-    expect(i18n.t('demo.missing')).toBe('demo.missing');
-    expect(i18n.t('other.plain')).toBe('other.plain');
-    expect(i18n.t('nodot')).toBe('nodot');
+    expect(i18n.t(demo('demo.missing'))).toBe('demo.missing');
+    expect(i18n.t(demo('other.plain'))).toBe('other.plain');
+    expect(i18n.t(demo('nodot'))).toBe('nodot');
   });
 
   it('switches every registered feature at runtime and sets the document language', async () => {
@@ -55,7 +57,7 @@ describe('I18n', () => {
     ] as const) {
       await i18n.use(locale);
       expect(i18n.locale()).toBe(locale);
-      expect(i18n.t('demo.plain')).toBe(plain);
+      expect(i18n.t(demo('demo.plain'))).toBe(plain);
       expect(i18n.t('shell.start.status.ready')).toBe(ready);
       expect(document.documentElement.lang).toBe(locale);
     }
@@ -71,10 +73,10 @@ describe('I18n', () => {
 
     const switching = i18n.use('en');
     expect(i18n.locale()).toBe('de-CH');
-    expect(i18n.t('demo.plain')).toBe('Schliessen');
+    expect(i18n.t(demo('demo.plain'))).toBe('Schliessen');
     release(texts.en);
     await switching;
-    expect(i18n.t('demo.plain')).toBe('Close');
+    expect(i18n.t(demo('demo.plain'))).toBe('Close');
   });
 
   it('ships a shell dictionary for every locale', async () => {

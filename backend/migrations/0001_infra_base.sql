@@ -1,7 +1,9 @@
 -- 0001_infra_base: migration bookkeeping, commit-ordered outbox, job queue, command idempotency.
 -- REQ-TECH-DB-003, REQ-TECH-DB-004, REQ-TECH-DB-009; REALTIME-AND-TRANSPORT §2; PROTO-CONTRACTS §2.
 -- Every timestamp is an instant from clock.Clock passed as a parameter; no column defaults to the
--- database clock (REQ-TECH-SYS-007).
+-- database clock (REQ-TECH-SYS-007). The one stated exception: a primary key may default to
+-- uuidv7(), which embeds the instant of its creation. An ID is not business time; nothing reads a
+-- time out of it. The time gate (ci/check-now.mjs) allows exactly that form.
 
 -- Written by the migration runner (internal/migrate) after each file.
 CREATE TABLE schema_migrations (

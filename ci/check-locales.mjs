@@ -47,6 +47,18 @@ for (const feature of [...features].sort()) {
   }
 }
 
+// The typed key union (frontend/src/app/core/i18n/keys.ts) must know every dictionary; otherwise a
+// feature's keys would not compile, or worse, be cast.
+const keysFile = join(root, 'frontend', 'src', 'app', 'core', 'i18n', 'keys.ts');
+const typedKeys = existsSync(keysFile) ? readFileSync(keysFile, 'utf8') : '';
+for (const feature of [...features].sort()) {
+  const name = feature.replace(/[.]json$/, '');
+  if (!typedKeys.includes(`/i18n/de-CH/${feature}'`) || !new RegExp(`[{; \\n]${name}: typeof `).test(typedKeys))
+    problems.push(
+      `de-CH/${feature}: not listed in frontend/src/app/core/i18n/keys.ts (import type and a Dictionaries entry)`,
+    );
+}
+
 if (features.size === 0) {
   console.error('locales: not measured: no dictionaries under frontend/src/i18n');
   process.exit(2);

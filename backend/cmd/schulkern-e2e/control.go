@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/app"
-	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 )
 
 // control is the loopback listener a test drives its server with.
@@ -37,7 +37,7 @@ type stats struct {
 	RSSBytes   int64 `json:"rss_bytes"` // resident memory of this process (0 where /proc is missing)
 }
 
-func startControl(a *app.App, fake *clock.FakeClock) (*control, error) {
+func startControl(a *app.App, fake *clocktest.FakeClock) (*control, error) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err

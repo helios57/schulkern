@@ -38,14 +38,16 @@ type Options struct {
 
 // App is a running installation.
 type App struct {
-	clock    clock.Clock
-	log      *slog.Logger
-	pool     *pgxpool.Pool
-	http     *http.Server
-	listener net.Listener
-	served   chan error
-	busyMu   sync.Mutex
-	busy     map[net.Conn]struct{} // HTTP connections with a request in flight
+	clock      clock.Clock
+	log        *slog.Logger
+	pool       *pgxpool.Pool
+	http       *http.Server
+	listener   net.Listener
+	migrations []migrate.Migration // loaded once at start; /readyz compares the database with them
+	served     chan struct{}       // closed when the server has stopped serving
+	serveErr   error               // why it stopped, nil after a Shutdown; read only after served is closed
+	busyMu     sync.Mutex
+	busy       map[net.Conn]struct{} // HTTP connections with a request in flight
 }
 
 // Stats are the figures the leak check reads after every test (AGENTS.md §6.6).
@@ -55,9 +57,22 @@ type Stats struct {
 	Subscribers int64 `json:"subscribers"` // event subscribers (slice K4)
 }
 
-// Start connects to the database, applies pending migrations and serves.
-func Start(ctx context.Context, cfg Config, opts Options) (*App, error) {
-	a := &App{clock: opts.Clock, log: opts.Log, served: make(chan error, 1), busy: map[net.Conn]struct{}{}}
+// Start connects to the database, applies pending migrations and serves. It
+// owns an injected listener from the first line on: when Start fails, the
+// listener is closed.
+func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
+	a := &App{clock: opts.Clock, log: opts.Log, listener: opts.Listener, served: make(chan struct{}), busy: map[net.Conn]struct{}{}}
+	defer func() {
+		if err == nil {
+			return
+		}
+		if a.listener != nil {
+			_ = a.listener.Close()
+		}
+		if a.pool != nil {
+			a.pool.Close()
+		}
+	}()
 	if a.clock == nil {
 		a.clock = clock.SystemClock{}
 	}
@@ -75,6 +90,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (*App, error) {
 	}
 	poolCfg.MaxConns = poolMaxConns
 
+	if a.migrations, err = migrate.Load(migrations.FS); err != nil {
+		return nil, fmt.Errorf("app: %w", err)
+	}
 	if err := a.migrate(ctx, poolCfg.ConnConfig); err != nil {
 		return nil, err
 	}
@@ -82,20 +100,24 @@ func Start(ctx context.Context, cfg Config, opts Options) (*App, error) {
 		return nil, fmt.Errorf("app: creating the database pool: %w", err)
 	}
 
-	a.listener = opts.Listener
 	if a.listener == nil {
+		// The one place under internal/ that opens a listening socket (gate in ci/gates-inner.sh).
 		if a.listener, err = net.Listen("tcp", cfg.ListenAddr); err != nil {
-			a.pool.Close()
 			return nil, fmt.Errorf("app: listening: %w", err)
 		}
 	}
 	a.http = &http.Server{
-		Handler:           httpapi.NewHandler(httpapi.Options{Ready: a.Ready, Web: web.FS()}),
+		Handler:           httpapi.NewHandler(httpapi.Options{Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		ConnState:         a.trackConn,
 	}
-	go func() { a.served <- a.http.Serve(a.listener) }()
+	go func() {
+		if err := a.http.Serve(a.listener); !errors.Is(err, http.ErrServerClosed) {
+			a.serveErr = err
+		}
+		close(a.served)
+	}()
 	a.log.Info("serving", "addr", a.listener.Addr().String(), "env", string(cfg.Env))
 	return a, nil
 }
@@ -106,7 +128,7 @@ func (a *App) migrate(ctx context.Context, db *pgx.ConnConfig) error {
 		return fmt.Errorf("app: connecting to the database: %w", err)
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
-	applied, err := migrate.Apply(ctx, conn, migrations.FS, a.clock.Now())
+	applied, err := migrate.ApplyLoaded(ctx, conn, a.migrations, a.clock.Now())
 	if err != nil {
 		return fmt.Errorf("app: %w", err)
 	}
@@ -131,14 +153,26 @@ func (a *App) trackConn(c net.Conn, state http.ConnState) {
 // Addr is the address the server listens on.
 func (a *App) Addr() net.Addr { return a.listener.Addr() }
 
-// Done yields the error that ended the server unexpectedly (never http.ErrServerClosed).
-func (a *App) Done() <-chan error { return a.served }
+// Done is closed when the server has stopped serving: after Shutdown, or by
+// itself when its listener failed. Err tells which.
+func (a *App) Done() <-chan struct{} { return a.served }
+
+// Err is the error that ended the server by itself; nil while it serves and
+// after a Shutdown.
+func (a *App) Err() error {
+	select {
+	case <-a.served:
+		return a.serveErr
+	default:
+		return nil
+	}
+}
 
 // Ready is the /readyz check: the database answers and the schema is current.
 func (a *App) Ready(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	pending, err := migrate.Pending(ctx, a.pool, migrations.FS)
+	pending, err := migrate.Pending(ctx, a.pool, a.migrations)
 	if err != nil {
 		a.log.Warn("not ready", "check", "database")
 		return err
@@ -164,11 +198,19 @@ func (a *App) Stats() Stats {
 }
 
 // Shutdown stops accepting, lets running requests finish and closes the pool.
+// When ctx expires first, the remaining connections are cut and ctx's error is
+// returned. It may be called again, and after the server ended by itself; it
+// then returns at once with the error that ended the server, if any.
 // From slice K3 it calls wsgrpcSrv.Shutdown before httpSrv.Shutdown (AGENTS.md §5).
 func (a *App) Shutdown(ctx context.Context) error {
 	err := a.http.Shutdown(ctx)
-	if serveErr := <-a.served; serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) && err == nil {
-		err = serveErr
+	if err != nil {
+		// Requests that outlive the grace period must not keep the process (and its pool) alive.
+		_ = a.http.Close()
+	}
+	<-a.served
+	if err == nil {
+		err = a.serveErr
 	}
 	a.pool.Close()
 	return err

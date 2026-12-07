@@ -30,6 +30,15 @@ func files(m map[string]string) fstest.MapFS {
 	return fs
 }
 
+func load(t *testing.T, fs fstest.MapFS) []migrate.Migration {
+	t.Helper()
+	migs, err := migrate.Load(fs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return migs
+}
+
 func apply(t *testing.T, pool *pgxpool.Pool, fs fstest.MapFS) (int, error) {
 	t.Helper()
 	conn, err := pool.Acquire(context.Background())
@@ -48,7 +57,7 @@ func TestApply_runsInOrderOnceAndRecords(t *testing.T) {
 		"0002_test_second.sql": "INSERT INTO things VALUES (1, 'from 0002');",
 	})
 
-	if pending, err := migrate.Pending(ctx, pool, fs); err != nil || pending != 2 {
+	if pending, err := migrate.Pending(ctx, pool, load(t, fs)); err != nil || pending != 2 {
 		t.Fatalf("pending before = %d, %v; want 2", pending, err)
 	}
 	if n, err := apply(t, pool, fs); err != nil || n != 2 {
@@ -57,7 +66,7 @@ func TestApply_runsInOrderOnceAndRecords(t *testing.T) {
 	if n, err := apply(t, pool, fs); err != nil || n != 0 {
 		t.Fatalf("second run applied %d, %v; want 0", n, err)
 	}
-	if pending, err := migrate.Pending(ctx, pool, fs); err != nil || pending != 0 {
+	if pending, err := migrate.Pending(ctx, pool, load(t, fs)); err != nil || pending != 0 {
 		t.Fatalf("pending after = %d, %v; want 0", pending, err)
 	}
 
@@ -82,7 +91,7 @@ func TestApply_refusesAChangedFile(t *testing.T) {
 	if _, err := apply(t, pool, changed); !errors.Is(err, migrate.ErrChanged) {
 		t.Fatalf("Apply: %v; want ErrChanged", err)
 	}
-	if _, err := migrate.Pending(context.Background(), pool, changed); !errors.Is(err, migrate.ErrChanged) {
+	if _, err := migrate.Pending(context.Background(), pool, load(t, changed)); !errors.Is(err, migrate.ErrChanged) {
 		t.Fatalf("Pending: %v; want ErrChanged", err)
 	}
 }
@@ -112,7 +121,7 @@ func TestApply_noTransactionMarker(t *testing.T) {
 	fs := files(map[string]string{
 		"0001_infra_base.sql": base,
 		// CREATE INDEX CONCURRENTLY fails inside a transaction, so this proves the file ran outside one.
-		"0002_test_index.sql": migrate.NoTransactionMarker + "\n-- large index\nCREATE INDEX CONCURRENTLY things_label_idx ON things (label);\n",
+		"0002_test_index.sql": migrate.NoTransactionMarker + "\n-- large index\nCREATE INDEX CONCURRENTLY IF NOT EXISTS things_label_idx ON things (label);\n",
 	})
 	if n, err := apply(t, pool, fs); err != nil || n != 2 {
 		t.Fatalf("applied %d, %v; want 2", n, err)
@@ -122,6 +131,59 @@ func TestApply_noTransactionMarker(t *testing.T) {
 		"SELECT indisvalid FROM pg_index WHERE indexrelid = 'things_label_idx'::regclass").Scan(&valid); err != nil || !valid {
 		t.Fatalf("index valid = %v, %v", valid, err)
 	}
+}
+
+// A no-transaction file is two steps (statement, then its row). Both ways a crash can leave it
+// behind are recoverable: the statement ran but was not recorded, or it left an invalid index.
+func TestApply_noTransactionFileRecoversAfterACrash(t *testing.T) {
+	ctx := context.Background()
+	index := "CREATE INDEX CONCURRENTLY IF NOT EXISTS things_label_idx ON things (label);"
+	fs := files(map[string]string{
+		"0001_infra_base.sql": base,
+		"0002_test_index.sql": migrate.NoTransactionMarker + "\n" + index + "\n",
+	})
+
+	t.Run("statement ran, row missing", func(t *testing.T) {
+		pool := testfx.NewEmpty(t)
+		if n, err := apply(t, pool, files(map[string]string{"0001_infra_base.sql": base})); err != nil || n != 1 {
+			t.Fatalf("base: %d, %v", n, err)
+		}
+		if _, err := pool.Exec(ctx, index); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := apply(t, pool, fs); err != nil || n != 1 {
+			t.Fatalf("second start: applied %d, %v; want 1", n, err)
+		}
+	})
+
+	t.Run("invalid index left behind", func(t *testing.T) {
+		pool := testfx.NewEmpty(t)
+		if n, err := apply(t, pool, files(map[string]string{"0001_infra_base.sql": base})); err != nil || n != 1 {
+			t.Fatalf("base: %d, %v", n, err)
+		}
+		// What an interrupted CREATE INDEX CONCURRENTLY leaves: the index exists and is not valid.
+		if _, err := pool.Exec(ctx, "CREATE INDEX things_label_idx ON things (label)"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, "UPDATE pg_index SET indisvalid = false WHERE indexrelid = 'things_label_idx'::regclass"); err != nil {
+			t.Fatal(err)
+		}
+		n, err := apply(t, pool, fs)
+		if err == nil || n != 0 || !strings.Contains(err.Error(), "things_label_idx is invalid") {
+			t.Fatalf("applied %d, %v; want a refusal that names the invalid index", n, err)
+		}
+		var recorded int
+		if err := pool.QueryRow(ctx, "SELECT count(*) FROM schema_migrations WHERE version = 2").Scan(&recorded); err != nil || recorded != 0 {
+			t.Fatalf("recorded = %d, %v; the file must not be recorded", recorded, err)
+		}
+		// The documented recovery: drop the index, start again.
+		if _, err := pool.Exec(ctx, "DROP INDEX things_label_idx"); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := apply(t, pool, fs); err != nil || n != 1 {
+			t.Fatalf("after the recovery: applied %d, %v; want 1", n, err)
+		}
+	})
 }
 
 func TestApply_acceptsADatabaseAheadOfTheBinary(t *testing.T) {
@@ -137,7 +199,7 @@ func TestApply_acceptsADatabaseAheadOfTheBinary(t *testing.T) {
 	if n, err := apply(t, pool, previous); err != nil || n != 0 {
 		t.Fatalf("previous binary: applied %d, %v; want 0 and no error", n, err)
 	}
-	if pending, err := migrate.Pending(context.Background(), pool, previous); err != nil || pending != 0 {
+	if pending, err := migrate.Pending(context.Background(), pool, load(t, previous)); err != nil || pending != 0 {
 		t.Fatalf("previous binary: pending %d, %v", pending, err)
 	}
 }
@@ -175,6 +237,8 @@ func TestLoad_rejectsBadFiles(t *testing.T) {
 		"is used by":   files(map[string]string{"0001_a_one.sql": "SELECT 1;", "0001_b_two.sql": "SELECT 1;"}),
 		"exactly one statement": files(map[string]string{
 			"0001_a_one.sql": migrate.NoTransactionMarker + "\nSELECT 1; SELECT 2;"}),
+		"IF NOT EXISTS": files(map[string]string{
+			"0001_a_one.sql": migrate.NoTransactionMarker + "\n-- IF NOT EXISTS only in a comment\nCREATE INDEX CONCURRENTLY a_idx ON a (b);"}),
 	}
 	for want, fs := range cases {
 		if _, err := migrate.Load(fs); err == nil || !strings.Contains(err.Error(), want) {

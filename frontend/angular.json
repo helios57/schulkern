@@ -23,7 +23,8 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
             "styles": ["src/styles/tokens.css", "src/styles/sk.css", "src/styles/app.css"],
-            "scripts": []
+            "scripts": [],
+            "statsJson": true
           },
           "configurations": {
             "production": {

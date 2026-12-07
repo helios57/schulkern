@@ -1,4 +1,7 @@
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
+import type { I18nKey } from './keys';
+
+export type { I18nKey };
 
 /** The four locales of v1 (ADR-15); de-CH is the default. */
 export const LOCALES = ['de-CH', 'fr-CH', 'it-CH', 'en'] as const;
@@ -25,7 +28,8 @@ export function pickLocale(preferred: readonly string[]): Locale {
 /**
  * The translation service: signal-based, with one dictionary per feature and locale that is loaded
  * with the feature (no @angular/localize; the locale can change at runtime). A key is
- * "<feature>.<key>", e.g. "shell.start.title"; "{name}" placeholders are filled from params.
+ * "<feature>.<key>", e.g. "shell.start.title", and is typed: only keys of the de-CH dictionaries
+ * compile (keys.ts). "{name}" placeholders are filled from params.
  */
 @Injectable({ providedIn: 'root' })
 export class I18n {
@@ -64,7 +68,7 @@ export class I18n {
   }
 
   /** The text for a key in the current locale. Reads a signal, so templates follow a locale change. */
-  t(key: string, params?: Readonly<Record<string, string | number>>): string {
+  t(key: I18nKey, params?: Readonly<Record<string, string | number>>): string {
     const dot = key.indexOf('.');
     const text = this.state().features[key.slice(0, dot)]?.[key.slice(dot + 1)];
     if (text === undefined) return key;

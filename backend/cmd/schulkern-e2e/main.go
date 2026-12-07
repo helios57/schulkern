@@ -41,6 +41,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -74,7 +75,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		}
 		start = t
 	}
-	fake := clock.NewFakeClock(start)
+	fake := clocktest.NewFakeClock(start)
 
 	if dir := getenv("SCHULKERN_E2E_PROFILE_DIR"); dir != "" {
 		stop, err := startProfiles(dir)
@@ -117,6 +118,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		listener.Close()
 		return err
 	}
+	// Start owns the listener from here on and closes it when it fails.
 	a, err := app.Start(ctx, cfg, app.Options{Clock: fake, Listener: listener, DB: db})
 	if err != nil {
 		return err
@@ -130,17 +132,14 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database})
 	fmt.Fprintln(stdout, string(line))
 
-	var runErr error
 	select {
 	case <-ctl.shutdown:
 	case <-ctx.Done():
-	case runErr = <-a.Done():
+	case <-a.Done(): // the server ended by itself; Shutdown returns why
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := a.Shutdown(shutdownCtx); err != nil && runErr == nil {
-		runErr = err
-	}
+	err = a.Shutdown(shutdownCtx)
 	ctl.close()
-	return runErr
+	return err
 }
