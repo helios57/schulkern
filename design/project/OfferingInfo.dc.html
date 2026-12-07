@@ -220,7 +220,7 @@ class Component extends DCLogic {
         desc: 'Du baust ein eigenes kleines Möbel aus Massivholz: planen, zusägen, verzinken, ölen. Du arbeitest an der Hobelbank und lernst die Bandsäge sicher zu bedienen.',
         rules: [
           { id: 'prereq', text: 'Nur wenn du Holzwerkstatt I schon besucht hast.', ok: 'In Epoche 1 besucht.', bad: 'Holzwerkstatt I hast du noch nicht besucht.' },
-          { id: 'grade', text: 'Erst ab 7. Klasse.', ok: 'Du bist in der 8. Klasse.', bad: '' }
+          { id: 'grade', text: 'Erst ab OS 8.', ok: 'Du bist in OS 8.', bad: '' }
         ],
         max: 12, count: 10, topic: 'Vogelhaus', criteria: 'Anwesenheit, Werkstück, Lernkontrolle',
         goals: ['Ich kann eine Holzverbindung herstellen.', 'Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.'],
@@ -240,7 +240,7 @@ class Component extends DCLogic {
       },
       robo: {
         title: 'Robotik-Labor', over: 'Dienstag, 13:30–14:30', subject: 'Technik', ws: 1,
-        win: 'Dienstag, 13:30–14:30', room: 'Labor', teacher: 'Simon Graf',
+        win: 'Dienstag, 13:30–14:30', room: 'Labor', teacher: 'Simon Hunziker',
         desc: 'Du baust und programmierst einen Roboter, der einer Linie folgt und Hindernissen ausweicht.',
         rules: [], max: 8, count: 11
       }

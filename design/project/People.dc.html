@@ -189,20 +189,20 @@ class Component extends DCLogic {
       'Ben Kaufmann|6. Klasse|5./6. Klasse|Daniel Ryser|nologin', 'Marco Bieri|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
       'Laura Dubach|6. Klasse|5./6. Klasse|Daniel Ryser|nologin', 'Simon Eggenberger|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
       'Chloé Favre|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
-      'Nora Keller|OS 8|OS 7/8|Lukas Meier|active', 'Jonas Frei|OS 9|OS 8/9|Lukas Meier|active',
+      'Nora Keller|OS 8|OS 7/8|Lukas Meier|active', 'Jonas Flury|OS 9|OS 8/9|Lukas Meier|active',
       'Luca Bianchi|OS 8|OS 7/8|Lukas Meier|invited', 'Elin Bucher|OS 7|OS 7/8|Lukas Meier|active',
       'Finn Gerber|OS 8|OS 7/8|Lukas Meier|active', 'Lara Wenger|OS 7|OS 7/8|Lukas Meier|active',
       'Mia Roth|OS 9|OS 8/9|Lukas Meier|active', 'Tim Aebi|OS 7|OS 7/8|Lukas Meier|active',
       'Noah Stucki|OS 7|OS 7/8|Petra Lang|active', 'Yara Sommer|OS 8|OS 8/9|Petra Lang|active',
-      'Ronja Zürcher|OS 7|OS 7/8|Petra Lang|active', 'Mia Lehmann|OS 8|OS 7/8|Petra Lang|active',
+      'Ronja Zürcher|OS 7|OS 7/8|Petra Lang|active', 'Selina Liechti|OS 8|OS 7/8|Petra Lang|active',
       'Lena Flückiger|OS 7|OS 7/8|Petra Lang|active', 'David Gashi|OS 8|OS 7/8|Petra Lang|active',
       'Élodie Rochat|OS 7|OS 7/8|Petra Lang|active', 'Joel Stalder|OS 8|OS 8/9|Petra Lang|invited',
       'Mira Wüthrich|OS 7|OS 7/8|Petra Lang|active', 'Nico Zbinden|OS 7|OS 7/8|Petra Lang|active',
-      'Sofia Berisha|OS 9|OS 8/9|Simon Graf|active', 'Jana Hofmann|OS 9|OS 8/9|Simon Graf|active',
-      'Kevin Imhof|OS 9|OS 8/9|Simon Graf|invited', 'Leonie Käser|OS 9|OS 8/9|Simon Graf|active',
-      'Matteo Lombardi|OS 9|OS 8/9|Simon Graf|active', 'Olivia Nyffeler|OS 8|OS 8/9|Simon Graf|active',
-      'Robin Portmann|OS 9|OS 8/9|Simon Graf|locked', 'Sara Ramadani|OS 9|OS 8/9|Simon Graf|active',
-      'Valentin Sigrist|OS 8|OS 8/9|Simon Graf|active'
+      'Sofia Berisha|OS 9|OS 8/9|Simon Hunziker|active', 'Jana Hofmann|OS 9|OS 8/9|Simon Hunziker|active',
+      'Kevin Imhof|OS 9|OS 8/9|Simon Hunziker|invited', 'Leonie Käser|OS 9|OS 8/9|Simon Hunziker|active',
+      'Matteo Lombardi|OS 9|OS 8/9|Simon Hunziker|active', 'Olivia Nyffeler|OS 8|OS 8/9|Simon Hunziker|active',
+      'Robin Portmann|OS 9|OS 8/9|Simon Hunziker|locked', 'Sara Ramadani|OS 9|OS 8/9|Simon Hunziker|active',
+      'Valentin Sigrist|OS 8|OS 8/9|Simon Hunziker|active'
     ].map((s) => { const p = s.split('|'); return { name: p[0], sub: p[1], c2: p[2], c3: p[3], status: p[4], source: 'import', cls: p[2] }; });
 
     const g = (name, mail, kids, rights, status, source) => ({ name: name, sub: mail, c2: kids, c3: rights, status: status, source: source || 'import', cls: '' });
@@ -222,7 +222,7 @@ class Component extends DCLogic {
     const s = (name, sub, roles, mfa, status, source) => ({ name: name, sub: sub, c2: roles, c3: mfa, status: status, source: source || 'import', cls: '' });
     const staff = [
       s('Andrea Brunner', 'andrea.brunner@example.ch', 'Sekretariat', 'Noch nicht eingerichtet', 'invited', 'manual'),
-      s('Simon Graf', 'Klassenlehrperson OS 8/9', 'Lehrperson · Coach von 9', 'Passkey', 'active'),
+      s('Simon Hunziker', 'Klassenlehrperson OS 8/9', 'Lehrperson · Coach von 9', 'Passkey', 'active'),
       s('Miriam Hofer', 'Klassenlehrperson Basisstufe', 'Lehrperson · Coach von 10', 'TOTP', 'active'),
       s('Petra Lang', 'Klassenlehrperson OS 7/8', 'Lehrperson · Coach von 11', 'TOTP', 'active'),
       s('Lukas Meier', 'Klassenlehrperson 3./4. Klasse', 'Lehrperson · Coach von 10', 'Passkey, TOTP', 'active'),

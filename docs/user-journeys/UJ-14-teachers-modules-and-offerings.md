@@ -1,6 +1,6 @@
 # User Journey `UJ-14`: Teachers Create Modules, Set Rules and Release Offerings
 
-- **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), teacher Simon Graf (synthetic colleague)
+- **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), teacher Simon Hunziker (synthetic colleague)
 - **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
@@ -23,7 +23,7 @@
 
 ### `UJ-14.S3` — Rule: Grade Range
 1. **Action:** `UP-04` adds the rule *Klassenstufe von–bis* `8`–`9` to *Werkstatt: Velo flicken* (screens: `ModuleEdit`).
-2. **Expected:** The preview reads *«Ab der 8. Klasse»*; the module shows *1 Regel*. A second grade rule replaces the first. For an OS 7 student the offering later shows *Regel nicht erfüllt*, for Nora (OS 8) *Regel erfüllt*.
+2. **Expected:** The preview reads *«Ab OS 8»*; the module shows *1 Regel*. A second grade rule replaces the first. For an OS 7 student the offering later shows *Regel nicht erfüllt*, for Nora (OS 8) *Regel erfüllt*.
 
 ### `UJ-14.S4` — Rule: Module Attended Before
 1. **Action:** `UP-04` adds the rule *Modul schon besucht* → *Holzwerkstatt II* to *Holzwerkstatt III* (screens: `ModuleEdit`).
@@ -58,8 +58,8 @@
 2. **Expected:** Two offerings of one module: the first is now *G1*, the new one *G2*. The first group's windows are grey in the grid. Students see both groups in their windows.
 
 ### `UJ-14.S12` — Second Teacher, Workload, Minimum and Maximum
-1. **Action:** Under *Weitere Angaben* of the *Holzwerkstatt I · G2* draft `UP-04` sets `1,5` WS, the second teacher *Simon Graf*, *Mindestens* `6`, *Höchstens* `12` (screens: `OfferingEdit`, `Modules`).
-2. **Expected:** Saved; the summary reads *"mindestens 6, höchstens 12"*. Simon Graf gets a notice that he was added, now has the offering in his *Meine Module* and may see its participants and decide its pending enrolments; the module itself stays editable only by `UP-04`.
+1. **Action:** Under *Weitere Angaben* of the *Holzwerkstatt I · G2* draft `UP-04` sets `1,5` WS, the second teacher *Simon Hunziker*, *Mindestens* `6`, *Höchstens* `12` (screens: `OfferingEdit`, `Modules`).
+2. **Expected:** Saved; the summary reads *"mindestens 6, höchstens 12"*. Simon Hunziker gets a notice that he was added, now has the offering in his *Meine Module* and may see its participants and decide its pending enrolments; the module itself stays editable only by `UP-04`.
 
 ### `UJ-14.S13` — A Personal Offering for One Student
 1. **Action:** `UP-04` offers *Englisch: Sprechtraining* (*Ohne feste Zeit*, `1` WS) with *Persönliches Angebot* for *Finn Gerber* and releases it (screens: `OfferingEdit`, `Browse`).
@@ -75,7 +75,7 @@
 
 ### `UJ-14.S16` — Cancel an Own Offering Without Enrolments
 1. **Action:** `UP-04` cancels the released *Holzwerkstatt I · G2*, which nobody has chosen yet (screens: `Modules`, `Catalog`).
-2. **Expected:** `CANCELLED` (*Abgesagt*); it leaves the planner and search list of students live and stays in the catalog as *Abgesagt*. Nobody is enrolled, so no family is told; the second teacher Simon Graf gets a notice. One audit row.
+2. **Expected:** `CANCELLED` (*Abgesagt*); it leaves the planner and search list of students live and stays in the catalog as *Abgesagt*. Nobody is enrolled, so no family is told; the second teacher Simon Hunziker gets a notice. One audit row.
 
 ### `UJ-14.S17` — The School Admin Creates and Releases for a Teacher
 1. **Action:** `UP-09` clicks *Angebot erstellen* in the catalog, picks the module *Töpfern* of Ruth Ammann, Epoch 2, Tue W4, no maximum, minimum `6`, and releases it (screens: `Catalog`, `OfferingEdit`).
@@ -103,7 +103,7 @@
 | :--- | :--- | :--- |
 | `UJ-14.E1` | `UP-04` saves a new module without a title and without a description (screens: `ModuleEdit`). | Field errors next to both fields; nothing saved; the other input is kept. |
 | `UJ-14.E2` | `UP-04` offers *Werkstatt: Velo flicken* at Tue W4, where he teaches *Holzwerkstatt II*, and clicks release (screens: `OfferingEdit`). | Warning *"Du unterrichtest am Di 13:30–14:30 bereits «Holzwerkstatt II»."*; the button reads *Trotzdem freigeben*. Without a reason: *"Ohne Begründung wird nicht freigegeben."* With the reason *"Halbklassen im Wechsel"* it is released with the *Override* chip and an audit row. *Als Entwurf speichern* works without a reason. |
-| `UJ-14.E3` | Simon Graf opens `UP-04`'s module *Holzwerkstatt II* and its offering and calls `UpdateModule`, `UpdateOffering` and `ReleaseOffering` via raw RPC (screens: `Modules`). | No edit action in *Alle Module der Schule*; `PERMISSION_DENIED` for all three. |
+| `UJ-14.E3` | Simon Hunziker opens `UP-04`'s module *Holzwerkstatt II* and its offering and calls `UpdateModule`, `UpdateOffering` and `ReleaseOffering` via raw RPC (screens: `Modules`). | No edit action in *Alle Module der Schule*; `PERMISSION_DENIED` for all three. |
 | `UJ-14.E4` | `UP-04` cancels *Holzwerkstatt II*, which has 11 enrolments; `UP-09` approves the request (screens: `Modules`, `Requests`). | Not cancelled by him: the request goes to the school admin (`override_requests`) with his reason. After `UP-09` approves, the offering is `CANCELLED`, the 11 students, their guardians and their coaches are told (portal + neutral email) and Tue W4–W5 is free in their plans; he sees the outcome live and gets the notice of the decision. |
 | `UJ-14.E5` | `UP-04` clicks *Freigeben* with no time window chosen and *Ohne feste Zeit* off (screens: `OfferingEdit`). | *"Tippe auf ein Zeitfenster oder wähle «Ohne feste Zeit»."*; nothing saved. |
 | `UJ-14.E6` | `UP-04` sets the kind of a new module to *Lernzeit* (screens: `ModuleEdit`). | The weekly-hours choice is replaced by *"Lernzeit zählt keine Wochenstunden."*; its offerings count `0 WS` and are not counted as modules in plans and reports. |

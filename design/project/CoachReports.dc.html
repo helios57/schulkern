@@ -34,7 +34,7 @@ a{color:inherit}
   <main class="sk-main">
     <header class="sk-pagehead">
       <div>
-        <div class="sk-over">Schuljahr 2026/27 · 8 Coachees</div>
+        <div class="sk-over">Schuljahr 2026/27 · 10 Coachees</div>
         <h1 class="sk-h1">Auswertungen</h1>
       </div>
       <nav class="sk-seg" aria-label="Coachees">
@@ -128,7 +128,7 @@ a{color:inherit}
                   <tr style="{{c.rowStyle}}">
                     <td data-label="Coachee"><button type="button" class="sk-btn sk-btn--ghost" aria-pressed="{{c.on}}" aria-label="{{c.pickLabel}}" onClick="{{c.pick}}" style="justify-content: flex-start; margin-left: -10px; padding: 0 10px; color: var(--sk-text); font-size: inherit">{{c.name}}<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></button></td>
                     <td data-label="Klasse">{{c.cls}}</td>
-                    <td data-label="Ziel" class="sk-num"><span>{{c.band}} WS</span></td>
+                    <td data-label="Ziel" class="sk-num"><span>{{c.band}}</span></td>
                     <td data-label="WS eingeschrieben" class="sk-num">{{c.enr}}</td>
                     <td data-label="WS abgeschlossen">
                       <span style="flex: 1; min-width: 112px; display: flex; flex-direction: column; gap: 4px">
@@ -144,6 +144,7 @@ a{color:inherit}
                       <sc-if value="{{c.isOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Im Ziel</span></sc-if>
                       <sc-if value="{{c.isUnder}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Unter dem Ziel</span></sc-if>
                       <sc-if value="{{c.isOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Noch offen</span></sc-if>
+                      <sc-if value="{{c.isNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ohne Ziel</span></sc-if>
                       <sc-if value="{{c.isPlan}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Geplant</span></sc-if>
                     </td>
                   </tr>
@@ -175,6 +176,7 @@ a{color:inherit}
             <sc-if value="{{dIsOk}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Im Ziel</span></sc-if>
             <sc-if value="{{dIsUnder}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Unter dem Ziel</span></sc-if>
             <sc-if value="{{dIsOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Noch offen</span></sc-if>
+            <sc-if value="{{dIsNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ohne Ziel</span></sc-if>
             <sc-if value="{{dIsPlan}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Geplant</span></sc-if>
           </div>
 
@@ -257,7 +259,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1560}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1660}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -292,7 +294,7 @@ class Component extends DCLogic {
         [22, 14, []],
         [22, 13, [['Naturlehre: Optik', 1.5, 'Das Versuchsprotokoll und zwei Aufträge fehlen.']]],
         [22.5, 14, []]] },
-      { id: 'jonas', name: 'Jonas Frei', cls: 'OS 9', band: [16, 18], open: [3, 4], e: [
+      { id: 'jonas', name: 'Jonas Flury', cls: 'OS 9', band: [16, 18], open: [3, 4], e: [
         [16, 11, []],
         [14.5, 10, [['Holzwerkstatt II', 2, 'Das Werkstück ist noch nicht fertig.']]],
         [16, 11, []], [17, 12, []], [16.5, 11, []]] },
@@ -308,10 +310,14 @@ class Component extends DCLogic {
         [18, 12, [['Englisch B1', 1.5, 'Drei Aufträge fehlen.']]],
         [18, 12, []], [17.5, 12, []]] },
       { id: 'mia', name: 'Mia Roth', cls: 'OS 9', band: [28, 28], open: [7, 9], e: [[28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []]] },
-      { id: 'tim', name: 'Tim Aebi', cls: 'OS 7', band: [22, 24], open: [5, 7], e: [[22, 15, []], [22, 16, []], [22.5, 16, []], [22, 15, []], [22, 15, []]] }
+      { id: 'tim', name: 'Tim Aebi', cls: 'OS 7', band: [22, 24], open: [5, 7], e: [[22, 15, []], [22, 16, []], [22.5, 16, []], [22, 15, []], [22, 15, []]] },
+      // primary pupils: no target band is set for their classes
+      { id: 'leo', name: 'Leo Keller', cls: '3. Klasse', band: null, open: [2, 2.5], e: [[8.5, 7, []], [8.5, 7, []], [9.5, 8, []], [9.5, 8, []], [8.5, 7, []]] },
+      { id: 'mael', name: 'Mael Wyss', cls: '4. Klasse', band: null, open: [2, 2.5], e: [[9, 8, []], [9, 8, []], [10, 9, [['Französisch: Start', 1, 'Zwei Aufträge fehlen.']]], [10, 9, []], [9, 8, []]] }
     ];
     const scale = 30;
-    const bandLabel = (b) => (b[0] === b[1] ? String(b[0]) : b[0] + '–' + b[1]);
+    const bandLabel = (b) => (!b ? 'kein Ziel' : (b[0] === b[1] ? b[0] + ' WS' : b[0] + '–' + b[1] + ' WS'));
+    const noBandText = (p) => 'Für die ' + p.cls + ' ist kein Ziel festgelegt.';
     const mods = (n) => n + (n === 1 ? ' Modul' : ' Module');
     const first = (p) => p.name.split(' ')[0];
     const stat = (p, i) => {
@@ -358,7 +364,7 @@ class Component extends DCLogic {
     const views = people.map((p) => {
       if (isYear) {
         const y = yearStat(p);
-        const level = y.avgDone >= p.band[0] ? 'ok' : 'under';
+        const level = !p.band ? 'none' : (y.avgDone >= p.band[0] ? 'ok' : 'under');
         return {
           p: p, level: level, done: y.avgDone, notN: y.notN, y: y,
           enr: fmt(y.enr), doneText: fmt(y.done), doneSub: 'Ø ' + fmt(y.avgDone) + ' pro Epoche',
@@ -367,7 +373,7 @@ class Component extends DCLogic {
         };
       }
       const s = stat(p, i);
-      const level = s.ph === 'planned' ? 'plan' : (s.ph === 'running' ? 'open' : (s.done >= p.band[0] ? 'ok' : 'under'));
+      const level = s.ph === 'planned' ? 'plan' : (s.ph === 'running' ? 'open' : (!p.band ? 'none' : (s.done >= p.band[0] ? 'ok' : 'under')));
       return {
         p: p, level: level, done: s.done, notN: s.notN, s: s,
         enr: fmt(s.enr), doneText: s.ph === 'planned' ? '–' : fmt(s.done), doneSub: s.ph === 'running' ? 'bisher' : '',
@@ -376,6 +382,7 @@ class Component extends DCLogic {
       };
     });
     const under = views.filter((v) => v.level === 'under');
+    const withBand = people.filter((x) => x.band).length;
     const judged = views.some((v) => v.level === 'ok' || v.level === 'under');
     const avgDone = views.reduce((a, v) => a + v.done, 0) / views.length;
     const avgEnr = views.reduce((a, v) => a + (isYear ? v.y.avgEnr : v.s.enr), 0) / views.length;
@@ -383,12 +390,12 @@ class Component extends DCLogic {
     const notPeople = views.filter((v) => v.notN).length;
     const tile = (label, value, unit, text) => ({ label: label, value: value, unit: unit, text: text });
     const tiles = hasData ? [
-      tile('Coachees', String(people.length), '', 'OS 7 bis OS 9'),
+      tile('Coachees', String(people.length), '', withBand + ' Oberstufe · ' + (people.length - withBand) + ' Primar'),
       stPlanned
         ? tile('Ø WS eingeschrieben', fmt(avgEnr), 'WS', 'Plan für Epoche ' + ep.n)
         : tile(isYear ? 'Ø WS abgeschlossen pro Epoche' : 'Ø WS abgeschlossen', fmt(avgDone), 'WS', (ph === 'running' ? 'bisher · ' : '') + 'Ø ' + fmt(avgEnr) + ' WS eingeschrieben'),
       judged
-        ? tile('Unter dem Ziel', String(under.length), 'von ' + people.length, under.length ? under.map((v) => v.p.name).join(', ') : 'Alle im Ziel')
+        ? tile('Unter dem Ziel', String(under.length), 'von ' + withBand + ' mit Ziel', under.length ? under.map((v) => v.p.name).join(', ') : 'Alle im Ziel')
         : tile('Unter dem Ziel', '–', '', stPlanned ? 'Erst nach der Epoche.' : 'Wird nach der Abschlusswoche berechnet.'),
       stPlanned
         ? tile('Module nicht abgeschlossen', '–', '', 'Erst nach der Epoche.')
@@ -399,27 +406,28 @@ class Component extends DCLogic {
     const p = sel.p;
     const key = p.id + ':' + st.epoch;
     const gap = (done) => (done >= p.band[0] ? 'im Ziel' : fmt(p.band[0] - done) + ' WS unter dem Ziel');
+    const goal = (text) => (p.band ? bandLabel(p.band) + ' · ' + text() : noBandText(p));
     let dFacts = [], dNots = [], dNoNotsText = '', dNote = '', dEpochs = [];
     if (isYear) {
       const y = sel.y;
       dFacts = [
         { k: 'Eingeschrieben', v: fmt(y.enr) + ' WS · ' + mods(y.mods) + ' · ' + span },
         { k: 'Abgeschlossen', v: fmt(y.done) + ' WS · ' + mods(y.doneN) + (y.openN ? ' · ' + fmt(y.openWs) + ' WS offen' : '') },
-        { k: 'Ø pro Epoche', v: fmt(y.avgDone) + ' WS · Ziel ' + bandLabel(p.band) + ' WS · ' + gap(y.avgDone) }
+        { k: 'Ø pro Epoche', v: fmt(y.avgDone) + ' WS · ' + (p.band ? 'Ziel ' + bandLabel(p.band) + ' · ' + gap(y.avgDone) : noBandText(p)) }
       ];
       dNots = y.nots;
       dNoNotsText = 'Alle Module im Schuljahr abgeschlossen.';
       dEpochs = y.all.map((s) => ({
         name: 'Epoche ' + s.n, hasBar: s.ph !== 'none',
         value: s.ph === 'none' ? '–' : (s.ph === 'planned' ? fmt(s.enr) + ' WS geplant' : fmt(s.done) + ' von ' + fmt(s.enr) + ' WS'),
-        track: 'width: ' + pct(s.enr / scale), fill: 'width: ' + pct(s.enr ? s.done / s.enr : 0), tick: 'left: ' + pct(p.band[0] / scale)
+        track: 'width: ' + pct(s.enr / scale), fill: 'width: ' + pct(s.enr ? s.done / s.enr : 0), tick: p.band ? 'left: ' + pct(p.band[0] / scale) : 'display: none'
       }));
     } else if (hasData) {
       const s = sel.s;
       dFacts = [
         { k: 'Eingeschrieben', v: fmt(s.enr) + ' WS · ' + mods(s.mods) },
         { k: 'Abgeschlossen', v: s.ph === 'planned' ? 'Epoche beginnt am ' + ep.start : fmt(s.done) + ' WS · ' + mods(s.doneN) + (s.openN ? ' · ' + s.openN + ' Abschlüsse offen (' + fmt(s.openWs) + ' WS)' : '') },
-        { k: 'Ziel', v: bandLabel(p.band) + ' WS · ' + (s.ph === 'done' ? gap(s.done) : (s.ph === 'planned' ? 'Plan ' + gap(s.enr) : 'wird nach der Abschlusswoche berechnet')) }
+        { k: 'Ziel', v: goal(() => (s.ph === 'done' ? gap(s.done) : (s.ph === 'planned' ? 'Plan ' + gap(s.enr) : 'wird nach der Abschlusswoche berechnet'))) }
       ];
       dNots = s.nots;
       dNoNotsText = s.ph === 'planned' ? 'Noch keine Abschlüsse.' : (s.ph === 'running' ? 'Bisher kein Modul als nicht abgeschlossen eingetragen.' : 'Alle Module abgeschlossen.');
@@ -440,7 +448,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1560px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1660px',
       listCls: st.open ? 'sk-only-desk' : '', detailCls: st.open ? '' : 'sk-only-desk',
       back: () => this.setState({ open: false }),
       isEpoch: !isYear, isYear: isYear,
@@ -468,13 +476,13 @@ class Component extends DCLogic {
         pickLabel: v.p.name + ': Zusammenfassung anzeigen',
         pick: () => this.setState({ sel: v.p.id, open: true, saved: '' }),
         rowStyle: st.sel === v.p.id ? 'background: var(--sk-primary-soft)' : '',
-        enr: v.enr, done: v.doneText, doneSub: v.doneSub, track: v.track, fill: v.fill, tick: 'left: ' + pct(v.p.band[0] / scale),
+        enr: v.enr, done: v.doneText, doneSub: v.doneSub, track: v.track, fill: v.fill, tick: v.p.band ? 'left: ' + pct(v.p.band[0] / scale) : 'display: none',
         notText: v.notText,
-        isOk: v.level === 'ok', isUnder: v.level === 'under', isOpen: v.level === 'open', isPlan: v.level === 'plan'
+        isOk: v.level === 'ok', isUnder: v.level === 'under', isOpen: v.level === 'open', isPlan: v.level === 'plan', isNone: v.level === 'none'
       })),
       dLabel: 'Auswertung von ' + p.name, dIni: p.name.split(' ').map((s) => s[0]).join(''), dName: p.name,
-      dSub: p.cls + ' · Ziel ' + bandLabel(p.band) + ' WS · ' + (isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n),
-      dIsOk: sel.level === 'ok', dIsUnder: sel.level === 'under', dIsOpen: sel.level === 'open', dIsPlan: sel.level === 'plan',
+      dSub: p.cls + ' · ' + (p.band ? 'Ziel ' + bandLabel(p.band) : 'kein Ziel') + ' · ' + (isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n),
+      dIsOk: sel.level === 'ok', dIsUnder: sel.level === 'under', dIsOpen: sel.level === 'open', dIsPlan: sel.level === 'plan', dIsNone: sel.level === 'none',
       dFacts: dFacts,
       dHasNots: dNots.length > 0, dNoNots: dNots.length === 0, dNoNotsText: dNoNotsText,
       dNots: dNots.map((x) => ({ title: x[0] + ' · ' + fmt(x[1]) + ' WS', comment: x[2] })),

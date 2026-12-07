@@ -178,9 +178,9 @@ class Component extends DCLogic {
       tab: 'mine', q: '', subject: '', kind: '', toast: '',
       mods: [
         { id: 'velo', title: 'Werkstatt: Velo flicken', meta: 'Technik · Treffpunkt · 1 WS', rules: 0, st: 'draft', line: 'Mo 14:45–15:45 · Werkraum', sub: 'Höchstens 8 Plätze · noch nicht sichtbar für Schülerinnen und Schüler' },
-        { id: 'holz1', title: 'Holzwerkstatt I', meta: 'Gestalten · Treffpunkt · 2 WS', rules: 1, rulesText: 'Ab der 7. Klasse', st: 'none', line: 'Zuletzt in Epoche 1: Do 13:30–15:45', sub: 'Werkraum · 12 Teilnehmende', last: 'Do 13:30–15:45 · Werkraum' },
+        { id: 'holz1', title: 'Holzwerkstatt I', meta: 'Gestalten · Treffpunkt · 2 WS', rules: 1, rulesText: 'Ab OS 7', st: 'none', line: 'Zuletzt in Epoche 1: Do 13:30–15:45', sub: 'Werkraum · 12 Teilnehmende', last: 'Do 13:30–15:45 · Werkraum' },
         { id: 'holz3', title: 'Holzwerkstatt III', meta: 'Gestalten · Treffpunkt · 2 WS', rules: 1, rulesText: 'Holzwerkstatt II besucht', st: 'none', line: 'Bisher in keiner Epoche angeboten', sub: 'Neu im Katalog' },
-        { id: 'holz2', title: 'Holzwerkstatt II', meta: 'Gestalten · Treffpunkt · 2 WS', rules: 2, rulesText: 'Ab der 8. Klasse · Holzwerkstatt I besucht', st: 'released', line: 'Di 13:30–15:45 · Werkraum', sub: '11 von 12 Plätzen angefragt', pct: '92%', waiting: 1 },
+        { id: 'holz2', title: 'Holzwerkstatt II', meta: 'Gestalten · Treffpunkt · 2 WS', rules: 2, rulesText: 'Ab OS 8 · Holzwerkstatt I besucht', st: 'released', line: 'Di 13:30–15:45 · Werkraum', sub: '11 von 12 Plätzen angefragt', pct: '92%', waiting: 1 },
         { id: 'rat', title: 'Klassenrat', meta: 'ohne Fach · Treffpunkt · 1 WS', rules: 0, st: 'released', line: 'Fr 10:00–11:00 · Zimmer 4', sub: '14 eingeschrieben' }
       ]
     };
@@ -199,18 +199,18 @@ class Component extends DCLogic {
     const kindNames = { T: 'Treffpunkt', TA: 'Treffpunkt mit Aufträgen', SA: 'Selbstauftrag', SM: 'Selbstmodul', L: 'Lernzeit' };
     const c = (title, code, subject, k, rules, offered) => ({ title: title, code: code, subject: subject, k: k, kind: kindNames[k], rules: rules || 'keine', offered: offered, offerLabel: title + ' für Epoche 2 anbieten' });
     const school = [
-      c('Abschlussprojekt', 'PROJ-9', 'fächerübergreifend', 'SM', 'Ab der 9. Klasse · Nur nach Absprache', '1 Epoche'),
+      c('Abschlussprojekt', 'PROJ-9', 'fächerübergreifend', 'SM', 'Ab OS 9 · Nur nach Absprache', '1 Epoche'),
       c('Deutsch: Lesetagebuch', 'DE-LES', 'Deutsch', 'SA', '', '2 Epochen'),
       c('Englisch A2', 'EN-A2', 'Englisch', 'TA', '', '2 Epochen'),
       c('Französisch B1', 'FR-B1', 'Französisch', 'T', 'Französisch A2 besucht', '1 Epoche'),
       c('Geografie: Alpen', 'GEO-ALP', 'Geografie', 'TA', '', '1 Epoche'),
-      c('Holzwerkstatt I', 'HOLZ-1', 'Gestalten', 'T', 'Ab der 7. Klasse', '1 Epoche'),
-      c('Holzwerkstatt II', 'HOLZ-2', 'Gestalten', 'T', 'Ab der 8. Klasse · Holzwerkstatt I besucht', '1 Epoche'),
+      c('Holzwerkstatt I', 'HOLZ-1', 'Gestalten', 'T', 'Ab OS 7', '1 Epoche'),
+      c('Holzwerkstatt II', 'HOLZ-2', 'Gestalten', 'T', 'Ab OS 8 · Holzwerkstatt I besucht', '1 Epoche'),
       c('Holzwerkstatt III', 'HOLZ-3', 'Gestalten', 'T', 'Holzwerkstatt II besucht', 'noch nie'),
       c('Klassenrat', 'KLR', 'ohne Fach', 'T', '', '2 Epochen'),
       c('Lernzeit', 'LERN', 'ohne Fach', 'L', '', '2 Epochen'),
       c('Mathematik: Prozentrechnen', 'MA-PROZ', 'Mathematik', 'TA', '', '1 Epoche'),
-      c('Robotik-Labor', 'ROBO-1', 'Technik', 'T', 'Ab der 7. Klasse', '2 Epochen'),
+      c('Robotik-Labor', 'ROBO-1', 'Technik', 'T', 'Ab OS 8', '2 Epochen'),
       c('Schulband', 'BAND', 'Musik', 'T', 'Nur nach Absprache', '2 Epochen'),
       c('Töpfern', 'TOEPF-1', 'Gestalten', 'T', '', '1 Epoche'),
       c('Werken', 'WERK-1', 'Gestalten', 'T', 'Bis zur 6. Klasse', '2 Epochen'),

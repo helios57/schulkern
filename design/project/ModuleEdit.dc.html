@@ -192,14 +192,20 @@ a{color:inherit}
                 <legend class="sk-label" style="padding: 0; margin-bottom: 6px">Lernziele</legend>
                 <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
                   <sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
-                    <li style="display: flex; align-items: center; gap: 6px">
+                    <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px">
                       <span class="sk-sm sk-muted sk-num" aria-hidden="true" style="flex: none; width: 20px; text-align: right">{{g.n}}</span>
-                      <input class="sk-input" type="text" autocomplete="off" maxlength="200" aria-label="{{g.label}}" value="{{g.text}}" onChange="{{g.set}}" style="flex: 1; min-width: 0">
-                      <sc-if value="{{g.canUp}}" hint-placeholder-val="{{ true }}">
-                        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{g.upLabel}}" onClick="{{g.up}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-                      </sc-if>
-                      <sc-if value="{{g.first}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 44px"></span></sc-if>
-                      <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{g.removeLabel}}" onClick="{{g.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                      <input class="sk-input" type="text" autocomplete="off" maxlength="200" aria-label="{{g.label}}" value="{{g.text}}" onChange="{{g.set}}" style="flex: 1 1 200px; min-width: 0">
+                      <span style="flex: none; display: flex; gap: 2px; margin-left: auto">
+                        <sc-if value="{{g.canUp}}" hint-placeholder-val="{{ true }}">
+                          <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{g.upLabel}}" onClick="{{g.up}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+                        </sc-if>
+                        <sc-if value="{{g.first}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 44px"></span></sc-if>
+                        <sc-if value="{{g.canDown}}" hint-placeholder-val="{{ true }}">
+                          <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{g.downLabel}}" onClick="{{g.down}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+                        </sc-if>
+                        <sc-if value="{{g.last}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 44px"></span></sc-if>
+                        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{g.removeLabel}}" onClick="{{g.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                      </span>
                     </li>
                   </sc-for>
                 </ol>
@@ -285,9 +291,10 @@ class Component extends DCLogic {
     const gradeText = (from, to) => {
       const a = Math.max(1, Math.min(9, Number(from) || 1));
       const b = Math.max(a, Math.min(9, Number(to) || 9));
-      if (b >= 9) return a <= 1 ? 'Alle Klassen' : 'Ab der ' + a + '. Klasse';
-      if (a <= 1) return 'Bis zur ' + b + '. Klasse';
-      return a === b ? 'Nur ' + a + '. Klasse' : a + '. bis ' + b + '. Klasse';
+      const cls = (n) => (n >= 7 ? 'OS ' + n : n + '. Klasse');
+      if (b >= 9) return a <= 1 ? 'Alle Klassen' : (a >= 7 ? 'Ab OS ' + a : 'Ab der ' + a + '. Klasse');
+      if (a <= 1) return b >= 7 ? 'Bis OS ' + b : 'Bis zur ' + b + '. Klasse';
+      return a === b ? 'Nur ' + cls(a) : cls(a) + ' bis ' + cls(b);
     };
     const text = (r) => (r.k === 'grade' ? gradeText(r.from, r.to) : (r.k === 'mod' ? names[r.id] + ' besucht' : 'Nur nach Absprache mit der Lehrperson'));
     const path = (from, seen) => {
@@ -349,7 +356,7 @@ class Component extends DCLogic {
       adding: st.adding, notAdding: !st.adding,
       openAdd: () => this.setState({ adding: true }), closeAdd: () => this.setState({ adding: false }),
       addKinds: [
-        ['grade', 'Klassenstufe von–bis', 'z. B. «Ab der 8. Klasse»'],
+        ['grade', 'Klassenstufe von–bis', 'z. B. «Ab OS 8»'],
         ['mod', 'Modul schon besucht', 'z. B. «Holzwerkstatt I besucht»'],
         ['talk', 'Nur nach Absprache', 'Zuerst mit dir sprechen, dann einschreiben']
       ].map((a) => ({ name: a[1], example: a[2], icon: icons[a[0]], on: st.addKind === a[0], pick: () => this.setState({ addKind: a[0] }) })),
@@ -366,9 +373,11 @@ class Component extends DCLogic {
       info: st.info, setInfo: (e) => this.setState({ info: e.target.value }),
       goals: st.goals.map((t, i) => ({
         n: (i + 1) + '.', text: t, label: 'Lernziel ' + (i + 1), canUp: i > 0, first: i === 0,
-        upLabel: 'Lernziel ' + (i + 1) + ' nach oben', removeLabel: 'Lernziel ' + (i + 1) + ' entfernen',
+        canDown: i < st.goals.length - 1, last: i === st.goals.length - 1,
+        upLabel: 'Lernziel ' + (i + 1) + ' nach oben', downLabel: 'Lernziel ' + (i + 1) + ' nach unten', removeLabel: 'Lernziel ' + (i + 1) + ' entfernen',
         set: (e) => this.setState({ goals: st.goals.map((x, j) => (j === i ? e.target.value : x)) }),
         up: () => this.setState({ goals: st.goals.map((x, j) => (j === i - 1 ? st.goals[i] : (j === i ? st.goals[i - 1] : x))) }),
+        down: () => this.setState({ goals: st.goals.map((x, j) => (j === i + 1 ? st.goals[i] : (j === i ? st.goals[i + 1] : x))) }),
         remove: () => this.setState({ goals: st.goals.filter((x, j) => j !== i) })
       })),
       canAddGoal: st.goals.length < 15, goalsFull: st.goals.length >= 15,

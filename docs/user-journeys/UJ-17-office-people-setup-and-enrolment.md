@@ -1,6 +1,6 @@
 # User Journey `UJ-17`: The Office Manages People, Settings, Epochs, Places and Exports
 
-- **Actors:** `UP-09` (School Admin), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc), `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-02` (Reto), teachers Simon Graf and Petra Lang (synthetic colleagues)
+- **Actors:** `UP-09` (School Admin), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc), `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-02` (Reto), teachers Simon Hunziker and Petra Lang (synthetic colleagues)
 - **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-022`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-009`
 - **Features:** core: S1–S25, E1–E12, E22 (Phase 1). Core + `epochs`: S26–S48, E13–E21, E23, E24 (Phase 2).
 - **Preconditions:**
@@ -153,7 +153,7 @@
 2. **Expected:** State, rules, time, room, teacher; *"8 / 8 Plätze bestätigt"* with the numbers on the waitlist, requested and waiting for a decision. *Teilnehmende* with class, coach and marks (*vom Coach eingeschrieben*, *Override*); *Warteliste in Losreihenfolge* with the draw note per student; *Entschieden* with decider, date and comment; *Angaben* with module code, group, workload, places and the draw's time and seed. All of it updates live. *Liste als CSV* / *Liste als PDF* give the participant list, *Bearbeiten* opens the offering form.
 
 ### `UJ-17.S35` — The Office Decides a Pending Enrolment
-1. **Action:** Ben Kaufmann (6th grade) waits for a decision on *Robotik-Labor · G1* (rule *"ab der 7. Klasse"*). `UP-09` writes *"Mit Ben und seinem Coach besprochen"* and clicks *Annehmen* (screens: `OfferingDetail`).
+1. **Action:** Ben Kaufmann (6th grade) waits for a decision on *Robotik-Labor · G1* (rule *"ab OS 8"*). `UP-09` writes *"Mit Ben und seinem Coach besprochen"* and clicks *Annehmen* (screens: `OfferingDetail`).
 2. **Expected:** The card shows class, coach, waiting since, the unmet rule and the note left with the enrolment. Accepted after the draw with no free place: `WAITLISTED`, listed under *Entschieden* as *Angenommen* by *Karin Tobler (Schulleitung)* with the comment; Ben and his guardians see it live and get a notice with decider and comment, and so does his coach, because someone else decided.
 
 ### `UJ-17.S36` — The Office Enrols on a Student's Behalf
@@ -165,8 +165,8 @@
 2. **Expected:** The targets offered are the other group of the module and offerings in the same window. Nora's *Meine Woche* and both participant lists change live; Nora, her guardians, her coach and both teachers get a portal notice and a neutral email; one audit row (before, after, reason). Without a reason: *"Ohne Begründung wird nicht verschoben."*
 
 ### `UJ-17.S38` — Enrol over the Maximum
-1. **Action:** `UP-09` opens *Über das Maximum einschreiben* on the full *Robotik-Labor · G1*, picks Mia Lehmann (*angefragt*) and the reason *"Absprache mit Simon Graf"* (screens: `OfferingDetail`).
-2. **Expected:** Warning *"Das Angebot ist voll (8 / 8)."* with the waitlist size; the button reads *Trotzdem einschreiben*. With the reason she is `CONFIRMED` (*9 / 8*, *Override* chip on her row and on the places), one audit row; Mia, her guardians, her coach and the teacher Simon Graf each get a notice. Without a reason nothing is saved.
+1. **Action:** `UP-09` opens *Über das Maximum einschreiben* on the full *Robotik-Labor · G1*, picks Selina Liechti (*angefragt*) and the reason *"Absprache mit Simon Hunziker"* (screens: `OfferingDetail`).
+2. **Expected:** Warning *"Das Angebot ist voll (8 / 8)."* with the waitlist size; the button reads *Trotzdem einschreiben*. With the reason she is `CONFIRMED` (*9 / 8*, *Override* chip on her row and on the places), one audit row; Selina, her guardians, her coach and the teacher Simon Hunziker each get a notice. Without a reason nothing is saved.
 
 ### `UJ-17.S39` — Add a Student to the Waitlist
 1. **Action:** In the same panel `UP-09` picks a student who requested after the draw and clicks *Auf die Warteliste* (screens: `OfferingDetail`).
@@ -193,8 +193,8 @@
 2. **Expected:** The file equals the teacher's own (`UJ-16.S14`). A new link is shown once (*"Er wird nur jetzt angezeigt."*); later the row reads *"Abo-Link aktiv seit …"* without the link. After renewing, the old link answers `404`, and Leo's guardians get a notice that his calendar link was renewed and the old one no longer works (Leo has no login). The switch *Lehrpersonen* / *Schülerinnen und Schüler* and the search narrow the list.
 
 ### `UJ-17.S45` — Requests: Approve
-1. **Action:** Coach `UP-04` asked to enrol Lara Wenger in the full *Robotik-Labor · G1* (owner: its teacher Simon Graf). `UP-09` opens *Anfragen*, selects the request, enters the reason *"Simon Graf ist einverstanden"* and clicks *Bewilligen* (screens: `Dashboard`, `Requests`).
-2. **Expected:** The open list shows who asks, for whom, what, the warnings and the owner; the detail adds the effect (*"Robotik-Labor 9 statt 8 Teilnehmende"*). Approved: the stored command runs with the reason (Lara `CONFIRMED`, *Override*), the request moves to *Entschieden* (result, decider, time, reason), `UP-04` sees the outcome live and gets a notice with the decision and the reason; Lara, her guardians and Simon Graf get the notice of an enrolment made by staff; one audit row.
+1. **Action:** Coach `UP-04` asked to enrol Lara Wenger in the full *Robotik-Labor · G1* (owner: its teacher Simon Hunziker). `UP-09` opens *Anfragen*, selects the request, enters the reason *"Simon Hunziker ist einverstanden"* and clicks *Bewilligen* (screens: `Dashboard`, `Requests`).
+2. **Expected:** The open list shows who asks, for whom, what, the warnings and the owner; the detail adds the effect (*"Robotik-Labor 9 statt 8 Teilnehmende"*). Approved: the stored command runs with the reason (Lara `CONFIRMED`, *Override*), the request moves to *Entschieden* (result, decider, time, reason), `UP-04` sees the outcome live and gets a notice with the decision and the reason; Lara, her guardians and Simon Hunziker get the notice of an enrolment made by staff; one audit row.
 
 ### `UJ-17.S46` — Requests: Decline
 1. **Action:** Reto asked to remove Mael's *Werken* after the window. `UP-09` enters *"Werken läuft schon, bitte mit dem Coach besprechen"* and clicks *Ablehnen* (screens: `Requests`, `MyWeek`).
@@ -232,7 +232,7 @@
 | `UJ-17.E18` | On `2026-10-27`, after Epoch 2 started, `UP-09` cancels *Töpfern* (screens: `OfferingDetail`). | Warning *"Die Epoche läuft bereits."*; she cancels with a reason (audit row), and the effects of `UJ-17.S40` follow. Without a reason nothing is cancelled. |
 | `UJ-17.E19` | Two students were added by hand and have no external ID. `UP-09` exports the Epoch 2 enrolments (screens: `Exports`). | Warning *"2 Personen haben keine externe ID."* with *Personen ansehen*; the button reads *Trotzdem exportieren*. Without a reason: *"Bitte eine Begründung angeben."* With one: the CSV is downloaded, their rows have an empty ID, *Verlauf* shows *Override*, one audit row. |
 | `UJ-17.E20` | `UP-09` saves the export target with `http://verwaltung.example.ch/…`; later the configured target answers `503` (screens: `Exports`). | *"Die Adresse muss mit https:// beginnen."*, not saved. A failed delivery is listed as *Fehlgeschlagen · Ziel nicht erreichbar* and retried by the job queue; the download still works; nothing is lost. |
-| `UJ-17.E21` | `UP-09` clicks *Bewilligen*, then *Ablehnen*, without a reason; Petra Lang calls `DecideOverrideRequest` for a request owned by Simon Graf (screens: `Requests`). | *"Bitte eine Begründung angeben, auch beim Ablehnen."*; the request stays open. `PERMISSION_DENIED` for Petra Lang: only the owner of the rule and the school admin decide. |
+| `UJ-17.E21` | `UP-09` clicks *Bewilligen*, then *Ablehnen*, without a reason; Petra Lang calls `DecideOverrideRequest` for a request owned by Simon Hunziker (screens: `Requests`). | *"Bitte eine Begründung angeben, auch beim Ablehnen."*; the request stays open. `PERMISSION_DENIED` for Petra Lang: only the owner of the rule and the school admin decide. |
 | `UJ-17.E22` | `UP-09` switches *Italiano* off while a guardian has it as her language (screens: `SettingsSchool`, `Appearance`). | The guardian's open app switches to the default language live; her next email and PDF use it; *Darstellung* shows the default as chosen; she gets a notice in the default language that *Italiano* is no longer offered. Switching *Italiano* on again does not change her back. |
 | `UJ-17.E23` | After `UJ-17.S48`, `UP-04` edits the description of one imported module; `UP-09` commits the same two files again; then she uploads an `offerings.csv` whose header lacks `module_external_id` (screens: `ModuleImport`). | Second run: *Neu 0*, the same four errors, and the edited module listed as *In Schulkern geändert, übersprungen* with his text kept; no duplicate module or offering (match on `external_id` only). With the wrong header the dry run names the missing column and nothing can be committed. |
 | `UJ-17.E24` | Secretary `UP-12` and teacher `UP-04` open the import address and upload `modules.csv` via raw RPC (screens: `Catalog`). | No *Module importieren* action in their catalog or *Meine Module*; `PERMISSION_DENIED`; nothing is read from the file. |

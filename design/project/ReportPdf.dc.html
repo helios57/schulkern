@@ -60,13 +60,13 @@ a{color:inherit}
     <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
       <thead>
         <tr style="vertical-align: bottom">
-          <th scope="col" style="width: 190px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Modul</th>
-          <th scope="col" style="width: 76px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Fach</th>
-          <th scope="col" style="width: 134px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Art</th>
-          <th scope="col" style="width: 28px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">WS</th>
-          <th scope="col" style="width: 146px; padding: 2px 6px 3px 8px; border-bottom: 1px solid #000; text-align: left">Status</th>
+          <th scope="col" style="width: 164px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Modul</th>
+          <th scope="col" style="width: 70px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Fach</th>
+          <th scope="col" style="width: 136px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Art</th>
+          <th scope="col" style="width: 26px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">WS</th>
+          <th scope="col" style="width: 172px; padding: 2px 6px 3px 8px; border-bottom: 1px solid #000; text-align: left">Status</th>
           <th scope="col" style="width: 62px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Lern-<br>kontrollen</th>
-          <th scope="col" style="width: 54px; padding: 2px 0 3px 0; border-bottom: 1px solid #000; text-align: right">Aufträge</th>
+          <th scope="col" style="width: 60px; padding: 2px 0 3px 0; border-bottom: 1px solid #000; text-align: right">Aufträge</th>
         </tr>
       </thead>
       <tbody>
@@ -142,7 +142,7 @@ class Component extends DCLogic {
     const fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
     const pct = (x) => (Math.round(1000 * x) / 10) + '%';
     const TP = 'Treffpunkt', TA = 'Treffpunkt mit Aufträgen', SM = 'Selbstmodul';
-    const LM = 'Lukas Meier', PL = 'Petra Lang', CH = 'Daniel Ryser', SG = 'Simon Graf', JB = 'Miriam Hofer';
+    const LM = 'Lukas Meier', PL = 'Petra Lang', CH = 'Daniel Ryser', SG = 'Simon Hunziker', JB = 'Miriam Hofer';
     const band = [22, 24];
     // row: title, subject ('' = self module), kind, WS, teacher, completed, tests %, assignments %, teacher's comment
     const data = [

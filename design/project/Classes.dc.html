@@ -121,7 +121,7 @@ a{color:inherit}
               <label class="sk-label" for="cl-target">{{moveLabel}}</label>
               <select class="sk-input" id="cl-target" value="{{target}}" onChange="{{setTarget}}">
                 <option value="">Coach wählen</option>
-                <option value="Simon Graf">Simon Graf</option>
+                <option value="Simon Hunziker">Simon Hunziker</option>
                 <option value="Miriam Hofer">Miriam Hofer</option>
                 <option value="Petra Lang">Petra Lang</option>
                 <option value="Lukas Meier">Lukas Meier</option>
@@ -194,28 +194,28 @@ class Component extends DCLogic {
       'Ben Kaufmann|6. Klasse|5./6. Klasse|Daniel Ryser', 'Marco Bieri|5. Klasse|5./6. Klasse|Daniel Ryser',
       'Laura Dubach|6. Klasse|5./6. Klasse|Daniel Ryser', 'Simon Eggenberger|5. Klasse|5./6. Klasse|Daniel Ryser',
       'Chloé Favre|5. Klasse|5./6. Klasse|Daniel Ryser',
-      'Nora Keller|OS 8|OS 7/8|Lukas Meier', 'Jonas Frei|OS 9|OS 8/9|Lukas Meier',
+      'Nora Keller|OS 8|OS 7/8|Lukas Meier', 'Jonas Flury|OS 9|OS 8/9|Lukas Meier',
       'Luca Bianchi|OS 8|OS 7/8|Lukas Meier', 'Elin Bucher|OS 7|OS 7/8|Lukas Meier',
       'Finn Gerber|OS 8|OS 7/8|Lukas Meier', 'Lara Wenger|OS 7|OS 7/8|Lukas Meier',
       'Mia Roth|OS 9|OS 8/9|Lukas Meier', 'Tim Aebi|OS 7|OS 7/8|Lukas Meier',
       'Noah Stucki|OS 7|OS 7/8|Petra Lang', 'Yara Sommer|OS 8|OS 8/9|Petra Lang',
-      'Ronja Zürcher|OS 7|OS 7/8|Petra Lang', 'Mia Lehmann|OS 8|OS 7/8|Petra Lang',
+      'Ronja Zürcher|OS 7|OS 7/8|Petra Lang', 'Selina Liechti|OS 8|OS 7/8|Petra Lang',
       'Lena Flückiger|OS 7|OS 7/8|Petra Lang', 'David Gashi|OS 8|OS 7/8|Petra Lang',
       'Élodie Rochat|OS 7|OS 7/8|Petra Lang', 'Joel Stalder|OS 8|OS 8/9|Petra Lang',
       'Mira Wüthrich|OS 7|OS 7/8|Petra Lang', 'Nico Zbinden|OS 7|OS 7/8|Petra Lang',
-      'Sofia Berisha|OS 9|OS 8/9|Simon Graf', 'Jana Hofmann|OS 9|OS 8/9|Simon Graf',
-      'Kevin Imhof|OS 9|OS 8/9|Simon Graf', 'Leonie Käser|OS 9|OS 8/9|Simon Graf',
-      'Matteo Lombardi|OS 9|OS 8/9|Simon Graf', 'Olivia Nyffeler|OS 8|OS 8/9|Simon Graf',
-      'Robin Portmann|OS 9|OS 8/9|Simon Graf', 'Sara Ramadani|OS 9|OS 8/9|Simon Graf',
-      'Valentin Sigrist|OS 8|OS 8/9|Simon Graf'
+      'Sofia Berisha|OS 9|OS 8/9|Simon Hunziker', 'Jana Hofmann|OS 9|OS 8/9|Simon Hunziker',
+      'Kevin Imhof|OS 9|OS 8/9|Simon Hunziker', 'Leonie Käser|OS 9|OS 8/9|Simon Hunziker',
+      'Matteo Lombardi|OS 9|OS 8/9|Simon Hunziker', 'Olivia Nyffeler|OS 8|OS 8/9|Simon Hunziker',
+      'Robin Portmann|OS 9|OS 8/9|Simon Hunziker', 'Sara Ramadani|OS 9|OS 8/9|Simon Hunziker',
+      'Valentin Sigrist|OS 8|OS 8/9|Simon Hunziker'
     ].map((s) => { const p = s.split('|'); return { name: p[0], grade: p[1], cls: p[2], coach: st.moved[p[0]] || p[3] }; });
 
     const classDefs = [
       ['Basisstufe', 'Kindergarten bis 2. Klasse', 'Miriam Hofer'], ['3./4. Klasse', '3. und 4. Klasse', 'Lukas Meier'],
-      ['5./6. Klasse', '5. und 6. Klasse', 'Daniel Ryser'], ['OS 7/8', 'OS 7 und OS 8', 'Petra Lang'], ['OS 8/9', 'OS 8 und OS 9', 'Simon Graf']
+      ['5./6. Klasse', '5. und 6. Klasse', 'Daniel Ryser'], ['OS 7/8', 'OS 7 und OS 8', 'Petra Lang'], ['OS 8/9', 'OS 8 und OS 9', 'Simon Hunziker']
     ];
     const coachDefs = [
-      ['Ruth Ammann', 'ohne eigene Klasse'], ['Simon Graf', 'Klassenlehrperson OS 8/9'], ['Miriam Hofer', 'Klassenlehrperson Basisstufe'],
+      ['Ruth Ammann', 'ohne eigene Klasse'], ['Simon Hunziker', 'Klassenlehrperson OS 8/9'], ['Miriam Hofer', 'Klassenlehrperson Basisstufe'],
       ['Petra Lang', 'Klassenlehrperson OS 7/8'], ['Lukas Meier', 'Klassenlehrperson 3./4. Klasse'], ['Daniel Ryser', 'Klassenlehrperson 5./6. Klasse']
     ];
     const last = (n) => n.split(' ').slice(-1)[0];

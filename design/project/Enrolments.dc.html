@@ -64,7 +64,7 @@ a{color:inherit}
         <span class="sk-sm sk-strong sk-num">47 / 55</span>
       </div>
       <div class="sk-meter" role="img" aria-label="47 von 55 Plänen bestätigt"><span style="width: 85%"></span></div>
-      <div class="sk-sm"><span class="sk-strong">Ohne Plan:</span> Joel Stalder (OS 8, Coach Petra Lang) · Mira Wüthrich (OS 7, Coach Petra Lang) · Kevin Imhof (OS 9, Coach Simon Graf)</div>
+      <div class="sk-sm"><span class="sk-strong">Ohne Plan:</span> Joel Stalder (OS 8, Coach Petra Lang) · Mira Wüthrich (OS 7, Coach Petra Lang) · Kevin Imhof (OS 9, Coach Simon Hunziker)</div>
       <div class="sk-xs sk-muted" role="status">{{remindStatus}}</div>
     </section>
 
@@ -205,18 +205,18 @@ class Component extends DCLogic {
         { label: 'Ohne Plan', value: '3' }, { label: 'Überbucht', value: drawn ? '0 / 6' : '1 / 6' }
       ],
       offers: [
-        off('Robotik-Labor · G1', 'Di 13:30–14:30 · Simon Graf · max. 8 · 1 Schnuppern (ohne Platz)', 11, 8, 'over'),
+        off('Robotik-Labor · G1', 'Di 13:30–14:30 · Simon Hunziker · max. 8 · 1 Schnuppern (ohne Platz)', 11, 8, 'over'),
         off('Holzwerkstatt II', 'Di 13:30–15:45 · Lukas Meier · 6–12', 11, 12, 'ok'),
         off('Handarbeit', 'Di 11:00–12:00 · Ruth Ammann · max. 10', 8, 10, 'ok'),
         off('Schulband', 'Do 08:30–09:30 · Miriam Hofer · max. 9', 7, 9, 'ok'),
-        off('Robotik-Labor · G2', 'Do 09:45–10:45 · Simon Graf · max. 8', 5, 8, 'ok'),
+        off('Robotik-Labor · G2', 'Do 09:45–10:45 · Simon Hunziker · max. 8', 5, 8, 'ok'),
         off('Töpfern', 'Di 13:30–14:30 · Ruth Ammann · mindestens 6', 3, 6, 'low')
       ],
       drawOver: drawn ? 'Ziehung · Ergebnis vom 09.10.2026, 18:00' : 'Ziehung · Vorschau',
       draw: [
-        dr(1, 'Tim Aebi', 'OS 7'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'Noah Stucki', 'OS 7'), dr(4, 'Yara Sommer', 'OS 8'),
-        dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Lena Flückiger', 'OS 7'), dr(8, 'Elin Bucher', 'OS 7'),
-        dr(9, 'Jonas Frei', 'OS 9', 'Töpfern'), dr(10, 'Lara Wenger', 'OS 7', 'Töpfern'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
+        dr(1, 'Olivia Nyffeler', 'OS 8'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'David Gashi', 'OS 8'), dr(4, 'Yara Sommer', 'OS 8'),
+        dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Valentin Sigrist', 'OS 8'), dr(8, 'Matteo Lombardi', 'OS 9'),
+        dr(9, 'Jonas Flury', 'OS 9', 'Töpfern'), dr(10, 'Lara Wenger', 'OS 7', 'Töpfern'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
       ],
       runDraw: () => this.setState({ drawn: st.drawn + 1 }),
       drawLabel: drawn ? 'Ziehung wiederholen' : 'Ziehung ausführen',

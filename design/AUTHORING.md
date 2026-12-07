@@ -98,7 +98,7 @@ Mark the current entry with `aria-current="page"`.
 
 ## 6. Sample data
 
-Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profiles/PROFILES.md) and the cast below. It is the same cast the journeys name, so boards and E2E fixtures agree. Never use data of a real school or person; an unrelated person never shares a surname with someone in the cast.
+Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profiles/PROFILES.md) and the cast below. It is the same cast the journeys name, so boards and E2E fixtures agree. Grade rules read with the class label (*Ab OS 8*, *Bis zur 6. Klasse*): *Robotik-Labor* is *Ab OS 8*, *Berufswahl* *Ab OS 9*. Never use data of a real school or person; an unrelated person never shares a surname with someone in the cast.
 
 **School:** 55 students in 5 classes, 85 guardians, 8 staff (6 teachers, school admin, secretary). Epoch 1 = 17.08.–09.10.2026 (closing week 05.–09.10.), Epoch 2 = 26.10.–18.12.2026 (enrolment 28.09.–09.10.2026 18:00, closing week 14.–18.12.), draw seed `20261009`. Time windows: Mon/Tue/Thu 08:30, 09:45, 11:00, 13:30, 14:45 (60 min); Wed/Fri 08:45, 10:00, then coaching 11:00–11:45.
 
@@ -109,7 +109,7 @@ Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profi
 | Thomas Frei (`UP-08`) | Finance (step-up example in `Totp`) | — |
 | Lukas Meier (`UP-04`) | Class teacher 3./4. Klasse; coach of 10 (eight OS students, Leo, Mael) | *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen*, *Geometrie*, *Holzwerkstatt I–III*, *Werken*, *Werkstatt: Velo flicken*, *Klassenrat* |
 | Petra Lang | Class teacher OS 7/8; coach of 11 | *Deutsch*, *Geschichte*, *Geografie*, *Berufswahl* |
-| Simon Graf | Class teacher OS 8/9; coach of 9 | *Robotik-Labor*, *Fotografie*, *Mathematik: Gleichungen*, *Bruchrechnen*, *Naturlehre*, *Schulgarten* |
+| Simon Hunziker | Class teacher OS 8/9; coach of 9 | *Robotik-Labor*, *Fotografie*, *Mathematik: Gleichungen*, *Bruchrechnen*, *Naturlehre*, *Schulgarten* |
 | Ruth Ammann | No own class; coach of 7 (3./4. Klasse) | *Töpfern*, *Handarbeit*, *Kochen*, *Bildnerisches Gestalten* |
 | Daniel Ryser | Class teacher 5./6. Klasse; coach of 8 | *Englisch*, *Französisch*, *Sport*, *Bewegung und Entspannung*, *Theater* |
 | Miriam Hofer | Class teacher Basisstufe; coach of 10 | *Chor*, *Schulband*, *Lernzeit* (other windows) |
@@ -117,10 +117,10 @@ Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profi
 | Students (class, coach) | Used for |
 | :--- | :--- |
 | Nora Keller (OS 8, Lukas Meier; `UP-03`), brother Leo Keller (3. Klasse, Lukas Meier), mother Mirjam Keller (`UP-01`) | Signed-in student and guardian; target 22–24 WS, 19 WS before the self module *Solar-Wetterstation* |
-| Jonas Frei (OS 9), Luca Bianchi (OS 8), Elin Bucher (OS 7), Finn Gerber (OS 8), Lara Wenger (OS 7), Mia Roth (OS 9), Tim Aebi (OS 7): coach Lukas Meier | Coach lists, participants, reports; Jonas is below the minimum, Luca has no plan |
+| Jonas Flury (OS 9), Luca Bianchi (OS 8), Elin Bucher (OS 7), Finn Gerber (OS 8), Lara Wenger (OS 7), Mia Roth (OS 9), Tim Aebi (OS 7): coach Lukas Meier | Coach lists, participants, reports; Jonas is below the minimum, Luca has no plan |
 | Mael Wyss (4. Klasse, Lukas Meier), parents Reto and Sandra Wyss (`UP-02`) | Requests, guardian examples |
-| Yara Sommer (OS 8), Mia Lehmann (OS 8), Noah Stucki (OS 7), Emma Vogel (6. Klasse): coach Petra Lang | Pending enrolment (Yara), place over the maximum (Mia), draw list |
-| Sofia Berisha (OS 9), Valentin Sigrist (OS 8), Olivia Nyffeler (OS 8), Kevin Imhof (OS 9), Robin Portmann (OS 9, locked): coach Simon Graf | Participants, people states |
+| Yara Sommer (OS 8), Selina Liechti (OS 8), Noah Stucki (OS 7), Emma Vogel (6. Klasse): coach Petra Lang | Pending enrolment (Yara), place over the maximum (Selina), draw list |
+| Sofia Berisha (OS 9), Valentin Sigrist (OS 8), Olivia Nyffeler (OS 8), Kevin Imhof (OS 9), Robin Portmann (OS 9, locked): coach Simon Hunziker | Participants, people states |
 | Ben Kaufmann (6. Klasse) and Levin Kaufmann (5. Klasse): coach Daniel Ryser | Rule decision by the office (Ben), roster sync (Levin) |
 | Milan Kovac (OS 9, guest, added by hand; guardian Jana Kovac) | Manual person, requests |
 

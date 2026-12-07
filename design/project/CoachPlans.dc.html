@@ -61,7 +61,7 @@ a{color:inherit}
                   <span class="sk-avatar" aria-hidden="true">{{c.ini}}</span>
                   <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
                     <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px"><span class="sk-strong" style="flex: 1 1 auto">{{c.name}}</span><span class="sk-xs sk-muted sk-num">{{c.ws}}</span></span>
-                    <span class="{{c.meterCls}}"><span style="width: {{c.pct}}"></span></span>
+                    <sc-if value="{{c.hasMeter}}" hint-placeholder-val="{{ true }}"><span class="{{c.meterCls}}"><span style="width: {{c.pct}}"></span></span></sc-if>
                     <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px">
                       <sc-if value="{{c.hasClash}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zeitfenster doppelt belegt</span></sc-if>
                       <sc-if value="{{c.isOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></sc-if>
@@ -98,14 +98,19 @@ a{color:inherit}
                 <span class="sk-chip sk-num">{{dWs}}</span>
               </div>
             </div>
-            <div style="min-width: 0">
-              <div class="sk-label" id="cp-band">Ziel in Wochenstunden</div>
-              <div class="sk-seg" role="group" aria-labelledby="cp-band">
-                <sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
-                  <button type="button" aria-pressed="{{b.on}}" onClick="{{b.pick}}">{{b.label}}</button>
-                </sc-for>
+            <sc-if value="{{hasBand}}" hint-placeholder-val="{{ true }}">
+              <div style="min-width: 0">
+                <div class="sk-label" id="cp-band">Ziel in Wochenstunden</div>
+                <div class="sk-seg" role="group" aria-labelledby="cp-band">
+                  <sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
+                    <button type="button" aria-pressed="{{b.on}}" onClick="{{b.pick}}">{{b.label}}</button>
+                  </sc-for>
+                </div>
               </div>
-            </div>
+            </sc-if>
+            <sc-if value="{{noBand}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-sm sk-muted" style="flex: 0 1 220px; min-width: 0">{{noBandText}}</div>
+            </sc-if>
           </div>
 
           <sc-if value="{{hasPlan}}" hint-placeholder-val="{{ true }}">
@@ -282,7 +287,13 @@ class Component extends DCLogic {
       gleich: { t: 'Mathematik: Gleichungen', s: 'Gleich', ws: 1.5 },
       theater: { t: 'Theater', s: 'Thea', ws: 2, long: true },
       recht: { t: 'Deutsch: Rechtschreibung', s: 'Recht', ws: 1.5 },
-      rat: { t: 'Klassenrat', s: 'Rat', ws: 1 }
+      rat: { t: 'Klassenrat', s: 'Rat', ws: 1 },
+      lesen: { t: 'Deutsch: Lesen', s: 'Lesen', ws: 1.5 },
+      einmal: { t: 'Mathematik: Einmaleins', s: 'Math', ws: 1.5 },
+      wald: { t: 'Natur: Wald', s: 'Natur', ws: 1 },
+      ball: { t: 'Sport: Ballspiele', s: 'Sport', ws: 1 },
+      werk: { t: 'Werken', s: 'Werk', ws: 1 },
+      franz1: { t: 'Französisch: Start', s: 'Franz', ws: 1 }
     };
     const base = { Mo1: 'lern', Mo2: 'gesch', Mo3: 'engl', Mo4: 'math', Di1: 'franz', Di2: 'geo', Di4: 'holz', Mi1: 'deutsch', Mi2: 'chor', Do1: 'nt', Do2: 'geom', Do4: 'theater', Fr1: 'recht', Fr2: 'rat' };
     const bandList = [[16, 18, '16–18'], [22, 24, '22–24'], [28, 28, '28']];
@@ -295,15 +306,20 @@ class Component extends DCLogic {
       { id: 'nora', name: 'Nora Keller', cls: 'OS 8', band: 1, state: 'sub', when: 'eingereicht am 06.10., 14:02', extras: [['Selbstmodul «Solar-Wetterstation»', 1.5]], self: true,
         dec: trialCase
           ? { key: 'Di3', mod: 'hand', when: 'Di 11:00–12:00', trial: true, rule: 'braucht das Einverständnis der Lehrperson (Ruth Ammann) oder des Coachs. Zählt keine Wochenstunden und belegt keinen Platz.', note: 'Möchte zwei Wochen reinschauen.' }
-          : { key: 'Mo5', mod: 'gleich', when: 'Mo 14:45–15:45', rule: 'Nur nach Absprache mit der Lehrperson (Simon Graf).', note: 'Ich habe mit Herrn Graf gesprochen, er ist einverstanden.' } },
-      { id: 'jonas', name: 'Jonas Frei', cls: 'OS 9', band: 0, state: 'sub', when: 'eingereicht am 06.10., 16:31', drop: ['Mo2', 'Di1', 'Fr1'] },
+          : { key: 'Mo5', mod: 'gleich', when: 'Mo 14:45–15:45', rule: 'Nur nach Absprache mit der Lehrperson (Simon Hunziker).', note: 'Ich habe mit Herrn Hunziker gesprochen, er ist einverstanden.' } },
+      { id: 'jonas', name: 'Jonas Flury', cls: 'OS 9', band: 0, state: 'sub', when: 'eingereicht am 06.10., 16:31', drop: ['Mo2', 'Di1', 'Fr1'] },
       { id: 'luca', name: 'Luca Bianchi', cls: 'OS 8', band: 1, state: 'none', when: 'noch kein Plan', empty: true },
       { id: 'elin', name: 'Elin Bucher', cls: 'OS 7', band: 0, state: 'ok', when: 'bestätigt am 05.10.', drop: ['Do4'] },
       { id: 'finn', name: 'Finn Gerber', cls: 'OS 8', band: 1, state: 'ok', when: 'bestätigt am 05.10.', add: { Mo5: 'beweg', Di3: 'hand' }, extras: [['Selbstauftrag «Tastaturschreiben»', 1], ['Selbstauftrag «Lesetagebuch»', 1]] },
       { id: 'lara', name: 'Lara Wenger', cls: 'OS 7', band: 0, state: 'ok', when: 'bestätigt am 02.10.', drop: ['Mi2'] },
       { id: 'mia', name: 'Mia Roth', cls: 'OS 9', band: 2, state: 'ok', when: 'bestätigt am 01.10.', add: { Mo5: 'beweg', Di3: 'hand' },
         extras: [['Selbstmodul «Kurzfilm»', 3], ['Selbstauftrag «Lesetagebuch»', 1], ['Selbstauftrag «Tastaturschreiben»', 1], ['Selbstauftrag «Kopfrechnen»', 1], ['Selbstauftrag «Presseschau»', 1]] },
-      { id: 'tim', name: 'Tim Aebi', cls: 'OS 7', band: 1, state: 'ok', when: 'bestätigt am 05.10.', add: { Mo5: 'beweg', Di3: 'hand' }, extras: [['Selbstauftrag «Lesetagebuch»', 1]] }
+      { id: 'tim', name: 'Tim Aebi', cls: 'OS 7', band: 1, state: 'ok', when: 'bestätigt am 05.10.', add: { Mo5: 'beweg', Di3: 'hand' }, extras: [['Selbstauftrag «Lesetagebuch»', 1]] },
+      // primary pupils have no login and no target band; the coach plans with the parents
+      { id: 'leo', name: 'Leo Keller', cls: '3. Klasse', noBand: true, state: 'ok', when: 'bestätigt am 02.10.',
+        picks: { Mo1: 'lern', Mo2: 'lesen', Mo4: 'einmal', Di2: 'wald', Mi2: 'chor', Do1: 'ball', Do2: 'lesen', Fr2: 'rat' } },
+      { id: 'mael', name: 'Mael Wyss', cls: '4. Klasse', noBand: true, state: 'ok', when: 'bestätigt am 02.10.',
+        picks: { Mo1: 'lern', Mo2: 'lesen', Mo4: 'einmal', Di1: 'franz1', Di2: 'wald', Mi2: 'chor', Do1: 'ball', Do4: 'werk', Fr2: 'rat' } }
     ];
     const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
     const short = [['08:45', '09:45'], ['10:00', '11:00']];
@@ -313,7 +329,7 @@ class Component extends DCLogic {
     const view = (p) => {
       const picks = {};
       if (!p.empty) {
-        Object.assign(picks, base, p.add || {});
+        Object.assign(picks, p.picks || base, p.add || {});
         (p.drop || []).forEach((k) => { delete picks[k]; });
       }
       const decOpen = !!p.dec && !st.dec;
@@ -327,9 +343,9 @@ class Component extends DCLogic {
         ws += M[picks[k]].ws;
         if (!M[picks[k]].study) count += 1;
       });
-      const band = bandList[st.bands[p.id] !== undefined ? st.bands[p.id] : p.band];
+      const band = p.noBand ? null : bandList[st.bands[p.id] !== undefined ? st.bands[p.id] : p.band];
       const state = st.done[p.id] || p.state;
-      const level = p.empty ? 'none' : (ws < minimum ? 'low' : (ws < band[0] ? 'under' : 'ok'));
+      const level = p.empty ? 'none' : (!band ? 'ok' : (ws < minimum ? 'low' : (ws < band[0] ? 'under' : 'ok')));
       return { picks: picks, ws: ws, count: count, band: band, state: state, level: level, decOpen: decOpen, decOk: decOk, extras: extras };
     };
 
@@ -366,7 +382,8 @@ class Component extends DCLogic {
     }));
 
     const freeText = free.length ? ' Frei sind ' + free.join(', ') + '.' : '';
-    let hintTitle = fmt(v.ws) + ' Wochenstunden: im Ziel ' + v.band[2] + '.';
+    const noBandText = 'Für die ' + sel.cls + ' ist kein Ziel festgelegt.';
+    let hintTitle = v.band ? fmt(v.ws) + ' Wochenstunden: im Ziel ' + v.band[2] + '.' : fmt(v.ws) + ' Wochenstunden. ' + noBandText;
     let hintText = '';
     if (v.level === 'under') {
       hintTitle = fmt(v.ws) + ' Wochenstunden, ' + fmt(v.band[0] - v.ws) + ' unter dem Ziel.';
@@ -406,8 +423,8 @@ class Component extends DCLogic {
       coachees: views.map((x) => ({
         name: x.p.name, ini: x.p.name.split(' ').map((s) => s[0]).join(''), on: st.sel === x.p.id,
         pick: () => this.setState({ sel: x.p.id, open: true, reasonErr: false, decErr: false }),
-        ws: (x.p.empty ? '' : fmt(x.v.ws) + ' WS · ') + 'Ziel ' + x.v.band[2],
-        pct: Math.min(100, Math.round(100 * x.v.ws / x.v.band[1])) + '%',
+        ws: (x.p.empty ? '' : fmt(x.v.ws) + ' WS · ') + (x.v.band ? 'Ziel ' + x.v.band[2] : 'kein Ziel'),
+        hasMeter: !!x.v.band, pct: x.v.band ? Math.min(100, Math.round(100 * x.v.ws / x.v.band[1])) + '%' : '0%',
         meterCls: x.v.level === 'low' || x.v.level === 'none' ? 'sk-meter sk-meter--warn' : 'sk-meter',
         isOk: x.v.state === 'ok', isSub: x.v.state === 'sub', isNone: x.v.state === 'none', isBack: x.v.state === 'back',
         hasDec: x.v.decOpen,
@@ -419,6 +436,7 @@ class Component extends DCLogic {
       dIsOk: v.state === 'ok', dIsSub: v.state === 'sub', dIsNone: v.state === 'none', dIsBack: v.state === 'back',
       dOverride: low && st.done[sel.id] === 'ok',
       dWs: sel.empty ? '0 WS' : fmt(v.ws) + ' WS · ' + v.count + ' Module',
+      hasBand: !!v.band, noBand: !v.band, noBandText: noBandText,
       bands: bandList.map((b, i) => ({ label: b[2], on: v.band === b, pick: () => this.setState({ bands: Object.assign({}, st.bands, { [sel.id]: i }) }) })),
       hasPlan: !sel.empty, noPlan: !!sel.empty, cells: cells,
       noTime: v.extras.length ? 'Ohne feste Zeit: ' + v.extras.map((e) => e[0] + ' (' + fmt(e[1]) + ' WS)').join(', ') + '.' : 'Keine Module ohne feste Zeit.',

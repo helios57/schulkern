@@ -301,7 +301,7 @@ class Component extends DCLogic {
     const ep = EP[st.epoch] || EP['2'];
     const OFF = {
       holz: { name: 'Holzwerkstatt II', meta: 'Di 13:30–15:45 · Lukas Meier', n: 12, code: 'GE-HOLZ2' },
-      robo: { name: 'Robotik-Labor', meta: 'Di 13:30–14:30 · Simon Graf', n: 8, code: 'TE-ROBO1' },
+      robo: { name: 'Robotik-Labor', meta: 'Di 13:30–14:30 · Simon Hunziker', n: 8, code: 'TE-ROBO1' },
       toepf: { name: 'Töpfern', meta: 'Di 13:30–14:30 · Ruth Ammann', n: 7, code: 'GE-TOEPF1' },
       hand: { name: 'Handarbeit', meta: 'Di 11:00–12:00 · Ruth Ammann', n: 8, code: 'GE-HAND1' },
       werk: { name: 'Werken', meta: 'Do 13:30–14:30 · Lukas Meier', n: 14, code: 'GE-WERK1' }
@@ -309,12 +309,12 @@ class Component extends DCLogic {
     const off = OFF[st.offering] || OFF.holz;
     const PEOPLE = {
       teachers: [
-        ['lm', 'Lukas Meier', '6 Angebote'], ['sg', 'Simon Graf', '11 Angebote'], ['pl', 'Petra Lang', '12 Angebote'],
+        ['lm', 'Lukas Meier', '6 Angebote'], ['sg', 'Simon Hunziker', '11 Angebote'], ['pl', 'Petra Lang', '12 Angebote'],
         ['ra', 'Ruth Ammann', '8 Angebote'], ['dr', 'Daniel Ryser', '10 Angebote'], ['mh', 'Miriam Hofer', '9 Angebote']
       ],
       students: [
         ['ta', 'Tim Aebi', 'OS 7'], ['sb', 'Sofia Berisha', 'OS 9'], ['lb', 'Luca Bianchi', 'OS 8'], ['eb', 'Elin Bucher', 'OS 7'],
-        ['jf', 'Jonas Frei', 'OS 9'], ['fg', 'Finn Gerber', 'OS 8'], ['yh', 'Yara Sommer', 'OS 8'], ['nk', 'Nora Keller', 'OS 8'],
+        ['jf', 'Jonas Flury', 'OS 9'], ['fg', 'Finn Gerber', 'OS 8'], ['yh', 'Yara Sommer', 'OS 8'], ['nk', 'Nora Keller', 'OS 8'],
         ['lk', 'Leo Keller', '3. Klasse'], ['lmo', 'Lara Wenger', 'OS 7'], ['ns', 'Noah Stucki', 'OS 7'], ['ev', 'Emma Vogel', '6. Klasse'],
         ['mw', 'Mael Wyss', '4. Klasse']
       ]

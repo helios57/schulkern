@@ -189,7 +189,7 @@ a{color:inherit}
                   <select class="sk-input" id="oe-co">
                     <option value="">Keine, ich unterrichte allein</option>
                     <option>Ruth Ammann</option>
-                    <option>Simon Graf</option>
+                    <option>Simon Hunziker</option>
                     <option>Miriam Hofer</option>
                     <option>Petra Lang</option>
                     <option>Daniel Ryser</option>
@@ -295,7 +295,7 @@ class Component extends DCLogic {
       Werkraum: { Di4: 'Holzwerkstatt II', Di5: 'Holzwerkstatt II', Mo5: 'Werkstatt: Velo flicken (Entwurf)' },
       Atelier: { Di4: 'Töpfern (Ruth Ammann)' },
       'Zimmer 4': { Fr2: 'Klassenrat' },
-      'Zimmer 5': { Di4: 'Robotik-Labor · G1 (Simon Graf)', Do2: 'Robotik-Labor · G2 (Simon Graf)' }
+      'Zimmer 5': { Di4: 'Robotik-Labor · G1 (Simon Hunziker)', Do2: 'Robotik-Labor · G2 (Simon Hunziker)' }
     } : {};
     const hasSlot = !cur.none && cur.first > 0;
     const len = hasSlot ? Math.min(cur.len, times[cur.day].length - cur.first + 1) : 0;
@@ -324,7 +324,7 @@ class Component extends DCLogic {
         if (inSel) {
           if (r === cur.first) {
             cells.push(cell({
-              isSel: true, label: 'Holz I', aria: 'Gewählt: ' + slot,
+              isSel: true, label: isChange ? 'Holz II' : 'Holz I', aria: 'Gewählt: ' + slot,
               cls: warn ? 'sk-slot sk-slot--warn' : 'sk-slot',
               icon: warn ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
               style: 'grid-column: ' + (c + 2) + '; grid-row: ' + (r + 1) + ' / span ' + len + '; border: 2px solid ' + (warn ? 'var(--sk-warn)' : 'var(--sk-primary)')
@@ -373,6 +373,7 @@ class Component extends DCLogic {
       pass: cur.pass, setPass: (ev) => up({ pass: ev.target.value, status: '' }),
       msg: cur.msg, setMsg: (ev) => up({ msg: ev.target.value }),
       saveChange: () => up({ status: 'Gespeichert um 14:02. Die 11 Lernenden, ihre Eltern und ihre Coaches sind informiert (Portal und neutrale E-Mail «Plan geändert»).' }),
+      groupSuffix: cur.group ? ' · ' + cur.group : '',
       ep: cur.ep, epName: 'Epoche ' + cur.ep, epHelp: (isNext ? 'Die nächste Epoche. Einschreibung ' : 'Einschreibung ') + windows[cur.ep] + '.', setEp: (ev) => up({ ep: ev.target.value, status: '' }),
       hasGroup: !!cur.group, group: cur.group, setGroup: (ev) => up({ group: ev.target.value }),
       fixed: !cur.none, none: cur.none, toggleNone: () => up({ none: !cur.none, tried: false, status: '' }),
@@ -381,7 +382,7 @@ class Component extends DCLogic {
       setOne: () => up({ len: 1, status: '' }),
       setTwo: () => up({ len: 2, first: hasSlot && cur.first === times[cur.day].length ? cur.first - 1 : cur.first, status: '' }),
       slotText: cur.none ? 'Ohne feste Zeit' : (hasSlot ? slot : 'Noch kein Zeitfenster gewählt'),
-      slotHint: cur.none ? '· belegt kein Zeitfenster im Plan' : (hasSlot && !cur.touched && cur.day === 'Do' ? '· Vorschlag wie in Epoche 1' : ''),
+      slotHint: cur.none ? '· belegt kein Zeitfenster im Plan' : (isChange ? '· bisher Di 13:30–15:45' : (hasSlot && !cur.touched && cur.day === 'Do' ? '· Vorschlag wie in Epoche 1' : '')),
       errSlot: errSlot,
       room: cur.room, roomText: cur.room || 'kein Raum', setRoom: (ev) => up({ room: ev.target.value, status: '' }),
       min: cur.min, max: cur.max,

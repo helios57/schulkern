@@ -41,7 +41,7 @@ a{color:inherit}
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 2px">
           <span class="{{stateChipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{stateIcon}}"/></svg>{{stateLabel}}</span>
           <span class="sk-chip">1 Regel</span>
-          <span class="sk-sm sk-muted sk-num">Di 13:30–14:30 · Zimmer 5 · Simon Graf</span>
+          <span class="sk-sm sk-muted sk-num">Di 13:30–14:30 · Zimmer 5 · Simon Hunziker</span>
           <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
         </div>
       </div>
@@ -102,7 +102,7 @@ a{color:inherit}
                       <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Zum Zurückweisen bitte einen kurzen Kommentar schreiben. {{w.first}} und die Eltern sehen ihn.</div>
                     </sc-if>
                   </div>
-                  <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{w.first}}, die Eltern, der Coach und Simon Graf werden informiert.</span></div>
+                  <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{w.first}}, die Eltern, der Coach und Simon Hunziker werden informiert.</span></div>
                   <div class="sk-actions">
                     <button type="button" class="sk-btn sk-btn--primary" onClick="{{w.accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
                     <button type="button" class="sk-btn" onClick="{{w.reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
@@ -181,10 +181,10 @@ a{color:inherit}
             <dt>Gruppe</dt><dd>G1 (G2: Do 09:45–10:45)</dd>
             <dt>Zeitfenster</dt><dd class="sk-num">Di 13:30–14:30</dd>
             <dt>Raum</dt><dd>Zimmer 5</dd>
-            <dt>Lehrperson</dt><dd>Simon Graf</dd>
+            <dt>Lehrperson</dt><dd>Simon Hunziker</dd>
             <dt>Aufwand</dt><dd class="sk-num">1 WS</dd>
             <dt>Plätze</dt><dd class="sk-num">höchstens 8, kein Minimum</dd>
-            <dt>Regeln</dt><dd>Ab der 7. Klasse</dd>
+            <dt>Regeln</dt><dd>Ab OS 8</dd>
             <dt>Ziehung</dt><dd class="sk-num">09.10.2026, 18:00 · Seed 20261009</dd>
           </dl>
         </section>
@@ -257,12 +257,12 @@ a{color:inherit}
                       <div><span class="sk-strong">Das Angebot ist voll ({{count}}).</span> {{addText}}</div>
                       <div class="sk-field">
                         <label class="sk-label" for="od-add-reason">Begründung</label>
-                        <input class="sk-input" id="od-add-reason" type="text" autocomplete="off" placeholder="z. B. Absprache mit Simon Graf" value="{{addReason}}" aria-invalid="{{addErr}}" onChange="{{setAddReason}}">
+                        <input class="sk-input" id="od-add-reason" type="text" autocomplete="off" placeholder="z. B. Absprache mit Simon Hunziker" value="{{addReason}}" aria-invalid="{{addErr}}" onChange="{{setAddReason}}">
                         <sc-if value="{{addErr}}" hint-placeholder-val="{{ false }}">
                           <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht eingeschrieben.</div>
                         </sc-if>
                       </div>
-                      <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schülerin oder der Schüler, die Eltern, der Coach und Simon Graf werden informiert.</span></div>
+                      <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schülerin oder der Schüler, die Eltern, der Coach und Simon Hunziker werden informiert.</span></div>
                       <div class="sk-actions">
                         <button type="button" class="sk-btn sk-btn--primary" onClick="{{add}}">Trotzdem einschreiben</button>
                         <sc-if value="{{canQueue}}" hint-placeholder-val="{{ true }}">
@@ -288,7 +288,7 @@ a{color:inherit}
                         <li>{{c.text}}</li>
                       </sc-for>
                     </ul>
-                    <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Alle Eingeschriebenen, ihre Eltern, ihre Coaches und Simon Graf werden informiert.</span></div>
+                    <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Alle Eingeschriebenen, ihre Eltern, ihre Coaches und Simon Hunziker werden informiert.</span></div>
                     <div class="sk-field">
                       <label class="sk-label" for="od-cancel-msg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
                       <input class="sk-input" id="od-cancel-msg" type="text" autocomplete="off" maxlength="200">
@@ -316,29 +316,29 @@ class Component extends DCLogic {
     const p = (name, cls, coach, extra) => Object.assign({ name: name, cls: cls, coach: coach, byCoach: false, ovr: false, hint: '' }, extra || {});
     this.state = {
       confirmed: [
-        p('Tim Aebi', 'OS 7', 'Lukas Meier'), p('Sofia Berisha', 'OS 9', 'Simon Graf'), p('Noah Stucki', 'OS 7', 'Petra Lang'),
+        p('Olivia Nyffeler', 'OS 8', 'Simon Hunziker'), p('Sofia Berisha', 'OS 9', 'Simon Hunziker'), p('David Gashi', 'OS 8', 'Petra Lang'),
         p('Yara Sommer', 'OS 8', 'Petra Lang'), p('Finn Gerber', 'OS 8', 'Lukas Meier'),
         p('Emma Vogel', '6. Klasse', 'Petra Lang', { byCoach: true }),
-        p('Lena Flückiger', 'OS 7', 'Petra Lang'), p('Elin Bucher', 'OS 7', 'Lukas Meier')
+        p('Valentin Sigrist', 'OS 8', 'Simon Hunziker'), p('Matteo Lombardi', 'OS 9', 'Simon Hunziker')
       ],
-      requested: [p('Mia Lehmann', 'OS 8', 'Petra Lang', { hint: 'nach Fensterschluss · kein Platz frei' })],
+      requested: [p('Selina Liechti', 'OS 8', 'Petra Lang', { hint: 'nach Fensterschluss · kein Platz frei' })],
       waitlist: [
-        p('Jonas Frei', 'OS 9', 'Lukas Meier', { note: 'Los 9 · durch die Ziehung in Töpfern' }),
+        p('Jonas Flury', 'OS 9', 'Lukas Meier', { note: 'Los 9 · durch die Ziehung in Töpfern' }),
         p('Lara Wenger', 'OS 7', 'Lukas Meier', { note: 'Los 10 · durch die Ziehung in Töpfern' }),
         p('Luca Bianchi', 'OS 8', 'Lukas Meier', { note: 'Los 11 · kein Ersatz gewählt, beim Coach' })
       ],
       waiting: [{
         id: 'ben', name: 'Ben Kaufmann', first: 'Ben', cls: '6. Klasse', coach: 'Daniel Ryser', since: '07.10.',
-        rules: 'Ab der 7. Klasse (Ben ist in der 6. Klasse)', short: 'Ab der 7. Klasse',
+        rules: 'Ab OS 8 (Ben ist in der 6. Klasse)', short: 'Ab OS 8',
         note: 'Ich baue zu Hause Lego-Roboter und möchte gern mitmachen.'
       }],
       decided: [
-        { name: 'Emma Vogel', cls: '6. Klasse', rules: 'Ab der 7. Klasse', ok: true, by: 'Simon Graf (Lehrperson)', date: '02.10.2026', comment: 'Mit Emma und ihrem Coach besprochen. Sie hat schon programmiert.' },
-        { name: 'Dario Zaugg', cls: '5. Klasse', rules: 'Ab der 7. Klasse', ok: false, by: 'Daniel Ryser (Coach)', date: '05.10.2026', comment: 'Zusammen besprochen: Dario nimmt zuerst Werken.' }
+        { name: 'Emma Vogel', cls: '6. Klasse', rules: 'Ab OS 8', ok: true, by: 'Simon Hunziker (Lehrperson)', date: '02.10.2026', comment: 'Mit Emma und ihrem Coach besprochen. Sie hat schon programmiert.' },
+        { name: 'Dario Zaugg', cls: '5. Klasse', rules: 'Ab OS 8', ok: false, by: 'Daniel Ryser (Coach)', date: '05.10.2026', comment: 'Zusammen besprochen: Dario nimmt zuerst Werken.' }
       ],
       comments: {}, tried: '',
-      panel: '', moveWho: 'Tim Aebi', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
-      addWho: 'Mia Lehmann', addReason: '', addTried: false, addStatus: '',
+      panel: '', moveWho: 'Olivia Nyffeler', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
+      addWho: 'Selina Liechti', addReason: '', addTried: false, addStatus: '',
       cancelOpen: false, cancelled: false
     };
   }
@@ -455,7 +455,7 @@ class Component extends DCLogic {
       consequences: [
         { text: n + ' bestätigte Einschreibungen, ' + st.requested.length + ' Anfragen und ' + st.waitlist.length + ' Wartelistenplätze werden aufgehoben.' },
         { text: 'Das Zeitfenster Di 13:30–14:30 wird in diesen Plänen wieder frei; die Lernenden wählen dort neu.' },
-        { text: 'Die Lernenden, ihre Coaches und Simon Graf werden informiert (Portal und neutrale E-Mail).' },
+        { text: 'Die Lernenden, ihre Coaches und Simon Hunziker werden informiert (Portal und neutrale E-Mail).' },
         { text: 'Das Angebot bleibt als «Abgesagt» sichtbar. Möglich bis zum Epochenbeginn am 26.10.2026.' }
       ],
       cancel: () => this.setState({ cancelled: true, cancelOpen: false, panel: '' })
