@@ -15,4 +15,4 @@ All project rules live in **AGENTS.md** (shared by every agent) and are imported
 7. **Boundaries:** `C:\workspace\lernja` is read-only; destructive DB commands only against `testdb` clones; push only when the user asks.
 8. **Feedback loop:** start a feedback session with `schulkern feedback export` from the test instance (or the file the owner provides). For each item, change the requirement/journey/matrix first (AGENTS.md §8), then the code, then mark it done. Unclear items become questions to the owner, not guesses.
 9. **No human steps:** never plan work that needs a human developer, reviewer or translator ([ADR-25](docs/DECISIONS.md)); automate it or let testers check it on the test build.
-10. **Keep the rules current:** when the user states a rule for future sessions, add it to AGENTS.md §9 (project-wide) or here (Claude-specific) in the same session.
+10. **Keep the rules current:** when the user states a rule for future sessions, add it to AGENTS.md §9 (project-wide) or here (Claude-specific) in the same session. Owner decisions go into the relevant ADR as dated facts.

@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, and every step becomes exactly one Playwright test tagged `@UJ-xx.Sy` (spec file `e2e/uj-xx-*.spec.ts`; UJ-12 runs as Go integration tests plus a release checklist). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**176 requirements (141 MUST · 29 SHOULD · 6 COULD) · 13 journeys · 164 steps · 15 personas**
+**176 requirements (140 MUST · 30 SHOULD · 6 COULD) · 13 journeys · 164 steps · 15 personas**
 
 ## Journeys
 
@@ -37,14 +37,14 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-CUST-ACAD-009` | MUST | Fair allocation | `UP-09`, `UP-03`, `UP-04` | `UJ-02.S2` |
 | `REQ-CUST-ACAD-010` | MUST | Self-directed modules (*Eigenmodule*) | `UP-03`, `UP-04` | `UJ-02.S3` |
 | `REQ-CUST-ACAD-011` | MUST | School-year rollover (*Schuljahreswechsel*) | `UP-09`, `UP-03` | `UJ-07.S3` |
-| `REQ-CUST-ACAD-012` | MUST | Allocation fallbacks & corrections | `UP-09`, `UP-03` | `UJ-02.S5`, `UJ-02.E6` |
+| `REQ-CUST-ACAD-012` | MUST | Allocation fallbacks | `UP-09`, `UP-03` | `UJ-02.S5`, `UJ-02.E6` |
 | `REQ-CUST-ACAD-013` | MUST | Reject & withdraw | `UP-01`, `UP-09` | `UJ-02.S4` |
 | `REQ-CUST-ACAD-014` | SHOULD | Learning reports (*Lernberichte*) | `UP-04`, `UP-01`, `UP-14` | `UJ-02.S6` |
 | `REQ-CUST-ACAD-015` | SHOULD | OS transition (*Übertritt*) | `UP-03`, `UP-01` | `UJ-09.E8` |
 | `REQ-CUST-ACAD-016` | SHOULD | Special needs (*Förderplanung*) | `UP-04`, `UP-01`, `UP-05`, `UP-08` | `UJ-02.S6`, `UJ-02.E8` |
-| `REQ-CUST-ACAD-017` | COULD | Rooms & resources | `UP-09` | `UJ-02.E7` |
+| `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01` | `UJ-03.S1`, `UJ-03.E2` |
-| `REQ-CUST-OPS-002` | MUST | Atomic cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E4` |
+| `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E4` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2` |
 | `REQ-CUST-OPS-004` | MUST | Cutoff vs. billing | `UP-01`, `UP-05`, `UP-08` | `UJ-03.S2` |
 | `REQ-CUST-OPS-005` | MUST | Kitchen view | `UP-05` | `UJ-03.S1`, `UJ-03.E1`, `UJ-06.S1` |
@@ -53,8 +53,8 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-CUST-OPS-008` | MUST | Driver manifest | `UP-06` | `UJ-03.S3` |
 | `REQ-CUST-OPS-009` | MUST | Trip-bound emergency numbers | `UP-06` | `UJ-03.S3` |
 | `REQ-CUST-OPS-010` | MUST | Care booking | `UP-01`, `UP-07` | `UJ-03.S1`, `UJ-03.S4` |
-| `REQ-CUST-OPS-011` | MUST | Check-out & pickup verification | `UP-07`, `UP-09` | `UJ-03.S4`, `UJ-03.E3` |
-| `REQ-CUST-OPS-012` | MUST | Staff substitution (*Stellvertretung*) | `UP-09`, `UP-04` | `UJ-07.S2`, `UJ-07.E2` |
+| `REQ-CUST-OPS-011` | MUST | Pickup verification | `UP-07`, `UP-09` | `UJ-03.S4`, `UJ-03.E3` |
+| `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04` | `UJ-07.S2`, `UJ-07.E2` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
 | `REQ-CUST-OPS-014` | COULD | Staff & guest meals | `UP-05`, `UP-04` | `UJ-03.S5` |
 | `REQ-CUST-OPS-015` | SHOULD | Bus delay notice | `UP-06`, `UP-02`, `UP-01` | `UJ-03.S6` |
@@ -66,15 +66,15 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-CUST-COMM-004` | MUST | Quiet hours with duty bypass | `UP-01`, `UP-04`, `UP-07` | `UJ-04.S2` |
 | `REQ-CUST-COMM-005` | MUST | Portal + privacy-safe email | `UP-01`, `UP-02` | `UJ-04.S1`, `UJ-03.E1` |
 | `REQ-CUST-COMM-006` | MUST | Conference booking | `UP-01`, `UP-04` | `UJ-04.S3`, `UJ-04.E1` |
-| `REQ-CUST-COMM-007` | MUST | Separated parents at conferences | `UP-02`, `UP-04` | `UJ-04.S3` |
+| `REQ-CUST-COMM-007` | MUST | Separated parents | `UP-02`, `UP-04` | `UJ-04.S3` |
 | `REQ-CUST-COMM-008` | MUST | Child calendar | `UP-01`, `UP-03` | `UJ-02.S2`, `UJ-03.S1`, `UJ-04.S4` |
 | `REQ-CUST-COMM-009` | MUST | iCal feed | `UP-01` | `UJ-04.S4`, `UJ-04.E2` |
 | `REQ-CUST-COMM-010` | MUST | Languages & bounces | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-07.S1` |
 | `REQ-CUST-COMM-011` | MUST | Notification preferences | `UP-01` | `UJ-04.S7`, `UJ-09.S1` |
 | `REQ-CUST-COMM-012` | SHOULD | Web Push (opt-in per device) | `UP-01` | `UJ-04.S7`, `UJ-04.E6`, `UJ-11.S1` |
-| `REQ-CUST-COMM-013` | MUST | Photo consent enforcement | `UP-04`, `UP-01` | `UJ-04.S5` |
+| `REQ-CUST-COMM-013` | MUST | Photo consent | `UP-04`, `UP-01` | `UJ-04.S5` |
 | `REQ-CUST-COMM-014` | SHOULD | Attachments & out-of-office | `UP-04`, `UP-01` | `UJ-04.S8`, `UJ-04.E4` |
-| `REQ-CUST-COMM-015` | SHOULD | Parent volunteer shifts (*Elternmitarbeit*) | `UP-09`, `UP-01`, `UP-08` | `UJ-04.S6` |
+| `REQ-CUST-COMM-015` | SHOULD | Volunteer shifts (*Elternmitarbeit*) | `UP-09`, `UP-01`, `UP-08` | `UJ-04.S6` |
 | `REQ-CUST-COMM-016` | COULD | Parent council channel | `UP-01`, `UP-09` | `UJ-04.E7` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.E4` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1` |
@@ -87,45 +87,45 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-CUST-FIN-009` | MUST | 10-year archive (GeBüV) | `UP-08`, `UP-09` | `UJ-05.S1`, `UJ-05.E3` |
 | `REQ-CUST-FIN-010` | MUST | Credit notes & exact splits | `UP-08`, `UP-02` | `UJ-05.S4` |
 | `REQ-CUST-FIN-011` | MUST | Fees & deposits | `UP-13`, `UP-08` | `UJ-08.S4`, `UJ-10.S4` |
-| `REQ-CUST-FIN-012` | MUST | Pro rata & notice periods | `UP-01`, `UP-08` | `UJ-10.S4` |
-| `REQ-CUST-FIN-013` | SHOULD | Credit balances & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.E7` |
+| `REQ-CUST-FIN-012` | MUST | Pro rata & notice | `UP-01`, `UP-08` | `UJ-10.S4` |
+| `REQ-CUST-FIN-013` | SHOULD | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.E7` |
 | `REQ-CUST-FIN-014` | SHOULD | Income-based tuition | `UP-02`, `UP-08` | `UJ-05.S5` |
 | `REQ-CUST-FIN-015` | SHOULD | Payment plans | `UP-08`, `UP-02` | `UJ-05.S6` |
 | `REQ-CUST-FIN-016` | SHOULD | Childcare cost certificate | `UP-01` | `UJ-05.S7` |
 | `REQ-CUST-FIN-017` | COULD | Debt collection dossier | `UP-08` | `UJ-05.S6` |
 | `REQ-CUST-FIN-018` | COULD | eBill | `UP-08` | `UJ-05.E9` |
-| `REQ-CUST-GOV-001` | MUST | Invitation-only accounts, five login methods | `UP-01`..`UP-10` | `UJ-01.S1`..`UJ-01.S4`, `UJ-01.E1`..`E5` |
+| `REQ-CUST-GOV-001` | MUST | Invitation-only, five login methods | `UP-01`..`UP-10` | `UJ-01.S1`..`UJ-01.S4`, `UJ-01.E1`..`E5` |
 | `REQ-CUST-GOV-002` | MUST | Document repository | `UP-04`, `UP-01`, `UP-09` | `UJ-06.S3` |
 | `REQ-CUST-GOV-003` | MUST | Emergency contacts | `UP-01`, `UP-04`, `UP-06` | `UJ-03.S3`, `UJ-06.S1` |
 | `REQ-CUST-GOV-004` | MUST | Health data with separate consent | `UP-01`, `UP-03` | `UJ-06.S1`, `UJ-06.S2`, `UJ-06.E4` |
-| `REQ-CUST-GOV-005` | MUST | Health-data access log & data export | `UP-10`, `UP-01` | `UJ-06.S1`, `UJ-06.S3`, `UJ-06.E2` |
+| `REQ-CUST-GOV-005` | MUST | Health-data access log & export | `UP-10`, `UP-01` | `UJ-06.S1`, `UJ-06.S3`, `UJ-06.E2` |
 | `REQ-CUST-GOV-006` | MUST | M365 only from OS, only with consent | `UP-03`, `UP-09` | `UJ-06.S2`, `UJ-06.E4` |
-| `REQ-CUST-GOV-007` | MUST | OS class-team lifecycle | `UP-09`, `UP-03`, `UP-04` | `UJ-06.S2` |
+| `REQ-CUST-GOV-007` | SHOULD | OS class teams | `UP-09`, `UP-03`, `UP-04` | `UJ-06.S2` |
 | `REQ-CUST-GOV-008` | MUST | M365 data minimisation | `UP-03`, `UP-10` | `UJ-06.S2` |
-| `REQ-CUST-GOV-009` | MUST | Day-1 CSV import | `UP-09` | `UJ-07.S1`, `UJ-07.E1` |
+| `REQ-CUST-GOV-009` | MUST | Day-1 import | `UP-09` | `UJ-07.S1`, `UJ-07.E1` |
 | `REQ-CUST-GOV-010` | MUST | Guardian & custody changes | `UP-14`, `UP-02`, `UP-09` | `UJ-10.S2`, `UJ-10.S3`, `UJ-04.E3`, `UJ-09.E2` |
 | `REQ-CUST-GOV-011` | MUST | Self-service contact data | `UP-02`, `UP-14`, `UP-08` | `UJ-10.S1`, `UJ-10.E2` |
 | `REQ-CUST-GOV-012` | MUST | Account security self-service | `UP-01`, `UP-04`, `UP-09`, `UP-12` | `UJ-11.S1`, `UJ-11.S3`, `UJ-11.E2` |
 | `REQ-CUST-GOV-013` | MUST | Staff lifecycle | `UP-09`, `UP-04`, `UP-11` | `UJ-11.S4`, `UJ-11.E4` |
 | `REQ-CUST-GOV-014` | MUST | Retention, deletion, rectification (Art. 6, 32 nDSG) | `UP-01`, `UP-10` | `UJ-06.S4`, `UJ-10.S5`, `UJ-08.E3` |
 | `REQ-CUST-GOV-015` | MUST | Administrative audit trail | `UP-09`, `UP-10` | `UJ-02.S5`, `UJ-10.S1`, `UJ-11.S3` |
-| `REQ-CUST-GOV-016` | MUST | Operator separation & setup | `UP-15`, `UP-09` | `UJ-12.S1` |
+| `REQ-CUST-GOV-016` | MUST | Operator separation | `UP-15`, `UP-09` | `UJ-12.S1` |
 | `REQ-CUST-GOV-017` | SHOULD | Breach response (Art. 24 nDSG) | `UP-10`, `UP-15` | `UJ-12.S6` |
 | `REQ-CUST-GOV-018` | SHOULD | Processing register & privacy notice (Art. 12, 19 nDSG) | `UP-10`, `UP-09` | `UJ-06.S5` |
 | `REQ-CUST-GOV-019` | COULD | Age of majority | `UP-09` | `UJ-10.E6` |
 | `REQ-CUST-GOV-020` | MUST | Paired shared devices | `UP-09`, `UP-05`, `UP-07` | `UJ-11.S6`, `UJ-11.E6` |
 | `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-01`, `UP-08` | `UJ-02.E1`, `UJ-02.E6`, `UJ-07.E3`, `UJ-08.E5`, `UJ-13.E1` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
-| `REQ-CUST-ADM-002` | MUST | Applicant pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3` |
+| `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2` |
 | `REQ-CUST-ADM-004` | MUST | Offer & digital acceptance | `UP-13`, `UP-09`, `UP-08` | `UJ-08.S4`, `UJ-08.E4`, `UJ-08.E5` |
-| `REQ-CUST-ADM-005` | MUST | Applicant data deletion | `UP-13`, `UP-10` | `UJ-08.E2`, `UJ-08.E3` |
+| `REQ-CUST-ADM-005` | MUST | Applicant deletion | `UP-13`, `UP-10` | `UJ-08.E2`, `UJ-08.E3` |
 | `REQ-CUST-ADM-006` | SHOULD | Re-enrollment (*Wiedereinschreibung*) | `UP-01`, `UP-09` | `UJ-07.S4` |
 | `REQ-CUST-ADM-007` | MUST | Withdrawal & exit checklist | `UP-01`, `UP-09`, `UP-08` | `UJ-10.S4`, `UJ-10.E1`, `UJ-10.E4` |
 | `REQ-CUST-ADM-008` | MUST | Repetition, skipping, stage change | `UP-09` | `UJ-07.S4` |
 | `REQ-CUST-ADM-009` | SHOULD | School confirmations (*Schulbestätigung*) | `UP-01`, `UP-03` | `UJ-10.S4`, `UJ-09.E8` |
 | `REQ-CUST-ADM-010` | SHOULD | Siblings | `UP-01`, `UP-12` | `UJ-08.S5` |
-| `REQ-CUST-ADM-011` | MUST | Pupil lists | `UP-09`, `UP-04` | `UJ-07.S5`, `UJ-07.E6` |
+| `REQ-CUST-ADM-011` | MUST | Pupil lists on request | `UP-09`, `UP-04` | `UJ-07.S5`, `UJ-07.E6` |
 | `REQ-CUST-SAFE-001` | MUST | Roll call | `UP-04`, `UP-11` | `UJ-09.S1`, `UJ-09.E1` |
 | `REQ-CUST-SAFE-002` | MUST | Missing-child alert | `UP-04`, `UP-01`, `UP-12` | `UJ-09.S1`, `UJ-09.E3` |
 | `REQ-CUST-SAFE-003` | MUST | Late arrival & early pickup | `UP-01`, `UP-04` | `UJ-09.S2` |
@@ -204,6 +204,6 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-TECH-OPS-005` | MUST | Probes & alerts | `UJ-12.E2`, `UJ-12.E3`, `UJ-12.E5` |
 | `REQ-TECH-OPS-006` | MUST | PII-free logs | CI log-scanner test |
 | `REQ-TECH-OPS-007` | MUST | Secret rotation | `UJ-12.S5` |
-| `REQ-TECH-OPS-008` | MUST | Incident runbook | `UJ-12.S6` |
+| `REQ-TECH-OPS-008` | MUST | Incident response | `UJ-12.S6` |
 | `REQ-TECH-OPS-009` | SHOULD | Maintenance notice | `UJ-12.S2` |
 | `REQ-TECH-OPS-010` | MUST | Housekeeping | Go retention/pruning integration tests + load suite |

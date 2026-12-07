@@ -1,8 +1,8 @@
 # Requirements
 
-**Customer requirements** (`REQ-CUST-*`) say what the school needs. **Technical requirements** (`REQ-TECH-*`) say how the system must behave. Each one is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md). The reasons behind trade-offs are in [DECISIONS.md](../DECISIONS.md).
+**Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 176 Requirements (141 MUST · 29 SHOULD · 6 COULD)
+## Catalogue: 176 Requirements (140 MUST · 30 SHOULD · 6 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
@@ -20,34 +20,38 @@
 | Testing & quality | `REQ-TECH-QA` | [technical/05](technical/05-testing-quality-and-operations.md) | 11 |
 | Operations | `REQ-TECH-OPS` | [technical/06](technical/06-operations-and-lifecycle.md) | 10 |
 
+Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md)); unlisted IDs and all technical requirements belong to the core platform.
+
 ## Conventions
 
-- **IDs are never reused.** A dropped requirement is deleted and its number stays unused, so gaps such as `REQ-TECH-RPC-003` are intentional.
-- **Priority:** `MUST` = v1.0 blocker. `SHOULD` = v1.x; the design must leave room for it. `COULD` = only on a partner school's request.
-- **The 50-student test:** a new `MUST` must be something a 50-student school would miss in its first year. Prefer a printout, a CLI command or a CSV export over a new subsystem.
-- **Testable wording:** numbers, states and roles. No vague terms like "fast" or "secure".
-- **Adding one:** append a row with the next number, add a journey step (happy path + one denial or edge case), add a matrix row, and update the counts here and in AGENTS.md §1.
+- **IDs are never reused.** Dropped requirements are deleted; gaps such as `REQ-TECH-RPC-003` are intentional.
+- **Priority:** `MUST` = needed when its feature ships (core `MUST`s for every release). `SHOULD` = v1.x; leave room in the design. `COULD` = only on the school's request.
+- **The 50-student test:** a `MUST` is something a 50-student school would miss in its first year. Prefer a printout, a CLI command or a CSV export over a subsystem.
+- **Rules warn, staff override** ([ADR-23](../DECISIONS.md)): write business rules as warnings; hard stops only for access, consent and court orders, integrity, and bank/authority formats.
+- **Testable wording:** numbers, states and roles; no "fast" or "secure".
+- **Adding one:** next number, a journey step (happy path + denial or edge case), a matrix row, and the counts here and in AGENTS.md §1.
 
 ## Definition of Done
 
-1. Every journey step referencing the requirement has one tagged Playwright test.
+1. Every journey step referencing the requirement has one tagged Playwright test, green with only core + its feature enabled and with all features.
 2. Allow and deny paths per persona are in the authorization matrix test.
-3. Go tests run against real PostgreSQL. No mocks.
-4. The UI works at 320 px, passes `axe-core`, and has `de-CH`, `fr-CH`, `it-CH` and `en` strings.
-5. Personal data has a retention category, and a decision on whether it belongs to the health tier.
+3. Go tests run against real PostgreSQL, no mocks.
+4. The UI works at 320 px, passes `axe-core` and has `de-CH`, `fr-CH`, `it-CH` and `en` strings.
+5. Personal data has a retention category and a health-tier decision.
+6. The users accepted it on the test build ([ADR-25](../DECISIONS.md)).
 
 ## Out of Scope (v1)
 
 | Not built | Instead |
 | :--- | :--- |
 | Multi-tenancy, school federations | One installation per school ([ADR-02](../DECISIONS.md)) |
-| Payroll, HR, time tracking | Swiss payroll software. We export staff meals only. |
-| Lesson-level timetable solver | Half-days, epochs and modules cover epoch-based schools |
+| Payroll, HR, time tracking | Swiss payroll software; we export staff meals only |
+| Lesson-level timetable solver | Half-days, epochs and modules |
 | Learning platform (assignments, quizzes) | Microsoft Teams for OS students ([ADR-17](../DECISIONS.md)) |
 | Numeric grade books with weighting | Optional OS grades inside learning reports |
 | Group chats, feeds, likes | Deliberately excluded (`REQ-CUST-COMM-003`) |
-| Card payments, TWINT, direct debit | QR-bill + bank reconciliation. eBill is a `COULD`. |
+| Card payments, TWINT, direct debit | QR-bill + bank reconciliation; eBill is a `COULD` |
 | Direct bank connection (EBICS) | camt/pain files uploaded by finance |
-| Library, inventory, point of sale | Not core school–family workflow |
+| Library, inventory, point of sale | Not school–family workflow |
 | Native mobile apps, SMS gateway | Installable PWA, email, Web Push, printed call lists |
-| Built-in sync with every existing system | Adapter interfaces + CSV/iCal; one adapter package per named system on request (`REQ-TECH-SYS-011`) |
+| Built-in sync with every existing system | Adapters + CSV/iCal; one package per named system on request (`REQ-TECH-SYS-011`) |

@@ -1,42 +1,50 @@
 # System Overview
 
-Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)), built from a small core plus features that can each be used alone ([ADR-24](../DECISIONS.md)). It runs as two processes ([ADR-01](../DECISIONS.md)):
+Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)): a small core plus features that each work alone ([ADR-24](../DECISIONS.md)). Two processes ([ADR-01](../DECISIONS.md)):
 
-1. **`schulkern`:** a static Go 1.27 binary. It serves the embedded Angular 22 SPA, NgGoRPC v2 over WebSocket, a small `net/http` surface (auth, downloads, uploads, iCal, inquiry form), the outbox relay and background jobs (email, PDFs, M365, retention, backups, watchdog).
+1. **`schulkern`:** a static Go 1.27 binary serving the embedded Angular 22 SPA, NgGoRPC v2 over WebSocket, a small `net/http` surface (auth, downloads, uploads, iCal), the outbox relay and in-process jobs.
 2. **PostgreSQL 18:** data, temporal invariants, sessions, tickets, events, jobs and the `audit` schema.
+
+## Core, Features, Adapters ([ADR-24](../DECISIONS.md))
+
+| Layer | Go packages | Contents |
+| :--- | :--- | :--- |
+| Core (always on) | `internal/core/...` | Auth, `authz`, people, classes, enrollments, diet/allergen tags, settings, calendar, consents, documents, audit, retention/DSAR, outbox, jobs, email, PDF, i18n, adapters, rollover |
+| Features (switchable) | `internal/domain/<feature>` | `epochs` (first) · `schedules` · `learning` · `health` · `absences` · `meals` · `bus` · `care` · `safety` · `comm` · `finance` · `admissions` · `m365` |
+| Adapters | `internal/core/adapters/<system>` | `RosterSource`, `ExportSink`, `BillingSink`; v1: CSV (upload or scheduled HTTPS fetch) + iCal |
 
 ```mermaid
 flowchart LR
-    subgraph Clients
-        P["Parents & OS students<br/>(phone PWA)"]
-        S["Staff<br/>(multi-tab, one socket)"]
-        D["Paired tablets<br/>(kitchen · care · bus)"]
-        C["Calendar apps (.ics)"]
+    Ext["Existing systems<br/>(admin software, M365, accounting)"] <-- "adapters" --> Core
+    subgraph B["schulkern (one binary)"]
+        Core["Core"]
+        E["epochs"] & A["absences"] & M["meals"] & X["… other features"]
     end
-    subgraph Host["1–2 vCPU · 1–2 GB"]
-        B["schulkern (Go)<br/>SPA · RPC · HTTP · jobs · PDF"]
-        DB[("PostgreSQL 18<br/>data · events · jobs · audit schema")]
-        F[("blob directory")]
-    end
-    P & S & D <-- "WebSocket (Protobuf)" --> B
-    C -- "HTTPS GET" --> B
-    B <--> DB
-    B --> F
+    U["Browsers & paired tablets"] <-- "WebSocket (Protobuf)" --> B
+    E & A & M & X -- "import only" --> Core
+    A -. "domain event (if meals enabled)" .-> M
+    B <--> DB[("PostgreSQL 18")]
 ```
 
-## Budget (300 students, 150 live devices)
+**Each feature registers itself** at startup only if listed in `SCHULKERN_FEATURES`: its RPC services, HTTP routes, jobs and event consumers. A disabled feature costs no memory, goroutines or bundle bytes; its RPCs answer `UNIMPLEMENTED`. Features never import each other; cross-feature effects are domain events handled only by enabled receivers.
+
+## Phase 0–2 Footprint (Core + `epochs`)
+
+What the first test version runs: auth (magic link, Microsoft/Google, passkeys/TOTP for staff), `authz`, people/classes/enrollments from the CSV `RosterSource`, the outbox and event stream, the job runner (email, roster sync, exports), the `epochs` tables (§3 of [DATA-MODEL](DATA-MODEL.md)) and `epochs.v1` ([PROTO-CONTRACTS](PROTO-CONTRACTS.md)). The allocation run is in-process Go (seeded Deferred Acceptance over ≤ 500 students × ≤ 30 modules: milliseconds, no solver library).
+
+## Budget (300 Students, 150 Live Devices, All Features)
 
 | Resource | Budget | How |
 | :--- | :--- | :--- |
-| Go RSS | `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB` | No ORM or reflection-heavy frameworks; bounded queues; streaming I/O |
-| PostgreSQL | 256–512 MB (`shared_buffers = 256MB`) | Compact schema, `uuidv7()` keys, daily housekeeping |
+| Go RSS | `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB` | No ORM; bounded queues; streaming I/O; disabled features not started |
+| PostgreSQL | 256–512 MB (`shared_buffers = 256MB`) | Compact schema, `uuidv7()` keys |
 | Binary | `< 25 MB` | No cloud SDKs |
-| Initial bundle | `< 100 KB` gz (measured in CI) | Zoneless, signals, own CSS, lazy role areas |
+| Initial bundle | `< 100 KB` gz (CI) | Zoneless, signals, own CSS; each feature and role area is a lazy chunk |
 | Live update | p95 `< 100 ms` commit → client (release benchmark) | `LISTEN/NOTIFY` → EventHub → WebSocket frame → signal |
 
-## Dependencies
+## Small In-House Code Instead of Libraries
 
-The allowed runtime dependencies are the exhaustive list in [AGENTS.md §4](../../AGENTS.md). Everything else is the standard library or small in-house code:
+Allowed runtime dependencies: [AGENTS.md §4](../../AGENTS.md) (exhaustive).
 
 | Need | Solution |
 | :--- | :--- |
@@ -47,26 +55,5 @@ The allowed runtime dependencies are the exhaustive list in [AGENTS.md §4](../.
 | PDF + QR | In-house PDF 1.4 writer; QR encoder ported from `rsc.io/qr` ([ADR-14](../DECISIONS.md)) |
 | camt / pain / iCal / CSV | `encoding/xml`, `encoding/csv`, ~80-line RFC 5545 writer |
 | Microsoft Graph | ~150-line `net/http` client ([ADR-17](../DECISIONS.md)) |
-| Web Push | stdlib `crypto/ecdh` + `crypto/hkdf` ([ADR-12](../DECISIONS.md)) |
-| Backups | `pg_dump` + `age` CLI invoked by `schulkern backup` ([ADR-20](../DECISIONS.md)) |
-
-## Core and Features ([ADR-24](../DECISIONS.md))
-
-| Layer | Go packages | Contents |
-| :--- | :--- | :--- |
-| Core (always on) | `internal/core/...` | Auth, `authz`, people, classes, enrollments, diet/allergen tags, settings, calendar, consents, documents, audit, retention/DSAR, outbox, jobs, email, PDF, i18n, adapters, rollover |
-| Features (switchable) | `internal/domain/<feature>` | `epochs` (first) · `schedules` · `learning` · `health` · `absences` · `meals` · `bus` · `care` · `safety` · `comm` · `finance` · `admissions` · `m365` |
-| Adapters | `internal/core/adapters/<system>` | `RosterSource`, `ExportSink`, `BillingSink`; v1: CSV + iCal |
-
-```mermaid
-flowchart LR
-    Ext["Existing systems<br/>(admin software, M365, accounting)"] <-- "adapters (CSV, iCal, API)" --> Core
-    subgraph Schulkern
-        Core["Core"]
-        E["epochs"] & S["schedules"] & A["absences"] & M["meals"] & F["finance"] & X["… other features"]
-    end
-    E & S & A & M & F & X -- "import only" --> Core
-    A -. "domain events (if enabled)" .-> M
-```
-
-Features never import each other. Cross-feature effects are domain events handled only when the receiving feature is enabled.
+| Web Push | `crypto/ecdh` + `crypto/hkdf` ([ADR-12](../DECISIONS.md)) |
+| Backups | `pg_dump` + `age` via `schulkern backup` ([ADR-20](../DECISIONS.md)) |

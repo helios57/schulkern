@@ -1,17 +1,17 @@
 # Customer Requirements — Admissions & Student Lifecycle (`REQ-CUST-ADM`)
 
-Everything before enrollment (inquiry → contract) and at the end (withdrawal, exit) that the yearly rollover does not cover.
+**Features** ([ADR-24](../../DECISIONS.md)): `admissions` 001–006, 009, 010 · core 007, 008, 011.
 
 | ID | Prio | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
-| `REQ-CUST-ADM-001` | MUST | **Public inquiry form:** the only public data entry point. Localised, with a privacy-notice acknowledgement and a confirmation email. Protected by a honeypot and rate limits ([ADR-19](../../DECISIONS.md)). No account is created. |
-| `REQ-CUST-ADM-002` | MUST | **Applicant pipeline & waitlist:** statuses `INQUIRY → INFO_EVENT → TRIAL_SCHEDULED → TRIAL_COMPLETED → OFFERED → ACCEPTED / DECLINED / WITHDRAWN / WAITLISTED`. Waitlists per entry year and stage are ordered by configurable criteria (siblings first), with visible capacity. |
-| `REQ-CUST-ADM-003` | MUST | **Info events & trial days:** bookable through an expiring applicant link (no account), with calendar invites. Teachers' trial feedback is visible only to admissions staff and leadership. |
-| `REQ-CUST-ADM-004` | MUST | **Offer & digital acceptance:** an offer with expiry and contract PDF. Click-to-accept is confirmed via each guardian's email and stored as an immutable record (timestamps, emails, PDF hash). Acceptance converts the applicant atomically into household, guardians (invited), student, enrollment, schedule, services and contract, and issues the fee/deposit invoice. |
-| `REQ-CUST-ADM-005` | MUST | **Applicant data deletion:** declined, withdrawn or expired applicants are deleted after the retention period (default 6 months) unless the family opts in to the next year's waitlist. |
-| `REQ-CUST-ADM-006` | SHOULD | **Re-enrollment (*Wiedereinschreibung*):** families confirm the next year (with optional wishes) by a deadline. Non-responders are listed for follow-up. |
-| `REQ-CUST-ADM-007` | MUST | **Withdrawal & exit checklist:** a custodial guardian (or the office) requests a last day. The contractual end follows from the notice period. Confirmation ends all future periods, issues the final invoice (pro rata, deposit offset), schedules M365 removal, keeps documents downloadable for a configured period, and expires accounts without other enrolled children. |
-| `REQ-CUST-ADM-008` | MUST | **Repetition, skipping, stage change:** effective-dated changes flow into rollover, tariff and module eligibility without rewriting history. |
+| `REQ-CUST-ADM-001` | MUST | **Public inquiry form:** the only public data entry; localised, privacy-notice acknowledgement, confirmation email, honeypot and rate limits ([ADR-19](../../DECISIONS.md)); no account. |
+| `REQ-CUST-ADM-002` | MUST | **Pipeline & waitlist:** `INQUIRY → INFO_EVENT → TRIAL_SCHEDULED → TRIAL_COMPLETED → OFFERED → ACCEPTED / DECLINED / WITHDRAWN / WAITLISTED`; waitlists per entry year and stage, ordered by configurable criteria (siblings first), capacity visible. |
+| `REQ-CUST-ADM-003` | MUST | **Info events & trial days:** booked via an expiring applicant link (no account) with calendar invites; trial feedback only for admissions staff and leadership. |
+| `REQ-CUST-ADM-004` | MUST | **Offer & digital acceptance:** offer with expiry and contract PDF; click-to-accept confirmed via each guardian's email, stored immutably (timestamps, emails, PDF hash). Acceptance atomically creates household, invited guardians, student, enrollment and enabled features' data, and invoices fee and deposit. Over capacity warns. |
+| `REQ-CUST-ADM-005` | MUST | **Applicant deletion:** declined, withdrawn or expired applicants are deleted after retention (default 6 months) unless they opt in to next year's waitlist. |
+| `REQ-CUST-ADM-006` | SHOULD | **Re-enrollment (*Wiedereinschreibung*):** families confirm next year (optional wishes) by a deadline; non-responders listed. |
+| `REQ-CUST-ADM-007` | MUST | **Withdrawal & exit checklist:** a custodial guardian or the office requests a last day; the notice period sets the end. Confirmation ends future periods, issues the final invoice (pro rata, deposit offset), schedules M365 removal, keeps documents downloadable for a set period, and expires accounts without other enrolled children. |
+| `REQ-CUST-ADM-008` | MUST | **Repetition, skipping, stage change:** effective-dated, flowing into rollover, tariff and module eligibility without rewriting history. |
 | `REQ-CUST-ADM-009` | SHOULD | **School confirmations (*Schulbestätigung*):** localised PDF on demand with a verification code. |
-| `REQ-CUST-ADM-010` | SHOULD | **Siblings:** a sibling applicant links to the existing household (no duplicate guardians), and the sibling discount applies on acceptance. |
-| `REQ-CUST-ADM-011` | MUST | **Pupil lists on request:** when the canton or a municipality asks, the admin exports a PDF + CSV of enrolled pupils per home municipality (name, birth date, grade, guardians' address) for a chosen reference date. No due dates or reminders ([ADR-22](../../DECISIONS.md)). |
+| `REQ-CUST-ADM-010` | SHOULD | **Siblings:** a sibling applicant links to the existing household; the sibling discount applies on acceptance. |
+| `REQ-CUST-ADM-011` | MUST | **Pupil lists on request:** PDF + CSV of enrolled pupils per home municipality (name, birth date, grade, guardians' address) for a chosen reference date; no due dates or reminders ([ADR-22](../../DECISIONS.md)). |
