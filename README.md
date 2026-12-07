@@ -183,7 +183,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 | Document | Contents |
 | :--- | :--- |
 | 🤖 [`AGENTS.md`](AGENTS.md) | Engineering rules for Claude Code sessions (`CLAUDE.md` imports it) |
-| 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Current status, phased delivery plan with exit criteria |
+| 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Current status and the implementation plan: slices with their journey steps, milestones, exit checks |
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 27 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
@@ -221,12 +221,12 @@ schulkern/
 
 | Phase | Delivers |
 | :---: | :--- |
-| **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: logins, permissions, people, roster import, school theme |
+| **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: logins, permissions, people, roster import, settings, notifications, personal appearance |
 | **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview, epoch and year reports as PDF → first test version** |
 | **3–9** | Schedules & accounts · health, learning & daily operations · safety · communication · finance · admissions · privacy & M365, in the school's order |
 | **10** | Full import, rollover, incident response, benchmark → **v1.0** |
 
-Details and exit criteria: [`docs/PLAN.md`](docs/PLAN.md).
+Slices, milestones and exit checks: [`docs/PLAN.md`](docs/PLAN.md).
 
 ---
 

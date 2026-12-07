@@ -1,4 +1,4 @@
-# Delivery Plan
+# Implementation Plan
 
 ## Status
 
@@ -6,18 +6,24 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 
 | | |
 | :--- | :--- |
-| **Phase** | 0, not started. Specification and design are complete; no application code exists. |
+| **Phase** | 0, not started. Specification, design and this plan are complete; no application code exists. |
+| **Milestone** | 0 (walking skeleton, slices K1–K10) |
 | **Accepted build** | none |
-| **Next step** | Phase 0, step 1: port `testdb` and `clock` |
+| **Next slice** | K1 (scaffold, harness, gates, CI) |
+| **Steps green** | 0 of 277 in phases 0–2 (from `e2e/steps.tsv` once K1 exists) |
+| **Last green commit** | none |
+| **Build on the test instance** | none |
 | **Order of phases 3–9** | default (as listed below) |
 | **Open feedback** | none |
 
 **Open owner questions**
 1. Which administration software does the school use, and what does its export look like? Unknown; the owner has asked the school (2026-12-07). Until answered, the roster comes in as the CSV files of [ADR-24](DECISIONS.md). The same holds for an export of the existing modules and offerings: its format is unknown (asked); until then the catalog import takes the two CSV files of `REQ-CUST-ACAD-022`.
-2. SMTP relay and sender address, and the Microsoft/Google OAuth client registrations (the owner decides; needed before Phase 0, step 7 and Phase 1, step 3).
+2. SMTP relay and sender address, and the Microsoft/Google OAuth client registrations (the owner decides; needed before slice K10 for real mail and for real providers after slice 1C.1).
 3. Where does production for the school run: on the same cluster as the test instance, or elsewhere (own VM path of [ADR-20](DECISIONS.md))?
-4. Image build: GitHub Actions pushing to the owner's container registry, or a mirror on the hosting project's forge that builds it? Decide with the hosting project before Phase 0, step 7.
+4. Image build: GitHub Actions pushing to the owner's container registry, or a mirror on the hosting project's forge that builds it? Decide with the hosting project before slice K8 pushes an image.
 5. Open points from the journey review (2026-12-07); until answered, the journeys assert the behaviour in brackets: (a) the room double-booking warning on the offering form is `REQ-CUST-ACAD-017` (`COULD`, `UJ-02.E7`, in no phase): build it in Phase 2?
+6. Standing permission to push `main` after green local gates, so that CI runs without asking each time (asked 2026-12-07). Until granted, slices are committed locally and pushed when the owner asks.
+7. The school theme studio comes directly after the first modules version (Phase 3) instead of before it; personal appearance stays in Phase 1 (asked 2026-12-07; the plan assumes yes).
 
 **Answered**
 - Review decisions (2026-12-07, recorded in [ADR-27](DECISIONS.md) and [DATA-MODEL §4](architecture/DATA-MODEL.md)): a change by the student or a guardian returns a submitted or confirmed plan to a draft and tells the coach (`UJ-15.S30`); a removal after the window is decided by the coach in the coachee's plan, a place over the maximum by the offering's teacher in the participant list, and the school admin sees all requests (`UJ-15.E2`, `UJ-16.S24`); the draw runs by itself at window close, without preview or manual run; the catalog import is one-time; the school theme studio, switching languages or sign-in providers off and the office's handling of other people's calendar links are Phase 3.
@@ -29,102 +35,347 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 ## Principles
 
 1. **Traceable:** every table, RPC, screen and test maps to a `REQ-*` and a `UJ-*` step ([matrix](user-journeys/00-TRACEABILITY-MATRIX.md)).
-2. **Vertical slices:** proto → SQL → Go → Angular (four locales) → E2E; happy path, then edge cases, then `SHOULD`s. A phase is done when its listed `MUST` steps pass with the feature alone and with everything enabled.
-3. **Just in time:** build or port a piece in the phase that first needs it (PDF writer, passkeys, offline vault, health crypto…), never earlier.
-4. **Gates from day one:** `go test` + coverage, Vitest, Playwright, `axe-core`, `govulncheck`, `npm audit`, binary/bundle size, leak check, feature import graph. The journey gate covers the steps of started phases only.
-5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every green build is a test build; bumping its tag in `deploy/k8s/overlays/test` puts it on the test instance. Before a phase is offered for acceptance, the session runs the automated code review and security review on the phase diff. The users accept a build, and the owner approves the production tag bump.
+2. **Vertical slices:** migration → Go → proto → Angular (four locales) → tagged tests, in one commit. Happy path, then edge cases.
+3. **Just in time:** build or port a piece in the slice that first needs it, never earlier.
+4. **Gates from the first commit:** `ci/gates.sh` is the same locally and in CI ([AGENTS §10](../AGENTS.md)); `main` stays green.
+5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every milestone ends with a roll-out to the test instance and a check by the owner.
 6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first; phases 3–9 depend only on the core and follow the owner's order (Status).
 
 ## Phases
 
 | Phase | Delivers | Journey steps | Requirement focus (`REQ-CUST-…` unless marked `SYS`, `RPC`, `DB`, `SEC`, `QA`, `TECH-OPS`) |
 | :---: | :--- | :--- | :--- |
-| 0 | Walking skeleton, sessions, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S3, S6, S8–S10, E2–E7, E9; UJ-12.S1–S4, E1, E2, E5–E7; UJ-13.S4–S7, S9, E3–E6 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-010` |
-| 1 | Minimal core: logins, `authz`, people, classes and coaches, time windows, roster upload, theme | UJ-01.S1, S2, S4, S5, S7, S11, S12, E1, E8, E10; UJ-11.S1, S2, S8, S9, S12, S13, S16, S17, E9, E12–E15; UJ-13.S1, E1; UJ-17.S1–S20, S22, S24, S25, S49–S51, E1–E8, E10–E12 | `ACAD-001`; `GOV-001`, `-009`, `-012` (sessions, second factor), `-015`, `-021`, `-023`–`-025`; `COMM-005`, `-010`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
+| 0 | Walking skeleton, sessions, staff MFA, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S3, S6, S8–S10, E2–E7, E9; UJ-12.S1–S4, E1, E2, E5–E7; UJ-13.S4–S7, S9, E3–E6 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-005` (backup-age alert), `-010`; `SEC-003` (TOTP) |
+| 1 | Minimal core: people, classes and coaches, roster upload, invitations, notifications, settings (time windows, rooms, subjects), audit trail, further logins, account, personal appearance | UJ-01.S1, S2, S4, S5, S7, S11, S12, E1, E8, E10; UJ-11.S1, S2, S8, S9, S12, S13, S16, S17, E9, E12–E15; UJ-13.S1, E1; UJ-17.S1–S20, S22, S24, S25, S49–S51, E1–E8, E10–E12 | `ACAD-001`; `GOV-001`, `-009`, `-012` (sessions, second factor), `-015`, `-021`, `-023`–`-025`; `COMM-005`, `-010`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
 | **2** | **`epochs` feature → first test version** | UJ-01.S13; UJ-02.S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E9–E13, E15; UJ-11.S10, S11, E10; UJ-13.S2, S3, S8, S10, E2; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S23, S26–S32, S34–S42, S45–S48, S52–S55, E13–E19, E21, E23–E28 | `ACAD-006`–`010`, `-012`, `-018`–`-022`; `COMM-009`, `-011` (core part); `SYS-009` |
-| 3 | `schedules`; passkeys, password, account self-service; scheduled roster fetch | UJ-01.E11; UJ-02.S1, S4, S13, S14, E1, E2, E5, E14; UJ-11.S3–S5, S7, S14, S15, E1–E5, E7, E8, E11, E16, E17; UJ-17.S21, S44, E9, E22 | `ACAD-002`–`005`, `-013`; `GOV-012` (recovery), `-013`, `-022` |
+| 3 | School theme studio; `schedules`; passkeys, password, account self-service; scheduled roster fetch | UJ-01.E11; UJ-02.S1, S4, S13, S14, E1, E2, E5, E14; UJ-11.S3–S5, S7, S14, S15, E1–E5, E7, E8, E11, E16, E17; UJ-17.S21, S44, E9, E22 | `ACAD-002`–`005`, `-013`; `GOV-012` (recovery), `-013`, `-022` |
 | 4 | `health`, `learning`, `absences`, `meals`, `bus`, `care`, device pairing | UJ-06.S1, E1, E2, E4, E5, E7; UJ-02.S6, E8; UJ-03 (all except S9); UJ-07.S2, E2, E4; UJ-11.S6, E6; UJ-12.S5, E4 | `GOV-003`, `-004`, `-020`; `ACAD-014`–`016`; `CUST-OPS-*`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
 | 5 | `safety` | UJ-09 (all) | `SAFE-*`, `RPC-010` |
 | 6 | `comm` | UJ-04 (all except E7) | `COMM-*`, `RPC-009` |
 | 7 | `finance` | UJ-05 (all except S10, E9) | `FIN-*` |
 | 8 | `admissions`, family changes, withdrawal | UJ-08 (all); UJ-10.S1–S4, E1–E3, E5, E7, E8 | `ADM-001`–`010`; `GOV-010`, `-011` |
 | 9 | Privacy rights, retention, `m365` | UJ-06.S2–S5, E6, E8, E9; UJ-10.S5, E4 | `GOV-002`, `-005`–`-008`, `-014`, `-016`–`-019`; `DB-008` |
-| 10 | Full import, rollover, pupil lists, incident response, benchmark → **v1.0** | UJ-07.S1, S3–S6, E1, E3, E5–E7; UJ-12.S6, S7, E3 | `ACAD-011`; `ADM-011`; `TECH-OPS-005`, `-006`, `-008`, `-009`; `QA-009` |
+| 10 | Full import, rollover, pupil lists, incident response, benchmark → **v1.0** | UJ-07.S1, S3–S6, E1, E3, E5–E7; UJ-12.S6, S7, E3 | `ACAD-011`; `ADM-011`; `TECH-OPS-005` (remaining alerts), `-006`, `-008`, `-009`; `QA-009` |
 
-`COULD` items (`ACAD-017` / `UJ-02.E7`, `OPS-014` / `UJ-03.S9`, `COMM-016` / `UJ-04.E7`, `FIN-017` / `UJ-05.S10`, `FIN-018` / `UJ-05.E9`, `GOV-019` / `UJ-10.E6`) are in no phase and built only when the school asks; the HTTPS export target (`UJ-17.S43`, `UJ-17.E20`) is in no phase either and is built when the school's administration system is known. Every other step is in exactly one phase. Steps listed under *Phone* in a journey header run a second time at 390 px in the same phase.
+`COULD` items (`ACAD-017` / `UJ-02.E7`, `OPS-014` / `UJ-03.S9`, `COMM-016` / `UJ-04.E7`, `FIN-017` / `UJ-05.S10`, `FIN-018` / `UJ-05.E9`, `GOV-019` / `UJ-10.E6`) are in no phase and built only when the school asks; the HTTPS export target (`UJ-17.S43`, `UJ-17.E20`) is in no phase either and is built when the school's administration system is known. Every other step is in exactly one phase. Steps listed under *Phone* in a journey header run a second time at 390 px in the same slice.
 
 ```mermaid
 flowchart LR
-    P0["0 skeleton"] --> P1["1 core"] --> P2["2 epochs<br/>first test version"] --> P39["3–9 features<br/>in the owner's order"] --> P10["10 v1.0"]
+    P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C"] --> P2["2 epochs<br/>2A–2G<br/>first test version"] --> P39["3–9 features<br/>in the owner's order"] --> P10["10 v1.0"]
 ```
 
-## Phase Notes
+Phases 0–2 hold 277 steps (30 · 62 · 185) in 62 slices. They are planned in full below; phases 3–10 get their slice plan when Phase 2 is accepted.
 
-**0: Walking skeleton.** In order:
-1. port `testdb` and `clock`; migration runner, outbox relay, job runner, blob store (`os.Root`);
-2. `schulkern init`, invitation + magic link + cookies + session, `wsgrpc/v2` with the PG `TicketStore`;
-3. feature registry (`SCHULKERN_FEATURES`, `UNIMPLEMENTED`, import-graph check, in-transaction handler registry);
-4. `FeedbackService` as the sample service: proto (unary + stream) → table → Angular page → Playwright test, with the *Feedback* button and the export/close endpoints;
-5. design tokens (`tokens.css` from `design/project/sk.css`), `/theme.css` with the default theme, the shell at 320 px;
-6. the container image (`FROM scratch`, plain HTTP, probes) and `deploy/k8s/` (kustomize: app, PostgreSQL, ingress, network policy, bootstrap Job, backup and restore-test CronJobs); `backup`/`restore`, housekeeping;
-7. GitHub Actions: gates, bootstrap-and-restore rehearsal of the manifests, image push to the owner's container registry, tag bump in `overlays/test` (rolled out by the hosting project), `schulkern demo-seed`, `SCHULKERN_TESTERS`, screenshot gallery in the test image.
+## 1. How We Build
 
-Exit: a tester logs in on the test instance with their own mailbox; a live delta reaches a second tab without reload; 50 concurrent writers skip no `published_seq`; the leak check passes; feedback left on the test instance comes back through the export; a restore from the latest backup passes in CI.
+Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a slice.
 
-**1: Minimal core.** In order, each step usable on its own:
-1. `authz` + authorization matrix test, before the first feature RPC; admin audit trail;
-2. TOTP for staff (mandatory MFA) and the operator command `recover-admin`;
-3. Microsoft/Google login (students and staff often have school accounts);
-4. people, classes, enrollments, guardians with `external_source`/`external_id`; each student's coach (`coach_user_id`); roster upload (`students.csv`, `staff.csv`) with dry run, sync report, `field_overrides` and admin-started invitation waves; the office screens for it (dashboard, people list, person page and form, classes and coaches, invitations; `REQ-CUST-GOV-025`);
-5. school settings (`REQ-CUST-GOV-024`: name, school year and holidays, languages, sign-in methods and login grade, workload bands, `time_windows`), the invitation page, the account page (devices, sign-out, second factor) and the audit trail viewer;
-6. core notifications: the notification list in the header and the neutral email, written by core `notify` in the transaction of a change (`REQ-CUST-COMM-005`; who is told: PROFILES §3), first used by the coach change, guardian links, roles and account locks; core iCal feeds, `ExportSink` (CSV);
-7. school theme and personal appearance ([ADR-26](DECISIONS.md)).
+| | |
+| :--- | :--- |
+| **Slice** | One to six journey steps, built end to end by one agent in one commit whose message names the step IDs. |
+| **Tests first** | The agent writes the tagged tests of its steps from the step's *Expected* text, sees them fail, then builds. No test is skipped, retried or loosened to get green. |
+| **Done** | Tagged tests green on desktop and, where the journey lists the step under *Phone*, at 390 px; Go tests on a database clone including the deny rows of the authorization matrix; Vitest for new stores and services; all four locales have the new keys; `ci/gates.sh` green; docs in lockstep when the build shows a spec is wrong (AGENTS §8). |
+| **The orchestrator checks** | Reruns `ci/gates.sh` on the merged tree; compares every assertion with the step text; runs each new tagged test five times; compares the gallery screenshot with the design board; rejects waits, skips, weakened thresholds, edited migrations and new dependencies. |
+| **Review** | A fresh agent reviews every slice; a security review closes every milestone; both run once more on the phase diff. |
+| **Ownership** | A subagent owns the backend package, proto package, frontend area and spec files named in its slice. Only the orchestrator edits migration numbers, `backend/internal/seed/index`, the authz matrix index, `e2e/steps.tsv`, this plan and the gate configuration. |
+| **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of finished slices need exactly one un-skipped tagged test; steps of later slices of the current milestone may be `test.fixme` and are listed in the CI output; a tag without a row fails. |
+| **Milestone end** | Full suite green, security review done, image built by CI, tag + digest bumped in `deploy/k8s/overlays/test`, Status updated, the owner told what to try (the *Owner can test* line). |
 
-Exit: the demo roster imports on the test instance; invited testers of every role log in; the admin changes the school theme and all open clients restyle live; the authorization matrix test covers every core RPC.
+**Test architecture** ([ADR-11](DECISIONS.md), AGENTS §6.8), built in K1 and used by every slice:
 
-**2: Epoch modules** ([ADR-27](DECISIONS.md)). In order, each step usable on the test instance:
-1. epochs of the school year (default 5) with enrolment window and closing week; teacher authoring in *Meine Module*: a module in one short form (title, subject, kind, weekly hours, description; generated code; optional completion criteria, learning goals and additional information; optional rules with the cycle check), per-epoch offerings (group, topic, weekday + windows or no fixed time, teachers, workload in WS, pass mark, optional min/max, personal offerings visible only to their circle), `DRAFT → RELEASED`, copy from an earlier epoch; the catalog import (`modules.csv`, `offerings.csv`) through the adapter runner of Phase 1;
-2. the week planner and the search list (*Module suchen*) on the same plan: a student enrols in released offerings; enrolments with a rule, clash or window warning are saved as `PENDING`; a workload below the minimum warns on the plan; total WS against the target band; removal with undo inside the window; the list keeps search, filters and position; trial participation (*Schnuppern*); guardians build it for children without a login, the coach or the office enrols on behalf (marked, audited);
-3. places: immediate confirmation without a maximum; `REQUESTED` with an optional alternative for limited offerings; the seeded draw at window close, waitlist and automatic promotion;
-4. decisions and coach view: the offering's teacher or the coach accepts or rejects pending enrolments (comment, live, neutral email); coachees' plans, confirmation (`DRAFT → SUBMITTED → CONFIRMED`), the lists of students without a confirmed plan and of undecided enrolments, removal requests after the window (`override_requests`);
-5. self modules (proposal, revision, approval); cancelling an under-filled offering; changing a released offering that has enrolments (its teacher or the school admin; students, guardians and coaches are told, a clash warns); audited moves with notifications;
-6. *My week* timetable; participant lists as CSV and A4 PDF (first use of the PDF writer); iCal per student, family and teacher (download and subscription); the exports page with the enrolments CSV, export target and history; the requests inbox; the notices of every `epochs` row of *Changes and who is informed* (PROFILES §3) and the neutral emails (window open, admin-started reminder), following each person's notification choice;
-7. completion at the end of the epoch: the completion sheet (`COMPLETED` / `NOT_COMPLETED`, assessment date, percent required and achieved, second attempt, rating per learning goal, comment) with the epoch's WS enrolled vs. completed in the module overview; the student's self-reflection before and after the assessment, shown next to the teacher's rating (`REQ-CUST-ACAD-020`); withdrawn enrolments;
-8. reports (`REQ-CUST-ACAD-019`): epoch report and year report per student (*Auswertung*), coach statistics with the remark (*Auswertungen*), all computed on request; then their PDFs with the writer from step 6 (student epoch report, year report, group overview, all coachees in one file);
-9. the demo seed at the size of a real school (`UJ-13.S8`).
+1. `backend/cmd/schulkern-e2e`: the release wiring plus a settable clock and a loopback control listener (set or advance the clock, `quiesce` = run due jobs and drain the outbox, stats, shutdown). Never in the image.
+2. Per test: a database cloned from a template (keyed by a hash of migrations and seed), its own server process on a free port on `127.0.0.1`, `SCHULKERN_ENV=development`, one Mailpit per worker.
+3. Time moves only through the control listener followed by `quiesce`; no waits. TOTP codes are computed from the test clock.
+4. "Live" = a second browser context shows the change within 2 s without reload.
+5. Sessions come from a real UI login in a setup project and are reused through the template and `storageState`; only the auth slices log in inside the test.
+6. Teardown asserts zero connections, streams and subscribers and the goroutine baseline.
+7. Playwright projects: `core-only`, `alone-epochs`, later `all`; `phone` reruns the listed steps at 390 × 844.
+8. Every Playwright step calls `shot(step, board)`: gallery image, 320 px overflow check and `axe-core`.
 
-Runs with only core + `epochs`; without `schedules` no half-day check applies.
+## 2. Prerequisites
 
-Exit: the testers run a full epoch cycle on the test instance (a teacher creates and releases a module, search and plan, a pending enrolment decided, draw, confirmation, timetable, completion, epoch report as PDF) and accept it; the owner approves the production tag bump and the school imports its real roster.
+| Where | What | State |
+| :--- | :--- | :--- |
+| This machine | Go: `go 1.27.0` + `toolchain go1.27.4` in `backend/go.mod`; the installed 1.26.0 downloads it | automatic |
+| This machine | Node `^24.15` (Angular 22 needs `^22.22.3 \|\| ^24.15.0`): `winget upgrade --id OpenJS.NodeJS.24` | started 2026-12-07, waits for the owner's confirmation dialog |
+| This machine | Docker Desktop running; `deploy/compose.yaml` starts PostgreSQL 18 (one pinned digest, volume at `/var/lib/postgresql`, raised `max_connections`) and Mailpit | Docker started; compose file in K1 |
+| This machine | `npx playwright install chromium`; `kubectl kustomize` (no `kustomize` binary); no `make`, no `gcc` (entry points are `go run` and npm scripts; `-race` only in CI); no `kind` (rehearsal only in CI) | K1 |
+| Pins | Angular 22.3.x, `typescript@~6.0`, Vitest 5.1.x, Playwright 1.65.x, `ts-proto` 2.24.x + `@bufbuild/protobuf`, `nggorpc` 2.0.0; `wsgrpc/v2` v2.0.0, pgx v5.13.x, `google.golang.org/grpc`, `google.golang.org/protobuf`; `@bufbuild/buf` with pinned plugins (no `protoc`); Go tools in `tools/go.mod` | K1 |
+| CI (GitHub Actions) | `setup-go`/`setup-node` read the repository pins; PostgreSQL and Mailpit as service containers at the same digests; tests with `CGO_ENABLED=1 -race`, build with `CGO_ENABLED=0`; `npx playwright install --with-deps chromium`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
+| Needs no owner input | K1–K9 and all of phases 1–2 locally | — |
+| Waits for the owner | Pushing (question 6) for CI runs; registry and build location (question 4) for the image push in K8; SMTP relay (question 2) for real mail in K10; OAuth registrations (question 2) only for real providers on the test instance (slice 1C.1 tests against local `httptest` providers) | asked |
 
-**3: Schedules & accounts.** Half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests (approve/reject/withdraw, split at the effective date, fee preview through `FeePreview` when `finance` is on); passkeys, password login, device list, step-up, four-eyes recovery, offboarding; scheduled HTTPS roster fetch.
+## 3. Repository Layout
 
-Exit: a schedule change runs end to end on the test instance, alone and together with `epochs` (the planner then warns about windows outside the attended half-days, through `Presence`).
+| Path | Purpose |
+| :--- | :--- |
+| `proto/schulkern/{common,events,core,account}/v1/`, `…/epochs/v1/` | Protobuf sources; `buf.yaml`, `buf.gen.yaml` at `proto/` |
+| `backend/go.mod`, `backend/cmd/schulkern/` | Release binary: `serve`, `init`, `bootstrap`, `migrate`, `backup`, `restore`, `copy-self`, `demo-seed`, `recover-admin` |
+| `backend/cmd/schulkern-e2e/` | Test build with the settable clock and the control listener (build tag `e2e`) |
+| `backend/internal/core/{auth,authz,account,people,adapters,settings,notify,audit,override,events,jobs,blob,feature,feedback}/` | Core packages (always on) |
+| `backend/internal/domain/epochs/` | The `epochs` feature; imports only core |
+| `backend/internal/{httpapi,clock,crypto,qr,pdf,testfx,seed,migrate,i18n}/` | Shared libraries; `pdf` arrives in 2E.1 |
+| `backend/internal/gen/` | Generated Go code (committed) |
+| `backend/migrations/NNNN_<area>_<name>.sql` | Forward-only migrations; ranges in §4–§6 |
+| `backend/web/` | Embedded frontend build (placeholder directory so `go vet` works without a build) |
+| `frontend/` | Angular 22 app: `src/app/core/` (shell, auth, rpc, i18n, theme, notifications), `src/app/ui/` (components of [design/README §5](../design/README.md)), `src/app/features/{people,settings,account,epochs}/`, `src/styles/tokens.css`, `src/gen/`, `src/i18n/{de-CH,fr-CH,it-CH,en}/` |
+| `e2e/` | Playwright: `fixtures/` (harness client, login, clock, mail, shot, raw RPC client), `journeys/UJ-xx/`, `steps.tsv`, `playwright.config.ts` |
+| `ci/` | `gates.sh`, the single checks (dependency list, import graph, no-`now()`, colour literals, locale parity, step gate, log scanner, skipguard) |
+| `deploy/compose.yaml`, `deploy/Dockerfile`, `deploy/k8s/{base,overlays/test,overlays/production}/` | Local services, image, kustomize manifests |
+| `tools/go.mod` | Go tools (`govulncheck`, `buf` plugins) |
+| `.github/workflows/` | `gates.yml`, `image.yml`, `rehearsal.yml`, `nightly.yml` |
+| Root | `.gitattributes` (`* text=auto eol=lf`), `.gitignore`, `.nvmrc`, `package.json` (workspace scripts: `gen`, `gates`, `e2e`) |
 
-**4: Health, learning & daily operations.** `health` (`aesgcm` with AAD, `audit` schema, health profiles, key rotation); learning reports and support plans (`SHOULD`); absences cascading through in-transaction handlers to `meals`, `bus` and `care`; kitchen view on a paired tablet; bus manifest with the offline vault; care with pickup verification; substitutions; A4 fallback prints. Billable lines go to core `billable_lines`, consumed by `finance` or the `BillingSink` CSV.
+## 4. Phase 0: Walking Skeleton (30 Steps, Slices K1–K10)
 
-Exit: one absence updates every enabled feature in one transaction, and each of the four features passes its steps alone.
+Common exit of every slice: §1 *Done*. Migration range `0001`–`0019`.
 
-**5: Safety.** Roll call, missing-child cases and escalation, late/early pickups, proxy absences, pickup restrictions, emergency broadcasts with acknowledgements. `SHOULD`: evacuation, excursion mode, incidents, medication.
+| Slice | Goal | Steps | Backend | Frontend | Seed · extra tests | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **K1** Scaffold, harness, gates, CI | An empty app is built, served, tested and gated end to end | none (smoke: shell at 320 px with `axe-core`; Go clone test; **compile test naming every `wsgrpc/v2` option of AGENTS §5**) | Layout of §3; ports `testfx` (builds the template itself) and `clock` (mutex, `Europe/Zurich`); migration runner with checksums and the no-transaction marker (`0001_infra_base`: `schema_migrations`, `domain_events`, `outbox_cursor`, `background_jobs`, `processed_commands`); `/healthz`, `/readyz`; `schulkern-e2e` with the control listener; config loading with `SCHULKERN_ENV` | Angular shell from the NgGoRPC `demo-app` template, zoneless, `tokens.css` ported from `sk.css`, strict CSP (one global stylesheet), i18n service with four dictionaries, `ui/` button, field, chip, card; **bundle size measured and written into `REQ-TECH-SYS-004`** | `e2e/` harness, `shot()`, CSP watcher, `steps.tsv` generated from §7, `ci/gates.sh`, `gates.yml`; `.gitattributes`, `.gitignore` | — · nothing in parallel |
+| **K2** Login chain | A person signs in with an emailed link | `UJ-01.S6`, `E6`, `E7` | `core/auth`: magic link (hashed single-use token, 10 min, 3 per hour), cookies `__Host-session`/`__Host-refresh`, sessions, sharded refresh mutex, in-memory rate limiter; `core/jobs` runner with SMTP mail and the Go mail catalogs; `GET /theme.css` (default theme); `0002_auth_sessions` (`school_settings`, `users`, `auth_sessions`, `auth_email_tokens`) | Routes `/login`, `/login/sent`, `/login/confirm`; boards `Login`, `LoginSent` | Seed v1: school *Spiel-Schule*, personas `UP-03`, `UP-04`, `UP-09`; mail fixture; Go tests for token reuse, expiry, anti-enumeration | K1 · — |
+| **K3** Transport and identity | The browser talks NgGoRPC with a ticket; forged upgrades are refused | `UJ-01.E2`, `E3`, `E4` (all `go`) | `httpapi` with `wsgrpc/v2` (full option list, `Subprotocols`, `TicketAuthenticator`), PostgreSQL `TicketStore` (`DELETE … RETURNING`), `POST /auth/ws-ticket` with `CrossOriginProtection`, `SessionService.WhoAmI` (roles, features, today, appearance), deny-by-default `core/authz` with roles + the matrix test harness (a new RPC without a row fails); `0003_auth_tickets` | `core/rpc`: `provideNgGoRpcMultiTab`, ticket fetch, `WhoAmI` store; signed-in shell with role menu and account menu | Raw RPC client fixture (**proof that `NgGoRpcClient` runs framework-free in Node; else a small frame client**); leak check in teardown | K2 · — |
+| **K4** Live chain with feedback | A change reaches a second browser live | `UJ-13.S9`, `E6`, `S5` (`go`), `E5` (`go`) | `core/events`: outbox relay (single leader, `published_seq` in commit order), `EventService.Subscribe` with 60 s heartbeat and `SnapshotRequired`; `core/blob` (`os.Root`); `core/feedback`: `FeedbackService` (send with one image, own list stream), `GET /feedback/export`, `POST /feedback/{id}/close?ref=`; `0004_feedback` | Lazy feature store decoding the event envelope; *Feedback* button and sheet, *Mein Feedback* list; board `Feedback` | Go tests: 50 concurrent writers skip no `published_seq`; relay backoff while the database is down; short `IdleTimeout` | K3 · K5 (other packages) |
+| **K5** Staff MFA | Staff must set up and use a second factor | `UJ-01.S3`, `S8`, `S9`, `S10`, `E5` (`go`), `E9` | `internal/crypto` (AES-GCM, AAD, `key_version`, `SCHULKERN_FIELD_KEYS`), `internal/qr` (ported encoder, SVG output), stdlib TOTP with `last_used_totp_step`, recovery codes, `MFA_SETUP_REQUIRED` state, Argon2id for recovery-code hashes with the semaphore; `0005_auth_totp` | Routes `/login/totp`, `/account/second-factor`; board `Totp` (set-up, prompt, recovery code, error) | TOTP code fixture from the test clock | K3 · K4 |
+| **K6** Init and boot checks | A new installation is initialised once and refuses unsafe boots | `UJ-12.E1`, `E7` (both `go`) | `schulkern init` (school name, first admin with an invitation link), `schulkern bootstrap` (roles only, idempotent, versioned), boot checks (field keys, `https` base URL in `production`) | — | Go integration tests on the real binary | K5 · K7 |
+| **K7** Feature registry | Features switch on and off without touching each other | `UJ-13.E3` (`go`, CI fixture) | `core/feature`: `SCHULKERN_FEATURES`, registration of services, routes, jobs, in-transaction fact handlers, notice renderers and import kinds; `UNIMPLEMENTED` for disabled packages; `ci/import-graph` check with a fixture package | `WhoAmI.features` drives lazy routes | — | K3 · K5, K6 |
+| **K8** Image, manifests, backup | The release image installs, backs up and restores in a cluster | `UJ-12.S1`, `S4`, `E2`, `E5`, `E6` (all `go`; S1, S4 in the rehearsal) | `deploy/Dockerfile` (`FROM scratch`, `time/tzdata`, CA bundle, non-root, no `schulkern-e2e`), `deploy/k8s/base` (app, PostgreSQL, ingress, network policy with egress DNS/SMTP/443, bootstrap Job, backup and restore-test CronJobs with the `copy-self` init container), `backup`/`restore`, migration lock and relay leader for two instances, backup-age alert job, log scanner gate | — | `image.yml` (tag + digest in the job summary), `rehearsal.yml` (`kind`: bootstrap, K2 and K4 smoke against the real image, backup, restore) | K6, K7 · — |
+| **K9** Upgrade and rollback | Image `N+1` replaces `N` with connected clients, and back | `UJ-12.S2`, `S3` (both `go`, rehearsal) | Migration compatibility check with the previous binary; `UNAVAILABLE` on shutdown; both `Shutdown` calls | Client resumes with `last_seen_pub_seq` after a restart | `N` = this slice's own previous commit until a rolled-out tag exists | K8 · — |
+| **K10** Test instance | Testers use a build and their feedback comes back | `UJ-13.S4`, `S6` (`go`), `S7` (`go`), `E4` | `SCHULKERN_ENV=test`: `SCHULKERN_TESTERS` bound to personas (plus-addressed), reserved-domain mail suppressed, nightly reset keeping feedback and testers, `schulkern demo-seed`, `/gallery/<sha>/` | *Testversion* chip and *Feedback* button only in `test`; route kept with a feedback item | `deploy/k8s/overlays/test`; `nightly.yml` | K8 · K9 |
 
-Exit: an unreported absence raises the alert live and escalates; a broadcast reaches portal and email with acknowledgement tracking.
+**Exit of Phase 0 (milestone 0):** all 30 steps green; rehearsal green; 50-writer and leak checks pass; first roll-out done.
+**Owner can test:** sign in on the test instance with the own mailbox, set up the second factor, send feedback with a screenshot and see it listed live in a second window.
 
-**6: Communication.** Announcements with RSVP, read receipts and nudges; photo consent; notification preferences and digests (Web Push `SHOULD`); threads with quiet hours; conferences; the child calendar fed by every enabled feature through `CalendarSource`.
+## 5. Phase 1: Minimal Core (62 Steps)
 
-Exit: quiet hours hold and release messages on time; two parents racing for one conference slot get one booking.
+Order: what `epochs` needs comes first (1A people, 1B settings), then the remaining sign-in and account work (1C). Migration range `0020`–`0049`. Proto: `core.v1`, `account.v1`. Frontend areas: `features/people`, `features/settings`, `features/account`. Every RPC gets its row in the authorization matrix in the slice that adds it.
 
-**7: Finance.** Split contracts with Rappen splits, deposits, variable charges from `billable_lines`, credit notes; QR-bill v2.4 (Helvetica + `/Differences`, ported QR encoder); camt `.001.08` reconciliation; Banana CSV; GeBüV archive. `SHOULD`: dunning, payment plans, refunds (`pain.001.001.09`), income-based tariffs, certificates.
+### Milestone 1A: People, Roster, Invitations, Coaches, Notifications (39 Steps)
 
-Exit: generated QR-bills validate against the SIX samples; a camt file reconciles idempotently.
+| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1A.1** People and dashboard | The office sees and adds people | `UJ-17.S1`, `S2`, `S3`, `S4`, `S7`, `S9` | `core/people`: `households`, `guardians`, `students`, `student_guardians`, `academic_years`, `classes`, `student_enrollments` (grade 1–11, `coach_user_id`), staff as `users` with roles; `MasterDataService` list, search, get, create; `authz` relationship facts (guardian of, coach of, class teacher of); `core/audit` `admin_audit_log` append; `0020_people` | `/overview` (`Dashboard`), `/people` (`People`), `/people/:id` (`PersonDetail`), `/people/new` (`PersonEdit`); `ui/` data table with card and compact variants, key/value list, section tabs, empty state | Seed v2: the roster of AUTHORING §6 (classes, coaches, guardians incl. info-only `UP-14`) | K10 · 1B.1 |
+| **1A.2** Corrections, guardians, locks | The office corrects data and manages guardian links | `UJ-17.S5`, `S6`, `S8`, `S49`, `S10`, `E1` | `field_overrides` with reason; guardian flags and unlink with `guardian_link_history`; account lock/unlock with the neutral email; `0021_field_overrides` | `PersonDetail`, `PersonEdit` states; effect line component | Go tests: override survives a write from the source | 1A.1 · 1A.4 |
+| **1A.3** Rights take effect live | A role change or lock ends open sessions; other roles are denied | `UJ-01.S4`, `S11`, `UJ-17.E6`, `E7` | `CloseConnectionsWhere(…, 1008)`, ticket deletion, `AuthzFactsChanged`; secretary scope | Multi-tab sign-out; denied routes show the no-permission state | Matrix rows for every `MasterDataService` RPC × persona | 1A.2 · 1A.4 |
+| **1A.4** Roster sync | The roster comes from two CSV files with a dry run | `UJ-17.S11`, `S12`, `S13`, `E2`, `E3`, `E4` | `core/adapters`: import-kind runner (upload, dry run, apply, `sync_runs`, `sync_issues`), `RosterSource` CSV, match on `external_id`, missing flagged never deleted; `0022_adapters` | `/people/import` (`RosterImport`, three steps); `ui/` steps, file drop | CSV fixtures (valid, header error, missing rows) | 1A.1 · 1A.2, 1A.3 |
+| **1A.5** Sync is repeatable and core runs alone | A second sync changes nothing; local corrections survive | `UJ-17.E5`, `UJ-13.S1`, `UJ-13.E1` | Idempotent apply; sync report lists overridden fields | `core-only` navigation (*Übersicht*, *Personen*, *Einstellungen*); board `Home` | Project `core-only` run of all Phase 1 steps starts here | 1A.4 · 1A.6 |
+| **1A.6** Invitation accepted | An invited person chooses language and sign-in method | `UJ-01.S1`, `S5`, `E8` | Invitations (hashed token, 7 days, scanner-safe confirm), `preferred_locale` | `/invite/:token` (`Invite`, two steps, expired state) | — | 1A.1 · 1A.4, 1A.5 |
+| **1A.7** Invitation waves | The office invites in waves and sees failures | `UJ-17.S14`, `S15`, `S16`, `E11` | Wave preview and send as jobs, `email_delivery_status` (rejected address), resend | `/people/invitations` (`Invitations`) | Mailpit reject rule fixture (**verify Mailpit can reject one recipient; else a local SMTP stub in `e2e/fixtures`**) | 1A.6 · 1A.8 |
+| **1A.8** Classes and coaches | The office moves coachees; everyone concerned is told | `UJ-17.S17`, `S18`, `E8` | Coach change command with optional message; `core/notify` (one row per person concerned in the change's transaction, neutral email job); `0023_notifications` | `/people/classes` (`Classes`) with the effect line and message field | Go tests: actor gets no notice; info-only guardian gets none | 1A.1 · 1A.7 |
+| **1A.9** Notification list | Everyone sees what changed and who did it | `UJ-11.S17`, `E13`, `E14`, `E15` (`go`) | `ListNotifications` (server-rendered text through the renderer registry, filtered by `authz` on the subject), `MarkNotificationsRead`, scope `user:<id>` | Bell with count in the shell, `/notifications` (`Notifications`) | Vitest for the notification store | 1A.8 · 1B.1 |
 
-**8: Admissions & lifecycle.** Inquiry form, pipeline, trial days, offer, atomic acceptance through `Lifecycle`; address and guardian changes with live rights invalidation; withdrawal with exit checklist.
+**Exit of 1A:** 39 steps green in `core-only`; security review of people and adapters. **Owner can test:** upload the demo roster, correct a name with a reason, invite people in a wave, move a child to another coach and see the notice arrive for the coach and the guardian.
 
-Exit: an inquiry becomes an enrolled student without re-typing; a custody change closes the affected streams live.
+### Milestone 1B: Settings and Audit Trail (9 Steps)
 
-**9: Privacy & M365.** Co-consent, DPO viewer, DSAR export, retention job, deletion requests, privacy notices; M365 via Graph ([ADR-17](DECISIONS.md)).
+| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1B.1** School settings | The admin sets name, year, holidays, sign-in methods | `UJ-17.S19`, `S20`, `S22` | `core/settings`: `SettingsService` (school name, short name, privacy notice address, school year and holidays, sign-in methods, login grade); `0030_settings` | `/settings` (`SettingsSchool`); text date field `dd.MM.yyyy` | — | 1A.1 · 1A.2–1A.9 |
+| **1B.2** Time windows, rooms, subjects | The admin defines the week grid and the lists modules use | `UJ-17.S24`, `S50`, `S51`, `E10` | `time_windows` (weekday, position, start, end, kind `MODULE`/`FIXED`, label), `rooms`, `subjects` (name, three-letter prefix); `SaveTimeWindows`; `0031_time_windows_rooms_subjects` | `/settings/time-windows` (`TimeWindows`), lists in `SettingsSchool`; `ui/` week grid (preview variant) | Seed v3: the windows of AUTHORING §6 with the fixed *Coaching* block, rooms, subjects | 1B.1 · 1B.3 |
+| **1B.3** Audit trail | The admin and the DPO read what was changed | `UJ-17.S25`, `E12` | Audit trail query (filters, paging); DPO read-only role; app role has `INSERT` only on `admin_audit_log` (Go test) | `/audit` (`AuditTrail`) | — | 1A.2 · 1B.2 |
 
-Exit: a data export contains every enabled feature's data; expired data is deleted on the simulated date; M365 runs against the local Graph fake.
+**Exit of 1B:** 48 of 62 steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
 
-**10: Release.** Full day-1 import with all features, rollover wizard, pupil lists on request, remaining operator commands (`revoke-all-sessions`, `export-fiscal-year`), watchdog alerts, incident response, benchmark on `1 vCPU / 1 GB`. The own-VM install path (`deploy/install.sh`, systemd, Caddy, `age` + `sftp`) is built only if a school asks for it.
+### Milestone 1C: Sign-In Methods, Account, Appearance (14 Steps)
 
-Exit: the rollover is all-or-nothing under a kill test; the benchmark meets the budgets of [OVERVIEW](architecture/OVERVIEW.md).
+| Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1C.1** Google and Microsoft | Invited people sign in with a school or Google account | `UJ-01.S2`, `S7`, `E1`, `E10` | OAuth with server-side PKCE and state in PostgreSQL, stdlib ID-token verification (JWKS), tenant check, `auth_oauth_links`; `0040_auth_oauth` | Provider buttons on `Login` and `Invite` | Local `httptest` OIDC providers in the harness (two tenants) | K5 · 1C.2, any 1A/1B slice |
+| **1C.2** Languages and appearance | The app follows the person's language and appearance on every device | `UJ-01.S12`, `UJ-11.S8`, `S13`, `E9` | `SetAppearance` (`users.appearance`: scheme, contrast, text size), `preferred_locale` | `/account/appearance` (`Appearance`); `data-scheme`, `data-contrast`, `data-text` on the root; language switch; locale parity gate | Vitest for the appearance service | K3 · 1C.1 |
+| **1C.3** Account security | People manage devices and the second factor; a locked-out admin recovers | `UJ-11.S1`, `S9`, `S12`, `S2`, `E12`, `S16` (`go`) | Session list and remote sign-out, sign out everywhere, optional TOTP for guardians, step-up (second factor ≤ 10 min) with retry on the same `idempotency_key`, `schulkern recover-admin` | `/account` (`Account`), step-up prompt (`Totp`) | Go tests for step-up expiry through the clock | K5, 1A.3 · 1C.1 |
+
+**Exit of Phase 1 (milestone 1C):** all 62 steps green in `core-only`; authorization matrix covers every core RPC; phase review done. **Owner can test:** sign in with Google or the school account (once registered), switch language and dark mode, sign out another device.
+
+## 6. Phase 2: Epoch Modules (185 Steps)
+
+Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0149`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
+
+### Milestone 2A: Epochs, Modules, Offerings (46 Steps)
+
+| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2A.1** Epochs and bands | The admin creates the epochs of the year and the workload bands | `UJ-17.S28`, `S29`, `E14`, `E15`, `S23`, `E26` | `epochs` (dates, enrolment window, closing week, `draw_seed`), state from the dates, `SaveEpoch` with `EPOCHS_OVERLAP`; workload bands setting; `0100_epochs` | `/modules/epochs` (`Epochs`), bands in `SettingsSchool` | — | 1B.2 · 2A.2 |
+| **2A.2** Create and list modules | A teacher creates a module in one short form | `UJ-14.S1`, `S2`, `S14`, `S19`, `E1`, `E6` | `modules` (generated code: subject prefix + number; title, subject, kind, weekly hours, overview), `ListMyModules`, `CreateModule`, `UpdateModule`, all-modules list; `0101_modules` | `/modules` (`Modules`: mine, all), `/modules/new`, `/modules/:id` (`ModuleEdit` create and edit states) | Matrix rows: teacher own, admin all | 1B.2 · 2A.1 |
+| **2A.3** Module rules | Rules are saved and explained, never blocking | `UJ-14.S3`, `S4`, `S5`, `E8`, `UJ-02.E3` | `module_rules` (`GRADE_RANGE`, `PREREQUISITE`, `AGREEMENT`), `SetModuleRules`, cycle check (hard stop), code stays on subject change | Rule editor in `ModuleEdit` with the school's grade labels | Go test for prerequisite cycles | 2A.2 · 2A.4 |
+| **2A.4** Offer and release | A module is offered for an epoch and released live | `UJ-14.S6`, `S7`, `S15`, `S18`, `E5`, `E7` (`go`) | `module_offerings` (`DRAFT → RELEASED`), `CreateOffering`, `UpdateOffering`, `ReleaseOffering`; drafts are `NOT_FOUND` for families; events for released offerings; `0102_offerings` | `/modules/:id/offer` (`OfferingEdit`: week grid pick variant, draft, released card) | — | 2A.1, 2A.2 · 2A.3 |
+| **2A.5** Offering variants | Two windows, no fixed time, groups, second teacher, places, topic | `UJ-14.S8`, `S9`, `S11`, `S12`, `S21`, `E9` | Two consecutive windows, none, group label, teachers list, `workload_ws`, min/max, `topic`, `pass_percent` | `OfferingEdit` further fields; one block per offering in `Modules` | — | 2A.4 · 2A.6 |
+| **2A.6** Copy, cancel, texts, ownership | Offerings are copied and cancelled; the text blocks; others cannot edit | `UJ-14.S10`, `S16`, `S20`, `E2`, `E3`, `E10` | `CopyOffering` (no topic), `CancelOffering` without enrolments, `TEACHER_BUSY` warning with reason, completion criteria, learning goals (≤ 15), additional information | *Mehr zum Modul* in `ModuleEdit`; cancel in `OfferingEdit` | — | 2A.4 · 2A.5 |
+| **2A.7** Office catalog | The office sees all offerings and authors for teachers | `UJ-17.S30`, `S31`, `S34`, `E16`, `UJ-14.S17`, `UJ-17.E25` | `CopyEpochOfferings`, catalog list, offering detail, admin authoring for a chosen teacher; secretary read-only | `/modules/catalog` (`Catalog`), `/modules/offerings/:id` (`OfferingDetail`), office state of the two forms | — | 2A.5 · 2A.8 |
+| **2A.8** Personal offerings and things in use | Personal offerings stay private; lists in use cannot vanish | `UJ-14.S13`, `E11`, `UJ-17.S27`, `E13`, `E28` | `personal_for_student_id` visibility in `authz`; `TIME_WINDOW_IN_USE` warning; rooms and subjects in use are kept | Person picker in `OfferingEdit`; `TimeWindows` in-use state | — | 2A.6 · 2A.7 |
+
+**Exit of 2A:** security review of authoring. **Owner can test:** as admin create the epochs; as a teacher create a module, add a rule, offer it for an epoch, release it, copy it into the next epoch; as admin see the catalog.
+
+### Milestone 2B: Plan and Enrol (44 Steps)
+
+| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2B.1** Week planner | A student picks one offering per time window | `UJ-15.S1`, `S2`, `S3`, `S4`, `S13`, `S24` | `epoch_plans` (`DRAFT`, band copied), `enrolments`, `GetPlan`, `Enrol` with `replace_enrolment_id`, `Withdraw` inside the window, WS meter rule (waiting enrolments not counted); `0110_plans_enrolments` | `/plan` (`Planner`: radio group per window with *Frei lassen*, day tabs under 900 px, pre-window state, workload band) | Vitest for the plan store | 2A.5 · 2B.2 (after the migration) |
+| **2B.2** Search list | A student finds modules by search and filters | `UJ-15.S5`, `S6`, `S7`, `S8`, `S26`, `E8` | `SearchOfferings` (plain filtered query, all matches) | `/plan/search` (`Browse`: filter chips, count line, state kept in the address and on return) | — | 2B.1 · 2B.3 |
+| **2B.3** Offering page, remove, undo | A student reads a module and enrols or removes with undo | `UJ-15.S9`, `S11`, `S25`, `S22`, `UJ-13.S2`, `UJ-01.S13` | Offering page data (four blocks, topic, rules evaluated for the caller), undo of a removal, start pages with `epochs` | `/plan/offerings/:id` (`OfferingInfo`), undo toast | — | 2B.1 · 2B.2 |
+| **2B.4** Warnings wait for a decision | An enrolment with a warning is saved and waits | `UJ-15.S12`, `E1`, `E14`, `E3`, `UJ-02.E4`, `E6` | Warnings `RULE_GRADE`, `RULE_PREREQUISITE`, `RULE_AGREEMENT`, `CLASH`, `WINDOW_CLOSED` → `PENDING` with `student_note`; a window with two enrolments; withdraw a pending one | *Trotzdem einschreiben* sheet with warning and note; *Wartet auf Entscheid* chips | Go table test over all warning combinations | 2B.3 · 2B.5 |
+| **2B.5** Places and the draw | Limited offerings are requested and drawn at window close | `UJ-15.S10`, `E4`, `UJ-02.S9`, `S15`, `S16`, `E11` (`go`) | `REQUESTED` with `alternative_offering_id`, draw job at window close per limited offering (`sha256(seed ‖ offering_id ‖ student_id)`), `draw_runs`, `WAITLISTED`, moves to alternatives, notices; `0111_draw` | *Platz anfragen* with alternative in `OfferingInfo`; result chips | Determinism test on three clones; clock-driven window close | 2B.4 · 2B.7 |
+| **2B.6** Overview, waitlist, over the maximum | The office sees the enrolment state and helps where places are short | `UJ-17.S32`, `E17`, `S38`, `S39`, `S41` | `EnrolmentAdminService`: overview, `AddToWaitlist`, enrol over the maximum (`CAPACITY`), promotion when a place frees (`cancel_reason PROMOTED`) | `/modules/enrolments` (`Enrolments`), actions in `OfferingDetail` | — | 2B.5 · 2B.7 |
+| **2B.7** Submit; guardians; privacy | A plan is submitted and changed; guardians act for children without a login | `UJ-02.S2`, `UJ-15.S14`, `S15`, `S30`, `E5`, `E7` (`go`) | `SubmitPlan`; a change returns a submitted or confirmed plan to `DRAFT` and tells the coach; guardian acting for a child without a login; read-only for others | `Planner` submitted state, child switcher, read-only state | Matrix rows: student, guardian (custody, info-only), stranger | 2B.4 · 2B.5, 2B.6 |
+| **2B.8** Trial participation | A student takes part on trial and can turn it into an enrolment | `UJ-15.S28`, `S29`, `E13` | `enrolments.trial`, warning `TRIAL`, no WS, no draw, convert | *Schnuppern* action and marks in `OfferingInfo`, `Planner`, `Browse` | — | 2B.5 · 2B.6 |
+
+**Exit of 2B:** **Owner can test (with the student tester):** plan a week on the phone, search and enrol, enrol in spite of a rule, request a limited place with an alternative, see the draw result after the window closes on the demo clock.
+
+### Milestone 2C: Coach and Teacher Decide (27 Steps)
+
+| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2C.1** Coachees' plans | The coach confirms, returns and tunes plans | `UJ-16.S2`, `S3`, `S4`, `E4`, `E10`, `UJ-02.S10` | `CoachService`: list, `ConfirmPlan` (`WORKLOAD_LOW` with reason), `ReturnPlan` (`coach_note`), target band | `/coachees` (`CoachPlans`: list, detail view with pinned *Plan bestätigen*) | — | 2B.7 · 2C.2 |
+| **2C.2** Decide pending enrolments | The teacher or coach accepts or rejects, live | `UJ-16.S1`, `S7`, `S8`, `E1` (`go`), `E2`, `E3` | `DecideEnrolment` (comment required on reject; full offering → `WAITLISTED`), to-do counts | `/start` for teachers (`TeacherWeek`), decision card in `CoachPlans`, `TeacherModule` | Matrix: only the offering's teacher, the coach, the office | 2B.4 · 2C.1 |
+| **2C.3** On behalf | Staff enrol for a student, marked and audited | `UJ-16.S5`, `S6`, `S25`, `UJ-17.S35`, `S36`, `E27` | `Enrol` on behalf (`entered_by`), decider's own entry accepted in the same call, secretary's stays `PENDING` | Acting-for state of `Planner`; office decision in `OfferingDetail` | — | 2C.2 · 2C.4 |
+| **2C.4** My week | Families see the confirmed timetable | `UJ-15.S16`, `S17`, `E6`, `UJ-17.S54` | Week projection (states, fixed blocks), live rights change for info-only | `/start` for students and guardians (`MyWeek`: *Als Nächstes*, day list on phones, tabs *Woche · Abschlüsse · Auswertung*) | — | 2C.1 · 2C.3, 2C.5 |
+| **2C.5** Who is missing | The office and coaches see who has no confirmed plan; reminders go out | `UJ-02.S5`, `UJ-17.S26`, `S52`, `S53`, `UJ-16.E8` (`go`) | `SendPlanReminder` (draft or no plan → family; submitted → coach), dashboard figures, person page with `epochs`, plans follow a coach change | `Dashboard` enrolment state, `PersonDetail` with band and plan link | — | 2C.1 · 2C.4 |
+
+**Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
+
+### Milestone 2D: Self Modules, Changes, Cancellations, Requests (18 Steps)
+
+| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2D.1** Self modules | A student proposes a self module; the coach decides | `UJ-02.S3`, `UJ-15.S21`, `S23`, `E10`, `UJ-16.E5` | `self_modules` (`PROPOSED → REVISION_REQUESTED → APPROVED`, `decision_comment`), counts WS, occupies its window; `0120_self_modules` | `/plan/self-module` (`SelfModule`), `/coachees/self-modules/:id` (`SelfModuleReview`) | — | 2C.1 · 2D.2–2D.4 |
+| **2D.2** Change a released offering | A teacher or the admin changes an offering with enrolments; all are told | `UJ-14.E12`, `E13`, `UJ-17.S47`, `S55` | `UpdateOffering` in any state with notices (old → new, message), clash warnings in plans, maximum below confirmed (`CAPACITY` with reason), window change of an epoch | Effect line in `OfferingEdit`, `Epochs`; clash state in `Planner`, `CoachPlans` | Go test: three groups notified once each | 2C.2 · 2D.1, 2D.3 |
+| **2D.3** Cancel and move | Offerings are cancelled and students moved, with notices | `UJ-14.E4`, `UJ-17.S40`, `E18`, `S37` | `CancelOffering` with enrolments (`OFFERING_CANCELLED`, `EPOCH_STARTED` warning), `MoveEnrolment` (`MOVED`) | Cancel and move panels in `OfferingDetail`, `Enrolments` | — | 2B.6 · 2D.2 |
+| **2D.4** Requests to the rule owner | Removal after the window and places over the maximum are decided by their owner | `UJ-15.E2`, `UJ-16.S24`, `UJ-17.S45`, `S46`, `E21` | `core/override`: `override_requests`, replay with `override_reason`; owners: coach (removal), offering's teacher (capacity), admin (all); `0121_override_requests` | *Anfragen* panels in `CoachPlans`, `TeacherModule`; `/requests` (`Requests`) | Matrix rows for `OverrideService` | 2C.2 · 2D.1 |
+
+**Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student and decide it as coach.
+
+### Milestone 2E: Lists, Calendar, Notification Choice, Import (17 Steps)
+
+| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2E.1** Participant lists and exports | Lists as CSV and A4 PDF; the enrolments export with its history | `UJ-16.S9`, `S10`, `UJ-17.S42`, `E19`, `UJ-13.S3` | `internal/pdf` (first use: A4 table, Helvetica), `ExportSink` CSV with history, `MISSING_EXTERNAL_ID` warning, `trial` column | Participants tab in `TeacherModule`; `/exports` (`Exports`) | PDF golden-file test | 2C.2 · 2E.2–2E.4 |
+| **2E.2** Calendar | Week plans as `.ics` file and subscription | `UJ-15.S18`, `S19`, `E9` (`go`), `UJ-16.S14`, `UJ-11.S11` | Own iCal writer, `ical_feeds` (hashed token, renew), `GET /ical/v1/{file}`, per student, family and teacher; only confirmed enrolments; `0130_ical` | *Kalender exportieren* in `MyWeek`, `TeacherWeek`, `Account` | iCal validity test | 2C.4 · 2E.1 |
+| **2E.3** Notification choice; feature off | People choose how they are told; a disabled feature answers `UNIMPLEMENTED` | `UJ-11.S10`, `E10`, `UJ-13.S10`, `UJ-13.E2` (`go`) | `notification_preferences` per topic (immediately, daily, off), daily digest job; `0131_notification_prefs` | Notification section of `Account` | Clock-driven digest test | 1A.9 · 2E.1 |
+| **2E.4** Catalog import | The existing modules and offerings come in once from CSV | `UJ-17.S48`, `E23`, `E24` | Import kind `catalog` on the adapter runner (`modules.csv`, `offerings.csv`, existing `external_id` skipped and listed, offerings as `DRAFT`) | `/modules/import` (`ModuleImport`) | CSV fixtures | 2A.7 · 2E.1 |
+
+**Exit of 2E:** **Owner can test:** print a participant list, subscribe to the family calendar on the phone, choose a daily summary, import a sample catalog.
+
+### Milestone 2F: Completions and Self-Reflection (17 Steps)
+
+| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2F.1** Record completions | The teacher records who completed a module | `UJ-02.S7`, `E9`, `UJ-16.S11`, `S12`, `E6`, `E7` | `module_completions`, `RecordCompletions` (`CLOSING_WEEK_PASSED` with reason), notices per completion; `0140_completions` | *Abschluss* tab in `TeacherModule` (compact rows, pinned save bar with effect line) | — | 2C.2 · 2F.3 |
+| **2F.2** Completion sheet | Assessment, second attempt, goal ratings; self modules | `UJ-16.S21`, `S22`, `S23`, `S13`, `E11`, `E12` | `assessed_on`, `required_percent`, `retake_on`, `retake_percent`, `goal_ratings` (goal text copied), coach records self modules, `GetCompletionSheet` | *Abschlussblatt* in `TeacherModule`, completion block in `SelfModuleReview` | — | 2F.1 · 2F.3 |
+| **2F.3** Completions and self-reflection for the student | The student sees completions and reflects before and after the assessment | `UJ-15.S20`, `S27`, `E12`, `E15`, `E16` (`go`) | `self_reflections` (one payload per enrolment), `SaveSelfReflection`, `GetSelfReflection`, read-only once the completion is recorded; `0141_self_reflections` | `/start/completions` (`Completions`), `/start/reflection/:enrolment` (`SelfReflection`, autosave) | Matrix: student, guardian with `academic_view`, coach, offering's teachers | 2F.1 (2F.2 for the teacher's side-by-side view) · 2F.2 |
+
+**Exit of 2F:** security review of completions. **Owner can test:** as teacher fill a completion sheet with a second attempt; as student rate the learning goals and see the completion appear live.
+
+### Milestone 2G: Reports and Real-Size Seed (16 Steps)
+
+| Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2G.1** Epoch report on screen | Students and guardians see the epoch report | `UJ-02.S8`, `E10` (`go`), `E12`, `E13`, `E15`, `UJ-15.E11` | `ReportService` epoch report computed on request (in target on WS completed, withdrawn and trial rows, provisional state) | `/start/report` (`Reports`: epoch view; value bar, stat tile, legend) | Go tests for every sum of the `UJ-02` fixture | 2F.2 · 2G.3 |
+| **2G.2** Year report and PDFs | The year report and both PDFs | `UJ-02.S11`, `S12` | Year report; PDF of epoch and year report (A4, boards `ReportPdf`, `ReportYearPdf`) | Year view in `Reports`, *Als PDF exportieren* | PDF golden files | 2G.1, 2E.1 · 2G.3 |
+| **2G.3** Coach statistics | The coach sees the group and writes remarks | `UJ-16.S15`, `S16`, `S19`, `S20`, `E9` | Coach statistics per epoch and year, `coach_remark` (≤ 500), admin opens any coach | `/coachees/reports` (`CoachReports`) | — | 2G.1 · 2G.2 |
+| **2G.4** Coach PDFs | Group overview and all reports in one file | `UJ-16.S17`, `S18` | Group overview PDF, merged reports PDF | Export actions in `CoachReports` | PDF golden files | 2G.2, 2G.3 · 2G.5 |
+| **2G.5** Real-size seed | The demo school has the size of a real one | `UJ-13.S8` | `demo-seed` with about 50 pupils, 60–80 offerings per epoch, 12–14 enrolments per pupil, written through the domain services | Planner and search checked at that size (`UJ-13.S8`) | — | 2B.2 · 2G.4 |
+
+**Exit of Phase 2:** all 185 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves the production tag bump; the school imports its real roster.
+
+## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
+
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`; `UJ-16.E1`, `E8`.
+
+| Slice | Steps |
+| :--- | :--- |
+| K1 | — |
+| K2 | UJ-01.S6, UJ-01.E6, UJ-01.E7 |
+| K3 | UJ-01.E2, UJ-01.E3, UJ-01.E4 |
+| K4 | UJ-13.S9, UJ-13.E6, UJ-13.S5, UJ-13.E5 |
+| K5 | UJ-01.S3, UJ-01.S8, UJ-01.S9, UJ-01.S10, UJ-01.E5, UJ-01.E9 |
+| K6 | UJ-12.E1, UJ-12.E7 |
+| K7 | UJ-13.E3 |
+| K8 | UJ-12.S1, UJ-12.S4, UJ-12.E2, UJ-12.E5, UJ-12.E6 |
+| K9 | UJ-12.S2, UJ-12.S3 |
+| K10 | UJ-13.S4, UJ-13.S6, UJ-13.S7, UJ-13.E4 |
+| 1A.1 | UJ-17.S1, UJ-17.S2, UJ-17.S3, UJ-17.S4, UJ-17.S7, UJ-17.S9 |
+| 1A.2 | UJ-17.S5, UJ-17.S6, UJ-17.S8, UJ-17.S49, UJ-17.S10, UJ-17.E1 |
+| 1A.3 | UJ-01.S4, UJ-01.S11, UJ-17.E6, UJ-17.E7 |
+| 1A.4 | UJ-17.S11, UJ-17.S12, UJ-17.S13, UJ-17.E2, UJ-17.E3, UJ-17.E4 |
+| 1A.5 | UJ-17.E5, UJ-13.S1, UJ-13.E1 |
+| 1A.6 | UJ-01.S1, UJ-01.S5, UJ-01.E8 |
+| 1A.7 | UJ-17.S14, UJ-17.S15, UJ-17.S16, UJ-17.E11 |
+| 1A.8 | UJ-17.S17, UJ-17.S18, UJ-17.E8 |
+| 1A.9 | UJ-11.S17, UJ-11.E13, UJ-11.E14, UJ-11.E15 |
+| 1B.1 | UJ-17.S19, UJ-17.S20, UJ-17.S22 |
+| 1B.2 | UJ-17.S24, UJ-17.S50, UJ-17.S51, UJ-17.E10 |
+| 1B.3 | UJ-17.S25, UJ-17.E12 |
+| 1C.1 | UJ-01.S2, UJ-01.S7, UJ-01.E1, UJ-01.E10 |
+| 1C.2 | UJ-01.S12, UJ-11.S8, UJ-11.S13, UJ-11.E9 |
+| 1C.3 | UJ-11.S1, UJ-11.S9, UJ-11.S12, UJ-11.S2, UJ-11.E12, UJ-11.S16 |
+| 2A.1 | UJ-17.S28, UJ-17.S29, UJ-17.E14, UJ-17.E15, UJ-17.S23, UJ-17.E26 |
+| 2A.2 | UJ-14.S1, UJ-14.S2, UJ-14.S14, UJ-14.S19, UJ-14.E1, UJ-14.E6 |
+| 2A.3 | UJ-14.S3, UJ-14.S4, UJ-14.S5, UJ-14.E8, UJ-02.E3 |
+| 2A.4 | UJ-14.S6, UJ-14.S7, UJ-14.S15, UJ-14.S18, UJ-14.E5, UJ-14.E7 |
+| 2A.5 | UJ-14.S8, UJ-14.S9, UJ-14.S11, UJ-14.S12, UJ-14.S21, UJ-14.E9 |
+| 2A.6 | UJ-14.S10, UJ-14.S16, UJ-14.S20, UJ-14.E2, UJ-14.E3, UJ-14.E10 |
+| 2A.7 | UJ-17.S30, UJ-17.S31, UJ-17.S34, UJ-17.E16, UJ-14.S17, UJ-17.E25 |
+| 2A.8 | UJ-14.S13, UJ-14.E11, UJ-17.S27, UJ-17.E13, UJ-17.E28 |
+| 2B.1 | UJ-15.S1, UJ-15.S2, UJ-15.S3, UJ-15.S4, UJ-15.S13, UJ-15.S24 |
+| 2B.2 | UJ-15.S5, UJ-15.S6, UJ-15.S7, UJ-15.S8, UJ-15.S26, UJ-15.E8 |
+| 2B.3 | UJ-15.S9, UJ-15.S11, UJ-15.S25, UJ-15.S22, UJ-13.S2, UJ-01.S13 |
+| 2B.4 | UJ-15.S12, UJ-15.E1, UJ-15.E14, UJ-15.E3, UJ-02.E4, UJ-02.E6 |
+| 2B.5 | UJ-15.S10, UJ-15.E4, UJ-02.S9, UJ-02.S15, UJ-02.S16, UJ-02.E11 |
+| 2B.6 | UJ-17.S32, UJ-17.E17, UJ-17.S38, UJ-17.S39, UJ-17.S41 |
+| 2B.7 | UJ-02.S2, UJ-15.S14, UJ-15.S15, UJ-15.S30, UJ-15.E5, UJ-15.E7 |
+| 2B.8 | UJ-15.S28, UJ-15.S29, UJ-15.E13 |
+| 2C.1 | UJ-16.S2, UJ-16.S3, UJ-16.S4, UJ-16.E4, UJ-16.E10, UJ-02.S10 |
+| 2C.2 | UJ-16.S1, UJ-16.S7, UJ-16.S8, UJ-16.E1, UJ-16.E2, UJ-16.E3 |
+| 2C.3 | UJ-16.S5, UJ-16.S6, UJ-16.S25, UJ-17.S35, UJ-17.S36, UJ-17.E27 |
+| 2C.4 | UJ-15.S16, UJ-15.S17, UJ-15.E6, UJ-17.S54 |
+| 2C.5 | UJ-02.S5, UJ-17.S26, UJ-17.S52, UJ-17.S53, UJ-16.E8 |
+| 2D.1 | UJ-02.S3, UJ-15.S21, UJ-15.S23, UJ-15.E10, UJ-16.E5 |
+| 2D.2 | UJ-14.E12, UJ-14.E13, UJ-17.S47, UJ-17.S55 |
+| 2D.3 | UJ-14.E4, UJ-17.S40, UJ-17.E18, UJ-17.S37 |
+| 2D.4 | UJ-15.E2, UJ-16.S24, UJ-17.S45, UJ-17.S46, UJ-17.E21 |
+| 2E.1 | UJ-16.S9, UJ-16.S10, UJ-17.S42, UJ-17.E19, UJ-13.S3 |
+| 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-16.S14, UJ-11.S11 |
+| 2E.3 | UJ-11.S10, UJ-11.E10, UJ-13.S10, UJ-13.E2 |
+| 2E.4 | UJ-17.S48, UJ-17.E23, UJ-17.E24 |
+| 2F.1 | UJ-02.S7, UJ-02.E9, UJ-16.S11, UJ-16.S12, UJ-16.E6, UJ-16.E7 |
+| 2F.2 | UJ-16.S21, UJ-16.S22, UJ-16.S23, UJ-16.S13, UJ-16.E11, UJ-16.E12 |
+| 2F.3 | UJ-15.S20, UJ-15.S27, UJ-15.E12, UJ-15.E15, UJ-15.E16 |
+| 2G.1 | UJ-02.S8, UJ-02.E10, UJ-02.E12, UJ-02.E13, UJ-02.E15, UJ-15.E11 |
+| 2G.2 | UJ-02.S11, UJ-02.S12 |
+| 2G.3 | UJ-16.S15, UJ-16.S16, UJ-16.S19, UJ-16.S20, UJ-16.E9 |
+| 2G.4 | UJ-16.S17, UJ-16.S18 |
+| 2G.5 | UJ-13.S8 |
+
+Self-check (run after every change to this table or to the phase rows; must print nothing): the step IDs of this table equal the non-`COULD` steps of phases 0–2 in the *Phases* table, each exactly once.
+
+## 8. Risks and Their Slice-Level Mitigation
+
+| Risk | Mitigation | Where |
+| :--- | :--- | :--- |
+| NgGoRPC v2 (released 2026-12-06) differs from the option names in AGENTS §5 | A compile test references every named option and method before anything is built on it | K1 |
+| The raw RPC client for denial steps does not run outside Angular | Prove `NgGoRpcClient` in the Node test process; otherwise write a small frame client in `e2e/fixtures` | K3 |
+| The bundle budget is unrealistic | Measure the empty shell, set the number in `REQ-TECH-SYS-004`, enforce it from then on | K1 |
+| Flaky "live" tests with zero retries | Clock + `quiesce` instead of waits; every new test runs five times before a slice is accepted; nightly repeat run | every slice |
+| Agents weaken gates to get green | Gate configuration, thresholds and `steps.tsv` are orchestrator-only; the diff of a slice may not touch them | every slice |
+| Fixture drift over 250 tests | One seed package with exported constants; tests never hold literals of names, dates or WS | K2 onward |
+| Mailpit cannot reject a single recipient | Check in 1A.7; else a local SMTP stub in the harness | 1A.7 |
+| The owner's inputs arrive late (push permission, registry, SMTP, OAuth) | K1–K9 and phases 1–2 run locally without them; the roll-out at each milestone end waits and is recorded in Status | K8, K10, 1C.1 |
+| A slice turns out larger than one run | The agent stops after the happy-path steps, reports, and the orchestrator splits the slice here in the plan | every slice |
+| One PDF writer for lists and reports | Built once in 2E.1 with a golden-file test; 2G.2 and 2G.4 only add layouts | 2E.1 |
+
+## 9. Later Phases (Planned in Slices When Phase 2 Is Accepted)
+
+**3: Theme studio, schedules & accounts.** School theme by the admin ([ADR-26](DECISIONS.md): five values, PNG logo, live restyle), switching languages and sign-in providers off, the office's handling of other people's calendar links; half-day schedules (`bit(10)`, `WITHOUT OVERLAPS`, `PERIOD` FK) and change requests; passkeys, password login, four-eyes recovery, offboarding; scheduled HTTPS roster fetch. Exit: a schedule change runs end to end, alone and together with `epochs` (the planner then warns about windows outside the attended half-days, through `Presence`).
+
+**4: Health, learning & daily operations.** `health` (`audit` schema DDL, health profiles, key rotation); learning reports and support plans (`SHOULD`); absences cascading through in-transaction handlers to `meals`, `bus` and `care`; kitchen view on a paired tablet; bus manifest with the offline vault; care with pickup verification; substitutions; A4 fallback prints. Exit: one absence updates every enabled feature in one transaction, and each of the four features passes its steps alone.
+
+**5: Safety.** Roll call, missing-child cases and escalation, late/early pickups, proxy absences, pickup restrictions, emergency broadcasts with acknowledgements. Exit: an unreported absence raises the alert live and escalates.
+
+**6: Communication.** Announcements with RSVP, read receipts and nudges; photo consent; Web Push (`SHOULD`); threads with quiet hours; conferences; the child calendar fed by every enabled feature through `CalendarSource`. Exit: quiet hours hold and release messages on time; two parents racing for one conference slot get one booking.
+
+**7: Finance.** Split contracts with Rappen splits, deposits, variable charges from `billable_lines`, credit notes; QR-bill v2.4; camt `.001.08` reconciliation; Banana CSV; GeBüV archive. Exit: generated QR-bills validate against the SIX samples; a camt file reconciles idempotently.
+
+**8: Admissions & lifecycle.** Inquiry form, pipeline, trial days, offer, atomic acceptance through `Lifecycle`; address and guardian changes with live rights invalidation; withdrawal with exit checklist. Exit: an inquiry becomes an enrolled student without re-typing.
+
+**9: Privacy & M365.** Co-consent, DPO viewer, DSAR export, retention job, deletion requests, privacy notices; M365 via Graph ([ADR-17](DECISIONS.md)). Exit: a data export contains every enabled feature's data; expired data is deleted on the simulated date.
+
+**10: Release.** Full day-1 import with all features, rollover wizard, pupil lists on request, remaining operator commands and watchdog alerts, maintenance notice and reload prompt, incident response, benchmark on `1 vCPU / 1 GB`. The own-VM install path is built only if a school asks for it. Exit: the rollover is all-or-nothing under a kill test; the benchmark meets the budgets of [OVERVIEW](architecture/OVERVIEW.md).
