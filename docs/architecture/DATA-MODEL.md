@@ -7,11 +7,12 @@ Rationale: [ADR-02, ADR-06, ADR-07, ADR-09](../DECISIONS.md). One database = one
 1. **Keys:** `uuidv7()` primary keys. Extensions `btree_gist` and `citext`.
 2. **Time:** half-open `[start, end)` ranges. `daterange` for validity, `tstzrange` for slots. Adjacent periods meet without gaps.
 3. **Temporal keys:** `PRIMARY KEY (student_id, …, valid_period WITHOUT OVERLAPS)`. Children reference `student_enrollments (student_id, PERIOD active_period)` with `NO ACTION DEFERRABLE INITIALLY DEFERRED`. Withdrawal truncates child periods, then the enrollment, in one transaction. History is never deleted.
-4. **Bookings with cancellation history:** `EXCLUDE USING gist (teacher_id WITH =, slot_period WITH &&) WHERE (status = 'CONFIRMED')`. Attendee rows carry a denormalised `slot_period`/`status` so that the per-guardian exclusion works.
+4. **Bookings with cancellation history:** `EXCLUDE USING gist (teacher_id WITH =, slot_period WITH &&) WHERE (status = 'CONFIRMED')`. A guardian's overlapping bookings are checked in the service as a warning, not by a constraint ([ADR-23](../DECISIONS.md)).
 5. **Payloads & money:** structured payloads are Protobuf `BYTEA`, never untyped `JSONB`. Money is `BIGINT` Rappen (`amount_minor`).
 6. **Emails:** `CITEXT`. Age checks use an `age_band`. Exact birth dates stay in core records.
 7. **Concurrency:** editable aggregates carry a `row_version`. Stale writes return `ABORTED`.
 8. **Retention:** every personal-data table registers a category in `retention_policies` (§4).
+9. **Overrides:** records whose rules can be overridden carry `override_reason`, `override_by` and `override_at` (all `NULL` normally). `CHECK` constraints for soft rules accept the row when `override_reason IS NOT NULL` ([ADR-23](../DECISIONS.md)).
 
 ## 2. Families
 
@@ -39,7 +40,7 @@ erDiagram
 | :--- | :--- | :--- |
 | School & auth | `school_settings` (1 row), `users`, `auth_sessions`, `auth_email_tokens`, `auth_oauth_states`, `auth_oauth_links`, `auth_passkeys`, `auth_passkey_ceremonies`, `auth_totp`, `auth_recovery_codes`, `auth_ws_tickets`, `device_pairings` | Hashed tokens; `DELETE … RETURNING` redemption; `roles` bitmask |
 | People | `households`, `guardians`, `students`, `student_guardians`, `authorized_pickup_persons`, `pickup_restrictions`, `emergency_contacts`, `student_enrollments`, `staff_substitutions`, `import_batches` | Type S: `postal_code`, `town`, `country_code` `NOT NULL`; `street` (70), `building_number` (16) nullable |
-| Academics | `academic_years`, `epochs`, `modules`, `module_prerequisites`, `module_wishes`, `module_allocations`, `self_directed_modules`, `student_weekly_schedules`, `schedule_change_requests`, `learning_reports` | `halfdays_mask bit(10) CHECK (bit_count >= 5)`; cycle check `WITH RECURSIVE … CYCLE` |
+| Academics | `academic_years`, `epochs`, `modules`, `module_prerequisites`, `module_wishes`, `module_allocations`, `self_directed_modules`, `student_weekly_schedules`, `schedule_change_requests`, `learning_reports` | `halfdays_mask bit(10) CHECK (bit_count >= 5 OR override_reason IS NOT NULL)`; cycle check `WITH RECURSIVE … CYCLE` |
 | Operations | `absences`, `meal_subscriptions`, `meal_day_overrides`, `menus`, `bus_routes`, `bus_stops`, `bus_subscriptions`, `bus_ride_overrides`, `bus_checkins`, `care_offers`, `care_bookings`, `care_checkins` | `meal_day_overrides UNIQUE (student_id, meal_date)` with separate `kitchen_attending` / `billable` |
 | Safety | `attendance_sessions`, `attendance_records`, `missing_child_cases`, `leave_requests`, `emergency_broadcasts`, `broadcast_acks`, `evacuation_events`, `evacuation_marks`, `incident_reports`, `medication_plans`, `medication_administrations` | `UNIQUE (session_id, student_id)` |
 | Communication | `announcements`, `announcement_responses`, `read_receipts`, `threads`, `messages`, `quiet_hours`, `conference_slots`, `conference_bookings`, `conference_booking_attendees`, `ical_feeds`, `notification_preferences`, `push_subscriptions`, `photo_tags`, `volunteer_shifts`, `volunteer_signups` | iCal tokens stored as SHA-256; push subscription deleted with its session |

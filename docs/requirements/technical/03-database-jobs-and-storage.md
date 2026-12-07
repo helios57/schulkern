@@ -3,7 +3,7 @@
 | ID | Prio | Requirement & Verification |
 | :--- | :--- | :--- |
 | `REQ-TECH-DB-001` | MUST | **Temporal keys:** half-open `daterange` with `WITHOUT OVERLAPS` keys (`btree_gist`), and `PERIOD` FKs to `student_enrollments` (`NO ACTION`, `DEFERRABLE INITIALLY DEFERRED`; the referenced key itself is not deferrable). Withdrawal truncates child periods, then the enrollment, in one transaction ([ADR-06](../../DECISIONS.md)). |
-| `REQ-TECH-DB-002` | MUST | **Schema invariants:** `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5)`. Prerequisite cycles are rejected via `WITH RECURSIVE … CYCLE`. Bookings use `EXCLUDE USING gist (…) WHERE (status = 'CONFIRMED')` per teacher and per attending guardian. |
+| `REQ-TECH-DB-002` | MUST | **Schema invariants:** `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`. Prerequisite cycles are rejected via `WITH RECURSIVE … CYCLE`. Bookings use `EXCLUDE USING gist (…) WHERE (status = 'CONFIRMED')` per teacher slot. |
 | `REQ-TECH-DB-003` | MUST | **Commit-ordered outbox:** each mutating transaction inserts `domain_events` (`published_seq NULL`) + `pg_notify`. A single-leader relay (`pg_try_advisory_lock`, `FOR UPDATE SKIP LOCKED`) stamps `published_seq = nextval('domain_events_pub_seq')`. Clients never read by `IDENTITY` order. |
 | `REQ-TECH-DB-004` | MUST | **Job queue:** `background_jobs` + `FOR UPDATE SKIP LOCKED` + `LISTEN/NOTIFY`, with idempotency keys, exponential backoff and a dead-letter state (~100 lines, no library). |
 | `REQ-TECH-DB-006` | MUST | **Blob store:** content-addressed files under one directory (opened via `os.Root`), with SHA-256 verified on read. Finalized vouchers are immutable. |

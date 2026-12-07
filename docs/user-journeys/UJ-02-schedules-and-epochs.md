@@ -1,7 +1,7 @@
 # User Journey `UJ-02`: Weekly Half-Day Schedule Change & Fair Epoch Module Allocation
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-03` (OS Student Nora), `UP-04` (Teacher/Mentor Lukas), `UP-09` (School Admin)
-- **Requirements:** `REQ-CUST-ACAD-001`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`–`REQ-CUST-ACAD-017`, `REQ-TECH-DB-001`, `REQ-TECH-DB-002`, `REQ-TECH-DB-003`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-006`
+- **Requirements:** `REQ-CUST-ACAD-001`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`–`REQ-CUST-ACAD-017`, `REQ-TECH-DB-001`, `REQ-TECH-DB-002`, `REQ-TECH-DB-003`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-006`, `REQ-CUST-GOV-021`
 - **Preconditions:**
   1. Leo (primary, `UP-01`'s son) enrolled `[2026-08-17, 2027-07-31)`, 6 half-days (`Mon AM/PM, Tue AM, Wed AM, Thu AM/PM`, `bit_count = 6`).
   2. Nora (`UP-03`, OS) enrolled with 8 half-days; completed *Woodworking I* in Epoch 1.
@@ -42,11 +42,11 @@
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |
-| `UJ-02.E1` | Schedule with 4 half-days (`bit_count = 4`), via UI or raw RPC. | `INVALID_ARGUMENT` from service validation and `CHECK (bit_count(halfdays_mask) >= 5)`. |
-| `UJ-02.E2` | Period `[2027-06-01, 2027-08-15)` beyond `student_enrollments.active_period` (`2027-07-31`). | Rejected by the `PERIOD` foreign key. |
+| `UJ-02.E1` | `UP-01` requests a schedule with 4 half-days (`bit_count = 4`); `UP-09` reviews it. | `UP-01` sees the warning *"below the 5 half-day minimum"* and can still submit. `UP-09` approves with override reason *"medical, until Easter"*: saved with `override_reason`, *Override* badge, admin audit row. Without a reason the DB `CHECK` rejects it. |
+| `UJ-02.E2` | Period `[2027-06-01, 2027-08-15)` beyond `student_enrollments.active_period` (`2027-07-31`). | Rejected by the `PERIOD` foreign key; the UI offers `UP-09` to extend the enrollment first. |
 | `UJ-02.E3` | Prerequisite cycle *Module A* ↔ *Module B* (2- or 3-hop). | Found by `WITH RECURSIVE ... CYCLE`; `FAILED_PRECONDITION`. |
-| `UJ-02.E4` | Student without *Woodworking I* ranks *Woodworking II* via raw RPC. | Rejected: prerequisite unmet. |
+| `UJ-02.E4` | Student without *Woodworking I* ranks *Woodworking II*. | Warning *"prerequisite missing"*; the wish is kept pending. `UP-09` waives the prerequisite with a reason (badge, audit row) or declines it. |
 | `UJ-02.E5` | Two admins approve conflicting requests for one student concurrently. | Serialized (`FOR UPDATE` + `WITHOUT OVERLAPS`); second gets a conflict error; timeline intact. |
-| `UJ-02.E6` | Wishes submitted 1 minute after window close (`clock.Clock`). | `FAILED_PRECONDITION: WINDOW_CLOSED`; treated as non-submitter (`UJ-02.S5`). |
+| `UJ-02.E6` | Wishes submitted 1 minute after window close (`clock.Clock`). | Saved as *late* and sent to `UP-09`, who accepts them with a reason before the allocation run; otherwise the student is treated as a non-submitter (`UJ-02.S5`). |
 | `UJ-02.E7` | Two modules in one room at overlapping half-days (`REQ-CUST-ACAD-017`). | Room-conflict warning; publish needs an explicit acknowledgement, stored in the audit trail. |
 | `UJ-02.E8` | Kitchen (`UP-05`) or Finance (`UP-08`) calls `GetSupportPlan` for Leo. | `PERMISSION_DENIED`; denial logged via `audit.append`. |

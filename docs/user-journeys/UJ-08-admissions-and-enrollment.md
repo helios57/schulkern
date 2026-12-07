@@ -1,7 +1,7 @@
 # User Journey `UJ-08`: Inquiry, Trial Days, Waitlist & Digital Enrollment
 
 - **Actors:** `UP-13` (applicant family Dubois), `UP-12` (Secretary Andrea), `UP-09` (School Admin), `UP-04` (Teacher Lukas), `UP-08` (Finance Thomas), `UP-01` (existing family, sibling)
-- **Requirements:** `REQ-CUST-ADM-001` – `REQ-CUST-ADM-005`, `REQ-CUST-ADM-010`, `REQ-CUST-FIN-011`, `REQ-TECH-SEC-012`, `REQ-TECH-SEC-013`, `REQ-TECH-DB-007`, `REQ-TECH-DB-008`, `REQ-TECH-SYS-009`
+- **Requirements:** `REQ-CUST-ADM-001` – `REQ-CUST-ADM-005`, `REQ-CUST-ADM-010`, `REQ-CUST-FIN-011`, `REQ-TECH-SEC-012`, `REQ-TECH-SEC-013`, `REQ-TECH-DB-007`, `REQ-TECH-DB-008`, `REQ-TECH-SYS-009`, `REQ-CUST-GOV-021`
 - **Preconditions:**
   1. Entry year 2027/28 open; Kindergarten 12 places, 11 promised.
   2. Information evening `2027-01-20 19:30` (40 seats); 3 Kindergarten trial-day slots.
@@ -41,4 +41,4 @@
 | `UJ-08.E2` | Applicant link used after offer expiry or applicant deletion. | Generic *"link no longer valid"* page; no status revealed. |
 | `UJ-08.E3` | Declined applicant reaches 6 months after decision (`clock.Clock`). | Applicant, feedback and documents deleted; deletion report entry. Waitlist opt-ins kept until next year's decision. |
 | `UJ-08.E4` | Both guardians accept concurrently. | One conversion (idempotent command + unique `applicant_id`); second click shows *"already accepted"*. |
-| `UJ-08.E5` | Acceptance after a manual over-promise filled the stage. | `FAILED_PRECONDITION: CAPACITY`; leadership alerted; never over capacity. |
+| `UJ-08.E5` | Acceptance after a manual over-promise filled the stage. | Warning *"stage full (24/24)"*; leadership accepts with an override reason (stage shows `25/24`, badge, audit row) or puts the family on the waitlist. |

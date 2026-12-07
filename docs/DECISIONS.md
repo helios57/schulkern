@@ -28,6 +28,7 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 | [ADR-20](#adr-20--boring-operations) | Boring operations |
 | [ADR-21](#adr-21--hosting-in-switzerland-or-the-eu) | Hosting in Switzerland or the EU |
 | [ADR-22](#adr-22--school-rules-are-settings-leave-is-decided-individually) | School rules are settings; leave is decided individually |
+| [ADR-23](#adr-23--rules-warn-staff-can-always-override) | Rules warn; staff can always override |
 
 ---
 
@@ -60,8 +61,8 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 
 ### ADR-06 · PostgreSQL 18 enforces temporal invariants
 - **Facts:** PG 18 (released 2025-09-25) supports `PRIMARY KEY/UNIQUE … WITHOUT OVERLAPS` (GiST-backed; scalar key parts need `btree_gist`) and `FOREIGN KEY … PERIOD`. Temporal FKs support only `NO ACTION`, can be `DEFERRABLE` (PG 18 regression tests), and the referenced key must not be deferrable. `uuidv7()` is built in. `VIRTUAL` is the default for generated columns. [PG 18 CREATE TABLE](https://www.postgresql.org/docs/18/sql-createtable.html) · [release notes](https://www.postgresql.org/docs/18/release-18.html)
-- **Decision:** half-open `daterange` keys `WITHOUT OVERLAPS`, `PERIOD` FKs (`NO ACTION`, `DEFERRABLE INITIALLY DEFERRED`) to `student_enrollments`, `EXCLUDE … WHERE status = 'CONFIRMED'` for bookings, `bit(10)` half-day masks with `CHECK (bit_count >= 5)`, and `uuidv7()` keys. Write `STORED` explicitly for stored generated columns.
-- **Consequences:** double bookings and overlapping periods are impossible even under races. Withdrawal truncates children before the parent in one transaction.
+- **Decision:** half-open `daterange` keys `WITHOUT OVERLAPS`, `PERIOD` FKs (`NO ACTION`, `DEFERRABLE INITIALLY DEFERRED`) to `student_enrollments`, `bit(10)` half-day masks with `CHECK (bit_count >= 5 OR override_reason IS NOT NULL)` ([ADR-23](#adr-23--rules-warn-staff-can-always-override)), `EXCLUDE … WHERE status = 'CONFIRMED'` per teacher slot, and `uuidv7()` keys. Write `STORED` explicitly for stored generated columns.
+- **Consequences:** two families on one slot and overlapping periods are impossible even under races. A guardian's overlapping conferences are a warning, not a constraint. Withdrawal truncates children before the parent in one transaction.
 
 ### ADR-09 · Protobuf payloads, integer Rappen, civil dates
 - **Facts:** untyped JSON blobs drift silently. Floating-point money produces rounding errors. Swiss cash rounding uses 5 Rappen.
@@ -147,6 +148,16 @@ Format: **Facts** (with sources) → **Decision** → **Consequences**.
 - **Consequences:** CI checks that every key exists in all four locales. Every new string needs four translations; a native speaker reviews `fr-CH` and `it-CH` before release.
 
 ## Product Behaviour
+
+### ADR-23 · Rules warn; staff can always override
+- **Facts:** the owner's rule (2026-12-07): for all things, always allow overrides, never block. At 50–300 pupils, staff know each case. A hard stop pushes them into paper or spreadsheets, and the data never reaches the system.
+- **Decision:** business rules (minimum half-days, notice periods, wish windows, cutoffs, capacities, prerequisites, guardian schedule overlaps, missing data in exports, rollover checks, refunds above the balance, debtor acceptance) are **warnings**. Staff whose role owns the rule can confirm *override* with a reason; the override is stored on the record, written to the admin audit trail and shown as a badge. Users without that role never hit a dead end: their request goes to the responsible staff member with the warning attached.
+- **Not overridable**, because they protect people or the data itself; each one shows the way forward instead:
+  - access control and security: `authz`, MFA/step-up, tickets, origins, upload malware checks, insecure boot config;
+  - consent and court orders: photo consent (remove or blur), KESB pickup restrictions (the existing emergency authorization by `UP-09`);
+  - data integrity and races: one family per slot or seat at a time, idempotency, one billing run per period, periods inside the enrollment (offer to extend it), no prerequisite cycles;
+  - output a bank or authority rejects: QR-bill currency/IBAN/reference rules, the SIX character set (transliterate), Type S fields, GeBüV immutability (correct via credit note).
+- **Consequences:** one `override_reason` column (plus actor and time) on records whose rules can be overridden. `FAILED_PRECONDITION` is used only for the hard cases above; soft rules return the warning and accept a retry with `override_reason`. Overrides are reviewable in the admin audit trail.
 
 ### ADR-12 · Email is guaranteed, Web Push is a bonus
 - **Facts:** on iOS/iPadOS, Web Push works only for web apps added to the Home Screen (iOS 16.4+; Declarative Web Push since 18.4), and permission needs a user gesture. [WebKit](https://webkit.org/?p=13878)

@@ -38,7 +38,7 @@
 | :--- | :--- | :--- |
 | `UJ-12.E1` | Production boot without `SCHULKERN_FIELD_KEYS` or with an `http://` base URL. | Refuses to start, precise error; never degraded. |
 | `UJ-12.E2` | Database unreachable 60 s. | `/readyz` fails; clients show *"reconnecting"*; then pool recovers, clients resume via `resilientStream`, no command applied twice. |
-| `UJ-12.E3` | Disk at 90%. | Watchdog alert email; uploads rejected with clear message; portal otherwise normal. |
+| `UJ-12.E3` | Disk at 90%. | Watchdog alert email and an admin banner; uploads continue until a write actually fails, then a clear message; portal otherwise normal. |
 | `UJ-12.E4` | Role `schulkern_app` runs `UPDATE`/`DELETE` on `audit.entries`. | PostgreSQL `permission denied`; only `audit.append(...)` works. |
 | `UJ-12.E5` | Backup target unreachable 2 nights. | Watchdog alert email when last backup > 26 h old; local backups kept until upload succeeds. |
 | `UJ-12.E6` | Second instance started against the same database. | One holds migration lock and outbox relay leadership; no event gets two `published_seq`; no job runs twice. |

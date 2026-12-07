@@ -6,14 +6,14 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 1. **State:** the specification is complete, and no application code exists yet. Start at [docs/PLAN.md](docs/PLAN.md) Phase 0 (walking skeleton). Don't skip phases.
 2. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
-3. **Decisions are settled:** [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-22`). Change one only with new facts, by editing the ADR in place.
+3. **Decisions are settled:** [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-23`). Change one only with new facts, by editing the ADR in place.
 4. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks (§4–§6). Build the simplest thing that passes the journey step (§7).
 5. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
 6. **Never commit real personal data,** school names, IBANs or credentials. Use *Freie Schule Aare*, the personas, and `@example.ch` / `@demo.schulkern.test`.
 
 ## 1. Numbers (Keep Current)
 
-172 requirements (137 MUST · 29 SHOULD · 6 COULD) · 15 personas · 12 journeys with 156 steps · 22 ADRs. MIT license; the repository stays private until the partner school approves publication.
+173 requirements (138 MUST · 29 SHOULD · 6 COULD) · 15 personas · 12 journeys with 156 steps · 23 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -60,11 +60,15 @@ Remove any multi-tenant parts while porting (ADR-02). Keep the parameters and th
 **Data**
 - One database = one school: no `tenant_id`, no RLS. Plain `pgx.Tx`.
 - `btree_gist` + `citext`. `daterange` `WITHOUT OVERLAPS` keys. `PERIOD` FKs `NO ACTION DEFERRABLE INITIALLY DEFERRED` (the referenced key is not deferrable). Withdrawal: children first, then the enrollment, in one transaction.
-- `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5)`.
-- Bookings: `EXCLUDE … WHERE (status = 'CONFIRMED')` per teacher and per attending guardian.
+- `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`.
+- Bookings: `EXCLUDE … WHERE (status = 'CONFIRMED')` per teacher slot. A guardian's overlapping bookings are a warning.
 - Protobuf `BYTEA` payloads (no untyped `JSONB`). Money is `BIGINT` Rappen, splits use 5-Rappen rounding with the remainder on share 0. `Europe/Zurich` wall-clock via `clock.Clock` (never `time.Now()` in domain code).
 - Guardian flags: `custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only`. `households` ≠ `billing_accounts`.
 - Migrations stay compatible with the previous binary. Every personal-data table has a retention category.
+
+**Overrides, never dead ends (ADR-23)**
+- Business rules warn; staff who own the rule override with a reason (stored, audited, badged). Users without that role send the request to staff instead of being refused.
+- Hard stops only for access control and security, consent and court orders, data integrity and races, and output a bank or authority rejects. Each hard stop shows the way forward.
 
 **Security & privacy**
 - Authorization only via `internal/authz` (deny by default; role + relationship facts + `device_scope`), tested against PROFILES §3.
@@ -96,13 +100,14 @@ Remove any multi-tenant parts while porting (ADR-02). Keep the parameters and th
 3. **Boring wins:** a table + `SKIP LOCKED` over a framework, CSV over an API, a runbook over a feature, paper over offline mode.
 4. **No new process or service** without a new ADR.
 5. **Only measurable numbers.** No sub-second E2E timings.
-6. **No speculative abstraction:** no plugins, rule engines, tenant UIs or feature flags (except M365).
+6. **Override, don't block** (ADR-23): a new business rule is a warning with a staff override, not a new error path.
+7. **No speculative abstraction:** no plugins, rule engines, tenant UIs or feature flags (except M365).
 
 **Against over-correction**
-7. **Keep the safety invariants:** outbox ordering, ticket auth, AAD binding, `>= 5` half-days, Type S rules, GeBüV immutability, `authz` deny-by-default.
-8. **"Also valid" is not enough** to change an ADR. It must fix a real problem.
-9. **Don't rename or renumber for aesthetics.** IDs are never reused.
-10. **Don't duplicate:** one fact lives in one place (requirement, ADR or architecture doc) and the others link to it.
+8. **Keep the safety invariants:** outbox ordering, ticket auth, AAD binding, Type S rules, GeBüV immutability, `authz` deny-by-default.
+9. **"Also valid" is not enough** to change an ADR. It must fix a real problem.
+10. **Don't rename or renumber for aesthetics.** IDs are never reused.
+11. **Don't duplicate:** one fact lives in one place (requirement, ADR or architecture doc) and the others link to it.
 
 ## 8. Changing the Docs
 

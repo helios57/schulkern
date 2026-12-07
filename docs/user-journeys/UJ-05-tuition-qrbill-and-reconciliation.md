@@ -59,7 +59,7 @@
 | `UJ-05.E3` | `UP-09` or `UP-08` overwrites or deletes a finalized invoice PDF within 10 years (GeBüV). | `PERMISSION_DENIED`; correct only via *Gutschrift* / *Stornorechnung*. |
 | `UJ-05.E4` | Reto: `GET /api/v1/invoices/{sandras_invoice_id}/qr.pdf`. | HTTP 403 (`guardian_id` not on Sandra's `billing_account`). |
 | `UJ-05.E5` | Valid-checksum `QRR` matching no invoice. | Clearing queue, reason `UNKNOWN_REFERENCE`; never auto-assigned. |
-| `UJ-05.E6` | Finance adds info-only father `UP-14` Daniel as debtor without his acceptance. | Blocked; needs an accepted contract share. |
-| `UJ-05.E7` | `pain.001` refund above the credit balance. | `FAILED_PRECONDITION`; no file. |
+| `UJ-05.E6` | Finance adds info-only father `UP-14` Daniel as debtor without his acceptance. | Warning *"no accepted contract share"*; `UP-08` can proceed with a reason (e.g. court order), shown as a badge on the contract and in the audit trail. |
+| `UJ-05.E7` | `pain.001` refund above the credit balance. | Warning with the balance; `UP-08` overrides with a reason and step-up, or reduces the amount. |
 | `UJ-05.E8` | Two concurrent billing runs (two tabs). | Second gets `ALREADY_EXISTS` (advisory lock per billing period); no duplicate invoices or QRRs. |
 | `UJ-05.E9` | Debtor opted in to eBill via the optional adapter (`REQ-CUST-FIN-018`, test server). | Delivered via adapter; QR-bill PDF still generated and archived; on failure the PDF goes by email. |

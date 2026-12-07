@@ -22,7 +22,7 @@
 
 ### `UJ-04.S3` — Conflict-Free Conferences for Siblings & Separated Parents
 1. **Action:** `UP-01` books `[16:00, 16:30)` for Leo with Teacher A, then `[16:00, 16:30)` for Nora with Teacher B, herself sole attendee.
-2. **Expected:** Blocked by the `guardian_id` GiST exclusion; prompt to pick `[16:30, 17:00)`.
+2. **Expected:** Warning *"you already have a conference at 16:00"* with `[16:30, 17:00)` suggested; `UP-01` picks it (or books anyway, e.g. if her partner attends).
 3. **Action:** For Mael, Reto books `[17:00, 17:30)`, Sandra `[17:30, 18:00)`; both succeed. Reto cancels: row `status = 'CANCELLED'`, slot immediately bookable (exclusion `WHERE status = 'CONFIRMED'`).
 
 ### `UJ-04.S4` — Child Calendar & Redacted `.ics` Feed

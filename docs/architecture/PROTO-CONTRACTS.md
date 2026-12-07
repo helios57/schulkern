@@ -33,13 +33,15 @@ Rationale: [ADR-05, ADR-09](../DECISIONS.md). `proto/` is the single source of t
 
 | Code | Meaning |
 | :--- | :--- |
-| `INVALID_ARGUMENT` | Validation failure (`< 5` half-days, IBAN/QRR, Type S field, charset) |
+| `INVALID_ARGUMENT` | Hard validation failure (IBAN/QRR, Type S field, charset) |
 | `UNAUTHENTICATED` | Session expired or invalid |
 | `PERMISSION_DENIED` | `authz` refusal |
-| `FAILED_PRECONDITION` | Domain rule: `MFA_REQUIRED`, `STEP_UP_REQUIRED`, `WINDOW_CLOSED`, `CAPACITY`, prerequisite missing, immutable voucher |
+| `FAILED_PRECONDITION` | Hard rule only: `MFA_REQUIRED`, `STEP_UP_REQUIRED`, immutable voucher, prerequisite cycle |
 | `ALREADY_EXISTS` | Booking/slot collision, duplicate run |
 | `ABORTED` | `row_version` conflict (`STALE`): reload and retry |
 | `RESOURCE_EXHAUSTED` | Rate limit or slow-consumer reset (client resyncs) |
 | `UNAVAILABLE` | Server restart (client resumes) |
+
+**Soft rules ([ADR-23](../DECISIONS.md)):** mutating requests carry an optional `override_reason`. When a soft rule (deadline, window, capacity, minimum, prerequisite, missing data) is hit, the response lists `warnings[]` with codes such as `WINDOW_CLOSED` or `CAPACITY`. For a caller allowed to override, nothing is saved until it repeats the call with a reason; for any other caller, the request is saved as pending for the responsible staff member.
 
 Errors carry a localisable key, never SQL or stack traces.

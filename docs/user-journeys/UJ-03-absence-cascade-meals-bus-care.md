@@ -48,7 +48,7 @@
 
 ### `UJ-03.S8` — Same-Day Care & Holiday Care Week
 1. **Action:** `11:00`, `UP-01` books an extra *Hort* afternoon today (lead time `2 h`, 1 place left), then 3 days of the autumn holiday care week.
-2. **Expected:** Booking succeeds; `UP-07`'s roster updates live. A second family on the same place gets `ALREADY_EXISTS`/waitlist. Holiday days appear in Leo's calendar and as draft billing lines.
+2. **Expected:** Booking succeeds; `UP-07`'s roster updates live. A second family on the same place is waitlisted; `UP-07` can add them beyond capacity with a reason. Holiday days appear in Leo's calendar and as draft billing lines.
 
 ## Edge Cases
 
@@ -58,7 +58,7 @@
 | `UJ-03.E2` | Parent cancels a morning absence at `10:30` (*"Doctor cleared Leo for afternoon"*). | Afternoon class, *Hort* and return bus restored atomically; bus/kitchen cutoffs apply if the meal was dropped. |
 | `UJ-03.E3` | Unauthorized or restricted non-custodial person attempts pickup. | Red warning banner; blocked unless `UP-09` records verified emergency guardian authorization. |
 | `UJ-03.E4` | 30 absences at `07:30:00` while the kitchen tablet is offline 30 s (`context.setOffline`). | 30 consecutive `published_seq`, none skipped; `resilientStream` delivers all in order. |
-| `UJ-03.E5` | *"Different stop today"* for Leo; target trip full. | Rejected with alternatives (*"not riding"*, *"direct pickup"*); no overbooking. |
+| `UJ-03.E5` | *"Different stop today"* for Leo; target trip full. | Alternatives offered (*"not riding"*, *"direct pickup"*) or *"ask the office"*. `UP-12` overbooks with a reason; the driver's manifest shows *+1 over capacity*. |
 | `UJ-03.E6` | Absence `Fri–Tue` over a weekend and a cantonal holiday Monday. | Overrides only Fri and Tue; no billable lines for weekend or holiday. |
 | `UJ-03.E7` | Bus tablet dies mid-trip; driver logs in on a spare phone. | Manifest has synced check-ins; unsynced ones re-entered manually; idempotency keys prevent duplicates if the dead device flushes later. |
 | `UJ-03.E8` | Parent reports an absence for a past date. | Rejected for guardians. Only `UP-12`/`UP-09` record retroactive absences, with a mandatory reason in the audit trail. |

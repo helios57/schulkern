@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, and every step becomes exactly one Playwright test tagged `@UJ-xx.Sy` (spec file `e2e/uj-xx-*.spec.ts`; UJ-12 runs as Go integration tests plus a release checklist). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**172 requirements (137 MUST · 29 SHOULD · 6 COULD) · 12 journeys · 156 steps · 15 personas**
+**173 requirements (138 MUST · 29 SHOULD · 6 COULD) · 12 journeys · 156 steps · 15 personas**
 
 ## Journeys
 
@@ -113,6 +113,7 @@ Every requirement maps to at least one journey step, and every step becomes exac
 | `REQ-CUST-GOV-018` | SHOULD | Processing register & privacy notice (Art. 12, 19 nDSG) | `UP-10`, `UP-09` | `UJ-06.S5` |
 | `REQ-CUST-GOV-019` | COULD | Age of majority | `UP-09` | `UJ-10.E6` |
 | `REQ-CUST-GOV-020` | MUST | Paired shared devices | `UP-09`, `UP-05`, `UP-07` | `UJ-11.S6`, `UJ-11.E6` |
+| `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-01`, `UP-08` | `UJ-02.E1`, `UJ-02.E6`, `UJ-07.E3`, `UJ-08.E5` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Applicant pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2` |

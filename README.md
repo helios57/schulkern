@@ -146,7 +146,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **172** requirements · **12** journeys · **156** tested steps · **15** personas · **22** ADRs | Traceability matrix |
+| 🗂️ Specification | **173** requirements · **12** journeys · **156** tested steps · **15** personas · **23** ADRs | Traceability matrix |
 
 ---
 
@@ -185,7 +185,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 </details>
 
 <details>
-<summary><b>📋 Requirements</b> (172 across 13 areas, plus explicit non-goals)</summary>
+<summary><b>📋 Requirements</b> (173 across 13 areas, plus explicit non-goals)</summary>
 
 - [**Index, conventions, definition of done & out-of-scope**](docs/requirements/README.md)
 - Customer: [Academics & epochs](docs/requirements/customer/01-core-academics-and-schedules.md) · [Daily operations](docs/requirements/customer/02-daily-operations-meals-bus-care.md) · [Communication & calendar](docs/requirements/customer/03-communication-and-calendar.md) · [Tuition & accounting](docs/requirements/customer/04-tuition-billing-and-accounting.md) · [Governance & privacy](docs/requirements/customer/05-governance-privacy-and-m365.md) · [Admissions & lifecycle](docs/requirements/customer/06-admissions-and-student-lifecycle.md) · [Attendance & safety](docs/requirements/customer/07-attendance-safety-and-emergencies.md)

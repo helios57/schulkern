@@ -10,10 +10,10 @@ Core promise: **one absence report updates every affected role instantly**.
 | `REQ-CUST-OPS-004` | MUST | **Cutoff vs. billing:** free cancellation until a configured cutoff (e.g. `08:00`). A later cancellation still removes the child from the kitchen count, but the meal stays billable unless finance waives it (*Kulanz*). |
 | `REQ-CUST-OPS-005` | MUST | **Kitchen view:** live totals (standard/vegetarian/vegan) and a per-child list with name, menu and allergy tags (anaphylaxis highlighted). Never diagnoses or absence reasons. |
 | `REQ-CUST-OPS-006` | MUST | **Routes & stops:** ordered stops with morning and afternoon times. Subscriptions per weekday and direction, so a child can use different stops for two households. |
-| `REQ-CUST-OPS-007` | MUST | **Ride exceptions:** within cutoffs: *not riding*, *parent pickup*, *different stop (if capacity allows)*. |
+| `REQ-CUST-OPS-007` | MUST | **Ride exceptions:** within cutoffs: *not riding*, *parent pickup*, *different stop*. If the trip is full, the guardian is offered alternatives or can ask the office, which can overbook with a reason the driver sees. |
 | `REQ-CUST-OPS-008` | MUST | **Driver manifest:** per-stop list of today's riders with 1-tap boarding/alighting. It keeps working through dead zones and syncs on reconnect ([ADR-13](../../DECISIONS.md)). |
 | `REQ-CUST-OPS-009` | MUST | **Trip-bound emergency numbers:** the driver sees guardian phone numbers for children on the trip only while the trip is active. |
-| `REQ-CUST-OPS-010` | MUST | **Care booking:** before/after-school care (*Hort*) and holiday blocks with capacity, deadlines and automatic waitlist promotion. |
+| `REQ-CUST-OPS-010` | MUST | **Care booking:** before/after-school care (*Hort*) and holiday blocks with capacity, deadlines and automatic waitlist promotion. Staff can book beyond capacity or deadline with a reason. |
 | `REQ-CUST-OPS-011` | MUST | **Check-out & pickup verification:** care staff see authorised pickup persons (relationship, phone, optional photo/ID note) and any restrictions before releasing a child. |
 | `REQ-CUST-OPS-012` | MUST | **Staff substitution (*Stellvertretung*):** a date-bounded substitute gets the substituted person's operational access (roll call, emergency cards, duty messages, manifest), which expires automatically without changing ownership. |
 | `REQ-CUST-OPS-013` | SHOULD | **Menu & allergens:** a weekly menu with declared allergens (Swiss LIV allergen groups), shown to families. Matching consented allergy tags are highlighted for the kitchen. |
