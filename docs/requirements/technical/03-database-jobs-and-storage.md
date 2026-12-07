@@ -1,0 +1,14 @@
+# Technical Requirements: PostgreSQL 18 Invariants, Outbox Relay, Job Queue & Storage
+
+Each requirement carries a unique identifier (`REQ-TECH-DB-*`).
+
+---
+
+| ID | Priority | Technical Requirement & Verification Criteria |
+| :--- | :--- | :--- |
+| `REQ-TECH-DB-001` | MUST | **PostgreSQL 18 Temporal Keys & Deferrable `PERIOD` FKs:** All date-valid domain entities MUST use half-open `daterange` (`[start, end)`) with `WITHOUT OVERLAPS` primary/unique keys (`btree_gist` enabled) and `DEFERRABLE INITIALLY DEFERRED` `PERIOD` foreign keys (`NO ACTION`) referencing `student_enrollments`. Soft-termination on withdrawal MUST truncate child periods before shortening `active_period` in one `pgx.Tx`. |
+| `REQ-TECH-DB-002` | MUST | **Schema-Enforced Domain Invariants:** Weekly schedules MUST enforce `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5)`. Prerequisite graphs MUST enforce cycle freedom via `WITH RECURSIVE ... CYCLE`. Soft-cancellable slot bookings (`parent_conference_bookings`, `after_school_bookings`) MUST enforce non-overlap on `CONFIRMED` rows via `EXCLUDE USING gist (...) WHERE (status = 'CONFIRMED')` across both `teacher_id` and attending `guardian_id`. |
+| `REQ-TECH-DB-003` | MUST | **Commit-Ordered Outbox Relay (Zero Skipped Events):** Every state-mutating `pgx.Tx` MUST insert into `domain_events (published_seq NULL)` and execute `pg_notify('outbox_wakeup', '')`. A single-leader Go relay (guarded by `pg_try_advisory_lock` on a dedicated non-pooled `pgx.Conn`) MUST claim committed rows via `FOR UPDATE SKIP LOCKED` and stamp `published_seq = nextval('domain_events_pub_seq')` so `published_seq` is strictly monotonic in commit visibility order. |
+| `REQ-TECH-DB-004` | MUST | **Native PostgreSQL Job Queue (Zero External Queue Libs):** Asynchronous tasks (SMTP emails, quiet-hours delayed delivery, invoice PDF batching, M365 Graph calls, accounting exports) MUST be enqueued transactionally into `background_jobs` and processed by an in-house ~100-line Go worker using `FOR UPDATE SKIP LOCKED`, `LISTEN/NOTIFY`, idempotency keys, exponential backoff, and dead-letter state. |
+| `REQ-TECH-DB-005` | MUST | **Mandatory Tenant Row-Level Security (`FORCE RLS`):** Every tenant-scoped table MUST enable `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` checking `tenant_id = current_setting('app.tenant_id')::uuid`, set via `SET LOCAL` at the start of each `pgx` transaction. |
+| `REQ-TECH-DB-006` | MUST | **Content-Addressed Local Blob Store & Pure-Go Formats:** Documents and archived invoices MUST be stored in an immutable content-addressed local directory (`sha256` digest verification on read, optional pure-HTTP S3 WORM mirror). Swiss QR-bill PDFs (SIX IG 2.4), `camt.054` / `AbaConnect` XML (`encoding/xml`), RFC 5545 `.ics` feeds, and M365 Graph REST calls MUST use lean pure-Go implementations without heavy SDKs or headless browsers. |
