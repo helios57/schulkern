@@ -13,6 +13,7 @@ External Identity Providers (Keycloak, Authentik, ZITADEL) add gigabytes of RAM,
 | `lernja-gateway/internal/cookies/cookies.go` + `restauth/restauth.go` | `backend/internal/httpapi/auth.go` | `__Host-session` (`15m` sliding) + `__Host-refresh` (`7d`) `HttpOnly; Secure; SameSite=Strict; Path=/` cookies (`ReadSessionID` fallback fix `LERNJ-1196`), **sharded per-session refresh mutex** preventing concurrent-tab refresh races, and **NAT-safe per-account rate limiting** (never locking out a shared school IP). |
 | `lernja-gateway/internal/middleware/security_headers.go` | `backend/internal/httpapi/headers.go` | Maximal-lockdown `CSP` (`script-src 'self'`, `connect-src 'self' wss:`, `frame-ancestors 'none'`), `HSTS`, `X-Content-Type-Options`, `Permissions-Policy`, `COOP`, and `CORP`. |
 | `lernja-proto/sdk/go/crypto/aesgcm.go` | `backend/internal/crypto/aesgcm.go` | Extended in Schulkern with **mandatory `AAD` (`tenant_id:student_id:field`)** and **`key_version`** envelope prefix for online key rotation. |
+| `lernja-identity/internal/handlers/{guardian_link_revoke,erasure,export_subject_data}.go` | `backend/internal/auth/` + `internal/domain/compliance/` | Instant guardian-link revocation with session/socket cut; erasure and subject-data export flows as the basis for `REQ-CUST-GOV-010`, `-014` and `REQ-CUST-GOV-005`. |
 | `lernja-proto/sdk/go/testing/testdb/testdb.go` + `clock/clock.go` | `backend/internal/testfx/` | Zero-dependency PostgreSQL 18 `CREATE DATABASE ... TEMPLATE` cloner using `pgx.ConnectConfig` (preventing template pollution) + fail-closed `SCHULKERN_TEST_DB_UNAVAILABLE` guard + deterministic `clock.Clock`. |
 
 ---
@@ -74,3 +75,31 @@ sequenceDiagram
    - Every `READ`, `CREATE`, `UPDATE`, `DELETE`, and `EXPORT` of sensitive health data sends a Protobuf-typed entry over a write-only Unix socket to `schulkern_audit` (isolated OS user & directory outside PostgreSQL, signed with an HMAC/SHA-256 hash chain, retained `>= 1 year`, optional S3 Object-Lock WORM mirror).
 4. **Typed Subject Data Export (Art. 25 / Art. 28 nDSG):**
    - Produces a detached-signed canonical Protobuf export (`dsar-<id>.pb` + `.sig`, per `ADR-LJ-015`) alongside a derived human-readable PDF/HTML summary and attachment bundle within statutory deadlines.
+
+---
+
+## 5. Roles, Relationship Facts & the Central `authz` Package
+
+Authorization is **role bitmask + relationship facts**, evaluated in exactly one place (`internal/authz`, `REQ-TECH-SEC-009`):
+
+| Role Bit | Holders | Notes |
+| :--- | :--- | :--- |
+| `GUARDIAN` | Parents, legal guardians, info-only parents | Scope narrowed per child by `student_guardians` flags (`custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only`). |
+| `STUDENT_OS` | Students from `OS` upward | Own data only; Kindergarten/Primary students have no accounts. |
+| `TEACHER`, `MENTOR` | Teaching staff | Scope = assigned classes/modules/mentor groups + active `staff_substitutions` windows. |
+| `SECRETARY` | Front office | Proxy absences, admissions, contact changes, escalation tasks. |
+| `KITCHEN_STAFF`, `BUS_DRIVER`, `CARE_STAFF` | Operations staff | Scope = minimised projections; bus/excursion data only inside active windows. |
+| `FINANCE_ADMIN` | Bursar | Finance only; no health, no pedagogical notes. |
+| `SCHOOL_ADMIN`, `LEADERSHIP` | Principal, administration | Broad operational scope; never the DSV audit content. |
+| `DPO_AUDITOR` | Data protection officer | Read/verify audits, DSAR, retention, breach tools; no operational writes. |
+| *(applicant link)* | Applicant families | Not a user role: a scoped, expiring capability token for one applicant record. |
+| *(operator)* | Hosting operator | Not an application role at all: CLI on the host only (`REQ-TECH-SEC-011`). |
+
+- **Relationship facts** (guardian links, assignments, substitution windows, trip/event windows) are loaded per session into an immutable snapshot. Any change emits a `domain_events` entry `AuthzFactsChanged{user_ids}`, so that the `EventHub` drops affected subscriptions and the client re-fetches a snapshot under the new rights within one second (`UJ-10.S3`).
+- **Deny by default:** a missing matrix row means `PERMISSION_DENIED`. The human-readable matrix lives in [PROFILES.md §3](../user-profiles/PROFILES.md), and the generated test lives in `REQ-TECH-QA-008`.
+
+## 6. Step-Up Re-Authentication & Assisted Recovery
+
+- Sessions carry `amr` and `auth_time` for the last second factor. Sensitive actions (health/support-plan views, DSAR export, bank import, refunds, role grants, recovery approval, break-glass, revoke-all) require `auth_time` ≤ 10 minutes, and otherwise return `FAILED_PRECONDITION: STEP_UP_REQUIRED`. The SPA then runs a passkey/TOTP prompt in place and retries the same command with the same `idempotency_key`.
+- **Four-eyes staff recovery** (`REQ-CUST-GOV-012`): `recovery_requests` needs two distinct approvers (one of them `SCHOOL_ADMIN`). Approval revokes all credentials and sessions, then sends a 15-minute single-use recovery link, and the user must re-enrol a passkey and new recovery codes before any RPC works.
+- **Login email change:** confirmation goes to both addresses, the old address can object within 24 h, and all other sessions are revoked on completion.

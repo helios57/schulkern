@@ -42,7 +42,7 @@ sequenceDiagram
     Handler->>PG: Write domain tables + INSERT domain_events (published_seq = NULL)
     Handler->>PG: SELECT pg_notify('outbox_wakeup', '') + COMMIT
     PG-->>Relay: Notification wakeup (or 1s fallback tick)
-    Relay->>PG: Claim committed rows (FOR UPDATE SKIP LOCKED)\nStamp published_seq = nextval('event_pub_seq')
+    Relay->>PG: Claim committed rows (FOR UPDATE SKIP LOCKED)\nStamp published_seq = nextval('domain_events_pub_seq')
     PG-->>Relay: Strictly commit-ordered batch (pub_seq 501, 502...)
     Relay->>Hub: Publish batch
     Hub->>Client: Non-blocking enqueue to matching scope channels -> SendMsg
@@ -66,7 +66,7 @@ sequenceDiagram
    WHERE e.event_id = c.event_id
    RETURNING e.published_seq, e.tenant_id, e.scopes, e.entity_type, e.entity_id, e.payload;
    ```
-3. **Non-Blocking RBAC Fan-Out:** `EventHub` evaluates each event's `(tenant_id, scopes)` against each active stream's server-verified session scopes (`school:<id>`, `guardian:<id>`, `student:<id>`, `kitchen`, `bus_route:<id>`, `care`, `staff`, `finance`). Each subscriber owns a bounded Go channel (`cap = 64`). If a subscriber channel fills up, `EventHub` never blocks other users—it closes that subscriber channel so the stream handler returns `codes.ResourceExhausted`, triggering a clean client resync.
+3. **Non-Blocking RBAC Fan-Out:** `EventHub` evaluates each event's `(tenant_id, scopes)` against each active stream's server-verified session scopes (`school:<id>`, `guardian:<id>`, `student:<id>`, `kitchen`, `bus_route:<id>`, `care`, `staff`, `finance`, `admissions`, `safety:<class_id>`, `evacuation:<event_id>`, `dpo`). Each subscriber owns a bounded Go channel (`cap = 64`). If a subscriber channel fills up, `EventHub` never blocks other users—it closes that subscriber channel so the stream handler returns `codes.ResourceExhausted`, triggering a clean client resync.
 4. **Seamless Reconnect via `resilientStream()`:** On the frontend, `LiveSyncService` subscribes via `transport.resilientStream(EventService, EventService.methods.subscribe, ({ attempt }) => ({ lastSeenPubSeq }))`:
    - If `current_pub_seq - lastSeenPubSeq <= 500`, the server replays every authorized missed delta from `domain_events WHERE published_seq > $1 ORDER BY published_seq` and switches seamlessly to live tailing.
    - If the client was offline longer (or `published_seq` rows older than 7 days were compacted), the server sends `SnapshotRequired`, prompting active Signal stores to reload their current snapshot via unary RPC.
@@ -78,3 +78,13 @@ sequenceDiagram
 - **One Connection per Browser Origin:** The Angular app registers `provideNgGoRpcMultiTab({ pingInterval: 20000, webTransport: true }, { channelName: 'schulkern-rpc' })`. Through the browser Web Locks API, one tab becomes the `leader` holding the single WebSocket/WebTransport socket while `follower` tabs proxy RPCs and receive live streams over `BroadcastChannel`. On a staff desktop with 6 open tabs, server socket count drops by 83%.
 - **Pure Signal Reactivity:** Every feature store is a lightweight `@Injectable({ providedIn: 'root' })` class holding `signal()` / `computed()` state, using `rpcSignal()` and `injectConnection()` from `nggorpc/signals`. Zero `Zone.js`, zero `@ngrx/signals` boilerplate.
 - **Cross-Tab Auth Hygiene:** When a user logs out in any tab—or the server revokes the session (`CloseConnectionsWhere` with code `1008`)—`MultiTabRpcClient` mirrors `ConnectionState.AuthFailed` (`'auth_failed'`) to every tab immediately, clearing all in-memory Signal stores and navigating all tabs to `/login`.
+
+## 4. Rights Changes While Connected
+
+When guardian links, roles, substitution windows or trip/event windows change, the writing transaction emits `AuthzFactsChanged{user_ids}`. On receipt, the `EventHub`:
+
+1. rebuilds the affected sessions' relationship snapshot from PostgreSQL,
+2. closes **only** the streams whose scopes are no longer allowed (`codes.PermissionDenied` → client re-fetches a snapshot under the new rights), and
+3. closes the whole connection with `1008` only if the session itself was revoked.
+
+This lets a custody restriction (`UJ-10.S3`) take effect in under a second without logging the user out.

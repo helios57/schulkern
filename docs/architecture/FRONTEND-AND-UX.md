@@ -51,3 +51,14 @@ Swiss private schools serve multilingual local and international families across
 
 - **WCAG 2.2 AA & Swiss `eCH-0059 v3` Compliance:** Every PR runs `@axe-core/playwright` across mobile and desktop viewports with **zero** `critical` or `serious` violations allowed. Dialogs use native `<dialog>` focus trapping; live connection/toast banners use `aria-live="polite"`.
 - **Stable `data-e2e` Contract:** Every interactive control, status badge, and list row carries a deterministic `data-e2e="<domain>.<component>.<action>"` attribute (e.g., `data-e2e="absence.form.submit"`, `data-e2e="kitchen.count.vegetarian"`). Playwright tests select exclusively via `data-e2e` and ARIA roles—never brittle CSS classes or translated label strings.
+
+---
+
+## 5. Cross-Cutting Frontend Primitives
+
+- **`core/offline-vault`:** a reusable encrypted IndexedDB store with a non-extractable in-memory `CryptoKey` and window-bound lifetime (bus trips, evacuation rosters, excursion lists), plus a queue of idempotent commands that is flushed on reconnect (`REQ-TECH-RPC-010`).
+- **Role switcher:** multi-role users (`TEACHER | GUARDIAN`) switch views in the top bar. Each view has its own Signal stores, so guardian data never renders in staff lists.
+- **Step-up prompt:** a global interceptor catches `STEP_UP_REQUIRED`, shows the passkey/TOTP sheet in place, and retries the original command with the same `idempotency_key`.
+- **Emergency banner:** emergency broadcasts and missing-child alerts render in a non-dismissible top banner (`role="alert"`) until acknowledged, on every route and in every role view.
+- **Print views:** printing always downloads the server-generated A4 PDF (`REQ-TECH-SYS-009`) instead of using browser print CSS, so that layouts are identical on every device.
+- **Maintenance & version banner:** driven by the event stream (`REQ-TECH-RPC-011`). Drafts of messages and forms are kept in memory or `sessionStorage` (never health data) across the automatic reload.

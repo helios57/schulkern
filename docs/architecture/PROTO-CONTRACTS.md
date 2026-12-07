@@ -41,7 +41,10 @@ To avoid classic financial and timezone bugs in production:
 | `schulkern.operations.v1` | `AbsenceService`, `MealService`, `BusService`, `CareService` | `ReportAbsence` / `UpdateAbsence` (atomic 5-way cascade), `GetKitchenDailyView` (minimized diet/allergy projection), meal subscriptions/overrides, bus routes/stops/subscriptions, `GetDriverTripManifest`, `RecordBusCheckin` (idempotent offline batch), care bookings/waitlists, and `VerifyAuthorizedPickup`. |
 | `schulkern.comm.v1` | `AnnouncementService`, `MessagingService`, `ConferenceService`, `CalendarService` | Targeted announcements + structured RSVP + read-receipt nudges, excursions/camps, 1:1 threads (Quiet Hours + duty bypass), collision-free conference slot publishing & booking, unified 8-source `GetChildCalendar`, and `RotateICalToken`. |
 | `schulkern.finance.v1` | `TuitionService`, `BillingService`, `ReconciliationService` | Tariffs, split-debtor `TuitionContract`s, billing cycle draft generation, Kulanz meal waivers, invoice finalization, **formal Credit Note / `Stornorechnung`**, unmatched `camt` clearing assignment, dunning holds, and Bexio/Abacus/Banana export triggers. |
-| `schulkern.compliance.v1` | `HealthService`, `DocumentService`, `AuditService`, `M365SyncService` | Granular `Consent` grant/withdrawal (incl. Art. 16 ZGB OS co-consent), encrypted `StudentHealthProfile` access, document metadata & retention labels, DPO read-only `QuerySensitiveAuditLog` + `VerifyAuditChain`, Art. 25/28 nDSG `RequestSubjectDataExport` (signed `.pb` + PDF), and OS M365 sync status/retry. |
+| `schulkern.admissions.v1` | `AdmissionsService` | Public `SubmitInquiry` (HTTP sidecar form → command), applicant pipeline & waitlist, info-event/trial-day slots and bookings, `RecordTrialFeedback`, `IssueOffer`, `AcceptContract` (idempotent atomic conversion), re-enrollment campaigns. |
+| `schulkern.safety.v1` | `AttendanceService`, `EmergencyService`, `IncidentService` | `StartRollCall` / `SubmitRollCall`, missing-child cases & escalation tasks, late/early pickup announcements, leave requests & quotas, `SendEmergencyBroadcast` + `Acknowledge`, evacuation events & headcount marks (offline batch), pickup restrictions, incident reports, medication plans & administration log. |
+| `schulkern.account.v1` | `AccountService`, `StaffService` | Device/session list & revoke, passkey/TOTP/recovery management, step-up challenge, notification preferences, push subscription registration, four-eyes recovery requests, staff onboarding/offboarding with successor handover, out-of-office. |
+| `schulkern.compliance.v1` | `HealthService`, `DocumentService`, `AuditService`, `M365SyncService` | Granular `Consent` grant/withdrawal (incl. Art. 16 ZGB OS co-consent), encrypted `StudentHealthProfile` access, document metadata & retention labels, DPO read-only `QuerySensitiveAuditLog` + `VerifyAuditChain`, Art. 25/28 nDSG `RequestSubjectDataExport` (signed `.pb` + PDF), and OS M365 sync status/retry. Additionally `GovernanceService`: retention policies, deletion reports, rectification/deletion requests, admin audit search, processing register export, privacy notice versions, break-glass review, breach scope export. |
 
 ---
 
@@ -52,7 +55,8 @@ Handlers return canonical `google.golang.org/grpc/codes` with structured localiz
 - `INVALID_ARGUMENT` — Validation failure (e.g., `< 5` half-days, invalid IBAN/QRR, invalid Type S field length).
 - `UNAUTHENTICATED` — Session expired or invalid credential.
 - `PERMISSION_DENIED` — RBAC / guardian-child scope / RLS refusal.
-- `FAILED_PRECONDITION` — Domain rule violation (e.g., MFA required, prerequisite module missing, cyclic prerequisite DAG, GeBüV immutable voucher).
+- `FAILED_PRECONDITION` — Domain rule violation (e.g., MFA required, `STEP_UP_REQUIRED`, `WINDOW_CLOSED`, `CAPACITY`, prerequisite module missing, cyclic prerequisite DAG, GeBüV immutable voucher).
 - `ALREADY_EXISTS` — Concurrency/slot collision (`WITHOUT OVERLAPS` or conference GiST exclusion conflict).
+- `ABORTED` — Optimistic concurrency conflict (`row_version` mismatch, `STALE`); the client reloads and retries.
 - `RESOURCE_EXHAUSTED` — Per-account rate limit hit or slow-consumer stream reset (`resilientStream` resyncs).
 - `UNAVAILABLE` — Server graceful restart; `resilientStream` reconnects automatically.

@@ -20,7 +20,7 @@
 2. **Expected System State:** `users` row in `INVITED` state; single-use SHA-256 invite token stored; invitation email captured in Mailpit.
 3. **Action (Scanner Simulation):** Automated test performs `HEAD` and `GET` on the Magic Link / Invite URL (simulating Microsoft Defender Safe Links prefetch) without submitting the confirmation form.
 4. **Expected Invariant:** Token remains **unconsumed** (`GET` renders static confirmation form; zero state mutation on `GET`).
-5. **Action:** `UP-01` clicks *"Sign in"* (`POST` with `Origin` + `Sec-Fetch-Site: same-origin`), activates account, receives `__Host-schulkern_sid` cookie, enrolls a Passkey via WebAuthn virtual authenticator, and SPA opens `NgGoRPC v2` via `POST /auth/ws-ticket` → `WSS` upgrade.
+5. **Action:** `UP-01` clicks *"Sign in"* (`POST` with `Origin` + `Sec-Fetch-Site: same-origin`), activates account, receives the `__Host-session` (15m) + `__Host-refresh` (7d) cookies, enrolls a Passkey via WebAuthn virtual authenticator, and SPA opens `NgGoRPC v2` via `POST /auth/ws-ticket` → `WSS` upgrade.
 6. **Expected Result:** `TicketStore.Redeem` atomically deletes the 30s ticket; `client.connectionState()` becomes `'connected'`; `UP-01` sees Leo & Nora immediately.
 
 ### `UJ-01.S2` — Google OAuth2 + PKCE Account Linking (`UP-02` Reto)
@@ -41,7 +41,7 @@
 
 | Case ID | Trigger / Attack Simulation | Expected System & UI Behavior |
 | :--- | :--- | :--- |
-| `UJ-01.E1` | Uninvited external user attempts Google/Microsoft OAuth2 login (`stranger@gmail.com`) or emailenumeration on Magic Link form. | OAuth2 login rejected with generic *"Account not invited"* notice (zero user row created). Magic Link endpoint returns identical HTTP 200 timing/message for unknown vs. known emails. |
+| `UJ-01.E1` | Uninvited external user attempts Google/Microsoft OAuth2 login (`stranger@gmail.com`) or email enumeration on Magic Link form. | OAuth2 login rejected with generic *"Account not invited"* notice (zero user row created). Magic Link endpoint returns identical HTTP 200 timing/message for unknown vs. known emails. |
 | `UJ-01.E2` | Attacker replays an already-redeemed or >30s expired WebSocket ticket in `Sec-WebSocket-Protocol`. | `TicketStore.Redeem` returns `ErrTicketInvalid`; handshake rejected with HTTP 401 before upgrade; `Stats().AuthRejected` increments by 1. |
 | `UJ-01.E3` | Cross-Site WebSocket Hijacking (CSWSH): WebSocket upgrade sent with `Origin: https://evil.example` and valid cookie/ticket. | `wsgrpc` `AllowedOrigins` rejects with **HTTP 403** before `Authenticate` runs (ticket not even checked); `Stats().ConnectionsRejected` increments by 1. |
 | `UJ-01.E4` | Cross-origin / sibling-subdomain `POST /auth/ws-ticket` with `Sec-Fetch-Site: cross-site` or `same-site`. | Rejected with HTTP 403 CSRF violation; no ticket minted. |

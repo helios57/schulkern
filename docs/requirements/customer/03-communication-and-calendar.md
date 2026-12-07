@@ -39,3 +39,16 @@ Each requirement carries a unique identifier (`REQ-CUST-COMM-*`) referenced by U
 | ID | Priority | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
 | `REQ-CUST-COMM-010` | MUST | **Swiss Multilingual Portal (`de-CH`, `fr-CH`, `it-CH`, `en`) & Bounce Visibility:** Every user selects their preferred UI and notification language (`de-CH` default using strict Swiss `ss` orthography, plus `fr-CH`, `it-CH`, `en`), which also governs system emails and Swiss QR-bill payment-part labels. Hard SMTP bounces or delivery failures flag the affected guardian email on the administration dashboard so unreachable families are spotted immediately. |
+
+---
+
+## 5. Notification Control, Media Consent & Parent Participation
+
+| ID | Priority | Requirement & Acceptance Criteria |
+| :--- | :--- | :--- |
+| `REQ-CUST-COMM-011` | MUST | **Notification Preference Centre:** Each user chooses, per category (announcements, messages, logistics, finance, emergencies), whether to be notified instantly, in a daily digest, or only in the portal. **Emergency broadcasts and missing-child alerts can never be muted.** |
+| `REQ-CUST-COMM-012` | SHOULD | **Web Push Notifications (Opt-In per Device):** Users of the installed PWA can enable push notifications per device. Push payloads carry only a neutral title and a deep link (e.g. *"New message from school"*), never names of other children, health or absence details. Devices can be removed from the account settings at any time. |
+| `REQ-CUST-COMM-013` | MUST | **Photo & Media Consent Enforcement:** When staff attach photos to announcements, event reports or a gallery, they tag the children shown. Publishing is blocked for any tagged child without active photo/media consent for that audience (internal portal vs. public website), and revoking consent hides already published photos of that child within one minute. |
+| `REQ-CUST-COMM-014` | SHOULD | **Message Attachments, Absence Replies & Delegation:** 1:1 threads support attachments (allow-listed file types, size limit). Teachers can set an out-of-office period with an automatic reply and a delegate (e.g. the co-teacher or substitute) who receives new threads in the meantime. |
+| `REQ-CUST-COMM-015` | SHOULD | **Parent Volunteer Shifts (`Elternmitarbeit`):** The school publishes volunteer shifts (cleaning, events, transport, garden) with capacities. Households sign up, swap or cancel shifts, and see their progress against the household's annual hour obligation. At year end the school can optionally bill unfulfilled hours at a configured rate. |
+| `REQ-CUST-COMM-016` | COULD | **Moderated Parent Council Channel (`Elternrat`):** Parent representatives can send moderated announcements to the parents of their class or stage (pre-approved by leadership), without opening a reply-all group chat. |

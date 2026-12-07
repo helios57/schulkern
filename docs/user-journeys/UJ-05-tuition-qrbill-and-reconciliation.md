@@ -1,7 +1,7 @@
 # User Journey `UJ-05`: Split-Household Tuition, SIX IG 2.4 QR-Billing & `camt.054` Reconciliation
 
 - **Primary Actors:** `UP-08` (Finance Admin Thomas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
-- **Covered Customer Requirements:** `REQ-CUST-FIN-001` – `REQ-CUST-FIN-010`, `REQ-CUST-COMM-010`
+- **Covered Customer Requirements:** `REQ-CUST-FIN-001` – `REQ-CUST-FIN-018`, `REQ-CUST-COMM-010`
 - **Covered Technical Requirements:** `REQ-TECH-DB-006`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-RPC-005`
 
 ---
@@ -44,6 +44,22 @@
 2. **Expected Result:** Deterministic 5-Rappen split assigns `CHF 500.05` (`50005` Rappen, French QR-bill labels) to primary share and `CHF 500.00` (`50000` Rappen, German QR-bill labels) to secondary share (`50005 + 50000 == 100005`, zero Rappen lost).
 3. **Action (Credit Note):** `UP-08` issues a formal partial `Gutschrift` (`CHF 45.00`) against `UP-01`'s finalized camp fee invoice. Original PDF remains untouched in the 10-year archive while a linked immutable Credit Note PDF reduces `UP-01`'s open balance live and exports as a reversing voucher.
 
+### `UJ-05.S5` — Income-Based Tuition Declaration
+1. **Action:** During the declaration window, Sandra (`UP-02`) uploads her tax assessment PDF and declares her income band. `UP-08` reviews it (step-up re-auth required) and assigns tariff level *C* from `2027-08-16`.
+2. **Expected Result:** The declaration is stored encrypted (sensitive tier), so Reto cannot see it. The tariff preview for 2027/28 updates for Sandra's 50% share only, and the decision is recorded in the admin audit trail. After the retention period, the uploaded document is crypto-shredded by the retention job.
+
+### `UJ-05.S6` — Payment Plan Pauses Dunning, then Debt Collection Export
+1. **Action:** Reto's October invoice is 30 days overdue and reaches *1st dunning*. `UP-08` agrees a 3-instalment payment plan, then Reto misses instalment 2.
+2. **Expected Result:** The payment plan issues three new QR-bills (new QRRs, each linked to the original invoice) and pauses dunning on the original invoice. The missed instalment resumes dunning at the next stage. After the final stage, `UP-08` exports a debt collection dossier PDF (`REQ-CUST-FIN-017`).
+
+### `UJ-05.S7` — Annual Childcare Cost Certificate
+1. **Action:** On `2027-01-10`, `UP-01` downloads the 2026 childcare certificate.
+2. **Expected Result:** The PDF lists only **paid** *Hort* and holiday care amounts for calendar year 2026, per child (Leo), and excludes tuition, meals and bus. Amounts reconcile exactly to the payment allocations in Rappen. It is localised in `UP-01`'s language.
+
+### `UJ-05.S8` — Overpayment Credit Balance & `pain.001` Refund
+1. **Action:** A `camt.054` import contains a payment of CHF 1'250.00 against an invoice of CHF 1'200.00 (QRR match).
+2. **Expected Result:** The invoice is `PAID`, and CHF 50.00 becomes a credit balance that is offset automatically on the next invoice. When the family asks for a payout, `UP-08` approves the refund with step-up re-auth, and the system generates a valid `pain.001.001.09` file (Swiss Payment Standards schema validation in the test). The refund is recorded as a payout voucher.
+
 ---
 
 ## Edge, Idempotency & Compliance Cases
@@ -51,6 +67,11 @@
 | Case ID | Trigger / Edge Condition | Expected System & DB Behavior |
 | :--- | :--- | :--- |
 | `UJ-05.E1` | `UP-08` uploads the **exact same `camt.054` XML file a second time** (or a daily `camt.053` containing the same `AcctSvcrRef`s). | `UNIQUE (tenant_id, bank_account_id, acct_svcr_ref)` skips all 3 already-processed transactions idempotently (`0 new bookings, 3 duplicates skipped`); zero double credits. |
-| `UJ-05.E2` | Attempt to create an `EUR` invoice using `QR-IBAN` + `QRR` (disallowed since SIX IG 2.4 / 14 Nov 2026). | Rejected by service and DB constraint (`EUR` requires regular `IBAN` + ISO 11649 `SCOR` or `NON`). |
+| `UJ-05.E2` | Attempt to create an `EUR` invoice using `QR-IBAN` + `QRR` (forbidden by Schulkern policy, aligned with SIX IG 2.4: `QR-IBAN` + `QRR` are reserved for `CHF`). | Rejected by service and DB constraint (`EUR` requires regular `IBAN` + ISO 11649 `SCOR` or `NON`). |
 | `UJ-05.E3` | `UP-09` (School Admin) or `UP-08` attempts to overwrite or delete a finalized invoice PDF within the 10-year GeBüV retention window. | Blocked (`PERMISSION_DENIED` / immutable storage rule); corrections require issuing a formal credit note (*Gutschrift* / *Stornorechnung*). |
 | `UJ-05.E4` | `UP-02` Reto attempts `GET /api/v1/invoices/{sandras_invoice_id}/qr.pdf`. | Rejected with HTTP 403 (`guardian_id` not authorized on Sandra's `billing_account`). |
+| `UJ-05.E5` | A `camt.054` contains a valid-checksum `QRR` that matches no invoice (e.g. old system reference). | The payment goes to the clearing queue with reason `UNKNOWN_REFERENCE`, never auto-assigned. |
+| `UJ-05.E6` | Finance tries to add info-only father `UP-14` Daniel as a billing debtor without his explicit acceptance. | Blocked. A new debtor requires an accepted contract share. |
+| `UJ-05.E7` | A `pain.001` refund is requested for more than the available credit balance. | `FAILED_PRECONDITION`, and no file is generated. |
+| `UJ-05.E8` | A billing run is started twice concurrently (two finance tabs). | The second run fails with `ALREADY_EXISTS` (advisory lock per tenant + billing period). Zero duplicate invoices or QRRs. |
+| `UJ-05.E9` | A debtor has opted in to eBill through the optional network adapter (`REQ-CUST-FIN-018`, test adapter server). | The invoice is delivered through the adapter. The QR-bill PDF is still generated and archived, and a delivery failure falls back to email delivery of the PDF. |

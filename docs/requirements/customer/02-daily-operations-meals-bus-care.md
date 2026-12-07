@@ -48,3 +48,15 @@ Each requirement carries a unique identifier (`REQ-CUST-OPS-*`) referenced by Us
 | ID | Priority | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
 | `REQ-CUST-OPS-012` | MUST | **Date-Bounded Staff Substitution (`Stellvertretung`):** When a homeroom teacher, epoch teacher, care lead, or bus driver is absent, school administration assigns a substitute staff member for the exact date/period. The substitute immediately receives live access to that cohort's attendance list, consented allergy/emergency cards, urgent duty messages, or active bus manifest for the substitution window—automatically expiring when the period ends without altering permanent class ownership. |
+
+---
+
+## 6. Menus, Transport Disruptions & Outage Fallbacks
+
+| ID | Priority | Requirement & Acceptance Criteria |
+| :--- | :--- | :--- |
+| `REQ-CUST-OPS-013` | SHOULD | **Weekly Menu Plan with Allergen Declaration:** The kitchen publishes the weekly menu (standard / vegetarian / vegan) with the 14 declarable allergens (Swiss food information ordinance, LIV), visible to families and in the child calendar. Children whose consented allergy tags match a declared allergen are highlighted on the kitchen tablet for that day. |
+| `REQ-CUST-OPS-014` | COULD | **Staff & Guest Meals:** Staff and visitors can be added to the daily meal count (name + menu type only) and billed via a monthly staff meal export. |
+| `REQ-CUST-OPS-015` | MUST | **Bus Delay & Disruption Notices:** The driver (one tap with preset delays: `+5`, `+10`, `+20 min`, *"route cancelled"*) or administration can announce a delay or cancellation for a running or upcoming trip. Only guardians of children riding that trip are notified live (portal, Web Push and email). The notice disappears automatically when the trip ends. |
+| `REQ-CUST-OPS-016` | MUST | **Printable Outage Fallbacks:** Class rosters, the daily kitchen list, each bus manifest and the consented emergency card set can be printed as A4 portrait PDFs at any time. Every printout carries a print timestamp and a "contains confidential data, destroy after use" notice, and the print is recorded. Each morning a staff member can pre-print the fallback set so that operations continue during a full server or network outage. |
+| `REQ-CUST-OPS-017` | SHOULD | **Ad-Hoc Care & Holiday Camp Booking:** Guardians can book a single care afternoon at short notice (if capacity and a configurable lead time allow) and register for holiday care weeks with per-day options. Late cancellations follow the same cutoff/billable separation as meals. |

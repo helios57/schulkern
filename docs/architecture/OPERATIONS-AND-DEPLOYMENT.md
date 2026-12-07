@@ -58,6 +58,8 @@ To satisfy **Art. 4 Abs. 5 DSV** (*"getrennt vom System, in welchem die Personen
 | `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` | Opt | Enables *"Continue with Google"* button when set. |
 | `MICROSOFT_OAUTH_CLIENT_ID` / `_SECRET` | Opt | Enables *"Continue with Microsoft"* login when set. |
 | `M365_TENANT_ID` / `CLIENT_ID` / `SECRET` | Opt | Enables async OS Microsoft Graph Education & Class Team sync when set. |
+| `SCHULKERN_VAPID_PRIVATE_KEY` | Opt | P-256 private key (PEM) enabling Web Push (`REQ-TECH-RPC-009`); the public key is derived automatically. |
+| `BEXIO_CLIENT_ID` / `_SECRET` | Opt | Enables the Bexio OAuth2 export adapter. |
 
 ---
 
@@ -76,7 +78,14 @@ Every HTTP response emitted by `schulkern` sets a strict, fail-closed security h
 
 ---
 
-## 4. Backup, Restore Drill, Key Rotation & Breach Runbook
+## 4. Install, Tenant Provisioning, Upgrades & Rollback
+
+1. **Install (`REQ-TECH-OPS-001`):** Verify the release checksum and signature → install PostgreSQL 18 (PGDG) → create the `schulkern` and `schulkern_audit` users → install the binary to `/usr/local/bin/schulkern` → install the systemd units (`schulkern.service`, `schulkern-audit.service`) with `ProtectSystem=strict`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ReadWritePaths=` limited to the blob/log directories → configure Caddy → `schulkern migrate` → `schulkern tenant create ...`.
+2. **Tenant provisioning (`REQ-TECH-OPS-003`):** `schulkern tenant create --name --base-url --admin-email` creates the tenant, default policies and the first `SCHOOL_ADMIN` invitation. The operator never receives an application account. The school enters its creditor bank details (QR-IBAN) itself in the admin UI.
+3. **Upgrade (`REQ-TECH-OPS-002`):** `schulkern upgrade --to <version>` performs: verify signature → `backup --tag pre-upgrade` → stop old process → migrate (expand only) → start new process → wait for `/readyz` (60 s). If `/readyz` fails, it restarts the previous binary automatically, which is safe because contract migrations only ship one release later (`REQ-TECH-DB-009`).
+4. **Readiness:** `/healthz` = process alive; `/readyz` = DB reachable, migrations current, audit socket writable, blob dir writable, free disk > 15%.
+
+## 5. Backup, Restore Drill, Key Rotation & Breach Runbook
 
 1. **Automated Encrypted Backups (`RPO <= 15 min` WAL / Daily Snapshot, `RTO < 15 min`):**
    - `schulkern backup` runs `pg_dump -Fc` + incremental sync of immutable content-addressed `blobs/` and `schulkern-audit/` logs, encrypts the archive with `age` / AES-256-GCM, and uploads to a Swiss off-site S3/SFTP target (retaining 10-year GeBüV fiscal snapshots).
@@ -87,3 +96,18 @@ Every HTTP response emitted by `schulkern` sets a strict, fail-closed security h
    - Prometheus alerts monitor `wsgrpc` `ConnectionsRejected` (CSWSH spikes), `AuthRejected`, `AuditIntegrityAlert`, and `CiphertextAADFailure`. An admin/DPO emergency command (`schulkern revoke-all-sessions`) revokes every active session and cuts all live WebSockets (`1008`) in `< 1 second`.
 4. **Pre-Open-Source Repository Hygiene:**
    - Because Schulkern is developed under the **MIT License** while awaiting school approval before switching the GitHub repository to public, **zero real school names, real domains, real IBANs, or real student/parent names** may ever be committed to Git history, seed files, or test fixtures (use synthetic fixtures like *Freie Schule Aare* and `@example.ch` / `@demo.schulkern.test`).
+
+---
+
+## 6. Monitoring & Alert Thresholds (`REQ-TECH-OPS-005`)
+
+| Alert | Threshold | Recipient |
+| :--- | :--- | :--- |
+| Outbox lag | `> 5 s` for 1 min | Operator |
+| Job dead letters | `> 0` new in 15 min | Operator |
+| SMTP hard bounces | `> 5%` of sends in 1 h | Operator + school admin dashboard |
+| `AuditIntegrityAlert` / `CiphertextAADFailure` | any | Operator + DPO |
+| TLS certificate expiry | `< 14 days` | Operator |
+| Last successful backup | `> 26 h` | Operator |
+| Go RSS | `> 250 MB` for 5 min | Operator |
+| Disk free | `< 15%` | Operator |
