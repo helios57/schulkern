@@ -6,7 +6,7 @@
 
 **One report. Every screen updated. Zero reloads.**<br>
 Absences, half-day schedules, epochs, lunch, school bus, after-school care, parent communication,<br>
-QR-bills and privacy — in a single Go binary that runs on a 1 GB server.
+QR-bills and privacy — one installation per school, a single Go binary on a 1 GB server.
 
 <br>
 
@@ -94,7 +94,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - SIX QR-bill v2.4, `camt.054` auto-reconciliation, refunds via `pain.001`
 - Booking export for Banana and your fiduciary (Bexio/Abacus adapters on demand); 10-year GeBüV archive
 - nDSG-grade privacy: encrypted health data, separated audit log, DSAR export
-- Microsoft Teams & OneNote, from lower secondary (OS) only, with consent
+- Microsoft Teams class teams, from lower secondary (OS) only, with consent
 
 </td>
 </tr>
@@ -111,13 +111,13 @@ flowchart LR
     subgraph Devices["📱 Phones · Tablets · Desktops"]
         P["Parents & OS students"]
         T["Teachers & office<br/>(many tabs, one socket)"]
-        O["Kitchen & bus tablets<br/>(offline-capable PWA)"]
+        O["Paired kitchen, care & bus tablets<br/>(bus works offline)"]
     end
 
     subgraph Host["🖥️ One small server · 1 vCPU · 1–2 GB"]
         direction TB
         B["<b>schulkern</b><br/>single Go binary<br/>SPA · NgGoRPC v2 · auth · jobs · PDFs"]
-        DB[("<b>PostgreSQL 18</b><br/>temporal keys · RLS<br/>outbox · job queue")]
+        DB[("<b>PostgreSQL 18</b><br/>temporal keys · constraints<br/>outbox · job queue")]
         A[("🔒 separated<br/>audit log")]
         B <--> DB
         B -- "append-only" --> A
@@ -130,7 +130,7 @@ flowchart LR
 - **Every change streams live.** A commit-ordered outbox feeds an in-memory, permission-aware event hub. Clients resume exactly where they left off after a tunnel, a dead zone or a server restart.
 - **Write 100 lines instead of importing 50,000.** Auth (ported from our `lernja` platform), QR-bill PDFs, ISO 20022 XML, iCal, Web Push and the Microsoft Graph client are small, auditable, standard-library Go.
 - **Zero mocks.** Every test runs against real PostgreSQL, real browsers and real SMTP (Mailpit), including offline and server-restart scenarios.
-- **Boring on purpose.** Every trade-off is written down in [`DECISIONS.md`](docs/DECISIONS.md): what we build, and what we deliberately don't.
+- **Boring on purpose, decided on facts.** 21 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing the standards, laws and release notes it rests on (SIX QR-bill v2.4, nDSG/DSV, PostgreSQL 18, Go 1.27, Microsoft Graph).
 
 ---
 
@@ -145,7 +145,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **171** requirements · **12** journeys · **153** tested steps · **15** personas · **17** decisions | Traceability matrix |
+| 🗂️ Specification | **172** requirements · **12** journeys · **155** tested steps · **15** personas · **21** ADRs | Traceability matrix |
 
 ---
 
@@ -153,7 +153,7 @@ flowchart LR
 
 Private schools in Switzerland fall directly under the revised Federal Act on Data Protection (nDSG). Schulkern treats this as an architecture constraint, not a checkbox:
 
-- 🔐 **Health, support plans, incidents and medication** are encrypted per field (AES-256-GCM, bound to tenant + student + field, so a copied ciphertext cannot be read under another record).
+- 🔐 **Health, support plans, incidents and medication** are encrypted per field (AES-256-GCM, bound to student + field, so a copied ciphertext cannot be read under another record).
 - 📜 **Every access to sensitive data** is written to a hash-chained audit log that the application can append to but never read, change or delete (Art. 4 DSV practice).
 - ✂️ **Minimisation at serialization:** the kitchen tablet *cannot* receive a diagnosis, the bus driver sees phone numbers only during the trip, and emails or push notifications never contain absence reasons.
 - 🗑️ **Retention is code:** every data category has a deletion date, and expired data is deleted or anonymised nightly.
@@ -167,7 +167,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 | :--- | :--- |
 | 🤖 [`AGENTS.md`](AGENTS.md) | Engineering rules and handover for humans and coding agents (`CLAUDE.md` imports it) |
 | 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Phased delivery roadmap with exit gates |
-| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | Binding architecture & scope decisions (read before proposing changes) |
+| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 21 fact-based architecture decisions (read before proposing changes) |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
 <details>
@@ -184,7 +184,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 </details>
 
 <details>
-<summary><b>📋 Requirements</b> (171 across 13 areas, plus explicit non-goals)</summary>
+<summary><b>📋 Requirements</b> (172 across 13 areas, plus explicit non-goals)</summary>
 
 - [**Index, conventions, definition of done & out-of-scope**](docs/requirements/README.md)
 - Customer: [Academics & epochs](docs/requirements/customer/01-core-academics-and-schedules.md) · [Daily operations](docs/requirements/customer/02-daily-operations-meals-bus-care.md) · [Communication & calendar](docs/requirements/customer/03-communication-and-calendar.md) · [Tuition & accounting](docs/requirements/customer/04-tuition-billing-and-accounting.md) · [Governance & privacy](docs/requirements/customer/05-governance-privacy-and-m365.md) · [Admissions & lifecycle](docs/requirements/customer/06-admissions-and-student-lifecycle.md) · [Attendance & safety](docs/requirements/customer/07-attendance-safety-and-emergencies.md)
@@ -212,13 +212,6 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 
 </details>
 
-<details>
-<summary><b>🗄️ Archive</b></summary>
-
-- [Initial domain & architecture research (German)](docs/archive/Architekturkonzept%20Schweizer%20Privatschul-Plattform.md)
-
-</details>
-
 ---
 
 ## 🧱 Repository Layout (Target)
@@ -227,7 +220,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 schulkern/
 ├── proto/              Protobuf contracts — the single source of truth for every message
 ├── backend/            Go 1.27 module → one static binary
-│   ├── cmd/schulkern/      entrypoint + operator CLI (tenant, upgrade, backup, rotate-keys)
+│   ├── cmd/schulkern/      entrypoint + operator CLI (init, backup, restore, rotate-keys)
 │   └── internal/
 │       ├── auth/  authz/   sessions, magic links, passkeys, TOTP, OAuth2 · central policy
 │       ├── rpc/  httpapi/  NgGoRPC v2 wiring & event hub · auth, PDFs, uploads, iCal
@@ -235,7 +228,7 @@ schulkern/
 │       ├── domain/         academics · operations · safety · comm · finance · admissions · compliance · m365
 │       ├── pdf/ qrbill/    in-house PDF 1.4 writer · SIX QR-bill
 │       ├── iso20022/ ical/ camt / pain.001 · RFC 5545
-│       └── audit/ storage/ separated hash-chained audit sink · content-addressed blobs
+│       └── audit/ storage/ health-data access log (`audit` schema) · content-addressed blobs
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
 ├── e2e/                Playwright journeys (UJ-01…UJ-12), incl. offline & restart tests
 └── docs/               architecture · requirements · personas · journeys · plan

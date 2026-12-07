@@ -1,49 +1,24 @@
-# Customer Requirements: Tuition Contracts, Swiss QR-Bill & Accounting
+# Customer Requirements — Tuition, QR-Bills & Accounting (`REQ-CUST-FIN`)
 
-Each requirement carries a unique identifier (`REQ-CUST-FIN-*`) referenced by User Journeys (`UJ-*`) and E2E tests.
+Standards: SIX IG QR-bill v2.4 (valid 14 Nov 2026), Swiss Payment Standards `camt.05x.001.08` / `pain.001.001.09`, Art. 958f OR / GeBüV ([ADR-14](../../DECISIONS.md)).
 
----
-
-## 1. Tuition Contracts, Split Billing & Parent Finance Portal
-
-| ID | Priority | Requirement & Acceptance Criteria |
+| ID | Prio | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
-| `REQ-CUST-FIN-001` | MUST | **Transparent Parent Finance Overview:** Billing-authorized guardians view active tuition contracts, installment schedules (monthly, quarterly, semi-annual, annual), itemized variable charges (billable meals, bus subscriptions, after-school/holiday care, camps), open/overdue/paid statuses, incoming payments, and 1-click PDF invoice downloads—updated live without page reload. |
-| `REQ-CUST-FIN-002` | MUST | **Tariffs, Discounts & Split-Debtor Contracts:** Finance administration configures grade/half-day tuition tariffs, sibling discounts, scholarship/income reductions, and **split-debtor shares** (e.g., 50% Mother / 50% Father at separate addresses, or base tuition to Debtor A and variable care/meals to Debtor B). |
-| `REQ-CUST-FIN-003` | MUST | **Automated Variable Charge Aggregation:** At each billing run cutoff, billable meals, bus rides, after-school care hours, and event contributions are collected into draft invoice lines for finance review before finalization and issuance. |
-
----
-
-## 2. Swiss QR-Bill Compliance (SIX IG v2.3 / v2.4)
-
-| ID | Priority | Requirement & Acceptance Criteria |
-| :--- | :--- | :--- |
-| `REQ-CUST-FIN-004` | MUST | **Norm-Compliant Swiss QR-Bill PDF (SIX IG 2.4):** Every finalized invoice generates a print- and e-banking-ready A4 PDF with perforated receipt + payment part conforming strictly to **SIX Implementation Guidelines QR-bill v2.4** (valid from 14 Nov 2026; v2.3 remains accepted by banks until Nov 2027): `CHF` invoices use the school's `QR-IBAN` + 27-digit `QRR`; optional `EUR` invoices use standard `IBAN` + ISO 11649 `SCOR`. |
-| `REQ-CUST-FIN-005` | MUST | **Type S Structured Addresses (Including Rural Swiss Addresses):** Creditor and debtor addresses are stored and encoded strictly as **Type S** structured fields (`street`, `building_number`, `postal_code`, `town`, `country_code`). Valid Swiss addresses without a house number (rural hamlets/farms such as *«Hofmatt»* or *Postfach*) are fully supported without artificial placeholder errors, while preventing combined `"Street 12"` entry errors via smart UI hints. |
-
----
-
-## 3. ISO 20022 Bank Reconciliation & Swiss Accounting Adapters
-
-| ID | Priority | Requirement & Acceptance Criteria |
-| :--- | :--- | :--- |
-| `REQ-CUST-FIN-006` | MUST | **Automated `camt.054` / `camt.053` Reconciliation:** Finance staff upload ISO 20022 `camt.054` (collective QR batch breakdowns) and `camt.053` XML bank statements. Payments with valid `QRR`/`SCOR` match automatically to invoices/installments (handling partial payments and overpayments), duplicate imports are rejected idempotently via bank `AcctSvcrRef`, and unmatched transfers appear in a manual clearing queue. |
-| `REQ-CUST-FIN-007` | SHOULD | **Configurable Dunning Workflow (`Mahnwesen`):** Overdue invoices progress through configurable reminder stages (friendly reminder → 1st dunning → 2nd dunning) with per-debtor pause/hold switches for families in active payment-plan discussions. |
-| `REQ-CUST-FIN-008` | MUST | **Accounting Export:** Finance exports finalized invoices, credit notes and payments with accounts, cost centers and VAT codes as a booking CSV that imports directly into **Banana Accounting** and can be processed by any fiduciary. Direct adapters for **Bexio** (OAuth2 REST) and **Abacus** (`AbaConnect` XML) are `SHOULD` and are built when a partner school uses them ([D-14](../../DECISIONS.md)). |
-| `REQ-CUST-FIN-009` | MUST | **10-Year Immutable Financial Archive (Art. 958f OR / GeBüV):** Issued invoice PDFs, credit notes, imported `camt` XML files, and accounting export batches are retained unalterably with cryptographic integrity hashes for at least **10 years** past fiscal year-end. |
-| `REQ-CUST-FIN-010` | MUST | **Formal Credit Notes (`Gutschrift` / `Storno`) & Exact 5-Rappen Split Rounding:** Because finalized invoices cannot be overwritten under GeBüV, finance staff can issue formal full or partial credit/reversal notes (`Stornorechnung` / `Gutschrift`) referencing the original invoice, automatically adjusting open debtor balances and accounting exports. Percentage splits (e.g., 50%/50% shared-custody contracts) apply deterministic Swiss 5-Rappen rounding so split invoices always sum to the exact contract total without Rappen drift. |
-
----
-
-## 4. Fees, Deposits, Refunds & Family Financial Situations
-
-| ID | Priority | Requirement & Acceptance Criteria |
-| :--- | :--- | :--- |
-| `REQ-CUST-FIN-011` | MUST | **Enrollment Fees & Deposits (`Einschreibegebühr` / `Kaution`):** Finance configures one-time enrollment fees and refundable deposits. They are invoiced on contract acceptance, tracked separately from tuition, and deposits are offset against the final invoice or refunded on exit. |
-| `REQ-CUST-FIN-012` | MUST | **Mid-Year Entry & Exit (Pro-Rata & Notice Periods):** Contracts that start or end during the year are billed pro rata by day or month (configurable). Exits respect the contractual notice period (e.g. 3 months to the end of a semester), and the final invoice shows the calculation transparently. |
-| `REQ-CUST-FIN-013` | SHOULD | **Overpayments, Credit Balances & Refunds:** Overpayments become a credit balance on the billing account and are offset automatically against the next invoice. On request or exit, finance approves a refund, and the system generates an ISO 20022 `pain.001` credit transfer file for upload to e-banking (Schulkern never connects to a bank directly). |
-| `REQ-CUST-FIN-014` | SHOULD | **Income-Based Tuition (`Einkommensabhängiges Schulgeld`):** Families can submit an income self-declaration with supporting documents (tax assessment) during a yearly window. Finance assigns the tariff level, effective for the following school year. Declarations are visible only to finance and the billing-authorised guardians, and are deleted after the configured retention. |
-| `REQ-CUST-FIN-015` | SHOULD | **Payment Plans & Deferrals:** Finance can agree individual payment plans (split an overdue amount into instalments with their own QR-bills) that automatically pause dunning for the covered invoices while instalments are paid on time. |
-| `REQ-CUST-FIN-016` | SHOULD | **Annual Childcare Cost Certificate (`Bescheinigung Betreuungskosten`):** In January, guardians can download a certificate of paid after-school and holiday care costs for the previous calendar year (per billing account and child), usable for the Swiss tax deduction of third-party childcare costs. |
-| `REQ-CUST-FIN-017` | COULD | **Debt Collection Handover (`Betreibung`):** After the final dunning stage, finance can export a debt collection dossier (debtor data, invoices, dunning history) as a PDF for manual submission to the debt collection office. |
-| `REQ-CUST-FIN-018` | COULD | **eBill Delivery:** Optional delivery of invoices to the Swiss eBill network through a configured network partner adapter; QR-bill PDF delivery remains the default. |
+| `REQ-CUST-FIN-001` | MUST | **Family finance view:** billing-authorised guardians see contracts, instalment plans, itemised variable charges (meals, bus, care, camps), open/overdue/paid status, payments and PDF downloads, live. |
+| `REQ-CUST-FIN-002` | MUST | **Tariffs & split debtors:** tariffs by grade and half-days, sibling and scholarship reductions, and split shares per contract (e.g. 50/50 to two addresses, or tuition to A and extras to B). |
+| `REQ-CUST-FIN-003` | MUST | **Variable charges:** at billing cutoff, billable meals, rides, care and event fees become draft lines for finance review before issuing. |
+| `REQ-CUST-FIN-004` | MUST | **QR-bill PDF:** A4 with receipt and payment part per SIX IG v2.4 (allowed fonts, sizes and character set). `CHF`: QR-IBAN + 27-digit QRR. `EUR`: IBAN + SCOR or no reference; QR-IBAN with EUR is rejected. |
+| `REQ-CUST-FIN-005` | MUST | **Type S addresses:** postal code, town and country are required; street and building number are optional (farms, *Postfach*). The UI warns when the house number is typed into the street field. Input is validated against the SIX character set. |
+| `REQ-CUST-FIN-006` | MUST | **Bank reconciliation:** upload `camt.054`/`camt.053` (`.001.08`). QRR/SCOR payments match automatically (partial and overpayments included). Duplicates are skipped via `AcctSvcrRef`, and unmatched payments go to a clearing queue. |
+| `REQ-CUST-FIN-007` | SHOULD | **Dunning:** configurable stages (reminder → 1st → 2nd), with a hold switch per debtor. |
+| `REQ-CUST-FIN-008` | MUST | **Accounting export:** booking CSV (accounts, cost centers, VAT codes) that imports into Banana and works for any fiduciary. Bexio/Abacus adapters are `SHOULD` ([ADR-16](../../DECISIONS.md)). |
+| `REQ-CUST-FIN-009` | MUST | **10-year archive (GeBüV):** issued PDFs, credit notes, camt files and export batches are stored unalterably with SHA-256 hashes in a hash-chained manifest. Integrity is checked periodically, and the procedure is documented. |
+| `REQ-CUST-FIN-010` | MUST | **Credit notes & exact splits:** corrections only via *Gutschrift*/*Storno* referencing the original. Percentage splits use 5-Rappen rounding with the remainder on share 0, so shares always sum to the total. |
+| `REQ-CUST-FIN-011` | MUST | **Fees & deposits:** enrollment fee and refundable deposit are invoiced on acceptance and tracked separately. The deposit is offset or refunded on exit. |
+| `REQ-CUST-FIN-012` | MUST | **Pro rata & notice periods:** mid-year starts and exits are billed pro rata (day or month). The notice period sets the contractual end, and the final invoice shows the calculation. |
+| `REQ-CUST-FIN-013` | SHOULD | **Credit balances & refunds:** overpayments become a credit that is offset automatically. Refunds approved with step-up produce a `pain.001.001.09` file for e-banking (no bank connection). |
+| `REQ-CUST-FIN-014` | SHOULD | **Income-based tuition:** a yearly self-declaration with documents. Finance sets the tariff level for the next year. Only finance and the declaring guardian can see it, and it is deleted after retention. |
+| `REQ-CUST-FIN-015` | SHOULD | **Payment plans:** an overdue amount is split into instalments with their own QR-bills. Dunning pauses while instalments are paid. |
+| `REQ-CUST-FIN-016` | SHOULD | **Childcare cost certificate:** in January, a certificate of paid care costs per child for the previous calendar year (for the tax deduction). |
+| `REQ-CUST-FIN-017` | COULD | **Debt collection dossier:** a PDF with debtor data, invoices and dunning history for the debt collection office (*Betreibung*). |
+| `REQ-CUST-FIN-018` | COULD | **eBill:** delivery via an eBill network partner. The QR-bill PDF stays the default. |

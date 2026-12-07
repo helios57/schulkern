@@ -1,15 +1,16 @@
 # CLAUDE.md
 
-All project rules live in **AGENTS.md** (shared by every coding agent). It is imported here so Claude Code loads it automatically:
+All project rules live in **AGENTS.md** (shared by every agent) and are imported here:
 
 @AGENTS.md
 
 ## Claude Code Session Rules
 
-1. **Orient fast.** Read AGENTS.md §0–§2 and [docs/DECISIONS.md](docs/DECISIONS.md). Do not read `docs/archive/` (774 KB); grep it only for a specific term.
-2. **State scope before work.** For phase work, list the `REQ-*` IDs and `UJ-*` steps you will implement, check them against the matrix, and build the happy path end to end first.
-3. **Apply the pragmatism rules (AGENTS.md §7) in both directions:** don't add subsystems the journeys don't need, and don't strip safety invariants or reopen decisions to look tidy.
-4. **Docs and code in lockstep.** If implementation shows a requirement is wrong, fix the requirement, the journey and the matrix in the same change, and add a `D-xx` entry for trade-offs.
-5. **Verify before claiming done.** Run the relevant `go test`, Vitest and Playwright suites (and, for doc changes, the four consistency checks in AGENTS.md §8), then report actual results.
-6. **Boundaries:** `C:\workspace\lernja` is read-only; destructive DB commands only against `testdb` clones; push only when the user asks.
-7. **Keep this file and AGENTS.md current.** When the user states a new working rule or preference that applies to future sessions, add it to AGENTS.md §9 (project-wide) or here (Claude-specific) in the same session.
+1. **Orient fast:** read AGENTS.md §0–§2 and [docs/DECISIONS.md](docs/DECISIONS.md), then only the docs the task needs (AGENTS.md §2).
+2. **State scope first:** for implementation, list the `REQ-*` IDs and `UJ-*` steps you will cover and build the happy path end to end before edge cases.
+3. **Apply AGENTS.md §7 both ways:** no subsystems the journeys don't need, and no stripping of safety invariants or reopening of ADRs without new facts.
+4. **Decisions need facts:** when adding or changing an ADR, verify the facts against primary sources (release notes, Fedlex, SIX, Microsoft Learn), cite them, and mark anything unconfirmed as unverified. Edit the ADR in place; keep no superseded copies.
+5. **Docs and code in lockstep:** if implementation shows a spec is wrong, fix the requirement, the journey and the matrix in the same change.
+6. **Verify before claiming done:** run the relevant `go test`, Vitest and Playwright suites (for doc changes, the AGENTS.md §8 checks) and report the actual results.
+7. **Boundaries:** `C:\workspace\lernja` is read-only; destructive DB commands only against `testdb` clones; push only when the user asks.
+8. **Keep the rules current:** when the user states a rule for future sessions, add it to AGENTS.md §9 (project-wide) or here (Claude-specific) in the same session.

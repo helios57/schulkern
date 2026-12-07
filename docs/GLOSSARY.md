@@ -17,7 +17,7 @@ The specifications use English as the working language but keep established Swis
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The scheduling unit: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. |
 | *Hort* / *Randzeiten* | after-school care | Supervised care before/after lessons, booked and billed separately. |
-| *Jokertag* | joker day | Leave day without justification, limited per school year (cantonal model, typically 2). |
+| *Jokertag* / free half-days | `leave_quota` | Leave without justification, limited per school year: canton Bern 5 half-days, canton Zurich 2 days. Configurable unit and quota. |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
@@ -46,8 +46,8 @@ The specifications use English as the working language but keep established Swis
 | `QR-IBAN` / `QRR` | Special IBAN for QR references; 27-digit QR reference with mod-10 recursive check digit. CHF only in Schulkern. |
 | `SCOR` | ISO 11649 creditor reference (`RF…`), used for EUR invoices. |
 | Type S address | Structured address (street, building number, postal code, town, country) as required in the QR-bill. |
-| `camt.053` / `camt.054` | ISO 20022 bank statement / debit-credit notification XML used for reconciliation. |
-| `pain.001` | ISO 20022 credit transfer initiation file (used for refunds). |
+| `camt.053` / `camt.054` | ISO 20022 bank statement / notification XML used for reconciliation (Swiss Payment Standards version `.001.08`). |
+| `pain.001` | ISO 20022 credit transfer file used for refunds (`.001.09`). |
 | `AcctSvcrRef` | Bank-assigned unique reference per booking; used for idempotent imports. |
 | *Rappen* | 1/100 CHF. All money is stored as integer Rappen; cash amounts round to 5 Rappen. |
 | *Gutschrift* / *Storno* | Credit note / reversal; finalized invoices are never edited. |
@@ -63,7 +63,7 @@ The specifications use English as the working language but keep established Swis
 | Term | Meaning |
 | :--- | :--- |
 | nDSG / revDSG | Revised Swiss Federal Act on Data Protection (in force since 1 Sep 2023). Applies directly to private schools. |
-| DSV | Data Protection Ordinance. **Art. 4 Abs. 5 DSV**: logs of sensitive data processing kept separately from the processing system, for ≥ 1 year. |
+| DSV | Data Protection Ordinance. **Art. 4 DSV**: private persons must log accesses only for large-scale sensitive processing; logs are kept ≥ 1 year, separately from the processing system. Schulkern logs health-data access as good practice (ADR-08). |
 | Art. 5 lit. c nDSG | Defines sensitive personal data (health, among others). |
 | Art. 12 nDSG | Register of processing activities. |
 | Art. 19 nDSG | Duty to inform (privacy notice). |
@@ -71,7 +71,7 @@ The specifications use English as the working language but keep established Swis
 | Art. 25 / 28 nDSG | Right of access (30 days) / right to data portability. |
 | Art. 32 nDSG | Claims for rectification, deletion, restriction. |
 | Art. 16 ZGB | Capacity of judgement (*Urteilsfähigkeit*), which lets adolescents consent themselves. |
-| Art. 275a ZGB | Information right of a parent without parental custody. |
+| Art. 275a ZGB | Information right of a parent without parental custody, granted on request. |
 | EDÖB / FDPIC | Federal Data Protection and Information Commissioner. |
 | LIV | Swiss food information ordinance (allergen declaration). |
 | eCH-0059 | Swiss accessibility standard (aligned with WCAG). |
@@ -81,9 +81,10 @@ The specifications use English as the working language but keep established Swis
 | Term | Meaning |
 | :--- | :--- |
 | NgGoRPC v2 | First-party gRPC-over-WebSocket library (`wsgrpc/v2` + `nggorpc`). |
-| `InTenantTx` | The only allowed way to run tenant-scoped SQL (sets `app.tenant_id` inside a transaction for RLS). |
 | `published_seq` | Commit-ordered event sequence stamped by the single-leader outbox relay. |
 | `resilientStream` | Client stream that resumes from `lastSeenPubSeq` after reconnect. |
 | `testdb` | `lernja`-ported PostgreSQL template-clone helper for zero-mock tests. |
 | `clock.Clock` | Injected time source; all time-dependent logic uses it. |
 | Step-up | Fresh second-factor check required before sensitive actions. |
+| Paired device | A shared tablet (kitchen, care, bus) with a long-lived, view-limited session created by an admin (ADR-18). |
+| VSV (BE) | Bernese ordinance on compulsory schooling. Art. 36 requires private schools to send annual pupil lists to the home municipalities. |

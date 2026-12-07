@@ -1,55 +1,167 @@
-# Decision Log
+# Architecture Decision Records
 
-Short, binding decisions. **Read this before proposing an architecture change.** Do not reopen a decision without new facts. If facts change, add a new entry that supersedes the old one instead of editing history.
+Binding decisions with the facts they rest on (verified December 2026). **Read before proposing changes.** To change a decision, edit its ADR in place with the new facts and the date. Do not keep a superseded version.
 
-Format: **ID · decision** — why · consequence.
+Format: **Facts** (with sources) → **Decision** → **Consequences**.
+
+| ADR | Decision |
+| :--- | :--- |
+| [ADR-01](#adr-01--one-go-binary--postgresql-nothing-else) | One Go binary + PostgreSQL, nothing else |
+| [ADR-02](#adr-02--one-installation-per-school) | One installation per school |
+| [ADR-03](#adr-03--go--127-and-its-standard-library) | Go ≥ 1.27 and its standard library |
+| [ADR-04](#adr-04--angular-22-zoneless-signal-forms-vitest) | Angular 22, zoneless, Signal Forms, Vitest |
+| [ADR-05](#adr-05--nggorpc-v2-over-websocket-with-a-commit-ordered-outbox) | NgGoRPC v2 over WebSocket with a commit-ordered outbox |
+| [ADR-06](#adr-06--postgresql-18-enforces-temporal-invariants) | PostgreSQL 18 enforces temporal invariants |
+| [ADR-07](#adr-07--field-encryption-only-for-the-health-tier) | Field encryption only for the health tier |
+| [ADR-08](#adr-08--health-data-access-log-in-a-privilege-separated-audit-schema) | Health-data access log in a privilege-separated `audit` schema |
+| [ADR-09](#adr-09--protobuf-payloads-integer-rappen-civil-dates) | Protobuf payloads, integer Rappen, civil dates |
+| [ADR-10](#adr-10--in-house-auth-ported-from-lernja-invitation-only) | In-house auth ported from `lernja`, invitation only |
+| [ADR-11](#adr-11--testing-real-dependencies-pragmatic-coverage) | Testing: real dependencies, pragmatic coverage |
+| [ADR-12](#adr-12--email-is-guaranteed-web-push-is-a-bonus) | Email is guaranteed, Web Push is a bonus |
+| [ADR-13](#adr-13--offline-only-for-trips-paper-for-everything-else) | Offline only for trips; paper for everything else |
+| [ADR-14](#adr-14--payments-qr-bill-v24-sps-2025-messages-in-house-pdf-and-qr-code) | Payments: QR-bill v2.4, SPS 2025 messages, in-house PDF and QR code |
+| [ADR-15](#adr-15--languages-de-ch-fr-ch-en) | Languages: de-CH, fr-CH, en |
+| [ADR-16](#adr-16--accounting-csv-first) | Accounting: CSV first |
+| [ADR-17](#adr-17--microsoft-365-via-direct-graph-calls-os-only-off-by-default) | Microsoft 365 via direct Graph calls, OS only, off by default |
+| [ADR-18](#adr-18--paired-shared-devices) | Paired shared devices |
+| [ADR-19](#adr-19--public-endpoints-honeypot-and-rate-limits) | Public endpoints: honeypot and rate limits |
+| [ADR-20](#adr-20--boring-operations) | Boring operations |
+| [ADR-21](#adr-21--hosting-in-switzerland-or-the-eu) | Hosting in Switzerland or the EU |
 
 ---
 
-## Architecture
+## Platform
 
-- **D-01 · One Go binary + PostgreSQL 18. No other server processes.**
-  The target is a school with 50–500 students on a 1–2 GB VPS. Every extra daemon (Redis, broker, IdP, audit daemon) costs RAM, upgrades and failure modes. → Queues, events, sessions and the audit log all live in PostgreSQL.
+### ADR-01 · One Go binary + PostgreSQL, nothing else
+- **Facts:** the target is a school with 50–500 students on a 1–2 GB VPS. Every extra daemon (broker, IdP, cache, audit service) adds RAM, upgrades and failure modes that a school cannot operate.
+- **Decision:** one static Go binary (SPA embedded, RPC, HTTP, jobs, PDFs) + PostgreSQL 18 on a Unix socket. Queues, events, sessions, tickets and audit logs live in PostgreSQL.
+- **Consequences:** no Redis/Kafka/NATS/MinIO/Keycloak. Background work runs in-process. Capacity is bounded by one database, which is ample at this scale.
 
-- **D-02 · One school per installation is the default deployment. `tenant_id` + RLS stay as a safety net.**
-  Hosting several small schools on one VPS must remain possible. RLS through `db.InTenantTx` is cheap once written and prevents cross-school leaks. → Do not build tenant-management UIs, tenant billing or cross-tenant features.
+### ADR-02 · One installation per school
+- **Facts:** the first schools each get their own installation (owner decision, 2026-12-07). Separate databases give physical isolation, with no cross-school leak possible by construction.
+- **Decision:** no multi-tenancy. No `tenant_id`, no row-level security, no tenant CLI. `schulkern init` creates the single `school_settings` row. Several schools on one host = several installations (own DB, blob directory, env file, `schulkern@<school>` unit, ~40 MB each).
+- **Consequences:** plain `pgx.Tx` everywhere and simpler keys. Revisit only if a hoster must run dozens of schools.
 
-- **D-03 · WebSocket only (NgGoRPC v2). No HTTP/3 WebTransport.** *(supersedes the earlier opt-in WebTransport design)*
-  UDP/QUIC adds a second listener, certificate handling and test matrix for marginal gains. `resilientStream` already handles roaming. → `REQ-TECH-RPC-003` withdrawn.
+### ADR-03 · Go ≥ 1.27 and its standard library
+- **Facts:** Go 1.27 was released 2026-08-19, with a stdlib `uuid` package and `encoding/json/v2` GA. Go 1.25 made `testing/synctest` GA, made GOMAXPROCS respect cgroup CPU limits, and added `net/http.CrossOriginProtection` (CSRF defence via Fetch metadata, no tokens). Go 1.26 made the Green Tea GC the default. Go 1.24 added `os.Root`, `crypto/hkdf` and `crypto/pbkdf2`. The GC guide recommends `GOMEMLIMIT` with 5–10 % headroom for a fixed memory reservation. [go.dev/doc/go1.27](https://go.dev/doc/go1.27) · [go1.25](https://go.dev/doc/go1.25) · [gc-guide](https://go.dev/doc/gc-guide)
+- **Decision:** baseline Go 1.27. Use `CrossOriginProtection` instead of hand-written Origin checks, stdlib `uuid` (v7) for client-visible IDs, `os.Root` for the blob store, `synctest` for concurrency timing tests, and `GOMEMLIMIT ≈ 225MiB` (90 % of the 250 MB budget; PostgreSQL shares the host).
+- **Consequences:** fewer lines to port and fewer dependencies. The stdlib replaces small helpers we would otherwise write.
 
-- **D-04 · The sensitive-data access log (Art. 4 DSV) lives in PostgreSQL in a separate `audit` schema, not in a separate daemon.** *(supersedes the `schulkern_audit` OS-user sink)*
-  Under Art. 4 Abs. 1 DSV, private persons only *must* log if they process sensitive data on a large scale. A private school does it as good practice. We keep separation through privileges: the schema is owned by the role `schulkern_audit_owner`, while the app role may only call `audit.append(...)` (a `SECURITY DEFINER` function), with no `SELECT`/`UPDATE`/`DELETE`. Entries are SHA-256 hash-chained and exported daily off-host together with the backup. The school's DPO confirms that this is adequate.
+### ADR-04 · Angular 22, zoneless, Signal Forms, Vitest
+- **Facts:** Angular 22 was released 2026-06-03 and v21 (2025-11-19) is in LTS. v21 made zoneless the default for new apps and Vitest the default test runner. v22 made Signal Forms stable. [angular.dev/reference/releases](https://angular.dev/reference/releases)
+- **Decision:** Angular 22, standalone components, zoneless, Signal Forms, Vitest browser mode. No NgRx, Material or PrimeNG.
+- **Consequences:** the bundle budget (`< 100 KB` gz) is *measured* in CI, not assumed. Upgrade to v23 after its LTS window opens (expected mid-2027).
 
-- **D-05 · Field encryption only for the health tier.**
-  `AES-256-GCM` + AAD + `key_version` protects health profiles, support plans, medication and incident details (the data whose leak hurts most). Other confidential files (contracts, tax assessments, court documents) rely on access control, restrictive file permissions, disk/backup encryption and retention deletion. → No per-document keys, no crypto-shredding.
+### ADR-05 · NgGoRPC v2 over WebSocket with a commit-ordered outbox
+- **Facts:** NgGoRPC v2 (first-party) provides multiplexed gRPC over one WebSocket, flow control, tickets, multi-tab sharing and `resilientStream` resume. Reading events by `IDENTITY` sequence loses events when transactions commit out of order.
+- **Decision:** all interactive traffic goes over one WebSocket per browser. Every mutation writes `domain_events`, and a single-leader relay stamps `published_seq` in commit order. Clients resume from `lastSeenPubSeq`. No WebTransport/QUIC.
+- **Consequences:** live updates without reload on every screen. A second listener, UDP and a separate test matrix are avoided.
 
-- **D-06 · Protobuf `BYTEA` for structured payloads, integer Rappen for money.**
-  This prevents schema drift and float bugs. It is cheap with generated code. (Kept.)
+### ADR-06 · PostgreSQL 18 enforces temporal invariants
+- **Facts:** PG 18 (released 2025-09-25) supports `PRIMARY KEY/UNIQUE … WITHOUT OVERLAPS` (GiST-backed; scalar key parts need `btree_gist`) and `FOREIGN KEY … PERIOD`. Temporal FKs support only `NO ACTION`, can be `DEFERRABLE` (PG 18 regression tests), and the referenced key must not be deferrable. `uuidv7()` is built in. `VIRTUAL` is the default for generated columns. [PG 18 CREATE TABLE](https://www.postgresql.org/docs/18/sql-createtable.html) · [release notes](https://www.postgresql.org/docs/18/release-18.html)
+- **Decision:** half-open `daterange` keys `WITHOUT OVERLAPS`, `PERIOD` FKs (`NO ACTION`, `DEFERRABLE INITIALLY DEFERRED`) to `student_enrollments`, `EXCLUDE … WHERE status = 'CONFIRMED'` for bookings, `bit(10)` half-day masks with `CHECK (bit_count >= 5)`, and `uuidv7()` keys. Write `STORED` explicitly for stored generated columns.
+- **Consequences:** double bookings and overlapping periods are impossible even under races. Withdrawal truncates children before the parent in one transaction.
 
-- **D-07 · Port auth from `lernja`; no external IdP.** (Kept.)
+### ADR-09 · Protobuf payloads, integer Rappen, civil dates
+- **Facts:** untyped JSON blobs drift silently. Floating-point money produces rounding errors. Swiss cash rounding uses 5 Rappen.
+- **Decision:** structured payloads are Protobuf `BYTEA`. Money is `int64` Rappen, and splits use 5-Rappen rounding with the remainder on share 0. Dates are `DATE`/`daterange`, wall-clock times are `Europe/Zurich`, and instants are `TIMESTAMPTZ`. JSON/XML/CSV only at external boundaries.
+- **Consequences:** `buf breaking` in CI protects compatibility. Every external format has one isolated adapter.
 
-- **D-08 · Microsoft 365 integration comes last (Phase 6) and is off by default.**
-  It depends on an external tenant and consent workflows. Everything else must work without it.
+## Security & Privacy
 
-## Quality & Testing
+### ADR-10 · In-house auth ported from `lernja`, invitation only
+- **Facts:** external IdPs (Keycloak etc.) need their own runtime and DB. The `lernja` code is proven: Argon2id `m=19 MiB, t=2, p=1` (OWASP; `64 MiB` caused OOM under login bursts), PKCE, ceremonies in PG. Passkey conditional UI is widely available (Chrome/Edge 108, Firefox 119, Safari 16), and `getClientCapabilities` is Baseline 2025. `go-webauthn/webauthn` is maintained but pre-1.0 (v0.18.x). [MDN BCD](https://github.com/mdn/browser-compat-data)
+- **Decision:** port `lernja` auth: magic link, password, TOTP, passkeys (conditional UI, feature-detect capabilities), Google/Microsoft OAuth with server-side PKCE, `__Host-` cookies, WS tickets. No public sign-up. Staff MFA is mandatory.
+- **Consequences:** pin the `go-webauthn` minor version and test upgrades explicitly.
 
-- **D-09 · Zero mocks, real PostgreSQL, real browser. Pragmatic coverage target.** *(supersedes "100 % merged unit + E2E coverage")*
-  Backend packages `domain`, `auth`, `authz`, `outbox`, `qrbill`, `iso20022` and `finance` need **≥ 90 % statement coverage** from `go test` alone. Frontend: stores and services are unit-tested, and every journey step has an E2E test. No coverage merging across E2E binaries, no experimental `goroutineleak` profile, no Toxiproxy. Offline and reconnect are tested with Playwright `context.setOffline()` and by restarting the server process.
+### ADR-07 · Field encryption only for the health tier
+- **Facts:** health data is sensitive personal data (Art. 5 lit. c nDSG). Field encryption costs query capability and key management, so it pays off only where a leak hurts most.
+- **Decision:** `AES-256-GCM` with `AAD = student_id:field_name` + `key_version` for health profiles, support plans, medication and incident details. Everything else is protected by `authz`, file permissions, disk/backup encryption and retention deletion.
+- **Consequences:** one key set to rotate (`schulkern rotate-keys`). No per-document keys.
 
-- **D-10 · Timing assertions are generous; performance is measured separately.**
-  E2E tests assert that a live update appears **within 2 s** without reload (no flaky millisecond assertions). Performance target: **p95 < 100 ms** from commit to client frame, measured by the per-release benchmark (not a PR gate).
+### ADR-08 · Health-data access log in a privilege-separated `audit` schema
+- **Facts:** Art. 4 DSV (amended 1 Dec 2025) obliges private persons to log only when sensitive data is processed automatically *on a large scale* (or for high-risk profiling) and preventive measures are insufficient. A 100–300-pupil school is most likely below that threshold. If logging applies, it covers storing, changing, disclosing, deleting and **accessing**, with ≥ 1 year retention, stored *separately* from the processing system and readable only by data-protection/security staff (Abs. 5). [SR 235.11](https://www.fedlex.admin.ch/eli/cc/2022/568/de)
+- **Decision:** log every access to health-tier data as **good practice**, aligned with Art. 4: `audit.append(...)` (`SECURITY DEFINER`) into a schema owned by a separate role, SHA-256 hash chain, no read/update/delete for the app role, daily off-host export, DPO-only viewer. No separate daemon.
+- **Consequences:** the school's DPO confirms that this is adequate for its scale. If a school ever falls under the duty with stricter separation needs, the daily off-host export can become a near-real-time one.
 
-## Delivery & Operations
+### ADR-18 · Paired shared devices
+- **Facts:** kitchen, care and bus tablets are shared and wall- or vehicle-mounted. Personal TOTP for whoever is on duty is impractical, and staff would share credentials instead, which is worse.
+- **Decision:** an admin pairs a device once (code shown on the device + step-up). The device holds a long-lived, role-limited session (e.g. *kitchen view*), listed and revocable like any session. Personal actions beyond that view require a personal login.
+- **Consequences:** a new relationship fact `device_scope` in `authz`. Pairings are logged in the admin audit trail.
 
-- **D-11 · Releases: checksums + `govulncheck` + `npm audit`. No signing infrastructure or SBOM in v1.**
+### ADR-19 · Public endpoints: honeypot and rate limits
+- **Facts:** the only anonymous data entry is the inquiry form. Third-party captchas leak visitor data to foreign services.
+- **Decision:** honeypot field + per-IP/per-target rate limits + body size caps. No captcha, no proof-of-work, no analytics.
+- **Consequences:** if spam ever gets through, add manual moderation in the admissions board before adding anything heavier.
 
-- **D-12 · Upgrades are boring:** backup → replace binary → restart → migrations run on start. Migrations stay backward compatible for one release, so rollback = previous binary. No automatic rollback tooling.
+### ADR-21 · Hosting in Switzerland or the EU
+- **Facts:** nDSG allows disclosure to countries on the Federal Council's adequacy list (Annex 1 DSV), which generally includes EU/EEA states. US recipients are adequate only if certified under the Swiss-U.S. Data Privacy Framework (in force since 15 Sep 2024). Microsoft 365 Education data is stored in the EU/EFTA unless Swiss Advanced Data Residency (ADR) is bought. [FDPIC](https://www.edoeb.admin.ch/en/cross-border-transfer-of-personal-data) · [M365 data residency](https://learn.microsoft.com/en-us/microsoft-365/enterprise/advanced-data-residency)
+- **Decision:** the Schulkern server and backups are hosted in Switzerland (preferred) or the EU. SMTP and backup providers are in CH/EU. The privacy notice names Microsoft 365 (EU/EFTA) as a processor for OS students only.
+- **Consequences:** the processing-register template lists each processor and location.
 
-- **D-13 · Break-glass and breach handling are runbook procedures, not features.** `schulkern revoke-all-sessions` is the only dedicated tool.
+## Swiss Domain
 
-## Scope
+### ADR-14 · Payments: QR-bill v2.4, SPS 2025 messages, in-house PDF and QR code
+- **Facts:**
+  - **QR-bill:** SIX IG QR-bill v2.4 is valid from 14 Nov 2026, and v2.3 stays accepted until Nov 2027. Only structured (type S) addresses have been allowed since v2.3 (21 Nov 2025), with postal code, town and country mandatory and street and building number optional. QR-IBAN + QRR is CHF only. EUR uses IBAN + SCOR or no reference.
+  - **Characters and fonts:** allowed characters are Basic Latin, Latin-1 Supplement, Latin Extended-A, Ș ș Ț ț and €. Allowed fonts are Arial, Frutiger, Helvetica and Liberation Sans. Value text is 8–10 pt; the recommended sizes are 8 pt headings and 10 pt values.
+  - **Bank messages:** the Swiss Payment Standards use `pain.001.001.09` and `camt.05x.001.08`, and acceptance of the 2009 versions ended in November 2026.
+  - **PDF font:** the standard Helvetica (315 glyphs) covers Latin Extended-A when the PDF uses a `/Differences` encoding.
+  - **QR encoder:** a minimal QR encoder is about 1k lines (`rsc.io/qr`, BSD-3, frozen).
+  - Sources: [IG v2.4](https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.4-en.pdf) · [SIX Swiss Payments](https://www.six-group.com/en/products-services/banking-services/payment-standardization/swiss-payments.html)
+- **Decision:**
+  - **PDF writer:** an in-house PDF 1.4 writer with built-in Helvetica (allowed font). WinAnsi plus a second `/Differences`-encoded font resource covers the SIX character set. Text outside it is rejected at input (addresses) or transliterated (free text).
+  - **QR encoder:** ported from `rsc.io/qr` into `internal/qrbill/qr` with attribution (no module dependency).
+  - **Bank files:** only `camt.05x.001.08` and `pain.001.001.09` are parsed and generated.
+  - **Currency rule:** EUR with QR-IBAN is rejected.
+- **Consequences:** no headless browser and no font embedding. The QR-bill output is validated against SIX samples and bank test platforms.
 
-- **D-14 · Accounting:** a generic booking CSV (Banana-compatible) is `MUST`. Bexio REST and Abacus AbaConnect are `SHOULD` adapters, built when a partner school uses them.
-- **D-15 · Languages:** v1 ships `de-CH` (default), `fr-CH` and `en`. `it-CH` is added when a school needs it, and the i18n structure supports it from day one.
-- **D-16 · Public inquiry form:** honeypot + rate limit only. No captcha, no proof-of-work.
-- **D-17 · Printed lists are the outage fallback.** The offline encrypted cache is built once for the bus (`REQ-TECH-SEC-007`) and reused for evacuation and excursions (`SHOULD`). Nothing else works offline.
+### ADR-16 · Accounting: CSV first
+- **Facts:** schools use different accounting tools or a fiduciary, and Banana imports CSV booking files. Bexio and Abacus integrations need OAuth/partner set-up per school.
+- **Decision:** a booking CSV (Banana-compatible) is the v1 interface. Bexio REST and Abacus AbaConnect adapters are built when a partner school uses them.
+- **Consequences:** no third-party credentials stored in v1.
+
+### ADR-17 · Microsoft 365 via direct Graph calls, OS only, off by default
+- **Facts:**
+  - **SDS:** School Data Sync (new SDS; Classic was switched off on 31 Dec 2024) syncs CSV/OneRoster about every 12 h. Automation needs a Windows gateway or a beta API, and end-of-term cleanup is manual and cannot remove students in bulk.
+  - **Graph provisioning:** `POST /education/classes` works app-only (`EduRoster.ReadWrite.All`). `POST /teams` with the `educationClass` template is asynchronous (202 + poll), and a group younger than 15 min can return 404. `POST /teams/{id}/archive` works app-only, but cannot make the SharePoint site read-only.
+  - **OneNote:** app-only access to the OneNote APIs ended 31 Mar 2025.
+  - **Throttling:** member adds on a team are throttled to 4 requests per minute per team. Use group membership instead.
+  - Sources: [SDS FAQ](https://learn.microsoft.com/en-us/schooldatasync/frequently-asked-questions) · [team-post](https://learn.microsoft.com/en-us/graph/api/team-post?view=graph-rest-1.0) · [throttling](https://learn.microsoft.com/en-us/graph/throttling-limits)
+- **Decision:** a ~150-line `net/http` Graph client run as background jobs: create class → create team from template with teacher owner → poll → add members via `/groups/{id}/members` → archive at epoch end → remove on exit. `Retry-After` and backoff, never wait for OneNote. Only for `school_level >= 'OS'` with consent. Off unless `M365_*` is configured.
+- **Consequences:** everything else works without M365. SDS is documented as a manual fallback.
+
+### ADR-15 · Languages: de-CH, fr-CH, en
+- **Facts:** partner schools are German-speaking, with French-speaking and expat families. Translation upkeep scales with every string.
+- **Decision:** v1 ships `de-CH` (always `ss`, never `ß`), `fr-CH` and `en`. Add `it-CH` (and Romansh for QR-bill labels, newly allowed in v2.4) when a school needs it. The i18n structure supports them from day one.
+- **Consequences:** CI checks that every key exists in all three locales.
+
+## Product Behaviour
+
+### ADR-12 · Email is guaranteed, Web Push is a bonus
+- **Facts:** on iOS/iPadOS, Web Push works only for web apps added to the Home Screen (iOS 16.4+; Declarative Web Push since 18.4), and permission needs a user gesture. [WebKit](https://webkit.org/?p=13878)
+- **Decision:** every notification goes to the portal + email (instant or digest). Web Push is opt-in per device, with neutral payloads. Onboarding explains "Add to Home Screen" on iOS.
+- **Consequences:** critical alerts (missing child, emergency) never rely on push alone.
+
+### ADR-13 · Offline only for trips; paper for everything else
+- **Facts:** WebKit caps script-writable storage at 7 days of non-use in Safari tabs, but Home Screen web apps are exempt. Rural bus routes have dead zones. [WebKit storage policy](https://webkit.org/?p=10218)
+- **Decision:** bus manifests (and the `SHOULD` evacuation/excursion lists) use an encrypted, rebuildable IndexedDB cache with a trip-scoped key. Bus tablets run as installed Home Screen apps. Everything else works online only, with printed A4 lists as the outage fallback.
+- **Consequences:** one small `offline-vault` service, never the only copy of any data.
+
+## Quality & Operations
+
+### ADR-11 · Testing: real dependencies, pragmatic coverage
+- **Facts:** mocks hide integration bugs (SQL, transactions, constraints). Merged unit and E2E coverage tooling is heavy. Go 1.25+ `synctest` makes concurrency timing deterministic.
+- **Decision:** no mocks (testdb PG clones, Mailpit, local `httptest` servers for OAuth/Graph/Bexio, real browsers). `go test -cover` ≥ 90 % on core packages, and one Playwright test per journey step. Offline via `context.setOffline()`. Live updates are asserted within 2 s, and performance is measured by a per-release benchmark (p95 `< 100 ms`).
+- **Consequences:** CI needs PostgreSQL 18 and Chromium. No flaky millisecond assertions.
+
+### ADR-20 · Boring operations
+- **Facts:** a school has no on-call team. Let's Encrypt moves to 64-day (Feb 2027) and 45-day (Feb 2028) certificates, and Caddy renews by lifetime ratio and ARI automatically. A 300-student database is < 1 GB, so `pg_dump` takes seconds. [Let's Encrypt](https://letsencrypt.org/2025/12/02/from-90-to-45.html)
+- **Decision:**
+  - **TLS:** Caddy in front, with no hard-coded renewal intervals.
+  - **Upgrades:** backup → swap the binary → restart (migrations stay compatible with the previous binary, so rollback = previous binary).
+  - **Backups:** hourly `pg_dump` during school days (RPO ≤ 1 h), encrypted with the `age` CLI, plus a weekly restore test.
+  - **Alerts:** a built-in watchdog sends email.
+  - **Releases:** checksums + `govulncheck`.
+  - **Incidents:** breach handling is a runbook. Incident records are kept ≥ 2 years (Art. 15 DSV).
+- **Consequences:** no Prometheus/WAL-archiving/signing infrastructure is required (`/metrics` exists for those who want it).

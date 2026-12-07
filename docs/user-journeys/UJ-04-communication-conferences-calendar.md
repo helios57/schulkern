@@ -1,66 +1,58 @@
 # User Journey `UJ-04`: Announcements, Quiet-Hours Messaging, Conferences & iCal Sync
 
-- **Primary Actors:** `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-07` (Care Claudia), `UP-09` (School Admin)
-- **Covered Customer Requirements:** `REQ-CUST-COMM-001` – `REQ-CUST-COMM-009`, `REQ-CUST-COMM-011` – `REQ-CUST-COMM-016`
-- **Covered Technical Requirements:** `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-SEC-004`, `REQ-TECH-RPC-005`
+- **Actors:** `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-07` (Care Claudia), `UP-09` (School Admin)
+- **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-016`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-SEC-004`, `REQ-TECH-RPC-005`
+- **Preconditions:**
+  1. Teacher quiet hours `17:30–07:30` Mon–Fri and all weekend.
+  2. *Hort* duty `15:30–18:30` (`UP-07`); a 3-day OS *Autumn Camp* (*Klassenlager*) running with a camp duty leader.
+  3. `UP-04` has published 6 conference slots (`[16:00, 16:30)`, `[16:30, 17:00)`, ...).
 
----
+## Scenarios
 
-## Preconditions (Test Seed)
-1. Teacher quiet hours policy is configured as `17:30–07:30` Mon–Fri and all weekend.
-2. Active *Hort* duty window runs `15:30–18:30` (`UP-07` Claudia on duty), and an active OS 3-day *Autumn Camp* (`Klassenlager`) is running with camp duty leader assigned.
-3. Teacher `UP-04` publishes 6 parent-teacher conference slots (`[16:00, 16:30)`, `[16:30, 17:00)`, ...).
+### `UJ-04.S1` — Targeted Announcement, RSVP, Read Receipts & Reminder
+1. **Action:** `UP-04` publishes *Autumn Forest Excursion* to Primary Grades 3–4 with a packing-list PDF and question *"Needs school rain boots? Yes/No"*.
+2. **Expected:** Live in `UP-01` and `UP-02` portals; excursion added to Leo's and Mael's calendars; notification emails without sensitive content in Mailpit.
+3. **Action:** `UP-01` opens it and answers *No*: counter shows `1 / 2 households read` within 2 s. *"Remind unread"* emails only `UP-02`.
 
----
+### `UJ-04.S2` — Quiet-Hours Hold vs. Duty (*Hort* / *Lager*) Bypass
+1. **Action:** Tuesday `20:15`, `UP-01` messages `UP-04` 1:1 (*"Question about Leo's reading portfolio"*).
+2. **Expected:** `UP-01` sees *"Saved — will be delivered to Lukas Meier at 07:30 tomorrow (Quiet Hours)"*. No push or email to `UP-04` at `20:15`; `background_jobs` delivers at `07:30` Wednesday.
+3. **Action:** `17:45` (quiet hours, *Hort* active until `18:30`): `UP-01` sends an urgent *Hort Pickup Delay* (*"Train delayed 10 min"*) and an urgent *Camp Logistics* message for Nora's camp.
+4. **Expected:** Both bypass quiet hours and appear within 2 s on `UP-07`'s tablet and in the camp duty inbox.
 
-## Happy-Path Scenarios
+### `UJ-04.S3` — Conflict-Free Conferences for Siblings & Separated Parents
+1. **Action:** `UP-01` books `[16:00, 16:30)` for Leo with Teacher A, then `[16:00, 16:30)` for Nora with Teacher B, herself sole attendee.
+2. **Expected:** Blocked by the `guardian_id` GiST exclusion; prompt to pick `[16:30, 17:00)`.
+3. **Action:** For Mael, Reto books `[17:00, 17:30)`, Sandra `[17:30, 18:00)`; both succeed. Reto cancels: row `status = 'CANCELLED'`, slot immediately bookable (exclusion `WHERE status = 'CONFIRMED'`).
 
-### `UJ-04.S1` — Targeted Announcement, Structured RSVP, Read Receipts & 1-Click Nudge
-1. **Action:** `UP-04` publishes an *Autumn Forest Excursion* announcement to Primary Grades 3–4 with packing-list PDF attachment and structured question (*"Needs school rain boots? Yes/No"*).
-2. **Expected Result:** Appears live in `UP-01` and `UP-02` portals, adds excursion entry to Leo's and Mael's calendars, and enqueues privacy-safe notification emails (verified in Mailpit).
-3. **Action:** `UP-01` opens the announcement and answers *No*: `UP-04`'s read-receipt counter updates **live** (`1 / 2 households read`). `UP-04` clicks *"Remind unread"* → only `UP-02` receives a reminder email.
+### `UJ-04.S4` — Child Calendar & Redacted `.ics` Feed
+1. **Action:** `UP-01` creates `/ical/v1/{token}.ics` and fetches it over HTTP.
+2. **Expected:** Valid RFC 5545 (`CRLF`, 75-byte folding, `VTIMEZONE: Europe/Zurich`, `Cache-Control: private, no-store`, `ETag`) with all 8 sources (schedule, epoch, meal, bus, care, absence, event, holiday). Fever absence is `SUMMARY:Leo – Abgemeldet`, no medical text. *Rotate Link* makes the old token `404` immediately.
 
-### `UJ-04.S2` — Quiet Hours Hold vs. Active-Duty (`Hort` / `Lager`) Immediate Bypass
-1. **Action (Standard Pedagogical Thread during Quiet Hours):** At `20:15` Tuesday, `UP-01` sends a 1:1 message to `UP-04` (*"Question about Leo's reading portfolio"*).
-2. **Expected Result:** `UP-01` sees *"Saved — will be delivered to Lukas Meier at 07:30 tomorrow (Quiet Hours)"*. `UP-04` receives **zero** live push or email at `20:15`; native `background_jobs` worker delivers it cleanly at `07:30` Wednesday.
-3. **Action (Active Duty Urgent Logistics during Quiet Hours):** At `17:45` (inside teacher quiet hours `> 17:30`, while *Hort* is still active until `18:30`), `UP-01` sends an urgent *Hort Pickup Delay* notice (*"Train delayed 10 min"*), and `UP-01` sends an urgent *Camp Logistics* message for Nora's active *Autumn Camp*.
-4. **Expected Result:** Both urgent messages **bypass classroom quiet hours** and appear **instantly live** on `UP-07`'s *Hort* tablet and the Camp Duty inbox.
+### `UJ-04.S5` — Photo Consent on Publication
+1. **Action:** `UP-04` attaches 3 photos tagging Leo, Mael and a classmate whose family declined *Photo/Website Consent*.
+2. **Expected:** Publish blocked, naming the child (to `UP-04` only), with remove or blur options; publishes after removal. When `UP-01` revokes Leo's consent, his tagged photos are hidden from all viewers within one minute.
 
-### `UJ-04.S3` — Collision-Free Conference Booking across Siblings & Separated Parents
-1. **Action (Sibling Protection):** `UP-01` books `[16:00, 16:30)` for **Leo** with Teacher A, then tries to book `[16:00, 16:30)` for sibling **Nora** with Teacher B with herself (`UP-01`) as sole attendee.
-2. **Expected Result:** Blocked (`guardian_id` GiST exclusion overlap on `UP-01`), prompting `UP-01` to pick `[16:30, 17:00)` instead.
-3. **Action (Separated Parents):** For **Mael**, `UP-02` Reto books `[17:00, 17:30)` and Sandra books an independent slot `[17:30, 18:00)` (both succeed). Reto later cancels `[17:00, 17:30)` → soft-cancelled row (`status = 'CANCELLED'`) immediately frees `[17:00, 17:30)` for another family (`WHERE status = 'CONFIRMED'` partial exclusion).
-
-### `UJ-04.S4` — Aggregated Child Calendar & Privacy-Redacted `.ics` Subscription
-1. **Action:** `UP-01` generates an iCal feed URL `/ical/v1/{token}.ics` and fetches it via HTTP client.
-2. **Expected Result:** Valid RFC 5545 output (`CRLF`, 75-byte line folding, `VTIMEZONE: Europe/Zurich`, `Cache-Control: private, no-store`, `ETag` present) containing all 8 schedule/epoch/meal/bus/care/absence/event/holiday sources, with Leo's fever absence rendered neutrally as `SUMMARY:Leo – Abgemeldet` (zero medical text). Clicking *Rotate Link* immediately invalidates the old token (`404`).
-
-### `UJ-04.S5` — Photo Consent Enforcement on Publication
-1. **Action:** `UP-04` attaches 3 excursion photos to an announcement and tags Leo, Mael and a classmate whose family declined *Photo/Website Consent*.
-2. **Expected Result:** Publishing is blocked, naming the affected child (visible to `UP-04` only), with options to remove the photo or blur it before upload. After the photo is removed, the post publishes. When `UP-01` later revokes Leo's photo consent, Leo's tagged photos are hidden from every viewer within one minute.
-
-### `UJ-04.S6` — Parent Volunteer Shift Sign-Up & Hour Obligation
-1. **Action:** `UP-09` publishes a *Spring Cleaning* shift (`Sat 09:00–12:00`, 8 places, 3 h). `UP-01` signs up, and later swaps to the afternoon garden shift.
-2. **Expected Result:** Capacities update live. The Keller household's progress shows `3 / 12 h`. At year end, `UP-08` runs the obligation report, and the households below their target get an optional draft billing line (`REQ-CUST-COMM-015`) for finance review. Nothing is issued automatically.
+### `UJ-04.S6` — Volunteer Shifts & Hour Obligation
+1. **Action:** `UP-09` publishes *Spring Cleaning* (`Sat 09:00–12:00`, 8 places, 3 h). `UP-01` signs up, then swaps to the afternoon garden shift.
+2. **Expected:** Capacities update live; Keller household shows `3 / 12 h`. At year end `UP-08`'s obligation report offers optional draft billing lines for households below target (`REQ-CUST-COMM-015`); nothing issued automatically.
 
 ### `UJ-04.S7` — Notification Preferences, Digest & Web Push
-1. **Action:** `UP-01` sets announcements to *daily digest* and messages to *instant*, and enables Web Push on her iPhone PWA.
-2. **Expected Result:** Three announcements during the day produce **one** digest email at `18:00`. A teacher reply produces an instant Web Push whose payload contains only *"Neue Nachricht"* + a deep link (verified by decrypting the push payload in the test). An emergency broadcast still arrives instantly despite the digest setting.
+1. **Action:** `UP-01` sets announcements to *daily digest*, messages to *instant*, enables Web Push on her iPhone PWA.
+2. **Expected:** Three announcements yield one digest email at `18:00`. A teacher reply triggers an instant push with only *"Neue Nachricht"* + deep link (payload decrypted in test). Emergency broadcasts still arrive instantly.
 
 ### `UJ-04.S8` — Out-of-Office Delegation
-1. **Action:** `UP-04` sets out-of-office `[2026-11-09, 2026-11-13)` with delegate co-teacher. `UP-01` opens a new thread about Leo.
-2. **Expected Result:** `UP-01` sees the automatic reply. The thread is visible to the delegate, who can answer, and `UP-04` regains it after returning, with the full history.
+1. **Action:** `UP-04` sets out-of-office `[2026-11-09, 2026-11-13)` with a co-teacher delegate. `UP-01` starts a thread about Leo.
+2. **Expected:** `UP-01` gets the auto-reply. The delegate can read and answer; `UP-04` regains the thread with full history on return.
 
----
+## Edge Cases
 
-## Edge, Concurrency & Security Cases
-
-| Case ID | Trigger / Edge Condition | Expected System & DB Behavior |
+| Case ID | Trigger | Expected |
 | :--- | :--- | :--- |
-| `UJ-04.E1` | Two parents simultaneously click *Book* on `UP-04`'s last `[16:00, 16:30)` slot within the same millisecond. | PostgreSQL GiST exclusion constraint guarantees exactly 1 winner and 1 clean conflict response (`ALREADY_EXISTS`), updating both UIs live. |
-| `UJ-04.E2` | Inspect PostgreSQL `ical_feeds` table and HTTP access logs after `.ics` fetch. | Only `SHA-256(token)` exists in DB; HTTP access log redacts `/ical/v1/[REDACTED].ics`. |
-| `UJ-04.E3` | Info-only father `UP-14` Daniel tries to answer an RSVP consent form for Lina's excursion via raw RPC. | `PERMISSION_DENIED` (no `consent_authority`). He can read the announcement, and Anna's answer is the only one that counts. |
-| `UJ-04.E4` | A parent uploads a `.exe` renamed to `.pdf` (25 MB) to a thread. | Rejected by magic-byte sniffing + allow-list + size limit (`http.MaxBytesReader`) before the blob store is touched. |
-| `UJ-04.E5` | Messages are queued during quiet hours over the DST weekends (clocks change on Sunday `2026-10-25` and Sunday `2027-03-28`). | Delivered exactly once at `07:30` local time on the following Monday, never at `06:30` or `08:30` and never twice (`clock.Clock` time-travel test). |
-| `UJ-04.E6` | A push subscription endpoint returns `410 Gone`. | The subscription is deleted, no retries happen, and the other devices of the user still receive pushes. |
-| `UJ-04.E7` | A parent representative (`Elternrat`) sends a message to all Grade 3 parents (`REQ-CUST-COMM-016`). | It is held as `PENDING_APPROVAL` until leadership approves it, then delivered as a one-way announcement. Recipients can reply only 1:1 to the sender, and the recipients' email addresses are never exposed. |
+| `UJ-04.E1` | Two parents book the last `[16:00, 16:30)` slot in the same millisecond. | GiST exclusion: 1 winner, 1 `ALREADY_EXISTS`; both UIs update live. |
+| `UJ-04.E2` | Inspect `ical_feeds` and HTTP access logs after a fetch. | Only `SHA-256(token)` stored; log shows `/ical/v1/[REDACTED].ics`. |
+| `UJ-04.E3` | Info-only father `UP-14` Daniel answers an RSVP consent form for Lina via raw RPC. | `PERMISSION_DENIED` (no `consent_authority`). He can read it; only Anna's answer counts. |
+| `UJ-04.E4` | `.exe` renamed to `.pdf` (25 MB) uploaded to a thread. | Rejected by magic bytes + allow-list + size limit (`http.MaxBytesReader`) before storage. |
+| `UJ-04.E5` | Messages queued in quiet hours over DST weekends (Sunday `2026-10-25`, Sunday `2027-03-28`). | Delivered once at `07:30` local on Monday, never `06:30`/`08:30`, never twice (`clock.Clock`). |
+| `UJ-04.E6` | Push endpoint returns `410 Gone`. | Subscription deleted, no retries; other devices still get pushes. |
+| `UJ-04.E7` | *Elternrat* messages all Grade 3 parents (`REQ-CUST-COMM-016`). | `PENDING_APPROVAL` until leadership approves, then a one-way announcement. Replies 1:1 to sender only; recipient emails never exposed. |

@@ -1,93 +1,55 @@
-# System Architecture, KISS Principles & Hardware Budget
+# System Overview
 
-## 1. Architectural Vision
+Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)). It runs as two processes ([ADR-01](../DECISIONS.md)):
 
-**Schulkern** is a single-binary, self-hosted operating system for Swiss private schools. Instead of stitching together microservices, message brokers, external identity servers, and heavy frontend state frameworks, Schulkern runs as **two OS processes** on minimal commodity hardware:
-
-1. **`schulkern` (Go 1.27 static binary, `CGO_ENABLED=0`)** — embeds the compiled Angular 22 Zoneless frontend, serves multiplexed bidirectional gRPC over WebSockets (`NgGoRPC v2.0.0`), exposes a lean `net/http` sidecar for browser-native HTTP flows, and runs in-process commit-ordered outbox & background job loops.
-2. **`postgres` (PostgreSQL 18)** — enforces temporal, relational, and tenant invariants directly in the schema (`WITHOUT OVERLAPS`, `PERIOD` foreign keys, `FORCE ROW LEVEL SECURITY`) and backs sessions, WebSocket tickets, outbox events, and background jobs.
+1. **`schulkern`:** a static Go 1.27 binary. It serves the embedded Angular 22 SPA, NgGoRPC v2 over WebSocket, a small `net/http` surface (auth, downloads, uploads, iCal, inquiry form), the outbox relay and background jobs (email, PDFs, M365, retention, backups, watchdog).
+2. **PostgreSQL 18:** data, temporal invariants, sessions, tickets, events, jobs and the `audit` schema.
 
 ```mermaid
 flowchart LR
-    subgraph Clients["Browsers & Tablets (Zero Reload)"]
-        Parent["Parent / OS Student UI\n(Angular 22 Zoneless + Signals)"]
-        Staff["Teacher / Admin / Finance UI\n(Multi-Tab Shared Socket)"]
-        Ops["Kitchen & Bus Tablets\n(PWA + Encrypted Trip Cache)"]
-        CalApp["Apple / Google / Outlook\n(iCal Polling)"]
+    subgraph Clients
+        P["Parents & OS students<br/>(phone PWA)"]
+        S["Staff<br/>(multi-tab, one socket)"]
+        D["Paired tablets<br/>(kitchen · care · bus)"]
+        C["Calendar apps (.ics)"]
     end
-
-    subgraph Host["Minimal Host (1–2 vCPU, 1–2 GB RAM)"]
-        subgraph GoBin["schulkern (Single Go 1.27 Binary)"]
-            Static["Embedded SPA Assets\n(embed.FS)"]
-            WS["NgGoRPC v2.0.0 Server\n(wsgrpc/v2, WebSocket)"]
-            HTTP["stdlib net/http Sidecar\n(/auth/*, QR-PDF, camt.054, iCal)"]
-            Auth["In-House Auth Engine\n(lernja port: Session/Magic/TOTP/Passkey/OAuth2)"]
-            Hub["RBAC EventHub & Outbox Relay"]
-            Jobs["Native Job Worker\n(SMTP, Billing, M365 REST)"]
-        end
-
-        PG[("PostgreSQL 18\nTemporal Keys + RLS +\nOutbox + Jobs + Tickets")]
-        Blobs[("Local Content-Addressed\nBlob Store (GeBüV 10y)")]
-        Audit[("audit schema · hash-chained\nseparate DB role (Art. 4 DSV)")]
+    subgraph Host["1–2 vCPU · 1–2 GB"]
+        B["schulkern (Go)<br/>SPA · RPC · HTTP · jobs · PDF"]
+        DB[("PostgreSQL 18<br/>data · events · jobs · audit schema")]
+        F[("blob directory")]
     end
-
-    Parent <-->|"WSS Multiplex"| WS
-    Staff <-->|"1 WS via Web Locks Leader"| WS
-    Ops <-->|"WSS + Resilient Stream"| WS
-    Parent & Staff -->|"HTTPS (/auth, PDF, XML)"| HTTP
-    CalApp -->|"HTTPS GET .ics"| HTTP
-
-    WS & HTTP --> Auth
-    WS <--> Hub
-    Hub <-->|"LISTEN/NOTIFY + SKIP LOCKED"| PG
-    Jobs <-->|"FOR UPDATE SKIP LOCKED"| PG
-    HTTP & WS <--> PG
-    HTTP & Jobs --> Blobs
-    WS & HTTP -->|"append-only function"| Audit
+    P & S & D <-- "WebSocket (Protobuf)" --> B
+    C -- "HTTPS GET" --> B
+    B <--> DB
+    B --> F
 ```
 
----
+## Budget (300 students, 150 live devices)
 
-## 2. Minimal Hardware & Efficiency Budget
-
-Schulkern must run reliably on an entry-level Swiss VPS, a school NAS VM, or a fanless mini-PC (e.g., 1–2 vCPU, 1–2 GB RAM, 20 GB SSD) for a school of up to 500 students:
-
-| Resource | Target Budget (300 Students, 150 Concurrent Sockets) | How We Achieve It |
+| Resource | Budget | How |
 | :--- | :--- | :--- |
-| **Go Process Idle RAM** | **< 40 MB RSS** | Single binary, no JVM/Python, no ORM reflection, bounded `wsgrpc/v2` queues. |
-| **Go Process Peak RAM** | **< 250 MB RSS** | `MaxSendQueueBytes` / `MaxRecvQueueBytes` tuned per connection; streaming XML/PDF writing without buffering multi-MB blobs in heap; `provideNgGoRpcMultiTab` limits sockets to 1 per browser origin. |
-| **PostgreSQL 18 RAM** | **256–512 MB** (`shared_buffers = 256MB`) | Compact normalized schema, GiST/B-tree indexes, `uuidv7()` sequential locality reducing B-tree page splits, periodic pruning of old ephemeral sessions/tickets. |
-| **Go Binary Size** | **< 25 MB** stripped | Zero bloated cloud SDKs (no `msgraph-sdk-go`, no AWS SDK, no OIDC/IdP frameworks). |
-| **Initial Frontend Bundle** | **< 100 KB** gzipped | Angular 22 Zoneless (no `zone.js`), pure Signals (no NgRx), custom semantic CSS (no Angular Material/PrimeNG), lazy-loaded role routes. |
-| **Live Event Latency** | **< 100 ms p95** commit → client (per-release benchmark); E2E tests allow 2 s ([D-10](../DECISIONS.md)) | Direct `pgx` `LISTEN/NOTIFY` wakeup → in-memory RBAC `EventHub` → binary Protobuf frame over open WebSocket → Signal write. |
+| Go RSS | `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB` | No ORM or reflection-heavy frameworks; bounded queues; streaming I/O |
+| PostgreSQL | 256–512 MB (`shared_buffers = 256MB`) | Compact schema, `uuidv7()` keys, daily housekeeping |
+| Binary | `< 25 MB` | No cloud SDKs |
+| Initial bundle | `< 100 KB` gz (measured in CI) | Zoneless, signals, own CSS, lazy role areas |
+| Live update | p95 `< 100 ms` commit → client (release benchmark) | `LISTEN/NOTIFY` → EventHub → WebSocket frame → signal |
 
----
+## Dependencies
 
-## 3. Strict Dependency Diet ("Write 100 Lines Instead of Importing 50,000")
+The allowed runtime dependencies are the exhaustive list in [AGENTS.md §4](../../AGENTS.md). Everything else is the standard library or small in-house code:
 
-Every external package increases supply-chain risk, compile time, binary size, and breaking-upgrade churn. Our rule: **if standard library Go (`net/http`, `crypto/*`, `encoding/xml`, `encoding/json`, `embed`, `log/slog`, `net/smtp`) solves it in under ~250 clear lines, we write it ourselves.**
+| Need | Solution |
+| :--- | :--- |
+| Routing, CSRF | `http.ServeMux` + `http.CrossOriginProtection` ([ADR-03](../DECISIONS.md)) |
+| Migrations | ~55-line `embed.FS` runner with `pg_advisory_lock` |
+| Jobs & events | `background_jobs` / `domain_events` + `FOR UPDATE SKIP LOCKED` |
+| Auth | Port of `lernja` ([ADR-10](../DECISIONS.md)) |
+| PDF + QR | In-house PDF 1.4 writer; QR encoder ported from `rsc.io/qr` ([ADR-14](../DECISIONS.md)) |
+| camt / pain / iCal / CSV | `encoding/xml`, `encoding/csv`, ~80-line RFC 5545 writer |
+| Microsoft Graph | ~150-line `net/http` client ([ADR-17](../DECISIONS.md)) |
+| Web Push | stdlib `crypto/ecdh` + `crypto/hkdf` ([ADR-12](../DECISIONS.md)) |
+| Backups | `pg_dump` + `age` CLI invoked by `schulkern backup` ([ADR-20](../DECISIONS.md)) |
 
-### Allowed Runtime Dependencies
+## Bounded Contexts (Go packages under `internal/domain/`)
 
-| Layer | Allowed Package | Why It Earns Its Place |
-| :--- | :--- | :--- |
-| **Backend** | `github.com/helios57/NgGoRPC/wsgrpc/v2` | First-party gRPC-over-WebSocket multiplexing, flow control, ticket auth, and metrics (transitively uses `google.golang.org/grpc`, `google.golang.org/protobuf` and `coder/websocket`). |
-| **Backend** | `github.com/jackc/pgx/v5` | Best-in-class pure-Go PostgreSQL wire driver supporting `LISTEN/NOTIFY`, `daterange`/`tstzrange`, `COPY`, and `pgxpool`. |
-| **Backend** | `golang.org/x/crypto`, `golang.org/x/oauth2`, `github.com/go-webauthn/webauthn` | Vetted packages ported directly with our `lernja` auth implementation (`C:\workspace\lernja\lernja-identity`): `argon2.IDKey` (`m=19MiB, t=2, p=1`), OAuth2 + PKCE token exchange, and W3C WebAuthn Passkey COSE/CBOR verification. |
-| **Frontend** | `@angular/core`, `@angular/common`, `@angular/router`, `@angular/forms` | Core Angular 22 Zoneless framework & Signal Forms. |
-| **Frontend** | `nggorpc` (`v2.0.0`), `rxjs`, `@bufbuild/protobuf` / `ts-proto` wire runtime | First-party RPC client, Signal helpers (`nggorpc/signals`), and multi-tab sharing (`nggorpc/multi-tab`). |
-
-### Explicitly Rejected Dependencies & Their Lean In-House Replacements
-
-| Rejected Dependency / Tool | Why Rejected | Lean In-House Replacement |
-| :--- | :--- | :--- |
-| **Keycloak / Authentik / ZITADEL** | Require JVM/Python/Redis/extra DBs, complex upgrades, brittle magic-link/invite flows. | `internal/auth` ported from **`lernja`**: sessions, Magic Links, Argon2id, TOTP, Passkeys, OAuth2/PKCE in ~600 lines of pure Go + PostgreSQL. |
-| **Redis / Kafka / NATS** | Extra daemon, operational failure modes, unnecessary RAM. | PostgreSQL 18 `auth_ws_tickets`, `domain_events` outbox, and `LISTEN/NOTIFY` + in-process Go `EventHub`. |
-| **`riverqueue/river` / Asynq** | Heavy external queue machinery for low-volume school jobs. | `internal/outbox/jobs.go` (~100 lines): `background_jobs` table + `FOR UPDATE SKIP LOCKED` + exponential retry + `LISTEN/NOTIFY`. |
-| **Chi / Gin / Echo** | Redundant since Go 1.22+. | Go stdlib `http.ServeMux` (`POST /auth/ws-ticket`, `GET /ical/v1/{token}`). |
-| **`goose` / `golang-migrate`** | Extra CLI/deps for sequential SQL files. | `internal/db/migrate.go` (~55 lines): `embed.FS` + `pg_advisory_lock` + transactional execution. |
-| **`msgraph-sdk-go`** | Adds ~50+ MB of generated Kiota code for 6 REST calls. | `internal/domain/m365/graph_client.go` (~150 lines): `net/http` + client-credentials token cache + `Retry-After` backoff. |
-| **`cel-go` / `expr-lang`** | Scripting VMs obscure business logic and hurt debuggability. | Typed Protobuf policy messages (`SchoolPolicy`) stored as `BYTEA` (`ADR-LJ-015`) and evaluated by pure Go functions. |
-| **`go-ical` / `golang-ical`** | Trivial text format. | `internal/ical` (~80 lines): RFC 5545 writer with CRLF folding and `Europe/Zurich` `VTIMEZONE`. |
-| **Headless Chrome / wkhtmltopdf** | Massive RAM spike (300+ MB) and security surface for PDFs. | `internal/qrbill` (~350 lines): pure-Go PDF 1.4 vector writer + QR matrix (Helvetica is built into PDF 1.4 and mandated by SIX QR-bill!). |
-| **`@ngrx/signals` / Angular Material** | Extra abstraction layers and CSS bundle bloat. | Plain `@Injectable` Signal stores + `rpcSignal()` + clean custom CSS tokens (`< 15 KB` CSS). |
+`core` (school, people, enrollments, import) · `academics` (schedules, epochs, modules) · `operations` (absences, meals, bus, care, substitutions) · `safety` (roll call, alerts, emergencies, incidents) · `comm` (announcements, threads, conferences, calendar, notifications) · `finance` (contracts, invoices, QR-bills, reconciliation, exports) · `admissions` · `compliance` (health, consents, documents, retention, DSAR, audit) · `m365`.

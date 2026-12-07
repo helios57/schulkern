@@ -1,6 +1,6 @@
 # Production Operations, Deployment, Security Headers & Runbooks
 
-This document covers everything needed to deploy, secure, back up, monitor and operate **Schulkern** for one Swiss private school on a small server. It deliberately describes **boring** operations ([DECISIONS.md](../DECISIONS.md) D-01, D-11–D-13): one binary, one database, one systemd unit, plain shell commands.
+This document covers everything needed to deploy, secure, back up, monitor and operate **Schulkern** for one Swiss private school on a small server. Rationale: [ADR-01, ADR-02, ADR-20, ADR-21](../DECISIONS.md). One binary, one database, one systemd unit, plain shell commands.
 
 ---
 
@@ -31,12 +31,12 @@ random_page_cost = 1.1             # SSD
 timezone = 'Europe/Zurich'
 ```
 
-### Sensitive-Access Log Separation (D-04)
+### Health-Data Access Log Separation (ADR-08)
 - The schema `audit` is owned by the role `schulkern_audit_owner`, which never logs in from the application.
 - `schulkern_app` holds only `EXECUTE` on `audit.append(actor, action, subject, purpose, details)`, a `SECURITY DEFINER` function that computes `entry_hash = sha256(prev_hash || canonical_entry)` under an advisory lock. It has **no** `SELECT`, `UPDATE` or `DELETE` on `audit.*`.
 - The DPO reads entries through `audit.read_for_dpo(...)`, which itself writes a log entry, and through `VerifyChain()`.
 - `schulkern backup` exports the day's entries as a separate file off-host. Tampering in the live DB is therefore detectable both by the chain and by comparison with the off-host copy.
-- The school's DPO confirms that this separation is adequate for their processing volume (Art. 4 Abs. 1 and 5 DSV).
+- This is good practice, not a legal duty at school scale (ADR-08). The school's DPO confirms that it is adequate.
 
 ---
 
@@ -54,10 +54,10 @@ timezone = 'Europe/Zurich'
 | `SCHULKERN_BLOB_DIR` | Yes | e.g. `/var/lib/schulkern/blobs`. |
 | `SCHULKERN_SMTP_URL` / `SCHULKERN_SMTP_FROM` | Yes | e.g. `smtps://user:pass@smtp.provider.ch:465` (Mailpit `smtp://127.0.0.1:1025` in tests). |
 | `SCHULKERN_OPERATOR_EMAIL` | Yes | Recipient of operational alerts (§5). |
-| `SCHULKERN_BACKUP_TARGET` / `SCHULKERN_BACKUP_AGE_RECIPIENT` | Yes | Off-site target (SFTP or S3-compatible URL) and the `age` public key used to encrypt backups. |
+| `SCHULKERN_BACKUP_TARGET` / `SCHULKERN_BACKUP_AGE_RECIPIENT` | Yes | Off-site target in CH/EU (SFTP or S3-compatible URL, ADR-21) and the `age` public key used to encrypt backups. |
 | `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` | Opt | Shows *"Continue with Google"*. |
 | `MICROSOFT_OAUTH_CLIENT_ID` / `_SECRET` | Opt | Shows *"Continue with Microsoft"*. |
-| `M365_TENANT_ID` / `_CLIENT_ID` / `_SECRET` | Opt | Enables OS Microsoft 365 sync (D-08). |
+| `M365_TENANT_ID` / `_CLIENT_ID` / `_SECRET` | Opt | Enables OS Microsoft 365 sync (ADR-17). |
 | `SCHULKERN_VAPID_PRIVATE_KEY` | Opt | Enables Web Push (`REQ-TECH-RPC-009`). |
 
 ---
@@ -78,7 +78,7 @@ Every response sets this baseline before handlers run:
 ## 4. Install, Provisioning, Upgrade & Rollback
 
 1. **Install (`REQ-TECH-OPS-001`):** check the release SHA-256 → install PostgreSQL 18 (PGDG) → create the OS user `schulkern` and the DB roles → copy the binary to `/usr/local/bin/schulkern` → install `schulkern.service` (`ProtectSystem=strict`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ReadWritePaths=/var/lib/schulkern`) and an environment file (`0600`) → configure Caddy → `systemctl enable --now schulkern` (migrations run on start).
-2. **Provision the school (`REQ-TECH-OPS-003`):** `schulkern tenant create --name "…" --base-url https://… --admin-email …`. The first admin receives an invitation. The school enters its own QR-IBAN in the admin UI, and the operator never has an app account.
+2. **Initialise the school (`REQ-TECH-OPS-003`):** `schulkern init --school-name "…" --admin-email …` (once per installation; the base URL comes from `SCHULKERN_BASE_URL`). Several schools on one server = one installation each: own database, own blob directory, own environment file, own systemd instance `schulkern@<school>.service` (ADR-02). The first admin receives an invitation. The school enters its own QR-IBAN in the admin UI, and the operator never has an app account.
 3. **Upgrade (`REQ-TECH-OPS-002`):** `schulkern backup --tag pre-upgrade` → replace the binary → `systemctl restart schulkern`. On start, migrations run under `pg_advisory_lock`, and `/readyz` turns green.
 4. **Rollback:** copy back the previous binary and restart it. This works because every release's schema is compatible with the previous binary (`REQ-TECH-DB-009`). A restore from the pre-upgrade backup is only needed if a release broke this rule.
 5. **Probes:** `/healthz` = process alive; `/readyz` = DB reachable, migrations current, blob dir writable, disk > 10 % free.
