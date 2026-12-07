@@ -34,7 +34,7 @@
 
 ### `UJ-10.S5` — Retention Expiry After Exit
 1. **Action:** `clock.Clock` advances past the retention dates for Nora's data categories.
-2. **Expected Result:** The nightly retention job deletes absence notes and messages, anonymises attendance statistics, crypto-shreds expired documents, and keeps invoices and vouchers **blocked** until 10 years after the fiscal year-end. `UP-10` can review the signed deletion report.
+2. **Expected Result:** The nightly retention job deletes absence notes and messages, anonymises attendance statistics, deletes expired documents, and keeps invoices and vouchers **blocked** until 10 years after the fiscal year-end. `UP-10` can review the deletion report.
 
 ---
 

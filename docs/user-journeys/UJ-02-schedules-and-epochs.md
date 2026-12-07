@@ -24,7 +24,7 @@
 ### `UJ-02.S2` — Ranked Epoch Preferences, Prerequisite Validation & Fair Allocation
 1. **Action:** `UP-03` (Nora) ranks Epoch 2 choices: `#1 Woodworking II` (eligible via completed prerequisite), `#2 Robotics Lab`. Two other OS students also rank `#1 Robotics Lab` (exceeding capacity 2).
 2. **Action:** `UP-09` triggers deterministic Deferred-Acceptance allocation with a fixed audit seed, reviews the preview board (zero capacity overflows, zero half-day mismatches), and clicks *Publish Epoch 2*.
-3. **Expected Live Result:** All connected student, parent (`UP-01`), and teacher (`UP-04`) portals receive live `domain_events` deltas updating Epoch 2 schedules and child calendars within `< 50 ms` without reload.
+3. **Expected Live Result:** All connected student, parent (`UP-01`), and teacher (`UP-04`) portals receive live `domain_events` deltas updating Epoch 2 schedules and child calendars within 2 s without reload.
 
 ### `UJ-02.S3` — Self-Directed Module (`Eigenmodul`) Proposal & Mentor Approval
 1. **Action:** `UP-03` submits an `Eigenmodul` proposal for Thursday afternoon (*"Solar Weather Station"*, learning goals, materials).
@@ -42,7 +42,7 @@
 
 ### `UJ-02.S6` — Learning Report Release & Special-Needs Support Plan
 1. **Action:** Mentor `UP-04` drafts Leo's semester *Lernbericht* from the template, a co-teacher adds a comment, and `UP-04` releases it.
-2. **Expected Result:** An immutable PDF (A4 portrait, `sha256` recorded) appears in the documents of `UP-01` and of the info-only father `UP-14` Daniel for Lina's equivalent report. A support plan (*Förderplan*) for Leo with speech therapy on `Wed 10:00–10:45` is visible to `UP-04` and `UP-01` only. Every read is written to the DSV audit sink, and the therapy slot appears on Leo's calendar as *"Therapie"* without details.
+2. **Expected Result:** An immutable PDF (A4 portrait, `sha256` recorded) appears in the documents of `UP-01` and of the info-only father `UP-14` Daniel for Lina's equivalent report. A support plan (*Förderplan*) for Leo with speech therapy on `Wed 10:00–10:45` is visible to `UP-04` and `UP-01` only. Every read is written to the sensitive-access log, and the therapy slot appears on Leo's calendar as *"Therapie"* without details.
 
 ---
 
@@ -57,4 +57,4 @@
 | `UJ-02.E5` | Two admins click *Approve* concurrently on conflicting schedule requests for the same student. | Serialized cleanly in PostgreSQL (`FOR UPDATE` + `WITHOUT OVERLAPS`); second request fails gracefully with conflict error, zero corrupted timelines. |
 | `UJ-02.E6` | Student submits wishes 1 minute after the selection window closed (`clock.Clock` advanced). | Rejected with `FAILED_PRECONDITION: WINDOW_CLOSED`. The student is treated as a non-submitter (`UJ-02.S5`). |
 | `UJ-02.E7` | Two modules are booked in the same room at overlapping half-days (`REQ-CUST-ACAD-017`). | The preview board shows a room-conflict warning. Publishing is still allowed but requires an explicit acknowledgement that is stored in the audit trail. |
-| `UJ-02.E8` | Kitchen (`UP-05`) or Finance (`UP-08`) calls `GetSupportPlan` for Leo. | `PERMISSION_DENIED`. The attempt is logged as a denied access in the DSV sink. |
+| `UJ-02.E8` | Kitchen (`UP-05`) or Finance (`UP-08`) calls `GetSupportPlan` for Leo. | `PERMISSION_DENIED`. The attempt is logged as a denied access in the sensitive-access log. |

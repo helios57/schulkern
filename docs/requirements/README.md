@@ -16,12 +16,12 @@ Schulkern separates **what the school needs** (customer requirements, `REQ-CUST-
 | Admissions, enrollment & student lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 10 |
 | Attendance, child safety & emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 12 |
 | Runtime, hardware, KISS, supply chain | `REQ-TECH-SYS` | [technical/01](technical/01-runtime-hardware-and-kiss.md) | 9 |
-| Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 11 |
+| Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 11 (1 withdrawn) |
 | Database, jobs, storage, retention | `REQ-TECH-DB` | [technical/03](technical/03-database-jobs-and-storage.md) | 10 |
 | Auth, crypto, authorization, compliance | `REQ-TECH-SEC` | [technical/04](technical/04-auth-crypto-and-compliance.md) | 13 |
 | Testing & quality gates | `REQ-TECH-QA` | [technical/05](technical/05-testing-quality-and-operations.md) | 10 |
 | Operations & platform lifecycle | `REQ-TECH-OPS` | [technical/06](technical/06-operations-and-lifecycle.md) | 10 |
-| **Total** | | | **172** |
+| **Total** | | | **172 IDs · 171 active** (136 `MUST`, 29 `SHOULD`, 6 `COULD`) |
 
 ---
 
@@ -32,6 +32,7 @@ Schulkern separates **what the school needs** (customer requirements, `REQ-CUST-
   - `MUST`: required for v1.0. Release is blocked until its journey steps pass.
   - `SHOULD`: planned for v1.x. The design must not prevent it (schema and proto leave room for it).
   - `COULD`: optional. It may be built when a partner school needs it.
+- **Keep it implementable.** Before adding or upgrading a requirement to `MUST`, ask: *would a 50-student school miss this in its first year?* If not, it is a `SHOULD` or `COULD`. Prefer a printed list, a runbook step or a CSV export over a new subsystem. Architectural trade-offs are recorded in [DECISIONS.md](../DECISIONS.md).
 - **Acceptance criteria are testable.** Every requirement states observable behaviour (numbers, states, roles). Vague words like "fast" or "secure" must be turned into thresholds.
 - **One requirement, one home.** Customer requirements describe outcomes in school language; technical requirements describe mechanisms. When both exist, the customer requirement links to the technical one, not the other way round.
 - **Adding a requirement:** append it with the next free number in the right file, add it to the traceability matrix with at least one journey step, and update the count above. A requirement without a journey step is not done.
@@ -43,8 +44,8 @@ Schulkern separates **what the school needs** (customer requirements, `REQ-CUST-
 1. Every journey step that references it has an automated Playwright spec tagged `@UJ-xx.Sy` / `@UJ-xx.Ez`.
 2. The positive and negative (denied) paths for every affected persona are covered by the authorization matrix test (`REQ-TECH-QA-008`).
 3. Go integration tests run against real PostgreSQL 18 (`testdb`), with no mocks (`REQ-TECH-QA-001`).
-4. The UI renders at `320 px`, passes `axe-core`, and is translated into `de-CH`, `fr-CH`, `it-CH` and `en`.
-5. If personal data is touched: retention category registered (`REQ-TECH-DB-008`), sensitive tier decided (`REQ-TECH-SEC-013`), processing register updated (`REQ-CUST-GOV-018`).
+4. The UI renders at `320 px`, passes `axe-core`, and has `de-CH`, `fr-CH` and `en` strings.
+5. If personal data is touched: a retention category is registered (`REQ-TECH-DB-008`), and it is decided whether the data belongs to the health tier (`REQ-TECH-SEC-013`).
 
 ---
 

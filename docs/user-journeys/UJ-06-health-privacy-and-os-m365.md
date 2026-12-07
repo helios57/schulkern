@@ -8,7 +8,7 @@
 
 ## Preconditions (Test Seed)
 1. Primary student **Leo** (Grade 3) and OS student **Nora** (Grade 8, `school_level = 'OS'`) are enrolled.
-2. Separate `AES-256-GCM` key (`key_version = 1`) and isolated append-only hash-chained audit sink (test-local directory owned by a separate OS user, mirroring `/var/lib/schulkern-audit/` in production) are active.
+2. Separate `AES-256-GCM` key (`key_version = 1`) and the hash-chained `audit` schema (owned by `schulkern_audit_owner`; the app role may only call `audit.append`) are active.
 3. Local HTTP test server simulating Microsoft Graph v1.0 Education & Teams endpoints (`Retry-After` 429 + async SharePoint `filesFolder` readiness) is running.
 
 ---
@@ -24,7 +24,7 @@
    - `UP-05` (Kitchen) sees **only** `Peanut (Anaphylaxis)` on the meal prep tablet.
    - `UP-04` (Leo's teacher) opens Leo's emergency medical card prior to the forest excursion → reads action plan.
 3. **Expected Art. 4 Abs. 5 DSV Audit Verification:**
-   - `UP-10` (DPO Marc) opens the Audit Verifier: sees tamper-evident hash-chained entries for `UP-01`'s `CREATE` and `UP-04`'s `READ` (actor, timestamp, student ID, purpose), with `VerifyChain() == VALID` stored outside PostgreSQL.
+   - `UP-10` (DPO Marc) opens the Audit Verifier: sees tamper-evident hash-chained entries for `UP-01`'s `CREATE` and `UP-04`'s `READ` (actor, timestamp, student ID, purpose), with `VerifyChain() == VALID`.
 
 ### `UJ-06.S2` — Adolescent Co-Consent (Art. 16 ZGB) & OS Microsoft 365 Provisioning Lifecycle
 1. **Action:** `UP-01` and capable 14-year-old OS student `UP-03` (Nora) grant *OS Microsoft 365 Workspace Consent*. `UP-09` publishes OS Epoch 2 allocations.
@@ -53,7 +53,7 @@
 | Case ID | Trigger / Attack Simulation | Expected System & Security Behavior |
 | :--- | :--- | :--- |
 | `UJ-06.E1` | **Ciphertext Transplant Attack:** Direct SQL test copies Leo's encrypted `medical_note` `BYTEA` into Nora's row in PostgreSQL and queries Nora's profile. | `AES-256-GCM` decryption fails authentication immediately (`AAD` mismatch `leo_id != nora_id`), raising a high-severity security alert instead of returning Leo's health data. |
-| `UJ-06.E2` | **Audit Tampering Detection:** Test modifies 1 byte of an entry inside the separated DSV audit JSONL file on disk. | `audit.VerifyChain()` detects broken SHA-256 chain at exact line index and raises `AuditIntegrityAlert` on `/metrics`. |
+| `UJ-06.E2` | **Audit Tampering Detection:** Test connects as the schema owner and modifies 1 byte of an audit entry's details. | `VerifyChain()` reports the broken SHA-256 chain at the exact entry, and the alert email goes to operator and DPO. The daily off-host export still holds the original entry. |
 | `UJ-06.E3` | **Cross-Tenant Query Bug Simulation:** Repository test executes `SELECT * FROM students` without a `WHERE tenant_id = ...` filter inside a `pgx.Tx` scoped to Tenant B. | PostgreSQL 18 `FORCE ROW LEVEL SECURITY` returns **0 rows** from Tenant A. |
 | `UJ-06.E4` | `UP-01` revokes *Health Consent* (or *M365 Consent*). | Allergy/health fields immediately cease displaying on operational views (prompting admin follow-up if safety-critical); M365 revocation queues immediate removal from active M365 classes. |
 | `UJ-06.E5` | `UP-01` revokes health consent while Leo has a **safety-critical** anaphylaxis tag. | Detailed health data is hidden immediately. A minimal *"safety-critical allergy: contact parents"* flag remains visible to the kitchen and to teachers until `UP-09` resolves a follow-up task with the parents; this is documented as legitimate interest in vital protection and logged. |

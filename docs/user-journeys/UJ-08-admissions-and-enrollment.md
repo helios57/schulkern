@@ -41,7 +41,7 @@
 
 | Case ID | Trigger / Edge Condition | Expected System & Security Behavior |
 | :--- | :--- | :--- |
-| `UJ-08.E1` | A bot submits 200 inquiries per minute, filling the honeypot field. | Honeypot submissions are dropped silently (`200 OK`, nothing stored). Above the rate limit, the form returns `429`, and the proof-of-work challenge difficulty increases. No email is sent for dropped requests. |
+| `UJ-08.E1` | A bot submits 200 inquiries per minute, filling the honeypot field. | Honeypot submissions are dropped silently (`200 OK`, nothing stored). Above the rate limit, the form returns `429`. No email is sent for dropped requests. |
 | `UJ-08.E2` | An applicant link is used after the offer expired or after the applicant was deleted. | A generic *"link no longer valid"* page, which reveals nothing about the application status. |
 | `UJ-08.E3` | A declined applicant reaches 6 months after the decision (`clock.Clock` advanced). | The retention job deletes the applicant, trial feedback and documents, and writes a deletion report entry. An applicant who opted in to stay on the waitlist is kept until the next year's decision. |
 | `UJ-08.E4` | Both guardians accept the same offer concurrently. | Exactly one conversion happens (idempotent command + unique constraint on `applicant_id`). The second click shows *"already accepted"*. |

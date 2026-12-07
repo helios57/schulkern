@@ -4,7 +4,7 @@
 
 Browser sandboxes and third-party apps need two distinct transport shapes:
 
-1. **`NgGoRPC v2.0.0` (`github.com/helios57/NgGoRPC/wsgrpc/v2` + `nggorpc@2.0.0`)** carries **100% of interactive application traffic**: unary queries/commands, server-streaming live updates, client-streaming batch imports, and resilient reconnect catch-up over **a single multiplexed WebSocket (or HTTP/3 WebTransport)** per browser origin.
+1. **`NgGoRPC v2.0.0` (`github.com/helios57/NgGoRPC/wsgrpc/v2` + `nggorpc@2.0.0`)** carries **100% of interactive application traffic**: unary queries/commands, server-streaming live updates, client-streaming batch imports, and resilient reconnect catch-up over **a single multiplexed WebSocket** per browser origin.
 2. **Go `net/http` Sidecar** (mounted on the exact same `http.Server` port as `srv.HandleWebSocket`) serves **only browser-native HTTP endpoints** where HTTP semantics are mandatory:
    - `POST /auth/login`, `POST /auth/magic-link/*`, `GET /auth/oauth/{provider}/*`, `POST /auth/logout`, `POST /auth/ws-ticket`
    - `GET /api/v1/invoices/{id}/qr.pdf` and `GET /api/v1/documents/{id}` (`Content-Disposition` binary downloads)
@@ -20,7 +20,6 @@ Schulkern relies directly on the hardening features built into `NgGoRPC v2.0.0` 
   - Per-stream `WINDOW_UPDATE` (`0x80`) credit windows (`StreamWindowBytes: 64 KiB` client→server, `streamWindowSize: 256 KiB` server→client) prevent a large stream from starving concurrent unary calls.
   - Per-connection byte limits (`MaxSendQueueBytes: 4 MiB`, `MaxRecvQueueBytes: 4 MiB` tuned for minimal-hardware footprint) + `WriteTimeout: 30s` + `SlowConsumerPolicy: wsgrpc.SlowConsumerResetStream` ensure a stalled rural tablet resets only its stalled stream (`RST_STREAM RESOURCE_EXHAUSTED`) and never grows Go heap unboundedly.
   - `EnableCompression: false` (default) prevents per-connection zlib memory overhead and CRIME/BREACH side channels on sensitive student payloads.
-- **Opt-In HTTP/3 WebTransport:** When UDP `:443` reaches the binary directly, `wsgrpc/v2/webtransport` + `provideNgGoRpc({ webTransport: true })` upgrades roaming tablets seamlessly to QUIC while falling back to WebSocket within 2 seconds on restrictive firewalls.
 - **Coordinated Graceful Shutdown:** On `SIGTERM`/`SIGINT`, `schulkern` calls `wsgrpcSrv.Shutdown(ctx)` (refusing new handshakes with HTTP 503 without consuming tickets, resetting active streams with `RST_STREAM UNAVAILABLE` so clients automatically resume, and closing sockets with `1001`) alongside `httpSrv.Shutdown(ctx)`.
 
 ---
@@ -75,7 +74,7 @@ sequenceDiagram
 
 ## 3. Zoneless Angular Signals & Multi-Tab Connection Sharing
 
-- **One Connection per Browser Origin:** The Angular app registers `provideNgGoRpcMultiTab({ pingInterval: 20000, webTransport: true }, { channelName: 'schulkern-rpc' })`. Through the browser Web Locks API, one tab becomes the `leader` holding the single WebSocket/WebTransport socket while `follower` tabs proxy RPCs and receive live streams over `BroadcastChannel`. On a staff desktop with 6 open tabs, server socket count drops by 83%.
+- **One Connection per Browser Origin:** The Angular app registers `provideNgGoRpcMultiTab({ pingInterval: 20000 }, { channelName: 'schulkern-rpc' })`. Through the browser Web Locks API, one tab becomes the `leader` holding the single WebSocket while `follower` tabs proxy RPCs and receive live streams over `BroadcastChannel`. On a staff desktop with 6 open tabs, server socket count drops by 83%.
 - **Pure Signal Reactivity:** Every feature store is a lightweight `@Injectable({ providedIn: 'root' })` class holding `signal()` / `computed()` state, using `rpcSignal()` and `injectConnection()` from `nggorpc/signals`. Zero `Zone.js`, zero `@ngrx/signals` boilerplate.
 - **Cross-Tab Auth Hygiene:** When a user logs out in any tab—or the server revokes the session (`CloseConnectionsWhere` with code `1008`)—`MultiTabRpcClient` mirrors `ConnectionState.AuthFailed` (`'auth_failed'`) to every tab immediately, clearing all in-memory Signal stores and navigating all tabs to `/login`.
 

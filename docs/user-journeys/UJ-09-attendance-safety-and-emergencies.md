@@ -38,12 +38,12 @@
 2. **Expected Result:** Every guardian receives it regardless of digest/mute settings, in their own language, with a persistent banner until acknowledged. The live dashboard shows `0 → 38 / 40` households acknowledged. `UP-12` exports the 2 unacknowledged households as a call list (A4 PDF). Today's bus trips, meals and care are marked cancelled **without** billable charges.
 
 ### `UJ-09.S6` — Evacuation Drill with Offline Headcount
-1. **Action:** `UP-09` starts an evacuation drill at `10:05`. `UP-04`, `UP-11` (active substitute) and `UP-07` open their headcount views. Toxiproxy cuts `UP-04`'s network for 2 minutes.
+1. **Action:** `UP-09` starts an evacuation drill at `10:05`. `UP-04`, `UP-11` (active substitute) and `UP-07` open their headcount views. `UP-04`'s browser context goes offline for 2 minutes.
 2. **Expected Result:** Each list contains exactly the people expected on site at `10:05` (schedules, roll call, early pickups, care, staff on duty). `UP-04` keeps marking students offline from the encrypted roster cache. On reconnect, the marks sync idempotently, and the dashboard reaches `100 % accounted` at `10:11`. The drill is logged with its duration, and the cached roster key is destroyed when the drill ends.
 
 ### `UJ-09.S7` — Accident Report & Medication Administration
 1. **Action:** Leo falls during break. `UP-04` files an accident report (time, place, cooling pack applied, no doctor). Later, `UP-07` administers Leo's documented antihistamine dose at `15:45`.
-2. **Expected Result:** `UP-01` is notified live and can download the report PDF for insurance. The report and the medication administration entry are encrypted (sensitive tier) and visible only to the involved staff, leadership and guardians. Every read and write appears in the DSV audit sink. A scheduled dose not recorded within 30 minutes raises a reminder to `UP-07`.
+2. **Expected Result:** `UP-01` is notified live and can download the report PDF for insurance. The report and the medication administration entry are encrypted (sensitive tier) and visible only to the involved staff, leadership and guardians. Every read and write appears in the sensitive-access log. A scheduled dose not recorded within 30 minutes raises a reminder to `UP-07`.
 
 ### `UJ-09.S8` — Pickup Restriction Enforcement
 1. **Action:** Daniel Graf (`UP-14`) arrives at *Hort* and asks to take Lina home.

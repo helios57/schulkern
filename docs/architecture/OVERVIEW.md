@@ -4,7 +4,7 @@
 
 **Schulkern** is a single-binary, self-hosted operating system for Swiss private schools. Instead of stitching together microservices, message brokers, external identity servers, and heavy frontend state frameworks, Schulkern runs as **two OS processes** on minimal commodity hardware:
 
-1. **`schulkern` (Go 1.27 static binary, `CGO_ENABLED=0`)** — embeds the compiled Angular 22 Zoneless frontend, serves multiplexed bidirectional gRPC over WebSockets/WebTransport (`NgGoRPC v2.0.0`), exposes a lean `net/http` sidecar for browser-native HTTP flows, and runs in-process commit-ordered outbox & background job loops.
+1. **`schulkern` (Go 1.27 static binary, `CGO_ENABLED=0`)** — embeds the compiled Angular 22 Zoneless frontend, serves multiplexed bidirectional gRPC over WebSockets (`NgGoRPC v2.0.0`), exposes a lean `net/http` sidecar for browser-native HTTP flows, and runs in-process commit-ordered outbox & background job loops.
 2. **`postgres` (PostgreSQL 18)** — enforces temporal, relational, and tenant invariants directly in the schema (`WITHOUT OVERLAPS`, `PERIOD` foreign keys, `FORCE ROW LEVEL SECURITY`) and backs sessions, WebSocket tickets, outbox events, and background jobs.
 
 ```mermaid
@@ -19,7 +19,7 @@ flowchart LR
     subgraph Host["Minimal Host (1–2 vCPU, 1–2 GB RAM)"]
         subgraph GoBin["schulkern (Single Go 1.27 Binary)"]
             Static["Embedded SPA Assets\n(embed.FS)"]
-            WS["NgGoRPC v2.0.0 Server\n(wsgrpc/v2 + WebTransport)"]
+            WS["NgGoRPC v2.0.0 Server\n(wsgrpc/v2, WebSocket)"]
             HTTP["stdlib net/http Sidecar\n(/auth/*, QR-PDF, camt.054, iCal)"]
             Auth["In-House Auth Engine\n(lernja port: Session/Magic/TOTP/Passkey/OAuth2)"]
             Hub["RBAC EventHub & Outbox Relay"]
@@ -28,10 +28,10 @@ flowchart LR
 
         PG[("PostgreSQL 18\nTemporal Keys + RLS +\nOutbox + Jobs + Tickets")]
         Blobs[("Local Content-Addressed\nBlob Store (GeBüV 10y)")]
-        Audit[("Separated Hash-Chained\nAudit Log (Art. 4 DSV)")]
+        Audit[("audit schema · hash-chained\nseparate DB role (Art. 4 DSV)")]
     end
 
-    Parent <-->|"WSS / HTTP3 Multiplex"| WS
+    Parent <-->|"WSS Multiplex"| WS
     Staff <-->|"1 WS via Web Locks Leader"| WS
     Ops <-->|"WSS + Resilient Stream"| WS
     Parent & Staff -->|"HTTPS (/auth, PDF, XML)"| HTTP
@@ -43,7 +43,7 @@ flowchart LR
     Jobs <-->|"FOR UPDATE SKIP LOCKED"| PG
     HTTP & WS <--> PG
     HTTP & Jobs --> Blobs
-    WS & HTTP -->|"Write-only append"| Audit
+    WS & HTTP -->|"append-only function"| Audit
 ```
 
 ---
@@ -59,7 +59,7 @@ Schulkern must run reliably on an entry-level Swiss VPS, a school NAS VM, or a f
 | **PostgreSQL 18 RAM** | **256–512 MB** (`shared_buffers = 256MB`) | Compact normalized schema, GiST/B-tree indexes, `uuidv7()` sequential locality reducing B-tree page splits, periodic pruning of old ephemeral sessions/tickets. |
 | **Go Binary Size** | **< 25 MB** stripped | Zero bloated cloud SDKs (no `msgraph-sdk-go`, no AWS SDK, no OIDC/IdP frameworks). |
 | **Initial Frontend Bundle** | **< 100 KB** gzipped | Angular 22 Zoneless (no `zone.js`), pure Signals (no NgRx), custom semantic CSS (no Angular Material/PrimeNG), lazy-loaded role routes. |
-| **Live Event Latency** | **< 20 ms p95** (DB commit → DOM) | Direct `pgx` `LISTEN/NOTIFY` wakeup → in-memory RBAC `EventHub` → binary Protobuf frame over open WebSocket → Signal write. |
+| **Live Event Latency** | **< 100 ms p95** commit → client (per-release benchmark); E2E tests allow 2 s ([D-10](../DECISIONS.md)) | Direct `pgx` `LISTEN/NOTIFY` wakeup → in-memory RBAC `EventHub` → binary Protobuf frame over open WebSocket → Signal write. |
 
 ---
 
@@ -71,7 +71,7 @@ Every external package increases supply-chain risk, compile time, binary size, a
 
 | Layer | Allowed Package | Why It Earns Its Place |
 | :--- | :--- | :--- |
-| **Backend** | `github.com/helios57/NgGoRPC/wsgrpc/v2` | First-party gRPC-over-WebSocket/WebTransport multiplexing, flow control, ticket auth, and metrics (transitively uses `google.golang.org/grpc`, `google.golang.org/protobuf`, `coder/websocket`, and optional `quic-go/webtransport-go`). |
+| **Backend** | `github.com/helios57/NgGoRPC/wsgrpc/v2` | First-party gRPC-over-WebSocket multiplexing, flow control, ticket auth, and metrics (transitively uses `google.golang.org/grpc`, `google.golang.org/protobuf` and `coder/websocket`). |
 | **Backend** | `github.com/jackc/pgx/v5` | Best-in-class pure-Go PostgreSQL wire driver supporting `LISTEN/NOTIFY`, `daterange`/`tstzrange`, `COPY`, and `pgxpool`. |
 | **Backend** | `golang.org/x/crypto`, `golang.org/x/oauth2`, `github.com/go-webauthn/webauthn` | Vetted packages ported directly with our `lernja` auth implementation (`C:\workspace\lernja\lernja-identity`): `argon2.IDKey` (`m=19MiB, t=2, p=1`), OAuth2 + PKCE token exchange, and W3C WebAuthn Passkey COSE/CBOR verification. |
 | **Frontend** | `@angular/core`, `@angular/common`, `@angular/router`, `@angular/forms` | Core Angular 22 Zoneless framework & Signal Forms. |

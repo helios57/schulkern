@@ -39,7 +39,7 @@ Today his mother writes a message to the teacher, a second one to the lunch kitc
 07:12:04  ├─ Bus driver manifest        Leo struck from "Dorfplatz" stop
 07:12:04  ├─ After-school care roster   Leo → Excused
 07:12:04  └─ Family calendar            Tuesday overlaid "Abgemeldet"
-                                         one database transaction · < 50 ms · no reload
+                                         one database transaction · instant · no reload
 ```
 
 And if a child is expected but **doesn't arrive and nobody reported it**, Schulkern alerts every custodial parent within a second and escalates to the front office with the emergency contact list. That is the moment a school app actually matters.
@@ -92,7 +92,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Admissions: inquiry → trial day → waitlist → digital contract
 - Tuition tariffs, sibling & income-based discounts, deposits
 - SIX QR-bill v2.4, `camt.054` auto-reconciliation, refunds via `pain.001`
-- Exports to Bexio, Abacus and Banana; 10-year GeBüV archive
+- Booking export for Banana and your fiduciary (Bexio/Abacus adapters on demand); 10-year GeBüV archive
 - nDSG-grade privacy: encrypted health data, separated audit log, DSAR export
 - Microsoft Teams & OneNote, from lower secondary (OS) only, with consent
 
@@ -129,7 +129,8 @@ flowchart LR
 - **The database enforces the rules.** PostgreSQL 18 `WITHOUT OVERLAPS` keys, temporal foreign keys and exclusion constraints make double bookings, overlapping schedules and "fewer than 5 half-days" impossible, even under race conditions.
 - **Every change streams live.** A commit-ordered outbox feeds an in-memory, permission-aware event hub. Clients resume exactly where they left off after a tunnel, a dead zone or a server restart.
 - **Write 100 lines instead of importing 50,000.** Auth (ported from our `lernja` platform), QR-bill PDFs, ISO 20022 XML, iCal, Web Push and the Microsoft Graph client are small, auditable, standard-library Go.
-- **Zero mocks.** Every test runs against real PostgreSQL, real browsers, real SMTP (Mailpit) and injected network chaos (Toxiproxy).
+- **Zero mocks.** Every test runs against real PostgreSQL, real browsers and real SMTP (Mailpit), including offline and server-restart scenarios.
+- **Boring on purpose.** Every trade-off is written down in [`DECISIONS.md`](docs/DECISIONS.md): what we build, and what we deliberately don't.
 
 ---
 
@@ -140,11 +141,11 @@ flowchart LR
 | 🧠 Backend memory | **< 40 MB** idle · **< 250 MB** peak | CI gate + 1 vCPU / 1 GB load test |
 | 📦 Binary | **< 25 MB**, static, `CGO_ENABLED=0` | CI gate |
 | ⚡ Frontend | **< 100 KB** gzipped initial bundle | CI gate |
-| 🔄 Live update | **< 50 ms** p95, DB commit → screen | Morning-rush benchmark |
+| 🔄 Live update | **< 100 ms** p95, DB commit → screen | Per-release benchmark |
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
-| 🧪 Coverage | **100 %** of handwritten code, unit + E2E merged | CI gate |
-| 🔁 Recovery | RPO ≤ 15 min · RTO < 15 min | Monthly automated restore drill |
-| 🗂️ Specification | **172** requirements · **12** journeys · **153** tested steps · **15** personas | Traceability matrix |
+| 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
+| 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
+| 🗂️ Specification | **171** requirements · **12** journeys · **153** tested steps · **15** personas · **17** decisions | Traceability matrix |
 
 ---
 
@@ -153,9 +154,9 @@ flowchart LR
 Private schools in Switzerland fall directly under the revised Federal Act on Data Protection (nDSG). Schulkern treats this as an architecture constraint, not a checkbox:
 
 - 🔐 **Health, support plans, incidents and medication** are encrypted per field (AES-256-GCM, bound to tenant + student + field, so a copied ciphertext cannot be read under another record).
-- 📜 **Every access to sensitive data** is written to a hash-chained audit log that lives **outside** the application's reach (Art. 4 Abs. 5 DSV).
+- 📜 **Every access to sensitive data** is written to a hash-chained audit log that the application can append to but never read, change or delete (Art. 4 DSV practice).
 - ✂️ **Minimisation at serialization:** the kitchen tablet *cannot* receive a diagnosis, the bus driver sees phone numbers only during the trip, and emails or push notifications never contain absence reasons.
-- 🗑️ **Retention is code:** every data category has a deletion date, and expired data is deleted, anonymised or crypto-shredded nightly.
+- 🗑️ **Retention is code:** every data category has a deletion date, and expired data is deleted or anonymised nightly.
 - 🇨🇭 **Self-hosted in Switzerland,** with no tracking, no third-party captcha and no analytics.
 
 ---
@@ -166,6 +167,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 | :--- | :--- |
 | 🤖 [`AGENTS.md`](AGENTS.md) | Engineering rules and handover for humans and coding agents (`CLAUDE.md` imports it) |
 | 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Phased delivery roadmap with exit gates |
+| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | Binding architecture & scope decisions (read before proposing changes) |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
 <details>
@@ -182,7 +184,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 </details>
 
 <details>
-<summary><b>📋 Requirements</b> (172 across 13 areas, plus explicit non-goals)</summary>
+<summary><b>📋 Requirements</b> (171 across 13 areas, plus explicit non-goals)</summary>
 
 - [**Index, conventions, definition of done & out-of-scope**](docs/requirements/README.md)
 - Customer: [Academics & epochs](docs/requirements/customer/01-core-academics-and-schedules.md) · [Daily operations](docs/requirements/customer/02-daily-operations-meals-bus-care.md) · [Communication & calendar](docs/requirements/customer/03-communication-and-calendar.md) · [Tuition & accounting](docs/requirements/customer/04-tuition-billing-and-accounting.md) · [Governance & privacy](docs/requirements/customer/05-governance-privacy-and-m365.md) · [Admissions & lifecycle](docs/requirements/customer/06-admissions-and-student-lifecycle.md) · [Attendance & safety](docs/requirements/customer/07-attendance-safety-and-emergencies.md)
@@ -235,7 +237,7 @@ schulkern/
 │       ├── iso20022/ ical/ camt / pain.001 · RFC 5545
 │       └── audit/ storage/ separated hash-chained audit sink · content-addressed blobs
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
-├── e2e/                Playwright journeys (UJ-01…UJ-12) + Toxiproxy chaos + infra suite
+├── e2e/                Playwright journeys (UJ-01…UJ-12), incl. offline & restart tests
 └── docs/               architecture · requirements · personas · journeys · plan
 ```
 
@@ -247,16 +249,16 @@ schulkern/
 
 | Phase | Delivers | Journeys |
 | :---: | :--- | :--- |
-| **0** | Monorepo, migrations, outbox, NgGoRPC v2 transport, test harness | — |
-| **1** | Auth (`lernja` port), authorization, accounts, tenants, master data, CSV onboarding | UJ-01 · UJ-07.S1 · UJ-11 |
+| **0** | Walking skeleton: migrations, outbox, NgGoRPC v2, blob store, PDF writer, test harness | — |
+| **1** | Auth (`lernja` port), authorization, accounts, master data, CSV onboarding, health-tier foundation | UJ-01 · UJ-07.S1 · UJ-11 · UJ-06.S1 |
 | **2** | Half-day schedules, 6 epochs, fair allocation, learning reports | UJ-02 |
 | **3** | Absence cascade, kitchen, bus, care, substitutions | UJ-03 · UJ-07.S2 |
 | **3b** | Roll call, missing-child alerts, emergencies, evacuation | UJ-09 |
 | **4** | Announcements, quiet hours, conferences, calendar, push | UJ-04 |
 | **5** | Tuition, QR-bills, reconciliation, accounting exports | UJ-05 |
 | **5b** | Admissions, family changes, withdrawal | UJ-08 · UJ-10 |
-| **6** | Health privacy, audit, retention, documents, Microsoft 365 | UJ-06 |
-| **7** | Rollover, operator tooling, chaos & load gates → **v1.0** | UJ-07.S3/S4 · UJ-12 |
+| **6** | Privacy rights, documents, retention, Microsoft 365 | UJ-06 |
+| **7** | Rollover, operator tooling, benchmark → **v1.0** | UJ-07.S3/S4 · UJ-12 |
 
 ---
 

@@ -24,7 +24,7 @@
    - `bus_ride_overrides` (AM & PM): `riding = false`.
    - `after_school_bookings`: marked `EXCUSED_ABSENT`.
    - Commit-ordered `domain_events` published with scoped payloads.
-3. **Expected Live Multi-Screen Result (Zero Reload, `< 50 ms`):**
+3. **Expected Live Multi-Screen Result (Zero Reload, Within 2 s):**
    - **Teacher (`UP-04`):** Leo flips to *Absent (Illness — "38.8°C fever")*.
    - **Kitchen (`UP-05`):** Vegetarian total decrements by 1; Leo disappears from active prep list (**"38.8°C fever" is NEVER transmitted in kitchen payload!**).
    - **Bus Driver (`UP-06`):** Leo is struck from *Stop Dorfplatz* manifest.
@@ -37,7 +37,7 @@
 
 ### `UJ-03.S3` — Alternating Custody Bus Stops & Rural Offline Dead-Zone Sync (`UP-06`)
 1. **Action:** `UP-06` starts *Route Nord* Tuesday morning (`07:20`). Mael appears at Reto's stop (*Hofmatt Abzweigung*, Tuesday rule), and guardian emergency numbers become visible in `UP-06`'s active-trip view (cached encrypted in IndexedDB via in-memory WebCrypto key).
-2. **Action (Toxiproxy Blackout):** Network is severed completely (`Toxiproxy` cut). `UP-06` checks Mael in at *Hofmatt Abzweigung* while offline.
+2. **Action (Dead Zone):** The bus tablet's browser context goes offline (`context.setOffline(true)`). `UP-06` checks Mael in at *Hofmatt Abzweigung* while offline.
 3. **Action (Reconnect & Trip End):** Network restores 5 minutes later; check-in flushes idempotently to backend and updates `UP-02` Reto's portal live. At `08:10`, `UP-06` taps *Complete Route*: the in-memory WebCrypto key is destroyed and guardian emergency phone numbers are no longer readable in UI or IndexedDB.
 
 ### `UJ-03.S4` — Care (`Hort`) Authorized Pickup Check (`UP-07`)
@@ -55,7 +55,7 @@
 
 ### `UJ-03.S7` — Printable Outage Fallback Set
 1. **Action:** At `07:00`, `UP-12` prints the daily fallback set: class rosters, kitchen list, the *Route Nord* manifest and the emergency card set.
-2. **Expected Result:** A4 portrait PDFs with a print timestamp, the confidentiality footer and complete columns (verified via PNG preview in the E2E test). The print is recorded in the admin audit trail and, because the emergency cards contain health tags, in the DSV sink. No absence reasons appear on any list.
+2. **Expected Result:** A4 portrait PDFs with a print timestamp, the confidentiality footer and complete columns (verified via PNG preview in the E2E test). The print is recorded in the admin audit trail and, because the emergency cards contain health tags, in the sensitive-access log. No absence reasons appear on any list.
 
 ### `UJ-03.S8` — Same-Day Care Booking & Holiday Care Week
 1. **Action:** At `11:00`, `UP-01` books an extra *Hort* afternoon for Leo today (lead time `2 h`, 1 place left). Then `UP-01` registers Leo for 3 days of the autumn holiday care week.
@@ -70,7 +70,7 @@
 | `UJ-03.E1` | Inspect raw Protobuf frames received by `UP-05` (Kitchen) and `UP-06` (Bus) when an absence with medical note `"Fever / migraine"` is created. | Wire frames for `kitchen` and `bus_route` scopes contain **zero** medical/reason fields (enforced at server serialization level, not hidden in CSS). |
 | `UJ-03.E2` | Parent cancels a previously submitted morning absence at `10:30` (*"Doctor cleared Leo for afternoon"*). | Afternoon classroom, afternoon *Hort*, and afternoon return bus restore atomically (subject to bus/kitchen cutoff policies if meal already dropped). |
 | `UJ-03.E3` | Unauthorized person (or restricted non-custodial contact) attempts pickup; `UP-07` checks pickup card. | Prominent red warning banner displayed; non-listed pickup blocked unless `UP-09` records verified emergency guardian authorization. |
-| `UJ-03.E4` | 30 parents submit absences simultaneously at `07:30:00` while Toxiproxy throttles `UP-05`'s kitchen Wi-Fi. | Outbox stamps 30 sequential `published_seq` values with **zero** skipped events; `resilientStream` delivers every single update in order. |
+| `UJ-03.E4` | 30 parents submit absences simultaneously at `07:30:00` while `UP-05`'s kitchen tablet is offline for 30 s. | Outbox stamps 30 sequential `published_seq` values with **zero** skipped events; `resilientStream` delivers every single update in order. |
 | `UJ-03.E5` | `UP-01` requests *"different stop today"* for Leo, but the target stop's trip is at capacity. | Rejected with a clear message and alternatives (*"not riding"*, *"direct pickup"*). There is no overbooking. |
 | `UJ-03.E6` | An absence is reported for `Fri–Tue` across a weekend and a cantonal public holiday on Monday. | Overrides are created only for days on which Leo actually has a schedule/meal/bus/care booking (Fri, Tue). No phantom billable lines are created for the weekend or the holiday. |
 | `UJ-03.E7` | The bus tablet's battery dies mid-trip; the driver logs in on a spare phone. | The manifest loads with the check-ins already synced. Offline check-ins from the dead device that never synced are re-entered manually. Idempotency keys prevent duplicates if the dead device later reconnects and flushes. |

@@ -35,8 +35,8 @@
    - Tx 2 marks Reto's invoice `PARTIALLY_PAID` with exact remaining balance.
    - Tx 3 lands in `UP-08`'s manual clearing queue, where `UP-08` assigns it to Sandra's open invoice in 2 clicks.
 
-### `UJ-05.S3` — Bexio, Abacus (`AbaConnect`) & Banana Accounting Exports + 10y Archive Check
-1. **Action:** `UP-08` triggers October accounting exports for **Bexio** (against local `auth.bexio.com` OAuth2 + REST test server), **Abacus** (`AbaConnect` ZIP containing valid XML + invoice PDFs), and **Banana** (UTF-8 TSV matching Swiss SME chart of accounts).
+### `UJ-05.S3` — Accounting Export (Banana CSV; Bexio/Abacus When Built) + 10y Archive Check
+1. **Action:** `UP-08` triggers the October booking export as a **Banana**-compatible CSV (UTF-8, Swiss SME chart of accounts). If the `SHOULD` adapters are built, the same run is repeated against a local **Bexio** OAuth2 + REST test server and as an **Abacus** `AbaConnect` XML file.
 2. **Expected Result:** All three exports validate cleanly against target schemas and record immutable batch digests.
 
 ### `UJ-05.S4` — Exact 5-Rappen Split Remainder & Formal GeBüV Credit Note (`Gutschrift`)
@@ -46,7 +46,7 @@
 
 ### `UJ-05.S5` — Income-Based Tuition Declaration
 1. **Action:** During the declaration window, Sandra (`UP-02`) uploads her tax assessment PDF and declares her income band. `UP-08` reviews it (step-up re-auth required) and assigns tariff level *C* from `2027-08-16`.
-2. **Expected Result:** The declaration is stored encrypted (sensitive tier), so Reto cannot see it. The tariff preview for 2027/28 updates for Sandra's 50% share only, and the decision is recorded in the admin audit trail. After the retention period, the uploaded document is crypto-shredded by the retention job.
+2. **Expected Result:** The declaration is access-restricted to finance and Sandra, so Reto cannot see it. The tariff preview for 2027/28 updates for Sandra's 50% share only, and the decision is recorded in the admin audit trail. After the retention period, the retention job deletes the uploaded document.
 
 ### `UJ-05.S6` — Payment Plan Pauses Dunning, then Debt Collection Export
 1. **Action:** Reto's October invoice is 30 days overdue and reaches *1st dunning*. `UP-08` agrees a 3-instalment payment plan, then Reto misses instalment 2.

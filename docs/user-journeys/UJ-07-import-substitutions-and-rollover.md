@@ -23,7 +23,7 @@
 ### `UJ-07.S2` — Morning Sick-Leave Substitution (`Stellvertretung`) with Automatic Expiry
 1. **Action:** At `06:50` Wednesday, homeroom teacher `UP-04` reports sick for Wednesday–Thursday (`[2026-11-04, 2026-11-06)`). `UP-09` assigns substitute teacher *Sarah Kunz* to `UP-04`'s Primary cohort for `[2026-11-04, 2026-11-06)`.
 2. **Expected Live Result:**
-   - *Sarah Kunz*'s open portal **immediately** gains live access to the class attendance list, Leo's consented peanut-anaphylaxis emergency card (read logged in the separated Art. 4 DSV audit sink!), and urgent day-logistics threads—without altering `UP-04`'s permanent class/epoch ownership.
+   - *Sarah Kunz*'s open portal **immediately** gains live access to the class attendance list, Leo's consented peanut-anaphylaxis emergency card (read logged in the sensitive-access log!), and urgent day-logistics threads—without altering `UP-04`'s permanent class/epoch ownership.
    - Advancing injected `clock.Clock` past `2026-11-06 00:00` automatically revokes *Sarah Kunz*'s temporary cohort access (`PERMISSION_DENIED` on subsequent health/attendance queries).
 
 ### `UJ-07.S3` — Guided School Year Rollover Wizard (`Schuljahreswechsel` `2026/27` → `2027/28`)

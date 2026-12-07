@@ -38,7 +38,7 @@ Each requirement carries a unique identifier (`REQ-CUST-COMM-*`) referenced by U
 
 | ID | Priority | Requirement & Acceptance Criteria |
 | :--- | :--- | :--- |
-| `REQ-CUST-COMM-010` | MUST | **Swiss Multilingual Portal (`de-CH`, `fr-CH`, `it-CH`, `en`) & Bounce Visibility:** Every user selects their preferred UI and notification language (`de-CH` default using strict Swiss `ss` orthography, plus `fr-CH`, `it-CH`, `en`), which also governs system emails and Swiss QR-bill payment-part labels. Hard SMTP bounces or delivery failures flag the affected guardian email on the administration dashboard so unreachable families are spotted immediately. |
+| `REQ-CUST-COMM-010` | MUST | **Swiss Multilingual Portal & Bounce Visibility:** Every user selects their UI and notification language. v1 ships `de-CH` (default, strict Swiss `ss` orthography), `fr-CH` and `en`; `it-CH` is added when a school needs it ([D-15](../../DECISIONS.md)). The language also governs system emails and QR-bill payment-part labels. Hard SMTP bounces flag the affected email on the administration dashboard so unreachable families are spotted immediately. |
 
 ---
 

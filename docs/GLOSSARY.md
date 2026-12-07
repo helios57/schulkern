@@ -80,11 +80,10 @@ The specifications use English as the working language but keep established Swis
 
 | Term | Meaning |
 | :--- | :--- |
-| NgGoRPC v2 | First-party gRPC-over-WebSocket/WebTransport library (`wsgrpc/v2` + `nggorpc`). |
+| NgGoRPC v2 | First-party gRPC-over-WebSocket library (`wsgrpc/v2` + `nggorpc`). |
 | `InTenantTx` | The only allowed way to run tenant-scoped SQL (sets `app.tenant_id` inside a transaction for RLS). |
 | `published_seq` | Commit-ordered event sequence stamped by the single-leader outbox relay. |
 | `resilientStream` | Client stream that resumes from `lastSeenPubSeq` after reconnect. |
 | `testdb` | `lernja`-ported PostgreSQL template-clone helper for zero-mock tests. |
 | `clock.Clock` | Injected time source; all time-dependent logic uses it. |
 | Step-up | Fresh second-factor check required before sensitive actions. |
-| Crypto-shredding | Deleting a per-document key so that all encrypted copies (including backups) become unreadable. |

@@ -71,10 +71,10 @@ sequenceDiagram
    - Therefore, **every tenant-scoped repository call MUST run through `db.InTenantTx(ctx, pool, tenantID, fn)`**, which opens `BEGIN`, executes `SELECT set_config('app.tenant_id', $1, true)` inside the transaction, and runs queries against tables protected by `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`.
 2. **Health & Allergy Encryption (`AES-256-GCM` + AAD + Key Versioning):**
    - Sensitive medical data (Art. 5 lit. c nDSG) in `student_health_profiles` is encrypted in Go with `AES-256-GCM` using **`AAD = tenant_id || ":" || student_id || ":" || field_name`** and prefixed with `key_version SMALLINT`.
-3. **Art. 4 Abs. 5 DSV OS-Separated Tamper-Evident Audit Sink:**
-   - Every `READ`, `CREATE`, `UPDATE`, `DELETE`, and `EXPORT` of sensitive health data sends a Protobuf-typed entry over a write-only Unix socket to `schulkern_audit` (isolated OS user & directory outside PostgreSQL, signed with an HMAC/SHA-256 hash chain, retained `>= 1 year`, optional S3 Object-Lock WORM mirror).
+3. **Separated, Hash-Chained Sensitive-Access Log ([D-04](../DECISIONS.md)):**
+   - Every `READ`, `CREATE`, `UPDATE`, `DELETE`, and `EXPORT` of health-tier data calls `audit.append(...)`, a `SECURITY DEFINER` function in the `audit` schema owned by a separate DB role. The application role cannot read, change or delete entries. Entries are SHA-256 hash-chained, retained `>= 1 year`, and exported daily off-host with the backup (details in [OPERATIONS-AND-DEPLOYMENT.md §1](OPERATIONS-AND-DEPLOYMENT.md)).
 4. **Typed Subject Data Export (Art. 25 / Art. 28 nDSG):**
-   - Produces a detached-signed canonical Protobuf export (`dsar-<id>.pb` + `.sig`, per `ADR-LJ-015`) alongside a derived human-readable PDF/HTML summary and attachment bundle within statutory deadlines.
+   - Produces a ZIP with machine-readable JSON (an external boundary, so JSON is allowed), a human-readable PDF summary and the person's documents, within the 30-day statutory deadline.
 
 ---
 
@@ -100,6 +100,6 @@ Authorization is **role bitmask + relationship facts**, evaluated in exactly one
 
 ## 6. Step-Up Re-Authentication & Assisted Recovery
 
-- Sessions carry `amr` and `auth_time` for the last second factor. Sensitive actions (health/support-plan views, DSAR export, bank import, refunds, role grants, recovery approval, break-glass, revoke-all) require `auth_time` ≤ 10 minutes, and otherwise return `FAILED_PRECONDITION: STEP_UP_REQUIRED`. The SPA then runs a passkey/TOTP prompt in place and retries the same command with the same `idempotency_key`.
+- Sessions carry `amr` and `auth_time` for the last second factor. Sensitive actions (health/support-plan views, DSAR export, bank import, refunds, role grants, recovery approval, revoke-all) require `auth_time` ≤ 10 minutes, and otherwise return `FAILED_PRECONDITION: STEP_UP_REQUIRED`. The SPA then runs a passkey/TOTP prompt in place and retries the same command with the same `idempotency_key`.
 - **Four-eyes staff recovery** (`REQ-CUST-GOV-012`): `recovery_requests` needs two distinct approvers (one of them `SCHOOL_ADMIN`). Approval revokes all credentials and sessions, then sends a 15-minute single-use recovery link, and the user must re-enrol a passkey and new recovery codes before any RPC works.
 - **Login email change:** confirmation goes to both addresses, the old address can object within 24 h, and all other sessions are revoked on completion.

@@ -1,4 +1,4 @@
-# PostgreSQL 18 Temporal Data Model, Split-Family Billing & Audit Sink
+# PostgreSQL 18 Temporal Data Model, Split-Family Billing & Audit Log
 
 ## 1. PostgreSQL 18 as the Invariant Engine
 
@@ -52,12 +52,12 @@ erDiagram
 | **Comms & Absences** | `absences`, `announcements`, `announcement_responses`, `read_receipts`, `message_threads`, `messages`, `quiet_hours_policies`, `ical_feeds` | Atomic absence cascade to meals/bus/care + `domain_events`; `SHA-256` iCal token hash | Absence medical notes hidden from SMTP/iCal |
 | **Conferences** | `conference_campaigns`, `parent_conference_slots`, `conference_bookings`, `conference_booking_attendees` | `EXCLUDE USING gist (teacher_id WITH =, slot_period WITH &&) WHERE (status = 'CONFIRMED')` + guardian overlap exclusion | Visible to booked teacher & attending guardian(s) |
 | **Tuition & Finance** | `billing_accounts`, `tuition_contracts`, `tuition_contract_shares`, `tariffs`, `invoices`, `credit_notes`, `invoice_lines`, `deposits`, `payment_plans`, `dunning_events`, `bank_transactions`, `payment_allocations`, `credit_balances`, `refunds`, `income_declarations`, `accounting_exports` | `BIGINT` Rappen minor units; `UNIQUE (tenant_id, qrr_reference)`; `UNIQUE (tenant_id, bank_account_id, acct_svcr_ref)`; immutable PDF `sha256` hash | Confidential debtor/finance access; **10y GeBüV retention** |
-| **Health & Consents** | `emergency_contacts`, `student_health_profiles`, `consents` | `AES-256-GCM` ciphertext + `AAD (tenant_id:student_id:field)` + `key_version`; granular per-purpose consent records | **Sensitive personal data (Art. 5 lit. c nDSG)**; separated WORM audit log (`≥ 1y`) |
+| **Health & Consents** | `emergency_contacts`, `student_health_profiles`, `consents` | `AES-256-GCM` ciphertext + `AAD (tenant_id:student_id:field)` + `key_version`; granular per-purpose consent records | **Sensitive personal data (Art. 5 lit. c nDSG)**; hash-chained `audit` schema (`≥ 1y`, D-04) |
 | **Admissions** | `applicants`, `applicant_guardians`, `applicant_links`, `info_events`, `trial_day_slots`, `trial_day_bookings`, `trial_feedback`, `offers`, `contract_acceptances` | Status `CHECK` state machine; `UNIQUE (tenant_id, applicant_id)` on acceptances (idempotent conversion); `SHA-256` applicant link tokens with expiry | Applicant data; **6-month retention** after decision; trial feedback encrypted (sensitive tier) |
 | **Attendance & Safety** | `attendance_sessions`, `attendance_records`, `missing_child_cases`, `case_events`, `leave_requests`, `leave_quotas`, `pickup_announcements`, `pickup_restrictions`, `emergency_broadcasts`, `broadcast_acks`, `evacuation_events`, `evacuation_marks`, `incident_reports`, `medication_plans`, `medication_administrations`, `therapy_slots`, `support_plans` | `UNIQUE (tenant_id, session_id, student_id)` per roll call; quota `CHECK (used <= granted)` per school year; restrictions with `daterange` validity; multi-witness evacuation marks (no unique constraint by design) | Incidents, medication, support plans and restriction documents: **sensitive tier** (AES-GCM + DSV audit) |
 | **Notifications & Participation** | `notification_preferences`, `push_subscriptions`, `digest_queue`, `photo_tags`, `volunteer_shifts`, `volunteer_signups`, `volunteer_obligations`, `out_of_office` | One push subscription per device/session (deleted with session); `EXCLUDE` on volunteer signups per shift capacity via counter `CHECK` | Push payloads PII-free; photo visibility derived from `consents` at read time |
 | **Governance** | `admin_audit_log`, `retention_policies`, `deletion_reports`, `privacy_notices`, `notice_acknowledgements`, `dsar_requests`, `recovery_requests`, `break_glass_events`, `guardian_link_history` | `admin_audit_log` `INSERT`-only grant; four-eyes `CHECK (approver_1 <> approver_2)`; retention category `NOT NULL` registry for every personal-data table | Business audit (separate from DSV sink) |
-| **Docs, M365 & Infra** | `documents`, `document_keys`, `m365_sync_bindings`, `processed_commands`, `domain_events`, `background_jobs`, `email_delivery_status`, `maintenance_windows` | `m365_sync_bindings` carries a denormalised `school_level` column with `CHECK (school_level >= 'OS')` (enum ordering), filled from the student's enrollment in the same transaction because a `CHECK` cannot read other tables; commit-ordered `published_seq` on `domain_events`; `BYTEA` Protobuf payloads; per-document data keys for crypto-shredding | Strict M365 data minimization |
+| **Docs, M365 & Infra** | `documents`, `m365_sync_bindings`, `processed_commands`, `domain_events`, `background_jobs`, `email_delivery_status`, `maintenance_notices` | `m365_sync_bindings` carries a denormalised `school_level` column with `CHECK (school_level >= 'OS')` (enum ordering), filled from the student's enrollment in the same transaction because a `CHECK` cannot read other tables; commit-ordered `published_seq` on `domain_events`; `BYTEA` Protobuf payloads | Strict M365 data minimization |
 
 ---
 
@@ -76,8 +76,8 @@ erDiagram
 | `APPLICANT` | Inquiries, trial feedback | 6 months after decision | Delete |
 | `OPERATIONAL_SHORT` | Absence notes, messages, push subscriptions, roll-call details | 1 year after school year end | Delete; keep anonymised counts |
 | `SAFETY` | Incident reports, medication logs, missing-child cases | 2 years after exit (insurance claims) | Delete |
-| `SENSITIVE_HEALTH` | Health profiles, support plans | Until consent revoked, or exit + 1 year | Delete (crypto-shred) |
+| `SENSITIVE_HEALTH` | Health profiles, support plans | Until consent revoked, or exit + 1 year | Delete |
 | `ACADEMIC` | Learning reports, certificates, transition documents | Per cantonal guidance (default 10 years after exit) | Delete |
 | `FINANCIAL` | Invoices, credit notes, camt files, exports | 10 years after fiscal year end (GeBüV) | Block → delete after expiry |
-| `AUDIT_DSV` | Art. 4 DSV sensitive log | ≥ 1 year (default 2 years) | Rotate in audit sink |
+| `AUDIT_DSV` | Art. 4 DSV sensitive log | ≥ 1 year (default 2 years) | Delete oldest entries (a checkpoint row keeps the last hash, so the chain stays verifiable) |
 | `AUDIT_ADMIN` | Administrative audit trail | 10 years (financial relevance) | Delete |

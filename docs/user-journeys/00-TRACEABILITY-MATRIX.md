@@ -2,7 +2,7 @@
 
 This matrix guarantees **zero untested requirements** and **zero orphan code**. Every customer requirement maps to at least one journey step, and every journey step maps to an automated Playwright spec (tagged `@UJ-xx.Sy` / `@UJ-xx.Ez`) plus Go `testdb` integration tests. The matrix was checked by script: every referenced step exists, and every requirement has at least one step.
 
-**Totals:** 172 requirements (142 `MUST`, 24 `SHOULD`, 6 `COULD`), covered by 12 journeys with 153 scenario and edge steps, and 15 personas.
+**Totals:** 171 active requirements (136 `MUST`, 29 `SHOULD`, 6 `COULD`; 1 withdrawn), covered by 12 journeys with 153 scenario and edge steps, and 15 personas.
 
 ---
 
@@ -60,7 +60,7 @@ This matrix guarantees **zero untested requirements** and **zero orphan code**. 
 | `REQ-CUST-OPS-012` | MUST | Date-Bounded Staff Substitution (`Stellvertretung`) | `UP-09`, `UP-04` | `UJ-07.S2`, `UJ-07.E2` | `e2e/uj-07-import-rollover.spec.ts` |
 | `REQ-CUST-OPS-013` | SHOULD | Weekly Menu Plan with Allergen Declaration | `UP-05`, `UP-01` | `UJ-03.S5` | `e2e/uj-03-absence-cascade.spec.ts` |
 | `REQ-CUST-OPS-014` | COULD | Staff & Guest Meals | `UP-05`, `UP-04` | `UJ-03.S5` | `e2e/uj-03-absence-cascade.spec.ts` |
-| `REQ-CUST-OPS-015` | MUST | Bus Delay & Disruption Notices | `UP-06`, `UP-02`, `UP-01` | `UJ-03.S6` | `e2e/uj-03-absence-cascade.spec.ts` |
+| `REQ-CUST-OPS-015` | SHOULD | Bus Delay & Disruption Notices | `UP-06`, `UP-02`, `UP-01` | `UJ-03.S6` | `e2e/uj-03-absence-cascade.spec.ts` |
 | `REQ-CUST-OPS-016` | MUST | Printable Outage Fallbacks | `UP-12`, `UP-05`, `UP-06` | `UJ-03.S7`, `UJ-09.S5` | `e2e/uj-03-absence-cascade.spec.ts` |
 | `REQ-CUST-OPS-017` | SHOULD | Ad-Hoc Care & Holiday Camp Booking | `UP-01`, `UP-07` | `UJ-03.S8` | `e2e/uj-03-absence-cascade.spec.ts` |
 | `REQ-CUST-COMM-001` | MUST | Targeted Announcements & Digital Letters (`Elternbriefe`) | `UP-04`, `UP-01`, `UP-02` | `UJ-04.S1` | `e2e/uj-04-comms-calendar.spec.ts` |
@@ -72,7 +72,7 @@ This matrix guarantees **zero untested requirements** and **zero orphan code**. 
 | `REQ-CUST-COMM-007` | MUST | Separated Parents Support | `UP-02`, `UP-04` | `UJ-04.S3` | `e2e/uj-04-comms-calendar.spec.ts` |
 | `REQ-CUST-COMM-008` | MUST | Single Aggregated Calendar per Child | `UP-01`, `UP-03` | `UJ-02.S2`, `UJ-03.S1`, `UJ-04.S4` | `e2e/uj-02-schedules-epochs.spec.ts` |
 | `REQ-CUST-COMM-009` | MUST | Revocable Privacy-Safe `.ics` Subscription | `UP-01` | `UJ-04.S4`, `UJ-04.E2` | `e2e/uj-04-comms-calendar.spec.ts` |
-| `REQ-CUST-COMM-010` | MUST | Swiss Multilingual Portal (`de-CH`, `fr-CH`, `it-CH`, `en`) & Bounce Visibility | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-07.S1` | `e2e/uj-05-tuition-qrbill.spec.ts` |
+| `REQ-CUST-COMM-010` | MUST | Swiss Multilingual Portal & Bounce Visibility | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-07.S1` | `e2e/uj-05-tuition-qrbill.spec.ts` |
 | `REQ-CUST-COMM-011` | MUST | Notification Preference Centre | `UP-01` | `UJ-04.S7`, `UJ-09.S1` | `e2e/uj-04-comms-calendar.spec.ts` |
 | `REQ-CUST-COMM-012` | SHOULD | Web Push Notifications (Opt-In per Device) | `UP-01` | `UJ-04.S7`, `UJ-04.E6`, `UJ-11.S1` | `e2e/uj-04-comms-calendar.spec.ts` |
 | `REQ-CUST-COMM-013` | MUST | Photo & Media Consent Enforcement | `UP-04`, `UP-01` | `UJ-04.S5` | `e2e/uj-04-comms-calendar.spec.ts` |
@@ -86,7 +86,7 @@ This matrix guarantees **zero untested requirements** and **zero orphan code**. 
 | `REQ-CUST-FIN-005` | MUST | Type S Structured Addresses (Including Rural Swiss Addresses) | `UP-02`, `UP-08` | `UJ-05.S1` | `e2e/uj-05-tuition-qrbill.spec.ts` |
 | `REQ-CUST-FIN-006` | MUST | Automated `camt.054` / `camt.053` Reconciliation | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S2`, `UJ-05.E1` | `e2e/uj-05-tuition-qrbill.spec.ts` |
 | `REQ-CUST-FIN-007` | SHOULD | Configurable Dunning Workflow (`Mahnwesen`) | `UP-08` | `UJ-05.S2` | `e2e/uj-05-tuition-qrbill.spec.ts` |
-| `REQ-CUST-FIN-008` | MUST | Swiss Fiduciary Exports (Bexio, Abacus, Banana) | `UP-08` | `UJ-05.S3` | `e2e/uj-05-tuition-qrbill.spec.ts` |
+| `REQ-CUST-FIN-008` | MUST | Accounting Export | `UP-08` | `UJ-05.S3` | `e2e/uj-05-tuition-qrbill.spec.ts` |
 | `REQ-CUST-FIN-009` | MUST | 10-Year Immutable Financial Archive (Art. 958f OR / GeBüV) | `UP-08`, `UP-09` | `UJ-05.S1`, `UJ-05.E3` | `e2e/uj-05-tuition-qrbill.spec.ts` |
 | `REQ-CUST-FIN-010` | MUST | Formal Credit Notes (`Gutschrift` / `Storno`) & Exact 5-Rappen Split Rounding | `UP-08`, `UP-02` | `UJ-05.S4` | `e2e/uj-05-tuition-qrbill.spec.ts` |
 | `REQ-CUST-FIN-011` | MUST | Enrollment Fees & Deposits (`Einschreibegebühr` / `Kaution`) | `UP-13`, `UP-08` | `UJ-08.S4`, `UJ-10.S4` | `e2e/uj-08-admissions.spec.ts` |
@@ -112,8 +112,8 @@ This matrix guarantees **zero untested requirements** and **zero orphan code**. 
 | `REQ-CUST-GOV-013` | MUST | Staff Lifecycle (Onboarding, Role Changes, Offboarding) | `UP-09`, `UP-04`, `UP-11` | `UJ-11.S4`, `UJ-11.E4` | `e2e/uj-11-account-security.spec.ts` |
 | `REQ-CUST-GOV-014` | MUST | Retention, Deletion & Rectification (Art. 6 Abs. 4, Art. 32 nDSG) | `UP-01`, `UP-10` | `UJ-06.S4`, `UJ-10.S5`, `UJ-08.E3` | `e2e/uj-06-privacy-m365.spec.ts` |
 | `REQ-CUST-GOV-015` | MUST | Administrative Audit Trail | `UP-09`, `UP-10` | `UJ-02.S5`, `UJ-10.S1`, `UJ-11.S3` | `e2e/uj-02-schedules-epochs.spec.ts` |
-| `REQ-CUST-GOV-016` | MUST | Operator Separation & Tenant Provisioning | `UP-15`, `UP-09`, `UP-10` | `UJ-12.S1`, `UJ-12.E4` | `e2e/infra/uj-12-platform-ops.spec.ts` |
-| `REQ-CUST-GOV-017` | MUST | Data Breach Response Support (Art. 24 nDSG) | `UP-10`, `UP-15` | `UJ-12.S6` | `e2e/infra/uj-12-platform-ops.spec.ts` |
+| `REQ-CUST-GOV-016` | MUST | Operator Separation & Tenant Provisioning | `UP-15`, `UP-09` | `UJ-12.S1` | `e2e/infra/uj-12-platform-ops.spec.ts` |
+| `REQ-CUST-GOV-017` | SHOULD | Data Breach Response (Art. 24 nDSG) | `UP-10`, `UP-15` | `UJ-12.S6` | `e2e/infra/uj-12-platform-ops.spec.ts` |
 | `REQ-CUST-GOV-018` | SHOULD | Processing Register & Privacy Notice (Art. 12, Art. 19 nDSG) | `UP-10`, `UP-09` | `UJ-06.S5` | `e2e/uj-06-privacy-m365.spec.ts` |
 | `REQ-CUST-GOV-019` | COULD | Age of Majority | `UP-09` | `UJ-10.E6` | `e2e/uj-10-family-lifecycle.spec.ts` |
 | `REQ-CUST-ADM-001` | MUST | Public Inquiry Form (the Only Public Data Entry Point) | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` | `e2e/uj-08-admissions.spec.ts` |
@@ -133,7 +133,7 @@ This matrix guarantees **zero untested requirements** and **zero orphan code**. 
 | `REQ-CUST-SAFE-005` | MUST | Planned Leave Requests & Joker Day Quotas (`Dispensationsgesuch` / `Jokertage`) | `UP-01`, `UP-09` | `UJ-09.S4`, `UJ-09.E2` | `e2e/uj-09-attendance-safety.spec.ts` |
 | `REQ-CUST-SAFE-006` | SHOULD | Attendance Overview & Reports | `UP-04`, `UP-09` | `UJ-09.S10` | `e2e/uj-09-attendance-safety.spec.ts` |
 | `REQ-CUST-SAFE-007` | MUST | Emergency Broadcast with Acknowledgement Tracking | `UP-09`, `UP-12`, `UP-01` | `UJ-09.S5`, `UJ-09.E4` | `e2e/uj-09-attendance-safety.spec.ts` |
-| `REQ-CUST-SAFE-008` | MUST | Evacuation & Lockdown Headcount | `UP-09`, `UP-04`, `UP-11`, `UP-07` | `UJ-09.S6`, `UJ-09.E5` | `e2e/uj-09-attendance-safety.spec.ts` |
+| `REQ-CUST-SAFE-008` | SHOULD | Evacuation & Lockdown Headcount | `UP-09`, `UP-04`, `UP-11`, `UP-07` | `UJ-09.S6`, `UJ-09.E5` | `e2e/uj-09-attendance-safety.spec.ts` |
 | `REQ-CUST-SAFE-009` | SHOULD | Accident & Incident Reports (`Unfallmeldung`) | `UP-04`, `UP-01` | `UJ-09.S7`, `UJ-09.E6` | `e2e/uj-09-attendance-safety.spec.ts` |
 | `REQ-CUST-SAFE-010` | SHOULD | Medication Plans & Administration Log | `UP-07`, `UP-01` | `UJ-09.S7` | `e2e/uj-09-attendance-safety.spec.ts` |
 | `REQ-CUST-SAFE-011` | SHOULD | Excursion & Camp Mode | `UP-04` | `UJ-09.S9` | `e2e/uj-09-attendance-safety.spec.ts` |
@@ -145,69 +145,69 @@ This matrix guarantees **zero untested requirements** and **zero orphan code**. 
 
 | Technical ID | Prio | Summary | Verified By |
 | :--- | :--- | :--- | :--- |
-| `REQ-TECH-SYS-001` | MUST | Minimal Hardware Footprint | Phase 7 load suite (`REQ-TECH-QA-009`) + CI RSS gate |
+| `REQ-TECH-SYS-001` | MUST | Minimal Hardware Footprint | Per-release benchmark (`REQ-TECH-QA-009`) + CI idle-RSS check |
 | `REQ-TECH-SYS-002` | MUST | Two-Process Single-Binary Deployment | CI build/size gate |
 | `REQ-TECH-SYS-003` | MUST | Stdlib-First / Zero-Bloat Dependency Gate | CI dependency allow-list gate |
 | `REQ-TECH-SYS-004` | MUST | Initial Bundle & Low-End Tablet Efficiency | CI bundle-size gate + Lighthouse on throttled tablet profile |
-| `REQ-TECH-SYS-005` | MUST | Streaming I/O Without Heap Spikes | `UJ-05.S2`, `UJ-07.S1`, `UJ-04.E4` + heap profile in load suite |
+| `REQ-TECH-SYS-005` | MUST | Streaming I/O Without Heap Spikes | `UJ-05.S2`, `UJ-07.S1`, `UJ-04.E4` |
 | `REQ-TECH-SYS-006` | MUST | Protobuf-Everywhere `BYTEA` Discipline (`ADR-LJ-015`) & Integer Rappen | `UJ-05.S4` + proto lint (`buf breaking`) in CI |
 | `REQ-TECH-SYS-007` | MUST | `Europe/Zurich` Wall-Clock Correctness & DST | `UJ-04.E5`, `UJ-09.E7` |
-| `REQ-TECH-SYS-008` | MUST | Supply-Chain Hygiene & Reproducible Releases | `UJ-12.S1`, `UJ-12.E6` + CI `govulncheck` / `npm audit` / SBOM |
+| `REQ-TECH-SYS-008` | MUST | Supply-Chain Hygiene | `UJ-12.S1` + CI `govulncheck` / `npm audit` |
 | `REQ-TECH-SYS-009` | MUST | Pure-Go Print-Ready A4 PDFs | `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-10.S4` |
 | `REQ-TECH-RPC-001` | MUST | `NgGoRPC v2.0.0` Contract & Transport Baseline | All `UJ-*` E2E specs |
-| `REQ-TECH-RPC-002` | MUST | Two-Layer Flow Control & Slow-Consumer Isolation | Chaos suite (`e2e/chaos.spec.ts`) |
-| `REQ-TECH-RPC-003` | MUST | Opt-In HTTP/3 WebTransport with 2s WS Fallback | Chaos suite (UDP blocked → WS fallback < 2 s) |
+| `REQ-TECH-RPC-002` | MUST | Two-Layer Flow Control & Slow-Consumer Isolation | Go integration test: slow subscriber is reset, others unaffected |
+| ~~`REQ-TECH-RPC-003`~~ | WITHDRAWN | ~~Opt-In HTTP/3 WebTransport with 2s WS Fallback~~ | — withdrawn ([D-03](../DECISIONS.md)) |
 | `REQ-TECH-RPC-004` | MUST | Multi-Tab Socket Sharing (`nggorpc/multi-tab`) | `UJ-01.S4`, `UJ-11.S1` |
 | `REQ-TECH-RPC-005` | MUST | Lossless Reconnect Resumption (`resilientStream`) | `UJ-02.S2`, `UJ-03.E4`, `UJ-12.S2` |
 | `REQ-TECH-RPC-006` | MUST | 100% Zoneless Signal Reactivity | CI check: no `zone.js` in bundle; Vitest browser suite |
 | `REQ-TECH-RPC-007` | MUST | Coordinated Graceful Shutdown | `UJ-12.S2` + Go integration test (SIGTERM drain) |
 | `REQ-TECH-RPC-008` | MUST | `320 px` Mobile-First UX, Pointer Events, Swiss `i18n` & Accessibility | `UJ-07.S1` + `axe-core` on every E2E page |
 | `REQ-TECH-RPC-009` | SHOULD | Pure-Go Web Push (RFC 8030 / 8291 / 8292) | `UJ-04.S7`, `UJ-04.E6` |
-| `REQ-TECH-RPC-010` | MUST | Offline-Capable Rosters Beyond the Bus | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3` |
-| `REQ-TECH-RPC-011` | MUST | Maintenance & Version Signalling | `UJ-12.S2` |
+| `REQ-TECH-RPC-010` | SHOULD | Reusable Offline Roster Cache | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3` |
+| `REQ-TECH-RPC-011` | SHOULD | New-Version Reload | `UJ-12.S2` |
 | `REQ-TECH-DB-001` | MUST | PostgreSQL 18 Temporal Keys & Deferrable `PERIOD` FKs | `UJ-02.E2`, `UJ-10.S4`, `UJ-07.S3` |
 | `REQ-TECH-DB-002` | MUST | Schema-Enforced Domain Invariants | `UJ-02.E1`, `UJ-02.E3`, `UJ-04.E1` |
-| `REQ-TECH-DB-003` | MUST | Commit-Ordered Outbox Relay (Zero Skipped Events) | `UJ-03.E4` + Go concurrency test (50 writers) |
+| `REQ-TECH-DB-003` | MUST | Commit-Ordered Outbox Relay (Zero Skipped Events) | `UJ-03.E4`, `UJ-12.E6` + Go concurrency test (50 writers) |
 | `REQ-TECH-DB-004` | MUST | Native PostgreSQL Job Queue (Zero External Queue Libs) | `UJ-04.S2`, `UJ-06.S2`, `UJ-09.E4` |
 | `REQ-TECH-DB-005` | MUST | Mandatory Tenant Row-Level Security (`FORCE RLS` inside `InTenantTx`) | `UJ-06.E3` |
 | `REQ-TECH-DB-006` | MUST | Content-Addressed Local Blob Store & Pure-Go Formats | `UJ-05.S1`, `UJ-05.S3`, `UJ-04.S4` |
 | `REQ-TECH-DB-007` | MUST | Command Idempotency & SMTP Delivery Tracking | `UJ-07.E1`, `UJ-08.E4`, `UJ-07.S1` |
-| `REQ-TECH-DB-008` | MUST | Retention & Deletion Engine | `UJ-08.E3`, `UJ-10.S5`, `UJ-06.S4` |
-| `REQ-TECH-DB-009` | MUST | Online-Safe Migrations (Expand / Contract) | `UJ-12.S2`, `UJ-12.S3` |
+| `REQ-TECH-DB-008` | MUST | Retention & Deletion Job | `UJ-08.E3`, `UJ-10.S5`, `UJ-06.S4` |
+| `REQ-TECH-DB-009` | MUST | Backward-Compatible Migrations | `UJ-12.S2`, `UJ-12.S3` |
 | `REQ-TECH-DB-010` | MUST | Append-Only Administrative Audit Table | `UJ-02.S5`, `UJ-10.S1`, `UJ-11.S3` |
 | `REQ-TECH-SEC-001` | MUST | In-House Go Auth & OAuth2 Engine (Ported from `C:\workspace\lernja`) | `UJ-01.S1`, `UJ-01.S2`, `UJ-11.E3` |
 | `REQ-TECH-SEC-002` | MUST | Pre-Account-Takeover & Mandatory Staff MFA | `UJ-01.S3`, `UJ-01.E1` |
 | `REQ-TECH-SEC-003` | MUST | PostgreSQL `wsgrpc.TicketStore`, CSWSH & Instant Revocation | `UJ-01.S4`, `UJ-01.E2`, `UJ-01.E3`, `UJ-10.E3` |
 | `REQ-TECH-SEC-004` | MUST | HTTP Sidecar CSRF & iCal Token Hardening | `UJ-01.E4`, `UJ-04.E2` |
 | `REQ-TECH-SEC-005` | MUST | AES-256-GCM Column Encryption with AAD & Key Versioning | `UJ-06.S1`, `UJ-06.E1`, `UJ-06.E7` |
-| `REQ-TECH-SEC-006` | MUST | Art. 4 Abs. 5 DSV System-Separated Hash-Chained Audit Log | `UJ-06.S1`, `UJ-06.E2` |
+| `REQ-TECH-SEC-006` | MUST | Separated, Hash-Chained Sensitive-Access Log (Art. 4 DSV practice) | `UJ-06.S1`, `UJ-06.E2`, `UJ-12.E4` |
 | `REQ-TECH-SEC-007` | MUST | Ephemeral WebCrypto Offline Bus Cache | `UJ-03.S3` |
 | `REQ-TECH-SEC-008` | MUST | HTTP Security Headers Baseline & Secret Log Hygiene | Go header test on every route + log-scanner test |
 | `REQ-TECH-SEC-009` | MUST | Central Deny-by-Default Authorization Policy | `UJ-10.S3`, `UJ-11.S5` + `REQ-TECH-QA-008` matrix test |
 | `REQ-TECH-SEC-010` | MUST | Session Inventory & Step-Up Re-Authentication | `UJ-11.S2`, `UJ-05.S5` |
-| `REQ-TECH-SEC-011` | MUST | Operator / Application Separation & Break-Glass | `UJ-12.S1`, `UJ-12.E4` |
+| `REQ-TECH-SEC-011` | MUST | Operator / Application Separation | `UJ-12.S1` |
 | `REQ-TECH-SEC-012` | MUST | Public Endpoint Abuse Protection | `UJ-08.E1` |
-| `REQ-TECH-SEC-013` | MUST | Sensitive Data Tiering Beyond Health | `UJ-08.S2`, `UJ-09.S7`, `UJ-02.S6` |
+| `REQ-TECH-SEC-013` | MUST | Health-Tier Data Classification | `UJ-08.S2`, `UJ-09.S7`, `UJ-02.S6` |
 | `REQ-TECH-QA-001` | MUST | Zero-Mock & Zero-Bypass Testing (`ADR-LJ-016`) | Enforced on every PR (forbidden-symbol scan) |
-| `REQ-TECH-QA-002` | MUST | 100% Handwritten Code Coverage Gate (Unit + E2E Merged) | CI merged coverage gate |
+| `REQ-TECH-QA-002` | MUST | Pragmatic Coverage Gate | CI `go test -cover` gate (≥ 90 % on core packages) |
 | `REQ-TECH-QA-003` | MUST | 1:1 User Journey E2E Suite (`UJ-01` – `UJ-12`) | CI: every `UJ-xx.Sy/Ez` ID in docs has a tagged spec |
-| `REQ-TECH-QA-004` | MUST | Toxiproxy Network Chaos & Resync Verification | `UJ-03.S3`, `UJ-03.E4`, `UJ-09.S6` + chaos suite |
-| `REQ-TECH-QA-005` | MUST | Goroutine, Stream & Subscriber Leak Gate | Teardown hook of every integration/E2E test |
+| `REQ-TECH-QA-004` | MUST | Offline & Reconnect Tests | `UJ-03.S3`, `UJ-03.E4`, `UJ-09.S6`, `UJ-12.E2` (Playwright offline + server restart) |
+| `REQ-TECH-QA-005` | MUST | Resource Leak Check | Teardown hook of every integration/E2E test |
 | `REQ-TECH-QA-006` | MUST | Observability & Simple Backup/Restore | `UJ-12.S4` + `/metrics` contract test |
 | `REQ-TECH-QA-007` | MUST | Automated Accessibility (`axe-core`) & Pre-Open-Source PII Gate | CI `axe-core`, `ß` scan, PII/secret scan |
 | `REQ-TECH-QA-008` | MUST | Generated Authorization Matrix Test | CI authorization matrix test (`PROFILES.md` §3) |
-| `REQ-TECH-QA-009` | MUST | Morning-Rush Performance Gate | Phase 7 release gate on 1 vCPU / 1 GB VM |
+| `REQ-TECH-QA-009` | SHOULD | Per-Release Morning-Rush Benchmark | Per-release benchmark on 1 vCPU / 1 GB VM |
 | `REQ-TECH-QA-010` | MUST | Time-Travel Scenario Tests | `UJ-09.S1`, `UJ-10.S5`, `UJ-04.E5` |
-| `REQ-TECH-OPS-001` | MUST | Single-Command Installation | `UJ-12.S1` |
-| `REQ-TECH-OPS-002` | MUST | Safe Upgrades & Rollback | `UJ-12.S2`, `UJ-12.S3` |
+| `REQ-TECH-OPS-001` | MUST | Documented Installation | `UJ-12.S1` |
+| `REQ-TECH-OPS-002` | MUST | Simple Upgrades & Rollback | `UJ-12.S2`, `UJ-12.S3` |
 | `REQ-TECH-OPS-003` | MUST | Tenant Provisioning CLI | `UJ-12.S1` |
 | `REQ-TECH-OPS-004` | MUST | Backups with Proven Restore | `UJ-12.S4`, `UJ-12.E5` |
-| `REQ-TECH-OPS-005` | MUST | Monitoring, Alerting & Health | `UJ-12.E2`, `UJ-12.E3` |
+| `REQ-TECH-OPS-005` | MUST | Health & Essential Alerts | `UJ-12.E2`, `UJ-12.E3`, `UJ-12.E5` |
 | `REQ-TECH-OPS-006` | MUST | PII-Free Structured Logging | CI log-scanner test |
 | `REQ-TECH-OPS-007` | MUST | Key & Secret Rotation Runbooks | `UJ-12.S5` |
-| `REQ-TECH-OPS-008` | MUST | Incident & Breach Runbook | `UJ-12.S6` |
-| `REQ-TECH-OPS-009` | SHOULD | Planned Maintenance Announcements | `UJ-12.S2` |
-| `REQ-TECH-OPS-010` | SHOULD | Capacity & Disk Hygiene | Go retention/pruning integration tests + load suite |
+| `REQ-TECH-OPS-008` | MUST | Incident Runbook | `UJ-12.S6` |
+| `REQ-TECH-OPS-009` | SHOULD | Maintenance Notice | `UJ-12.S2` |
+| `REQ-TECH-OPS-010` | MUST | Housekeeping | Go retention/pruning integration tests + load suite |
 
 ---
 
@@ -216,3 +216,4 @@ This matrix guarantees **zero untested requirements** and **zero orphan code**. 
 - When you add a requirement, add its row here **in the same commit**, with at least one journey step.
 - When you add a journey step, reference the requirement IDs it proves in the journey header.
 - Once code exists, CI cross-checks three sets: requirement IDs in `docs/requirements/`, step IDs in `docs/user-journeys/`, and `@UJ-*` tags in `e2e/`. Any ID found in only one of them fails the build (`REQ-TECH-QA-003`).
+- Regenerate rather than hand-edit large sections: the rules for doing so are in [AGENTS.md §8](../../AGENTS.md).

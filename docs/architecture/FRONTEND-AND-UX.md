@@ -29,7 +29,7 @@ Swiss private schools serve multilingual local and international families across
 
 - **Supported UI Locales:**
   - **`de-CH` (Default — Swiss Standard German):** Strictly enforces Swiss orthography (**never `ß`**, always `ss`: *Strasse, grösser, schliessen, Fussgänger*).
-  - **`fr-CH` (Swiss French)**, **`it-CH` (Swiss Italian)**, and **`en` (International English)**.
+  - **`fr-CH` (Swiss French)** and **`en` (International English)** ship with v1. **`it-CH` (Swiss Italian)** is added when a school needs it; message keys and formatting already support it ([D-15](../DECISIONS.md)).
 - **Per-User Locale Persistence:** Stored on `users.preferred_locale` (`de-CH` default). Outbound notifications (Magic Links, system emails) and **generated Swiss QR-bill PDFs** (`DE` / `FR` / `IT` / `EN` payment-part labels per SIX IG 2.4!) automatically render in each recipient guardian's `preferred_locale`.
 - **Canonical Swiss Formatting:**
   - **Currency:** `CHF 1'250.00` (apostrophe thousands grouping, 2 decimal places derived from integer Rappen).
