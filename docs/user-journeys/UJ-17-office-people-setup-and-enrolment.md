@@ -2,15 +2,15 @@
 
 - **Actors:** `UP-09` (School Admin), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc), `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-02` (Reto), teachers Simon Hunziker and Petra Lang (synthetic colleagues)
 - **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-022`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-009`
-- **Features:** core: S1–S25, E1–E12, E22 (Phase 1). Core + `epochs`: S26–S48, E13–E21, E23, E24 (Phase 2).
+- **Features:** core (Phase 1): S1–S20, S22, S24, S25, S49–S51, E1–E8, E10–E12. Core + `epochs` (Phase 2): S23, S26–S32, S34–S42, S45–S48, S52–S55, E13–E19, E21, E23–E28. Phase 3: S21, S44, E9, E22 (switching a language off, calendar links of other people). In no phase (built when the school's administration system is known): S43, E20 (HTTPS export target). `S33` was dropped (no draw preview).
 - **Preconditions:**
   1. *Spiel-Schule* after the day-1 import (`UJ-13.S1`) and two invitation waves; today is `2026-10-06` (`clock.Clock`) unless a step sets another date. 55 students in 5 classes (*Basisstufe*, *3./4. Klasse*, *5./6. Klasse*, *OS 7/8*, *OS 8/9*), 85 guardians, 8 staff (6 teachers, `UP-09`, `UP-12`). Every student has exactly one coach.
   2. Invitations: wave 1 (`2026-09-15`: OS students, guardians, teachers) 117 sent, 99 accepted, 16 open, 2 rejected by the mail server; wave 2 (`2026-10-01`: `UP-12`) 1 sent, open. Not yet invited: Petra Gerber (`de-CH`) and Hélène Favre (`fr-CH`), both guardians.
   3. Second roster export of the administration system: `students.csv` (55 rows) and `staff.csv` (6 rows). Against the database: Nora Keller's class is *OS 8/9* and her first name *Norah* (locally corrected to *Nora*), Tim Aebi has a new birth date, Finn Gerber has a new second guardian (Petra Gerber), row 38 lacks the grade, and Levin Kaufmann (`S-1019`) is no longer in the file.
-  4. Epochs, time windows and offerings as in `UJ-02`; Epoch 2 has 68 offerings, 6 of them with a maximum; plans: 47 confirmed, 5 submitted, 3 without a plan.
+  4. For the `epochs` steps: epochs, time windows and offerings as in `UJ-02`; Epoch 2 has 68 offerings, 6 of them with a maximum; plans: 47 confirmed, 5 submitted, 3 without a plan.
 - **Phone (390 px):** S1–S5, S12, S14, S17, S19, S24, S25, S28, S31, S32, S34, S42, S45 and S48 also run in the phone project (every office board; tables become cards).
 
-"Live" means within 2 s without reload (AGENTS.md §6).
+"Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
 ## Scenarios: People and Setup (core)
 
@@ -28,7 +28,7 @@
 
 ### `UJ-17.S4` — A Student's Person Page
 1. **Action:** `UP-09` opens Nora Keller from the list (screens: `People`, `PersonDetail`).
-2. **Expected:** Master data (name, birth date, grade *OS 8*, class with class teacher, coach, target band, email, language, external ID `S-1042`, source and last sync); *Konto und Einladung* (status, wave with sent and accepted dates, sign-in methods, second factor, last sign-in); *Eltern* with each guardian's granted rights. Links: *Coach wechseln*, *Bearbeiten*, *Rechte bearbeiten*, *Elternteil verknüpfen*.
+2. **Expected:** Master data (name, birth date, grade *OS 8*, class with class teacher, coach, email, language, external ID `S-1042`, source and last sync); *Konto und Einladung* (status, wave with sent and accepted dates, sign-in methods, second factor, last sign-in); *Eltern* with each guardian's granted rights. Links: *Coach wechseln*, *Bearbeiten*, *Rechte bearbeiten*, *Elternteil verknüpfen*.
 
 ### `UJ-17.S5` — Correct an Imported Field with a Reason
 1. **Action:** `UP-09` edits Nora (import says *Norah*), sets the first name to *Nora*, enters the reason *"Schreibweise gemäss Pass"* and clicks *Mit Korrektur speichern* (screens: `PersonEdit`, `PersonDetail`).
@@ -42,17 +42,17 @@
 1. **Action:** `UP-09` clicks *Person hinzufügen*, enters guest student *Milan Kovac* (OS 9, class *OS 8/9*, coach left at *Klassenlehrperson*), adds the guardian *Jana Kovac* (`jana.kovac@example.ch`) and a second guardian with the email of the existing Mirjam Keller, and saves (screens: `People`, `PersonEdit`, `PersonDetail`).
 2. **Expected:** Milan exists with source *Manuell*, no external ID, the class teacher as coach and status *Noch nicht eingeladen*. Jana Kovac is created with `custody` + `academic_view`; Mirjam Keller is recognised by her email and only linked (no duplicate); she gets a notice that Milan is now linked to her account, with her rights. No invitation is sent on saving.
 
-### `UJ-17.S8` — Guardian Links and Rights
-1. **Action:** `UP-09` opens *Rechte bearbeiten* for Stefan Bucher (father of Elin), unticks *Sorgerecht* and *Schulisches*, ticks *Nur Information* and saves; later she clicks *Verknüpfung lösen* for a guardian linked by mistake (screens: `PersonEdit`, `PersonDetail`).
-2. **Expected:** The six rights (*Sorgerecht*, *Schulisches*, *Rechnungen*, *Abholen*, *Einwilligungen*, *Nur Information*) are shown per child. Stefan's open session follows live: he sees Elin's week read-only and loses the planner actions. Stefan gets a notice with his rights before and after and who changed them; Elin's mother gets none. Each change writes an audit row (before, after). The unlinked guardian no longer sees the child, is told that the link was removed, and no longer finds earlier notices about the child in the list.
+### `UJ-17.S8` — Guardian Rights
+1. **Action:** `UP-09` opens *Rechte bearbeiten* for Stefan Bucher (father of Elin), unticks *Sorgerecht* and *Schulisches*, ticks *Nur Information* and saves; Stefan is signed in (screens: `PersonEdit`, `PersonDetail`).
+2. **Expected:** The six rights (*Sorgerecht*, *Schulisches*, *Rechnungen*, *Abholen*, *Einwilligungen*, *Nur Information*) are shown per child. Stefan's open session follows live: his start page shows Elin with *Nur Information*. Stefan gets a notice with his rights before and after and who changed them; Elin's mother gets none. One audit row (before, after).
 
 ### `UJ-17.S9` — Add a Staff Member
-1. **Action:** `UP-09` adds *Andrea Brunner* (`andrea.brunner@example.ch`) with the role *Sekretariat* (screens: `People`, `PersonDetail`).
+1. **Action:** `UP-09` adds *Nadia Röthlisberger* (`nadia.roethlisberger@example.ch`) with the role *Sekretariat* (screens: `People`, `PersonDetail`).
 2. **Expected:** Listed under *Mitarbeitende* with source *Manuell*, role *Sekretariat*, second factor *Noch nicht eingerichtet* and status *Noch nicht eingeladen*. Her person page shows the three roles with *Zugewiesen* / *Nicht zugewiesen*. She gets her invitation only with a wave, and sets up the second factor at her first sign-in (`UJ-01.S3`).
 
 ### `UJ-17.S10` — Unlock a Locked Account
-1. **Action:** Robin Portmann's account is locked (`UJ-01.S4`). He requests a sign-in link; then `UP-09` unlocks the account (screens: `PersonDetail`, `People`, `LoginSent`).
-2. **Expected:** While locked: status *Gesperrt*, the sign-in form answers as for any address but no email is sent; his data and epoch plan are unchanged. After unlocking he gets the neutral email *Konto entsperrt* and signs in again; lock and unlock are both in the audit trail.
+1. **Action:** The account of student Robin Portmann (OS 9) is locked (*Konto sperren*, as in `UJ-01.S4`). He requests a sign-in link; then `UP-09` unlocks the account (screens: `PersonDetail`, `People`, `LoginSent`).
+2. **Expected:** While locked: status *Gesperrt*, the sign-in form answers as for any address but no email is sent; his data is unchanged. After unlocking he gets the neutral email *Konto entsperrt* and signs in again; lock and unlock are both in the audit trail.
 
 ### `UJ-17.S11` — Roster Sync: Choose the Files
 1. **Action:** `UP-09` opens *Import*, chooses `students.csv`, removes it, chooses it again and adds `staff.csv` (screens: `RosterImport`).
@@ -83,12 +83,12 @@
 2. **Expected:** *"5 Klassen · 6 Lehrpersonen · 55 Schülerinnen und Schüler"*; the classes with grades, class teacher and size (from the import). One card per teacher with the number of coachees; the numbers sum to 55. The selected coach's coachees are listed with grade and class. Without an own assignment the class teacher is the coach. A teacher's person page leads here with *Coachees ansehen*, a student's with *Coach wechseln*.
 
 ### `UJ-17.S18` — Move Coachees to Another Coach
-1. **Action:** `UP-09` ticks Lara Wenger and Tim Aebi under Lukas Meier, chooses *Petra Lang* and clicks *Verschieben (2)*. Both teachers have their coach list open (screens: `Classes`, `CoachPlans`, `AuditTrail`).
-2. **Expected:** *"2 Coachees zu Petra Lang verschoben. Die Änderung steht im Protokoll."* The counts change by 2. Live, both students leave `UP-04`'s coach list and appear on Petra Lang's; `UP-04`'s next request for their plans gets `PERMISSION_DENIED`. Lara, Tim, their guardians, `UP-04` and Petra Lang each get a notice (*"Coach: Lukas Meier → Petra Lang"*, who changed it; `UJ-11.S17`). Two audit rows (*Coach-Wechsel*, before → after).
+1. **Action:** `UP-09` ticks Lara Wenger and Tim Aebi under Lukas Meier, chooses *Petra Lang* and clicks *Verschieben (2)* (screens: `Classes`, `PersonDetail`, `AuditTrail`).
+2. **Expected:** *"2 Coachees zu Petra Lang verschoben. Die Änderung steht im Protokoll."* The counts change by 2, and both person pages show the new coach. Lara, Tim, their guardians, `UP-04` and Petra Lang each get a notice (*"Coach: Lukas Meier → Petra Lang"*, who changed it; `UJ-11.S17`). Two audit rows (*Coach-Wechsel*, before → after).
 
-### `UJ-17.S19` — School Name and Short Name
-1. **Action:** `UP-09` edits *Schule*: name *Freie Spiel-Schule*, short name *Spielschule*, and saves (screens: `SettingsSchool`, `Login`).
-2. **Expected:** *"Gespeichert um …"*; the short name is in the header of every open client live, on the login page and in the next email and PDF. *Abbrechen* discards an edit. One audit row.
+### `UJ-17.S19` — School Name, Short Name and Privacy Notice
+1. **Action:** `UP-09` edits *Schule*: name *Freie Spiel-Schule*, short name *Spielschule*, privacy notice `https://www.example.ch/datenschutz`, and saves (screens: `SettingsSchool`, `Login`).
+2. **Expected:** *"Gespeichert um …"*; the short name is in the header of every open client live, on the login page and in the next email and PDF; the login page links *Datenschutz* to the address (`UJ-01.S12`). An address that does not start with `https://` gets a field error. *Abbrechen* discards an edit. One audit row.
 
 ### `UJ-17.S20` — School Year and Holidays
 1. **Action:** `UP-09` edits *Schuljahr und Ferien*: first day `17.08.2026`, last day `02.07.2027`; she adds *Schulentwicklungstag* on `13.11.2026` (only *Von*) and removes *Pfingstmontag* (screens: `SettingsSchool`).
@@ -103,15 +103,15 @@
 2. **Expected:** The 6th-graders change from *Ohne Login* to *Noch nicht eingeladen* and appear as a group to invite; younger pupils stay *Ohne Login*. *Link per E-Mail* is shown as always active. Switching a provider off is `UJ-01.E11`.
 
 ### `UJ-17.S23` — Workload Bands
-1. **Action:** `UP-09` edits *Wochenstunden*: band 1 *15–18*, band 2 *22–24*, band 3 *28–28* (screens: `SettingsSchool`, `CoachPlans`).
-2. **Expected:** The lowest value is the minimum (*"Minimum 15 WS"*); a fixed value shows as *28 WS*. Coaches choose among these three bands; a plan with `15.5 WS` no longer shows the minimum warning. Plans keep the band already set on them.
+1. **Action:** With `epochs` on, `UP-09` edits *Wochenstunden*: band 1 *15–18*, band 2 *22–24*, band 3 *28–28* (screens: `SettingsSchool`, `CoachPlans`).
+2. **Expected:** The lowest value is the minimum (*"Minimum 15 WS"*); a fixed value shows as *28 WS*. Coaches choose among these three bands; a plan with `15.5 WS` no longer shows the minimum warning. Plans keep the band already set on them. Without `epochs` the section is not shown.
 
-### `UJ-17.S24` — Time Windows: Add, Change, Copy a Day
-1. **Action:** On a school without offerings yet, `UP-09` opens *Zeitfenster*, adds a sixth window on Monday (`16:00–17:00`), changes Monday's fifth to `14:45–15:50`, ticks *Dienstag* and *Donnerstag* under *Montag auf andere Tage kopieren* and saves (screens: `SettingsSchool`, `TimeWindows`).
-2. **Expected:** Each row shows start, end and *Noch nicht genutzt*; new rows are marked *Neu*. The week preview follows every edit; the header counts the windows per week. After *Kopieren* the three days are equal. Unsaved state reads *Nicht gespeichert*; *Speichern* needs no reason; *Änderungen verwerfen* restores the saved grid.
+### `UJ-17.S24` — Time Windows: Add, Change, Copy a Day, Fixed Block
+1. **Action:** On a school without offerings yet, `UP-09` opens *Zeitfenster*, adds a sixth window on Monday (`16:00–17:00`), changes Monday's fifth to `14:45–15:50`, ticks *Dienstag* and *Donnerstag* under *Montag auf andere Tage kopieren*, adds the fixed block *Coaching* on Wednesday and Friday `11:00–11:45` and saves (screens: `SettingsSchool`, `TimeWindows`).
+2. **Expected:** Each row shows start, end and *Noch nicht genutzt*; new rows are marked *Neu*. A fixed block has a label instead of a number and takes no offerings. The week preview follows every edit and shows *Coaching* with its label; the header counts the windows per week. After *Kopieren* the three days are equal. Unsaved state reads *Nicht gespeichert*; *Speichern* needs no reason; *Änderungen verwerfen* restores the saved grid.
 
 ### `UJ-17.S25` — The Audit Trail
-1. **Action:** `UP-09` opens *Protokoll*, filters the period `01.10.–27.10.2026`, the person *Lukas Meier* and the action *Override*, then clicks *CSV exportieren* (screens: `AuditTrail`).
+1. **Action:** `UP-09` opens *Protokoll*, filters the period `01.10.–27.10.2026`, the person *Karin Tobler* and the action *Override*, then clicks *CSV exportieren* (screens: `AuditTrail`).
 2. **Expected:** Each entry: time, person with role, action, what it concerns, the change (before → after) and the reason (*keine nötig* where none is required). The filters combine; the count follows (*"n Einträge"*). `protokoll.csv` holds exactly the filtered entries. A filter without a match shows *"Für diesen Filter gibt es keine Einträge."* with *Filter zurücksetzen*. There is no edit or delete action.
 
 ## Scenarios: Epochs, Places and Exports (core + `epochs`)
@@ -129,8 +129,8 @@
 2. **Expected:** *Epoche 5* is in the list with duration, enrolment window, closing week, *noch keine* offerings and the state *Geplant*; the header reads *"5 Epochen"*; teachers can pick it when offering a module.
 
 ### `UJ-17.S29` — Edit an Epoch; Its State Follows the Dates
-1. **Action:** `UP-09` changes the Epoch 3 enrolment window to start on `2026-10-05` and saves; then sets it back (screens: `Epochs`).
-2. **Expected:** On `2026-10-06` the list shows Epoch 1 *Läuft* with the chip *Abschlusswoche*, Epoch 2 *Einschreibung offen*, the others *Geplant*. With the earlier window, Epoch 3 turns *Einschreibung offen* and students can enrol in its released offerings; because Epoch 3 already has released offerings, students with a login, guardians and teachers get a notice with the old and the new window (and again when she sets it back), while a change to an epoch without released offerings tells nobody; the legend explains the four states. *Verwerfen* drops unsaved input.
+1. **Action:** On `2026-10-06` `UP-09` opens the epochs of the year; then the clock moves to `2026-10-12`, after the Epoch 2 window closed and before the epoch starts (screens: `Epochs`).
+2. **Expected:** On `2026-10-06`: Epoch 1 *Läuft* with the chip *Abschlusswoche*, Epoch 2 *Einschreibung offen*, the others *Geplant*. On `2026-10-12`: Epoch 1 *Abgeschlossen*, Epoch 2 *Geplant* with the chip *Einschreibung geschlossen*. The state follows from the dates alone; the legend explains the four states. *Verwerfen* drops unsaved input.
 
 ### `UJ-17.S30` — Copy the Offerings of an Epoch
 1. **Action:** `UP-09` selects Epoch 3 and clicks *68 Angebote kopieren* with the source *Epoche 2* (screens: `Epochs`, `Catalog`).
@@ -143,10 +143,6 @@
 ### `UJ-17.S32` — The Enrolment Overview
 1. **Action:** `UP-09` opens *Zu den Einschreibungen* for Epoch 2 while a student requests a place in *Schulband* (screens: `Catalog`, `Enrolments`).
 2. **Expected:** Tiles *Pläne bestätigt 47 / 55 · Eingereicht 5 · Ohne Plan 3 · Überbucht 1 / 6*; the three students without a plan with class and coach. The six limited offerings each show requests against places and a state (*Ziehung nötig*, *Reicht für alle*, *Unter Mindestgrösse*). *Schulband* goes from 7 to 8 of 9 live.
-
-### `UJ-17.S33` — Preview of the Draw
-1. **Action:** Before the window closes `UP-09` looks at *Ziehung · Vorschau* for *Robotik-Labor · G1* (screens: `Enrolments`).
-2. **Expected:** The 11 requests in the lottery order of the stored seed `20261009`: positions 1–8 marked *Platz*, 9–11 with their alternative (*Ersatz: Töpfern*) or *an Coach*. Nothing is changed by looking; the order equals the result of the real draw if no request changes (`UJ-02.S9`).
 
 ### `UJ-17.S34` — An Offering's Detail Page
 1. **Action:** On `2026-10-12`, after the draw, `UP-09` opens *Robotik-Labor · G1* from the catalog (screens: `Catalog`, `OfferingDetail`).
@@ -165,26 +161,26 @@
 2. **Expected:** The targets offered are the other group of the module and offerings in the same window. Nora's *Meine Woche* and both participant lists change live; Nora, her guardians, her coach and both teachers get a portal notice and a neutral email; one audit row (before, after, reason). Without a reason: *"Ohne Begründung wird nicht verschoben."*
 
 ### `UJ-17.S38` — Enrol over the Maximum
-1. **Action:** `UP-09` opens *Über das Maximum einschreiben* on the full *Robotik-Labor · G1*, picks Selina Liechti (*angefragt*) and the reason *"Absprache mit Simon Hunziker"* (screens: `OfferingDetail`).
-2. **Expected:** Warning *"Das Angebot ist voll (8 / 8)."* with the waitlist size; the button reads *Trotzdem einschreiben*. With the reason she is `CONFIRMED` (*9 / 8*, *Override* chip on her row and on the places), one audit row; Selina, her guardians, her coach and the teacher Simon Hunziker each get a notice. Without a reason nothing is saved.
+1. **Action:** `UP-09` opens *Über das Maximum einschreiben* on the full *Robotik-Labor · G1*, picks Selina Liechti (*Warteliste*, position 2) and the reason *"Absprache mit Simon Hunziker"* (screens: `OfferingDetail`).
+2. **Expected:** Warning *"Das Angebot ist voll (8 / 8)."* with the waitlist size; the button reads *Trotzdem einschreiben*. With the reason she is `CONFIRMED` (*9 / 8*, *Override* chip on her row and on the places) and leaves the waitlist, one audit row; Selina, her guardians, her coach and the teacher Simon Hunziker each get a notice. Without a reason nothing is saved.
 
 ### `UJ-17.S39` — Add a Student to the Waitlist
-1. **Action:** In the same panel `UP-09` picks a student who requested after the draw and clicks *Auf die Warteliste* (screens: `OfferingDetail`).
-2. **Expected:** `WAITLISTED` at the end of the list (*nach der Ziehung dazugekommen*), after the students ordered by the draw; the student sees *Warteliste* live; the family, the coach and the offering's teacher each get a notice.
+1. **Action:** In the same panel `UP-09` picks Yara Sommer, who has no enrolment in *Robotik-Labor · G1*, and clicks *Auf die Warteliste* (screens: `OfferingDetail`).
+2. **Expected:** `WAITLISTED` at the end of the list (*nach der Ziehung dazugekommen*), after the students ordered by the draw, marked *eingetragen von Karin Tobler*; Yara sees *Warteliste* live; the family, the coach and the offering's teacher each get a notice.
 
 ### `UJ-17.S40` — Cancel an Under-Filled Offering
 1. **Action:** *Töpfern* has 3 participants (minimum 6) on `2026-10-12`, before the epoch starts. `UP-09` clicks *Angebot absagen* and *Ja, absagen* (screens: `Enrolments`, `OfferingDetail`, `Planner`).
 2. **Expected:** The confirmation lists the consequences. Then: the offering is `CANCELLED`, its enrolments `CANCELLED`; the 3 students, their guardians and coaches and the teacher Ruth Ammann are told (portal + neutral email); Tue W4 is free in their plans and they pick again there. The offering stays visible as *Abgesagt* with its data. *Nicht absagen* changes nothing.
 
 ### `UJ-17.S41` — A Freed Place Promotes the Waitlist
-1. **Action:** After the draw one confirmed student leaves *Robotik-Labor · G1* (removal approved by the coach) (screens: `OfferingDetail`, `MyWeek`).
+1. **Action:** After the draw one confirmed student leaves *Robotik-Labor · G1* (the removal request was approved by the student's coach, `UJ-15.E2`) (screens: `OfferingDetail`, `MyWeek`).
 2. **Expected:** In the same transaction the first waitlisted student in lottery order is `CONFIRMED` (*von der Warteliste nachgerückt*) and leaves the alternative *Töpfern*; the student sees the change live; the family and the coach get a notice and the neutral email, and the teachers of both offerings a notice; the waitlist moves up by one.
 
 ### `UJ-17.S42` — Participant Lists and the Export History
 1. **Action:** `UP-12` opens *Exporte*, picks *Holzwerkstatt II* under *Teilnehmerlisten* and downloads *CSV* and *PDF (A4 hoch)* (screens: `Exports`).
 2. **Expected:** The line under the choice shows time, teacher, participants and module code. The files equal the teacher's own (`UJ-16.S9`, `UJ-16.S10`). *Verlauf* gets two rows with time, export, *Andrea Brunner*, *Download* and the participant count.
 
-### `UJ-17.S43` — An Export Target
+### `UJ-17.S43` — An Export Target (in No Phase)
 1. **Action:** `UP-09` sets up *Exportziel*: active, `https://verwaltung.example.ch/schulkern/einschreibungen` (a local `httptest` server) and a token; she clicks *Jetzt senden*; then a coach confirms a plan (screens: `Exports`).
 2. **Expected:** The token is never shown again (*"gesetzt am …"*). *Jetzt senden* posts the Epoch 2 CSV with the token; the target receives the same rows as the download. After the confirmation the export runs by itself. *Verlauf* lists both with the trigger (*Karin Tobler* / *automatisch nach einer Bestätigung*), *Exportziel*, *Zugestellt* and the row count. The download keeps working.
 
@@ -192,13 +188,13 @@
 1. **Action:** Under *Kalender* `UP-09` searches *"meier"*, downloads Lukas Meier's `.ics`, then creates a subscription link for student Leo Keller and renews it (screens: `Exports`).
 2. **Expected:** The file equals the teacher's own (`UJ-16.S14`). A new link is shown once (*"Er wird nur jetzt angezeigt."*); later the row reads *"Abo-Link aktiv seit …"* without the link. After renewing, the old link answers `404`, and Leo's guardians get a notice that his calendar link was renewed and the old one no longer works (Leo has no login). The switch *Lehrpersonen* / *Schülerinnen und Schüler* and the search narrow the list.
 
-### `UJ-17.S45` — Requests: Approve
-1. **Action:** Coach `UP-04` asked to enrol Lara Wenger in the full *Robotik-Labor · G1* (owner: its teacher Simon Hunziker). `UP-09` opens *Anfragen*, selects the request, enters the reason *"Simon Hunziker ist einverstanden"* and clicks *Bewilligen* (screens: `Dashboard`, `Requests`).
-2. **Expected:** The open list shows who asks, for whom, what, the warnings and the owner; the detail adds the effect (*"Robotik-Labor 9 statt 8 Teilnehmende"*). Approved: the stored command runs with the reason (Lara `CONFIRMED`, *Override*), the request moves to *Entschieden* (result, decider, time, reason), `UP-04` sees the outcome live and gets a notice with the decision and the reason; Lara, her guardians and Simon Hunziker get the notice of an enrolment made by staff; one audit row.
+### `UJ-17.S45` — Requests: The School Admin Approves
+1. **Action:** Coach `UP-04` asked to enrol Lara Wenger in the full *Robotik-Labor · G1* (owner: its teacher Simon Hunziker, who also has the request in *Teilnehmende*, `UJ-16.S24`). `UP-09` opens *Anfragen*, selects the request, enters the reason *"Simon Hunziker ist einverstanden"* and clicks *Annehmen* (screens: `Dashboard`, `Requests`, `TeacherModule`).
+2. **Expected:** The office list shows every open request with who asks, for whom, what, the warnings and the owner; the detail adds the effect (*"Robotik-Labor 9 statt 8 Teilnehmende"*). Approved: the stored command runs with the reason (Lara `CONFIRMED`, *Override*), the request moves to *Entschieden* (result, decider, time, reason) and leaves Simon Hunziker's list live, `UP-04` sees the outcome live and gets a notice with the decision and the reason; Lara, her guardians and Simon Hunziker get the notice of an enrolment made by staff; one audit row.
 
-### `UJ-17.S46` — Requests: Decline
-1. **Action:** Reto asked to remove Mael's *Werken* after the window. `UP-09` enters *"Werken läuft schon, bitte mit dem Coach besprechen"* and clicks *Ablehnen* (screens: `Requests`, `MyWeek`).
-2. **Expected:** Nothing changes in Mael's plan; the request is listed under *Entschieden* as *Abgelehnt*; Reto sees the decision and the reason live and gets a notice; nobody else is told. With no open request left: *"Keine offenen Anfragen."*
+### `UJ-17.S46` — Requests: The School Admin Declines
+1. **Action:** Reto asked to remove Mael's *Werken* after the window (owner: Mael's coach `UP-04`, who has the request in Mael's plan). `UP-09` enters *"Werken läuft schon, bitte mit dem Coach besprechen"* and clicks *Zurückweisen* (screens: `Requests`, `MyWeek`, `CoachPlans`).
+2. **Expected:** Nothing changes in Mael's plan; the request is listed under *Entschieden* as *Zurückgewiesen* and leaves `UP-04`'s list live; Reto sees the decision and the reason live and gets a notice; nobody else is told. With no open request left: *"Keine offenen Anfragen."*
 
 ### `UJ-17.S47` — The School Admin Changes Room and Teacher of an Offering That Has Enrolments
 1. **Action:** `UP-09` opens *Töpfern* (Tue W4, 3 enrolments), sets the room *Zimmer 5* and Petra Lang as its teacher instead of Ruth Ammann, and saves (screens: `OfferingDetail`, `OfferingEdit`, `Modules`).
@@ -206,7 +202,35 @@
 
 ### `UJ-17.S48` — Import the Existing Modules and Offerings
 1. **Action:** `UP-09` opens *Module importieren* from the catalog, chooses `modules.csv` (40 rows) and `offerings.csv` (72 rows for Epoch 3), starts the dry run and commits (screens: `Catalog`, `ModuleImport`).
-2. **Expected:** Step 1 lists the expected columns and offers both templates. The dry run changes nothing and shows the counts (*Module: Neu 39 · Fehler 1*; *Angebote: Neu 69 · Fehler 3*) and every problem with file, row, column and what to do (kind not one of the five; teacher `L-99` unknown; time window *Mo 6* does not exist; module of the offering missing). The commit is one transaction: 39 modules with generated codes, their four text blocks and their `external_id`s, and 69 `DRAFT` offerings in Epoch 3 with topic, time, room, teachers and places. No student sees them; each teacher named in the files finds theirs as *Entwurf* in *Meine Module* and gets one portal notice (*"Karin Tobler hat 12 Angebote für dich importiert. Bitte prüfen und freigeben."*). The report is stored and stays retrievable.
+2. **Expected:** Step 1 lists the expected columns and offers both templates. The dry run changes nothing and shows the counts (*Module: Neu 38 · Fehler 2*; *Angebote: Neu 68 · Fehler 4*) and every problem with file, row, column and what to do (kind not one of the five; subject *Astronomie* not in the school's list; teacher `L-99` unknown; time window *Mo 6* does not exist; two offerings whose module was not imported). The commit is one transaction: 38 modules with generated codes, their four text blocks and their `external_id`s, and 68 `DRAFT` offerings in Epoch 3 with topic, time, room, teachers and places. No student sees them; each teacher named in the files finds theirs as *Entwurf* in *Meine Module* and gets one portal notice (*"Karin Tobler hat 12 Angebote für dich importiert. Bitte prüfen und freigeben."*). The report is stored and stays retrievable.
+
+### `UJ-17.S49` — Remove a Guardian Link
+1. **Action:** `UP-09` clicks *Verknüpfung lösen* for a guardian who was linked to Elin Bucher by mistake and is signed in (screens: `PersonDetail`).
+2. **Expected:** Live, the guardian no longer sees Elin; she gets a notice that the link was removed, and earlier notices about Elin are gone from her list (`UJ-11.E14`). Elin's other guardians are not told. One audit row (before, after).
+
+### `UJ-17.S50` — Rooms
+1. **Action:** `UP-09` opens *Räume* in the settings, adds *Atelier*, renames *Zimmer 5* to *Zimmer 5 (Labor)*, removes the unused *Zimmer 9* and tries to add *Atelier* again (screens: `SettingsSchool`).
+2. **Expected:** The list is sorted by name; the new and the renamed room are saved and offered wherever a room is picked; the unused room is gone. The duplicate gets *"Diesen Raum gibt es schon."* next to the field. One audit row per change; nobody is notified.
+
+### `UJ-17.S51` — Subjects and Their Code Prefix
+1. **Action:** `UP-09` opens *Fächer* in the settings, adds *Robotik* with the prefix `ROB`, renames *Naturlehre* to *Natur und Technik* and tries to add *Musik* with the prefix `MAT`, which *Mathematik* has (screens: `SettingsSchool`).
+2. **Expected:** Each subject has a name and a prefix of three letters; the prefix is proposed from the name and cannot be changed once saved. The new subject and the new name are saved; the duplicate prefix gets *"Dieses Kürzel ist schon vergeben."* next to the field. One audit row per change; nobody is notified.
+
+### `UJ-17.S52` — A Student's Person Page with `epochs`
+1. **Action:** With `epochs` on, `UP-09` opens Nora Keller's person page (screens: `PersonDetail`, `Planner`).
+2. **Expected:** Besides the core data the page shows her target band (*22–24 WS*, from her current epoch plan), the state of that plan and the link *Epochenplan öffnen*, which opens her plan with the office's on-behalf actions. Without `epochs` none of the three is shown.
+
+### `UJ-17.S53` — A Coach Change Moves the Plans Along
+1. **Action:** With `epochs` on, `UP-04` and Petra Lang have their coach list open while `UP-09` moves Lara Wenger and Tim Aebi to Petra Lang (`UJ-17.S18`) (screens: `Classes`, `CoachPlans`).
+2. **Expected:** Live, both students leave `UP-04`'s coach list and appear on Petra Lang's with their plans, open decisions and requests; `UP-04`'s next request for their plans gets `PERMISSION_DENIED`.
+
+### `UJ-17.S54` — Rights Reduced to Information Only: Planner Actions Go Live
+1. **Action:** With `epochs` on, Stefan Bucher has Elin's week open while `UP-09` changes his rights to *Nur Information* (`UJ-17.S8`) (screens: `PersonEdit`, `MyWeek`).
+2. **Expected:** Live, he sees Elin's week read-only: the planner actions, *Abschlüsse* and *Auswertung* are gone, and a raw `Enrol` for Elin answers `PERMISSION_DENIED`.
+
+### `UJ-17.S55` — Changing the Enrolment Window of an Epoch with Released Offerings
+1. **Action:** `UP-09` changes the Epoch 3 enrolment window to start on `2026-10-05` instead of `2026-11-30` and saves; then sets it back. She then changes the window of Epoch 5, which has no released offering (screens: `Epochs`, `Browse`).
+2. **Expected:** Before saving, the form says who is told (*"Epoche 3 hat freigegebene Angebote: Schülerinnen und Schüler, Eltern und Lehrpersonen werden informiert."*) and offers the message field. With the earlier window Epoch 3 turns *Einschreibung offen* and students can enrol in its released offerings; students with a login, guardians and teachers get a notice with the old and the new window, and again when she sets it back. The change to Epoch 5 tells nobody.
 
 ## Edge Cases
 
@@ -217,13 +241,13 @@
 | `UJ-17.E3` | After the commit of `UJ-17.S13`, `UP-09` opens Levin Kaufmann, who was not in the file; the next upload contains him again (screens: `PersonDetail`, `RosterImport`). | He keeps all data and enrolments and carries *Fehlt im Import* until the office has checked him; nothing is deleted. When he is in the file again, the mark is gone. |
 | `UJ-17.E4` | The roster is uploaded again after Milan Kovac was added by hand (`UJ-17.S7`) (screens: `RosterImport`, `PersonDetail`). | Milan is neither changed nor listed as missing: manual records have no external ID and are not touched by the import. |
 | `UJ-17.E5` | `UP-09` commits the same two files twice in a row (screens: `RosterImport`). | The second dry run shows *Geändert 0* and the same error and missing rows; committing changes nothing and creates no duplicate. |
-| `UJ-17.E6` | Secretary `UP-12` opens *Einstellungen*, *Protokoll* and *Erscheinungsbild*, and calls `RunDraw`, `MoveEnrolment` and a role change via raw RPC (screens: `People`). | She has *Personen* (list, edit, import, invitations) and *Exporte*; the other entries are not in her menu and every call answers `PERMISSION_DENIED`. |
-| `UJ-17.E7` | Teacher `UP-04` and guardian `UP-01` open `/people`, `/settings` and `/epochs/2/enrolments` and call `ListPeople`. | No office entry in their menus; `PERMISSION_DENIED`; nothing about other people is returned. |
+| `UJ-17.E6` | Secretary `UP-12` opens *Einstellungen* and *Protokoll*, and calls a role change, `SaveSchoolSettings` and a guardian-rights change via raw RPC (screens: `People`). | In core she has *Übersicht* and *Personen* (list, edit, import, invitations); the other entries are not in her menu and every call answers `PERMISSION_DENIED`. |
+| `UJ-17.E7` | Teacher `UP-04` and guardian `UP-01` open `/people` and `/settings` and call `ListPeople` (screens: `Account`). | No office entry in their menus; both addresses lead to their start page; `PERMISSION_DENIED`; nothing about other people is returned. |
 | `UJ-17.E8` | In *Klassen und Coaches* `UP-09` clicks *Verschieben* with nobody ticked, then with no target, then with the current coach as target (screens: `Classes`). | *"Zuerst Coachees auswählen."*, *"Zuerst den neuen Coach wählen."*, *"Die Auswahl ist bereits bei Lukas Meier."*; nothing changes, no audit row. |
-| `UJ-17.E9` | `UP-09` unticks the last active language; then enters band 2 as *24–22* (screens: `SettingsSchool`). | *"Mindestens eine Sprache bleibt aktiv."*; *"Bitte zwei Zahlen eingeben, «Von» höchstens so gross wie «Bis»."*; neither is saved. |
+| `UJ-17.E9` | `UP-09` unticks the last active language (screens: `SettingsSchool`). | *"Mindestens eine Sprache bleibt aktiv."*; not saved. |
 | `UJ-17.E10` | `UP-09` sets a window to `10:00–09:00`, then lets two windows of a day overlap (screens: `TimeWindows`). | *"Das Ende muss nach dem Beginn liegen."*; *"Überschneidet sich mit Zeitfenster 2."*; saving says which days to correct and saves nothing. |
 | `UJ-17.E11` | `UP-09` selects Luca Bianchi (*Eingeladen*) and Marco Bieri (*Ohne Login*) in the people list; later she opens *Einladungen* when nobody waits (screens: `People`, `Invitations`). | The selection bar explains: *"1 Einladung geht als neue Welle raus. 1 ohne Login (unter der Login-Stufe): Hier werden die Eltern eingeladen."*; *Einladung senden (1)* sends one; *Alle angezeigten auswählen* and *Auswahl aufheben* set and clear the selection. With nobody waiting: *"Niemand wartet auf eine Einladung."* and a link to the import. |
-| `UJ-17.E12` | DPO `UP-10` opens *Protokoll* and tries to change a person; a script calls the audit RPCs for update and delete. | The DPO reads and exports the trail and can write nothing (`PERMISSION_DENIED`). No RPC changes or deletes an entry; the app role has `INSERT` only. |
+| `UJ-17.E12` | DPO `UP-10` opens *Protokoll* and tries to change a person; a script calls the audit RPCs for update and delete (screens: `AuditTrail`). | The DPO reads and exports the trail and can write nothing (`PERMISSION_DENIED`). No RPC changes or deletes an entry; the app's database role has `INSERT` only *(Go)*. |
 | `UJ-17.E13` | `UP-09` clicks the bin on Monday's fourth window, which 3 offerings use (screens: `TimeWindows`, `Catalog`). | Not removed (integrity): *"Zeitfenster 4 wird von 3 Angeboten genutzt. Es kann darum nicht entfernt werden."* with *Zu den Angeboten*; start and end stay editable (`UJ-17.S27`). An unused window is removed at once. |
 | `UJ-17.E14` | `UP-09` sets the end of Epoch 3 to `05.03.2027`, into Epoch 4 (screens: `Epochs`). | Warning *"Überschneidung mit Epoche 4."* with the overlapping days; the button reads *Trotzdem speichern*. Without a reason: *"Ohne Begründung wird nicht gespeichert."* With one: saved, *Override* chip on the epoch, audit row. |
 | `UJ-17.E15` | `UP-09` enters an end before the start, then a closing week outside the epoch (screens: `Epochs`). | *"Das Ende liegt vor dem Beginn."*; *"Die Abschlusswoche muss innerhalb der Epoche liegen."*; not saved (integrity). |
@@ -231,8 +255,12 @@
 | `UJ-17.E17` | *Schulband* (max 9) has 10 requests, none with an alternative; the window closes (screens: `Enrolments`, `CoachPlans`). | 9 are confirmed in lottery order. The tenth is `WAITLISTED`, is moved nowhere, and is listed for the coach (*an Coach*), who plans that window again with the student. |
 | `UJ-17.E18` | On `2026-10-27`, after Epoch 2 started, `UP-09` cancels *Töpfern* (screens: `OfferingDetail`). | Warning *"Die Epoche läuft bereits."*; she cancels with a reason (audit row), and the effects of `UJ-17.S40` follow. Without a reason nothing is cancelled. |
 | `UJ-17.E19` | Two students were added by hand and have no external ID. `UP-09` exports the Epoch 2 enrolments (screens: `Exports`). | Warning *"2 Personen haben keine externe ID."* with *Personen ansehen*; the button reads *Trotzdem exportieren*. Without a reason: *"Bitte eine Begründung angeben."* With one: the CSV is downloaded, their rows have an empty ID, *Verlauf* shows *Override*, one audit row. |
-| `UJ-17.E20` | `UP-09` saves the export target with `http://verwaltung.example.ch/…`; later the configured target answers `503` (screens: `Exports`). | *"Die Adresse muss mit https:// beginnen."*, not saved. A failed delivery is listed as *Fehlgeschlagen · Ziel nicht erreichbar* and retried by the job queue; the download still works; nothing is lost. |
-| `UJ-17.E21` | `UP-09` clicks *Bewilligen*, then *Ablehnen*, without a reason; Petra Lang calls `DecideOverrideRequest` for a request owned by Simon Hunziker (screens: `Requests`). | *"Bitte eine Begründung angeben, auch beim Ablehnen."*; the request stays open. `PERMISSION_DENIED` for Petra Lang: only the owner of the rule and the school admin decide. |
+| `UJ-17.E20` | In no phase, with `UJ-17.S43`: `UP-09` saves the export target with `http://verwaltung.example.ch/…`; later the configured target answers `503` (screens: `Exports`). | *"Die Adresse muss mit https:// beginnen."*, not saved. A failed delivery is listed as *Fehlgeschlagen · Ziel nicht erreichbar* and retried by the job queue; the download still works; nothing is lost. |
+| `UJ-17.E21` | `UP-09` clicks *Annehmen*, then *Zurückweisen*, without a reason; Petra Lang calls `DecideOverrideRequest` for a request owned by Simon Hunziker (screens: `Requests`). | *"Bitte eine Begründung angeben, auch beim Zurückweisen."*; the request stays open. `PERMISSION_DENIED` for Petra Lang: only the owner of the rule and the school admin decide. |
 | `UJ-17.E22` | `UP-09` switches *Italiano* off while a guardian has it as her language (screens: `SettingsSchool`, `Appearance`). | The guardian's open app switches to the default language live; her next email and PDF use it; *Darstellung* shows the default as chosen; she gets a notice in the default language that *Italiano* is no longer offered. Switching *Italiano* on again does not change her back. |
-| `UJ-17.E23` | After `UJ-17.S48`, `UP-04` edits the description of one imported module; `UP-09` commits the same two files again; then she uploads an `offerings.csv` whose header lacks `module_external_id` (screens: `ModuleImport`). | Second run: *Neu 0*, the same four errors, and the edited module listed as *In Schulkern geändert, übersprungen* with his text kept; no duplicate module or offering (match on `external_id` only). With the wrong header the dry run names the missing column and nothing can be committed. |
+| `UJ-17.E23` | After `UJ-17.S48`, `UP-04` edits the description of one imported module; `UP-09` commits the same two files again; then she uploads an `offerings.csv` whose header lacks `module_external_id` (screens: `ModuleImport`). | Second run: *Neu 0 · Schon vorhanden 106*, the same six errors; every row whose `external_id` exists is listed as *Schon vorhanden, übersprungen* and nothing is updated, so his text is kept; no duplicate module or offering. With the wrong header the dry run names the missing column and nothing can be committed. |
 | `UJ-17.E24` | Secretary `UP-12` and teacher `UP-04` open the import address and upload `modules.csv` via raw RPC (screens: `Catalog`). | No *Module importieren* action in their catalog or *Meine Module*; `PERMISSION_DENIED`; nothing is read from the file. |
+| `UJ-17.E25` | With `epochs` on, secretary `UP-12` opens her menu and the catalog, and calls `MoveEnrolment`, `CancelOffering`, `CreateOffering` and `SendPlanReminder` via raw RPC (screens: `Catalog`, `Exports`). | Her menu is *Übersicht*, *Personen*, *Module* and *Exporte*. The catalog and the enrolment overview are read-only for her (no create, edit, cancel, move or reminder action); she keeps the participant lists and the enrolment on a student's behalf (`UJ-17.S36`). `PERMISSION_DENIED` for the four calls. |
+| `UJ-17.E26` | `UP-09` enters workload band 2 as *24–22* (screens: `SettingsSchool`). | *"Bitte zwei Zahlen eingeben, «Von» höchstens so gross wie «Bis»."*; not saved; the other bands keep their input. |
+| `UJ-17.E27` | Secretary `UP-12` enrols Elin Bucher (OS 7) on her behalf in *Robotik-Labor · G1* (rule *"Ab OS 8"*) (screens: `Planner`, `CoachPlans`). | The rule warning is shown before saving. The secretary is not a decider, so the enrolment is saved as `PENDING` (*eingetragen von Andrea Brunner · wartet auf Entscheid*) and appears live for Elin's coach `UP-04` and for Simon Hunziker, who decide it as in `UJ-16.S7`. |
+| `UJ-17.E28` | `UP-09` clicks the bin on the room *Werkraum* and on the subject *Werken*, which offerings and modules use; then she renames *Werkraum* to *Holzwerkstatt* (screens: `SettingsSchool`). | Neither is removed (integrity): *"Werkraum wird von 3 Angeboten genutzt."*, *"Werken wird von 4 Modulen genutzt."*, each with a link to them. The new room name is saved and shows live on the offerings, in *Meine Woche* and in the calendar feeds; module codes keep their prefix. |

@@ -11,19 +11,21 @@ Accounts exist only by invitation (individual invite or an invitation wave after
 | Magic link | 256-bit token, only SHA-256 stored, 10 min, max 3/h. `GET` shows a confirm button, only `POST` redeems (mail scanners can't burn links). Identical responses for unknown emails. |
 | Google | Authorization code + server-side PKCE (state in PG, 10 min). Only invited users are linked, and only with `email_verified = true`. |
 | Microsoft | Same flow. Entra ID tokens carry no reliable `email_verified`, so the login is restricted to the school's configured tenant (issuer and `tid` checked, ID token verified against the tenant's JWKS with the stdlib), the optional claim `xms_edov` must be true when present (claim detail unverified), and the link is stored on `sub`. The easiest path for students and staff with school accounts. |
-| TOTP + recovery codes | RFC 6238, ±1 step, replay guard, secret encrypted; 10 single-use recovery codes. The first staff second factor to ship. |
+| TOTP + recovery codes | RFC 6238 on the stdlib (`crypto/hmac`), ±1 step, replay guard; the secret is encrypted with `internal/crypto` (`SCHULKERN_FIELD_KEYS`); the set-up code is a QR rendered by the server as SVG (`internal/qr`); 10 single-use recovery codes. The first staff second factor, built in Phase 0 because staff personas on the test instance need it. |
 | Passkey | `go-webauthn` (user verification required, resident keys), conditional UI. Counts as first + second factor. |
-| Password | Argon2id per AGENTS.md §3, process-wide semaphore `cap 4` (≤ 76 MiB peak), `MigrateOnLogin`. Progressive lockout per account, never per IP (school NAT). Minimum length 12. |
+| Password | Argon2id per AGENTS.md §3, process-wide semaphore `cap 4` (≤ 76 MiB peak; own code), `MigrateOnLogin`. Progressive lockout per account, never per IP (school NAT). Minimum length 12. |
 
 Linking a provider to an existing password account needs an authenticated confirmation. **MFA:** mandatory for staff on personal sessions; optional for guardians and students.
 
-**Testers** ([ADR-25](../DECISIONS.md)): on a test instance `SCHULKERN_TESTERS=email:persona,…` binds real mailboxes to demo personas. They log in with a real magic link and TOTP; no login method is bypassed.
+**Testers** ([ADR-25](../DECISIONS.md)): on a test instance `SCHULKERN_TESTERS=email:persona,…` binds real mailboxes to demo personas, one address per persona (plus-addresses of one mailbox for a tester with several roles). They log in with a real magic link, staff personas also with TOTP; no login method is bypassed.
+
+**Time:** every expiry and rate-limit window uses the instant from `clock.Clock`, passed into the queries; no handler calls `time.Now()` and no query uses `now()`. Per-account and per-IP rate limits are in memory (port of `lernja`'s `FallbackLimiter`).
 
 ## 2. Sessions, Tickets, Shared Devices
 
 - **Cookies:** `__Host-session` (15 min sliding) + `__Host-refresh` (7 d), `HttpOnly; Secure; SameSite=Strict; Path=/`. OAuth callbacks set them on the `303` back to `/`. Refresh is serialised per session (sharded mutex).
-- **WebSocket:** `POST /auth/ws-ticket` → 256-bit ticket (30 s, bound to session + roles) in `Sec-WebSocket-Protocol` → `DELETE … RETURNING`. Logout, password reset or a role change deletes tickets and closes sockets with `1008`.
-- **Session inventory:** device label, browser family, coarse region, last activity; revoke one or all.
+- **WebSocket:** `POST /auth/ws-ticket` → 256-bit ticket (30 s, bound to session + roles) offered as subprotocol `nggorpc.ticket.<ticket>` next to `nggorpc.v1` → redeemed by the PostgreSQL `TicketStore` (`DELETE … RETURNING`) through `wsgrpc`'s `TicketAuthenticator`. Logout, password reset or a role change deletes tickets and closes sockets with `1008`.
+- **Session inventory:** device label, browser family, last activity; revoke one or all.
 - **Paired devices (`REQ-CUST-GOV-020`):** the device shows an 8-character code; an admin confirms it with step-up. The device gets a session with `device_scope` (`kitchen`, `care`, `bus_route:<id>`), a 90-day refresh and no personal identity. Bus devices also need the driver's quick PIN at trip start.
 
 ## 3. Authorization (`internal/core/authz`)

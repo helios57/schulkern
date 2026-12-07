@@ -45,13 +45,14 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Request leave / decide leave | ◐ request | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
-| Confirm an epoch plan | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Confirm an epoch plan, send it back, set the target band | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
-| Self modules: propose / approve | ◐ propose (children without login) | – | ◐ propose own | ◐ approve (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
+| Self modules: propose / decide | ◐ propose (children without login) | – | ◐ propose own | ◐ decide (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
 | Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit also when released and enrolled, release, copy; cancel without enrolments); R others | – | R | – | – | – | – | ✓ all | – | – | – |
-| Run the draw, move, cancel an offering with enrolments, import the catalog | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Move, add to the waitlist, cancel an offering with enrolments, import the catalog (the draw is a job, nobody runs it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Enrolment overview; reminder | – | – | – | – | – | R overview | – | – | – | – | ✓ | – | – | – |
 | Participant lists (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
-| Module completion: record / view | R own children | R | R own | ◐ record own offerings; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Module completion: record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self-reflection: fill in / view | ◐ fill in (children without login); R others | – | ◐ own | R own offerings and own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (statistics, remark, group PDFs) | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
@@ -70,9 +71,12 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
 | People list, manual entry, local corrections, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| School settings, time windows, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| School settings, rooms, subjects, time windows, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Own account and notifications (sessions, second factor, notification list and choices, own calendar links) | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
+| Calendar links of other people | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| Feedback on the test instance | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Personal appearance | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Roles, staff lifecycle, guardian links and flags, account locks | – | – | – | – | – | ◐ contact changes; open a recovery | – | – | – | – | ✓ | – | – | – |
 | Administrative audit trail | – | – | – | – | – | – | – | – | – | – | R | R | – | – |
@@ -83,14 +87,14 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 
 ### Soft Rules and Their Owners ([ADR-23](../DECISIONS.md), `REQ-CUST-GOV-021`)
 
-Only the owner (and always the school admin) may resend a command with `override_reason`. Anyone else gets `PERMISSION_DENIED` for the override; their request is saved in `override_requests` and goes to the owner. An enrolment with a warning needs no override: it is saved as `PENDING`, and the deciders in the first row accept or reject it ([ADR-27](../DECISIONS.md)).
+Only the owner (and always the school admin, who sees every request in the office inbox) may resend a command with `override_reason`. Anyone else gets `PERMISSION_DENIED` for the override; their request is saved in `override_requests` and goes to the owner. An enrolment with a warning needs no override: it is saved as `PENDING`, and the deciders in the first row accept or reject it ([ADR-27](../DECISIONS.md)).
 
 | Soft rule (warning) | Owner |
 | :--- | :--- |
 | On an enrolment: module rule not met (grade range, prerequisite, agreement), clash in a time window, enrolment window passed | Decided by the offering's teacher or the student's coach (own coachees) |
-| Removing an enrolment after the enrolment window | The student's coach (own coachees) |
+| Removing an enrolment after the enrolment window | The student's coach (own coachees), decided in the coachee's plan |
 | Workload below the minimum | The student's coach (own coachees) |
-| Offering over its maximum (add a student with a reason) | The offering's teacher |
+| Offering over its maximum (add a student with a reason; a maximum below the confirmed count) | The offering's teacher, decided in the participant list |
 | Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
 | Completion recorded after the closing week | The offering's teacher (the coach for a self module) |
 | Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data, overlapping epochs, a changed time window that is in use, cancelling an offering after the epoch started | School admin |
@@ -121,9 +125,9 @@ Every change, decision, cancellation or override that affects other people write
 | Calendar link renewed by the office | The person (for a student: the family) |
 | Override request approved or declined | The requester; an approved command then follows its own row |
 | Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering | That teacher (one notice per run) |
-| Master data corrected by the office, roster sync, school name, school year and holidays, workload bands, unused time windows, theme | Live only (the office sees the sync report) |
+| Master data corrected by the office, roster sync, school name, privacy notice address, school year and holidays, rooms, subjects, workload bands, unused time windows, theme | Live only (the office sees the sync report) |
 | **`epochs`** | |
-| The enrolment window opens; the admin's reminder | Students with a login and guardians (reminder: those without a confirmed plan) |
+| The enrolment window opens; the admin's reminder | Students with a login and guardians (reminder: those whose plan is missing or a draft; for a submitted plan its coach) |
 | Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
 | A time window that offerings use changed; time, room or teachers of a released offering changed | Families of the enrolled students, their coaches, the offering's teachers (old and new) |
 | Offering cancelled | Families of the enrolled students, their coaches, the offering's teachers |
@@ -133,6 +137,7 @@ Every change, decision, cancellation or override that affects other people write
 | Pending enrolment accepted or rejected | Family; the coach when someone else decided |
 | Enrolment added, removed or moved by staff (on behalf, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned |
 | The student's or guardian's own changes while the window is open (enrol, remove, undo, withdraw a pending enrolment, trial to regular) | Live only (the coach's and the teachers' lists follow) |
+| A student's or guardian's change returns a submitted or confirmed plan to a draft | The coach |
 | Draw at window close; promotion from the waitlist | Family (result); the coach for a student left without a place and for a promotion |
 | Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
 | Self module approved or sent back for revision | Family |

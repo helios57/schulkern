@@ -162,7 +162,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **186** requirements · **17** journeys · **428** tested steps · **15** personas · **27** ADRs | Traceability matrix |
+| 🗂️ Specification | **186** requirements · **17** journeys · **455** tested steps · **15** personas · **27** ADRs | Traceability matrix |
 
 ---
 
@@ -188,7 +188,7 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
 | 📋 [`docs/requirements/`](docs/requirements/README.md) | 186 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 17 journeys with 428 tested steps (every screen action, also at phone width), traceability matrix |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 17 journeys with 455 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 

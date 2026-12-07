@@ -10,7 +10,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
 | *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |
 | *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. Leadership decides each one individually; there is no quota ([ADR-22](DECISIONS.md)). |
-| *Einschreibung* | `enrolment` | A student's place in an offering for one epoch: `CONFIRMED` at once, or `REQUESTED` until the draw when the offering has a maximum, then `CONFIRMED` or `WAITLISTED`. With a warning it is `PENDING` first, then accepted or `REJECTED`. |
+| *Einschreibung* | `enrolment` | A student's place in an offering for one epoch. States, warnings and the draw: [DATA-MODEL §4](architecture/DATA-MODEL.md). |
 | *Elternmitarbeit* | `volunteer_shift` | Parent volunteer work, often with yearly hour obligations. |
 | *Elternrat* | parent council | Elected parent representatives. |
 | *Epoche* | `epoch` | A teaching block of the school year (5 by default, 7–8 weeks between holidays) with an enrolment window before it and a closing week at its end. |
@@ -20,7 +20,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Modulregel* | `module_rule` | Optional rule of a module: grade range (*"ab OS 8"*), prerequisite (modules attended before) or agreement (*"nur nach Absprache"*). It never blocks an enrolment; it warns, and the teacher or coach decides ([ADR-27](DECISIONS.md)). |
 | *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. `DRAFT → RELEASED → CANCELLED`. |
 | *freigeben* | `release` | The teacher's step that turns a draft offering into a `RELEASED` one: visible to students and guardians at once and open for enrolment during the enrolment window. |
-| *wartet auf Entscheid* | `PENDING` | State of an enrolment that carries a warning (module rule, clash, window closed) until the offering's teacher or the student's coach accepts or rejects it. |
+| *wartet auf Entscheid* | `PENDING` | State of an enrolment that carries a warning (module rule, clash, window closed, trial) until the offering's teacher or the student's coach accepts or rejects it ([DATA-MODEL §4](architecture/DATA-MODEL.md)). |
 | *Modulabschlussblatt* | `module_completion` | The completion sheet per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional assessment date, percent required and achieved, a second attempt, a rating per learning goal and a comment. Feeds the epoch and year reports and is shown next to a prerequisite rule. |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
@@ -51,7 +51,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
 | *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target band (default bands 16–18, 22–24, 28). |
 | *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |
-| Draw | — | The seeded, repeatable lottery at the close of the enrolment window that fills an oversubscribed offering with a maximum; everyone else is waitlisted. |
+| Draw | — | The seeded, repeatable lottery that runs by itself at the close of the enrolment window and fills an oversubscribed offering with a maximum; everyone else is waitlisted. |
 
 ## Finance
 

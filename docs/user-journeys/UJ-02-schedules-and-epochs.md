@@ -2,16 +2,39 @@
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin), `UP-14` (Anna & Daniel Graf)
 - **Requirements:** `REQ-CUST-ACAD-001`–`REQ-CUST-ACAD-005`, `REQ-CUST-ACAD-007`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`–`REQ-CUST-ACAD-014`, `REQ-CUST-ACAD-016`–`REQ-CUST-ACAD-019`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-001`, `REQ-TECH-DB-002`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-013`
-- **Features:** `epochs`: S2, S3, S5, S7–S12, E3, E4, E6, E7, E9–E13, E15 (Nora's Epoch 2 from plan to report; every variation, role flow and screen detail is in `UJ-14`–`UJ-17`). `schedules`: S1, S4, S13, S14, E1, E2, E5, E14. `learning` + `health`: S6, E8. Calendar entries are asserted only in `UJ-04.S4` (`comm`).
+- **Features:** `epochs`: S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E7, E9–E13, E15 (Nora's Epoch 2 from plan to report; every variation, role flow and screen detail is in `UJ-14`–`UJ-17`). `schedules`: S1, S4, S13, S14, E1, E2, E5, E14. `learning` + `health`: S6, E8. Calendar entries are asserted only in `UJ-04.S4` (`comm`).
 - **Preconditions:**
   1. Leo (Primary 3, class teacher and coach `UP-04`) enrolled `[2026-08-17, 2027-07-31)`, 6 half-days (`Mon AM, Tue AM/PM, Wed AM, Thu AM/PM`). Mael (Primary 4): two households (`UP-02`).
   2. Nora (`UP-03`, OS 8), 8 half-days, coach `UP-04`, target band 22–24 WS (weekly hours); attended and completed *Holzwerkstatt I* in Epoch 1.
-  3. Time windows (school setting): Mon, Tue, Thu `W1 08:30–09:30`, `W2 09:45–10:45`, `W3 11:00–12:00`, `W4 13:30–14:30`, `W5 14:45–15:45`; Wed, Fri `W1 08:45–09:45`, `W2 10:00–11:00`, then coaching `11:00–11:45`.
-  4. School year 2026/27 has 5 epochs. Epoch 2 `[2026-10-26, 2026-12-19)`, closing week 14.–18.12.2026, enrolment window `2026-09-28`–`2026-10-09 18:00` open; draw seed `20261009`.
-  5. Teacher `UP-04` has created the module *Holzwerkstatt II* (title, subject, kind, 2 WS, description; generated code `HOLZ-2`; rule *"Holzwerkstatt I besucht"*) and released its offering (Tue W4–W5, max 12). The other released offerings of Epoch 2 include *Robotik-Labor* (Tue W4, 1 WS, max 8, rule *"ab OS 8"*, teacher Simon Hunziker), *Töpfern* (Tue W4, 1 WS, min 6, no maximum, teacher Ruth Ammann), *Geografie: Alpen* in groups G1 (Tue W2) and G2 (Tue W3), *Deutsch: Rechtschreibung* (Fri W1, 1.5 WS, teacher Petra Lang), study time *Lernzeit* (every window, no WS).
+  3. Time windows (school setting): Mon, Tue, Thu `W1 08:30–09:30`, `W2 09:45–10:45`, `W3 11:00–12:00`, `W4 13:30–14:30`, `W5 14:45–15:45`; Wed, Fri `W1 08:45–09:45`, `W2 10:00–11:00`, then the fixed block *Coaching* `11:00–11:45` (`UJ-17.S24`).
+  4. School year 2026/27 has 5 epochs. Epoch 2 `[2026-10-26, 2026-12-19)`, closing week 14.–18.12.2026, enrolment window `2026-09-28`–`2026-10-09 18:00` open; draw seed `20261009` (`epochs.draw_seed`, set by the fixture).
+  5. Teacher `UP-04` has created the module *Holzwerkstatt II* (title, subject *Werken*, kind, 2 WS, description; generated code `WER-002`; rule *"Holzwerkstatt I besucht"*) and released its offering (Tue W4–W5, max 12). The other released offerings of Epoch 2 include *Robotik-Labor* (Tue W4, 1 WS, max 8, rule *"ab OS 8"*, teacher Simon Hunziker), *Töpfern* (Tue W4, 1 WS, min 6, no maximum, teacher Ruth Ammann), *Geografie: Alpen* in groups G1 (Tue W2) and G2 (Tue W3), *Deutsch: Rechtschreibung* (Fri W1, 1.5 WS, teacher Petra Lang), study time *Lernzeit* (every window, no WS).
 - **Phone (390 px):** S2, S3, S7, S8, S10 also run in the phone project (boards `Planner`, `SelfModule`, `SelfModuleReview`, `TeacherModule`, `Completions`, `Reports`, `MyWeek`).
 
-"Live" means within 2 s without reload (AGENTS.md §6).
+"Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
+
+## Fixture: Nora's Epoch 2 Picks
+
+The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt* (`GUIDED`), *TA* = *Treffpunkt mit Aufträgen* (`GUIDED_TASKS`).
+
+| Offering | Subject | Kind | Window | WS | Teacher | Places |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| *Lernzeit* | – | *Lernzeit* | Mon W1 | – | Lukas Meier | – |
+| *Geschichte: Entdeckungen* | Geschichte | TA | Mon W2 | 1.5 | Petra Lang | – |
+| *Englisch A2* | Englisch | TA | Mon W3 | 1.5 | Daniel Ryser | – |
+| *Mathematik: Prozentrechnen* | Mathematik | TA | Mon W4 | 1.5 | Lukas Meier | – |
+| *Französisch B1* | Französisch | T | Tue W1 | 1.5 | Daniel Ryser | – |
+| *Geografie: Alpen · G1* | Geografie | TA | Tue W2 | 1.5 | Petra Lang | – |
+| *Holzwerkstatt II* | Werken | T | Tue W4–W5 | 2 | Lukas Meier | 6–12 |
+| *Deutsch: Erzählen* | Deutsch | TA | Wed W1 | 1.5 | Petra Lang | – |
+| *Chor* | Musik | T | Wed W2 | 1 | Miriam Hofer | – |
+| *Naturlehre: Wasser · G1* | Naturlehre | TA | Thu W1 | 1.5 | Simon Hunziker | – |
+| *Geometrie: Dreiecke* | Mathematik | T | Thu W2 | 1 | Lukas Meier | – |
+| *Theater* | Theater | T | Thu W4–W5 | 2 | Daniel Ryser | – |
+| *Deutsch: Rechtschreibung* | Deutsch | TA | Fri W1 | 1.5 | Petra Lang | – |
+| *Klassenrat* | (none) | T | Fri W2 | 1 | Lukas Meier | – |
+
+13 modules, `19 WS` (*Lernzeit* counts as neither); free windows Mon W5, Tue W3, Thu W3. With the self module *Solar-Wetterstation* (`1.5 WS`, no fixed time): 14 modules, `20.5 WS`.
 
 ## Scenarios
 
@@ -24,7 +47,7 @@
 2. **Expected:** *Chor* appears in the planner at Wed W2 at once (same plan). No pick carries a warning (she attended *Holzwerkstatt I*). Offerings without a maximum are `CONFIRMED` at once; *Holzwerkstatt II* is `REQUESTED` (*Platz angefragt*). The meter shows `19 WS`, 13 modules (*Lernzeit* counts as neither) against 22–24: *"Noch 3 WS bis zu deinem Ziel."* (a hint, not a stop). The plan is `SUBMITTED` (*Eingereicht*) and appears live on `UP-04`'s coachee list; `UP-01` sees it read-only.
 
 ### `UJ-02.S3` — *Selbstmodul* Proposal, Revision & Coach Approval
-1. **Action:** `UP-03` proposes the self module *Solar-Wetterstation* (goals, commitments, `1.5 WS`, *Ohne feste Zeit*). Coach `UP-04` clicks *Überarbeitung verlangen* with a comment; Nora revises the commitments and resubmits; `UP-04` clicks *Genehmigen* (screens: `SelfModule`, `SelfModuleReview`, `Planner`).
+1. **Action:** `UP-03` proposes the self module *Solar-Wetterstation* (goals, commitments, `1.5 WS`, *Ohne feste Zeit*). Coach `UP-04` clicks *Zurückweisen* with a comment; Nora revises the commitments and resubmits; `UP-04` clicks *Annehmen* (screens: `SelfModule`, `SelfModuleReview`, `Planner`).
 2. **Expected:** Each state (`PROPOSED`, `REVISION_REQUESTED`, `APPROVED`) and the coach's comment appear live on the other side; Nora and `UP-01` get a notice for each decision of the coach, and `UP-04` one for the proposal and one for the resubmission. The review page shows the effect (*Plan heute 19 WS · mit dem Selbstmodul 20,5 WS*). Until approval the plan stays at 19 WS. The approved self module is part of Nora's plan (14 modules, `20.5 WS`, *"Noch 1,5 WS bis zu deinem Ziel."*) and is listed under *Ohne feste Zeit*.
 
 ### `UJ-02.S4` — Schedule Change Rejected with a Reason
@@ -32,8 +55,8 @@
 2. **Expected:** `UP-01` sees `REJECTED` with the reason live; Leo's schedule is unchanged.
 
 ### `UJ-02.S5` — No Confirmed Plan at Window Close
-1. **Action:** At window close 4 OS students have no confirmed plan (3 without a plan, 1 only submitted). `UP-09` clicks *Erinnerung an … ohne Plan* (screens: `Enrolments`, `CoachPlans`).
-2. **Expected:** Each of the 4 appears on their coach's list (*Ohne Plan* / *Eingereicht*); each gets one neutral reminder email (no child, no module named); the overview notes when the reminder was sent. Nothing is assigned automatically: their plans are unchanged.
+1. **Action:** At window close 4 OS students have no confirmed plan (3 without a plan or with a draft, 1 submitted). `UP-09` clicks *Erinnerung an … ohne Plan* (screens: `Enrolments`, `CoachPlans`).
+2. **Expected:** Each of the 4 appears on their coach's list (*Ohne Plan* / *Eingereicht*). The 3 who can still act, and their guardians, each get one neutral reminder email (no child, no module named); for the submitted plan its coach gets a notice that one plan waits for confirmation, and that student gets nothing. The overview notes when the reminder was sent. Nothing is assigned automatically: their plans are unchanged.
 
 ### `UJ-02.S6` — *Lernbericht* Release & Support Plan
 1. **Action:** `UP-04` drafts Leo's *Lernbericht* from the template, a co-teacher comments, `UP-04` releases it.
@@ -41,15 +64,15 @@
 
 ### `UJ-02.S7` — Module Completion at Epoch End
 1. **Action:** In the closing week (`2026-12-16`) `UP-04` opens *Abschluss* of *Holzwerkstatt II*, sets Nora to *Abgeschlossen*, tests `85 %`, assignments `90 %`, a comment, and clicks *Abschlüsse speichern*. All other completions of Nora's Epoch 2 are already recorded: *Deutsch: Rechtschreibung* `NOT_COMPLETED`, the rest and the self module `COMPLETED` (screens: `TeacherModule`, `Completions`).
-2. **Expected:** Nora and `UP-01` see the completion live in *Modulabschlüsse* with percentages and comment, and both get a notice. The tile *Epoche 2* reads *"19 von 20,5 WS abgeschlossen · 13 von 14 Modulen abgeschlossen"*.
+2. **Expected:** Nora sees the completion live in *Meine Abschlüsse* (`UP-01` in *Noras Modulabschlüsse*) with percentages and comment, and both get a notice. The tile *Epoche 2* reads *"19 von 20,5 WS abgeschlossen · 13 von 14 Modulen abgeschlossen"*.
 
 ### `UJ-02.S8` — Epoch Report on Screen
 1. **Action:** On `2026-12-19`, after the closing week (completions as in `UJ-02.S7`), `UP-03` opens *Auswertung* for Epoch 2 (screens: `Reports`).
 2. **Expected:** Epoch 2, class OS 8, coach Lukas Meier and the band 22–24 WS; `20.5 WS` enrolled, `19 WS` completed, 13 of 14 modules completed (*Lernzeit* is listed without WS and not counted). Every module has subject, kind, WS, status, percentages and comment: *Holzwerkstatt II* `COMPLETED` with `85 %` / `90 %`, *Deutsch: Rechtschreibung* `NOT_COMPLETED` with the teacher's comment; the self module *Solar-Wetterstation* in its own section. The summary by subject shows the `1.5 WS` not completed under *Deutsch*. The report is not marked *vorläufig*; the target tile reads *Unter dem Ziel* (19 of 22).
 
-### `UJ-02.S9` — Fair Draw at Window Close
-1. **Action:** Eleven students of OS 8 and 9 requested *Robotik-Labor* (max 8), each with the alternative *Töpfern*; *Holzwerkstatt II* has 11 requests for 12 places. The window closes on `2026-10-09 18:00` (`clock.Clock`) (screens: `Enrolments`, `OfferingDetail`).
-2. **Expected:** *Holzwerkstatt II* is confirmed for all 11 without a draw. *Robotik-Labor* confirms the first 8 in the order `sha256(seed ‖ student_id)`; the other 3 are `WAITLISTED` in that order, moved to *Töpfern* and marked *durch die Ziehung in Töpfern*. The overview reads *"8 Plätze vergeben · 3 auf der Warteliste"*; each of the 11 sees the result live in their plan, and each family gets a notice with the result and the neutral email; one audit row (*Ziehung*, seed, counts). Nothing else is assigned.
+### `UJ-02.S9` — The Draw Runs by Itself at Window Close
+1. **Action:** Eleven students of OS 8 and 9 requested *Robotik-Labor* (max 8). The window closes on `2026-10-09 18:00` (`clock.Clock`); nobody starts anything (screens: `Enrolments`, `OfferingDetail`).
+2. **Expected:** The draw runs as a job at window close. *Robotik-Labor* confirms the first 8 in the order `sha256(seed ‖ offering_id ‖ student_id)`; the other 3 are `WAITLISTED` in that order. The overview reads *"8 Plätze vergeben · 3 auf der Warteliste"*; the offering page shows the time of the draw; one audit row (*Ziehung*, offering, counts). There is no action to start, preview or repeat a draw.
 
 ### `UJ-02.S10` — The Coach Confirms the Plan; *My Week*
 1. **Action:** After the draw `UP-04` opens Nora's submitted plan, writes a note to her and clicks *Plan bestätigen* (screens: `CoachPlans`, `MyWeek`).
@@ -57,7 +80,7 @@
 
 ### `UJ-02.S11` — Epoch Report as PDF for the Student and the Guardian
 1. **Action:** `UP-03` clicks *Als PDF exportieren* on her Epoch 2 report; `UP-01` (language `fr-CH`) opens Nora's report with the child switcher and does the same (screens: `Reports`, `ReportPdf`).
-2. **Expected:** Each download is a server PDF, A4 portrait, one page, with the school logo and theme colour; its figures, module rows and the coach's remark equal the screen (text extracted in the test). Nora's is German, `UP-01`'s French. Nothing is stored on the server.
+2. **Expected:** Each download is a server PDF, A4 portrait, one page, with the school logo and theme colour; its figures, module rows and the coach's remark equal the screen (text extracted in the test). Nora's is German, `UP-01`'s French. No PDF is stored on the server *(Go)*.
 
 ### `UJ-02.S12` — Year Report and Its PDF
 1. **Action:** After Epoch 5 has ended (`clock.Clock`), `UP-03` switches *Auswertung* to *Schuljahr* and exports the PDF (screens: `Reports`, `ReportYearPdf`).
@@ -70,6 +93,14 @@
 ### `UJ-02.S14` — Withdrawing a Pending Schedule Request
 1. **Action:** `UP-01` withdraws her request to add `Wed PM` for Leo before `UP-09` reviews it.
 2. **Expected:** `WITHDRAWN` shows live for both; the request leaves `UP-09`'s queue; the schedule is unchanged.
+
+### `UJ-02.S15` — A Limited Offering with Enough Places Needs No Lottery
+1. **Action:** *Holzwerkstatt II* has 11 requests for 12 places when the window closes (`clock.Clock`) (screens: `Enrolments`, `TeacherModule`).
+2. **Expected:** All 11 are `CONFIRMED` at window close (*Reicht für alle*), without a lottery order; `UP-04`'s participant list shows *"11 von 12"*. The twelfth place stays free and goes to the next accepted enrolment (`UJ-02.E6`).
+
+### `UJ-02.S16` — Waitlisted Students Move to Their Alternative; Everyone Learns the Result
+1. **Action:** The 3 students waitlisted in `UJ-02.S9` each named the alternative *Töpfern* (no maximum). Olivia Nyffeler, one of them, and Valentin Sigrist, one of the 8 confirmed, have their planner open (screens: `Planner`, `Notifications`, `OfferingDetail`).
+2. **Expected:** In the transaction of the draw the 3 are enrolled in *Töpfern* (`CONFIRMED`, marked *durch die Ziehung in Töpfern*) and stay on the waitlist of *Robotik-Labor* in lottery order. Live in Tue W4, Olivia sees *Töpfern* with *Warteliste Robotik-Labor* and Valentin *Robotik-Labor · Bestätigt*. Each of the 11 students and their guardians gets a notice with the result and the neutral email; no coach is told, because nobody is left without a place (`UJ-17.E17`). Nothing else is assigned.
 
 ## Edge Cases
 
@@ -85,7 +116,7 @@
 | `UJ-02.E8` | Kitchen (`UP-05`) or finance (`UP-08`) requests Leo's support plan. | `PERMISSION_DENIED`, logged via `audit.append`. |
 | `UJ-02.E9` | `UP-04` records a completion for *Robotik-Labor* (not his offering) via raw RPC (screens: `Modules`). | `PERMISSION_DENIED`; *Robotik-Labor* has no *Teilnehmende* or *Abschluss* entry in his *Meine Module*. |
 | `UJ-02.E10` | Simon Hunziker (teacher of *Robotik-Labor*, not Nora's coach) requests Nora's epoch report and its PDF. | `PERMISSION_DENIED` for the report and for the PDF route. |
-| `UJ-02.E11` | `UP-09` clicks *Ziehung wiederholen* after `UJ-02.S9` (screens: `Enrolments`). | The identical result and the same checksum (`result_sha256`): same input + seed = same result; no enrolment changes, no second email. |
+| `UJ-02.E11` | The draw of `UJ-02.S9` runs on two clones of the same database, then on a third clone with another seed. | The first two give identical confirmed and waitlisted students, the same order and the same checksum (`result_sha256`): same input + seed = same result. With another seed the order differs. A student's position differs between two offerings of one epoch, because the order depends on the offering. |
 | `UJ-02.E12` | Info-only father `UP-14` (Daniel) opens Lina's epoch report; `UP-09` exports it for him on request (screens: `Reports`). | `PERMISSION_DENIED` for the report and the PDF; no *Auswertung* entry in his view. `UP-09` downloads the PDF from Lina's report (audited) to hand it over. |
 | `UJ-02.E13` | On `2026-12-16` (closing week), before the completion for *Deutsch: Rechtschreibung* is recorded, `UP-03` opens her Epoch 2 report and exports the PDF (screens: `Reports`, `ReportPdf`). | The report is marked *Vorläufig · Stand 16.12.2026* and lists the open completion (*Deutsch: Rechtschreibung*: *Offen*, not counted as completed). The export is not blocked: the PDF carries the same mark and list, and its figures equal the screen. |
 | `UJ-02.E15` | On `2026-12-19` `UP-03` opens *Auswertung* for Epoch 3 (plan confirmed, epoch not started) and for Epoch 5 (enrolment not yet open) (screens: `Reports`). | Epoch 3 is marked *Geplant* and shows the planned modules and WS without completions; Epoch 5 reads *Noch nicht geöffnet* with *Zum Epochenplan*. Neither offers the PDF export; no error. |

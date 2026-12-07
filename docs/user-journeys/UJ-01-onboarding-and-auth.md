@@ -2,17 +2,17 @@
 
 - **Actors:** `UP-09` (School Admin), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-03` (OS Student Nora), `UP-04` (Teacher Lukas)
 - **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-GOV-001`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-008`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`
-- **Features:** core only. Phase 0: S6, E2–E4, E6, E7 (sign-in link, session, socket; the first admin invitation is `UJ-12.S1`). Phase 1: everything else. Passkey and password are added to the method list of S5 in Phase 3 (`UJ-11.S14`).
-- **Preconditions:** *Spiel-Schule*, `AllowedOrigins = ["https://app.schulkern.test"]`; `UP-09` signed in (sign-in link + TOTP); Mailpit and a local OAuth2/JWKS test IdP (Google, Microsoft; school tenant `tid-school`). Sign-in settings: Microsoft and Google on, own login from grade 7 (`UJ-17.S22`). All invited people exist from the roster (`UJ-13.S1`).
+- **Features:** core only. Phase 0: S3, S6, S8–S10, E2–E7, E9 (sign-in link, session, socket, staff second factor; the first admin invitation is `UJ-12.S1`). Phase 1: S1, S2, S4, S5, S7, S11, S12, E1, E8, E10. Phase 2: S13 (start pages with `epochs`). Phase 3: E11 (switching a sign-in provider off); passkey and password are added to the method list of S5 (`UJ-11.S14`).
+- **Preconditions:** *Spiel-Schule*, `AllowedOrigins = ["https://app.schulkern.test"]`; `UP-09` signed in (sign-in link + TOTP); Mailpit and a local OAuth2/JWKS test IdP (Google, Microsoft; school tenant `tid-school`). Sign-in settings: Microsoft and Google on, own login from grade 7 (`UJ-17.S22`). The invited people exist from the demo seed (Phase 0) and from the roster (`UJ-13.S1`, Phase 1).
 - **Phone (390 px):** S5, S6, S8, S9 also run in the phone project (boards `Invite`, `LoginSent`, `Login`, `Totp`).
 
-"Live" means within 2 s without reload (AGENTS.md §6).
+"Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
 ## Scenarios
 
 ### `UJ-01.S1` — Invitation & Scanner-Safe Link
 1. **Action:** `UP-09` selects guardian Mirjam Keller (`mirjam@example.ch`, status *Noch nicht eingeladen*) in the people list and sends the invitation (screens: `People`). The test sends `HEAD` and `GET` to the invitation URL from the email (mail-scanner prefetch).
-2. **Expected:** Status *Eingeladen*; one email in Mailpit; the token is stored hashed and single-use. `HEAD`/`GET` render the invitation page only; the token stays unused and no session exists.
+2. **Expected:** Status *Eingeladen*; one email in Mailpit. `HEAD`/`GET` render the invitation page only; the invitation stays open and no session exists. The token is stored hashed *(Go)*.
 3. **Action:** `UP-01` clicks *Einladung annehmen* (`POST`, same origin) and finishes with the default method (screens: `Invite`); the SPA fetches a WS ticket and connects.
 4. **Expected:** `__Host-session` (15 min) + `__Host-refresh` (7 d) set; the 30 s ticket is consumed once; connection state `connected`; status *Aktiv*; Leo and Nora are listed as her children.
 
@@ -29,20 +29,20 @@
 2. **Expected:** Live, all 3 tabs show `auth_failed`, stores are cleared, no reconnect attempts, redirect to the login page. The server deleted his tickets and closed the socket with `1008`. His status reads *Gesperrt*; one audit row. Mailpit holds the neutral email *Konto gesperrt* for him (no reason given; whom to contact).
 
 ### `UJ-01.S5` — Invitation: Language and Next Sign-In Method
-1. **Action:** Guardian Carla Bianchi (`carla.bianchi@example.ch`, mother of Luca) opens her invitation, switches the language to *FR*, clicks *Einladung annehmen* and keeps *Anmeldelink per E-Mail* (screens: `Invite`, `MyWeek`).
-2. **Expected:** Step 1 shows who invited her (*Dr. Karin Tobler, Schulleitung*), her role *Elternteil*, her child (*Luca Bianchi, OS 8*), her account email and *Gültig bis* (7 days after sending). Step 2 offers *Anmeldelink per E-Mail* and *Google-Konto* for guardians (a student gets *Schulkonto (Microsoft)* first). *Fertig* opens Luca's week in French; `users.preferred_locale = fr-CH`, and the next email to her is French.
+1. **Action:** Guardian Carla Bianchi (`carla.bianchi@example.ch`, mother of Luca) opens her invitation, switches the language to *FR*, clicks *Einladung annehmen* and keeps *Anmeldelink per E-Mail* (screens: `Invite`).
+2. **Expected:** Step 1 shows who invited her (*Dr. Karin Tobler, Schulleitung*), her role *Elternteil*, her child (*Luca Bianchi, OS 8*), her account email and *Gültig bis* (7 days after sending). Step 2 offers *Anmeldelink per E-Mail* and *Google-Konto* for guardians (a student gets *Schulkonto (Microsoft)* first). *Fertig* opens her start page in French: the child overview with Luca, his class and his coach. The next email to her is French.
 
 ### `UJ-01.S6` — Sign-In Link: Sent, Confirm, Signed In
 1. **Action:** `UP-01` (active account) enters `mirjam@example.ch` on the login page and clicks *Anmeldelink senden*; she opens the link from the email and clicks *Anmelden* (screens: `Login`, `LoginSent`).
 2. **Expected:** The page *Schau in dein Postfach* names the address, the 10 minutes and single use. The link opens the confirm page *Anmelden als Mirjam Keller*; only the click (`POST`) creates the session, on the device that opened the link. *Link erneut senden* sends a second email and shows *"Neuer Link gesendet … Noch 1 Link in dieser Stunde."*; *Andere E-Mail-Adresse verwenden* returns to the login page.
 
 ### `UJ-01.S7` — Microsoft School Account (`UP-03`)
-1. **Action:** Invited student Nora (`nora.keller@example.ch`) accepts her invitation and chooses *Schulkonto (Microsoft)* → *Mit Microsoft verbinden*. The next day she clicks *Mit Schulkonto anmelden (Microsoft)* on the login page (screens: `Invite`, `Login`, `MyWeek`).
-2. **Expected:** Issuer and `tid` equal the configured school tenant (no `email_verified` claim is relied on); `(microsoft, sub)` is linked to Nora's invited user; she lands on *Meine Woche*. The second sign-in needs no email.
+1. **Action:** Invited student Nora (`nora.keller@example.ch`) accepts her invitation and chooses *Schulkonto (Microsoft)* → *Mit Microsoft verbinden*. The next day she clicks *Mit Schulkonto anmelden (Microsoft)* on the login page (screens: `Invite`, `Login`, `Account`).
+2. **Expected:** Issuer and `tid` equal the configured school tenant (no `email_verified` claim is relied on); `(microsoft, sub)` is linked to Nora's invited user; she lands on her start page (in core: her account page, which lists *Schulkonto (Microsoft)* as her sign-in method). The second sign-in needs no email.
 
 ### `UJ-01.S8` — Second Factor Set Up with Recovery Codes (`UP-04`)
-1. **Action:** In state `MFA_SETUP_REQUIRED` (`UJ-01.S3`) `UP-04` reads the secret under *Oder den Schlüssel von Hand eingeben*, enters the current 6-digit code and clicks *Code prüfen und aktivieren* (screens: `Totp`, `TeacherWeek`).
-2. **Expected:** *Zweiter Faktor aktiv*; 10 recovery codes are shown once; the session becomes full, `POST /auth/ws-ticket` returns `200`, and he lands on *Meine Woche* (teacher). The people list shows *TOTP* as his second factor.
+1. **Action:** In state `MFA_SETUP_REQUIRED` (`UJ-01.S3`) `UP-04` sees the QR code and reads the same secret under *Oder den Schlüssel von Hand eingeben*, enters the current 6-digit code and clicks *Code prüfen und aktivieren* (screens: `Totp`).
+2. **Expected:** The QR code is a server-rendered image of the `otpauth` address; the secret is stored encrypted *(Go)*. After the code: *Zweiter Faktor aktiv*; 10 recovery codes are shown once; the session becomes full, `POST /auth/ws-ticket` returns `200`, and he lands on his start page with his name and role in the header.
 
 ### `UJ-01.S9` — Sign-In with the Second Factor (`UP-04`)
 1. **Action:** `UP-04` signs in with a sign-in link and enters the current code on *Code eingeben* (screens: `LoginSent`, `Totp`).
@@ -50,7 +50,7 @@
 
 ### `UJ-01.S10` — Sign-In with a Recovery Code
 1. **Action:** `UP-04` clicks *Wiederherstellungscode verwenden* and enters one of his 10 codes (screens: `Totp`).
-2. **Expected:** Signed in; that code is used up (9 left, shown in the account page). Entering the same code at the next sign-in fails with the error text of `UJ-01.E9`.
+2. **Expected:** Signed in; that code is used up: entering the same code at the next sign-in fails with the error text of `UJ-01.E9`, and another of the remaining 9 works.
 
 ### `UJ-01.S11` — Role Change Ends Open Sessions
 1. **Action:** Teacher Petra Lang has 2 tabs open. `UP-09` adds the role *Sekretariat* to her (step-up, `UJ-11.S2`) (screens: `PersonDetail`).
@@ -58,13 +58,17 @@
 
 ### `UJ-01.S12` — Login Page in Four Languages
 1. **Action:** A visitor opens the login page and switches *DE → FR → IT → EN* (screens: `Login`).
-2. **Expected:** Every label, hint and button changes with the switch, without reload; `lang` on the page follows; the school logo and short name stay. The choice is kept on the *link sent* page. *Datenschutz* opens the school's privacy notice without signing in. `axe-core` passes in all four.
+2. **Expected:** Every label, hint and button changes with the switch, without reload; `lang` on the page follows; the school logo and short name stay. The choice is kept on the *link sent* page. With a privacy notice address set (`UJ-17.S19`), *Datenschutz* links to it in a new tab without signing in; without one the link is not shown. `axe-core` passes in all four.
+
+### `UJ-01.S13` — Start Pages with `epochs`
+1. **Action:** With `epochs` enabled, guardian `UP-01`, student `UP-03` and teacher `UP-04` each sign in (screens: `MyWeek`, `TeacherWeek`).
+2. **Expected:** *Start* opens *Meine Woche*: for `UP-01` the week of her first child with the child switcher, for `UP-03` her own week, for `UP-04` the teacher's week with his to-dos. The navigation has *Module* (and *Coachees* for the teacher). Without `epochs` the same accounts land on the core start pages of `UJ-01.S5`, `UJ-01.S7` and `UJ-01.S8`.
 
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |
-| `UJ-01.E1` | Uninvited Google login (`stranger@gmail.com`), or email probing on the sign-in form (screens: `Login`, `LoginSent`). | Generic *"Account not invited"*, no user row. The sign-in form answers identically (status, text *"Wenn es zu … ein Konto gibt, ist ein Anmeldelink unterwegs"*, timing) for known and unknown emails. |
+| `UJ-01.E1` | Uninvited Google login (`stranger@gmail.com`), or email probing on the sign-in form (screens: `Login`, `LoginSent`). | Generic *"Account not invited"*, no user row. The sign-in form answers identically (status and the text *"Wenn es zu … ein Konto gibt, ist ein Anmeldelink unterwegs"*) for known and unknown emails; both take the same code path *(Go)*. |
 | `UJ-01.E2` | A used or > 30 s old ticket is replayed. | HTTP 401 before upgrade; `AuthRejected` +1. |
 | `UJ-01.E3` | Upgrade with `Origin: https://evil.example` and a valid cookie/ticket. | HTTP 403 before the ticket is checked; `ConnectionsRejected` +1. |
 | `UJ-01.E4` | `POST /auth/ws-ticket` with `Sec-Fetch-Site: cross-site` or `same-site`. | HTTP 403; no ticket minted. |

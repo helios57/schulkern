@@ -5,17 +5,17 @@
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
   1. *Spiel-Schule* with the demo roster, time windows and epochs of `UJ-02`; today is `2026-10-06` (`clock.Clock`): the Epoch 2 enrolment window is open until `2026-10-09 18:00`; Epoch 3 `[2027-01-04, 2027-02-20)` has its window `2026-11-30`–`2026-12-11`.
-  2. `UP-04`'s modules: *Holzwerkstatt I* (`HOLZ-1`, offered in Epoch 1: Thu W4–W5, *Werkraum*, max 12, 12 participants; not yet in Epoch 2), *Holzwerkstatt II* (`HOLZ-2`, released in Epoch 2: Tue W4–W5, *Werkraum*, 6–12), *Holzwerkstatt III* (`HOLZ-3`, never offered), *Klassenrat* (released, Fri W2, *Zimmer 4*).
+  2. `UP-04`'s modules: *Holzwerkstatt I* (subject *Werken*, `WER-001`, offered in Epoch 1: Thu W4–W5, *Werkraum*, max 12, 12 participants; not yet in Epoch 2), *Holzwerkstatt II* (`WER-002`, released in Epoch 2: Tue W4–W5, *Werkraum*, 6–12), *Holzwerkstatt III* (`WER-003`, never offered), *Klassenrat* (released, Fri W2, *Zimmer 4*).
   3. `UP-03` has the planner open on a second browser.
 - **Phone (390 px):** S1, S6, S7, S10 and S19 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`).
 
-"Live" means within 2 s without reload (AGENTS.md §6).
+"Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
 ## Scenarios
 
 ### `UJ-14.S1` — Create a Module with the Five Required Fields
 1. **Action:** `UP-04` clicks *Modul erstellen* and enters the title *Werkstatt: Velo flicken*, subject *Technik*, kind *Treffpunkt*, `1` WS and a description, then *Speichern* (screens: `Modules`, `ModuleEdit`).
-2. **Expected:** Saved with the generated code `VELO-1` (shown under *Weitere Angaben*). The module is in *Meine Module* with the chip *Noch nicht angeboten* and in *Alle Module der Schule*. No student sees it.
+2. **Expected:** Saved with the generated code `TEC-001` (the prefix of the subject *Technik* and the next number; shown read-only under *Weitere Angaben*). The module is in *Meine Module* with the chip *Noch nicht angeboten* and in *Alle Module der Schule*. No student sees it.
 
 ### `UJ-14.S2` — Edit an Own Module
 1. **Action:** `UP-04` changes the description of *Holzwerkstatt II* and its weekly hours from `2` to `3`, and saves (screens: `ModuleEdit`, `OfferingInfo`).
@@ -30,7 +30,7 @@
 2. **Expected:** The rule reads *«Holzwerkstatt II besucht»*. It counts an enrolment in an earlier epoch; the completion is shown, not required. Several modules can be required, one rule each.
 
 ### `UJ-14.S5` — Rule: Only by Agreement
-1. **Action:** `UP-04` adds *Nur nach Absprache* to *Holzwerkstatt III* and later removes it with the bin button (screens: `ModuleEdit`).
+1. **Action:** `UP-04` adds *Nur nach Absprache* to *Holzwerkstatt III* and later removes it with its remove button (X) (screens: `ModuleEdit`).
 2. **Expected:** With the rule, every enrolment shows the warning before the tap and is saved as `PENDING`. Without rules the form reads *"Keine Regeln: Alle können sich einschreiben."*
 
 ### `UJ-14.S6` — Offer a Module for an Epoch as a Draft
@@ -43,7 +43,7 @@
 
 ### `UJ-14.S8` — An Offering over Two Time Windows
 1. **Action:** `UP-04` offers *Holzwerkstatt III* for Epoch 3 with *2 Zeitfenster* starting Thu `13:30` (screens: `OfferingEdit`).
-2. **Expected:** The selection spans Thu W4–W5 and reads *"Do 13:30–15:45"*. Tapping the last window of a day with *2 Zeitfenster* selects the last two. On Wed and Fri only the two morning windows can be picked; coaching is fixed.
+2. **Expected:** The selection spans Thu W4–W5 and reads *"Do 13:30–15:45"*. Tapping the last window of a day with *2 Zeitfenster* selects the last two. On Wed and Fri only the two morning windows can be picked; the fixed block *Coaching* (`11:00–11:45`) is shown with its label and cannot be picked.
 
 ### `UJ-14.S9` — An Offering Without a Fixed Time
 1. **Action:** `UP-04` creates the module *Deutsch: Lesetagebuch* (kind *Selbstauftrag*, `1` WS) and offers it for Epoch 2 with *Ohne feste Zeit*, then releases it (screens: `ModuleEdit`, `OfferingEdit`, `Browse`).
@@ -58,7 +58,7 @@
 2. **Expected:** Two offerings of one module: the first is now *G1*, the new one *G2*. The first group's windows are grey in the grid. Students see both groups in their windows.
 
 ### `UJ-14.S12` — Second Teacher, Workload, Minimum and Maximum
-1. **Action:** Under *Weitere Angaben* of the *Holzwerkstatt I · G2* draft `UP-04` sets `1,5` WS, the second teacher *Simon Hunziker*, *Mindestens* `6`, *Höchstens* `12` (screens: `OfferingEdit`, `Modules`).
+1. **Action:** Under *Weitere Angaben* of the released *Holzwerkstatt I · G2* (no enrolments yet) `UP-04` sets `1,5` WS, the second teacher *Simon Hunziker*, *Mindestens* `6`, *Höchstens* `12` (screens: `OfferingEdit`, `Modules`).
 2. **Expected:** Saved; the summary reads *"mindestens 6, höchstens 12"*. Simon Hunziker gets a notice that he was added, now has the offering in his *Meine Module* and may see its participants and decide its pending enrolments; the module itself stays editable only by `UP-04`.
 
 ### `UJ-14.S13` — A Personal Offering for One Student
@@ -78,8 +78,8 @@
 2. **Expected:** `CANCELLED` (*Abgesagt*); it leaves the planner and search list of students live and stays in the catalog as *Abgesagt*. Nobody is enrolled, so no family is told; the second teacher Simon Hunziker gets a notice. One audit row.
 
 ### `UJ-14.S17` — The School Admin Creates and Releases for a Teacher
-1. **Action:** `UP-09` clicks *Angebot erstellen* in the catalog, picks the module *Töpfern* of Ruth Ammann, Epoch 2, Tue W4, no maximum, minimum `6`, and releases it (screens: `Catalog`, `OfferingEdit`).
-2. **Expected:** The offering is `RELEASED` with Ruth Ammann as its teacher; it appears in her *Meine Module*, she gets a notice (*"Karin Tobler hat 1 Angebot für dich erstellt."*), and it is live for students. `UP-09` can also edit any module in *Modulkatalog*.
+1. **Action:** `UP-09` clicks *Angebot erstellen* in the catalog, picks the module *Töpfern* of Ruth Ammann, Epoch 2, Tue W4, no maximum, minimum `6`, and releases it; then she corrects a typing error in the description of *Töpfern* in the module form (screens: `Catalog`, `OfferingEdit`, `ModuleEdit`).
+2. **Expected:** The offering is `RELEASED` with Ruth Ammann as its teacher; it appears in her *Meine Module*, she gets a notice (*"Karin Tobler hat 1 Angebot für dich erstellt."*), and it is live for students. The corrected description is saved and shown to Ruth Ammann and on the offering page live; the module stays hers.
 
 ### `UJ-14.S18` — Release Before the Enrolment Window Opens
 1. **Action:** `UP-04` releases *Holzwerkstatt III* for Epoch 3 on `2026-10-06` (screens: `OfferingEdit`, `Browse`).
@@ -108,8 +108,9 @@
 | `UJ-14.E5` | `UP-04` clicks *Freigeben* with no time window chosen and *Ohne feste Zeit* off (screens: `OfferingEdit`). | *"Tippe auf ein Zeitfenster oder wähle «Ohne feste Zeit»."*; nothing saved. |
 | `UJ-14.E6` | `UP-04` sets the kind of a new module to *Lernzeit* (screens: `ModuleEdit`). | The weekly-hours choice is replaced by *"Lernzeit zählt keine Wochenstunden."*; its offerings count `0 WS` and are not counted as modules in plans and reports. |
 | `UJ-14.E7` | `UP-03` requests the draft offering of `UJ-14.S6` by its ID and tries to enrol (raw RPC). | `NOT_FOUND` for both; drafts are visible only to their teachers, the office and the school admin. |
-| `UJ-14.E8` | `UP-04` changes the code of *Werkstatt: Velo flicken* to `HOLZ-1` (screens: `ModuleEdit`). | Rejected (integrity): *"Dieser Code ist schon vergeben."*; the generated code stays. |
+| `UJ-14.E8` | `UP-04` changes the subject of *Werkstatt: Velo flicken* from *Technik* to *Werken* (screens: `ModuleEdit`). | Saved; the code stays `TEC-001`: a code never changes and is never given to another module. The code field is read-only, and a raw `UpdateModule` that sends another code answers `INVALID_ARGUMENT`. |
 | `UJ-14.E9` | `UP-04` enters *Mindestens* `12` and *Höchstens* `8` (screens: `OfferingEdit`). | Field error on the places; neither draft nor release is saved. |
 | `UJ-14.E10` | `UP-04` adds a 16th learning goal to a module that has 15, then a goal of 201 characters; then `UpdateModule` with 16 goals via raw RPC (screens: `ModuleEdit`). | With 15 goals the add action is replaced by *"Höchstens 15 Lernziele."*; the long line gets a field error with the limit; nothing else is lost. The raw call answers `INVALID_ARGUMENT`. |
 | `UJ-14.E11` | Petra Lang (not a teacher of it, not Finn's coach) requests Finn Gerber's personal offering *Englisch: Sprechtraining* (`UJ-14.S13`), its participant list and its CSV by ID; `UP-03` searches *"sprech"* and opens the offering's address (screens: `Browse`). | `NOT_FOUND` for each call; no card in the search list, no entry in any week grid, *"Kein Modul passt zu deiner Suche."* The offering exists only for Finn, his guardians, his coach, its teachers and the office, where it is marked *persönlich*. |
 | `UJ-14.E12` | `UP-04` opens *Angebot noch einmal ändern* on the released *Holzwerkstatt II* (11 enrolments), moves it from Tue W4–W5 to Thu W4–W5, writes the message *"Der Werkraum ist am Dienstag besetzt."* and saves (screens: `Modules`, `OfferingEdit`, `Planner`, `CoachPlans`, `AuditTrail`). | Before saving, the form names the effect (*"11 Einschreibungen: Alle werden informiert. 1 Plan hat dann ein doppelt belegtes Zeitfenster."*); no reason is asked and nothing is handed over. Saved at once: the offering is on Thu W4–W5. The 11 students, their guardians and their coaches each get a portal notice with the old and the new time and his message, and the neutral email *Plan geändert*. Nora, who has *Theater* on Thu W4–W5, keeps both enrolments; her plan and her coach's list show *"Zeitfenster doppelt belegt: Theater"* (`CLASH`). One audit row (before, after, by whom). |
+| `UJ-14.E13` | `UP-04` lowers *Höchstens* of the released *Holzwerkstatt II* (11 confirmed after the draw) from `12` to `6`, first without, then with the reason *"Nur sechs Hobelbänke"* (screens: `OfferingEdit`, `TeacherModule`). | Warning *"11 sind schon bestätigt. Niemand verliert den Platz."*; the button reads *Trotzdem speichern*. Without a reason nothing is saved. With it the offering shows *"11 / 6"* with the *Override* chip, all 11 stay `CONFIRMED`, new requests go to the waitlist, and one audit row is written; nobody is notified. |

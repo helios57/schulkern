@@ -6,36 +6,36 @@
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02` and `UJ-15`; today is `2026-10-06` (`clock.Clock`) unless a step sets another date.
   2. `UP-04` coaches 10 students: eight OS students and Leo and Mael (Primary 3 and 4). Plans for Epoch 2: Nora Keller (OS 8, band 22–24, `SUBMITTED`, 19 WS), Jonas Flury (OS 9, band 16–18, `SUBMITTED`, 14.5 WS), Luca Bianchi (OS 8, no plan), Elin Bucher (OS 7), Finn Gerber (OS 8), Lara Wenger (OS 7), Mia Roth (OS 9), Tim Aebi (OS 7), Leo and Mael (all `CONFIRMED`).
-  3. `UP-04` teaches six offerings in Epoch 2: *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen* (Mon W4), *Holzwerkstatt II* (Tue W4–W5, max 12, 11 participants), *Geometrie: Dreiecke* (Thu W2), *Werken* (Thu W4, rule *"bis 6. Klasse"*, 9 participants), *Klassenrat* (Fri W2), plus coaching on Wed `11:00–11:45`.
+  3. `UP-04` teaches six offerings in Epoch 2: *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen* (Mon W4), *Holzwerkstatt II* (Tue W4–W5, max 12, 11 participants), *Geometrie: Dreiecke* (Thu W2), *Werken* (Thu W4, rule *"bis 6. Klasse"*, 9 participants), *Klassenrat* (Fri W2); the fixed block *Coaching* is on Wed and Fri `11:00–11:45`.
 - **Phone (390 px):** S1–S4, S7, S9, S11, S15 and S16 also run in the phone project (boards `TeacherWeek`, `CoachPlans`, `TeacherModule`, `SelfModuleReview`, `CoachReports`); on the phone the coach list and the coachee's plan are two views with *Alle Coachees* to go back.
 
-"Live" means within 2 s without reload (AGENTS.md §6).
+"Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
 ## Scenarios
 
 ### `UJ-16.S1` — The Teacher's Week and To-Dos
 1. **Action:** `UP-04` opens *Start*; meanwhile Nora submits a self-module proposal (screens: `TeacherWeek`).
-2. **Expected:** *"6 Angebote · 10 Coachees"*. *Zu erledigen* links to: plans to confirm (2: Nora Keller, Jonas Flury), enrolments waiting for a decision, self-module proposals (live +1 for Nora's, which also arrives as a notice in his bell) and, in the closing week, completions to record. The timetable shows his offerings by time window with room and participant count, *Holzwerkstatt II* over two rows; *Meine Angebote* lists the six with time, room, WS and participants.
+2. **Expected:** *"6 Angebote · 10 Coachees"*. *Zu erledigen* links to: plans to confirm (2: Nora Keller, Jonas Flury), enrolments waiting for a decision, self-module proposals (live +1 for Nora's, which also arrives as a notice in his bell), open requests (removals of his coachees, places over the maximum of his offerings) and, in the closing week, completions to record. The timetable shows his offerings by time window with room and participant count, *Holzwerkstatt II* over two rows; *Meine Angebote* lists the six with time, room, WS and participants.
 
 ### `UJ-16.S2` — The Coach List and One Coachee's Plan
 1. **Action:** `UP-04` opens *Coachees* and selects Nora Keller (screens: `CoachPlans`).
-2. **Expected:** Header *"7 bestätigt · 2 eingereicht · 1 ohne Plan"*. Each coachee shows WS against the band, the plan state and open decisions; Jonas Flury is marked *unter dem Minimum*. Nora's detail shows her week grid (requested places marked *angefragt*), *"19 WS · 13 Module"*, the hint *"19 Wochenstunden, 3 unter dem Ziel."* with her free windows, and the actions *Plan bestätigen*, *Zurück an Nora* and *Für Nora einschreiben*. The list updates live when a coachee submits.
+2. **Expected:** Header *"7 bestätigt · 2 eingereicht · 1 ohne Plan"*. Each coachee shows WS against the band, the plan state and open decisions; Jonas Flury is marked *unter dem Minimum*. Nora's detail shows her week grid (requested places marked *angefragt*), *"19 WS · 13 Module"*, the hint *"19 Wochenstunden, 3 unter dem Ziel."* with her free windows, and the actions *Plan bestätigen*, *Zurückgeben* and *Für Nora einschreiben*. The list updates live when a coachee submits.
 
 ### `UJ-16.S3` — Send a Plan Back with a Note
-1. **Action:** `UP-04` writes the note *"Magst du am Dienstag um 11:00 noch Lernzeit nehmen?"* and clicks *Zurück an Nora* (screens: `CoachPlans`, `Planner`).
+1. **Action:** `UP-04` writes the note *"Magst du am Dienstag um 11:00 noch Lernzeit nehmen?"* and clicks *Zurückgeben* (screens: `CoachPlans`, `Planner`).
 2. **Expected:** The plan is `DRAFT` again, shown as *Zurückgegeben* in the coach list; Nora sees the note live in her planner and can change and resubmit; she and `UP-01` get the notice *Plan zurückgegeben* with the note; her enrolments are untouched.
 
 ### `UJ-16.S4` — Set a Coachee's Target Band
 1. **Action:** `UP-04` switches Nora's *Ziel in Wochenstunden* from *22–24* to *16–18* (screens: `CoachPlans`, `Planner`).
-2. **Expected:** Saved on her Epoch 2 plan; the hint becomes *"19 Wochenstunden: im Ziel 16–18."*; Nora's meter and hint follow live (*"Ziel erreicht."*); she and `UP-01` get a notice (*"Ziel: 22–24 → 16–18 WS"*, by Lukas Meier). The three choices are the school's bands (`UJ-17.S23`).
+2. **Expected:** Saved on her Epoch 2 plan; the hint becomes *"19 Wochenstunden: im Ziel 16–18."*; Nora's meter and hint follow live (*"Ziel erreicht."*); she and `UP-01` get a notice (*"Ziel: 22–24 → 16–18 WS"*, by Lukas Meier). The three choices are the school's bands (`UJ-17.S23`). Her Epoch 3 plan, created later, starts with *16–18*: a new plan copies the band of the student's latest plan (a student's first plan starts with the school's lowest band).
 
 ### `UJ-16.S5` — Enrol a Child on Their Behalf
 1. **Action:** `UP-04` opens the plan of Leo (Primary 3, no login) and enrols him in *Werken* (Thu W4) (screens: `CoachPlans`, `Planner`, `MyWeek`).
-2. **Expected:** `CONFIRMED`; the enrolment is marked *eingetragen von Lukas Meier*; `UP-01` sees it live in Leo's week and gets a notice (who enrolled him); one audit row (*Einschreibung im Namen*).
+2. **Expected:** `CONFIRMED`; Leo's confirmed plan stays `CONFIRMED` (a change by staff does not return it to a draft); the enrolment is marked *eingetragen von Lukas Meier*; `UP-01` sees it live in Leo's week and gets a notice (who enrolled him); one audit row (*Einschreibung im Namen*).
 
 ### `UJ-16.S6` — Build a Plan with a Coachee Who Has None
-1. **Action:** In the coaching, `UP-04` selects Luca Bianchi (*Ohne Plan*), clicks *Für Luca einschreiben*, picks five offerings, among them *Berufswahl* (rule *"ab OS 9"*, Luca is in OS 8), and confirms the plan (screens: `CoachPlans`, `Planner`).
-2. **Expected:** The empty state reads *"Luca hat noch nichts gewählt. Nichts wird automatisch zugeteilt."* Each enrolment is marked as entered by him. *Berufswahl* shows the rule warning, and because he may decide for his coachee it is saved as accepted in the same step (badge, comment asked) instead of `PENDING`. The plan is `CONFIRMED`; Luca sees it live, and he and his guardians are told what was entered for him and that the plan is confirmed.
+1. **Action:** In the coaching, `UP-04` selects Luca Bianchi (*Ohne Plan*), clicks *Für Luca einschreiben*, picks five offerings without a warning and confirms the plan (screens: `CoachPlans`, `Planner`).
+2. **Expected:** The empty state reads *"Luca hat noch nichts gewählt. Nichts wird automatisch zugeteilt."* Each enrolment is marked as entered by him. The plan is `CONFIRMED`; Luca sees it live, and he and his guardians are told what was entered for him and that the plan is confirmed.
 
 ### `UJ-16.S7` — The Coach Rejects a Pending Enrolment
 1. **Action:** OS 7 coachee Elin Bucher enrolled in *Robotik-Labor* (rule *"ab OS 8"*). After talking with her, `UP-04` opens her plan, writes *"nächstes Jahr"* and clicks *Zurückweisen* (screens: `CoachPlans`, `Browse`, `OfferingInfo`).
@@ -47,7 +47,7 @@
 
 ### `UJ-16.S9` — Participant List and CSV
 1. **Action:** `UP-04` opens *Teilnehmende* of *Holzwerkstatt II* and clicks *Liste als CSV*; meanwhile a student is confirmed (screens: `Modules`, `TeacherModule`).
-2. **Expected:** Header *"Epoche 2 · Di 13:30–15:45 · Werkstatt · 2 WS"* and *"11 von 12"*; the list shows name, class, coach and place state and grows live. The CSV has one row per participant with the student's `external_id`, name, class, coach, the module code `HOLZ-2` and the state; UTF-8.
+2. **Expected:** Header *"Epoche 2 · Di 13:30–15:45 · Werkraum · 2 WS"* and *"11 von 12"*; the list shows name, class, coach and place state and grows live. The CSV has one row per participant with the student's `external_id`, name, class, coach, the module code `WER-002` and the state; UTF-8.
 
 ### `UJ-16.S10` — Participant List as A4 PDF
 1. **Action:** `UP-04` clicks *Liste als PDF* for *Holzwerkstatt II* (screens: `TeacherModule`).
@@ -63,11 +63,11 @@
 
 ### `UJ-16.S13` — The Coach Records a Self Module's Completion
 1. **Action:** In the closing week `UP-04` records Nora's self module *Solar-Wetterstation* as *Abgeschlossen* with a comment (screens: `SelfModuleReview`, `Completions`).
-2. **Expected:** Stored with `recorded_by = UP-04`; Nora and `UP-01` get a notice; listed in *Modulabschlüsse* and in the self-module section of the epoch report with `1.5 WS` completed.
+2. **Expected:** Shown as recorded by Lukas Meier; Nora and `UP-01` get a notice; listed in *Meine Abschlüsse* and in the self-module section of the epoch report with `1.5 WS` completed.
 
 ### `UJ-16.S14` — The Teacher's Calendar
 1. **Action:** `UP-04` clicks *.ics herunterladen*, then *Kalender abonnieren* and *Link erneuern* (screens: `TeacherWeek`).
-2. **Expected:** File and feed contain his six offerings and the coaching for the weeks of Epoch 2, with title, time and room only (no participant names). After renewing, the old link answers `404`.
+2. **Expected:** File and feed contain his six offerings and the fixed block *Coaching* for the weeks of Epoch 2, with title, time and room only (no participant names). After renewing, the old link answers `404`.
 
 ### `UJ-16.S15` — Coach Statistics for an Epoch
 1. **Action:** On `2026-12-19` `UP-04` opens *Auswertungen* for Epoch 2 (screens: `CoachReports`).
@@ -86,8 +86,8 @@
 2. **Expected:** One PDF with 10 epoch reports, each starting on a new page and equal to that student's own report (figures, modules, remark).
 
 ### `UJ-16.S19` — Statistics for the School Year
-1. **Action:** After Epoch 5 (`clock.Clock`) `UP-04` switches *Auswertungen* to *Schuljahr* and opens Nora (screens: `CoachReports`).
-2. **Expected:** Per coachee the school-year sums of WS enrolled and completed and of modules not completed; Nora's detail shows WS per epoch. *Bericht als PDF* gives her year report (`UJ-02.S12`). While the year runs, the view is marked *Vorläufig* and states which epochs are counted.
+1. **Action:** On `2026-12-19`, and again after Epoch 5 (`clock.Clock`), `UP-04` switches *Auswertungen* to *Schuljahr* and opens Nora (screens: `CoachReports`).
+2. **Expected:** Per coachee the school-year sums of WS enrolled and completed and of modules not completed; Nora's detail shows WS per epoch. *Bericht als PDF* gives her year report (`UJ-02.S12`). On `2026-12-19` the view is marked *Vorläufig* and states which epochs are counted; after Epoch 5 the mark is gone.
 
 ### `UJ-16.S20` — The School Admin Opens Any Coach's Statistics
 1. **Action:** `UP-09` opens the statistics of coach Petra Lang for Epoch 2 and exports the group overview (screens: `CoachReports`).
@@ -105,18 +105,26 @@
 1. **Action:** On Nora's sheet `UP-04` rates the three learning goals of *Holzwerkstatt II* (*sehr gut*, *gut*, *noch am Üben*) and saves (screens: `TeacherModule`, `Completions`).
 2. **Expected:** One three-level choice per goal, in the module's order; a goal may stay unrated. Next to each of his ratings the sheet shows Nora's own rating from her self-reflection (`UJ-15.S27`); without one the column is empty. Nora and `UP-01` see the ratings on the sheet live. A module without learning goals shows no grid. The ratings are not part of the epoch or year report.
 
+### `UJ-16.S24` — The Offering's Teacher Decides a Request for a Place over the Maximum
+1. **Action:** After the draw *Holzwerkstatt II* is full (12 / 12). Coach Petra Lang asks to enrol Yara Sommer anyway (*An die Lehrperson senden*, reason *"Yara baut zu Hause schon"*). `UP-04`, its teacher, opens *Anfragen* in *Teilnehmende*, writes *"Eine Hobelbank ist noch frei"* and clicks *Annehmen* (screens: `CoachPlans`, `TeacherModule`).
+2. **Expected:** Petra Lang gets the warning *"Das Angebot ist voll (12 / 12)."* and cannot override it herself; her request (`override_requests`, `CAPACITY`) appears live for `UP-04` and in the office's *Anfragen*. Approved: Yara is `CONFIRMED` (*13 / 12*, *Override* chip), the request leaves both lists, Petra Lang gets a notice with the decision and the reason, Yara and her guardians the notice of an enrolment made by staff; one audit row. Declining needs a reason too and changes nothing.
+
+### `UJ-16.S25` — A Decider Who Enrols on Behalf Accepts in the Same Step
+1. **Action:** `UP-04` enrols his coachee Luca Bianchi (OS 8) in *Berufswahl* (rule *"Ab OS 9"*) on Luca's behalf (screens: `CoachPlans`, `Planner`).
+2. **Expected:** The rule warning is shown before saving and a comment is offered. Because he may decide for his coachee, the enrolment is saved as accepted in one step (`CONFIRMED`, badge with the warning, decider and comment), never `PENDING`. Luca and his guardians are told who enrolled him; Petra Lang, the offering's teacher, sees him on her list live and gets a notice.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |
 | `UJ-16.E1` | Petra Lang, neither teacher of *Robotik-Labor* nor Elin Bucher's coach, calls `DecideEnrolment` for Elin's pending enrolment. | `PERMISSION_DENIED`; the enrolment is not in her lists. |
-| `UJ-16.E2` | `UP-04` clicks *Zurückweisen* without a comment (screens: `CoachPlans`). | *"Kurzen Kommentar eintragen. Er wird mit dem Entscheid angezeigt."*; the enrolment stays `PENDING`. |
+| `UJ-16.E2` | `UP-04` clicks *Zurückweisen* without a comment (screens: `CoachPlans`). | *"Zum Zurückweisen einen kurzen Kommentar eintragen …"*; the enrolment stays `PENDING`. |
 | `UJ-16.E3` | After the draw, *Robotik-Labor* is full (8 of 8). `UP-04` accepts Nora's pending late enrolment in it as her coach (screens: `CoachPlans`, `OfferingDetail`). | `WAITLISTED` at the end of the waitlist (*nach der Ziehung dazugekommen*), not `CONFIRMED`; Nora sees *Warteliste* live and, like `UP-01`, gets the notice. |
 | `UJ-16.E4` | Jonas Flury's submitted plan has `14.5 WS` (school minimum 16). `UP-04` clicks *Trotzdem bestätigen* without, then with the reason *"schriftliche Vereinbarung mit den Eltern"* (screens: `CoachPlans`). | Hint *"14,5 Wochenstunden, 1,5 unter dem Minimum der Schule (16 WS)."* Without a reason: *"Ohne Begründung bleibt der Plan eingereicht."* With it: `CONFIRMED` with the *Override* chip, one audit row (rule, reason); Jonas and his guardians get the notice *Plan bestätigt*. |
-| `UJ-16.E5` | `UP-04` clicks *Überarbeitung verlangen* on a self-module proposal without a comment (screens: `SelfModuleReview`). | *"Für eine Überarbeitung kurz notieren, was fehlt."*; the proposal stays `PROPOSED`. *Genehmigen* works without a comment. |
+| `UJ-16.E5` | `UP-04` clicks *Zurückweisen* on a self-module proposal without a comment (screens: `SelfModuleReview`). | *"Für eine Überarbeitung kurz notieren, was fehlt."*; the proposal stays `PROPOSED`. *Annehmen* works without a comment. |
 | `UJ-16.E6` | On `2027-01-06`, after the closing week, `UP-04` records the two open completions of *Holzwerkstatt II* (screens: `TeacherModule`). | Warning *"Die Abschlusswoche ist vorbei."*; he saves with a reason (badge, audit row). Reports of that epoch lose their open entries live; the two students, their guardians and their coaches are told as in `UJ-16.S11`. |
 | `UJ-16.E7` | `UP-04` enters `120` in *Tests %* (screens: `TeacherModule`). | Field error (0–100); the other rows are saved, this one not. |
-| `UJ-16.E8` | `UP-04` requests the plan, report and statistics row of Yara Sommer (coach Petra Lang) and the participant list, CSV and PDF of *Robotik-Labor*; he tries to enrol Yara on her behalf. | `PERMISSION_DENIED` for each. Yara's pending enrolment in his own *Holzwerkstatt II* (`UJ-02.E4`) stays visible to him. |
+| `UJ-16.E8` | `UP-04` requests the plan, report and statistics row of Yara Sommer (coach Petra Lang) and the participant list, CSV and PDF of *Robotik-Labor*; he tries to enrol Yara on her behalf and requests the office's enrolment overview of Epoch 2. | `PERMISSION_DENIED` for each. Yara's pending enrolment in his own *Holzwerkstatt II* (`UJ-02.E4`) stays visible to him. |
 | `UJ-16.E9` | `UP-04` saves a remark of 501 characters (screens: `CoachReports`). | Field error naming the limit of 500; the previous remark stays. |
 | `UJ-16.E10` | `UP-04` confirms Nora's plan while her enrolment in *Mathematik: Gleichungen* is still `PENDING` (screens: `CoachPlans`, `MyWeek`). | Allowed: the plan is `CONFIRMED`; the pending enrolment stays listed for him and Simon Hunziker and shows in *Meine Woche* as *wartet auf Entscheid*. |
 | `UJ-16.E11` | `UP-04` enters a second attempt dated `10.12.2026`, before the assessment of `15.12.2026`; then a second-attempt percent without a date (screens: `TeacherModule`). | Field errors (*"Der zweite Versuch liegt vor der Lernkontrolle."*, *"Datum des zweiten Versuchs fehlt."*); the other rows are saved, this one not. |

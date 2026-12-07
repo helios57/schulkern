@@ -15,14 +15,14 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-186 requirements (149 MUST · 31 SHOULD · 6 COULD) · 15 personas · 17 journeys with 428 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
+186 requirements (149 MUST · 31 SHOULD · 6 COULD) · 15 personas · 17 journeys with 455 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
 | Task | Read |
 | :--- | :--- |
 | Any | This file, [DECISIONS.md](docs/DECISIONS.md) |
-| Implementing | [PLAN.md](docs/PLAN.md) phase → its journeys → referenced requirement rows → matching [architecture](docs/architecture/) doc |
+| Implementing | [PLAN.md](docs/PLAN.md) phase → its journeys → referenced requirement rows → matching [architecture](docs/architecture/) doc; §6 (tests) and §10 (working mode) |
 | Building UI | [design/README.md](design/README.md) (tokens, components, theme), [FRONTEND-AND-UX](docs/architecture/FRONTEND-AND-UX.md) |
 | Changing specs | [requirements/README.md](docs/requirements/README.md), the matrix rows involved, §8 |
 | Feedback from test builds | [CLAUDE.md](CLAUDE.md) rule 8, then §8 |
@@ -32,27 +32,31 @@ Architecture: [OVERVIEW](docs/architecture/OVERVIEW.md) · [REALTIME-AND-TRANSPO
 
 ## 3. `lernja` Port Map (`C:\workspace\lernja`, Read-Only)
 
-| Source | Target | Keep exactly |
+| Source | Target | Keep exactly · change |
 | :--- | :--- | :--- |
-| `lernja-proto\sdk\go\testing\testdb\testdb.go` | `internal/testfx` | PG18 template clones via `pgx.ConnectConfig`; fail closed unless `SCHULKERN_TEST_DB_UNAVAILABLE=1`. **Port first.** |
-| `lernja-proto\sdk\go\clock\clock.go` | `internal/clock` | Runtime time source, injected everywhere. **Port first.** |
-| `lernja-proto\sdk\go\passwords\argon2id.go` | `internal/core/auth/passwords` | `m=19456 KiB, t=2, p=1`, `MigrateOnLogin`, semaphore `cap 4`. **Never `m=64 MiB`** (OOM). |
-| `lernja-identity\internal\handlers\{magic_link,password,totp,recovery,oauth,passkey,guardian_invite,guardian_link_revoke,erasure,export_subject_data}.go`, `internal\store\{oauth_state,passkey_ceremony,teacher_invite}.go` | `internal/core/auth`, `internal/core/compliance` | Hashed single-use tokens, server-side PKCE, ceremonies in PG with `DELETE … RETURNING`, anti-enumeration |
-| `lernja-gateway\internal\{cookies,middleware\security_headers,restauth}` | `internal/httpapi` | `__Host-session` 15m + `__Host-refresh` 7d (`SameSite=Strict; HttpOnly; Secure`), `ReadSessionID` fallback, sharded refresh mutex, per-account rate limit, headers |
-| `lernja-proto\sdk\go\crypto\aesgcm.go` | `internal/crypto` | Add AAD + `key_version` |
+| `lernja-proto\sdk\go\testing\testdb\testdb.go` | `internal/testfx` | PG18 template clones via `pgx.ConnectConfig`; fail closed unless `SCHULKERN_TEST_DB_UNAVAILABLE=1`. **Change:** `testfx` builds the template itself (migrations + seed, name keyed by their hash, under an advisory lock, from a superuser DSN); `lernja` builds it in CI shell. **Port first.** |
+| `lernja-proto\sdk\go\clock\clock.go` | `internal/clock` | Runtime time source, injected everywhere. **Change:** `SystemClock` returns `Europe/Zurich` wall-clock (`lernja`: UTC); the fake clock is mutex-guarded and settable (§6.8). **Port first.** |
+| `lernja-proto\sdk\go\passwords\argon2id.go` | `internal/core/auth/passwords` | `m=19456 KiB, t=2, p=1`, `MigrateOnLogin`. **Never `m=64 MiB`** (OOM). **New:** process-wide semaphore `cap 4` (`lernja` has none). |
+| `lernja-identity\internal\handlers\{magic_link,password,totp,recovery,oauth,passkey,guardian_invite,guardian_link_revoke,erasure,export_subject_data}.go`, `internal\store\{oauth_state,passkey_ceremony,teacher_invite}.go` | `internal/core/auth`, `internal/core/compliance` | Hashed single-use tokens, server-side PKCE, ceremonies in PG with `DELETE … RETURNING`, anti-enumeration. **Change:** every `time.Now()` and SQL `now()` becomes an instant from the injected clock; TOTP (`pquerna/otp` in `lernja`) and ID-token verification (`golang-jwt`) are rewritten on the stdlib. |
+| `lernja-gateway\internal\{cookies,middleware\security_headers,restauth}`, `internal\ratelimit\ratelimit.go` (`FallbackLimiter` only) | `internal/httpapi` | `__Host-session` 15m + `__Host-refresh` 7d (`SameSite=Strict; HttpOnly; Secure`), `ReadSessionID` fallback, sharded refresh mutex, per-account rate limit (in-memory; the JetStream limiter is not ported), headers. **Change:** `style-src 'self'` without `'unsafe-inline'` (§5 Theme). |
+| `lernja-proto\sdk\go\crypto\aesgcm.go` | `internal/crypto` | Add AAD + `key_version`. First user: the TOTP secret. |
+| `lernja-proto\{buf.yaml,buf.gen.yaml}` | `proto/` | Pinned plugins, `ts-proto` with `outputServices=generic-definitions`, `buf lint`, `buf breaking` |
+| `lernja-proto\sdk\go\cmd\skipguard`, `sdk\go\outbox\backoff_test.go` | `backend/tools/skipguard`, relay tests | CI fails on silent test skips; relay backoff while the database is down |
+| `lernja-e2e\playwright.config.ts`, `lib\fixtures\{csp-watcher,eventually,totp-codes}.ts` | `e2e/` | Retries 0, traces on failure, CSP watcher on every page, TOTP codes computed from the test clock. **Not ported:** its shared stage, MailHog and TLS proxy (§6.8 instead). |
+| `lernja-gateway\{Dockerfile,Makefile,.gitleaks.toml}` | `deploy/Dockerfile`, `ci/` | Digest-pinned stages, cache mounts, `-trimpath -ldflags="-s -w"`, the coverage gate, the secret scan |
 
-Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port each piece in the phase that first needs it ([PLAN.md](docs/PLAN.md)).
+Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port each piece in the slice that first needs it ([PLAN.md](docs/PLAN.md)). **New code, not in `lernja`:** the PostgreSQL `TicketStore` for `wsgrpc/v2` (`lernja` runs `wsgrpc` v0 with its own terminator), the Argon2 semaphore, stdlib TOTP and ID-token verification. **Angular template:** `frontend/projects/demo-app` of the NgGoRPC repository (Angular 22, Vitest, TypeScript 6.0), not `lernja-web` (Angular 21, Jest).
 
 ## 4. Stack & Dependencies
 
-- **Runtime:** Go ≥ 1.27 (`CGO_ENABLED=0`, `< 25 MB`, `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB`) + PostgreSQL 18 reachable only from the app. Shipped as one container image (static binary, plain HTTP on one port; TLS terminates in front). Angular 22 (zoneless, Signal Forms, Vitest), embedded via `embed.FS`.
-- **Layout:** repository `proto/ backend/ frontend/ e2e/ deploy/ design/ docs/` (`deploy/k8s/`: kustomize manifests for the cluster roll-out, ADR-25). In `backend/`: `internal/core/<pkg>` (always on), `internal/domain/<feature>` (switchable), shared libraries `internal/{httpapi,clock,crypto,pdf,qrbill,iso20022,testfx}`.
-- **Allowed runtime dependencies (exhaustive):**
-  - **Go:** `github.com/helios57/NgGoRPC/wsgrpc/v2`, `github.com/jackc/pgx/v5`, `golang.org/x/crypto`, `golang.org/x/oauth2`, `github.com/go-webauthn/webauthn` (pin the minor version).
-  - **Web:** `@angular/{core,common,router,forms}`, `nggorpc` ≥ 2 (`/signals`, `/multi-tab`), `rxjs`, `ts-proto` runtime.
-  - **Ported with attribution:** the QR encoder from `rsc.io/qr` (BSD-3) in `internal/qrbill/qr`.
+- **Runtime:** Go ≥ 1.27, pinned by the `go` and `toolchain` lines in `go.mod` (`CGO_ENABLED=0`, `< 25 MB`, `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB`) + PostgreSQL 18 reachable only from the app (one image digest in compose, CI and manifests). Shipped as one container image: `FROM scratch`, the static binary with `time/tzdata` linked in, the CA bundle, a numeric non-root user, plain HTTP on one port; TLS terminates in front. Angular 22 (zoneless, Signal Forms, Vitest; Node pinned in `.nvmrc` and `engines`, `typescript@~6.0`), embedded via `embed.FS` (a committed placeholder directory keeps `go vet` and `go test` working without a frontend build).
+- **Layout:** repository `proto/ backend/ frontend/ e2e/ deploy/ ci/ design/ docs/` (`deploy/k8s/`: kustomize manifests for the cluster roll-out, ADR-25; `ci/gates.sh`: every gate, §10). In `backend/`: `cmd/schulkern` (release) and `cmd/schulkern-e2e` (test build, §6.1), `internal/core/<pkg>` (always on), `internal/domain/<feature>` (switchable), shared libraries `internal/{httpapi,clock,crypto,pdf,qr,qrbill,iso20022,testfx}`.
+- **Allowed runtime dependencies (exhaustive).** The gate compares this list with the direct requires in `backend/go.mod` and the `dependencies` in `frontend/package.json`, and `go list -deps ./cmd/schulkern` must link no `quic-go` or `webtransport` package (they are in `wsgrpc`'s `go.mod` but compiled only with its `webtransport` package):
+  - **Go:** `github.com/helios57/NgGoRPC/wsgrpc/v2`, `google.golang.org/grpc` and `google.golang.org/protobuf` (generated code, `wsgrpc`), `github.com/jackc/pgx/v5`, `golang.org/x/crypto`, `golang.org/x/oauth2`, `github.com/go-webauthn/webauthn` (pin the minor version).
+  - **Web:** `@angular/{core,common,compiler,platform-browser,router,forms}`, `nggorpc` ≥ 2 (`/signals`, `/multi-tab`), `rxjs`, `tslib`, `@bufbuild/protobuf` (the runtime of `ts-proto` 2).
+  - **Ported with attribution:** the QR encoder from `rsc.io/qr` (BSD-3) in `internal/qr` (first user: the TOTP set-up code, then the QR-bill).
   - **Tools called by the CLI:** `pg_dump`/`pg_restore` (the backup CronJob runs in the PostgreSQL image). Only on the optional own-VM path (built on request, ADR-20): `age`, `sftp`, Caddy, systemd.
-  - Dev tools (Playwright, Vitest, `axe-core`, `protoc`, `buf`, Mailpit) are free to use.
+  - Dev tools are free to use: Playwright, Vitest, `axe-core`, ESLint, Prettier, `@bufbuild/buf` with pinned plugins (no `protoc`; generated code is committed, CI fails on drift), `govulncheck`, gitleaks, Mailpit, `kind` (CI only). Go tools live in a separate `tools/go.mod`.
 - **Stdlib instead of libraries:** `http.ServeMux`, `http.CrossOriginProtection`, `uuid`, `os.Root`, `crypto/ecdh` + `crypto/hkdf` (Web Push), `encoding/xml`, `testing/synctest`.
 - **Own code instead of libraries:** i18n is a small signal-based service with lazy per-feature JSON dictionaries (Go catalogs for emails and PDFs, CI key-parity check); theming is CSS custom properties (§5).
 - **Forbidden:** Redis, Kafka, NATS, RabbitMQ, MinIO, Envoy, any IdP (Keycloak, Authentik, ZITADEL), `coreos/go-oidc`, job-queue libraries, web frameworks (Chi/Gin/Echo), migration tools, `msgraph-sdk-go`, rule engines (`cel-go`, `expr-lang`), `go-ical`, headless Chrome / `wkhtmltopdf`, NgRx, Angular Material/PrimeNG, `@angular/localize`, captchas, analytics, WebTransport.
@@ -60,8 +64,8 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 ## 5. Invariants
 
 **Transport**
-- `wsgrpc/v2` on the shared mux with exact `AllowedOrigins`, `MaxSendQueueBytes`/`MaxRecvQueueBytes 512 << 10`, `StreamWindowBytes 64 << 10`, `WriteTimeout 30s`, `SlowConsumerResetStream`, compression off. Shutdown calls **both** `wsgrpcSrv.Shutdown` and `httpSrv.Shutdown`.
-- Single-use 30 s WS tickets in PG (`DELETE … RETURNING`). Logout or role change → delete tickets + `CloseConnectionsWhere(…, 1008, …)`. Fact change → `AuthzFactsChanged` (affected streams only). Time-limited facts (substitution, trip window) carry `valid_until`, checked at delivery.
+- `wsgrpc/v2` on the shared mux with exact `AllowedOrigins`, `Subprotocols: ["nggorpc.v1"]`, `Authenticate: TicketAuthenticator(store, "nggorpc.ticket.")`, `MaxSendQueueBytes`/`MaxRecvQueueBytes 512 << 10`, `MaxPayloadSize 256 << 10`, `MaxConcurrentStreams 8` (the effective stream window is `MaxRecvQueueBytes / MaxConcurrentStreams`, which then equals `StreamWindowBytes 64 << 10`), `WriteTimeout 30s`, `SlowConsumerResetStream`, compression off. `wsgrpc` cancels a stream that is silent for `IdleTimeout` (default 5 min), so `EventService.Subscribe` sends an empty heartbeat batch every 60 s. Shutdown calls **both** `wsgrpcSrv.Shutdown` and `httpSrv.Shutdown`.
+- Single-use 30 s WS tickets in PG (own `TicketStore{Issue, Redeem}`, `DELETE … RETURNING`). Logout or role change → delete tickets + `CloseConnectionsWhere(…, 1008, …)`. Fact change → `AuthzFactsChanged` (affected streams only). Time-limited facts (substitution, trip window) carry `valid_until`, checked at delivery.
 - **Outbox:** never read `domain_events` by `IDENTITY`; a single-leader relay stamps `published_seq` in commit order (ordered subquery). Clients drop events older than the `row_version` they hold.
 - **Events:** one envelope `{type, entity_id, row_version, bytes payload}`, decoded by the lazy feature store. A payload must be safe for all its scopes; health-tier events carry IDs only.
 
@@ -70,14 +74,14 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - `btree_gist` + `citext`. `daterange` `WITHOUT OVERLAPS` keys; `PERIOD` FKs `NO ACTION DEFERRABLE INITIALLY DEFERRED` (referenced key not deferrable). Withdrawal: children first, then the enrollment, in one transaction.
 - `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`.
 - Bookings: `EXCLUDE … WHERE (status = 'CONFIRMED')` per teacher slot; a guardian's overlapping bookings are a warning.
-- Epochs ([ADR-27](docs/DECISIONS.md)): `time_windows` (weekday, position, start, end) are a school setting; `modules` is the catalog, `module_offerings` the per-epoch offering (weekday + first/last window or no fixed time, kind, `workload_ws numeric(3,1)`, optional topic, pass mark and min/max). Kinds: `GUIDED`, `GUIDED_TASKS`, `TASKS`, `SELF`, `STUDY_TIME`.
-- Authoring: teachers write their own modules (generated code; required: title, subject, kind, weekly hours, description; optional completion criteria, at most 15 learning goals, additional information) and offerings, the school admin all. Offerings are `DRAFT → RELEASED → CANCELLED`; only `RELEASED` ones are visible to families and take enrolments. A released offering stays editable by its teachers, also with enrolments: a change of time, room or teachers notifies the enrolled students, guardians and coaches, and a clash it causes is only a `CLASH` warning. A personal offering (`personal_for_student_id`) exists only for its student's circle (`NOT_FOUND` for everyone else).
+- Epochs ([ADR-27](docs/DECISIONS.md)): `time_windows` (weekday, position, start, end; kind `MODULE` or a labelled `FIXED` block) are a school setting, like `rooms` and `subjects` (name + three-letter prefix); `modules` is the catalog, `module_offerings` the per-epoch offering (weekday + first/last window or no fixed time, kind, `workload_ws numeric(3,1)`, optional topic, pass mark and min/max). Kinds: `GUIDED`, `GUIDED_TASKS`, `TASKS`, `SELF`, `STUDY_TIME`.
+- Authoring: teachers write their own modules (code generated from the subject prefix, never changed; required: title, subject, kind, weekly hours, description; optional completion criteria, at most 15 learning goals, additional information) and offerings, the school admin all. Offerings are `DRAFT → RELEASED → CANCELLED`; only `RELEASED` ones are visible to families and take enrolments. A released offering stays editable by its teachers, also with enrolments: a change of time, room or teachers notifies the enrolled students, guardians and coaches, and a clash it causes is only a `CLASH` warning. A personal offering (`personal_for_student_id`) exists only for its student's circle (`NOT_FOUND` for everyone else).
 - Module rules (`module_rules`: `GRADE_RANGE`, `PREREQUISITE`, `AGREEMENT`) never block. An enrolment with a warning (`RULE_GRADE`, `RULE_PREREQUISITE`, `RULE_AGREEMENT`, `CLASH`, `WINDOW_CLOSED`, `TRIAL`) is saved as `PENDING`; the offering's teacher or the student's coach accepts it (comment optional) or rejects it (comment required). A trial enrolment (`enrolments.trial`, *Schnuppern*) is a flag, not a state: always `PENDING` first, no WS, no place, no draw, no completion. No `override_requests` row for enrolments. Prerequisite cycles are rejected.
-- Epoch plan: one per student and epoch, `DRAFT → SUBMITTED → CONFIRMED` (by the coach), edited in the week planner or the search list. Enrolment states: `PENDING`, `REQUESTED`, `CONFIRMED`, `WAITLISTED`, `REJECTED`, `CANCELLED`. Without a warning (or once accepted) an enrolment is `CONFIRMED` at once without a maximum, else `REQUESTED` until the seeded draw at window close (`sha256(seed ‖ student_id)`; same input + seed = same result), then `CONFIRMED` or `WAITLISTED`. No ranked wishes, no automatic assignment. Removal inside the window is direct and undoable; an enrolment `CANCELLED` after the epoch started is reported as withdrawn. Completion per participant: `COMPLETED` / `NOT_COMPLETED` on a completion sheet (a second attempt and the per-goal ratings are facts on it, not states).
+- Epoch plan: one per student and epoch, `DRAFT → SUBMITTED → CONFIRMED` (by the coach), edited in the week planner or the search list. Enrolment states: `PENDING`, `REQUESTED`, `CONFIRMED`, `WAITLISTED`, `REJECTED`, `CANCELLED`. Without a warning (or once accepted) an enrolment is `CONFIRMED` at once without a maximum, else `REQUESTED` until the seeded draw, a job at window close with no manual run (`sha256(seed ‖ offering_id ‖ student_id)`; same input + seed = same result), then `CONFIRMED` or `WAITLISTED`. No ranked wishes, no automatic assignment. Removal inside the window is direct and undoable; only `cancel_reason = WITHDRAWN` is reported as withdrawn. A change by the student or guardian returns a submitted or confirmed plan to `DRAFT`. Completion per participant: `COMPLETED` / `NOT_COMPLETED` on a completion sheet (a second attempt and the per-goal ratings are facts on it, not states).
 - People: `student_enrollments.grade` is HarmoS 1–11 (level derived); every student has a coach (`coach_user_id`); staff are `users` with roles; `guardians.household_id` is nullable.
-- Protobuf `BYTEA` payloads (no untyped `JSONB`). Money is `BIGINT` Rappen; splits round to 5 Rappen with the remainder on share 0. `Europe/Zurich` wall-clock via `clock.Clock` (never `time.Now()` in domain code).
+- Protobuf `BYTEA` payloads (no untyped `JSONB`). Money is `BIGINT` Rappen; splits round to 5 Rappen with the remainder on share 0. `Europe/Zurich` wall-clock via `clock.Clock`: never `time.Now()` in domain code and never SQL `now()` for business time (the instant is a query parameter; CI greps migrations and queries); the UI takes "today" from `WhoAmI`.
 - Guardian flags: `custody`, `academic_view`, `billing`, `pickup`, `consent_authority`, `info_only`. `households` ≠ `billing_accounts`.
-- Migrations stay compatible with the previous binary. Every personal-data table has a retention category.
+- Migrations stay compatible with the previous binary and never change once rolled out (§10). Every personal-data table has a retention category.
 
 **Features & adapters ([ADR-24](docs/DECISIONS.md))**
 - A feature imports only core, and its tables reference only core tables. Disabled = `UNIMPLEMENTED`, no routes, jobs or handlers; data is kept.
@@ -95,7 +99,8 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 **Theme ([ADR-26](docs/DECISIONS.md))**
 - Components use only semantic tokens (`--sk-*`); no raw colour literals outside `tokens.css` (CI check). Source: `design/project/sk.css`.
-- The school theme is five values served by `GET /theme.css`; personal appearance is `data-scheme`, `data-contrast` and `data-text` on the root element. No inline styles (strict CSP).
+- The school theme is five values served by `GET /theme.css`; personal appearance is `data-scheme`, `data-contrast` and `data-text` on the root element.
+- **Strict CSP, `style-src 'self'` without `'unsafe-inline'`:** one global stylesheet ported from `sk.css`, no component `styles`, `inlineCritical: false`, no `style` attributes (dynamic values go through `[style.prop]`, which uses the CSSOM). The CSP watcher fixture fails any test whose page reports a violation.
 
 **Security & privacy**
 - Authorization only via `internal/core/authz` (deny by default; role + relationship facts + `device_scope`), tested against PROFILES §3.
@@ -113,15 +118,23 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 ## 6. Testing
 
-1. **No mocks or bypasses:** `testdb` clones, `clock.Clock`, Mailpit, local `httptest` servers for OAuth/Graph/adapters, real browsers. Forbidden: SQL mocks, fake transports, `ForceLogin`, `SkipMFA`, auth-bypassing test flags, `time.Sleep` for timing. Testers on the test instance log in for real (`SCHULKERN_TESTERS`, ADR-25).
-2. **Coverage:** `go test -cover` ≥ 90 % on `internal/core/...`, `internal/domain/...`, `qrbill` and `iso20022`. Vitest for stores and services.
-3. **Journey tests:** one Playwright test per `UJ-xx.Sy/Ez`, tagged `@UJ-xx.Sy` (UJ-12: Go integration tests); "live" means within 2 s without reload. The gate covers the steps of started phases ([PLAN.md](docs/PLAN.md)).
+1. **No mocks or bypasses:** `testdb` clones, `clock.Clock`, Mailpit, local `httptest` servers for OAuth/Graph/adapters, real browsers. Forbidden: SQL mocks, fake transports, `ForceLogin`, `SkipMFA`, any auth-bypassing flag or test switch in the release binary, `time.Sleep` or fixed waits for timing. The one sanctioned test build is `backend/cmd/schulkern-e2e` ([ADR-11](docs/DECISIONS.md)): the release wiring plus a settable clock and a loopback control listener; it is never in the image (CI proves it). Testers on the test instance log in for real (`SCHULKERN_TESTERS`, ADR-25).
+2. **Coverage:** `go test -cover` ≥ 90 % on `internal/core/...`, `internal/domain/...`, `qrbill` and `iso20022`, generated code excluded. Vitest for stores and services.
+3. **Journey tests:** exactly one tagged test per `UJ-xx.Sy/Ez` (`@UJ-xx.Sy`): Playwright when the step names a screen or needs an RPC client, otherwise a Go integration test on the real binary (forged headers, CLI, operations; all of UJ-12). "Live" means a second browser context shows the change within 2 s without reload.
+   - **Gate per milestone:** `e2e/steps.tsv` lists every step with phase, milestone and kind (`playwright` | `go`); CI checks it against the journeys. Steps of finished milestones need their one un-skipped test; steps of the current milestone ([PLAN.md → Status](docs/PLAN.md)) may be `test.fixme` and are listed in the CI output; a tag without a step fails. So `main` stays green while a milestone is being built.
    - **Screen coverage:** every user-visible action, state and warning on a design board is asserted by at least one journey step. A step names its boards as `(screens: …)`; [design/README §6](design/README.md) lists the steps per board (check in §8). A board change without a step change is incomplete.
-   - **Phone:** the main path of every screen also runs at 390 px: the steps under *Phone* in each journey header run a second time in the phone project (390 × 844). The 320 px no-overflow check and `axe-core` run on every page of every test.
-4. **Feature-alone runs:** each feature's journey tests run with only core + that feature, and once with everything enabled.
-5. **Offline & timing:** `context.setOffline()` + server restarts; concurrency timing via `testing/synctest`.
-6. **After each test:** 0 connections, streams and subscribers; goroutines back to baseline.
-7. **Authorization matrix test:** every RPC × persona; a new RPC without a row fails CI.
+   - **Phone:** the main path of every screen also runs at 390 px: the steps under *Phone* in each journey header run a second time in the phone project (390 × 844). The 320 px no-overflow check, `axe-core` and the CSP watcher run on every page of every test (one `shot(step, board)` helper, which also stores the gallery screenshot).
+4. **Feature-alone runs:** Playwright projects `core-only`, `alone-<feature>` and `all`; `all` is skipped while it equals `alone-epochs`.
+5. **Offline & timing:** `context.setOffline()` + server restarts. `testing/synctest` only for in-memory parts (event hub, rate limiter, backoff, refresh mutex): it cannot see goroutines blocked on the network. Database timing uses the settable clock and `quiesce` (§6.8).
+6. **After each test:** 0 connections, streams and subscribers; goroutines back to baseline (teardown asks the control listener).
+7. **Authorization matrix test:** every RPC × persona; a new RPC without a row fails CI. `authz` (deny by default) and this harness exist from the first RPC.
+8. **Harness (one per test, no shared stage):**
+   - **Database:** a clone of a fixture template built by `internal/testfx` (§3). Fixture data comes from one seed package written through the domain services; its constants are exported to `e2e/`, and tests never repeat literals.
+   - **Server:** its own `schulkern-e2e` process on a free port, plain HTTP on `127.0.0.1` (`__Host-` cookies work there in Chromium; no TLS proxy), `SCHULKERN_ENV=development`. The real image is smoke-tested in the manifest rehearsal.
+   - **Time:** the test sets or advances the clock through the control listener and then calls `quiesce` (due jobs run, outbox drained). TOTP codes are computed from that time.
+   - **Mail:** one Mailpit per worker, read through its API, cleared per test; "no email" is asserted after `quiesce`.
+   - **Sessions:** a real UI login in a setup project is stored in the fixture template and as `storageState` and reused; only the auth journeys log in inside the test.
+   - **Raw RPC** (denial steps): `new NgGoRpcClient(…)` from `nggorpc` with the generated clients, run in the Node test process with a ticket fetched through the context's cookies (its class has a plain constructor and needs only signals, `rxjs` and a global `WebSocket`). The first RPC slice proves this; only if it fails, a small Node client for the frame protocol is written.
 
 ## 7. Pragmatism Rules
 
@@ -188,7 +201,18 @@ done | while read -r board id; do grep -E "^\| \`$board\` \|" design/README.md |
 
 - **Language:** English docs and code; Swiss terms in *italics* with the code name in backticks. UI German uses `ss`.
 - **Style:** plain and factual; **bold** for emphasis, never capital letters.
-- **Commits:** Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `chore:`), one logical change each, with the agent co-author line. Work on `main`, before and after the first code; CI must stay green. Push only when asked.
-- **Environment:** the developer machine is Windows 11 (PowerShell + Git Bash); CI and production are Linux, so anything that ships is POSIX shell.
+- **Commits:** Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `chore:`), one logical change each, with the agent co-author line. Work on `main`, before and after the first code; CI must stay green. Push only when asked; the owner may grant standing permission to push `main` after green local gates (recorded here when given).
+- **Environment:** the developer machine is Windows 11 (PowerShell + Git Bash); CI and production are Linux, so anything that ships is POSIX shell and `.gitattributes` sets `* text=auto eol=lf` (with a `.gitignore` for build output and local env files). There is no `make` and no `gcc` locally: task entry points are `go run` or npm scripts, and `-race` runs in CI.
 - `C:\workspace\lernja` is read-only.
 - **The partner school's current system is inspiration for requirements, not a template** (owner, 2026-12-07): it is disliked and tedious to use. Take over what the school needs (data, rules, workflows), never its screens or interaction. No screenshots, texts, module lists or names from it in the repository; findings enter only as anonymised requirement changes.
+
+## 10. Working Mode for Agents
+
+- **Unit:** one slice = one to six journey steps of the current milestone ([PLAN.md](docs/PLAN.md)), built end to end (migration → Go → proto → Angular → tagged tests) in one commit that names the step IDs.
+- **Ownership:** a subagent owns one proto package, one backend area, one frontend area and their tests (its own worktree when several run). Only the orchestrator edits migration numbers, the seed index, the authz matrix index, `e2e/steps.tsv`, PLAN and the gate configuration (`ci/`, lint rules, thresholds, the CI workflow).
+- **Migrations:** `NNNN_<area>_<name>.sql`, numbers reserved by the orchestrator. The runner stores checksums; CI fails when a migration present in the last rolled-out tag changes. A file may carry a "no transaction" marker (`CREATE INDEX CONCURRENTLY`).
+- **Gates:** one `ci/gates.sh`, the same locally and in CI: gofmt, `go vet`, ESLint, Prettier, Go tests with coverage, Vitest, the journey suite with the step gate (§6.3), the dependency gate (§4), `buf lint` and `buf breaking` (against the last production tag), generated-code drift, the import-graph check, the no-`now()` grep, the colour-literal check, locale key parity, `skipguard`, the log scanner, gitleaks, `govulncheck`, `npm audit --omit=dev`, and proof that the image holds no `schulkern-e2e`.
+- **Done per slice:** Go tests on a clone, including the deny rows; the tagged test green on desktop (and phone if listed); all four locales; `ci/gates.sh` green; docs in lockstep (§8).
+- **The orchestrator checks** before accepting a slice: reruns the gates on the merged tree; compares each assertion with the step's expected text; rejects skipped tests, waits, weakened thresholds, edited migrations and new dependencies; runs the new test five times; compares the screenshot with the design board.
+- **Reviews:** code review per slice by a fresh agent, security review per milestone, the phase review as the last pass ([CLAUDE.md](CLAUDE.md) rule 12).
+- **Regressions:** the full suite on every push with zero retries; nightly the other three locales, the feature-alone runs, the manifest rehearsal and a repeat run for flakiness. A red `main` stops new slices until it is green.

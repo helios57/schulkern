@@ -4,9 +4,9 @@ Rationale: [ADR-05, ADR-24](../DECISIONS.md). Requirements: `REQ-TECH-RPC-*`, `R
 
 ## 1. Two Surfaces on One `http.ServeMux`
 
-1. **NgGoRPC v2 (`wsgrpc/v2` + `nggorpc`):** all interactive traffic (unary, live stream, batches) over one WebSocket per browser, shared across tabs. Send and receive queues are `512 << 10` bytes per socket; the other server options and shutdown are in [AGENTS.md §5](../../AGENTS.md).
+1. **NgGoRPC v2 (`wsgrpc/v2` + `nggorpc`):** all interactive traffic (unary, live stream, batches) over one WebSocket per browser, shared across tabs. Send and receive queues are `512 << 10` bytes each per socket and a frame is at most `256 << 10`; the full option list (subprotocol, ticket authenticator, stream limits) and shutdown are in [AGENTS.md §5](../../AGENTS.md). The WebSocket handshake offers `nggorpc.v1` plus `nggorpc.ticket.<ticket>` as subprotocols; the server must echo `nggorpc.v1` or Chromium fails the handshake.
 2. **Plain HTTP**, only where HTTP semantics are needed:
-   - core: `POST /auth/*` (login flows, `ws-ticket`), `GET /auth/oauth/{provider}/callback`, `GET /theme.css` (public, `ETag`), `GET /api/v1/documents/{id}`, `GET /api/v1/print/{list}`, `POST /api/v1/uploads/{kind}` (streamed, size-capped), `GET /ical/v1/{token}.ics`, `GET /healthz`, `/readyz`;
+   - core: `POST /auth/*` (login flows, `ws-ticket`), `GET /auth/oauth/{provider}/callback`, `GET /theme.css` and `GET /logo.png` (public, `ETag`), `GET /api/v1/documents/{id}`, `GET /api/v1/print/{list}`, `POST /api/v1/uploads/{kind}` (streamed, size-capped), `GET /ical/v1/{file}` (the file is `<token>.ics`; a `ServeMux` wildcard must be a whole path segment, so the handler strips the suffix), `GET /healthz`, `/readyz`;
    - core, only when `SCHULKERN_ENV=test`: `GET /feedback/export` and `POST /feedback/{id}/close?ref=<commit>`, both behind the bearer token `SCHULKERN_FEEDBACK_TOKEN`;
    - features (registered only when enabled): `GET /api/v1/invoices/{id}/qr.pdf` (`finance`), `GET|POST /inquiry` (`admissions`).
 
@@ -20,7 +20,7 @@ Two mechanisms, with separate jobs:
 
 **Outbox relay (live updates to clients only).** It never runs business logic. `WHERE seq > last_seen` over an `IDENTITY` column loses events when transactions commit out of order. Instead:
 
-1. In the business transaction: write domain rows, `INSERT INTO domain_events (event_id uuidv7, published_seq NULL, scopes text[], type, entity_id, row_version, payload bytea)`, `pg_notify('outbox_wakeup','')`.
+1. In the business transaction: write domain rows, `INSERT INTO domain_events (event_id uuidv7, created_at, published_seq NULL, scopes text[], type, entity_id, row_version, payload bytea)`, `pg_notify('outbox_wakeup','')`. `created_at` is the instant from `clock.Clock`, passed as a parameter like every business timestamp (never SQL `now()`).
 2. One relay (session advisory lock on a dedicated connection) stamps committed rows in batches, numbering them in order:
    ```sql
    WITH claimed AS (
@@ -39,6 +39,7 @@ Two mechanisms, with separate jobs:
 3. **Envelope:** clients receive `Event{published_seq, type, entity_id, row_version, bytes payload}`. The payload is decoded by the lazy store of the owning feature, so the shell never loads feature messages. A store drops an event whose `row_version` is not newer than the one it holds.
 4. **Fan-out:** event `scopes` (`school`, `guardian:<id>`, `student:<id>`, `class:<id>`, `offering:<id>` (its teachers), `coach:<user_id>` (plans and requests of the coach's students), `user:<id>` (the person's own notification list), `staff`, `admin`, `kitchen`, `bus_route:<id>`, `care`, `finance`, `admissions`, `safety:<class>`, `evacuation:<event>`, `dpo`, `device:<id>`) are matched against each stream's server-verified scopes. A payload must be safe for every scope it is sent to; health-tier events carry IDs only. Each subscriber has a bounded channel (`cap 64`); a full channel resets only that stream (`RESOURCE_EXHAUSTED` → resync).
 5. **Resume:** `resilientStream` sends `lastSeenPubSeq`; the server replays up to 500 missed authorized events, else sends `SnapshotRequired` and the stores reload via unary RPCs. Published events older than 7 days are pruned.
+6. **Heartbeat:** `wsgrpc` cancels a stream without traffic for `IdleTimeout` (default 5 min), and `resilientStream` retries only on `UNAVAILABLE`. `EventService.Subscribe` therefore sends an empty batch every 60 s; a Go test with a short `IdleTimeout` proves a quiet stream survives.
 
 ## 3. Rights Changes While Connected
 
