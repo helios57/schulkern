@@ -6,12 +6,12 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 
 | | |
 | :--- | :--- |
-| **Phase** | 0, in progress. Slice K1 is built (commit `9f22afe`) and in review round 3: scaffold, per-test harness, `ci/gates.sh` (21 gates plus the database sweep, all green locally), `ci/profile.sh` with the baseline. Review round 1 found 25 points (the gate runner judged only a gate's last command), fixed in `b79ae15`. Round 2 found 13 more (skipped tests passed, the release binary was never run, two runs at once destroyed each other's databases), fixed in `d9e82cc`; `ci/selftest.sh` now plants 183 violations the gates must catch. The GitHub workflow is written but has not run, because pushing is not allowed yet (question 6). |
+| **Phase** | 0, in progress. Slice K1 is built (commit `9f22afe`) and in review round 4: scaffold, per-test harness, `ci/gates.sh` (21 gates plus the database sweep, all green locally), `ci/profile.sh` with the baseline. Review round 1 found 25 points (the gate runner judged only a gate's last command), fixed in `b79ae15`. Round 2 found 13 more (skipped tests passed, the release binary was never run, two runs at once destroyed each other's databases), fixed in `d9e82cc`. Round 3 found 7 more and no blocker (texts lost on a locale switch, unwatched second browser contexts, a test clock at the real time, fixed waits and the browser clock passing the gates), fixed in `cceacc3`; `ci/selftest.sh` now plants 221 violations the gates must catch, and the smoke suite has 12 Playwright tests. The GitHub workflow is written but has not run, because pushing is not allowed yet (question 6). |
 | **Milestone** | 0 (walking skeleton, slices K1–K10) |
 | **Accepted build** | none |
 | **Next slice** | K2 (login chain), after a review of K1 that finds nothing |
 | **Steps green** | 0 of 277 in phases 0–2 (`e2e/steps.tsv`; K1 has no journey step, only the smoke) |
-| **Last green commit** | `9f22afe` (local gates; CI not yet run) |
+| **Last green commit** | `cceacc3` (local gates; CI not yet run) |
 | **Build on the test instance** | none |
 | **Order of phases 3–9** | default (as listed below) |
 | **Open feedback** | none |
@@ -362,6 +362,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 | Fixture drift over 250 tests | One seed package with exported constants; tests never hold literals of names, dates or WS | K2 onward |
 | Mailpit cannot reject a single recipient | Check in 1A.7; else a local SMTP stub in the harness | 1A.7 |
 | The owner's inputs arrive late (push permission, registry, SMTP, OAuth) | K1–K9 and phases 1–2 run locally without them; the roll-out at each milestone end waits and is recorded in Status | K8, K10, 1C.1 |
+| On a Linux host the toolchain container runs as uid 0, so files it writes into the bind-mounted checkout (`ci/.out`, `e2e/.bin`, `backend/web/dist`, `frontend/dist`) belong to root | Unchanged in K1; fix when a Linux developer machine or self-hosted runner is used | K8 |
 | A slice turns out larger than one run | The agent stops after the happy-path steps, reports, and the orchestrator splits the slice here in the plan | every slice |
 | One PDF writer for lists and reports | Built once in 2E.1 with a golden-file test; 2G.2 and 2G.4 only add layouts | 2E.1 |
 
