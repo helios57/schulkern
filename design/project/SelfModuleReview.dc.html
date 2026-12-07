@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -101,8 +102,8 @@ a{color:inherit}
               <div class="sk-help">Nötig für eine Überarbeitung, freiwillig beim Genehmigen. Nora sieht den Kommentar sofort.</div>
             </div>
             <div class="sk-actions">
-              <button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Genehmigen</button>
-              <button type="button" class="sk-btn" onClick="{{revise}}">Überarbeitung verlangen</button>
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Genehmigen</button>
+              <button type="button" class="sk-btn" onClick="{{revise}}" style="flex: 1 1 auto">Überarbeitung verlangen</button>
             </div>
           </sc-if>
           <sc-if value="{{decided}}" hint-placeholder-val="{{ false }}">
@@ -115,35 +116,75 @@ a{color:inherit}
             </div>
           </sc-if>
         </section>
+
+        <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card" aria-labelledby="sr-done" style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="sk-h3" id="sr-done">Abschluss</h2>
+            <p class="sk-xs sk-muted" style="margin: 0">Beim Selbstmodul trägst du als Coach den Abschluss ein, in der Abschlusswoche (14.–18.12.2026). Nora und ihre Eltern sehen ihn nach dem Speichern sofort.</p>
+            <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px">
+              <legend class="sk-label" style="padding: 0; margin-bottom: 6px">Hat Nora das Selbstmodul abgeschlossen?</legend>
+              <div class="sk-seg" style="display: flex">
+                <button type="button" aria-pressed="{{doneYes}}" onClick="{{setDoneYes}}">Abgeschlossen</button>
+                <button type="button" aria-pressed="{{doneNo}}" onClick="{{setDoneNo}}">Nicht abgeschlossen</button>
+              </div>
+            </fieldset>
+            <div class="sk-field">
+              <label class="sk-label" for="sr-pct">Ziele erreicht in Prozent (freiwillig)</label>
+              <input class="sk-input sk-num" id="sr-pct" type="text" inputmode="numeric" autocomplete="off" value="{{pct}}" onChange="{{setPct}}" style="max-width: 120px">
+            </div>
+            <div class="sk-field">
+              <label class="sk-label" for="sr-done-comment">Kommentar (freiwillig)</label>
+              <textarea class="sk-input" id="sr-done-comment" rows="3" value="{{doneComment}}" onChange="{{setDoneComment}}"></textarea>
+            </div>
+            <sc-if value="{{doneErr}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zuerst «Abgeschlossen» oder «Nicht abgeschlossen» wählen.</div>
+            </sc-if>
+            <div class="sk-actions">
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveDone}}">Abschluss speichern</button>
+            </div>
+            <div class="sk-sm" role="status">{{doneStatus}}</div>
+          </section>
+        </sc-if>
       </aside>
     </div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":880}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vorschlag","options":["Vorschlag","Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":880}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { stage: 'proposed', comment: '', err: false };
+    this.state = { stage: '', comment: '', err: false, done: '', pct: '', doneComment: '', doneErr: false, doneSaved: '' };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    // Tweak «stand»: the closing week starts with the approved self module, so the completion block is visible
+    const stage = st.stage || (this.props.stand === 'Abschlusswoche' ? 'approved' : 'proposed');
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 880px',
-      isProposed: st.stage === 'proposed', isRevision: st.stage === 'revision', isApproved: st.stage === 'approved',
-      decided: st.stage !== 'proposed',
+      isProposed: stage === 'proposed', isRevision: stage === 'revision', isApproved: stage === 'approved',
+      decided: stage !== 'proposed',
       comment: st.comment, hasComment: !!st.comment.trim(),
       setComment: (e) => this.setState({ comment: e.target.value, err: false }),
       invalid: st.err ? 'true' : 'false', err: st.err,
       approve: () => this.setState({ stage: 'approved', err: false }),
       revise: () => (st.comment.trim() ? this.setState({ stage: 'revision', err: false }) : this.setState({ err: true })),
-      status: st.stage === 'approved'
+      doneYes: st.done === 'yes' ? 'true' : 'false', doneNo: st.done === 'no' ? 'true' : 'false',
+      setDoneYes: () => this.setState({ done: 'yes', doneErr: false, doneSaved: '' }),
+      setDoneNo: () => this.setState({ done: 'no', doneErr: false, doneSaved: '' }),
+      pct: st.pct, setPct: (e) => this.setState({ pct: e.target.value, doneSaved: '' }),
+      doneComment: st.doneComment, setDoneComment: (e) => this.setState({ doneComment: e.target.value, doneSaved: '' }),
+      doneErr: st.doneErr,
+      saveDone: () => (st.done ? this.setState({ doneSaved: st.done, doneErr: false }) : this.setState({ doneErr: true })),
+      doneStatus: st.doneSaved === 'yes' ? 'Gespeichert um 15:52: abgeschlossen. Die 1,5 WS zählen in Noras Auswertung als abgeschlossen.'
+        : (st.doneSaved === 'no' ? 'Gespeichert um 15:52: nicht abgeschlossen. Nora und ihre Eltern sehen den Abschluss und deinen Kommentar.' : ''),
+      status: stage === 'approved'
         ? 'Genehmigt. Das Selbstmodul steht in Noras Plan und zählt mit 1,5 WS: 20,5 WS.'
         : 'Überarbeitung verlangt. Nora kann den Vorschlag anpassen und neu einreichen; ihr Plan bleibt bei 19 WS.'
     };

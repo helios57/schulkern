@@ -109,6 +109,8 @@
 .sk-btn--primary{border-color:transparent;background:var(--sk-primary);color:var(--sk-on-primary)}
 .sk-btn--primary:hover{background:var(--sk-primary-hover)}
 .sk-btn--ghost{border-color:transparent;background:transparent;color:var(--sk-primary-text)}
+.sk-btn--soft{border-color:transparent;background:var(--sk-primary-soft);color:var(--sk-primary-text)}
+.sk-btn--flush{padding-left:0;padding-right:0}
 .sk-btn--danger{border-color:var(--sk-danger);color:var(--sk-danger)}
 .sk-btn--icon{width:44px;padding:0}
 .sk-btn--block{width:100%}
@@ -158,6 +160,22 @@
 .sk-meter{height:8px;border-radius:99px;background:var(--sk-sunken);overflow:hidden}
 .sk-meter > span{display:block;height:100%;border-radius:99px;background:var(--sk-primary)}
 .sk-meter--warn > span{background:var(--sk-warn)}
+/* value bar: track = planned or enrolled, fill = done, optional dashed target tick; always next to a label and the numbers as text */
+.sk-bar{position:relative;display:block;min-width:0;height:12px}
+.sk-bar-track{display:block;height:100%;border:1px solid var(--sk-border-strong);border-radius:4px;background:var(--sk-sunken);overflow:hidden}
+.sk-bar-fill{display:block;height:100%;background:var(--sk-primary)}
+.sk-bar-tick{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed var(--sk-text)}
+.sk-bar--sm{height:10px}
+.sk-bar--sm .sk-bar-tick{top:-4px;bottom:-4px}
+/* chart legend: swatch + word */
+.sk-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:var(--sk-fs-xs);color:var(--sk-muted)}
+.sk-legend > span{display:inline-flex;align-items:center;gap:6px}
+.sk-key{flex:none;width:14px;height:10px;border-radius:3px;background:var(--sk-primary)}
+.sk-key--track{border:1px solid var(--sk-border-strong);background:var(--sk-sunken)}
+.sk-key--tick{width:0;height:14px;border-radius:0;background:transparent;border-left:2px dashed var(--sk-text)}
+/* key-figure tile: sk-card sk-stat with sk-over label, sk-stat-value + unit, optional chip, hint line */
+.sk-stat{display:flex;flex-direction:column;gap:4px;padding:12px}
+.sk-stat-value{font-size:var(--sk-fs-xl);font-weight:700;line-height:1.2}
 .sk-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sk-ok)}
 .sk-avatar{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--sk-primary-soft);color:var(--sk-primary-text);
   font-size:var(--sk-fs-xs);font-weight:700}
@@ -183,6 +201,11 @@
   color:var(--sk-text);font:500 var(--sk-fs-sm) var(--sk-font);text-align:left}
 button.sk-row{width:100%;cursor:pointer}
 .sk-row[aria-pressed="true"],.sk-row[aria-checked="true"]{border-color:var(--sk-primary);background:var(--sk-primary-soft)}
+/* effect line before a primary action whose saving tells other people: "… werden informiert" (ADR-23), followed by the optional message field */
+.sk-notice-line{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:var(--sk-r);background:var(--sk-primary-soft);color:var(--sk-primary-text);font-size:var(--sk-fs-sm)}
+.sk-notice-line .sk-i{flex:none;margin-top:1px}
+/* info note */
+.sk-row--info{border-color:transparent;background:var(--sk-primary-soft);color:var(--sk-primary-text)}
 
 /* week planner: one cell per time window */
 .sk-slot{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:4px 6px;border:1px solid transparent;border-radius:calc(var(--sk-r)*.6);
@@ -190,6 +213,8 @@ button.sk-row{width:100%;cursor:pointer}
 .sk-slot--pending{background:var(--sk-accent-soft);color:var(--sk-accent-text)}
 .sk-slot--study{background:var(--sk-sunken);color:var(--sk-muted)}
 .sk-slot--free{border:1px dashed var(--sk-border-strong);background:transparent;color:var(--sk-muted);font-weight:500}
+/* empty window in a week grid */
+.sk-slot--empty{border:1px dashed var(--sk-border);background:transparent}
 .sk-slot--warn{border-color:var(--sk-warn);background:var(--sk-warn-soft);color:var(--sk-warn)}
 
 /* ---------- responsive app shell (mobile first) ----------
@@ -203,11 +228,16 @@ button.sk-row{width:100%;cursor:pointer}
 .sk-brand{grid-area:brand;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--sk-border);background:var(--sk-surface);
   font-size:var(--sk-fs-sm);font-weight:650;line-height:1.2}
 .sk-brand .sk-avatar{margin-left:auto}
+/* bell with the unread count, in the brand block of every signed-in shell (links to Notifications) */
+.sk-bell{position:relative;flex:none}
+.sk-brand > span:not([class]){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-bell-count{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:var(--sk-accent);color:var(--sk-on-accent);font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.sk-brand .sk-bell + .sk-avatar{margin-left:0}
 .sk-menu{grid-area:menu;display:flex;border-top:1px solid var(--sk-border);background:var(--sk-surface)}
 .sk-menu a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:0 2px;
   color:var(--sk-muted);font-size:var(--sk-fs-xs);font-weight:650;text-decoration:none;text-align:center}
 .sk-menu a[aria-current="page"]{color:var(--sk-primary-text)}
-.sk-main{position:relative;grid-area:main;min-width:0;padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.sk-main{position:relative;grid-area:main;min-width:0;padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--sk-border-strong) transparent}
 .sk-cols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
 .sk-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .sk-actions .sk-btn{flex:1 1 auto}
@@ -222,7 +252,7 @@ button.sk-row{width:100%;cursor:pointer}
 .sk-help{margin-top:4px;font-size:var(--sk-fs-xs);color:var(--sk-muted)}
 .sk-error{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:var(--sk-fs-xs);font-weight:650;color:var(--sk-danger)}
 .sk-input[aria-invalid="true"]{border-color:var(--sk-danger)}
-textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vertical}
+textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vertical;field-sizing:content}
 .sk-fieldrow{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .sk-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:var(--sk-fs-sm);cursor:pointer}
 .sk-check input{width:20px;height:20px;margin:0;accent-color:var(--sk-primary)}
@@ -246,7 +276,15 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
 .sk-table--cards td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border:0;text-align:right}
 .sk-table--cards td::before{content:attr(data-label);flex:none;color:var(--sk-muted);font-size:var(--sk-fs-xs);font-weight:650;text-align:left}
 .sk-table--cards td:first-child{font-weight:650;font-size:var(--sk-fs-md);text-align:left}
-.sk-table--cards td:first-child::before{content:none}
+.sk-table--cards td:first-child::before,.sk-table--cards td:not([data-label])::before{content:none}
+/* chips stacked in a table cell: right-aligned on phone cards, left-aligned in the desktop table */
+.sk-stack{display:inline-flex;flex-direction:column;gap:4px;align-items:flex-end;text-align:right}
+/* sub-navigation of a section (e.g. Liste · Klassen und Coaches · Einladungen · Import) */
+.sk-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.sk-tabs a[aria-current="page"]{background:var(--sk-primary-soft)}
+/* phone: bands pinned inside .sk-main (sticky offsets start at its 16px padding) */
+.sk-pin-top{position:sticky;top:-16px;z-index:2;margin:0 -16px;border-width:1px 0;border-radius:0}
+.sk-pin-bottom{position:sticky;bottom:-16px;z-index:2;margin:0 -16px -16px;padding:10px 16px;border-top:1px solid var(--sk-border);background:var(--sk-surface);box-shadow:0 16px 0 var(--sk-surface)}
 
 @media (prefers-reduced-motion:reduce){.sk *{transition:none !important;animation:none !important}}
 
@@ -255,6 +293,8 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
   .sk-app--bare{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
   .sk-brand{padding:16px 20px 8px;border-bottom:0;border-right:1px solid var(--sk-border)}
   .sk-brand .sk-avatar{display:none}
+  .sk-brand{gap:8px;padding-right:10px}
+  .sk-bell{width:40px}
   .sk-menu{flex-direction:column;gap:4px;padding:8px 12px 16px;border-top:0;border-right:1px solid var(--sk-border)}
   .sk-menu a{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;padding:0 12px;border-radius:var(--sk-r);font-size:var(--sk-fs-sm);text-align:left}
   .sk-menu a:hover{background:var(--sk-sunken)}
@@ -262,11 +302,15 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
   .sk-main{padding:32px;gap:20px;overflow:visible}
   .sk-cols{gap:20px}
   .sk-actions .sk-btn{flex:none}
+  .sk-actions--fill .sk-btn{flex:1 1 auto}
+  .sk-stack{align-items:flex-start;text-align:left}
+  .sk-pin-top{top:0;margin:0;border-width:1px;border-radius:calc(var(--sk-r) + 4px)}
+  .sk-pin-bottom{position:static;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
   .sk-only-desk{display:revert}
   .sk-only-phone{display:none}
   .sk-h1{font-size:var(--sk-fs-2xl)}
   .sk-fieldrow{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .sk-kv{grid-template-columns:minmax(120px,max-content) minmax(0,1fr)}
+  .sk-kv{grid-template-columns:minmax(88px,max-content) minmax(0,1fr)}
   .sk-kv dt{margin-top:0;padding:4px 0}
   .sk-kv dd{padding:4px 0}
   .sk-table--cards thead{display:table-header-group}

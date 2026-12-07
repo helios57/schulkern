@@ -3,7 +3,8 @@
 Usage (repo root):  python design/tools/layout.py
 Every screen <Name>.dc.html (desktop, fluid) is placed next to its phone wrapper <Name>Phone.dc.html.
 Sections and order are defined below; a screen whose file is missing is skipped. Heights come from each
-board's $preview, "is_interactive" from the presence of event handlers. Keeps createdOnFiles and title.
+board's $preview, "is_interactive" from the presence of event handlers. Boards of 794 x 1123 are A4 pages (PDF layouts).
+Keeps createdOnFiles and title.
 """
 import io, json, os, re
 
@@ -13,10 +14,10 @@ SECTIONS = [
         ('Main', 'Design system'), ('ThemeStudio', 'School theme (admin)'), ('Appearance', 'Personal appearance')]),
     ('Sign-in and account', [
         ('Login', 'Login'), ('LoginSent', 'Login: link sent and confirm'), ('Invite', 'Invitation'),
-        ('Totp', 'Second factor'), ('Account', 'Account and calendar export'), ('Feedback', 'Test build: feedback')]),
+        ('Totp', 'Second factor'), ('Account', 'Account and calendar export'), ('Notifications', 'Notifications'), ('Feedback', 'Test build: feedback')]),
     ('Students and guardians: find modules and enrol', [
         ('Browse', 'Find modules and enrol'), ('OfferingInfo', 'Module details'), ('Planner', 'Epoch plan (week planner)'),
-        ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions'),
+        ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions'), ('SelfReflection', 'Self-reflection'),
         ('Reports', 'Epoch and year report'), ('ReportPdf', 'PDF: epoch report (A4)'), ('ReportYearPdf', 'PDF: year report (A4)')]),
     ('Teachers and coaches: create, release, decide', [
         ('Modules', 'My modules'), ('ModuleEdit', 'Create a module'), ('OfferingEdit', 'Offer for an epoch and release'),
@@ -28,12 +29,13 @@ SECTIONS = [
         ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches')]),
     ('Office: epochs and offerings', [
         ('Epochs', 'Epochs of the year'), ('Catalog', 'Offerings of an epoch'), ('OfferingDetail', 'Offering'),
-        ('Enrolments', 'Enrolments and draw')]),
+        ('Enrolments', 'Enrolments and draw'), ('ModuleImport', 'Catalog import (CSV)')]),
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),
 ]
 PAIRS_PER_ROW = 4
+A4 = (794, 1123)  # fixed PDF pages: no expand, marked as A4 paper
 DESK_W, PHONE_W, PHONE_H, GAP, PAIR_GAP, ROW_GAP, TITLE_GAP = 1280, 390, 844, 80, 200, 160, 420
 
 
@@ -69,6 +71,8 @@ for s, (section, screens) in enumerate(SECTIONS):
             entry = {'x': x, 'y': y, 'w': w, 'h': h, 'title': title}
             if name != 'Main' and w == DESK_W:
                 entry['expand'] = 'fill'
+            if (w, h) == A4:
+                entry['paper'] = 'a4'
             if interactive:
                 entry['is_interactive'] = True
             boards[name + '.dc.html'] = entry

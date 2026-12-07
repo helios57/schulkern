@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -39,10 +40,10 @@ a{color:inherit}
       </div>
     </header>
 
-    <nav aria-label="Bereich Personen" style="display: flex; flex-wrap: wrap; gap: 4px">
+    <nav class="sk-tabs" aria-label="Bereich Personen">
       <a class="sk-btn sk-btn--ghost" href="People.dc.html">Liste</a>
       <a class="sk-btn sk-btn--ghost" href="Classes.dc.html">Klassen und Coaches</a>
-      <a class="sk-btn sk-btn--ghost" href="#einladungen" aria-current="page" style="background: var(--sk-primary-soft)">Einladungen</a>
+      <a class="sk-btn sk-btn--ghost" href="#einladungen" aria-current="page">Einladungen</a>
       <a class="sk-btn sk-btn--ghost" href="RosterImport.dc.html">Import</a>
     </nav>
 
@@ -60,14 +61,14 @@ a{color:inherit}
             <sc-if value="{{g.has}}" hint-placeholder-val="{{ false }}">
               <label class="sk-check" style="flex-wrap: wrap; padding: 4px 0">
                 <input type="checkbox" checked="{{g.on}}" onChange="{{g.toggle}}">
-                <span style="flex: 1 1 110px; min-width: 0">{{g.label}}</span>
+                <span style="flex: 1 1 70px; min-width: 0">{{g.label}}</span>
                 <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{g.pending}}</span>
               </label>
             </sc-if>
             <sc-if value="{{g.none}}" hint-placeholder-val="{{ true }}">
               <div class="sk-check" style="flex-wrap: wrap; padding: 4px 0; cursor: default">
                 <span aria-hidden="true" style="width: 20px; flex: none"></span>
-                <span class="sk-muted" style="flex: 1 1 110px; min-width: 0">{{g.label}}</span>
+                <span class="sk-muted" style="flex: 1 1 70px; min-width: 0">{{g.label}}</span>
                 <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Alle eingeladen</span>
               </div>
             </sc-if>
@@ -79,7 +80,7 @@ a{color:inherit}
           <sc-if value="{{hasPreview}}" hint-placeholder-val="{{ true }}">
             <section aria-labelledby="iv-prev" style="display: flex; flex-direction: column; gap: 8px">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px">
-                <h3 class="sk-h3" id="iv-prev" style="flex: 1 1 160px">{{previewTitle}}</h3>
+                <h3 class="sk-h3" id="iv-prev" style="flex: 1 1 110px">{{previewTitle}}</h3>
                 <sc-for list="{{langCounts}}" as="l" hint-placeholder-count="2">
                   <span class="sk-chip">{{l.label}}</span>
                 </sc-for>

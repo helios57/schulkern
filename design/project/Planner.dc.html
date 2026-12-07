@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -41,21 +42,35 @@ a{color:inherit}
       </nav>
     </div>
 
-    <section class="sk-card" aria-label="Dein Stand" style="position: sticky; top: 0; z-index: 2; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; box-shadow: var(--sk-shadow-1)">
-      <div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+    <section class="sk-card sk-pin-top" aria-label="Dein Stand" style="{{standStyle}}">
+      <div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: {{standGap}}">
         <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px">
           <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{ws}}</span>
-          <span class="sk-sm sk-strong" style="flex: 1 1 auto">Wochenstunden</span>
-          <span class="sk-sm sk-muted sk-num" style="white-space: nowrap">Ziel 22–24 · {{count}} Module</span>
+          <span class="sk-sm sk-strong" style="flex: 1 1 auto"><span class="sk-only-phone">WS</span><span class="sk-only-desk">Wochenstunden</span></span>
+          <span class="sk-sm sk-muted sk-num" style="white-space: nowrap">{{standRight}}</span>
         </div>
         <div class="sk-meter"><span style="width: {{wsPct}}"></span></div>
-        <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
+        <sc-if value="{{notPhone}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
+        </sc-if>
       </div>
-      <div class="sk-actions">
-        <span class="sk-chip">{{stateLabel}}</span>
-        <button type="button" class="sk-btn sk-btn--primary" onClick="{{submit}}">{{submitLabel}}</button>
-      </div>
+      <sc-if value="{{notPhone}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-actions">
+          <span class="sk-chip">{{stateLabel}}</span>
+          <button type="button" class="sk-btn sk-btn--primary" onClick="{{submit}}">{{submitLabel}}</button>
+        </div>
+      </sc-if>
     </section>
+
+    <sc-if value="{{hasClash}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="status">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+        <div style="flex: 1; min-width: 0">
+          <div class="sk-strong">Holzwerkstatt II ist neu am Donnerstag, 13:30–15:45 (bisher Dienstag).</div>
+          <div class="sk-sm">Geändert von Lukas Meier: «Der Werkraum ist am Dienstag besetzt.» Zeitfenster doppelt belegt: Theater. Beide Einschreibungen bleiben, bis du eine abwählst; dein Coach sieht den Hinweis auch.</div>
+        </div>
+      </div>
+    </sc-if>
 
     <p class="sk-sm sk-muted" style="margin: 0">Wähle in jedem Zeitfenster ein Modul. Du siehst alle Angebote, die in diesem Fenster stattfinden. Tippe noch einmal, um die Wahl aufzuheben.</p>
 
@@ -87,7 +102,8 @@ a{color:inherit}
                   <span aria-hidden="true" style="{{o.dot}}"></span>
                   <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
                     <span class="sk-strong" style="line-height: 1.25">{{o.title}}</span>
-                    <span class="sk-xs sk-muted" style="display: flex; flex-wrap: wrap; column-gap: 4px"><sc-if value="{{o.hasLead}}" hint-placeholder-val="{{ true }}"><span style="white-space: nowrap">{{o.lead}}</span></sc-if><span>{{o.kind}}</span></span>
+                    <sc-if value="{{o.hasTopic}}" hint-placeholder-val="{{ false }}"><span class="sk-xs">Thema: {{o.topic}}</span></sc-if>
+                    <span class="sk-xs sk-muted" style="overflow: hidden"><span style="display: flex; flex-wrap: wrap; margin-left: -11px"><sc-if value="{{o.hasLead}}" hint-placeholder-val="{{ true }}"><span style="white-space: nowrap; padding-left: 11px">{{o.lead}}</span></sc-if><span style="position: relative; padding-left: 11px"><span aria-hidden="true" style="position: absolute; left: 3px">·</span>{{o.kind}}</span></span></span>
                     <sc-if value="{{o.hasNote}}" hint-placeholder-val="{{ false }}"><span class="{{o.noteCls}}" style="align-self: flex-start; margin-top: 2px; white-space: normal">{{o.note}}</span></sc-if>
                   </span>
                 </button>
@@ -105,11 +121,34 @@ a{color:inherit}
       </div>
       <a href="SelfModule.dc.html" class="sk-btn">Selbstmodul vorschlagen</a>
     </section>
+    <sc-if value="{{hasUndoDesk}}" hint-placeholder-val="{{ false }}">
+      <div style="position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: center">
+        <div class="sk-toast" role="status" style="padding: 2px 6px 2px 14px">
+          <span>{{undoText}}</span>
+          <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer">Rückgängig</button>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isPhone}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-pin-bottom" style="display: flex; flex-direction: column; gap: 6px">
+        <sc-if value="{{hasUndoPhone}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; justify-content: center"><div class="sk-toast" role="status" style="padding: 2px 6px 2px 14px">
+          <span>{{undoText}}</span>
+          <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer">Rückgängig</button>
+        </div></div>
+        </sc-if>
+        <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span class="sk-chip">{{stateShort}}</span>
+          <button type="button" class="sk-btn sk-btn--primary" onClick="{{submit}}" style="flex: 1 1 auto">{{submitLabel}}</button>
+        </div>
+      </div>
+    </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Angebot verschoben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1780}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -117,11 +156,12 @@ class Component extends DCLogic {
       day: 'Di', submitted: false,
       sel: {
         Mo1: 'lern-mo1', Mo2: 'gesch', Mo3: 'engl', Mo4: 'math',
-        Di1: 'franz', Di2: 'geo1', Di4: 'holz',
+        Di1: 'franz', Di2: 'geo1', Di3: 'hand', Di4: 'holz',
         Mi1: 'deutsch', Mi2: 'chor',
         Do1: 'nt1', Do2: 'geom', Do4: 'theater',
         Fr1: 'recht', Fr2: 'rat'
-      }
+      },
+      trial: { hand: true }, undo: null
     };
   }
   renderVals() {
@@ -161,30 +201,50 @@ class Component extends DCLogic {
       if (!(d === 'Mi' && i === 2)) O.push({ id: 'lern-' + d.toLowerCase() + (i + 1), d: d, w: i + 1, len: 1, title: 'Lernzeit', ws: 0, kind: 'betreut, ohne WS', note: '', noteKind: '', study: true });
     }));
     const byId = {}; O.forEach((o) => { byId[o.id] = o; });
+    byId.holz.topic = 'Vogelhaus';
+    // Tweak «stand»: the teacher moved Holzwerkstatt II from Tue to Thu; Nora keeps both enrolments and sees the clash
+    const moved = this.props.stand === 'Angebot verschoben';
+    const sel = Object.assign({}, st.sel);
+    const clash = {};
+    if (moved && sel.Di4 === 'holz') {
+      byId.holz.d = 'Do';
+      delete sel.Di4;
+      if (sel.Do4 === 'theater') { clash.holz = 'Theater'; clash.theater = 'Holzwerkstatt II'; } else { sel.Do4 = 'holz'; }
+    }
     const fmt = (n) => String(n).replace('.', ',');
-    const selOf = (d, w) => st.sel[d + w] ? byId[st.sel[d + w]] : null;
+    const selOf = (d, w) => sel[d + w] ? byId[sel[d + w]] : null;
     const coveredBy = (d, w) => { const p = w > 1 ? selOf(d, w - 1) : null; return p && p.len === 2 ? p : null; };
     const pick = (o) => () => {
-      const key = o.d + o.w;
-      const sel = Object.assign({}, st.sel);
-      if (sel[key] === o.id) { delete sel[key]; } else {
-        sel[key] = o.id;
-        if (o.len === 2) delete sel[o.d + (o.w + 1)];
+      const key = clash[o.id] && o.id === 'holz' ? 'Di4' : o.d + o.w;
+      const next = Object.assign({}, st.sel);
+      const trial = Object.assign({}, st.trial);
+      let undo = null;
+      if (next[key] === o.id) {
+        // tapping the chosen module again removes it; the toast offers to undo
+        delete next[key];
+        undo = { key: key, id: o.id, title: o.title, trial: !!trial[o.id] };
+      } else {
+        next[key] = o.id;
+        delete trial[o.id];
+        if (o.len === 2) delete next[o.d + (o.w + 1)];
       }
-      this.setState({ sel: sel, submitted: false });
+      this.setState({ sel: next, trial: trial, undo: undo, submitted: false });
     };
     const dotStyle = (on) => 'flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid ' +
       (on ? 'var(--sk-primary); background: radial-gradient(circle, var(--sk-primary) 0 45%, transparent 50%)' : 'var(--sk-border-strong)');
     const optionVm = (o) => {
-      const on = st.sel[o.d + o.w] === o.id;
+      const on = sel[o.d + o.w] === o.id || !!clash[o.id];
+      const isTrial = on && !!st.trial[o.id];
       const until = times[o.d][o.w - 1 + o.len - 1][1];
       let note = o.note, cls = 'sk-chip';
       if (o.noteKind === 'rule') { cls = 'sk-chip sk-chip--warn'; note = on ? o.note + ' · wartet auf Entscheid' : o.note; }
       if (o.noteKind === 'limit') { cls = on ? 'sk-chip sk-chip--accent' : 'sk-chip'; note = on ? 'Platz angefragt · ' + o.note : o.note; }
+      if (isTrial) { cls = 'sk-chip sk-chip--primary'; note = 'Schnuppern · zählt keine WS'; }
+      if (clash[o.id]) { cls = 'sk-chip sk-chip--warn'; note = 'Zeitfenster doppelt belegt: ' + clash[o.id]; }
       return {
         title: o.title, on: on, pick: pick(o), dot: dotStyle(on),
-        lead: (o.len === 2 ? 'bis ' + until + ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS ·' : ''), hasLead: o.len === 2 || !!o.ws, kind: o.kind,
-        hasNote: !!note, note: note, noteCls: cls
+        lead: (o.len === 2 ? 'bis ' + until : '') + (o.len === 2 && o.ws ? ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS' : ''), hasLead: o.len === 2 || !!o.ws, kind: o.kind,
+        hasNote: !!note, note: note, noteCls: cls, hasTopic: !!o.topic, topic: o.topic || ''
       };
     };
     const cellVm = (d, i, style) => {
@@ -196,6 +256,7 @@ class Component extends DCLogic {
         covered: !!cov, coveredBy: cov ? cov.title : '', coveredUntil: t[1],
         fixed: false, choose: !cov,
         options: cov ? [] : O.filter((o) => o.d === d && o.w === w).map(optionVm)
+          .sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0))
       };
     };
     const coaching = (style) => ({ style: style, time: '11:00–11:45', label: '', covered: false, fixed: true, fixedTitle: 'Coaching', fixedMeta: 'Lukas Meier', choose: false, options: [] });
@@ -212,12 +273,15 @@ class Component extends DCLogic {
       }));
     }
 
-    const chosen = Object.keys(st.sel).map((k) => byId[st.sel[k]]);
-    const ws = chosen.reduce((a, o) => a + o.ws, 0) + 1.5;
-    const count = chosen.filter((o) => !o.study).length + 1;
-    const pending = chosen.filter((o) => o.noteKind).length;
+    const chosen = Object.keys(sel).map((k) => byId[sel[k]]).concat(clash.holz ? [byId.holz] : []);
+    // a trial (Schnuppern) occupies its window but counts no weekly hours and holds no place
+    const regular = chosen.filter((o) => !st.trial[o.id]);
+    const ws = regular.reduce((a, o) => a + o.ws, 0) + 1.5;
+    const count = regular.filter((o) => !o.study).length + 1;
+    const pending = regular.filter((o) => o.noteKind).length;
     const missing = 22 - ws;
     const totalWindows = (d) => times[d].length;
+    const hasClash = !!clash.holz;
     const doneWindows = (d) => times[d].filter((t, i) => selOf(d, i + 1) || coveredBy(d, i + 1)).length;
     return {
       hue: this.props.hue ?? 220,
@@ -229,6 +293,18 @@ class Component extends DCLogic {
       days: dayNames.map((d) => ({ name: d, on: st.day === d, done: doneWindows(d) + '/' + totalWindows(d), pick: () => this.setState({ day: d }) })),
       cells: cells,
       ws: fmt(ws), count: count,
+      hasClash: hasClash,
+      hasUndoDesk: !!st.undo && !phone, hasUndoPhone: !!st.undo && phone, undoText: st.undo ? st.undo.title + ' entfernt' : '',
+      undo: () => this.setState({
+        undo: null, sel: Object.assign({}, st.sel, { [st.undo.key]: st.undo.id }),
+        trial: st.undo.trial ? Object.assign({}, st.trial, { [st.undo.id]: true }) : st.trial
+      }),
+      // phone: slim band pinned under the top bar, the action pinned above the bottom bar; desktop: one card
+      standStyle: 'display: flex; flex-wrap: wrap; align-items: center; box-shadow: var(--sk-shadow-1); ' + (phone ? 'padding: 6px 16px 10px; gap: 4px' : 'padding: 12px 16px; gap: 8px 20px'),
+      standGap: phone ? '4px' : '6px',
+      standRight: phone ? 'Ziel 22–24 · ' + (missing > 0 ? 'noch ' + fmt(missing) + ' WS' : 'erreicht') : 'Ziel 22–24 · ' + count + ' Module',
+      isPhone: phone, notPhone: !phone,
+      stateShort: st.submitted ? 'Eingereicht' : 'Entwurf',
       wsPct: Math.min(100, Math.round(100 * ws / 24)) + '%',
       wsHint: (missing > 0 ? 'Noch ' + fmt(missing) + ' WS bis zu deinem Ziel.' : 'Ziel erreicht.') + (pending === 1 ? ' 1 Platz oder Entscheid offen.' : (pending ? ' ' + pending + ' Plätze oder Entscheide offen.' : '')),
       stateLabel: st.submitted ? 'Eingereicht' : 'Entwurf · gespeichert 14:02',

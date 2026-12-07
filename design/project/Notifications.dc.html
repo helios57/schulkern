@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mitteilungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="#mitteilungen" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-current="page" aria-label="{{bellLabel}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}"><span class="sk-bell-count" aria-hidden="true">{{unread}}</span></sc-if></a>
+    <span class="sk-avatar" role="img" aria-label="{{who}}">{{ini}}</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="m" hint-placeholder-count="3">
+      <a href="{{m.href}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.icon}}"/></svg><span class="sk-only-desk">{{m.label}}</span><span class="sk-only-phone">{{m.short}}</span></a>
+    </sc-for>
+  </nav>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Mitteilungen</h1>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <span class="sk-chip sk-chip--primary sk-num">{{unreadLabel}}</span>
+          <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
+        </div>
+      </div>
+      <sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}">
+        <button type="button" class="sk-btn" onClick="{{readAll}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Alle als gelesen markieren</button>
+      </sc-if>
+    </header>
+    <p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">Hier steht alles, was andere an deinen Sachen geändert oder entschieden haben: was sich geändert hat, wer es war und eine Nachricht dazu. Die neuesten zuerst; gelesene bleiben stehen.</p>
+
+    <sc-if value="{{hasItems}}" hint-placeholder-val="{{ true }}">
+      <ul aria-label="Mitteilungen" style="list-style: none; margin: 0; padding: 0; max-width: 720px; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{items}}" as="n" hint-placeholder-count="5">
+          <li class="sk-card" style="{{n.style}}">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px">
+              <sc-if value="{{n.isNew}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>Neu</span></sc-if>
+              <sc-if value="{{n.isRead}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></sc-if>
+              <span class="sk-xs sk-muted sk-num" style="flex: 1 1 auto; text-align: right">{{n.when}}</span>
+            </div>
+            <div>
+              <div class="sk-over">{{n.topic}}</div>
+              <div class="sk-strong">{{n.what}}</div>
+            </div>
+            <div class="sk-sm"><span class="sk-muted">Geändert von</span> {{n.by}}</div>
+            <sc-if value="{{n.hasMsg}}" hint-placeholder-val="{{ false }}">
+              <p class="sk-sm" style="margin: 0; padding: 8px 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">«{{n.msg}}»</p>
+            </sc-if>
+            <div class="sk-actions">
+              <a href="{{n.href}}" class="sk-btn sk-btn--soft" onClick="{{n.open}}">{{n.link}}<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+              <sc-if value="{{n.isNew}}" hint-placeholder-val="{{ true }}">
+                <button type="button" class="sk-btn sk-btn--ghost" aria-label="{{n.readLabel}}" onClick="{{n.open}}">Als gelesen markieren</button>
+              </sc-if>
+            </div>
+          </li>
+        </sc-for>
+      </ul>
+    </sc-if>
+
+    <sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-empty sk-card" style="max-width: 720px">
+        <svg class="sk-i" style="width: 28px; height: 28px" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>
+        <div class="sk-strong">Noch keine Mitteilungen.</div>
+        <div>Sobald jemand etwas ändert oder entscheidet, das dich betrifft, steht es hier.</div>
+      </div>
+    </sc-if>
+    <p class="sk-xs sk-muted" style="margin: 0; max-width: 720px">Ob du dazu auch eine E-Mail bekommst, stellst du im <a href="Account.dc.html">Konto</a> ein. E-Mails nennen nur das Thema und führen hierher.</p>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Lehrperson","Schulleitung"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { read: {} };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const role = this.props.rolle ?? 'Schülerin';
+    const I = {
+      home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+      user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6',
+      people: 'M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5',
+      down: 'M12 4v11M7 10l5 5 5-5M4 20h16', sliders: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'
+    };
+    const m = (href, icon, label, short) => ({ href: href, icon: I[icon], label: label, short: short || label });
+    const family = [m('MyWeek.dc.html', 'home', 'Start'), m('Planner.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')];
+    // one entry: id, new?, when, topic, what changed (before → after), who, message, link label, link target
+    const roles = {
+      'Schülerin': { who: 'Nora Keller', ini: 'NK', menu: family, items: [
+        ['n1', 1, 'Heute, 14:02', 'Holzwerkstatt II', 'Zeit: Di 13:30–15:45 → Do 13:30–15:45', 'Lukas Meier (Lehrperson)', 'Der Werkraum ist am Dienstag besetzt.', 'Zum Wochenplan', 'Planner.dc.html'],
+        ['n2', 1, 'Gestern, 16:10', 'Schnuppern in Handarbeit', 'Wartet auf Entscheid → angenommen', 'Lukas Meier (Coach)', 'Zwei Wochen sind in Ordnung.', 'Zum Modul', 'OfferingInfo.dc.html'],
+        ['n3', 1, '15.12.2026, 16:40', 'Mathematik: Prozentrechnen', 'Abschluss: offen → abgeschlossen', 'Lukas Meier (Lehrperson)', '', 'Zum Abschlussblatt', 'Completions.dc.html'],
+        ['n4', 0, '07.10.2026, 09:15', 'Dein Plan für Epoche 2', 'Eingereicht → bestätigt', 'Lukas Meier (Coach)', '', 'Zu meiner Woche', 'MyWeek.dc.html'],
+        ['n5', 0, '06.10.2026, 11:30', 'Selbstmodul «Solar-Wetterstation»', 'Vorgeschlagen → genehmigt', 'Lukas Meier (Coach)', 'Guter Plan. Denk an die Messreihe über zwei Wochen.', 'Zum Selbstmodul', 'SelfModule.dc.html']
+      ] },
+      'Elternteil': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+        ['n1', 1, 'Heute, 14:02', 'Nora · Holzwerkstatt II', 'Zeit: Di 13:30–15:45 → Do 13:30–15:45', 'Lukas Meier (Lehrperson)', 'Der Werkraum ist am Dienstag besetzt.', 'Zu Noras Woche', 'MyWeek.dc.html'],
+        ['n2', 1, 'Gestern, 16:10', 'Nora · Schnuppern in Handarbeit', 'Wartet auf Entscheid → angenommen', 'Lukas Meier (Coach)', 'Zwei Wochen sind in Ordnung.', 'Zum Modul', 'OfferingInfo.dc.html'],
+        ['n3', 1, '26.10.2026, 08:05', 'Leo · Werken', 'Nicht eingeschrieben → eingeschrieben (in Vertretung)', 'Lukas Meier (Coach)', '', 'Zu Leos Woche', 'MyWeek.dc.html'],
+        ['n4', 0, '07.10.2026, 09:15', 'Nora · Plan für Epoche 2', 'Eingereicht → bestätigt', 'Lukas Meier (Coach)', '', 'Zu Noras Woche', 'MyWeek.dc.html']
+      ] },
+      'Lehrperson': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 10:26', 'Module für Epoche 3', 'Importiert: 12 Angebote als Entwurf', 'Karin Tobler (Schulleitung)', 'Bitte prüfen und freigeben.', 'Zu meinen Modulen', 'Modules.dc.html'],
+        ['n2', 1, 'Gestern, 15:12', 'Coachees', 'Lara Wenger, Tim Aebi: Coach Lukas Meier → Petra Lang', 'Karin Tobler (Schulleitung)', 'Petra Lang begleitet neu die OS 7.', 'Zu meinen Coachees', 'CoachPlans.dc.html'],
+        ['n3', 1, '27.10.2026, 14:05', 'Anfrage: Lara Wenger ins Robotik-Labor · G1', 'Offen → bewilligt', 'Karin Tobler (Schulleitung)', 'Simon Graf ist einverstanden.', 'Zu Laras Plan', 'CoachPlans.dc.html'],
+        ['n4', 0, '06.10.2026, 14:02', 'Plan von Nora Keller', 'Entwurf → eingereicht', 'Nora Keller', '', 'Plan ansehen', 'CoachPlans.dc.html']
+      ] },
+      'Schulleitung': { who: 'Karin Tobler', ini: 'KT', menu: [m('Dashboard.dc.html', 'home', 'Übersicht'), m('People.dc.html', 'people', 'Personen'), m('Catalog.dc.html', 'grid', 'Module'), m('Exports.dc.html', 'down', 'Exporte'), m('SettingsSchool.dc.html', 'sliders', 'Einstellungen', 'Schule')], items: [
+        ['n1', 1, 'Heute, 11:20', 'Anfrage von Lukas Meier', 'Neu: Lara Wenger ins Robotik-Labor · G1 (Angebot voll)', 'Lukas Meier (Coach)', '', 'Zu den Anfragen', 'Requests.dc.html'],
+        ['n2', 1, 'Gestern, 19:12', 'Anfrage von Reto Wyss', 'Neu: Mael von Werken abmelden (Fenster geschlossen)', 'Reto Wyss (Vater)', '', 'Zu den Anfragen', 'Requests.dc.html'],
+        ['n3', 1, '26.10.2026, 14:02', 'Holzwerkstatt II', 'Zeit: Di 13:30–15:45 → Do 13:30–15:45', 'Lukas Meier (Lehrperson)', 'Der Werkraum ist am Dienstag besetzt.', 'Zum Angebot', 'OfferingDetail.dc.html'],
+        ['n4', 0, '07.10.2026, 08:12', 'Abgleich mit der Schulverwaltung', 'Probelauf: 3 Änderungen, 1 Fehler', 'Andrea Brunner (Sekretariat)', '', 'Zum Import', 'RosterImport.dc.html']
+      ] }
+    };
+    const r = roles[role] || roles['Schülerin'];
+    const all = this.props.liste === 'Leer' ? [] : r.items;
+    const isNew = (x) => !!x[1] && !st.read[role + x[0]] && !st.read[role + 'all'];
+    const unread = all.filter(isNew).length;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1320px',
+      who: r.who, ini: r.ini, menu: r.menu,
+      unread: String(unread), hasUnread: unread > 0,
+      bellLabel: unread ? 'Mitteilungen, ' + unread + ' ungelesen' : 'Mitteilungen, alle gelesen',
+      unreadLabel: unread === 0 ? 'Alles gelesen' : (unread === 1 ? '1 ungelesen' : unread + ' ungelesen'),
+      readAll: () => this.setState({ read: Object.assign({}, st.read, { [role + 'all']: true }) }),
+      hasItems: all.length > 0, noItems: all.length === 0,
+      items: all.map((x) => ({
+        isNew: isNew(x), isRead: !isNew(x), when: x[2], topic: x[3], what: x[4], by: x[5], msg: x[6], hasMsg: !!x[6], link: x[7], href: x[8],
+        readLabel: x[3] + ' als gelesen markieren',
+        style: 'display: flex; flex-direction: column; gap: 8px; padding: 12px 16px' + (isNew(x) ? '; border-color: var(--sk-primary)' : ''),
+        open: () => this.setState({ read: Object.assign({}, st.read, { [role + x[0]]: true }) })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -40,8 +41,8 @@ a{color:inherit}
       <a class="sk-btn sk-btn--primary" href="PersonEdit.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Person hinzufügen</a>
     </header>
 
-    <nav aria-label="Bereich Personen" style="display: flex; flex-wrap: wrap; gap: 4px">
-      <a class="sk-btn sk-btn--ghost" href="#liste" aria-current="page" style="background: var(--sk-primary-soft)">Liste</a>
+    <nav class="sk-tabs" aria-label="Bereich Personen">
+      <a class="sk-btn sk-btn--ghost" href="#liste" aria-current="page">Liste</a>
       <a class="sk-btn sk-btn--ghost" href="Classes.dc.html">Klassen und Coaches</a>
       <a class="sk-btn sk-btn--ghost" href="Invitations.dc.html">Einladungen</a>
       <a class="sk-btn sk-btn--ghost" href="RosterImport.dc.html">Import</a>
@@ -173,35 +174,35 @@ class Component extends DCLogic {
     const st = this.state;
 
     const students = [
-      'Ben Ammann|Kindergarten|Basisstufe|Miriam Hofer|nologin', 'Lia Bachmann|1. Klasse|Basisstufe|Miriam Hofer|nologin',
+      'Ben Aeschlimann|Kindergarten|Basisstufe|Miriam Hofer|nologin', 'Lia Bachmann|1. Klasse|Basisstufe|Miriam Hofer|nologin',
       'Noel Christen|2. Klasse|Basisstufe|Miriam Hofer|nologin', 'Mara Egli|Kindergarten|Basisstufe|Miriam Hofer|nologin',
       'Jan Fischer|1. Klasse|Basisstufe|Miriam Hofer|nologin', 'Zoe Hug|2. Klasse|Basisstufe|Miriam Hofer|nologin',
       'Nils Jost|Kindergarten|Basisstufe|Miriam Hofer|nologin', 'Ida Kälin|1. Klasse|Basisstufe|Miriam Hofer|nologin',
-      'Max Lauber|2. Klasse|Basisstufe|Miriam Hofer|nologin', 'Ella Marti|Kindergarten|Basisstufe|Miriam Hofer|nologin',
-      'Leo Keller|3. Klasse|3./4. Klasse|Pascal Wenger|nologin', 'Mael Wyss|4. Klasse|3./4. Klasse|Pascal Wenger|nologin',
-      'Anna Nussbaum|3. Klasse|3./4. Klasse|Pascal Wenger|nologin', 'Rafael Oberli|4. Klasse|3./4. Klasse|Pascal Wenger|nologin',
-      'Lea Pfister|3. Klasse|3./4. Klasse|Pascal Wenger|nologin', 'Samuel Rüegg|4. Klasse|3./4. Klasse|Pascal Wenger|nologin',
-      'Nina Schär|3. Klasse|3./4. Klasse|Pascal Wenger|nologin', 'Tobias Suter|4. Klasse|3./4. Klasse|Pascal Wenger|nologin',
-      'Alina Tanner|3. Klasse|3./4. Klasse|Pascal Wenger|nologin',
-      'Emma Vogel|6. Klasse|5./6. Klasse|Sarah Kunz|nologin', 'Levin Kaufmann|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
+      'Max Lauber|2. Klasse|Basisstufe|Miriam Hofer|nologin', 'Ella Mathys|Kindergarten|Basisstufe|Miriam Hofer|nologin',
+      'Leo Keller|3. Klasse|3./4. Klasse|Lukas Meier|nologin', 'Mael Wyss|4. Klasse|3./4. Klasse|Lukas Meier|nologin',
+      'Anna Nussbaum|3. Klasse|3./4. Klasse|Ruth Ammann|nologin', 'Rafael Oberli|4. Klasse|3./4. Klasse|Ruth Ammann|nologin',
+      'Lea Pfister|3. Klasse|3./4. Klasse|Ruth Ammann|nologin', 'Samuel Rüegg|4. Klasse|3./4. Klasse|Ruth Ammann|nologin',
+      'Nina Schär|3. Klasse|3./4. Klasse|Ruth Ammann|nologin', 'Tobias Suter|4. Klasse|3./4. Klasse|Ruth Ammann|nologin',
+      'Alina Tanner|3. Klasse|3./4. Klasse|Ruth Ammann|nologin',
+      'Emma Vogel|6. Klasse|5./6. Klasse|Petra Lang|nologin', 'Levin Kaufmann|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
       'Julia Widmer|6. Klasse|5./6. Klasse|Daniel Ryser|nologin', 'Dario Zaugg|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
-      'Selina Arnold|6. Klasse|5./6. Klasse|Daniel Ryser|nologin', 'Marco Bieri|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
+      'Ben Kaufmann|6. Klasse|5./6. Klasse|Daniel Ryser|nologin', 'Marco Bieri|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
       'Laura Dubach|6. Klasse|5./6. Klasse|Daniel Ryser|nologin', 'Simon Eggenberger|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
       'Chloé Favre|5. Klasse|5./6. Klasse|Daniel Ryser|nologin',
       'Nora Keller|OS 8|OS 7/8|Lukas Meier|active', 'Jonas Frei|OS 9|OS 8/9|Lukas Meier|active',
       'Luca Bianchi|OS 8|OS 7/8|Lukas Meier|invited', 'Elin Bucher|OS 7|OS 7/8|Lukas Meier|active',
       'Finn Gerber|OS 8|OS 7/8|Lukas Meier|active', 'Lara Wenger|OS 7|OS 7/8|Lukas Meier|active',
       'Mia Roth|OS 9|OS 8/9|Lukas Meier|active', 'Tim Aebi|OS 7|OS 7/8|Lukas Meier|active',
-      'Noah Steiner|OS 7|OS 7/8|Sarah Kunz|active', 'Yara Haddad|OS 8|OS 8/9|Sarah Kunz|active',
-      'Ronja Zürcher|OS 7|OS 7/8|Sarah Kunz|active', 'Elias Burri|OS 8|OS 7/8|Sarah Kunz|active',
-      'Lena Flückiger|OS 7|OS 7/8|Sarah Kunz|active', 'David Gashi|OS 8|OS 7/8|Sarah Kunz|active',
-      'Élodie Rochat|OS 7|OS 7/8|Sarah Kunz|active', 'Joel Stalder|OS 8|OS 8/9|Sarah Kunz|invited',
-      'Mira Wüthrich|OS 7|OS 7/8|Sarah Kunz|active', 'Nico Zbinden|OS 7|OS 7/8|Sarah Kunz|active',
-      'Sofia Berisha|OS 9|OS 8/9|Andrea Frei|active', 'Jana Hofmann|OS 9|OS 8/9|Andrea Frei|active',
-      'Kevin Imhof|OS 9|OS 8/9|Andrea Frei|invited', 'Leonie Käser|OS 9|OS 8/9|Andrea Frei|active',
-      'Matteo Lombardi|OS 9|OS 8/9|Andrea Frei|active', 'Olivia Nyffeler|OS 8|OS 8/9|Andrea Frei|active',
-      'Robin Portmann|OS 9|OS 8/9|Andrea Frei|locked', 'Sara Ramadani|OS 9|OS 8/9|Andrea Frei|active',
-      'Valentin Sigrist|OS 8|OS 8/9|Andrea Frei|active'
+      'Noah Stucki|OS 7|OS 7/8|Petra Lang|active', 'Yara Sommer|OS 8|OS 8/9|Petra Lang|active',
+      'Ronja Zürcher|OS 7|OS 7/8|Petra Lang|active', 'Mia Lehmann|OS 8|OS 7/8|Petra Lang|active',
+      'Lena Flückiger|OS 7|OS 7/8|Petra Lang|active', 'David Gashi|OS 8|OS 7/8|Petra Lang|active',
+      'Élodie Rochat|OS 7|OS 7/8|Petra Lang|active', 'Joel Stalder|OS 8|OS 8/9|Petra Lang|invited',
+      'Mira Wüthrich|OS 7|OS 7/8|Petra Lang|active', 'Nico Zbinden|OS 7|OS 7/8|Petra Lang|active',
+      'Sofia Berisha|OS 9|OS 8/9|Simon Graf|active', 'Jana Hofmann|OS 9|OS 8/9|Simon Graf|active',
+      'Kevin Imhof|OS 9|OS 8/9|Simon Graf|invited', 'Leonie Käser|OS 9|OS 8/9|Simon Graf|active',
+      'Matteo Lombardi|OS 9|OS 8/9|Simon Graf|active', 'Olivia Nyffeler|OS 8|OS 8/9|Simon Graf|active',
+      'Robin Portmann|OS 9|OS 8/9|Simon Graf|locked', 'Sara Ramadani|OS 9|OS 8/9|Simon Graf|active',
+      'Valentin Sigrist|OS 8|OS 8/9|Simon Graf|active'
     ].map((s) => { const p = s.split('|'); return { name: p[0], sub: p[1], c2: p[2], c3: p[3], status: p[4], source: 'import', cls: p[2] }; });
 
     const g = (name, mail, kids, rights, status, source) => ({ name: name, sub: mail, c2: kids, c3: rights, status: status, source: source || 'import', cls: '' });
@@ -221,13 +222,13 @@ class Component extends DCLogic {
     const s = (name, sub, roles, mfa, status, source) => ({ name: name, sub: sub, c2: roles, c3: mfa, status: status, source: source || 'import', cls: '' });
     const staff = [
       s('Andrea Brunner', 'andrea.brunner@example.ch', 'Sekretariat', 'Noch nicht eingerichtet', 'invited', 'manual'),
-      s('Andrea Frei', 'Klassenlehrperson OS 8/9', 'Lehrperson · Coach von 9', 'Passkey', 'active'),
+      s('Simon Graf', 'Klassenlehrperson OS 8/9', 'Lehrperson · Coach von 9', 'Passkey', 'active'),
       s('Miriam Hofer', 'Klassenlehrperson Basisstufe', 'Lehrperson · Coach von 10', 'TOTP', 'active'),
-      s('Sarah Kunz', 'ohne eigene Klasse', 'Lehrperson · Coach von 11', 'TOTP', 'active'),
-      s('Lukas Meier', 'Klassenlehrperson OS 7/8', 'Lehrperson · Coach von 8', 'Passkey, TOTP', 'active'),
+      s('Petra Lang', 'Klassenlehrperson OS 7/8', 'Lehrperson · Coach von 11', 'TOTP', 'active'),
+      s('Lukas Meier', 'Klassenlehrperson 3./4. Klasse', 'Lehrperson · Coach von 10', 'Passkey, TOTP', 'active'),
       s('Daniel Ryser', 'Klassenlehrperson 5./6. Klasse', 'Lehrperson · Coach von 8', 'Passkey', 'active'),
       s('Karin Tobler', 'karin.tobler@example.ch', 'Schuladministration', 'Passkey, TOTP', 'active', 'manual'),
-      s('Pascal Wenger', 'Klassenlehrperson 3./4. Klasse', 'Lehrperson · Coach von 9', 'TOTP', 'active')
+      s('Ruth Ammann', 'ohne eigene Klasse', 'Lehrperson · Coach von 7', 'TOTP', 'active')
     ];
 
     const last = (n) => n.split(' ').slice(-1)[0];

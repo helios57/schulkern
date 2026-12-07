@@ -16,13 +16,13 @@ a{color:inherit}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; overflow: hidden">
-<dc-import name="Planner" frame="phone" hue="{{ hue }}" scheme="{{ scheme }}" hint-size="390px,844px"></dc-import>
+<dc-import name="Planner" frame="phone" hue="{{ hue }}" scheme="{{ scheme }}" stand="{{ stand }}" hint-size="390px,844px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Angebot verschoben"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light' };
+    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', stand: this.props.stand ?? 'Normal' };
   }
 }
 </script>

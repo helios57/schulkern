@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -33,7 +34,7 @@ a{color:inherit}
 
   <main class="sk-main">
     <div style="display: flex; flex-direction: column; gap: 4px">
-      <div class="sk-over" id="pd-variant">Beispiel auf diesem Entwurf</div>
+      <div class="sk-over" id="pd-variant">Entwurf: Beispiel wählen</div>
       <div class="sk-seg" role="group" aria-labelledby="pd-variant" style="display: flex; align-self: flex-start; max-width: 100%">
         <sc-for list="{{variants}}" as="v" hint-placeholder-count="3">
           <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="padding: 0 8px">{{v.label}}</button>
@@ -43,7 +44,7 @@ a{color:inherit}
 
     <header class="sk-pagehead">
       <div>
-        <a class="sk-btn sk-btn--ghost" href="People.dc.html" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Personen</a>
+        <a class="sk-btn sk-btn--ghost sk-btn--flush" href="People.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Personen</a>
         <h1 class="sk-h1">{{name}}</h1>
         <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
           <span class="sk-chip">{{kind}}</span>
@@ -116,7 +117,7 @@ a{color:inherit}
                 <dt>Korrigiert von</dt>
                 <dd class="sk-num">Karin Tobler · 06.10.2026, 11:15</dd>
               </dl>
-              <div><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 8px 0 0">Korrektur aufheben</button></div>
+              <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush">Korrektur aufheben</button></div>
             </div>
           </section>
         </div>

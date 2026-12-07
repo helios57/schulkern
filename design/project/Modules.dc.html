@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -82,24 +83,26 @@ a{color:inherit}
 
             <div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px">
               <sc-if value="{{m.canCopy}}" hint-placeholder-val="{{ false }}">
-                <button type="button" class="sk-btn sk-btn--block" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)" onClick="{{m.copy}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15V4h11"/></svg>Aus Epoche 1 übernehmen</button>
+                <button type="button" class="sk-btn sk-btn--block sk-btn--soft" onClick="{{m.copy}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15V4h11"/></svg>Aus Epoche 1 übernehmen</button>
                 <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--ghost sk-btn--block">Mit anderer Zeit anbieten</a>
+                <div class="sk-xs sk-muted" style="text-align: center">Übernimmt Zeit, Raum und Plätze, das Thema nicht.</div>
               </sc-if>
               <sc-if value="{{m.isFresh}}" hint-placeholder-val="{{ false }}">
-                <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--block" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)">Für Epoche 2 anbieten</a>
+                <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--block sk-btn--soft">Für Epoche 2 anbieten</a>
               </sc-if>
               <sc-if value="{{m.isDraft}}" hint-placeholder-val="{{ false }}">
-                <button type="button" class="sk-btn sk-btn--block" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)" onClick="{{m.release}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigeben</button>
+                <button type="button" class="sk-btn sk-btn--block sk-btn--soft" onClick="{{m.release}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigeben</button>
                 <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--ghost sk-btn--block">Zeit, Raum oder Plätze ändern</a>
               </sc-if>
               <sc-if value="{{m.isReleased}}" hint-placeholder-val="{{ true }}">
                 <a href="TeacherModule.dc.html" class="sk-btn sk-btn--block"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Teilnehmende</a>
+                <a href="OfferingEdit.dc.html" class="sk-btn sk-btn--ghost sk-btn--block">Angebot noch einmal ändern</a>
               </sc-if>
             </div>
           </article>
         </sc-for>
       </section>
-      <div class="sk-xs sk-muted">Freigegebene Angebote sehen Schülerinnen und Schüler sofort. Solange das Einschreibefenster offen ist, können sie sich einschreiben. Entwürfe siehst nur du und das Büro.</div>
+      <div class="sk-xs sk-muted">Freigegebene Angebote sehen Schülerinnen und Schüler sofort. Solange das Einschreibefenster offen ist, können sie sich einschreiben. Entwürfe siehst nur du und das Büro. Ein freigegebenes Angebot kannst du jederzeit ändern, auch wenn schon Einschreibungen da sind: Alle Eingeschriebenen, ihre Eltern und Coaches werden informiert.</div>
     </sc-if>
 
     <sc-if value="{{allOn}}" hint-placeholder-val="{{ false }}">
@@ -132,17 +135,18 @@ a{color:inherit}
           <div style="overflow-x: auto">
             <table class="sk-table sk-table--cards">
               <thead>
-                <tr><th>Modul</th><th>Code</th><th>Fach</th><th>Art</th><th>Regeln</th><th>Angeboten</th></tr>
+                <tr><th>Modul</th><th>Code</th><th>Fach</th><th>Art</th><th>Regeln</th><th>Angeboten</th><th>Aktion</th></tr>
               </thead>
               <tbody>
                 <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
                   <tr>
                     <td>{{r.title}}</td>
-                    <td data-label="Code" class="sk-num">{{r.code}}</td>
+                    <td data-label="Code" class="sk-num" style="white-space: nowrap">{{r.code}}</td>
                     <td data-label="Fach">{{r.subject}}</td>
                     <td data-label="Art">{{r.kind}}</td>
                     <td data-label="Regeln">{{r.rules}}</td>
-                    <td data-label="Angeboten" class="sk-num">{{r.offered}}</td>
+                    <td data-label="Angeboten" class="sk-num" style="white-space: nowrap">{{r.offered}}</td>
+                    <td><a href="OfferingEdit.dc.html" class="sk-btn sk-btn--soft" aria-label="{{r.offerLabel}}" style="white-space: nowrap">Für Epoche 2 anbieten</a></td>
                   </tr>
                 </sc-for>
               </tbody>
@@ -166,7 +170,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":940}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -193,7 +197,7 @@ class Component extends DCLogic {
     };
     const change = (id, patch, toast) => () => this.setState({ mods: st.mods.map((m) => (m.id === id ? Object.assign({}, m, patch) : m)), toast: toast });
     const kindNames = { T: 'Treffpunkt', TA: 'Treffpunkt mit Aufträgen', SA: 'Selbstauftrag', SM: 'Selbstmodul', L: 'Lernzeit' };
-    const c = (title, code, subject, k, rules, offered) => ({ title: title, code: code, subject: subject, k: k, kind: kindNames[k], rules: rules || 'keine', offered: offered });
+    const c = (title, code, subject, k, rules, offered) => ({ title: title, code: code, subject: subject, k: k, kind: kindNames[k], rules: rules || 'keine', offered: offered, offerLabel: title + ' für Epoche 2 anbieten' });
     const school = [
       c('Abschlussprojekt', 'PROJ-9', 'fächerübergreifend', 'SM', 'Ab der 9. Klasse · Nur nach Absprache', '1 Epoche'),
       c('Deutsch: Lesetagebuch', 'DE-LES', 'Deutsch', 'SA', '', '2 Epochen'),
@@ -221,7 +225,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 940px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1020px',
       title: mine ? 'Meine Module' : 'Alle Module der Schule',
       mineOn: mine, allOn: !mine,
       showMine: () => this.setState({ tab: 'mine' }), showAll: () => this.setState({ tab: 'all' }),

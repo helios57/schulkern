@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -30,14 +31,23 @@ a{color:inherit}
   </nav>
 
   <main class="sk-main">
+    <div>
+      <a href="Browse.dc.html" class="sk-btn sk-btn--ghost" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück zur Liste</a>
+    </div>
+
     <header class="sk-pagehead">
       <div>
         <div class="sk-over">Epoche 2 · {{over}}</div>
         <h1 class="sk-h1">{{title}}</h1>
+        <sc-if value="{{hasTopic}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-strong">Thema dieser Epoche: {{topic}}</div>
+        </sc-if>
         <div style="display: flex; flex-wrap: wrap; gap: 6px">
           <span class="sk-chip">{{subject}}</span>
           <span class="sk-chip">{{kind}}</span>
           <span class="sk-chip sk-num">{{wsLabel}}</span>
+          <sc-if value="{{isTrial}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></sc-if>
+          <sc-if value="{{trialAsked}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern · wartet auf Entscheid</span></sc-if>
           <sc-if value="{{isReq}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Platz angefragt</span></sc-if>
           <sc-if value="{{isIn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingeschrieben</span></sc-if>
           <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wartet auf Entscheid</span></sc-if>
@@ -70,6 +80,20 @@ a{color:inherit}
             <dt>Lehrperson</dt>
             <dd>{{teacher}}</dd>
           </dl>
+          <sc-if value="{{hasCriteria}}" hint-placeholder-val="{{ true }}">
+            <div><h3 class="sk-over" style="margin: 0 0 2px">Abschlusskriterien</h3><p class="sk-sm" style="margin: 0">{{criteria}}</p></div>
+          </sc-if>
+          <sc-if value="{{hasGoals}}" hint-placeholder-val="{{ true }}">
+            <div>
+              <h3 class="sk-over" style="margin: 0 0 2px">Lernziele</h3>
+              <ol class="sk-sm" style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 2px">
+                <sc-for list="{{goals}}" as="g" hint-placeholder-count="3"><li>{{g.text}}</li></sc-for>
+              </ol>
+            </div>
+          </sc-if>
+          <sc-if value="{{hasInfo}}" hint-placeholder-val="{{ true }}">
+            <div><h3 class="sk-over" style="margin: 0 0 2px">Zusatzinformationen</h3><p class="sk-sm" style="margin: 0">{{info}}</p></div>
+          </sc-if>
         </section>
 
         <section class="sk-card" aria-labelledby="oi-rules" style="display: flex; flex-direction: column; gap: 10px">
@@ -131,9 +155,31 @@ a{color:inherit}
           </section>
         </sc-if>
 
+        <sc-if value="{{showTrial}}" hint-placeholder-val="{{ true }}">
+          <section class="sk-card" aria-labelledby="oi-trial" style="display: flex; flex-direction: column; gap: 8px">
+            <h2 class="sk-h3" id="oi-trial">Erst reinschauen?</h2>
+            <p class="sk-sm sk-muted" style="margin: 0">Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs.</p>
+            <sc-if value="{{trialOpen}}" hint-placeholder-val="{{ true }}">
+              <label class="sk-label" for="oi-tnote">Notiz (freiwillig)</label>
+              <input class="sk-input" id="oi-tnote" type="text" autocomplete="off" placeholder="z. B. Möchte zwei Wochen reinschauen." value="{{tnote}}" onChange="{{setTnote}}">
+              <button type="button" class="sk-btn" onClick="{{askTrial}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</button>
+            </sc-if>
+            <sc-if value="{{trialAsked}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-sm" role="status">Schnuppern angefragt. Dein Coach oder die Lehrperson entscheidet; bis dahin steht das Modul markiert in deinem Wochenplan.</div>
+              <button type="button" class="sk-btn" onClick="{{dropTrial}}">Anfrage zurückziehen</button>
+            </sc-if>
+          </section>
+        </sc-if>
+        <sc-if value="{{isTrial}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card" aria-label="Schnuppern" style="display: flex; flex-direction: column; gap: 6px">
+            <div><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></div>
+            <p class="sk-sm" style="margin: 0">Du schnupperst in diesem Modul, angenommen von Lukas Meier. Es steht in deinem Wochenplan, zählt keine Wochenstunden und belegt keinen Platz.</p>
+            <p class="sk-xs sk-muted" style="margin: 0">Gefällt es dir? Mit «Regulär einschreiben» gelten die normalen Regeln für Plätze und Wochenstunden.</p>
+          </section>
+        </sc-if>
       </aside>
 
-      <div style="{{actBar}}">
+      <div class="sk-pin-bottom" style="{{actBar}}">
         <sc-if value="{{hasStatus}}" hint-placeholder-val="{{ false }}">
           <div class="sk-sm" role="status">{{status}}</div>
         </sc-if>
@@ -155,11 +201,11 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Fenster geschlossen","Zurückgewiesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { doneFor: '', alt: 'toepf', note: '' };
+    this.state = { doneFor: '', alt: 'none', note: '', trial: '', tnote: '' };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -173,10 +219,18 @@ class Component extends DCLogic {
         win: 'Dienstag, 13:30–15:45 (zwei Zeitfenster)', room: 'Werkstatt', teacher: 'Lukas Meier',
         desc: 'Du baust ein eigenes kleines Möbel aus Massivholz: planen, zusägen, verzinken, ölen. Du arbeitest an der Hobelbank und lernst die Bandsäge sicher zu bedienen.',
         rules: [
-          { id: 'prereq', text: 'Nur wenn du Holzwerkstatt I schon besucht hast.', ok: 'In Epoche 1 abgeschlossen.', bad: 'Holzwerkstatt I hast du noch nicht abgeschlossen.' },
+          { id: 'prereq', text: 'Nur wenn du Holzwerkstatt I schon besucht hast.', ok: 'In Epoche 1 besucht.', bad: 'Holzwerkstatt I hast du noch nicht besucht.' },
           { id: 'grade', text: 'Erst ab 7. Klasse.', ok: 'Du bist in der 8. Klasse.', bad: '' }
         ],
-        max: 12, count: 10
+        max: 12, count: 10, topic: 'Vogelhaus', criteria: 'Anwesenheit, Werkstück, Lernkontrolle',
+        goals: ['Ich kann eine Holzverbindung herstellen.', 'Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.'],
+        info: 'Arbeitskleidung mitbringen'
+      },
+      hand: {
+        title: 'Handarbeit', over: 'Dienstag, 11:00–12:00', subject: 'Gestalten', ws: 1,
+        win: 'Dienstag, 11:00–12:00', room: 'Atelier', teacher: 'Ruth Ammann',
+        desc: 'Du nähst, strickst oder häkelst ein eigenes Stück und lernst, ein Schnittmuster zu lesen.',
+        rules: [], max: 10, count: 8, criteria: 'Anwesenheit und ein fertiges Stück'
       },
       toepf: {
         title: 'Töpfern', over: 'Dienstag, 13:30–14:30', subject: 'Gestalten', ws: 1,
@@ -197,7 +251,8 @@ class Component extends DCLogic {
       'Regel nicht erfüllt': { o: 'holz', warn: 'rule' },
       'Zeitfenster belegt': { o: 'robo', warn: 'clash' },
       'Fenster geschlossen': { o: 'holz', warn: 'closed' },
-      'Zurückgewiesen': { o: 'robo', warn: 'clash', rejected: true }
+      'Zurückgewiesen': { o: 'robo', warn: 'clash', rejected: true },
+      'Schnuppern': { o: 'hand', warn: '', trial: true }
     };
     const cs = cases[ex] || cases['Platz anfragen'];
     const o = O[cs.o];
@@ -208,6 +263,9 @@ class Component extends DCLogic {
     const isReq = done && !warn && !!o.max;
     const isIn = done && !warn && !o.max;
     const closed = warn === 'closed';
+    // trial (Schnuppern): asked on this page, or already accepted (example «Schnuppern») until it is turned into a regular enrolment
+    const isTrial = !!cs.trial && !done;
+    const trialAsked = !cs.trial && !done && !isRej && st.trial === ex;
     const count = closed ? 11 : o.count + (isReq || isIn ? 1 : 0);
     const over = !!o.max && count > o.max;
 
@@ -225,7 +283,7 @@ class Component extends DCLogic {
     }
 
     const warnings = {
-      rule: ['Eine Regel ist nicht erfüllt.', 'Holzwerkstatt I hast du noch nicht abgeschlossen.'],
+      rule: ['Eine Regel ist nicht erfüllt.', 'Holzwerkstatt I hast du noch nicht besucht.'],
       clash: ['Zeitfenster schon belegt.', 'Am Dienstag um 13:30 steht Holzwerkstatt II in deinem Plan.'],
       closed: ['Einschreibefenster geschlossen.', 'Die Einschreibung lief bis Fr, 09.10., 18:00.']
     };
@@ -241,15 +299,13 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 800px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1060px',
       // phone: one column and the action stays in view at the bottom; desktop: details left, places and action right
       layout: phone ? 'display: flex; flex-direction: column; gap: 14px'
         : 'display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; gap: 14px 20px; align-items: start',
       mainCol: 'min-width: 0; display: flex; flex-direction: column; gap: 14px' + (phone ? '' : '; grid-column: 1; grid-row: 1 / span 2'),
       sideCol: 'min-width: 0; display: flex; flex-direction: column; gap: 14px' + (phone ? '' : '; grid-column: 2; grid-row: 1'),
-      actBar: 'display: flex; flex-direction: column; gap: 8px; ' + (phone
-        ? 'position: sticky; bottom: -16px; z-index: 2; margin: 0 -16px -16px; padding: 10px 16px; border-top: 1px solid var(--sk-border); background: var(--sk-surface)'
-        : 'grid-column: 2; grid-row: 2'),
+      actBar: 'display: flex; flex-direction: column; gap: 8px' + (phone ? '' : '; grid-column: 2; grid-row: 2'),
       hasStatus: !!status,
       title: o.title, over: o.over, subject: o.subject, kind: 'Treffpunkt',
       kindText: 'Die Lehrperson leitet das Modul. Ihr trefft euch jede Woche im Zeitfenster.',
@@ -262,12 +318,19 @@ class Component extends DCLogic {
       hasMax: !!o.max, placesBig: placesBig, placesText: placesText,
       meterCls: over ? 'sk-meter sk-meter--warn' : 'sk-meter',
       meterPct: o.max ? Math.min(100, Math.round(100 * count / o.max)) + '%' : '0%',
-      showAlt: !!o.max && !warn,
+      showAlt: !!o.max && !warn && !isTrial,
       alts: Object.keys(altLabels).map((id) => ({ label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],
       note: st.note, setNote: (e) => this.setState({ note: e.target.value }),
+      hasTopic: !!o.topic, topic: o.topic || '',
+      hasCriteria: !!o.criteria, criteria: o.criteria || '', hasInfo: !!o.info, info: o.info || '',
+      hasGoals: !!(o.goals && o.goals.length), goals: (o.goals || []).map((t) => ({ text: t })),
+      isTrial: isTrial, trialAsked: trialAsked, trialOpen: !trialAsked,
+      showTrial: !cs.trial && !done && !isRej,
+      tnote: st.tnote, setTnote: (e) => this.setState({ tnote: e.target.value }),
+      askTrial: () => this.setState({ trial: ex }), dropTrial: () => this.setState({ trial: '' }),
       showAct: !done && !isRej, isDone: done, isReq: isReq, isIn: isIn, isWait: isWait, isRej: isRej,
-      actLabel: warn ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben'),
+      actLabel: isTrial ? 'Regulär einschreiben' : (warn ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben')),
       act: () => this.setState({ doneFor: ex }),
       undo: () => this.setState({ doneFor: '' }),
       undoLabel: isWait ? 'Einschreibung zurückziehen' : 'Aus dem Plan entfernen',

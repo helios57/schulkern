@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -37,12 +38,12 @@ a{color:inherit}
         <h1 class="sk-h1">Meine Woche</h1>
         <div style="display: flex; flex-wrap: wrap; gap: 6px">
           <span class="sk-chip sk-num">6 Angebote</span>
-          <span class="sk-chip sk-num">8 Coachees</span>
+          <span class="sk-chip sk-num">10 Coachees</span>
           <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
         </div>
       </div>
       <div class="sk-actions">
-        <a href="Modules.dc.html" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Modul für Epoche 3 anbieten</a>
+        <a href="Modules.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Modul für Epoche 3 anbieten</a>
       </div>
     </header>
 
@@ -73,21 +74,22 @@ a{color:inherit}
           </div>
           <div style="display: flex; align-items: center; gap: 10px">
             <span class="sk-avatar" aria-hidden="true">YS</span>
-            <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Yara Sommer</span><span class="sk-xs sk-muted">OS 7 · Coach Petra Lang</span></span>
+            <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Yara Sommer</span><span class="sk-xs sk-muted">OS 8 · Coach Petra Lang</span></span>
           </div>
           <div class="sk-sm" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; margin-top: 2px; color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong" style="color: var(--sk-warn)">Regel nicht erfüllt:</span> Nur wenn Holzwerkstatt I schon besucht wurde.</span></div>
           <p class="sk-sm" style="margin: 0"><span class="sk-muted">Notiz von Yara:</span> «Ich habe zu Hause schon viel mit Holz gebaut.»</p>
           <sc-if value="{{dOpen}}" hint-placeholder-val="{{ true }}">
             <div class="sk-field">
-              <label class="sk-label" for="tw-comment">Kommentar zum Entscheid</label>
+              <label class="sk-label" for="tw-comment">Kommentar zum Entscheid (freiwillig beim Annehmen)</label>
               <input class="sk-input" id="tw-comment" type="text" autocomplete="off" aria-invalid="{{dInvalid}}" value="{{dComment}}" onChange="{{setComment}}">
               <sc-if value="{{dErr}}" hint-placeholder-val="{{ false }}">
-                <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Kurzen Kommentar eintragen. Yara sieht ihn mit dem Entscheid.</div>
+                <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zum Zurückweisen einen kurzen Kommentar eintragen. Yara sieht ihn mit dem Entscheid.</div>
               </sc-if>
-              <div class="sk-help">Entscheid mit Yara besprechen. Der Kommentar wird gespeichert und Yara angezeigt.</div>
+              <div class="sk-help">Entscheid mit Yara besprechen. Der Kommentar wird gespeichert und Yara angezeigt. Beim Annehmen ist der Kommentar freiwillig, beim Zurückweisen nötig.</div>
             </div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Yara, ihre Eltern und ihr Coach Petra Lang werden informiert (Portal und neutrale E-Mail).</span></div>
             <div class="sk-actions">
-              <button type="button" class="sk-btn" onClick="{{accept}}" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
+              <button type="button" class="sk-btn sk-btn--soft" onClick="{{accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
               <button type="button" class="sk-btn" onClick="{{reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
             </div>
           </sc-if>
@@ -113,11 +115,11 @@ a{color:inherit}
                 <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}">
                   <div class="{{c.cls}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px)">
                     <span class="sk-only-phone" style="text-align: center"><abbr title="{{c.title}}" style="text-decoration: none">{{c.short}}</abbr></span>
-                    <span class="sk-only-desk" style="overflow-wrap: anywhere; hyphens: auto">{{c.title}}</span>
+                    <span class="sk-only-desk" style="overflow-wrap: anywhere">{{c.title}}</span>
                     <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                   </div>
                 </sc-if>
-                <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 44px"></div></sc-if>
+                <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div class="sk-slot sk-slot--empty" style="flex: 1"></div></sc-if>
               </div>
             </sc-for>
           </div>
@@ -149,8 +151,8 @@ a{color:inherit}
           <h2 class="sk-h3" id="tw-cal">Kalender exportieren</h2>
           <p class="sk-sm sk-muted" style="margin: 0">Eigene Angebote und das Coaching für alle Wochen der Epoche 2. Die Einträge zeigen nur Titel, Zeit und Raum.</p>
           <div class="sk-actions">
-            <a href="#ics" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</a>
-            <button type="button" class="sk-btn" aria-expanded="{{subOpen}}" onClick="{{toggleSub}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Kalender abonnieren</button>
+            <a href="#ics" class="sk-btn" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</a>
+            <button type="button" class="sk-btn" aria-expanded="{{subOpen}}" onClick="{{toggleSub}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Kalender abonnieren</button>
           </div>
           <sc-if value="{{subOpen}}" hint-placeholder-val="{{ true }}">
             <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--sk-border)">
@@ -160,8 +162,8 @@ a{color:inherit}
                 <div class="sk-help">Link in der Kalender-App als Abo einfügen. Wer den Link kennt, sieht die Modulzeiten.</div>
               </div>
               <div class="sk-actions">
-                <button type="button" class="sk-btn" onClick="{{copy}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Link kopieren</button>
-                <button type="button" class="sk-btn sk-btn--ghost" onClick="{{renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5"/></svg>Link erneuern</button>
+                <button type="button" class="sk-btn" onClick="{{copy}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Link kopieren</button>
+                <button type="button" class="sk-btn sk-btn--ghost" onClick="{{renew}}" style="flex: 1 1 auto"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5"/></svg>Link erneuern</button>
               </div>
               <div class="sk-xs sk-muted" role="status">{{feedStatus}}</div>
             </div>
@@ -173,7 +175,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1660}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -188,7 +190,7 @@ class Component extends DCLogic {
       lern: { t: 'Lernzeit', s: 'Lern', when: 'Mo 08:30–09:30', room: 'Zimmer 3', ws: '–', n: '18', study: true },
       math: { t: 'Mathematik: Prozentrechnen', s: 'Math', when: 'Mo 13:30–14:30', room: 'Zimmer 3', ws: '1,5', n: '17' },
       holz: { t: 'Holzwerkstatt II', s: 'Holz', when: 'Di 13:30–15:45', room: 'Werkstatt', ws: '2', n: (accepted ? '12' : '11') + ' von 12', long: true },
-      coach: { t: 'Coaching', s: 'Coach', room: 'Zimmer 3', n: '8 Coachees', meta: 'Zimmer 3 · 8 Coachees', study: true },
+      coach: { t: 'Coaching', s: 'Coach', room: 'Zimmer 3', n: '10 Coachees', meta: 'Zimmer 3 · 10 Coachees', study: true },
       geom: { t: 'Geometrie: Dreiecke', s: 'Geom', when: 'Do 09:45–10:45', room: 'Zimmer 3', ws: '1', n: '16' },
       werken: { t: 'Werken (3.–6. Klasse)', s: 'Werk', when: 'Do 13:30–14:30', room: 'Werkraum', ws: '1', n: '9' },
       rat: { t: 'Klassenrat', s: 'Rat', when: 'Fr 10:00–11:00', room: 'Zimmer 3', ws: '1', n: '21' }
@@ -232,14 +234,14 @@ class Component extends DCLogic {
       { n: '5', title: 'Modulabschlüsse eintragen', sub: 'Abschlusswoche 14.–18.12. · 5 Angebote mit Abschluss', href: 'TeacherModule.dc.html' }
     ];
     let dStatus = '';
-    if (st.dec === 'ok') dStatus = 'Angenommen: «' + st.comment + '» Yara steht auf der Teilnehmerliste (12 von 12).';
+    if (st.dec === 'ok') dStatus = 'Angenommen' + (st.comment.trim() ? ': «' + st.comment.trim() + '»' : '.') + ' Yara steht auf der Teilnehmerliste (12 von 12).';
     if (st.dec === 'no') dStatus = 'Zurückgewiesen: «' + st.comment + '» Yara und ihr Coach sehen den Entscheid sofort.';
-    const decide = (d) => () => (st.comment.trim() ? this.setState({ dec: d, err: false }) : this.setState({ err: true }));
+    const decide = (d) => () => (d === 'ok' || st.comment.trim() ? this.setState({ dec: d, err: false }) : this.setState({ err: true }));
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1660px',
       todos: todos, cells: cells, timeAlign: phone ? 'text-align: center' : '',
       offers: ['lern', 'math', 'holz', 'geom', 'werken', 'rat'].map((id) => ({ title: M[id].t, when: M[id].when, room: M[id].room, ws: M[id].ws, people: M[id].n })),
       dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',

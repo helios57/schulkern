@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -33,9 +34,9 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="Modules.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
-        <div class="sk-over">Holzwerkstatt I{{groupSuffix}} · Gestalten · Treffpunkt</div>
-        <h1 class="sk-h1">Für Epoche anbieten</h1>
+        <a href="Modules.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
+        <div class="sk-over">{{overLine}}</div>
+        <h1 class="sk-h1">{{pageTitle}}</h1>
       </div>
     </div>
 
@@ -61,7 +62,7 @@ a{color:inherit}
           <button type="button" class="sk-btn" onClick="{{another}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{anotherLabel}}</button>
           <a href="Modules.dc.html" class="sk-btn sk-btn--primary">Zu meinen Modulen</a>
         </div>
-        <button type="button" class="sk-btn sk-btn--ghost" onClick="{{reopen}}" style="align-self: flex-start; padding: 0">Angebot noch einmal ändern</button>
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{reopen}}" style="align-self: flex-start">Angebot noch einmal ändern</button>
       </section>
     </sc-if>
 
@@ -86,6 +87,12 @@ a{color:inherit}
             <div class="sk-help">Zweite Gruppe desselben Moduls. Die erste heisst jetzt G1.</div>
           </div>
         </sc-if>
+
+        <div class="sk-field">
+          <label class="sk-label" for="oe-topic">Thema dieser Epoche <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+          <input class="sk-input" id="oe-topic" type="text" autocomplete="off" maxlength="80" placeholder="z. B. Vogelhaus" value="{{topic}}" onChange="{{setTopic}}">
+          <div class="sk-help">Steht beim Titel in der Suche, auf der Modulseite und im Wochenplan. Die Beschreibung des Moduls bleibt gleich.</div>
+        </div>
 
         <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
           <legend class="sk-label" style="padding: 0">Wann?</legend>
@@ -173,14 +180,19 @@ a{color:inherit}
                   <div class="sk-help">Vorschlag aus dem Modul: 2 WS.</div>
                 </div>
                 <div class="sk-field">
+                  <label class="sk-label" for="oe-pass">Verlangt für den Abschluss (%)</label>
+                  <input class="sk-input sk-num" id="oe-pass" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 60" value="{{pass}}" onChange="{{setPass}}" style="max-width: 120px">
+                  <div class="sk-help">Freiwillig. Steht als Vorschlag auf den Abschlussblättern; über den Abschluss entscheidest du.</div>
+                </div>
+                <div class="sk-field">
                   <label class="sk-label" for="oe-co">Zweite Lehrperson</label>
                   <select class="sk-input" id="oe-co">
                     <option value="">Keine, ich unterrichte allein</option>
-                    <option>Andrea Frei</option>
-                    <option>Nina Hofer</option>
-                    <option>Pascal Egli</option>
-                    <option>Ruth Amstutz</option>
-                    <option>Sarah Kunz</option>
+                    <option>Ruth Ammann</option>
+                    <option>Simon Graf</option>
+                    <option>Miriam Hofer</option>
+                    <option>Petra Lang</option>
+                    <option>Daniel Ryser</option>
                   </select>
                 </div>
                 <div class="sk-field">
@@ -218,11 +230,28 @@ a{color:inherit}
           </div>
         </sc-if>
 
-        <div style="display: flex; flex-direction: column; gap: 6px">
-          <div class="sk-actions">
-            <button type="button" class="sk-btn" onClick="{{saveDraft}}">Als Entwurf speichern</button>
-            <button type="button" class="sk-btn sk-btn--primary" onClick="{{release}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{releaseLabel}}</button>
+        <sc-if value="{{isChange}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{effectLine}}</span></div>
+          <div class="sk-field">
+            <label class="sk-label" for="oe-msg">Nachricht an die Eingeschriebenen <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+            <input class="sk-input" id="oe-msg" type="text" autocomplete="off" maxlength="200" placeholder="z. B. Der Werkraum ist am Dienstag besetzt." value="{{msg}}" onChange="{{setMsg}}">
+            <div class="sk-help">Steht in der Mitteilung mit der alten und der neuen Zeit. Eine Begründung brauchst du nicht: Dein Angebot darfst du jederzeit ändern.</div>
           </div>
+        </sc-if>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-if value="{{isNew}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" onClick="{{saveDraft}}">Als Entwurf speichern</button>
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{release}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{releaseLabel}}</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{isChange}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-actions">
+              <a href="Modules.dc.html" class="sk-btn">Abbrechen</a>
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveChange}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Änderung speichern</button>
+            </div>
+          </sc-if>
           <div class="sk-xs sk-muted" role="status">{{status}}</div>
         </div>
       </div>
@@ -231,19 +260,21 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       touched: false, ep: '2', day: 'Do', first: 4, len: 2, none: false, room: 'Werkraum', min: '', max: '12', ws: '2',
-      group: '', taken: null, more: false, personal: false, reason: '', tried: false, released: false, overridden: false, status: ''
+      group: '', taken: null, more: false, personal: false, reason: '', tried: false, released: false, overridden: false, status: '',
+      topic: '', pass: '', msg: '', isChange: false
     };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
-    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true } };
+    // enrolled: the teacher changes a released offering that has enrolments (Holzwerkstatt II, Tue → Thu); no reason, everybody is informed
+    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true } };
     const cur = this.state.touched ? this.state : Object.assign({}, this.state, presets[this.props.view] || {});
     const up = (patch) => this.setState(Object.assign({}, cur, patch, { touched: true }));
 
@@ -253,17 +284,18 @@ class Component extends DCLogic {
     const times = { Mo: full, Di: full, Mi: short, Do: full, Fr: short };
     const span = (d, a, b) => d + ' ' + times[d][a - 1][0] + '–' + times[d][b - 1][1];
     const isNext = cur.ep === '2';
-    const own = isNext ? {
-      Mo5: { short: 'Velo', title: 'Werkstatt: Velo flicken (Entwurf)' },
-      Di4: { short: 'Holz II', title: 'Holzwerkstatt II' }, Di5: { short: 'Holz II', title: 'Holzwerkstatt II' },
+    const isChange = !!cur.isChange;
+    const own = isNext ? Object.assign({
+      Mo5: { short: 'Velo', title: 'Werkstatt: Velo flicken (Entwurf)' }
+    }, isChange ? {} : { Di4: { short: 'Holz II', title: 'Holzwerkstatt II' }, Di5: { short: 'Holz II', title: 'Holzwerkstatt II' } }, {
       Fr2: { short: 'Rat', title: 'Klassenrat' }
-    } : {};
+    }) : {};
     const busy = Object.assign({}, own, cur.taken || {});
     const rooms = isNext ? {
       Werkraum: { Di4: 'Holzwerkstatt II', Di5: 'Holzwerkstatt II', Mo5: 'Werkstatt: Velo flicken (Entwurf)' },
-      Atelier: { Di4: 'Töpfern (Ruth Amstutz)' },
+      Atelier: { Di4: 'Töpfern (Ruth Ammann)' },
       'Zimmer 4': { Fr2: 'Klassenrat' },
-      'Zimmer 5': { Di4: 'Robotik-Labor · G1 (Sarah Kunz)', Do2: 'Robotik-Labor · G2 (Sarah Kunz)' }
+      'Zimmer 5': { Di4: 'Robotik-Labor · G1 (Simon Graf)', Do2: 'Robotik-Labor · G2 (Simon Graf)' }
     } : {};
     const hasSlot = !cur.none && cur.first > 0;
     const len = hasSlot ? Math.min(cur.len, times[cur.day].length - cur.first + 1) : 0;
@@ -329,9 +361,18 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
       released: cur.released, editing: !cur.released, overridden: cur.overridden,
-      groupSuffix: cur.group ? ' · ' + cur.group : '',
+      isChange: isChange, isNew: !isChange,
+      overLine: (isChange ? 'Holzwerkstatt II · Gestalten · Treffpunkt · freigegeben für Epoche 2' : 'Holzwerkstatt I' + (cur.group ? ' · ' + cur.group : '') + ' · Gestalten · Treffpunkt'),
+      pageTitle: isChange ? 'Angebot ändern' : 'Für Epoche anbieten',
+      effectLine: (cur.none || cur.day !== 'Di' || cur.first !== 4 || cur.len !== 2 || cur.room !== 'Werkraum')
+        ? '11 Einschreibungen: Alle werden informiert.' + (!cur.none && cur.day === 'Do' && cur.first + cur.len - 1 >= 4 ? ' 1 Plan hat dann ein doppelt belegtes Zeitfenster.' : '')
+        : '11 Einschreibungen. Bisher Di 13:30–15:45 im Werkraum. Thema und verlangte Prozent änderst du, ohne dass jemand benachrichtigt wird.',
+      topic: cur.topic, setTopic: (ev) => up({ topic: ev.target.value, status: '' }),
+      pass: cur.pass, setPass: (ev) => up({ pass: ev.target.value, status: '' }),
+      msg: cur.msg, setMsg: (ev) => up({ msg: ev.target.value }),
+      saveChange: () => up({ status: 'Gespeichert um 14:02. Die 11 Lernenden, ihre Eltern und ihre Coaches sind informiert (Portal und neutrale E-Mail «Plan geändert»).' }),
       ep: cur.ep, epName: 'Epoche ' + cur.ep, epHelp: (isNext ? 'Die nächste Epoche. Einschreibung ' : 'Einschreibung ') + windows[cur.ep] + '.', setEp: (ev) => up({ ep: ev.target.value, status: '' }),
       hasGroup: !!cur.group, group: cur.group, setGroup: (ev) => up({ group: ev.target.value }),
       fixed: !cur.none, none: cur.none, toggleNone: () => up({ none: !cur.none, tried: false, status: '' }),
@@ -354,12 +395,12 @@ class Component extends DCLogic {
       moreSummary: cur.ws + ' WS · du unterrichtest allein · ' + (cur.personal ? 'persönliches Angebot' : 'für alle wählbar'),
       wsOptions: ['1', '1,5', '2', '3'].map((w) => ({ label: w, on: cur.ws === w, pick: () => up({ ws: w }) })),
       personal: cur.personal, togglePersonal: () => up({ personal: !cur.personal }),
-      warn: warn, warnings: warnings,
+      warn: warn && !isChange, warnings: warnings,
       reason: cur.reason, setReason: (ev) => up({ reason: ev.target.value }), errReason: errReason,
       saveDraft: () => up({ tried: false, status: 'Als Entwurf gespeichert um 14:02. Nur du und das Büro sehen ihn.' }),
       release: release,
       releaseLabel: warn ? 'Trotzdem freigeben' : 'Freigeben',
-      status: cur.status || (isNext ? 'Nach dem Freigeben sehen Schülerinnen und Schüler das Angebot sofort im Planer.' : 'Sichtbar wird das Angebot mit der Freigabe; einschreiben kann man sich, sobald das Fenster öffnet.'),
+      status: cur.status || (isChange ? 'Beim Speichern gilt die Änderung sofort. Die Einschreibungen bleiben bestehen.' : isNext ? 'Nach dem Freigeben sehen Schülerinnen und Schüler das Angebot sofort im Planer.' : 'Sichtbar wird das Angebot mit der Freigabe; einschreiben kann man sich, sobald das Fenster öffnet.'),
       another: () => up({ released: false, overridden: false, group: nextGroup, taken: Object.assign({}, cur.taken || {}, taken), first: 0, reason: '', tried: false, status: '' }),
       anotherLabel: 'Weitere Gruppe anbieten (' + nextGroup + ')',
       reopen: () => up({ released: false })

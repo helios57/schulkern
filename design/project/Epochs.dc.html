@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -34,7 +35,7 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
+        <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
         <div class="sk-over">Schuljahr 2026/27 · {{count}} Epochen</div>
         <h1 class="sk-h1">Epochen</h1>
       </div>
@@ -58,7 +59,7 @@ a{color:inherit}
                 <td data-label="Abschlusswoche" class="sk-num" style="white-space: nowrap">{{e.closingRange}}</td>
                 <td data-label="Angebote" class="sk-num" style="white-space: nowrap">{{e.offers}}</td>
                 <td data-label="Status">
-                  <span style="display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px">
+                  <span class="sk-stack">
                     <span class="{{e.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.icon}}"/></svg>{{e.state}}</span>
                     <sc-if value="{{e.closing}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Abschlusswoche</span></sc-if>
                     <sc-if value="{{e.ovr}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
@@ -151,6 +152,11 @@ a{color:inherit}
             </div>
           </sc-if>
 
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Geänderte Daten einer Epoche mit Einschreibungen: Lehrpersonen, Lernende, Eltern und Coaches werden informiert. Bei einer neuen Epoche niemand.</span></div>
+          <div class="sk-field">
+            <label class="sk-label" for="ep-msg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+            <input class="sk-input" id="ep-msg" type="text" autocomplete="off" maxlength="200">
+          </div>
           <div style="display: flex; flex-direction: column; gap: 6px">
             <div class="sk-actions">
               <button type="button" class="sk-btn" onClick="{{reset}}">Verwerfen</button>
@@ -195,7 +201,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"edit","options":["edit","overlap"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"edit","options":["edit","overlap"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -282,7 +288,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
       count: st.eps.length,
       epochs: st.eps.map((e) => {
         const s = stateOf(e);

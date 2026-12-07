@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Mirjam Keller">MK</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -120,7 +121,7 @@ a{color:inherit}
         </tbody>
       </table>
       <div class="sk-xs sk-muted" role="status">{{deviceStatus}}</div>
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--sk-border)">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
         <p class="sk-sm sk-muted" style="flex: 1 1 220px; min-width: 0; margin: 0">Telefon verloren oder unsicher? Melde alle Geräte ab, auch dieses. Danach meldest du dich neu an.</p>
         <button type="button" class="sk-btn sk-btn--danger" onClick="{{outAll}}">Überall abmelden</button>
       </div>

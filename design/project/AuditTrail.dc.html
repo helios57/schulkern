@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -34,7 +35,7 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
         <h1 class="sk-h1">Protokoll</h1>
         <p class="sk-sm sk-muted" style="margin: 0">Wer hat was wann geändert, mit Begründung. Einträge lassen sich nicht ändern oder löschen und bleiben 10 Jahre erhalten.</p>
       </div>
@@ -60,6 +61,7 @@ a{color:inherit}
             <option value="Andrea Brunner">Andrea Brunner</option>
             <option value="Karin Tobler">Karin Tobler</option>
             <option value="Lukas Meier">Lukas Meier</option>
+            <option value="Petra Lang">Petra Lang</option>
           </select>
         </div>
         <div class="sk-field">
@@ -139,17 +141,17 @@ class Component extends DCLogic {
       object: object, change: change, reason: reason || '', hasReason: !!reason, noReason: !reason
     });
     const all = [
-      en('2026-10-27', '10:42', 'Karin Tobler', 'Schulleitung', 'move', 'Noah Steiner, OS 7', 'Geografie: Alpen, Gruppe G1 → G2 (Di 11:00)', 'Ausgleich der Gruppengrössen'),
-      en('2026-10-26', '15:12', 'Lukas Meier', 'Coach', 'override', 'Emma Vogel, 6. Klasse', 'Töpfern (Di 13:30): nicht eingeschrieben → bestätigt. Regel: Einschreibefenster geschlossen', 'Wechsel in der ersten Woche mit dem Coach abgesprochen'),
+      en('2026-10-27', '10:42', 'Karin Tobler', 'Schulleitung', 'move', 'Noah Stucki, OS 7', 'Geografie: Alpen, Gruppe G1 → G2 (Di 11:00)', 'Ausgleich der Gruppengrössen'),
+      en('2026-10-26', '15:12', 'Petra Lang', 'Coach', 'override', 'Emma Vogel, 6. Klasse', 'Töpfern (Di 13:30): nicht eingeschrieben → bestätigt. Regel: Einschreibefenster geschlossen', 'Wechsel in der ersten Woche mit dem Coach abgesprochen'),
       en('2026-10-26', '08:05', 'Lukas Meier', 'Coach', 'override', 'Leo Keller, 3. Klasse', 'Chor (Mi 10:00): nicht eingeschrieben → bestätigt. Regel: Einschreibefenster geschlossen', 'Familie war in der Einschreibewoche abwesend'),
       en('2026-10-22', '10:14', 'Karin Tobler', 'Schulleitung', 'theme', 'Erscheinungsbild der Schule', 'Akzentfarbe: Koralle → Bernstein', ''),
-      en('2026-10-19', '09:02', 'Karin Tobler', 'Schulleitung', 'coach', 'Finn Gerber, OS 8', 'Coach: Andrea Frei → Lukas Meier', 'Wunsch der Familie nach dem Standortgespräch'),
+      en('2026-10-19', '09:02', 'Karin Tobler', 'Schulleitung', 'coach', 'Finn Gerber, OS 8', 'Coach: Simon Graf → Lukas Meier', 'Wunsch der Familie nach dem Standortgespräch'),
       en('2026-10-12', '09:30', 'Karin Tobler', 'Schulleitung', 'override', 'Export Einschreibungen Epoche 2', 'Export erstellt. Regel: fehlende Exportdaten (2 Personen ohne externe ID)', 'Gastschüler, in der Schulverwaltung nicht erfasst'),
       en('2026-10-09', '18:00', 'Karin Tobler', 'Schulleitung', 'draw', 'Epoche 2', 'Seed 20261009. Robotik-Labor: 8 Plätze vergeben, 3 auf der Warteliste', ''),
       en('2026-10-08', '14:31', 'Lukas Meier', 'Coach', 'behalf', 'Leo Keller, 3. Klasse', 'Werken (Do 13:30): nicht eingeschrieben → bestätigt', ''),
       en('2026-10-07', '16:48', 'Lukas Meier', 'Coach', 'override', 'Jonas Frei, OS 9', 'Plan bestätigt mit 15 WS. Regel: Wochenstunden unter dem Minimum (16 WS)', 'Reduziertes Pensum bis zu den Herbstferien, mit den Eltern vereinbart'),
       en('2026-10-06', '11:15', 'Andrea Brunner', 'Sekretariat', 'behalf', 'Elin Bucher, OS 7', 'Chor (Mi 10:00): nicht eingeschrieben → bestätigt', ''),
-      en('2026-10-05', '08:40', 'Karin Tobler', 'Schulleitung', 'role', 'Sarah Kunz', 'Rollen: keine → Lehrperson', '')
+      en('2026-10-05', '08:40', 'Karin Tobler', 'Schulleitung', 'role', 'Petra Lang', 'Rollen: Lehrperson → Lehrperson, Sekretariat', '')
     ];
     const rows = all.filter((r) =>
       (!st.from || r.iso >= st.from) && (!st.to || r.iso <= st.to) &&

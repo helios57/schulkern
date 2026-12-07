@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="{{who}}">{{initials}}</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -72,7 +73,7 @@ a{color:inherit}
                     <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                   </div>
                 </sc-if>
-                <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 44px"></div></sc-if>
+                <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 44px; border: 1px dashed var(--sk-border); border-radius: calc(var(--sk-r)*.6)"></div></sc-if>
               </div>
             </sc-for>
           </div>
@@ -84,10 +85,11 @@ a{color:inherit}
             <span style="flex: 1; min-width: 0">{{pendingText}}</span>
           </div>
         </sc-if>
-        <div class="sk-row" style="background: var(--sk-primary-soft); border-color: transparent; color: var(--sk-primary-text)">
+        <div class="sk-row sk-row--info">
           <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>
           <span style="flex: 1; min-width: 0">Abschlusswoche 14.–18.12.: Tests und Abgaben. Danach stehen hier die Modulabschlüsse.</span>
         </div>
+        <a href="SelfReflection.dc.html" class="sk-btn">Selbstreflexion vor der Lernkontrolle<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
         <a href="Completions.dc.html" class="sk-card" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none">
           <span style="display: flex; align-items: center; gap: 8px">
             <span class="sk-h3" style="flex: 1">Epoche 1: Modulabschlüsse</span>
@@ -96,6 +98,7 @@ a{color:inherit}
           <span class="sk-meter"><span style="width: {{e1Pct}}"></span></span>
           <span class="sk-sm sk-muted sk-num">{{e1Text}}</span>
         </a>
+        <a href="Reports.dc.html" class="sk-btn">{{reportLink}}<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
       </div>
 
       <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
@@ -171,13 +174,13 @@ class Component extends DCLogic {
       math: { t: 'Mathematik: Prozentrechnen', s: 'Math', ws: 1.5 },
       franz: { t: 'Französisch B1', s: 'Franz', ws: 1.5 },
       geo: { t: 'Geografie: Alpen · G1', s: 'Geo', ws: 1.5 },
-      holz: { t: 'Holzwerkstatt II', s: 'Holz', ws: 2, long: true },
+      holz: { t: 'Holzwerkstatt II', s: 'Holz', ws: 2, long: true, topic: 'Vogelhaus' },
       deutsch: { t: 'Deutsch: Erzählen', s: 'Deu', ws: 1.5 },
       chor: { t: 'Chor', s: 'Chor', ws: 1 },
       coach: { t: 'Coaching', s: 'Coach', meta: 'Lukas Meier', study: true },
       nt: { t: 'Naturlehre: Wasser · G1', s: 'NT', ws: 1.5 },
       geom: { t: 'Geometrie: Dreiecke', s: 'Geom', ws: 1 },
-      hand: { t: 'Handarbeit', s: 'Hand', meta: 'wartet auf Entscheid', pending: true },
+      hand: { t: 'Handarbeit', s: 'Hand', meta: 'Schnuppern · ohne WS', trial: true },
       theater: { t: 'Theater', s: 'Thea', ws: 2, long: true },
       recht: { t: 'Deutsch: Rechtschreibung', s: 'Recht', ws: 1.5 },
       rat: { t: 'Klassenrat', s: 'Rat', ws: 1 },
@@ -199,10 +202,10 @@ class Component extends DCLogic {
           Fr: ['recht', 'rat', '-', '-', '-']
         },
         noTime: 'Ohne feste Zeit: Selbstmodul «Solar-Wetterstation» (1,5 WS)',
-        pending: 'Handarbeit (Di 11:00, 1 WS) wartet auf Entscheid: Nora hat sich nach dem Einschreibefenster eingeschrieben. Ihr Coach oder die Lehrperson entscheidet mit ihr zusammen.',
+        pending: 'Handarbeit (Di 11:00): Nora schnuppert, angenommen von Lukas Meier. Schnuppern zählt keine Wochenstunden und belegt keinen Platz.',
         today: [
           { time: '09:45', title: 'Geografie: Alpen · G1', meta: 'bis 10:45 · Zimmer 4 · Petra Lang' },
-          { time: '13:30', title: 'Holzwerkstatt II', meta: 'bis 15:45 · Werkstatt · Lukas Meier' }
+          { time: '13:30', title: 'Holzwerkstatt II', meta: 'Thema: Vogelhaus · bis 15:45 · Werkstatt · Lukas Meier' }
         ],
         todayEmpty: '',
         calText: 'Noras Modulzeiten für alle Wochen der Epoche 2. Die Einträge zeigen nur Titel, Zeit und Raum.',
@@ -230,7 +233,7 @@ class Component extends DCLogic {
     const kid = kids[parent ? st.kid : 'nora'];
     if (!parent) {
       kid.title = 'Meine Woche';
-      kid.pending = 'Handarbeit (Di 11:00, 1 WS) wartet auf Entscheid: Du hast dich nach dem Einschreibefenster eingeschrieben. Dein Coach oder die Lehrperson entscheidet mit dir zusammen.';
+      kid.pending = 'Handarbeit (Di 11:00): Du schnupperst, angenommen von Lukas Meier. Schnuppern zählt keine Wochenstunden und belegt keinen Platz.';
       kid.calText = 'Deine Modulzeiten für alle Wochen der Epoche 2. Die Einträge zeigen nur Titel, Zeit und Raum.';
     }
     const cells = [];
@@ -250,7 +253,7 @@ class Component extends DCLogic {
         isSlot: v !== '.', isEmpty: v === '.',
         cls: 'sk-slot' + (!m ? ' sk-slot--free' : (m.pending ? ' sk-slot--pending' : (m.study ? ' sk-slot--study' : ''))),
         title: m ? m.t : 'Frei', short: m ? m.s : 'frei',
-        meta: m ? (m.meta || (m.ws ? fmt(m.ws) + ' WS' : 'ohne WS')) : ''
+        meta: m ? (m.topic ? 'Thema: ' + m.topic + ' · ' : '') + (m.meta || (m.ws ? fmt(m.ws) + ' WS' : 'ohne WS')) : ''
       });
     }));
     const token = kid.feed[st.token % kid.feed.length];
@@ -261,7 +264,7 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
       isParent: parent, who: parent ? 'Mirjam Keller' : 'Nora Keller', initials: parent ? 'MK' : 'NK',
       kids: Object.keys(kids).map((id) => ({ label: kids[id].label, on: st.kid === id, pick: () => this.setState({ kid: id, token: 0, msg: '' }) })),
-      title: kid.title, summary: kid.summary, cells: cells, noTime: kid.noTime,
+      title: kid.title, reportLink: kid.title.replace('Woche', 'Auswertung'), summary: kid.summary, cells: cells, noTime: kid.noTime,
       timeAlign: phone ? 'text-align: center' : '',
       hasPending: !!kid.pending, pendingText: kid.pending,
       today: kid.today, hasToday: kid.today.length > 0, noToday: kid.today.length === 0, todayEmpty: kid.todayEmpty,

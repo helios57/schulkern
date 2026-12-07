@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -43,6 +44,10 @@ a{color:inherit}
           <span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
         </div>
       </div>
+      <nav class="sk-seg" aria-label="Coachees">
+        <a href="#plaene" aria-current="page">Pläne</a>
+        <a href="CoachReports.dc.html">Auswertungen</a>
+      </nav>
     </header>
 
     <div class="sk-cols">
@@ -58,6 +63,7 @@ a{color:inherit}
                     <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px"><span class="sk-strong" style="flex: 1 1 auto">{{c.name}}</span><span class="sk-xs sk-muted sk-num">{{c.ws}}</span></span>
                     <span class="{{c.meterCls}}"><span style="width: {{c.pct}}"></span></span>
                     <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px">
+                      <sc-if value="{{c.hasClash}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zeitfenster doppelt belegt</span></sc-if>
                       <sc-if value="{{c.isOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></sc-if>
                       <sc-if value="{{c.isSub}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Eingereicht</span></sc-if>
                       <sc-if value="{{c.isNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ohne Plan</span></sc-if>
@@ -115,7 +121,7 @@ a{color:inherit}
                   <sc-if value="{{c.isSlot}}" hint-placeholder-val="{{ true }}">
                     <div class="{{c.cls}}" style="flex: 1; min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px)">
                       <span class="sk-only-phone" style="text-align: center; font-size: clamp(10px, 3.1cqw, 12px)"><abbr title="{{c.title}}" style="text-decoration: none">{{c.short}}</abbr></span>
-                      <span class="sk-only-desk" style="overflow-wrap: anywhere; hyphens: auto">{{c.title}}</span>
+                      <span class="sk-only-desk" style="overflow-wrap: anywhere">{{c.title}}</span>
                       <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                     </div>
                   </sc-if>
@@ -137,6 +143,16 @@ a{color:inherit}
             </div>
           </sc-if>
 
+          <sc-if value="{{hasClash}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner" role="status">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+              <div style="flex: 1; min-width: 0">
+                <div class="sk-strong">Zeitfenster doppelt belegt: Holzwerkstatt II und Theater, Do 13:30–15:45</div>
+                <div class="sk-sm">Holzwerkstatt II wurde von Dienstag auf Donnerstag verschoben (Lukas Meier: «Der Werkraum ist am Dienstag besetzt.»). Beide Einschreibungen bleiben bestehen. Mit Nora besprechen, welches Modul sie behält; Di 13:30–15:45 ist jetzt frei.</div>
+              </div>
+            </div>
+          </sc-if>
+
           <sc-if value="{{hasDecision}}" hint-placeholder-val="{{ false }}">
             <section aria-labelledby="cp-dec" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--sk-accent); border-radius: calc(var(--sk-r) + 4px); background: var(--sk-accent-soft)">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
@@ -145,19 +161,20 @@ a{color:inherit}
                 <sc-if value="{{decOk}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Angenommen</span></sc-if>
                 <sc-if value="{{decNo}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückgewiesen</span></sc-if>
               </div>
-              <div class="sk-sm" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; margin-top: 2px; color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong" style="color: var(--sk-warn)">Regel nicht erfüllt:</span> {{decRule}}</span></div>
+              <div class="sk-sm" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; margin-top: 2px; color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong" style="color: var(--sk-warn)">{{decWarnLabel}}</span> {{decRule}}</span></div>
               <p class="sk-sm" style="margin: 0"><span class="sk-muted">{{decNoteBy}}</span> «{{decNote}}»</p>
               <sc-if value="{{decOpen}}" hint-placeholder-val="{{ true }}">
                 <div class="sk-field">
-                  <label class="sk-label" for="cp-dec-comment">Kommentar zum Entscheid</label>
+                  <label class="sk-label" for="cp-dec-comment">Kommentar zum Entscheid (freiwillig beim Annehmen)</label>
                   <input class="sk-input" id="cp-dec-comment" type="text" autocomplete="off" aria-invalid="{{decInvalid}}" value="{{decComment}}" onChange="{{setDecComment}}">
                   <sc-if value="{{decErr}}" hint-placeholder-val="{{ false }}">
-                    <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Kurzen Kommentar eintragen. Er wird mit dem Entscheid angezeigt.</div>
+                    <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zum Zurückweisen einen kurzen Kommentar eintragen. Er wird mit dem Entscheid angezeigt.</div>
                   </sc-if>
-                  <div class="sk-help">Entscheid zusammen mit dem Kind besprechen. Auch die Lehrperson des Moduls kann entscheiden.</div>
+                  <div class="sk-help">Entscheid zusammen mit dem Kind besprechen. Auch die Lehrperson des Moduls kann entscheiden. Beim Annehmen ist der Kommentar freiwillig, beim Zurückweisen nötig.</div>
                 </div>
+                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{tellLine}}</span></div>
                 <div class="sk-actions">
-                  <button type="button" class="sk-btn" onClick="{{decAccept}}" style="border-color: transparent; background: var(--sk-primary); color: var(--sk-on-primary)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
+                  <button type="button" class="sk-btn sk-btn--soft" onClick="{{decAccept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
                   <button type="button" class="sk-btn" onClick="{{decReject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
                 </div>
               </sc-if>
@@ -211,6 +228,9 @@ a{color:inherit}
                 <input class="sk-input" id="cp-note" type="text" autocomplete="off" value="{{note}}" onChange="{{setNote}}">
               </div>
             </sc-if>
+            <sc-if value="{{canAct}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{tellLine}}</span></div>
+            </sc-if>
             <div style="display: flex; flex-direction: column; gap: 6px">
               <div class="sk-actions">
                 <sc-if value="{{canAct}}" hint-placeholder-val="{{ true }}">
@@ -229,7 +249,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1520}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1560}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -268,9 +288,14 @@ class Component extends DCLogic {
     const bandList = [[16, 18, '16–18'], [22, 24, '22–24'], [28, 28, '28']];
     const minimum = 16;
     // drop / add change the base plan; extras are modules without a fixed time
+    // Tweak «stand»: a trial (Schnuppern) waits for the decision, or an offering was moved and causes a clash
+    const trialCase = this.props.stand === 'Schnuppern';
+    const movedCase = this.props.stand === 'Angebot verschoben';
     const people = [
       { id: 'nora', name: 'Nora Keller', cls: 'OS 8', band: 1, state: 'sub', when: 'eingereicht am 06.10., 14:02', extras: [['Selbstmodul «Solar-Wetterstation»', 1.5]], self: true,
-        dec: { key: 'Mo5', mod: 'gleich', when: 'Mo 14:45–15:45', rule: 'Nur nach Absprache mit der Lehrperson (Simon Graf).', note: 'Ich habe mit Herrn Graf gesprochen, er ist einverstanden.' } },
+        dec: trialCase
+          ? { key: 'Di3', mod: 'hand', when: 'Di 11:00–12:00', trial: true, rule: 'braucht das Einverständnis der Lehrperson (Ruth Ammann) oder des Coachs. Zählt keine Wochenstunden und belegt keinen Platz.', note: 'Möchte zwei Wochen reinschauen.' }
+          : { key: 'Mo5', mod: 'gleich', when: 'Mo 14:45–15:45', rule: 'Nur nach Absprache mit der Lehrperson (Simon Graf).', note: 'Ich habe mit Herrn Graf gesprochen, er ist einverstanden.' } },
       { id: 'jonas', name: 'Jonas Frei', cls: 'OS 9', band: 0, state: 'sub', when: 'eingereicht am 06.10., 16:31', drop: ['Mo2', 'Di1', 'Fr1'] },
       { id: 'luca', name: 'Luca Bianchi', cls: 'OS 8', band: 1, state: 'none', when: 'noch kein Plan', empty: true },
       { id: 'elin', name: 'Elin Bucher', cls: 'OS 7', band: 0, state: 'ok', when: 'bestätigt am 05.10.', drop: ['Do4'] },
@@ -298,7 +323,7 @@ class Component extends DCLogic {
       let ws = extras.reduce((a, e) => a + e[1], 0);
       let count = extras.length;
       Object.keys(picks).forEach((k) => {
-        if (p.dec && k === p.dec.key && !decOk) return;
+        if (p.dec && k === p.dec.key && (!decOk || p.dec.trial)) return;
         ws += M[picks[k]].ws;
         if (!M[picks[k]].study) count += 1;
       });
@@ -336,7 +361,7 @@ class Component extends DCLogic {
         isSlot: true, isEmpty: false,
         cls: 'sk-slot' + (!m ? ' sk-slot--free' : (waits || m.pending ? ' sk-slot--pending' : (m.study ? ' sk-slot--study' : ''))),
         title: m ? m.t : 'Frei', short: m ? m.s : 'frei',
-        meta: !m ? '' : (waits ? 'wartet auf Entscheid' : (m.ws ? fmt(m.ws) + ' WS' + (m.pending ? ' · angefragt' : '') : 'ohne WS'))
+        meta: !m ? '' : (waits ? (sel.dec.trial ? 'Schnuppern · wartet' : 'wartet auf Entscheid') : (sel.dec && sel.dec.trial && key === sel.dec.key ? 'Schnuppern · ohne WS' : (m.ws ? fmt(m.ws) + ' WS' + (m.pending ? ' · angefragt' : '') : 'ohne WS')))
       });
     }));
 
@@ -360,9 +385,11 @@ class Component extends DCLogic {
     let status = '';
     if (st.done[sel.id] === 'ok') status = (low ? 'Plan mit Begründung bestätigt. ' : 'Plan bestätigt. ') + first + ' und die Eltern sehen «Meine Woche» sofort.';
     if (st.done[sel.id] === 'back') status = 'Zurück an ' + first + ' gegeben. ' + first + ' sieht die Notiz und kann den Plan wieder ändern.';
-    const decide = (d) => () => (st.decComment.trim() ? this.setState({ dec: d, decErr: false }) : this.setState({ decErr: true }));
+    const decide = (d) => () => (d === 'ok' || st.decComment.trim() ? this.setState({ dec: d, decErr: false }) : this.setState({ decErr: true }));
     let decStatus = '';
-    if (sel.dec && st.dec === 'ok') decStatus = 'Angenommen: «' + st.decComment + '» ' + M[sel.dec.mod].t + ' steht in Noras Plan (' + fmt(v.ws) + ' WS).';
+    if (sel.dec && st.dec === 'ok') decStatus = 'Angenommen' + (st.decComment.trim() ? ': «' + st.decComment.trim() + '» ' : '. ') + (sel.dec.trial
+      ? 'Nora schnuppert in ' + M[sel.dec.mod].t + '; ihr Plan bleibt bei ' + fmt(v.ws) + ' WS.'
+      : M[sel.dec.mod].t + ' steht in Noras Plan (' + fmt(v.ws) + ' WS).');
     if (sel.dec && st.dec === 'no') decStatus = 'Zurückgewiesen: «' + st.decComment + '» Nora sieht den Kommentar; das Zeitfenster ist wieder frei.';
 
     const views = people.map((p) => ({ p: p, v: view(p) }));
@@ -371,7 +398,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1520px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1560px',
       nOk: count('ok'), nSub: count('sub'), nNone: count('none'), nDec: ((n) => (n === 1 ? '1 Entscheid offen' : n + ' Entscheide offen'))(views.filter((x) => x.v.decOpen).length),
       hasDecs: views.some((x) => x.v.decOpen),
       listCls: st.open ? 'sk-only-desk' : '', detailCls: st.open ? '' : 'sk-only-desk', timeAlign: phone ? 'text-align: center' : '',
@@ -384,6 +411,7 @@ class Component extends DCLogic {
         meterCls: x.v.level === 'low' || x.v.level === 'none' ? 'sk-meter sk-meter--warn' : 'sk-meter',
         isOk: x.v.state === 'ok', isSub: x.v.state === 'sub', isNone: x.v.state === 'none', isBack: x.v.state === 'back',
         hasDec: x.v.decOpen,
+        hasClash: movedCase && x.p.id === 'nora',
         note: x.p.cls + (x.p.empty ? ' · noch nichts gewählt' : ' · ' + x.v.count + ' Module' + (x.v.level === 'low' ? ' · unter dem Minimum' : ''))
       })),
       dLabel: 'Plan von ' + sel.name, dIni: sel.name.split(' ').map((s) => s[0]).join(''), dName: sel.name,
@@ -398,7 +426,9 @@ class Component extends DCLogic {
       emptyTitle: first + ' hat noch nichts gewählt.',
       enrolLabel: 'Für ' + first + ' einschreiben',
       hasDecision: !!sel.dec, decOpen: v.decOpen, decOk: v.decOk, decNo: !!sel.dec && st.dec === 'no',
-      decTitle: sel.dec ? 'Einschreibung in ' + M[sel.dec.mod].t + ' · ' + sel.dec.when : '',
+      decTitle: sel.dec ? (sel.dec.trial ? 'Schnuppern in ' : 'Einschreibung in ') + M[sel.dec.mod].t + ' · ' + sel.dec.when : '',
+      decWarnLabel: sel.dec && sel.dec.trial ? 'Schnuppern:' : 'Regel nicht erfüllt:',
+      hasClash: movedCase && sel.id === 'nora',
       decRule: sel.dec ? sel.dec.rule : '', decNote: sel.dec ? sel.dec.note : '', decNoteBy: 'Notiz von ' + first + ':',
       decComment: st.decComment, setDecComment: (e) => this.setState({ decComment: e.target.value, decErr: false }),
       decInvalid: st.decErr ? 'true' : 'false', decErr: st.decErr,
@@ -414,6 +444,7 @@ class Component extends DCLogic {
       setNote: (e) => this.setState({ notes: Object.assign({}, st.notes, { [sel.id]: e.target.value }) }),
       confirm: confirm,
       confirmLabel: low ? 'Trotzdem bestätigen' : 'Plan bestätigen',
+      tellLine: first + ' und die Eltern werden informiert (Portal und neutrale E-Mail).',
       sendBack: () => this.setState({ done: Object.assign({}, st.done, { [sel.id]: 'back' }) }),
       backLabel: 'Zurück an ' + first,
       status: status

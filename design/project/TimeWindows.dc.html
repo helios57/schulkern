@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -34,7 +35,7 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
         <h1 class="sk-h1">Zeitfenster</h1>
         <p class="sk-sm sk-muted" style="margin: 0">Das Wochenraster der Schule. Ein Angebot belegt ein Zeitfenster oder zwei aufeinanderfolgende.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
@@ -164,6 +165,11 @@ a{color:inherit}
                   </sc-if>
                   <div class="sk-help">Die Begründung steht im Protokoll.</div>
                 </div>
+                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Lehrpersonen der betroffenen Angebote und alle dort Eingeschriebenen mit Eltern und Coaches werden informiert.</span></div>
+                <div class="sk-field">
+                  <label class="sk-label" for="tw-msg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+                  <input class="sk-input" id="tw-msg" type="text" autocomplete="off" maxlength="200">
+                </div>
                 <div class="sk-actions">
                   <button type="button" class="sk-btn" onClick="{{discard}}">Änderungen verwerfen</button>
                   <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveAnyway}}">Trotzdem ändern</button>
@@ -190,7 +196,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -203,7 +209,7 @@ class Component extends DCLogic {
     draft.Mo[4] = { id: 'Mo5', s: '15:00', e: '16:00' };
     this.state = {
       day: 'Mo', saved: saved, draft: draft, copyTo: {}, seq: 1, blocked: '', note: '', noteAt: '',
-      reason: 'Längere Mittagspause am Montag', reasonErr: false
+      reason: 'Längere Mittagspause', reasonErr: false
     };
   }
   renderVals() {
@@ -351,7 +357,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1260px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
       dirty: dirty, clean: !dirty,
       totalLabel: total + ' Zeitfenster pro Woche',
       days: DAYS.map((x) => ({

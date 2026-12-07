@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -58,11 +59,11 @@ a{color:inherit}
             </a>
           </li>
           <li>
-            <a class="sk-row" href="#anfragen" style="padding: 10px 12px; text-decoration: none">
+            <a class="sk-row" href="Requests.dc.html" style="padding: 10px 12px; text-decoration: none">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg>
               <span style="flex: 1; min-width: 0">
                 <span class="sk-strong" style="display: block">2 offene Anfragen</span>
-                <span class="sk-xs sk-muted" style="display: block">Planänderungen mit Warnung · die älteste wartet seit 04.10. bei Coach Lukas Meier</span>
+                <span class="sk-xs sk-muted" style="display: block">Abmeldung nach dem Fenster, Platz über dem Maximum · die älteste wartet bei Coach Lukas Meier</span>
               </span>
               <span class="sk-live" role="img" aria-label="Live"></span>
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
@@ -163,7 +164,7 @@ a{color:inherit}
     <section aria-labelledby="db-audit" style="display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
         <h2 class="sk-h3" id="db-audit" style="flex: 1 1 200px">Letzte Einträge im Protokoll</h2>
-        <a class="sk-btn sk-btn--ghost" href="AuditTrail.dc.html">Ganzes Protokoll</a>
+        <a class="sk-btn sk-btn--ghost sk-btn--flush" href="AuditTrail.dc.html">Ganzes Protokoll</a>
       </div>
       <table class="sk-table sk-table--cards">
         <thead>
@@ -202,8 +203,8 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
       audit: [
-        au('Leo Keller in «Werken» eingeschrieben (in Vertretung)', 'Pascal Wenger', '07.10.2026, 08:02'),
-        au('Coach von Emma Vogel geändert: Daniel Ryser → Sarah Kunz', 'Karin Tobler', '06.10.2026, 16:40'),
+        au('Leo Keller in «Werken» eingeschrieben (in Vertretung)', 'Lukas Meier', '07.10.2026, 08:02'),
+        au('Coach von Emma Vogel geändert: Daniel Ryser → Petra Lang', 'Karin Tobler', '06.10.2026, 16:40'),
         au('Vorname von Nora Keller lokal korrigiert: «Norah» → «Nora»', 'Karin Tobler', '06.10.2026, 11:15', 'Schreibweise gemäss Pass', true),
         au('Zeitfenster-Konflikt im Plan von Jonas Frei zugelassen', 'Lukas Meier', '05.10.2026, 15:22', 'Chor nur jede zweite Woche', true),
         au('Schuldesign geändert: Vorlage Aare', 'Karin Tobler', '01.10.2026, 09:05')

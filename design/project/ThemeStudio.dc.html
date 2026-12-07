@@ -15,12 +15,13 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="{{vars}}; {{frame}}">
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="{{frameStyle}}">
 <div class="sk-app">
 
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -34,7 +35,7 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
         <h1 class="sk-h1">Erscheinungsbild der Schule</h1>
         <p class="sk-sm sk-muted" style="margin: 0">Gilt für die App, die Anmeldeseite, E-Mails und PDF-Ausdrucke. Nach dem Speichern erscheinen Änderungen bei allen innert 2 Sekunden, ohne Neuladen.</p>
       </div>
@@ -234,9 +235,9 @@ class Component extends DCLogic {
     const set = (patch) => () => this.setState(Object.assign({ saved: false, dirty: true }, patch));
     const radius = { sharp: '3px', soft: '10px', round: '18px' }[st.corners];
     const fontStacks = {
-      inter: '"Inter", system-ui, sans-serif',
-      system: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-      atkinson: '"Atkinson Hyperlegible", system-ui, sans-serif'
+      inter: 'Inter, system-ui, sans-serif',
+      system: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+      atkinson: 'Atkinson Hyperlegible, system-ui, sans-serif'
     };
     const presets = [
       { name: 'Aare', h: 220, c: 0.11, ah: 70 }, { name: 'Wald', h: 155, c: 0.1, ah: 60 },
@@ -245,13 +246,14 @@ class Component extends DCLogic {
     ];
     const dot = 'display: block; width: 20px; height: 20px; border-radius: 50%; flex: none; ';
     const opt = (key, field, name) => ({ name: name, on: st[field] === key, pick: set({ [field]: key }) });
+    const vars = '--sk-h: ' + h + '; --sk-c: ' + st.c + '; --sk-ah: ' + st.ah + '; --sk-r: ' + radius + '; --sk-font: ' + fontStacks[st.font];
     const ramp = [];
     for (let i = 0; i < 24; i++) ramp.push({ style: '--sk-h: ' + (i * 15 + 7.5) + '; --sk-c: ' + st.c + '; flex: 1; background: var(--sk-primary)' });
     return {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1320px',
-      vars: '--sk-h: ' + h + '; --sk-c: ' + st.c + '; --sk-ah: ' + st.ah + '; --sk-r: ' + radius + '; --sk-font: ' + fontStacks[st.font],
+      frameStyle: vars + '; ' + (phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1320px'),
+      vars: vars,
       hue: h,
       saved: st.saved, unsaved: !st.saved,
       hint: st.dirty ? 'Nicht gespeichert. Die Vorschau zeigt deine Auswahl; für alle anderen gilt noch das bisherige Erscheinungsbild.' : 'Das Speichern wird im Protokoll vermerkt.',

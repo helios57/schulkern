@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="{{who}}">{{initials}}</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -49,7 +50,10 @@ a{color:inherit}
           <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Abschlusswoche Epoche 2: 14.–18.12.</span>
         </div>
       </div>
-      <a href="MyWeek.dc.html" class="sk-btn">{{weekLink}}</a>
+      <div class="sk-actions">
+        <a href="Reports.dc.html" class="sk-btn">{{reportLink}}</a>
+        <a href="MyWeek.dc.html" class="sk-btn">{{weekLink}}</a>
+      </div>
     </header>
 
     <section aria-label="Wochenstunden: eingeschrieben und abgeschlossen">
@@ -58,7 +62,7 @@ a{color:inherit}
           <li class="sk-card" style="display: flex; flex-direction: column; gap: 6px">
             <div class="sk-over">{{t.label}}</div>
             <div class="sk-num" style="display: flex; align-items: baseline; gap: 6px">
-              <span style="font-size: var(--sk-fs-xl); font-weight: 700; line-height: 1.2">{{t.done}}</span>
+              <span class="sk-stat-value">{{t.done}}</span>
               <span class="sk-sm sk-muted">von {{t.enrolled}} WS abgeschlossen</span>
             </div>
             <div class="sk-meter"><span style="width: {{t.pct}}"></span></div>
@@ -80,7 +84,7 @@ a{color:inherit}
 
       <table class="sk-table sk-table--cards">
         <thead>
-          <tr><th scope="col">Modul</th><th scope="col">WS</th><th scope="col">Abschluss</th><th scope="col">Tests · Aufträge</th><th scope="col">Rückmeldung der Lehrperson</th></tr>
+          <tr><th scope="col">Modul</th><th scope="col">WS</th><th scope="col">Abschluss</th><th scope="col">Tests · Aufträge</th><th scope="col">Rückmeldung der Lehrperson</th><th scope="col">Blatt</th></tr>
         </thead>
         <tbody>
           <sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
@@ -88,26 +92,62 @@ a{color:inherit}
               <td data-label="Modul"><span><span style="display: block">{{r.title}}</span><span class="sk-xs sk-muted" style="display: block; font-weight: 500">{{r.teacher}}</span></span></td>
               <td data-label="WS" class="sk-num">{{r.ws}}</td>
               <td data-label="Abschluss">
-                <sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Abgeschlossen</span></sc-if>
+                <sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{r.okLabel}}</span></sc-if>
                 <sc-if value="{{r.not}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</span></sc-if>
               </td>
               <td data-label="Tests · Aufträge" class="sk-num" style="white-space: nowrap">{{r.percent}}</td>
               <td data-label="Rückmeldung"><span style="flex: 1; min-width: 0; text-align: left">{{r.comment}}</span></td>
+              <td><button type="button" class="sk-btn sk-btn--ghost" aria-pressed="{{r.on}}" aria-label="{{r.openLabel}}" onClick="{{r.open}}" style="padding: 0 8px">Ansehen</button></td>
             </tr>
           </sc-for>
         </tbody>
       </table>
       <p class="sk-xs sk-muted" style="margin: 0">Die Lehrperson des Moduls trägt den Abschluss in der Abschlusswoche ein. Prozente und Rückmeldung sind freiwillig.</p>
     </section>
+
+    <sc-if value="{{hasSheet}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-sheet" aria-labelledby="cp-sheet" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <div style="flex: 1 1 200px; min-width: 0">
+            <div class="sk-over">Abschlussblatt · nur lesen</div>
+            <h2 class="sk-h2" id="cp-sheet">{{sheetTitle}}</h2>
+          </div>
+          <sc-if value="{{sheetOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{sheetOkLabel}}</span></sc-if>
+          <sc-if value="{{sheetNot}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</span></sc-if>
+        </div>
+        <dl class="sk-kv">
+          <sc-for list="{{sheetRows}}" as="k" hint-placeholder-count="5">
+            <dt>{{k.k}}</dt><dd class="sk-num">{{k.v}}</dd>
+          </sc-for>
+        </dl>
+        <sc-if value="{{sheetHasGoals}}" hint-placeholder-val="{{ true }}">
+          <div>
+            <h3 class="sk-over" style="margin: 0 0 4px">Lernziele</h3>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{sheetGoals}}" as="g" hint-placeholder-count="3">
+                <li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px">
+                  <span class="sk-sm" style="flex: 1 1 240px; min-width: 0">{{g.n}} {{g.text}}</span>
+                  <span class="sk-sm" style="flex: 0 1 auto"><span class="sk-muted">Lehrperson:</span> <span class="sk-strong">{{g.teacher}}</span> · <span class="sk-muted">{{selfWord}}:</span> {{g.self}}</span>
+                </li>
+              </sc-for>
+            </ol>
+          </div>
+        </sc-if>
+        <div class="sk-actions">
+          <a href="SelfReflection.dc.html" class="sk-btn">{{reflectLabel}}</a>
+          <button type="button" class="sk-btn sk-btn--ghost" onClick="{{closeSheet}}">Schliessen</button>
+        </div>
+      </section>
+    </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"viewer":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1980}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { kid: 'nora', epoch: 'e2' };
+    this.state = { kid: 'nora', epoch: 'e2', sheet: 'Holzwerkstatt II' };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -124,29 +164,29 @@ class Component extends DCLogic {
           ['Holzwerkstatt I', 'Lukas Meier', 2, true, 80, 85, 'Sicherer Umgang mit den Handwerkzeugen.'],
           ['Mathematik: Brüche', 'Lukas Meier', 1.5, true, 75, 80, ''],
           ['Deutsch: Lesen', 'Petra Lang', 1.5, true, null, 90, ''],
-          ['Englisch A2: Einstieg', 'Carla Hofer', 1.5, true, 70, 85, ''],
-          ['Französisch A2', 'Carla Hofer', 1.5, false, 40, 55, 'Die mündlichen Aufträge fehlen.'],
+          ['Englisch A2: Einstieg', 'Daniel Ryser', 1.5, true, 70, 85, ''],
+          ['Französisch A2', 'Daniel Ryser', 1.5, false, 40, 55, 'Die mündlichen Aufträge fehlen.'],
           ['Geschichte: Mittelalter', 'Petra Lang', 1.5, true, 85, 80, ''],
           ['Geografie: Schweiz', 'Petra Lang', 1.5, true, 80, 75, ''],
           ['Naturlehre: Pflanzen', 'Simon Graf', 1.5, true, 75, 85, ''],
           ['Geometrie: Winkel', 'Lukas Meier', 1, true, 80, 80, ''],
           ['Bildnerisches Gestalten: Druck', 'Ruth Ammann', 2, true, null, null, 'Eigenständige Bildideen.'],
-          ['Chor', 'Jan Brunner', 1, true, null, null, ''],
-          ['Theater', 'Carla Hofer', 2, true, null, null, ''],
+          ['Chor', 'Miriam Hofer', 1, true, null, null, ''],
+          ['Theater', 'Daniel Ryser', 2, true, null, null, ''],
           ['Klassenrat', 'Lukas Meier', 1, true, null, null, '']
         ],
         e2: [
           ['Geschichte: Entdeckungen', 'Petra Lang', 1.5, true, 80, 85, ''],
-          ['Englisch A2', 'Carla Hofer', 1.5, true, 75, 90, 'Spricht frei und sicher.'],
+          ['Englisch A2', 'Daniel Ryser', 1.5, true, 75, 90, 'Spricht frei und sicher.'],
           ['Mathematik: Prozentrechnen', 'Lukas Meier', 1.5, true, 70, 80, ''],
-          ['Französisch B1', 'Carla Hofer', 1.5, true, 65, 75, ''],
+          ['Französisch B1', 'Daniel Ryser', 1.5, true, 65, 75, ''],
           ['Geografie: Alpen · G1', 'Petra Lang', 1.5, true, 90, 85, ''],
           ['Holzwerkstatt II', 'Lukas Meier', 2, true, 85, 90, 'Sorgfältig gearbeitet, die Zinken sitzen sauber.'],
           ['Deutsch: Erzählen', 'Petra Lang', 1.5, true, null, 95, 'Eine starke Kurzgeschichte.'],
-          ['Chor', 'Jan Brunner', 1, true, null, null, ''],
+          ['Chor', 'Miriam Hofer', 1, true, null, null, ''],
           ['Naturlehre: Wasser · G1', 'Simon Graf', 1.5, true, 80, 70, ''],
           ['Geometrie: Dreiecke', 'Lukas Meier', 1, true, 75, 80, ''],
-          ['Theater', 'Carla Hofer', 2, true, null, null, 'Trägt ihre Rolle mit viel Einsatz.'],
+          ['Theater', 'Daniel Ryser', 2, true, null, null, 'Trägt ihre Rolle mit viel Einsatz.'],
           ['Deutsch: Rechtschreibung', 'Petra Lang', 1.5, false, 45, 60, 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.'],
           ['Klassenrat', 'Lukas Meier', 1, true, null, null, ''],
           ['Selbstmodul «Solar-Wetterstation»', 'Lukas Meier', 1.5, true, null, null, 'Die Station läuft, die Messreihe ist vollständig.']
@@ -173,9 +213,21 @@ class Component extends DCLogic {
     });
     const s1 = sum(kid.e1);
     const s2 = sum(kid.e2);
-    const sem = { enrolled: s1.enrolled + s2.enrolled, done: s1.done + s2.done, n: s1.n + s2.n, okCount: s1.okCount + s2.okCount };
+    const year = { enrolled: s1.enrolled + s2.enrolled, done: s1.done + s2.done, n: s1.n + s2.n, okCount: s1.okCount + s2.okCount };
     const pct = (label, v) => (v === null ? '' : label + ' ' + v + ' %');
+    // completion sheets (read-only for the family): assessment date, required percent, second attempt, goals with both ratings
+    const sheets = {
+      'Holzwerkstatt II': { date: '15.12.2026', need: 60, goals: [
+        ['Ich kann eine Holzverbindung herstellen.', 'sehr gut', 'gut'], ['Ich kann genau messen und anreissen.', 'gut', 'sehr gut'],
+        ['Ich kann sicher sägen und feilen.', 'noch am Üben', 'noch am Üben']] },
+      'Französisch B1': { date: '15.12.2026', need: 60, first: 55, d2: '17.12.2026', p2: 65 }
+    };
+    const sheetOf = (r) => Object.assign({ date: st.epoch === 'e1' ? '06.10.2026' : '15.12.2026', need: 60, goals: [] }, sheets[r[0]] || {});
+    const cur = kid[st.epoch].find((r) => r[0] === st.sheet) || null;
+    const cs = cur ? sheetOf(cur) : null;
     const rows = kid[st.epoch].map((r) => ({
+      okLabel: r[3] && sheetOf(r).d2 ? 'Abgeschlossen (2. Versuch)' : 'Abgeschlossen',
+      on: st.sheet === r[0], openLabel: 'Abschlussblatt von ' + r[0] + ' ansehen', open: () => this.setState({ sheet: st.sheet === r[0] ? '' : r[0] }),
       title: r[0], teacher: r[1], ws: fmt(r[2]), ok: r[3], not: !r[3],
       percent: [pct('Tests', r[4]), pct('Aufträge', r[5])].filter((x) => x).join(' · ') || '–',
       comment: r[6] || '–'
@@ -184,13 +236,27 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1980px',
+      hasSheet: !!cur, sheetTitle: cur ? cur[0] : '', sheetOk: !!cur && cur[3], sheetNot: !!cur && !cur[3],
+      sheetOkLabel: cs && cs.d2 ? 'Abgeschlossen (2. Versuch)' : 'Abgeschlossen',
+      sheetRows: cur ? [
+        { k: 'Lehrperson', v: cur[1] },
+        { k: 'Lernkontrolle am', v: cur[4] === null ? 'keine Lernkontrolle' : cs.date },
+        { k: 'Tests', v: cur[4] === null ? '–' : (cs.d2 ? cs.first : cur[4]) + ' % von verlangten ' + cs.need + ' %' }
+      ].concat(cs.d2 ? [{ k: '2. Versuch', v: cs.d2 + ' · ' + cs.p2 + ' % von verlangten ' + cs.need + ' %' }] : []).concat([
+        { k: 'Aufträge', v: cur[5] === null ? '–' : cur[5] + ' %' },
+        { k: 'Rückmeldung', v: cur[6] || '–' }
+      ]) : [],
+      sheetHasGoals: !!cs && cs.goals.length > 0,
+      sheetGoals: cs ? cs.goals.map((g, i) => ({ n: (i + 1) + '.', text: g[0], teacher: g[1], self: g[2] })) : [],
+      selfWord: parent ? 'Nora' : 'Du', reflectLabel: parent ? 'Noras Selbstreflexion' : 'Meine Selbstreflexion',
+      closeSheet: () => this.setState({ sheet: '' }),
       isParent: parent, who: parent ? 'Mirjam Keller' : 'Nora Keller', initials: parent ? 'MK' : 'NK',
       kids: Object.keys(data).map((id) => ({ label: data[id].label, on: st.kid === id, pick: () => this.setState({ kid: id }) })),
-      kidLine: kid.line, title: kid.title, weekLink: kid.week,
-      stats: [tile('Epoche 1', s1), tile('Epoche 2', s2), tile('1. Semester bisher', sem)],
+      kidLine: kid.line, title: kid.title, weekLink: kid.week, reportLink: kid.week.replace('Woche', 'Auswertung'),
+      stats: [tile('Epoche 1', s1), tile('Epoche 2', s2), tile('Schuljahr bisher', year)],
       epochs: [['e1', 'Epoche 1'], ['e2', 'Epoche 2']].map((e) => ({ label: e[1], on: st.epoch === e[0], pick: () => this.setState({ epoch: e[0] }) })),
-      listTitle: st.epoch === 'e1' ? 'Epoche 1 · 17.08.–02.10.2026' : 'Epoche 2 · 26.10.–18.12.2026',
+      listTitle: st.epoch === 'e1' ? 'Epoche 1 · 17.08.–09.10.2026' : 'Epoche 2 · 26.10.–18.12.2026',
       rows: rows
     };
   }

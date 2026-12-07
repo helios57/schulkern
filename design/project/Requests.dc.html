@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -34,9 +35,9 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="Dashboard.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a>
+        <a href="Dashboard.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a>
         <h1 class="sk-h1">Anfragen</h1>
-        <p class="sk-sm sk-muted" style="margin: 0">Wer eine Regel nicht selbst übersteuern darf, schickt eine Anfrage. Die zuständige Person bewilligt sie oder lehnt sie ab, mit Begründung.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Wer eine Regel nicht selbst übersteuern darf, schickt eine Anfrage, zum Beispiel für eine Abmeldung nach dem Einschreibefenster oder einen Platz über dem Maximum. Die zuständige Person bewilligt sie oder lehnt sie ab, mit Begründung. Einschreibungen mit Warnung stehen nicht hier: über sie entscheidet die Lehrperson oder der Coach.</p>
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px">
           <span class="sk-chip sk-chip--primary">{{openLabel}}</span>
           <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span>
@@ -50,7 +51,7 @@ a{color:inherit}
         <section aria-labelledby="rq-t-open" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
           <h2 class="sk-h3" id="rq-t-open">Offen</h2>
           <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
-            <sc-for list="{{pending}}" as="r" hint-placeholder-count="4">
+            <sc-for list="{{pending}}" as="r" hint-placeholder-count="2">
               <li>
                 <button type="button" class="sk-row" aria-pressed="{{r.on}}" onClick="{{r.pick}}" style="align-items: flex-start; padding: 10px">
                   <span class="sk-avatar" aria-hidden="true">{{r.ini}}</span>
@@ -151,44 +152,24 @@ class Component extends DCLogic {
       sel: 'r1', reason: '', reasonErr: false, note: '',
       pending: [
         {
-          id: 'r1', ini: 'NK', who: 'Nora Keller', whoRole: 'Schülerin, OS 8', forWho: '',
-          what: 'Einschreiben in Handarbeit', slot: 'Di 11:00–12:00 · 1 WS · Epoche 2', when: '26.10.2026, 16:40',
-          warns: [{ short: 'Fenster geschlossen', title: 'Einschreibefenster geschlossen', text: 'Das Fenster für Epoche 2 schloss am 09.10.2026 um 18:00.' }],
-          effect: 'Wochenstunden 22 → 23 (Ziel 22–24) · Handarbeit 9 von 10 Plätzen',
-          owner: 'Lukas Meier', ownerRole: 'Coach von Nora', done: 'Nora Keller ist in Handarbeit eingeschrieben.'
+          id: 'r1', ini: 'LM', who: 'Lukas Meier', whoRole: 'Coach', forWho: 'Lara Wenger, OS 7',
+          what: 'Einschreiben ins Robotik-Labor · G1 statt Töpfern', slot: 'Di 13:30–14:30 · 1 WS · Epoche 2', when: '27.10.2026, 11:20',
+          warns: [{ short: 'Angebot voll', title: 'Angebot voll', text: '8 von 8 Plätzen sind belegt. Lara steht seit der Ziehung auf der Warteliste.' }],
+          effect: 'Robotik-Labor 9 statt 8 Teilnehmende · Töpfern 6 statt 7',
+          owner: 'Simon Graf', ownerRole: 'Lehrperson des Angebots', done: 'Lara Wenger ist im Robotik-Labor eingeschrieben.'
         },
         {
           id: 'r2', ini: 'RW', who: 'Reto Wyss', whoRole: 'Vater', forWho: 'Mael Wyss, 4. Klasse',
-          what: 'Einschreiben in Chor', slot: 'Mi 10:00–11:00 · 1 WS · Epoche 2', when: '26.10.2026, 19:12',
-          warns: [
-            { short: 'Zeitfenster belegt', title: 'Zeitfenster schon belegt', text: 'Am Mittwoch um 10:00 ist Mael in «Lernzeit» eingeschrieben.' },
-            { short: 'Fenster geschlossen', title: 'Einschreibefenster geschlossen', text: 'Das Fenster für Epoche 2 schloss am 09.10.2026 um 18:00.' }
-          ],
-          effect: 'Zwei Module im selben Zeitfenster, bis eines abgemeldet ist',
-          owner: 'Daniela Marti', ownerRole: 'Coach von Mael', done: 'Mael Wyss ist in Chor eingeschrieben.'
-        },
-        {
-          id: 'r3', ini: 'LB', who: 'Luca Bianchi', whoRole: 'Schüler, OS 8', forWho: '',
-          what: 'Einschreiben in Englisch B1', slot: 'Do 09:45–10:45 · 1,5 WS · Epoche 2', when: '27.10.2026, 07:55',
-          warns: [
-            { short: 'Voraussetzung fehlt', title: 'Voraussetzung fehlt', text: '«Englisch A2» ist noch nicht abgeschlossen.' },
-            { short: 'Fenster geschlossen', title: 'Einschreibefenster geschlossen', text: 'Das Fenster für Epoche 2 schloss am 09.10.2026 um 18:00.' }
-          ],
-          effect: 'Wochenstunden 21 → 22,5 (Ziel 22–24)',
-          owner: 'Andrea Frei', ownerRole: 'Coach von Luca', done: 'Luca Bianchi ist in Englisch B1 eingeschrieben.'
-        },
-        {
-          id: 'r4', ini: 'LM', who: 'Lukas Meier', whoRole: 'Coach', forWho: 'Lara Wenger, OS 7',
-          what: 'Einschreiben ins Robotik-Labor statt Töpfern', slot: 'Di 13:30–14:30 · 1 WS · Epoche 2', when: '27.10.2026, 11:20',
-          warns: [{ short: 'Angebot voll', title: 'Angebot voll', text: '8 von 8 Plätzen sind belegt. Lara steht seit der Ziehung auf der Warteliste.' }],
-          effect: 'Robotik-Labor 9 statt 8 Teilnehmende · Töpfern 6 statt 7',
-          owner: 'Sarah Kunz', ownerRole: 'Lehrperson des Angebots', done: 'Lara Wenger ist im Robotik-Labor eingeschrieben.'
+          what: 'Abmelden von Werken', slot: 'Do 13:30–14:30 · 1 WS · Epoche 2', when: '26.10.2026, 19:12',
+          warns: [{ short: 'Fenster geschlossen', title: 'Einschreibefenster geschlossen', text: 'Das Fenster für Epoche 2 schloss am 09.10.2026 um 18:00. Danach entscheidet der Coach über eine Abmeldung.' }],
+          effect: 'Do 13:30 wird in Maels Plan frei · Werken 8 statt 9 Teilnehmende',
+          owner: 'Lukas Meier', ownerRole: 'Coach von Mael', done: 'Mael Wyss ist von Werken abgemeldet.'
         }
       ],
       decided: [
-        { who: 'Emma Vogel, 6. Klasse', what: 'Einschreiben in Töpfern · Di 13:30–14:30', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 15:12', reason: 'Wechsel in der ersten Woche mit dem Coach abgesprochen' },
-        { who: 'Milan Kovac, OS 9', what: 'Einschreiben in Holzwerkstatt II · Di 13:30–15:45', warn: 'Angebot voll (12 von 12)', ok: false, by: 'Lukas Meier, Lehrperson des Angebots', at: '26.10.2026, 09:30', reason: 'Die Werkstatt hat nur 12 Arbeitsplätze.' },
-        { who: 'Mirjam Keller für Leo Keller, 3. Klasse', what: 'Einschreiben in Chor · Mi 10:00–11:00', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 08:05', reason: 'Familie war in der Einschreibewoche abwesend' }
+        { who: 'Ursula Aebi für Tim Aebi, OS 7', what: 'Abmelden von Handarbeit · Di 11:00–12:00', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 15:12', reason: 'Wechsel in der ersten Woche mit dem Coach abgesprochen' },
+        { who: 'Simon Graf für Milan Kovac, OS 9', what: 'Einschreiben in Holzwerkstatt II · Di 13:30–15:45', warn: 'Angebot voll (12 von 12)', ok: false, by: 'Lukas Meier, Lehrperson des Angebots', at: '26.10.2026, 09:30', reason: 'Die Werkstatt hat nur 12 Arbeitsplätze.' },
+        { who: 'Carla Bianchi für Luca Bianchi, OS 8', what: 'Abmelden von Berufswahl · Di 08:30–09:30', warn: 'Einschreibefenster geschlossen', ok: true, by: 'Lukas Meier, Coach', at: '26.10.2026, 08:05', reason: 'Mit Luca und der Familie im Coaching besprochen' }
       ]
     };
   }

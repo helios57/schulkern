@@ -62,6 +62,7 @@ class Component extends DCLogic {
 - Keep the `support.js` line exactly; close every non-void element; quote every attribute; no `<iframe>`; no network except the Google Fonts link.
 - `{{ name }}` is a lookup into `renderVals()` only, never an expression. Compute everything in `renderVals()`.
 - Attributes: `x="{{ v }}"` passes the raw value; `x="a {{v}} b"` interpolates a string (used for `class` and `style`).
+- An attribute made only of several lookups (`x="{{a}}; {{b}}"`) is dropped silently: it must contain literal text or be one lookup computed in `renderVals()`.
 - Events: `onClick="{{ handler }}"`, `onChange="{{ handler }}"` with functions from `renderVals()`. State: `this.state` in the constructor (`constructor(props){ super(props); this.state = {…}; }`) and `this.setState`.
 - Lists: `<sc-for list="{{ items }}" as="it" hint-placeholder-count="3">…{{ it.title }}…</sc-for>`. Per-item handlers are attached in `renderVals()` (`items.map(x => ({...x, pick: () => this.setState(...)}))`).
 - Branches: `<sc-if value="{{ flag }}" hint-placeholder-val="{{ true }}">…</sc-if>`. There is no else: compute both flags.
@@ -75,8 +76,8 @@ The brand block and menu markup are identical on every screen of a role (copy fr
 
 | Role | Menu (label → board) |
 | :--- | :--- |
-| Student / guardian | Start → `MyWeek` · Module → `Planner` (week plan) and `Browse` (search and enrol), joined by two tab links · Konto → `Account` |
-| Teacher / coach | Start → `TeacherWeek` · Coachees → `CoachPlans` · Module → `Modules` (own modules; create, offer for an epoch, release; participants in `TeacherModule`) · Konto → `Account` |
+| Student / guardian | Start → `MyWeek` (links to `Completions` and `Reports`; `Completions` links to both) · Module → `Planner` (week plan) and `Browse` (search and enrol), joined by two tab links · Konto → `Account` |
+| Teacher / coach | Start → `TeacherWeek` · Coachees → `CoachPlans` (plans) and `CoachReports` (statistics), joined by the tab pair *Pläne · Auswertungen*; a self module is reviewed and completed in `SelfModuleReview` · Module → `Modules` (own modules; create, offer for an epoch, release; participants in `TeacherModule`) · Konto → `Account` |
 | Office / school admin | Übersicht → `Dashboard` · Personen → `People` · Module → `Catalog` · Exporte → `Exports` · Einstellungen → `SettingsSchool` (the bottom bar shows the short label "Schule": `<span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span>`) |
 
 Mark the current entry with `aria-current="page"`.
@@ -89,25 +90,57 @@ Mark the current entry with `aria-current="page"`.
 4. **Forms:** one column on phones; label above the field; `sk-help` for hints; errors as `sk-error` text next to the field plus `aria-invalid="true"`; correct `type`, `autocomplete` and `inputmode`; 16 px inputs; the primary action last (or first in `sk-pagehead` on wide screens); destructive actions separated and never primary.
 5. **Targets ≥ 44 px, visible focus (`:focus-visible` is in `sk.css`), contrast via tokens only:** never write a colour literal; use `var(--sk-*)`.
 6. **Status is icon + word**, never colour alone (`sk-chip--ok|warn|danger|primary|accent`).
-7. **Rules warn, people decide (ADR-23, ADR-27):** enrolling always works. A module rule that is not met, an occupied time window or a closed enrolment window shows as a warning; the action reads *Trotzdem einschreiben* and the enrolment gets the chip *Wartet auf Entscheid* until the teacher or coach accepts or rejects it (*Annehmen* / *Zurückweisen* with a comment). Other soft rules show an `sk-banner` with a reason field and a *Trotzdem …* button for the owner of the rule. No dead ends, no disabled primary buttons without an explanation.
-8. **Live and feedback:** live data carries the `sk-live` dot; saving shows an inline `role="status"` text or an `sk-toast`; empty lists use `sk-empty` with the next action.
-9. **Copy:** `de-CH` (always `ss`, never the sharp s), short, addressed with *du* for students and guardians and neutral imperative for staff. Dates `dd.MM.yyyy`, 24-hour times, `1,5 WS`.
-10. **Calendar export:** every timetable view offers *Kalender exportieren*: `.ics herunterladen` (one-time file) and *Kalender abonnieren* (private feed link, with *Link erneuern*).
+7. **Rules warn, people decide (ADR-23, ADR-27):** enrolling always works. A module rule that is not met, an occupied time window or a closed enrolment window shows as a warning; the action reads *Trotzdem einschreiben* and the enrolment gets the chip *Wartet auf Entscheid* until the teacher or coach accepts or rejects it (*Annehmen*, comment optional; *Zurückweisen*, comment required). Other soft rules show an `sk-banner` with a reason field and a *Trotzdem …* button for the owner of the rule. No dead ends, no disabled primary buttons without an explanation. A prerequisite reads *«… besucht»* (attended), never *abgeschlossen*. Pending enrolments never appear in `Requests`; that board holds only override requests (removal after the window, a place over the maximum).
+8. **Flexible, but always communicated (ADR-23):** every form whose saving tells other people (changing or cancelling an offering, moving a student or a coachee, enrolling on someone's behalf, changing time windows or epoch dates, deciding a pending enrolment, sending a plan back) shows one effect line directly before the primary action: `<div class="sk-notice-line" role="note">` with the bell icon and a sentence that names who is told and ends with *werden informiert*, followed by the optional field *Nachricht dazu (freiwillig)*. No reason is asked unless a soft rule is overridden. Every signed-in shell carries the bell (`sk-bell` with `sk-bell-count`, `aria-label` with the count) in the brand block; it opens `Notifications`.
+9. **Live and feedback:** live data carries the `sk-live` dot; saving shows an inline `role="status"` text or an `sk-toast`; empty lists use `sk-empty` with the next action.
+10. **Copy:** `de-CH` (always `ss`, never the sharp s), short, addressed with *du* for students and guardians and neutral imperative for staff. Dates `dd.MM.yyyy`, 24-hour times, `1,5 WS`.
+11. **Calendar export:** every timetable view offers *Kalender exportieren*: `.ics herunterladen` (one-time file) and *Kalender abonnieren* (private feed link, with *Link erneuern*).
 
 ## 6. Sample data
 
-Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profiles/PROFILES.md) (Nora Keller OS 8, parent Mirjam Keller, coach/teacher Lukas Meier, …) and invented names. Epoch 2 = 26.10.–18.12.2026, enrolment 28.09.–09.10.2026, closing week 14.–18.12. Time windows: Mon/Tue/Thu 08:30, 09:45, 11:00, 13:30, 14:45 (60 min); Wed/Fri 08:45, 10:00, then coaching at 11:00. Modules and Nora's plan: see `Planner.dc.html`. Never use data of a real school or person.
+Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profiles/PROFILES.md) and the cast below. It is the same cast the journeys name, so boards and E2E fixtures agree. Never use data of a real school or person; an unrelated person never shares a surname with someone in the cast.
+
+**School:** 55 students in 5 classes, 85 guardians, 8 staff (6 teachers, school admin, secretary). Epoch 1 = 17.08.–09.10.2026 (closing week 05.–09.10.), Epoch 2 = 26.10.–18.12.2026 (enrolment 28.09.–09.10.2026 18:00, closing week 14.–18.12.), draw seed `20261009`. Time windows: Mon/Tue/Thu 08:30, 09:45, 11:00, 13:30, 14:45 (60 min); Wed/Fri 08:45, 10:00, then coaching 11:00–11:45.
+
+| Staff | Role on the boards | Modules |
+| :--- | :--- | :--- |
+| Karin Tobler (`UP-09`) | *Schulleitung*, school admin | — |
+| Andrea Brunner (`UP-12`) | *Sekretariat* | — |
+| Thomas Frei (`UP-08`) | Finance (step-up example in `Totp`) | — |
+| Lukas Meier (`UP-04`) | Class teacher 3./4. Klasse; coach of 10 (eight OS students, Leo, Mael) | *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen*, *Geometrie*, *Holzwerkstatt I–III*, *Werken*, *Werkstatt: Velo flicken*, *Klassenrat* |
+| Petra Lang | Class teacher OS 7/8; coach of 11 | *Deutsch*, *Geschichte*, *Geografie*, *Berufswahl* |
+| Simon Graf | Class teacher OS 8/9; coach of 9 | *Robotik-Labor*, *Fotografie*, *Mathematik: Gleichungen*, *Bruchrechnen*, *Naturlehre*, *Schulgarten* |
+| Ruth Ammann | No own class; coach of 7 (3./4. Klasse) | *Töpfern*, *Handarbeit*, *Kochen*, *Bildnerisches Gestalten* |
+| Daniel Ryser | Class teacher 5./6. Klasse; coach of 8 | *Englisch*, *Französisch*, *Sport*, *Bewegung und Entspannung*, *Theater* |
+| Miriam Hofer | Class teacher Basisstufe; coach of 10 | *Chor*, *Schulband*, *Lernzeit* (other windows) |
+
+| Students (class, coach) | Used for |
+| :--- | :--- |
+| Nora Keller (OS 8, Lukas Meier; `UP-03`), brother Leo Keller (3. Klasse, Lukas Meier), mother Mirjam Keller (`UP-01`) | Signed-in student and guardian; target 22–24 WS, 19 WS before the self module *Solar-Wetterstation* |
+| Jonas Frei (OS 9), Luca Bianchi (OS 8), Elin Bucher (OS 7), Finn Gerber (OS 8), Lara Wenger (OS 7), Mia Roth (OS 9), Tim Aebi (OS 7): coach Lukas Meier | Coach lists, participants, reports; Jonas is below the minimum, Luca has no plan |
+| Mael Wyss (4. Klasse, Lukas Meier), parents Reto and Sandra Wyss (`UP-02`) | Requests, guardian examples |
+| Yara Sommer (OS 8), Mia Lehmann (OS 8), Noah Stucki (OS 7), Emma Vogel (6. Klasse): coach Petra Lang | Pending enrolment (Yara), place over the maximum (Mia), draw list |
+| Sofia Berisha (OS 9), Valentin Sigrist (OS 8), Olivia Nyffeler (OS 8), Kevin Imhof (OS 9), Robin Portmann (OS 9, locked): coach Simon Graf | Participants, people states |
+| Ben Kaufmann (6. Klasse) and Levin Kaufmann (5. Klasse): coach Daniel Ryser | Rule decision by the office (Ben), roster sync (Levin) |
+| Milan Kovac (OS 9, guest, added by hand; guardian Jana Kovac) | Manual person, requests |
+
+Guardians on the boards belong to a student of the cast (Ursula Aebi, Carla Bianchi, Stefan Bucher, Hélène Favre, Martin and Petra Gerber, Besim Berisha, Thomas Zaugg). The full roster is in `People.dc.html` and `Classes.dc.html` (identical lists); a new name goes there first. Module → teacher follows the staff table. Nora's plan: see `Planner.dc.html`.
 
 ## 7. Registering a board
 
-Add both files to `project/canvas.json` (`boards` + `order`; desktop entry with `"expand": "fill"`, phone entry 390 × 844, `"is_interactive": true` when handlers exist) and a row to the screen table in [README.md](README.md) with the journey steps it shows. Then republish the canvas.
+Add the screen to its section in `SECTIONS` of `tools/layout.py` and run `python design/tools/layout.py`: it rebuilds `project/canvas.json` from the boards on disk (size from `$preview`, phone wrapper beside the desktop board, `is_interactive` when handlers exist, 794 × 1123 boards as A4 pages). Add a row to the screen table in [README.md](README.md) with the journey steps the board shows and run the screen-coverage checks of [AGENTS.md §8](../AGENTS.md). Then republish the changed boards, `sk.css` and the index.
 
 ## 8. Looking at the result
 
 Boards must be looked at before they are handed over. With a Chrome that was started with `--remote-debugging-port=9222` and is signed in to claude.ai:
 
 ```bash
-node design/tools/shot.mjs "https://claude.ai/artifact/GSm4XCAcXxqHWVFanRvW2L#artboard-<Name>" out.png 1600 1000
+node design/tools/shot.mjs Planner out/Planner 1450 2000            # desktop board, one screenshot
+node design/tools/shot.mjs PlannerPhone out/PlannerPhone 1450 1300 auto   # phone board, paged through
+node design/tools/shot.mjs play:Modules out/ModulesAll 1450 1300 0 "click('Alle Module')"   # another state
+node design/tools/shot.mjs canvas out/canvas 2400 1400               # whole canvas, to see overlaps
 ```
 
-The script opens the canvas focused on that board in a new tab, saves a screenshot and closes the tab. Check both boards of a screen (`<Name>` and `<Name>Phone`): nothing clipped or overlapping, no horizontal scroll, readable in light and dark (Tweaks).
+The tool opens the board in a new tab, prints diagnostics as one JSON line (frame size, horizontal overflow, clipped boxes, targets under 44 px, raw `{{…}}`, sharp s), saves screenshots clipped to the board and closes the tab. Run one board after another: a tab that loses the foreground gives a blank picture. In the canvas view clicks and the mouse wheel do nothing; `play:<Name>` opens one board where they work.
+
+Check both boards of a screen (`<Name>` and `<Name>Phone`): nothing clipped or overlapping, no horizontal scroll, readable in light and dark (Tweaks). Then rebuild the index with `python design/tools/layout.py` when a board was added or its `$preview` size changed, and publish.

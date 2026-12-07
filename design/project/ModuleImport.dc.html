@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Module importieren</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+
+  <main class="sk-main">
+    <div>
+      <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
+      <h1 class="sk-h1">Module importieren</h1>
+      <div class="sk-sm sk-muted">Bestehende Module und Angebote aus zwei CSV-Dateien übernehmen. Angebote kommen als Entwurf: Familien sehen nichts, bis die Lehrperson freigibt.</div>
+    </div>
+
+    <ol class="sk-steps" aria-label="Schritte des Imports">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+        <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}">
+          <li data-done="true"><button type="button" aria-label="{{s.aria}}" onClick="{{s.go}}" style="min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">{{s.label}}</button></li>
+        </sc-if>
+        <sc-if value="{{s.open}}" hint-placeholder-val="{{ true }}">
+          <li aria-current="{{s.cur}}"><button type="button" aria-label="{{s.aria}}" onClick="{{s.go}}" style="min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">{{s.label}}</button></li>
+        </sc-if>
+      </sc-for>
+    </ol>
+
+    <sc-if value="{{isStep1}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="mi-s1" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 class="sk-h2" id="mi-s1">Dateien wählen</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">UTF-8 · Semikolon oder Komma als Trennzeichen · feste englische Spaltennamen. Module und Angebote werden nur über <span class="sk-strong">external_id</span> abgeglichen: ein zweiter Import legt nichts doppelt an.</p>
+        </div>
+        <div class="sk-cols">
+          <sc-for list="{{files}}" as="f" hint-placeholder-count="2">
+            <section class="sk-card" aria-label="{{f.name}}" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                <h3 class="sk-h3" style="flex: 1 1 140px">{{f.name}}</h3>
+                <sc-if value="{{f.chosen}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></sc-if>
+                <sc-if value="{{f.empty}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Fehlt noch</span></sc-if>
+              </div>
+              <div class="sk-xs sk-muted">{{f.what}}</div>
+              <sc-if value="{{f.empty}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-drop">
+                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+                  <div>{{f.name}} hierher ziehen</div>
+                  <button type="button" class="sk-btn" onClick="{{f.choose}}">Datei wählen</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{f.chosen}}" hint-placeholder-val="{{ true }}">
+                <div class="sk-row" style="padding: 6px 4px 6px 12px">
+                  <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+                  <span style="flex: 1; min-width: 0">
+                    <span class="sk-strong" style="display: block">{{f.name}}</span>
+                    <span class="sk-xs sk-muted sk-num" style="display: block">{{f.meta}}</span>
+                  </span>
+                  <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{f.removeLabel}}" onClick="{{f.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+              </sc-if>
+              <div>
+                <div class="sk-over">Erwartete Spalten</div>
+                <ul aria-label="{{f.colsLabel}}" style="list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px">
+                  <sc-for list="{{f.cols}}" as="c" hint-placeholder-count="10">
+                    <li class="sk-chip">{{c.name}}</li>
+                  </sc-for>
+                </ul>
+              </div>
+              <div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="{{f.tplHref}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>{{f.tplLabel}}</a></div>
+            </section>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+          <div class="sk-sm sk-muted" role="status" style="flex: 1 1 220px; min-width: 0">{{s1Hint}}</div>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{run}}">Probelauf starten</button>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isStep2}}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="mi-s2" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 class="sk-h2" id="mi-s2">Probelauf prüfen</h2>
+          <p class="sk-sm sk-muted sk-num" style="margin: 0">{{runLine}} Es wurde noch nichts geändert.</p>
+        </div>
+        <sc-if value="{{headerBad}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div><div class="sk-strong">In offerings.csv fehlt die Spalte module_external_id.</div><div class="sk-sm">Ohne diese Spalte lässt sich kein Angebot einem Modul zuordnen. Spalte ergänzen und die Datei neu wählen; so kann nichts übernommen werden.</div></div></div>
+        </sc-if>
+        <sc-if value="{{headerOk}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-cols">
+            <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+              <section class="sk-card" aria-label="{{g.title}}" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px">
+                  <h3 class="sk-h3" style="flex: 1 1 auto">{{g.title}}</h3>
+                  <span class="sk-xs sk-muted sk-num">{{g.file}}</span>
+                </div>
+                <dl class="sk-kv">
+                  <sc-for list="{{g.counts}}" as="c" hint-placeholder-count="5">
+                    <dt>{{c.k}}</dt><dd class="sk-num sk-strong">{{c.v}}</dd>
+                  </sc-for>
+                </dl>
+              </section>
+            </sc-for>
+          </div>
+
+          <section aria-labelledby="mi-err" style="display: flex; flex-direction: column; gap: 8px">
+            <h3 class="sk-h3" id="mi-err">{{issueTitle}}</h3>
+            <table class="sk-table sk-table--cards">
+              <thead>
+                <tr><th scope="col">Problem</th><th scope="col">Datei</th><th scope="col">Zeile</th><th scope="col">Spalte</th><th scope="col">Was tun</th></tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{issues}}" as="i" hint-placeholder-count="4">
+                  <tr>
+                    <td>
+                      <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+                        <sc-if value="{{i.isErr}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</span></sc-if>
+                        <sc-if value="{{i.isSkip}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Übersprungen</span></sc-if>
+                        <span>{{i.what}}</span>
+                      </span>
+                    </td>
+                    <td data-label="Datei">{{i.file}}</td>
+                    <td data-label="Zeile" class="sk-num">{{i.row}}</td>
+                    <td data-label="Spalte">{{i.col}}</td>
+                    <td data-label="Was tun">{{i.fix}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </section>
+        </sc-if>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+          <div class="sk-sm sk-muted" role="status" style="flex: 1 1 220px; min-width: 0">{{s2Hint}}</div>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" onClick="{{toFiles}}">Andere Dateien wählen</button>
+            <sc-if value="{{headerOk}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{commit}}">{{commitLabel}}</button>
+            </sc-if>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isStep3}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="mi-s3" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h2 class="sk-h2" id="mi-s3">Übernommen</h2>
+          <div><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{doneChip}}</span></div>
+          <p class="sk-sm sk-muted sk-num" style="margin: 0">Import vom 07.12.2026, 10:26 durch Karin Tobler. Alles in einem Schritt gespeichert; der Bericht bleibt hier abrufbar.</p>
+        </div>
+        <section class="sk-card" aria-labelledby="mi-rep" style="display: flex; flex-direction: column; gap: 10px">
+          <h3 class="sk-h3" id="mi-rep">Bericht</h3>
+          <dl class="sk-kv">
+            <sc-for list="{{report}}" as="r" hint-placeholder-count="5">
+              <dt>{{r.k}}</dt><dd>{{r.v}}</dd>
+            </sc-for>
+          </dl>
+          <div class="sk-actions">
+            <a class="sk-btn" href="#bericht"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Bericht als CSV</a>
+          </div>
+        </section>
+        <sc-if value="{{hasSkipped}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div><div class="sk-strong">In Schulkern geändert, übersprungen: 1 Modul</div><div class="sk-sm">«Holzwerkstatt II» wurde nach dem ersten Import von Lukas Meier bearbeitet. Sein Text bleibt; die Zeile aus der Datei wurde nicht übernommen.</div></div></div>
+        </sc-if>
+        <section aria-labelledby="mi-tell" style="display: flex; flex-direction: column; gap: 8px">
+          <h3 class="sk-h3" id="mi-tell">{{tellTitle}}</h3>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{teachers}}" as="t" hint-placeholder-count="6">
+              <li class="sk-row"><span style="flex: 1; min-width: 0" class="sk-strong">{{t.name}}</span><span class="sk-sm sk-muted sk-num">{{t.n}}</span></li>
+            </sc-for>
+          </ul>
+          <p class="sk-xs sk-muted" style="margin: 0">Mitteilung im Portal: «Karin Tobler hat 12 Angebote für dich importiert. Bitte prüfen und freigeben.» Die Entwürfe stehen unter «Meine Module».</p>
+        </section>
+        <div class="sk-actions">
+          <a href="Catalog.dc.html" class="sk-btn sk-btn--primary">Zu den Angeboten von Epoche 3</a>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"lauf":{"editor":"enum","default":"Erster Import","options":["Erster Import","Zweiter Import","Spalte fehlt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 2, modules: true, offerings: true };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    // Tweak «lauf»: first import, the same files again (nothing doubled, one module skipped), or a file with a missing column
+    const second = this.props.lauf === 'Zweiter Import';
+    const headerBad = this.props.lauf === 'Spalte fehlt';
+    const cols = (s) => s.split(' ').map((n) => ({ name: n }));
+    const file = (key, name, what, meta, colList) => ({
+      name: name, what: what, meta: meta, chosen: st[key], empty: !st[key],
+      choose: () => this.setState({ [key]: true }), remove: () => this.setState({ [key]: false }),
+      removeLabel: name + ' entfernen', cols: cols(colList), colsLabel: 'Spalten von ' + name,
+      tplHref: '#vorlage-' + key, tplLabel: 'Vorlage ' + name
+    });
+    const labels = ['Dateien wählen', 'Probelauf prüfen', 'Übernommen'];
+    const count = (n, c, u, s, e) => [
+      { k: 'Neu', v: String(n) }, { k: 'Geändert', v: String(c) }, { k: 'Unverändert', v: String(u) },
+      { k: 'In Schulkern geändert, übersprungen', v: String(s) }, { k: 'Fehler', v: String(e) }
+    ];
+    const err = (what, f, row, col, fix) => ({ isErr: true, isSkip: false, what: what, file: f, row: row, col: col, fix: fix });
+    const issues = [
+      err('Art ist keine der fünf Arten', 'modules.csv', '17', 'kind', 'GUIDED, GUIDED_TASKS, TASKS, SELF oder STUDY_TIME eintragen.'),
+      err('Lehrperson L-99 unbekannt', 'offerings.csv', '9', 'teacher_external_ids', 'Lehrperson zuerst unter «Personen» erfassen oder die ID korrigieren.'),
+      err('Zeitfenster «Mo 6» gibt es nicht', 'offerings.csv', '31', 'first_window', 'Am Montag gibt es die Zeitfenster 1 bis 5.'),
+      err('Modul des Angebots fehlt', 'offerings.csv', '58', 'module_external_id', 'Gehört zum Modul in modules.csv, Zeile 17: zuerst dort korrigieren.')
+    ].concat(second ? [{ isErr: false, isSkip: true, what: 'In Schulkern geändert', file: 'modules.csv', row: '6', col: 'description', fix: 'Nichts: der Text aus Schulkern bleibt. Soll die Datei gelten, das Modul in Schulkern anpassen.' }] : []);
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1180px',
+      steps: labels.map((l, i) => ({
+        label: (i + 1) + '. ' + l, aria: 'Schritt ' + (i + 1) + ': ' + l, done: i + 1 < st.step, open: i + 1 >= st.step,
+        cur: i + 1 === st.step ? 'step' : 'false', go: () => this.setState({ step: i + 1 })
+      })),
+      isStep1: st.step === 1, isStep2: st.step === 2, isStep3: st.step === 3,
+      files: [
+        file('modules', 'modules.csv', 'Module des Katalogs mit den vier Textblöcken', '40 Zeilen · 21 KB · Trennzeichen ;',
+          'external_id title subject kind weekly_hours description completion_criteria learning_goals additional_info owner_external_id'),
+        file('offerings', 'offerings.csv', 'Angebote einer Epoche mit Thema, Zeit, Raum, Lehrpersonen und Plätzen', '72 Zeilen · 9 KB · Trennzeichen ;',
+          'external_id module_external_id epoch group topic weekday first_window last_window room teacher_external_ids workload_ws pass_mark min max')
+      ],
+      s1Hint: st.modules && st.offerings ? 'Beide Dateien sind gelesen. Der Probelauf ändert nichts.' : 'Du kannst auch nur eine Datei wählen. Angebote brauchen ihr Modul: aus der Datei oder schon in Schulkern.',
+      run: () => this.setState({ step: 2 }), toFiles: () => this.setState({ step: 1 }), commit: () => this.setState({ step: 3 }),
+      runLine: 'Probelauf vom 07.12.2026, 10:24 · modules.csv 40 Zeilen · offerings.csv 72 Zeilen für Epoche 3.',
+      headerBad: headerBad, headerOk: !headerBad,
+      groups: [
+        { title: 'Module', file: 'modules.csv', counts: second ? count(0, 0, 38, 1, 1) : count(39, 0, 0, 0, 1) },
+        { title: 'Angebote', file: 'offerings.csv', counts: second ? count(0, 0, 69, 0, 3) : count(69, 0, 0, 0, 3) }
+      ],
+      issueTitle: second ? 'Hinweise · 4 Zeilen mit Fehler, 1 Modul übersprungen' : 'Fehler · 4 Zeilen werden nicht übernommen',
+      issues: issues,
+      s2Hint: headerBad ? 'So kann nichts übernommen werden.'
+        : (second ? 'Nichts wird doppelt angelegt. Die 4 Zeilen mit Fehler bleiben draussen, bis sie korrigiert sind.'
+          : 'Die 4 Zeilen mit Fehler bleiben draussen; alles andere wird in einem Schritt übernommen. Du kannst die korrigierten Dateien später noch einmal importieren.'),
+      commitLabel: second ? 'Übernehmen (nichts Neues)' : '39 Module und 69 Angebote übernehmen',
+      doneChip: second ? 'Nichts Neues · 1 Modul übersprungen' : '39 Module und 69 Angebote übernommen',
+      report: second ? [
+        { k: 'Module', v: 'Neu 0 · Unverändert 38 · In Schulkern geändert, übersprungen 1 · Fehler 1' },
+        { k: 'Angebote', v: 'Neu 0 · Unverändert 69 · Fehler 3' },
+        { k: 'Sichtbar für Familien', v: 'Unverändert' }
+      ] : [
+        { k: 'Module', v: 'Neu 39 (mit erzeugtem Code) · In Schulkern geändert, übersprungen 0 · Fehler 1' },
+        { k: 'Angebote', v: 'Neu 69, alle als Entwurf in Epoche 3 · Fehler 3' },
+        { k: 'Sichtbar für Familien', v: 'Noch nichts: erst nach der Freigabe durch die Lehrperson' },
+        { k: 'Nicht übernommen', v: '4 Zeilen, siehe Bericht' }
+      ],
+      hasSkipped: second,
+      tellTitle: second ? 'Niemand wurde benachrichtigt' : 'Benachrichtigt · 6 Lehrpersonen',
+      teachers: second ? [] : [
+        ['Lukas Meier', 12], ['Petra Lang', 14], ['Simon Graf', 13], ['Ruth Ammann', 9], ['Daniel Ryser', 11], ['Miriam Hofer', 10]
+      ].map((t) => ({ name: t[0], n: t[1] + ' Entwürfe in «Meine Module»' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

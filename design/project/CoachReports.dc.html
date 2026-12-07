@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Auswertungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over">Schuljahr 2026/27 · 8 Coachees</div>
+        <h1 class="sk-h1">Auswertungen</h1>
+      </div>
+      <nav class="sk-seg" aria-label="Coachees">
+        <a href="CoachPlans.dc.html">Pläne</a>
+        <a href="#auswertungen" aria-current="page">Auswertungen</a>
+      </nav>
+    </header>
+
+    <div class="{{listCls}}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px">
+          <div class="sk-seg" role="group" aria-label="Zeitraum" style="flex: 0 1 260px; min-width: 0">
+            <button type="button" aria-pressed="{{isEpoch}}" onClick="{{showEpoch}}">Epoche</button>
+            <button type="button" aria-pressed="{{isYear}}" onClick="{{showYear}}">Schuljahr</button>
+          </div>
+          <sc-if value="{{isEpoch}}" hint-placeholder-val="{{ true }}">
+            <div style="flex: 1 1 260px; min-width: 0; max-width: 520px">
+              <div class="sk-label sk-only-phone" aria-hidden="true">Epoche</div>
+              <div class="sk-seg" role="group" aria-label="Epoche wählen" style="display: flex">
+                <sc-for list="{{epochTabs}}" as="e" hint-placeholder-count="5">
+                  <button type="button" aria-pressed="{{e.on}}" aria-label="{{e.label}}" onClick="{{e.pick}}" style="padding: 0 4px"><span class="sk-only-desk">Epoche </span>{{e.n}}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+          <h2 class="sk-h2" style="flex: 0 1 auto; min-width: 0">{{periodTitle}}</h2>
+          <sc-if value="{{stDone}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{doneChip}}</span></sc-if>
+          <sc-if value="{{stPrelim}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Vorläufig · Stand {{today}}</span></sc-if>
+          <sc-if value="{{stPlanned}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Geplant</span></sc-if>
+          <sc-if value="{{stNone}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">Noch nicht geöffnet</span></sc-if>
+        </div>
+
+        <sc-if value="{{stPrelim}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner" role="note">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+            <div style="flex: 1; min-width: 0"><span class="sk-strong">Vorläufig.</span> {{prelimText}}</div>
+          </div>
+        </sc-if>
+        <sc-if value="{{stPlanned}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>
+            <span style="flex: 1; min-width: 0">{{plannedText}}</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{stNone}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-empty" style="border: 1px dashed var(--sk-border-strong); border-radius: var(--sk-r)">
+            <div class="sk-strong">{{emptyTitle}}</div>
+            <div>{{emptyText}}</div>
+            <a href="CoachPlans.dc.html" class="sk-btn">Pläne der Coachees</a>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
+          <section aria-label="Kennzahlen der Gruppe">
+            <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 12px">
+              <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+                <li class="sk-card sk-stat">
+                  <div class="sk-over">{{t.label}}</div>
+                  <div class="sk-num" style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px">
+                    <span class="sk-stat-value">{{t.value}}</span>
+                    <span class="sk-sm sk-muted">{{t.unit}}</span>
+                  </div>
+                  <div class="sk-xs sk-muted sk-num">{{t.text}}</div>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+
+          <section aria-labelledby="cr-list" style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+              <div style="flex: 1 1 220px; min-width: 0">
+                <h3 class="sk-h3" id="cr-list">Coachees</h3>
+                <div class="sk-xs sk-muted">{{listHint}}</div>
+              </div>
+              <div class="sk-actions" role="group" aria-label="Export">
+                <button type="button" class="sk-btn" onClick="{{exportGroup}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Gruppenübersicht als PDF</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{exportAll}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Alle Berichte als PDF</button>
+              </div>
+            </div>
+            <div class="sk-sm" role="status">{{exportStatus}}</div>
+
+            <table class="sk-table sk-table--cards">
+              <thead>
+                <tr><th scope="col">Coachee</th><th scope="col">Klasse</th><th scope="col">Ziel</th><th scope="col">WS eingeschrieben</th><th scope="col">WS abgeschlossen</th><th scope="col">Nicht abgeschlossen</th><th scope="col">Stand</th></tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="c" hint-placeholder-count="8">
+                  <tr style="{{c.rowStyle}}">
+                    <td data-label="Coachee"><button type="button" class="sk-btn sk-btn--ghost" aria-pressed="{{c.on}}" aria-label="{{c.pickLabel}}" onClick="{{c.pick}}" style="justify-content: flex-start; margin-left: -10px; padding: 0 10px; color: var(--sk-text); font-size: inherit">{{c.name}}<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></button></td>
+                    <td data-label="Klasse">{{c.cls}}</td>
+                    <td data-label="Ziel" class="sk-num"><span>{{c.band}} WS</span></td>
+                    <td data-label="WS eingeschrieben" class="sk-num">{{c.enr}}</td>
+                    <td data-label="WS abgeschlossen">
+                      <span style="flex: 1; min-width: 112px; display: flex; flex-direction: column; gap: 4px">
+                        <span class="sk-num"><span class="sk-strong">{{c.done}}</span> <span class="sk-xs sk-muted">{{c.doneSub}}</span></span>
+                        <span class="sk-bar sk-bar--sm" aria-hidden="true">
+                          <span class="sk-bar-track" style="{{c.track}}"><span class="sk-bar-fill" style="{{c.fill}}"></span></span>
+                          <span class="sk-bar-tick" style="{{c.tick}}"></span>
+                        </span>
+                      </span>
+                    </td>
+                    <td data-label="Nicht abgeschlossen" class="sk-num">{{c.notText}}</td>
+                    <td data-label="Stand">
+                      <sc-if value="{{c.isOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Im Ziel</span></sc-if>
+                      <sc-if value="{{c.isUnder}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Unter dem Ziel</span></sc-if>
+                      <sc-if value="{{c.isOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Noch offen</span></sc-if>
+                      <sc-if value="{{c.isPlan}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Geplant</span></sc-if>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+            <div class="sk-legend">
+              <span><span class="sk-key" aria-hidden="true"></span>abgeschlossen</span>
+              <span><span class="sk-key sk-key--track" aria-hidden="true"></span>eingeschrieben, nicht abgeschlossen</span>
+              <span><span class="sk-key sk-key--tick" aria-hidden="true"></span>persönliches Ziel (untere Grenze)</span>
+            </div>
+          </section>
+        </sc-if>
+      </div>
+    </div>
+
+    <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
+      <div class="{{detailCls}}">
+        <div class="sk-only-phone" style="margin-bottom: 8px">
+          <button type="button" class="sk-btn sk-btn--ghost" onClick="{{back}}" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Coachees</button>
+        </div>
+        <section class="sk-sheet" aria-label="{{dLabel}}" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px)">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+            <span class="sk-avatar" aria-hidden="true">{{dIni}}</span>
+            <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <h2 class="sk-h2">{{dName}}</h2>
+              <div class="sk-sm sk-muted">{{dSub}}</div>
+            </div>
+            <sc-if value="{{dIsOk}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Im Ziel</span></sc-if>
+            <sc-if value="{{dIsUnder}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Unter dem Ziel</span></sc-if>
+            <sc-if value="{{dIsOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Noch offen</span></sc-if>
+            <sc-if value="{{dIsPlan}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Geplant</span></sc-if>
+          </div>
+
+          <div class="sk-cols">
+            <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+              <dl class="sk-kv">
+                <sc-for list="{{dFacts}}" as="f" hint-placeholder-count="3">
+                  <dt>{{f.k}}</dt><dd class="sk-num">{{f.v}}</dd>
+                </sc-for>
+              </dl>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h3 class="sk-h3">Nicht abgeschlossen</h3>
+                <sc-if value="{{dHasNots}}" hint-placeholder-val="{{ true }}">
+                  <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+                    <sc-for list="{{dNots}}" as="n" hint-placeholder-count="1">
+                      <li style="display: flex; align-items: flex-start; gap: 8px">
+                        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; margin-top: 3px; color: var(--sk-danger)"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        <span style="flex: 1; min-width: 0"><span class="sk-sm sk-strong sk-num" style="display: block">{{n.title}}</span><span class="sk-sm sk-muted" style="display: block">{{n.comment}}</span></span>
+                      </li>
+                    </sc-for>
+                  </ul>
+                </sc-if>
+                <sc-if value="{{dNoNots}}" hint-placeholder-val="{{ false }}">
+                  <p class="sk-sm sk-muted" style="margin: 0">{{dNoNotsText}}</p>
+                </sc-if>
+              </div>
+            </div>
+
+            <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+              <sc-if value="{{dShowRemark}}" hint-placeholder-val="{{ true }}">
+                <div class="sk-field">
+                  <label class="sk-label" for="cr-remark">Bemerkung des Coachs</label>
+                  <textarea class="sk-input" id="cr-remark" rows="4" style="field-sizing: content" aria-describedby="cr-remark-help" value="{{remark}}" onChange="{{setRemark}}"></textarea>
+                  <div class="sk-help" id="cr-remark-help">{{remarkHelp}}</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{dShowNote}}" hint-placeholder-val="{{ false }}">
+                <p class="sk-sm sk-muted" style="margin: 0">{{dNote}}</p>
+              </sc-if>
+              <sc-if value="{{isYear}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  <h3 class="sk-h3">Wochenstunden pro Epoche</h3>
+                  <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+                    <sc-for list="{{dEpochs}}" as="b" hint-placeholder-count="5">
+                      <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
+                        <span class="sk-sm sk-strong" style="flex: 1 1 80px; min-width: 0">{{b.name}}</span>
+                        <span class="sk-sm sk-num" style="flex: 0 0 124px; text-align: right">{{b.value}}</span>
+                        <span class="sk-bar sk-bar--sm" aria-hidden="true" style="flex: 1000 1 160px">
+                          <sc-if value="{{b.hasBar}}" hint-placeholder-val="{{ true }}">
+                            <span class="sk-bar-track" style="{{b.track}}"><span class="sk-bar-fill" style="{{b.fill}}"></span></span>
+                            <span class="sk-bar-tick" style="{{b.tick}}"></span>
+                          </sc-if>
+                        </span>
+                      </li>
+                    </sc-for>
+                  </ul>
+                </div>
+              </sc-if>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <div class="sk-actions">
+                  <sc-if value="{{dShowRemark}}" hint-placeholder-val="{{ true }}">
+                    <button type="button" class="sk-btn" onClick="{{saveRemark}}">Bemerkung speichern</button>
+                  </sc-if>
+                  <a href="Reports.dc.html" class="sk-btn">{{openLabel}}</a>
+                  <sc-if value="{{pdfEpoch}}" hint-placeholder-val="{{ true }}">
+                    <a href="ReportPdf.dc.html" class="sk-btn sk-btn--ghost"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Bericht als PDF</a>
+                  </sc-if>
+                  <sc-if value="{{pdfYear}}" hint-placeholder-val="{{ false }}">
+                    <a href="ReportYearPdf.dc.html" class="sk-btn sk-btn--ghost"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Bericht als PDF</a>
+                  </sc-if>
+                </div>
+                <div class="sk-sm" role="status">{{remarkStatus}}</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Epoche 2 abgeschlossen","options":["Epoche 2 abgeschlossen","Epoche 2 läuft (vorläufig)","Schuljahr abgeschlossen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1560}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      view: 'epoch', epoch: 2, sel: 'nora', open: !(props && props.frame === 'phone'),
+      exported: '', saved: '', remarks: {}
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const stand = this.props.stand ?? 'Epoche 2 abgeschlossen';
+    // the board's "today": closing week of epoch 2, after epoch 2, or after the school year
+    const now = stand === 'Schuljahr abgeschlossen' ? 'year' : (stand === 'Epoche 2 abgeschlossen' ? 'done' : 'run');
+    const today = { run: '16.12.2026', done: '21.12.2026', year: '05.07.2027' }[now];
+    const phase = { run: ['done', 'running', 'planned', 'none', 'none'], done: ['done', 'done', 'planned', 'none', 'none'], year: ['done', 'done', 'done', 'done', 'done'] }[now];
+    const fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+    const pct = (x) => (Math.round(1000 * x) / 10) + '%';
+    const E = [
+      { n: 1, range: '17.08.–09.10.2026', end: '09.10.2026', start: '17.08.2026', close: '05.–09.10.2026', enrol: '15.06.2026' },
+      { n: 2, range: '26.10.–18.12.2026', end: '18.12.2026', start: '26.10.2026', close: '14.–18.12.2026', enrol: '28.09.2026' },
+      { n: 3, range: '04.01.–19.02.2027', end: '19.02.2027', start: '04.01.2027', close: '15.–19.02.2027', enrol: '30.11.2026' },
+      { n: 4, range: '01.03.–23.04.2027', end: '23.04.2027', start: '01.03.2027', close: '19.–23.04.2027', enrol: '01.02.2027' },
+      { n: 5, range: '03.05.–02.07.2027', end: '02.07.2027', start: '03.05.2027', close: '28.06.–02.07.2027', enrol: '05.04.2027' }
+    ];
+    // per epoch: WS enrolled, modules, modules not completed [title, WS, teacher's comment]; open = completions not yet recorded in the running epoch 2 [modules, WS]
+    const people = [
+      { id: 'nora', name: 'Nora Keller', cls: 'OS 8', band: [22, 24], open: [5, 7], e: [
+        [19.5, 13, [['Französisch A2', 1.5, 'Die mündlichen Aufträge fehlen.']]],
+        [20.5, 14, [['Deutsch: Rechtschreibung', 1.5, 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.']]],
+        [22, 14, []],
+        [22, 13, [['Naturlehre: Optik', 1.5, 'Das Versuchsprotokoll und zwei Aufträge fehlen.']]],
+        [22.5, 14, []]] },
+      { id: 'jonas', name: 'Jonas Frei', cls: 'OS 9', band: [16, 18], open: [3, 4], e: [
+        [16, 11, []],
+        [14.5, 10, [['Holzwerkstatt II', 2, 'Das Werkstück ist noch nicht fertig.']]],
+        [16, 11, []], [17, 12, []], [16.5, 11, []]] },
+      { id: 'luca', name: 'Luca Bianchi', cls: 'OS 8', band: [22, 24], open: [4, 5.5], e: [
+        [21, 14, [['Deutsch: Lesen', 1.5, 'Das Lesetagebuch fehlt.'], ['Naturlehre: Pflanzen', 1.5, 'Das Herbarium wurde nicht abgegeben.']]],
+        [22, 14, [['Mathematik: Prozentrechnen', 1.5, 'Der Abschlusstest fehlt.'], ['Französisch B1', 1.5, 'Zwei Aufträge fehlen.']]],
+        [22, 14, [['Mathematik: Gleichungen', 1.5, 'Der Abschlusstest liegt unter dem Ziel.']]],
+        [22, 14, []], [22.5, 14, []]] },
+      { id: 'elin', name: 'Elin Bucher', cls: 'OS 7', band: [16, 18], open: [4, 5.5], e: [[16, 11, []], [17, 12, []], [17, 12, []], [17, 12, []], [17, 12, []]] },
+      { id: 'finn', name: 'Finn Gerber', cls: 'OS 8', band: [22, 24], open: [6, 8], e: [[22, 15, []], [23, 17, []], [23, 16, []], [22.5, 16, []], [23, 16, []]] },
+      { id: 'lara', name: 'Lara Wenger', cls: 'OS 7', band: [16, 18], open: [3, 4.5], e: [
+        [17, 12, []], [18, 12, []],
+        [18, 12, [['Englisch B1', 1.5, 'Drei Aufträge fehlen.']]],
+        [18, 12, []], [17.5, 12, []]] },
+      { id: 'mia', name: 'Mia Roth', cls: 'OS 9', band: [28, 28], open: [7, 9], e: [[28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []], [28, 20, []]] },
+      { id: 'tim', name: 'Tim Aebi', cls: 'OS 7', band: [22, 24], open: [5, 7], e: [[22, 15, []], [22, 16, []], [22.5, 16, []], [22, 15, []], [22, 15, []]] }
+    ];
+    const scale = 30;
+    const bandLabel = (b) => (b[0] === b[1] ? String(b[0]) : b[0] + '–' + b[1]);
+    const mods = (n) => n + (n === 1 ? ' Modul' : ' Module');
+    const first = (p) => p.name.split(' ')[0];
+    const stat = (p, i) => {
+      const ph = phase[i];
+      const e = p.e[i];
+      if (ph === 'none') return { ph: ph, n: i + 1, enr: 0, mods: 0, done: 0, doneN: 0, notN: 0, notWs: 0, openN: 0, openWs: 0, nots: [] };
+      const planned = ph === 'planned';
+      const nots = planned ? [] : e[2];
+      const notWs = nots.reduce((a, x) => a + x[1], 0);
+      const open = ph === 'running' ? p.open : [0, 0];
+      return {
+        ph: ph, n: i + 1, enr: e[0], mods: e[1], nots: nots, notN: nots.length, notWs: notWs, openN: open[0], openWs: open[1],
+        done: planned ? 0 : e[0] - notWs - open[1], doneN: planned ? 0 : e[1] - nots.length - open[0]
+      };
+    };
+    const yearStat = (p) => {
+      const all = E.map((e, i) => stat(p, i));
+      const started = all.filter((s) => s.ph === 'done' || s.ph === 'running');
+      const finished = all.filter((s) => s.ph === 'done');
+      const add = (k) => started.reduce((a, s) => a + s[k], 0);
+      return {
+        all: all, enr: add('enr'), mods: add('mods'), done: add('done'), doneN: add('doneN'), notN: add('notN'), openN: add('openN'), openWs: add('openWs'),
+        avgEnr: finished.reduce((a, s) => a + s.enr, 0) / finished.length, avgDone: finished.reduce((a, s) => a + s.done, 0) / finished.length,
+        nots: started.reduce((a, s) => a.concat(s.nots.map((x) => ['Epoche ' + s.n + ': ' + x[0], x[1], x[2]])), [])
+      };
+    };
+
+    const isYear = st.view === 'year';
+    const i = st.epoch - 1;
+    const ep = E[i];
+    const ph = isYear ? '' : phase[i];
+    const finishedN = phase.filter((x) => x === 'done').length;
+    const runningN = phase.indexOf('running') + 1;
+    const startedN = finishedN + (runningN ? 1 : 0);
+    const yearDone = finishedN === E.length;
+    const span = startedN === 1 ? 'Epoche 1' : 'Epoche 1–' + startedN;
+    const stDone = isYear ? yearDone : ph === 'done';
+    const stPrelim = isYear ? !yearDone : ph === 'running';
+    const stPlanned = ph === 'planned';
+    const stNone = ph === 'none';
+    const hasData = !stNone;
+    const openAll = people.reduce((a, p) => a + p.open[0], 0);
+
+    const views = people.map((p) => {
+      if (isYear) {
+        const y = yearStat(p);
+        const level = y.avgDone >= p.band[0] ? 'ok' : 'under';
+        return {
+          p: p, level: level, done: y.avgDone, notN: y.notN, y: y,
+          enr: fmt(y.enr), doneText: fmt(y.done), doneSub: 'Ø ' + fmt(y.avgDone) + ' pro Epoche',
+          track: 'width: ' + pct(y.avgEnr / scale), fill: 'width: ' + pct(y.avgDone / y.avgEnr),
+          notText: (y.notN ? mods(y.notN) : '–') + (y.openN ? ' · ' + y.openN + ' offen' : '')
+        };
+      }
+      const s = stat(p, i);
+      const level = s.ph === 'planned' ? 'plan' : (s.ph === 'running' ? 'open' : (s.done >= p.band[0] ? 'ok' : 'under'));
+      return {
+        p: p, level: level, done: s.done, notN: s.notN, s: s,
+        enr: fmt(s.enr), doneText: s.ph === 'planned' ? '–' : fmt(s.done), doneSub: s.ph === 'running' ? 'bisher' : '',
+        track: 'width: ' + pct(s.enr / scale), fill: 'width: ' + pct(s.enr ? s.done / s.enr : 0),
+        notText: (s.notN ? mods(s.notN) : '–') + (s.openN ? ' · ' + s.openN + ' offen' : '')
+      };
+    });
+    const under = views.filter((v) => v.level === 'under');
+    const judged = views.some((v) => v.level === 'ok' || v.level === 'under');
+    const avgDone = views.reduce((a, v) => a + v.done, 0) / views.length;
+    const avgEnr = views.reduce((a, v) => a + (isYear ? v.y.avgEnr : v.s.enr), 0) / views.length;
+    const notAll = views.reduce((a, v) => a + v.notN, 0);
+    const notPeople = views.filter((v) => v.notN).length;
+    const tile = (label, value, unit, text) => ({ label: label, value: value, unit: unit, text: text });
+    const tiles = hasData ? [
+      tile('Coachees', String(people.length), '', 'OS 7 bis OS 9'),
+      stPlanned
+        ? tile('Ø WS eingeschrieben', fmt(avgEnr), 'WS', 'Plan für Epoche ' + ep.n)
+        : tile(isYear ? 'Ø WS abgeschlossen pro Epoche' : 'Ø WS abgeschlossen', fmt(avgDone), 'WS', (ph === 'running' ? 'bisher · ' : '') + 'Ø ' + fmt(avgEnr) + ' WS eingeschrieben'),
+      judged
+        ? tile('Unter dem Ziel', String(under.length), 'von ' + people.length, under.length ? under.map((v) => v.p.name).join(', ') : 'Alle im Ziel')
+        : tile('Unter dem Ziel', '–', '', stPlanned ? 'Erst nach der Epoche.' : 'Wird nach der Abschlusswoche berechnet.'),
+      stPlanned
+        ? tile('Module nicht abgeschlossen', '–', '', 'Erst nach der Epoche.')
+        : tile('Module nicht abgeschlossen', String(notAll), '', (notAll ? 'bei ' + notPeople + (notPeople === 1 ? ' Coachee' : ' Coachees') : 'Alles abgeschlossen') + (ph === 'running' ? ' · ' + openAll + ' Abschlüsse offen' : ''))
+    ] : [];
+
+    const sel = views.find((v) => v.p.id === st.sel);
+    const p = sel.p;
+    const key = p.id + ':' + st.epoch;
+    const gap = (done) => (done >= p.band[0] ? 'im Ziel' : fmt(p.band[0] - done) + ' WS unter dem Ziel');
+    let dFacts = [], dNots = [], dNoNotsText = '', dNote = '', dEpochs = [];
+    if (isYear) {
+      const y = sel.y;
+      dFacts = [
+        { k: 'Eingeschrieben', v: fmt(y.enr) + ' WS · ' + mods(y.mods) + ' · ' + span },
+        { k: 'Abgeschlossen', v: fmt(y.done) + ' WS · ' + mods(y.doneN) + (y.openN ? ' · ' + fmt(y.openWs) + ' WS offen' : '') },
+        { k: 'Ø pro Epoche', v: fmt(y.avgDone) + ' WS · Ziel ' + bandLabel(p.band) + ' WS · ' + gap(y.avgDone) }
+      ];
+      dNots = y.nots;
+      dNoNotsText = 'Alle Module im Schuljahr abgeschlossen.';
+      dEpochs = y.all.map((s) => ({
+        name: 'Epoche ' + s.n, hasBar: s.ph !== 'none',
+        value: s.ph === 'none' ? '–' : (s.ph === 'planned' ? fmt(s.enr) + ' WS geplant' : fmt(s.done) + ' von ' + fmt(s.enr) + ' WS'),
+        track: 'width: ' + pct(s.enr / scale), fill: 'width: ' + pct(s.enr ? s.done / s.enr : 0), tick: 'left: ' + pct(p.band[0] / scale)
+      }));
+    } else if (hasData) {
+      const s = sel.s;
+      dFacts = [
+        { k: 'Eingeschrieben', v: fmt(s.enr) + ' WS · ' + mods(s.mods) },
+        { k: 'Abgeschlossen', v: s.ph === 'planned' ? 'Epoche beginnt am ' + ep.start : fmt(s.done) + ' WS · ' + mods(s.doneN) + (s.openN ? ' · ' + s.openN + ' Abschlüsse offen (' + fmt(s.openWs) + ' WS)' : '') },
+        { k: 'Ziel', v: bandLabel(p.band) + ' WS · ' + (s.ph === 'done' ? gap(s.done) : (s.ph === 'planned' ? 'Plan ' + gap(s.enr) : 'wird nach der Abschlusswoche berechnet')) }
+      ];
+      dNots = s.nots;
+      dNoNotsText = s.ph === 'planned' ? 'Noch keine Abschlüsse.' : (s.ph === 'running' ? 'Bisher kein Modul als nicht abgeschlossen eingetragen.' : 'Alle Module abgeschlossen.');
+      dNote = 'Die Bemerkung schreibst du, sobald die Epoche läuft. Der Bericht zeigt bis dahin den Plan.';
+    }
+    const showRemark = !isYear && (ph === 'done' || ph === 'running');
+    // remarks already written for finished epochs; a typed remark replaces the stored one
+    const stored = {
+      'nora:1': 'Guter Start ins Schuljahr, Nora. Französisch A2 hast du nicht abgeschlossen, weil die mündlichen Aufträge fehlten. In Epoche 2 planen wir sie von Anfang an ein.',
+      'nora:2': 'Du hast viel geschafft, besonders in der Holzwerkstatt und beim Erzählen. Die Rechtschreibung holst du in Epoche 3 nach, mit einer festen Lernzeit am Dienstag. Mit einem Modul mehr erreichst du dein Ziel von 22 WS.',
+      'nora:3': 'Ziel erreicht: 22 WS und alle Module abgeschlossen, auch die Rechtschreibung. Weiter so.',
+      'nora:4': 'Eine volle Epoche mit Deutsch intensiv. In Naturlehre: Optik fehlen das Protokoll und zwei Aufträge. Du wiederholst das Modul in Epoche 5.',
+      'nora:5': 'Starker Abschluss des Schuljahres: alle 14 Module abgeschlossen und Optik nachgeholt.'
+    };
+    const remark = st.remarks[key] !== undefined ? st.remarks[key] : (ph === 'done' ? stored[key] || '' : '');
+
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1560px',
+      listCls: st.open ? 'sk-only-desk' : '', detailCls: st.open ? '' : 'sk-only-desk',
+      back: () => this.setState({ open: false }),
+      isEpoch: !isYear, isYear: isYear,
+      showEpoch: () => this.setState({ view: 'epoch', exported: '', saved: '' }), showYear: () => this.setState({ view: 'year', exported: '', saved: '' }),
+      epochTabs: E.map((e) => ({ n: e.n, on: st.epoch === e.n, label: 'Epoche ' + e.n + ', ' + e.range, pick: () => this.setState({ epoch: e.n, exported: '', saved: '' }) })),
+      periodTitle: isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n + ' · ' + ep.range,
+      today: today, doneChip: isYear ? 'Schuljahr abgeschlossen' : 'Epoche abgeschlossen',
+      stDone: stDone, stPrelim: stPrelim, stPlanned: stPlanned, stNone: stNone,
+      prelimText: isYear
+        ? 'Das Schuljahr läuft noch. Gezählt ' + (startedN === 1 ? 'wird ' : 'werden ') + span + (runningN ? ', Epoche ' + runningN + ' mit ' + openAll + ' offenen Abschlüssen' : '') + '. Im Ziel ist, wer im Schnitt der abgeschlossenen Epochen das persönliche Ziel erreicht. Der PDF-Export geht trotzdem und trägt den Vermerk «vorläufig».'
+        : 'Epoche ' + ep.n + ' läuft bis ' + ep.end + '. ' + openAll + ' Abschlüsse sind noch offen, die Zahlen können sich noch ändern. Ob das Ziel erreicht ist, steht nach der Abschlusswoche fest. Der PDF-Export geht trotzdem und trägt den Vermerk «vorläufig».',
+      plannedText: stPlanned ? 'Epoche ' + ep.n + ' beginnt am ' + ep.start + '. Die Tabelle zeigt die bestätigten Pläne. Die Auswertung füllt sich in der Abschlusswoche (' + ep.close + ').' : '',
+      emptyTitle: stNone ? 'Für Epoche ' + ep.n + ' gibt es noch keine Einschreibungen.' : '',
+      emptyText: stNone ? 'Das Einschreiben beginnt am ' + ep.enrol + '. Die Auswertung gibt es ab der Abschlusswoche (' + ep.close + ').' : '',
+      hasData: hasData, tiles: tiles,
+      listHint: 'Name antippen: Zusammenfassung, Bemerkung und Bericht.',
+      exportGroup: () => this.setState({ exported: 'group' }), exportAll: () => this.setState({ exported: 'all' }),
+      exportStatus: st.exported === 'group'
+        ? 'Gruppenübersicht ' + (isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n) + ' als PDF erstellt: 1 Seite A4 hoch mit ' + people.length + ' Coachees' + (stPrelim ? ', Vermerk «vorläufig», Stand ' + today : '') + '.'
+        : (st.exported === 'all'
+          ? 'Alle Berichte als ein PDF erstellt: ' + people.length + (isYear ? ' Jahresauswertungen, je 2 Seiten A4 hoch' : ' Epochenauswertungen, je 1 Seite A4 hoch') + (stPrelim ? ', Vermerk «vorläufig», Stand ' + today : '') + '.'
+          : ''),
+      rows: views.map((v) => ({
+        name: v.p.name, cls: v.p.cls, band: bandLabel(v.p.band), on: st.sel === v.p.id,
+        pickLabel: v.p.name + ': Zusammenfassung anzeigen',
+        pick: () => this.setState({ sel: v.p.id, open: true, saved: '' }),
+        rowStyle: st.sel === v.p.id ? 'background: var(--sk-primary-soft)' : '',
+        enr: v.enr, done: v.doneText, doneSub: v.doneSub, track: v.track, fill: v.fill, tick: 'left: ' + pct(v.p.band[0] / scale),
+        notText: v.notText,
+        isOk: v.level === 'ok', isUnder: v.level === 'under', isOpen: v.level === 'open', isPlan: v.level === 'plan'
+      })),
+      dLabel: 'Auswertung von ' + p.name, dIni: p.name.split(' ').map((s) => s[0]).join(''), dName: p.name,
+      dSub: p.cls + ' · Ziel ' + bandLabel(p.band) + ' WS · ' + (isYear ? 'Schuljahr 2026/27' : 'Epoche ' + ep.n),
+      dIsOk: sel.level === 'ok', dIsUnder: sel.level === 'under', dIsOpen: sel.level === 'open', dIsPlan: sel.level === 'plan',
+      dFacts: dFacts,
+      dHasNots: dNots.length > 0, dNoNots: dNots.length === 0, dNoNotsText: dNoNotsText,
+      dNots: dNots.map((x) => ({ title: x[0] + ' · ' + fmt(x[1]) + ' WS', comment: x[2] })),
+      dShowRemark: showRemark, dShowNote: !isYear && !showRemark, dNote: dNote,
+      remark: remark,
+      setRemark: (e) => this.setState({ remarks: Object.assign({}, st.remarks, { [key]: e.target.value }), saved: '' }),
+      remarkHelp: 'Kurz und an ' + first(p) + ' gerichtet. Steht im Epochenbericht und im PDF; ' + first(p) + ' und die Eltern sehen sie nach dem Speichern.',
+      saveRemark: () => this.setState({ saved: key }),
+      remarkStatus: st.saved === key ? (remark.trim() ? 'Gespeichert. Die Bemerkung steht im Bericht von ' + first(p) + '.' : 'Gespeichert. Der Bericht von ' + first(p) + ' hat keine Bemerkung.') : '',
+      dEpochs: dEpochs,
+      openLabel: isYear ? 'Jahresbericht öffnen' : 'Bericht öffnen',
+      pdfEpoch: !isYear && showRemark, pdfYear: isYear
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -59,21 +60,22 @@ a{color:inherit}
       </div>
       <div style="display: flex; align-items: center; gap: 10px">
         <span class="sk-avatar" aria-hidden="true">YS</span>
-        <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Yara Sommer</span><span class="sk-xs sk-muted">OS 7 · Coach Petra Lang</span></span>
+        <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Yara Sommer</span><span class="sk-xs sk-muted">OS 8 · Coach Petra Lang</span></span>
       </div>
       <div class="sk-sm" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; margin-top: 2px; color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><span class="sk-strong" style="color: var(--sk-warn)">Regel nicht erfüllt:</span> Nur wenn Holzwerkstatt I schon besucht wurde.</span></div>
       <p class="sk-sm" style="margin: 0"><span class="sk-muted">Notiz von Yara:</span> «Ich habe zu Hause schon viel mit Holz gebaut.»</p>
       <sc-if value="{{dOpen}}" hint-placeholder-val="{{ true }}">
         <div class="sk-field">
-          <label class="sk-label" for="tm-comment">Kommentar zum Entscheid</label>
+          <label class="sk-label" for="tm-comment">Kommentar zum Entscheid (freiwillig beim Annehmen)</label>
           <input class="sk-input" id="tm-comment" type="text" autocomplete="off" aria-invalid="{{dInvalid}}" value="{{dComment}}" onChange="{{setComment}}">
           <sc-if value="{{dErr}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Kurzen Kommentar eintragen. Yara sieht ihn mit dem Entscheid.</div>
+            <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zum Zurückweisen einen kurzen Kommentar eintragen. Yara sieht ihn mit dem Entscheid.</div>
           </sc-if>
-          <div class="sk-help">Entscheid mit Yara besprechen. Auch ihr Coach kann entscheiden. Der Kommentar wird gespeichert und Yara angezeigt.</div>
+          <div class="sk-help">Entscheid mit Yara besprechen. Auch ihr Coach kann entscheiden. Der Kommentar wird gespeichert und Yara angezeigt. Beim Annehmen ist der Kommentar freiwillig, beim Zurückweisen nötig.</div>
         </div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Yara, ihre Eltern und ihr Coach Petra Lang werden informiert (Portal und neutrale E-Mail).</span></div>
         <div class="sk-actions">
-          <button type="button" class="sk-btn" onClick="{{accept}}" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
+          <button type="button" class="sk-btn sk-btn--soft" onClick="{{accept}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Annehmen</button>
           <button type="button" class="sk-btn" onClick="{{reject}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zurückweisen</button>
         </div>
       </sc-if>
@@ -103,8 +105,17 @@ a{color:inherit}
                 <td data-label="Platz"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></td>
               </tr>
             </sc-for>
+            <sc-for list="{{trials}}" as="t" hint-placeholder-count="1">
+              <tr>
+                <td data-label="Name">{{t.name}}</td>
+                <td data-label="Klasse">{{t.cls}}</td>
+                <td data-label="Coach">{{t.coach}}</td>
+                <td data-label="Platz"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></td>
+              </tr>
+            </sc-for>
           </tbody>
         </table>
+        <p class="sk-xs sk-muted" style="margin: 0">Schnuppern belegt keinen Platz, zählt keine Wochenstunden und bekommt kein Abschlussblatt.</p>
       </section>
     </sc-if>
 
@@ -115,20 +126,23 @@ a{color:inherit}
           <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Abschlusswoche 14.–18.12.</span>
           <span class="sk-chip sk-num">{{progress}}</span>
         </div>
-        <p class="sk-sm sk-muted" style="margin: 0">Für jede Person eintragen, ob das Modul abgeschlossen ist. Prozente und Kommentar sind freiwillig. Schülerinnen, Schüler und Eltern sehen den Abschluss nach dem Speichern sofort.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Für jede Person eintragen, ob das Modul abgeschlossen ist. Alles andere ist freiwillig: Prozente, Kommentar und das Abschlussblatt mit Lernkontrolle, zweitem Versuch und Lernzielen. Schülerinnen, Schüler und Eltern sehen den Abschluss nach dem Speichern sofort.</p>
 
         <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
           <sc-for list="{{rows}}" as="s" hint-placeholder-count="11">
             <li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; padding: 10px 12px">
-              <div style="flex: 1 1 170px; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px">
+              <div style="flex: 1 1 180px; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px">
                 <span class="sk-avatar" aria-hidden="true">{{s.ini}}</span>
                 <span style="flex: 1; min-width: 0">
                   <span class="sk-strong" style="display: block">{{s.name}}</span>
-                  <span class="sk-xs sk-muted">{{s.cls}}</span>
+                  <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px">
+                    <span class="sk-xs sk-muted">{{s.cls}}</span>
+                    <sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn" style="min-height: 20px; padding: 0 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if>
+                    <sc-if value="{{s.second}}" hint-placeholder-val="{{ false }}"><span class="sk-chip" style="min-height: 20px; padding: 0 8px">2. Versuch</span></sc-if>
+                  </span>
                 </span>
-                <sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">Offen</span></sc-if>
               </div>
-              <div class="sk-seg" role="group" aria-label="{{s.groupLabel}}" style="flex: 2 1 320px; min-width: 0; display: flex">
+              <div class="sk-seg" role="group" aria-label="{{s.groupLabel}}" style="flex: 2 1 270px; min-width: 0; display: flex">
                 <button type="button" aria-pressed="{{s.done}}" onClick="{{s.setDone}}" style="{{s.doneStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>Abgeschlossen</button>
                 <button type="button" aria-pressed="{{s.notDone}}" onClick="{{s.setNot}}" style="{{s.notStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</button>
               </div>
@@ -140,13 +154,52 @@ a{color:inherit}
                 <label class="sk-label" for="{{s.idTasks}}" style="margin-bottom: 2px">Aufträge %</label>
                 <input class="sk-input sk-num" id="{{s.idTasks}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tasks}}" onChange="{{s.setTasks}}">
               </div>
-              <div class="sk-field" style="flex: 3 1 220px">
+              <div class="sk-field" style="flex: 3 1 180px">
                 <label class="sk-label" for="{{s.idComment}}" style="margin-bottom: 2px">Kommentar</label>
                 <input class="sk-input" id="{{s.idComment}}" type="text" autocomplete="off" value="{{s.comment}}" onChange="{{s.setComment}}">
               </div>
+              <button type="button" class="sk-btn sk-btn--ghost" aria-expanded="{{s.sheetOpen}}" aria-label="{{s.sheetLabel}}" onClick="{{s.toggleSheet}}" style="flex: 0 0 auto; padding: 0 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.chev}}"/></svg>Blatt</button>
+                <sc-if value="{{s.sheetOpen}}" hint-placeholder-val="{{ false }}">
+                  <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding-top: 10px; border-top: 1px solid var(--sk-border)">
+                    <div class="sk-field" style="flex: 1 1 140px">
+                      <label class="sk-label" for="{{s.idDate}}" style="margin-bottom: 2px">Lernkontrolle am</label>
+                      <input class="sk-input sk-num" id="{{s.idDate}}" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{s.date}}" onChange="{{s.setDate}}">
+                    </div>
+                    <div class="sk-field" style="flex: 1 1 90px">
+                      <label class="sk-label" for="{{s.idNeed}}" style="margin-bottom: 2px">Verlangt %</label>
+                      <input class="sk-input sk-num" id="{{s.idNeed}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.need}}" onChange="{{s.setNeed}}">
+                    </div>
+                    <div class="sk-field" style="flex: 1 1 140px">
+                      <label class="sk-label" for="{{s.idD2}}" style="margin-bottom: 2px">2. Versuch am</label>
+                      <input class="sk-input sk-num" id="{{s.idD2}}" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" aria-invalid="{{s.err2Flag}}" value="{{s.d2}}" onChange="{{s.setD2}}">
+                    </div>
+                    <div class="sk-field" style="flex: 1 1 90px">
+                      <label class="sk-label" for="{{s.idP2}}" style="margin-bottom: 2px">2. Versuch %</label>
+                      <input class="sk-input sk-num" id="{{s.idP2}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.p2}}" onChange="{{s.setP2}}">
+                    </div>
+                    <sc-if value="{{s.hasErr2}}" hint-placeholder-val="{{ false }}">
+                      <div class="sk-error" style="flex: 1 1 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{s.err2}}</div>
+                    </sc-if>
+                    <div class="sk-xs sk-muted" style="flex: 1 1 100%">Verlangt ist aus dem Angebot vorgeschlagen (60 %) und nur ein Hinweis: Den Abschluss entscheidest du. Der zweite Versuch ist freiwillig.</div>
+                    <fieldset style="flex: 1 1 100%; min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+                      <legend class="sk-label" style="padding: 0; margin-bottom: 6px">Lernziele einschätzen (freiwillig)</legend>
+                      <sc-for list="{{s.goals}}" as="g" hint-placeholder-count="3">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
+                          <span class="sk-sm" style="flex: 1 1 220px; min-width: 0">{{g.n}} {{g.text}}<span class="sk-xs sk-muted" style="display: block">{{g.self}}</span></span>
+                          <div class="sk-seg" role="group" aria-label="{{g.label}}" style="flex: 1 1 260px; min-width: 0; display: flex">
+                            <button type="button" aria-pressed="{{g.on1}}" onClick="{{g.pick1}}" style="padding: 0 6px; white-space: normal; line-height: 1.15">noch am Üben</button>
+                            <button type="button" aria-pressed="{{g.on2}}" onClick="{{g.pick2}}" style="padding: 0 6px">gut</button>
+                            <button type="button" aria-pressed="{{g.on3}}" onClick="{{g.pick3}}" style="padding: 0 6px">sehr gut</button>
+                          </div>
+                        </div>
+                      </sc-for>
+                    </fieldset>
+                  </div>
+                </sc-if>
             </li>
           </sc-for>
         </ul>
+        <p class="sk-xs sk-muted" style="margin: 0">{{trialNote}}</p>
 
         <div style="display: flex; flex-direction: column; gap: 6px">
           <div class="sk-actions">
@@ -160,22 +213,22 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      view: 'done', dec: '', comment: '', err: false, saved: 'init',
+      view: 'done', dec: '', comment: '', err: false, saved: 'init', sheet: 'nora',
       rows: {
-        aline: { status: 'done', tests: '80', tasks: '85', comment: '' },
+        david: { status: 'done', tests: '80', tasks: '85', comment: '' },
         elin: { status: 'done', tests: '85', tasks: '85', comment: '' },
         finn: { status: 'done', tests: '70', tasks: '75', comment: '' },
-        jonas: { status: 'not', tests: '40', tasks: '40', comment: 'Das Werkstück ist noch nicht fertig.' },
+        jonas: { status: 'done', tests: '45', tasks: '60', comment: 'Im zweiten Anlauf geschafft.', d2: '17.12.2026', p2: '70' },
         lara: { status: 'done', tests: '90', tasks: '90', comment: '' },
         mia: { status: 'done', tests: '75', tasks: '80', comment: '' },
-        noah: { status: '', tests: '', tasks: '', comment: '' },
-        nora: { status: 'done', tests: '85', tasks: '90', comment: 'Sorgfältig gearbeitet, die Zinken sitzen sauber.' },
-        selin: { status: '', tests: '', tasks: '', comment: '' },
+        olivia: { status: '', tests: '', tasks: '', comment: '' },
+        nora: { status: 'done', tests: '85', tasks: '90', comment: 'Sorgfältig gearbeitet, die Zinken sitzen sauber.', g: [3, 2, 1] },
+        sofia: { status: '', tests: '', tasks: '', comment: '' },
         tim: { status: 'done', tests: '80', tasks: '70', comment: '' },
         valentin: { status: 'done', tests: '65', tasks: '80', comment: '' },
         yara: { status: '', tests: '', tasks: '', comment: '' }
@@ -188,24 +241,47 @@ class Component extends DCLogic {
     const st = this.state;
     const accepted = st.dec === 'ok';
     const people = [
-      ['aline', 'Aline Schmid', 'OS 8', 'Petra Lang'],
+      ['david', 'David Gashi', 'OS 8', 'Petra Lang'],
       ['elin', 'Elin Bucher', 'OS 7', 'Lukas Meier'],
       ['finn', 'Finn Gerber', 'OS 8', 'Lukas Meier'],
       ['jonas', 'Jonas Frei', 'OS 9', 'Lukas Meier'],
       ['lara', 'Lara Wenger', 'OS 7', 'Lukas Meier'],
       ['mia', 'Mia Roth', 'OS 9', 'Lukas Meier'],
-      ['noah', 'Noah Zbinden', 'OS 8', 'Simon Graf'],
       ['nora', 'Nora Keller', 'OS 8', 'Lukas Meier'],
-      ['selin', 'Selin Kaya', 'OS 7', 'Petra Lang'],
+      ['olivia', 'Olivia Nyffeler', 'OS 8', 'Simon Graf'],
+      ['sofia', 'Sofia Berisha', 'OS 9', 'Simon Graf'],
       ['tim', 'Tim Aebi', 'OS 7', 'Lukas Meier'],
-      ['valentin', 'Valentin Roux', 'OS 9', 'Simon Graf']
-    ].concat(accepted ? [['yara', 'Yara Sommer', 'OS 7', 'Petra Lang']] : []);
+      ['valentin', 'Valentin Sigrist', 'OS 8', 'Simon Graf']
+    ].concat(accepted ? [['yara', 'Yara Sommer', 'OS 8', 'Petra Lang']] : []);
     const set = (id, patch) => this.setState({ rows: Object.assign({}, st.rows, { [id]: Object.assign({}, st.rows[id], patch) }), saved: 'dirty' });
     const seg = (on, tone) => 'flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; white-space: normal; line-height: 1.15'
       + (on ? '; color: var(--sk-' + tone + ')' : '');
+    // completion sheet: the module's learning goals in its order; the student's own rating (self-reflection) is shown read-only
+    const goalTexts = ['Ich kann eine Holzverbindung herstellen.', 'Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.'];
+    const selfRatings = { nora: ['gut', 'sehr gut', 'noch am Üben'], jonas: ['noch am Üben', 'gut', 'gut'] };
+    const day = (t) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec((t || '').trim()); return m ? m[3] + m[2] + m[1] : ''; };
+    const trials = [{ name: 'Ronja Zürcher', cls: 'OS 7', coach: 'Petra Lang' }];
     const rows = people.map((p) => {
-      const r = st.rows[p[0]];
+      const r = Object.assign({ date: st.rows[p[0]].status ? '15.12.2026' : '', need: '60', d2: '', p2: '', g: [0, 0, 0] }, st.rows[p[0]]);
+      const open = st.sheet === p[0];
+      let err2 = '';
+      if (r.p2 && !r.d2) err2 = 'Datum des zweiten Versuchs fehlt.';
+      else if (r.d2 && day(r.d2) && day(r.date) && day(r.d2) < day(r.date)) err2 = 'Der zweite Versuch liegt vor der Lernkontrolle.';
+      const rate = (i, v) => () => set(p[0], { g: r.g.map((x, j) => (j === i ? (x === v ? 0 : v) : x)) });
       return {
+        sheetOpen: open, toggleSheet: () => this.setState({ sheet: open ? '' : p[0] }), sheetLabel: 'Abschlussblatt von ' + p[1],
+        chev: open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+        second: r.status === 'done' && !!r.d2 && !!r.p2 && !err2,
+        idDate: 'tm-date-' + p[0], idNeed: 'tm-need-' + p[0], idD2: 'tm-d2-' + p[0], idP2: 'tm-p2-' + p[0],
+        date: r.date, need: r.need, d2: r.d2, p2: r.p2,
+        setDate: (e) => set(p[0], { date: e.target.value }), setNeed: (e) => set(p[0], { need: e.target.value }),
+        setD2: (e) => set(p[0], { d2: e.target.value }), setP2: (e) => set(p[0], { p2: e.target.value }),
+        err2: err2, hasErr2: !!err2, err2Flag: err2 ? 'true' : 'false',
+        goals: goalTexts.map((t, i) => ({
+          n: (i + 1) + '.', text: t, label: 'Lernziel ' + (i + 1) + ' von ' + p[1],
+          self: selfRatings[p[0]] ? 'Selbsteinschätzung: ' + selfRatings[p[0]][i] : 'Noch keine Selbsteinschätzung',
+          on1: r.g[i] === 1, on2: r.g[i] === 2, on3: r.g[i] === 3, pick1: rate(i, 1), pick2: rate(i, 2), pick3: rate(i, 3)
+        })),
         name: p[1], cls: p[2], coach: p[3], ini: p[1].split(' ').map((s) => s[0]).join(''),
         open: !r.status, done: r.status === 'done', notDone: r.status === 'not',
         groupLabel: 'Abschluss von ' + p[1],
@@ -219,16 +295,17 @@ class Component extends DCLogic {
       };
     });
     const entered = rows.filter((r) => !r.open).length;
-    const decide = (d) => () => (st.comment.trim() ? this.setState({ dec: d, err: false }) : this.setState({ err: true }));
+    const decide = (d) => () => (d === 'ok' || st.comment.trim() ? this.setState({ dec: d, err: false }) : this.setState({ err: true }));
     let dStatus = '';
-    if (st.dec === 'ok') dStatus = 'Angenommen: «' + st.comment + '» Yara steht auf der Teilnehmerliste.';
+    if (st.dec === 'ok') dStatus = 'Angenommen' + (st.comment.trim() ? ': «' + st.comment.trim() + '»' : '.') + ' Yara steht auf der Teilnehmerliste.';
     if (st.dec === 'no') dStatus = 'Zurückgewiesen: «' + st.comment + '» Yara und ihr Coach sehen den Entscheid sofort.';
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1960px',
-      places: people.length + ' von 12', placesPct: Math.round(100 * people.length / 12) + '%',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2300px',
+      trials: trials, trialNote: 'Schnuppern: Ronja Zürcher (OS 7) ist dabei, ohne Abschlussblatt und ohne Wochenstunden.',
+      places: people.length + ' von 12 · 1 Schnuppern', placesPct: Math.round(100 * people.length / 12) + '%',
       dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',
       dComment: st.comment, setComment: (e) => this.setState({ comment: e.target.value, err: false }),
       dInvalid: st.err ? 'true' : 'false', dErr: st.err,

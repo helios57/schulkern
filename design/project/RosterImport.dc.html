@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -39,11 +40,11 @@ a{color:inherit}
       </div>
     </header>
 
-    <nav aria-label="Bereich Personen" style="display: flex; flex-wrap: wrap; gap: 4px">
+    <nav class="sk-tabs" aria-label="Bereich Personen">
       <a class="sk-btn sk-btn--ghost" href="People.dc.html">Liste</a>
       <a class="sk-btn sk-btn--ghost" href="Classes.dc.html">Klassen und Coaches</a>
       <a class="sk-btn sk-btn--ghost" href="Invitations.dc.html">Einladungen</a>
-      <a class="sk-btn sk-btn--ghost" href="#import" aria-current="page" style="background: var(--sk-primary-soft)">Import</a>
+      <a class="sk-btn sk-btn--ghost" href="#import" aria-current="page">Import</a>
     </nav>
 
     <ol class="sk-steps" aria-label="Schritte des Imports">
@@ -97,7 +98,7 @@ a{color:inherit}
                 </sc-for>
               </ul>
             </div>
-            <div><a class="sk-btn sk-btn--ghost" href="#vorlage-students" style="padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Vorlage students.csv</a></div>
+            <div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="#vorlage-students"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Vorlage students.csv</a></div>
           </section>
 
           <section class="sk-card" aria-labelledby="ri-f2" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
@@ -132,7 +133,7 @@ a{color:inherit}
                 </sc-for>
               </ul>
             </div>
-            <div><a class="sk-btn sk-btn--ghost" href="#vorlage-staff" style="padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Vorlage staff.csv</a></div>
+            <div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="#vorlage-staff"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Vorlage staff.csv</a></div>
           </section>
         </div>
 

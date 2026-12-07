@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -67,7 +68,7 @@ a{color:inherit}
       </div>
     </sc-if>
     <sc-if value="{{isProposed}}" hint-placeholder-val="{{ false }}">
-      <div class="sk-row" style="background: var(--sk-primary-soft); border-color: transparent; color: var(--sk-primary-text)">
+      <div class="sk-row sk-row--info">
         <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
         <span style="flex: 1; min-width: 0">Dein Coach Lukas Meier prüft den Vorschlag. Du siehst hier sofort, wenn er entschieden hat.</span>
       </div>

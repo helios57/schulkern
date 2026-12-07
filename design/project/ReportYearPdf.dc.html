@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jahresauswertung (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt">Schuljahr 2026/27</div>
+  </header>
+
+  <div style="margin-top: 14px">
+    <h1 style="margin: 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Jahresauswertung Schuljahr 2026/27</h1>
+    <div style="margin-top: 3px">17.08.2026–02.07.2027 · 5 Epochen</div>
+  </div>
+
+  <dl style="display: grid; grid-template-columns: 1.3fr .7fr 1.2fr 1fr; gap: 0 16px; margin: 12px 0 0; padding: 7px 0; border-top: 1px solid #000; border-bottom: 1px solid #000">
+    <div><dt style="font-size: 9pt">Schülerin</dt><dd style="margin: 0; font-weight: 700">Nora Keller</dd></div>
+    <div><dt style="font-size: 9pt">Klasse</dt><dd style="margin: 0; font-weight: 700">OS 8</dd></div>
+    <div><dt style="font-size: 9pt">Coach</dt><dd style="margin: 0; font-weight: 700">Lukas Meier</dd></div>
+    <div><dt style="font-size: 9pt">Ziel pro Epoche</dt><dd style="margin: 0; font-weight: 700">22–24 WS</dd></div>
+  </dl>
+
+  <section aria-label="Kennzahlen" style="margin-top: 12px">
+    <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{figures}}" as="f" hint-placeholder-count="4">
+        <li style="padding: 6px 10px 7px; border: 1px solid #000">
+          <div style="font-size: 9pt">{{f.label}}</div>
+          <div style="font-size: 16pt; font-weight: 700; line-height: 1.2">{{f.value}}</div>
+          <div style="display: flex; align-items: center; gap: 4px; font-size: 9pt">
+            <sc-if value="{{f.isUnder}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M12 5v14M6 13l6 6 6-6"/></svg></sc-if>
+            <sc-if value="{{f.isOk}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M5 12l5 5 9-10"/></svg></sc-if>
+            {{f.text}}
+          </div>
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <section aria-labelledby="ypdf-epochs" style="margin-top: 14px">
+    <h2 id="ypdf-epochs" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Epochen</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead>
+        <tr style="vertical-align: bottom">
+          <th scope="col" style="width: 62px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Epoche</th>
+          <th scope="col" style="width: 118px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Zeitraum</th>
+          <th scope="col" style="width: 96px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Module<br>abgeschlossen</th>
+          <th scope="col" style="width: 92px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">WS<br>eingeschrieben</th>
+          <th scope="col" style="width: 90px; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">WS<br>abgeschlossen</th>
+          <th scope="col" style="width: 106px; padding: 2px 6px 3px 10px; border-bottom: 1px solid #000; text-align: left">Anteil</th>
+          <th scope="col" style="width: 126px; padding: 2px 0 3px 8px; border-bottom: 1px solid #000; text-align: left">Ziel 22–24 WS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <sc-for list="{{epochs}}" as="e" hint-placeholder-count="5">
+          <tr style="vertical-align: middle">
+            <th scope="row" style="padding: 3px 6px 3px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: left; font-weight: 400">{{e.name}}</th>
+            <td style="padding: 3px 6px 3px 0; border-bottom: 1px solid rgb(0 0 0 / .3); font-variant-numeric: tabular-nums">{{e.range}}</td>
+            <td style="padding: 3px 6px 3px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{e.mods}}</td>
+            <td style="padding: 3px 6px 3px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{e.enr}}</td>
+            <td style="padding: 3px 6px 3px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{e.done}}</td>
+            <td style="padding: 3px 6px 3px 10px; border-bottom: 1px solid rgb(0 0 0 / .3)">
+              <span aria-hidden="true" style="position: relative; display: block; height: 8px">
+                <span style="display: block; height: 100%; {{e.track}}; border: 1px solid #000"><span style="display: block; height: 100%; {{e.fill}}; background: #000"></span></span>
+                <span style="position: absolute; top: -3px; bottom: -3px; {{e.tick}}; border-left: 1px dashed #000"></span>
+              </span>
+            </td>
+            <td style="padding: 3px 0 3px 8px; border-bottom: 1px solid rgb(0 0 0 / .3); {{e.goalStyle}}">
+              <span style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap">
+                <sc-if value="{{e.isOk}}" hint-placeholder-val="{{ true }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M5 12l5 5 9-10"/></svg>im Ziel</sc-if>
+                <sc-if value="{{e.isUnder}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M12 5v14M6 13l6 6 6-6"/></svg>{{e.gap}}</sc-if>
+              </span>
+            </td>
+          </tr>
+        </sc-for>
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2" style="padding: 4px 6px 0 0; text-align: left">Schuljahr 2026/27</th>
+          <td style="padding: 4px 6px 0 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums">{{totalMods}}</td>
+          <td style="padding: 4px 6px 0 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums">{{totalEnr}}</td>
+          <td style="padding: 4px 6px 0 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums">{{totalDone}}</td>
+          <td colspan="2" style="padding: 4px 0 0 10px; font-weight: 700">{{totalText}}</td>
+        </tr>
+      </tfoot>
+    </table>
+    <p style="margin: 5px 0 0; font-size: 9pt">Balken: abgeschlossene von eingeschriebenen WS. Gestrichelter Strich: Ziel ab 22 WS.</p>
+  </section>
+
+  <section aria-labelledby="ypdf-subjects" style="margin-top: 14px">
+    <h2 id="ypdf-subjects" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Wochenstunden nach Fach im Schuljahr <span style="font-size: 9pt; font-weight: 400">(abgeschlossen von eingeschrieben)</span></h2>
+    <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 22px; font-size: 9pt">
+      <sc-for list="{{subjects}}" as="b" hint-placeholder-count="14">
+        <li style="display: flex; align-items: center; gap: 6px">
+          <span style="flex: 0 0 70px">{{b.name}}</span>
+          <span aria-hidden="true" style="flex: 1; min-width: 0; height: 8px"><span style="display: block; height: 100%; {{b.track}}; border: 1px solid #000"><span style="display: block; height: 100%; {{b.fill}}; background: #000"></span></span></span>
+          <span style="flex: 0 0 68px; text-align: right; font-variant-numeric: tabular-nums">{{b.value}}</span>
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <section aria-labelledby="ypdf-mods" style="margin-top: 14px">
+    <h2 id="ypdf-mods" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Module nach Epochen</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start">
+      <sc-for list="{{lists}}" as="l" hint-placeholder-count="2">
+        <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+          <caption style="padding: 0 0 2px; text-align: left; font-weight: 700">{{l.caption}}</caption>
+          <thead>
+            <tr>
+              <th scope="col" style="padding: 1px 6px 2px 0; border-bottom: 1px solid #000; text-align: left">Modul</th>
+              <th scope="col" style="width: 30px; padding: 1px 0 2px 0; border-bottom: 1px solid #000; text-align: right">WS</th>
+              <th scope="col" style="width: 104px; padding: 1px 0 2px 10px; border-bottom: 1px solid #000; text-align: left">Abgeschlossen</th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{l.rows}}" as="r" hint-placeholder-count="14">
+              <tr style="vertical-align: top">
+                <td style="padding: 1px 6px 1px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.title}}</td>
+                <td style="padding: 1px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.ws}}</td>
+                <td style="padding: 1px 0 1px 10px; border-bottom: 1px solid rgb(0 0 0 / .3); {{r.statusStyle}}">
+                  <span style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap">
+                    <sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M5 12l5 5 9-10"/></svg>{{r.okLabel}}</sc-if>
+                    <sc-if value="{{r.not}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; stroke-width: 2.6"><path d="M6 6l12 12M18 6L6 18"/></svg>nein</sc-if>
+                  </span>
+                </td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </sc-for>
+    </div>
+    <p style="margin: 8px 0 0; font-size: 9pt">Nicht gezählt in Epoche 2: Schulband abgebrochen (1 WS), Handarbeit Schnuppern. Fortsetzung auf Seite 2: Module der Epochen 3 bis 5 und die Rückmeldungen zu den nicht abgeschlossenen Modulen.</p>
+  </section>
+
+  <footer style="display: flex; justify-content: space-between; gap: 16px; margin-top: auto; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt">
+    <span>Spiel-Schule · Jahresauswertung 2026/27 · Nora Keller</span>
+    <span>Erstellt am 05.07.2027 · Seite 1 von 2</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+    const pct = (x) => (Math.round(1000 * x) / 10) + '%';
+    const band = [22, 24];
+    const ranges = ['17.08.–09.10.2026', '26.10.–18.12.2026', '04.01.–19.02.2027', '01.03.–23.04.2027', '03.05.–02.07.2027'];
+    // per epoch: title, subject ('' = self module), WS, completed
+    const data = [
+      [
+        ['Holzwerkstatt I', 'Werken', 2, true], ['Mathematik: Brüche', 'Mathematik', 1.5, true], ['Deutsch: Lesen', 'Deutsch', 1.5, true],
+        ['Englisch A2: Einstieg', 'Englisch', 1.5, true], ['Französisch A2', 'Französisch', 1.5, false], ['Geschichte: Mittelalter', 'Geschichte', 1.5, true],
+        ['Geografie: Schweiz', 'Geografie', 1.5, true], ['Naturlehre: Pflanzen', 'Naturlehre', 1.5, true], ['Geometrie: Winkel', 'Mathematik', 1, true],
+        ['Bildnerisches Gestalten: Druck', 'Gestalten', 2, true], ['Chor', 'Musik', 1, true], ['Theater', 'Theater', 2, true], ['Klassenrat', 'ohne Fach', 1, true]
+      ],
+      [
+        ['Geschichte: Entdeckungen', 'Geschichte', 1.5, true], ['Englisch A2', 'Englisch', 1.5, true], ['Mathematik: Prozentrechnen', 'Mathematik', 1.5, true],
+        ['Französisch B1', 'Französisch', 1.5, true], ['Geografie: Alpen · G1', 'Geografie', 1.5, true], ['Holzwerkstatt II', 'Werken', 2, true],
+        ['Deutsch: Erzählen', 'Deutsch', 1.5, true], ['Chor', 'Musik', 1, true], ['Naturlehre: Wasser · G1', 'Naturlehre', 1.5, true],
+        ['Geometrie: Dreiecke', 'Mathematik', 1, true], ['Theater', 'Theater', 2, true], ['Deutsch: Rechtschreibung', 'Deutsch', 1.5, false],
+        ['Klassenrat', 'ohne Fach', 1, true], ['Selbstmodul «Solar-Wetterstation»', '', 1.5, true]
+      ],
+      [
+        ['Holzwerkstatt III', 'Werken', 2, true], ['Englisch B1', 'Englisch', 1.5, true], ['Mathematik: Gleichungen', 'Mathematik', 1.5, true],
+        ['Deutsch: Rechtschreibung', 'Deutsch', 1.5, true], ['Französisch B1 · Teil 2', 'Französisch', 1.5, true], ['Geschichte: Industrialisierung', 'Geschichte', 1.5, true],
+        ['Geografie: Europa', 'Geografie', 1.5, true], ['Naturlehre: Elektrizität', 'Naturlehre', 1.5, true], ['Geometrie: Kreis', 'Mathematik', 1.5, true],
+        ['Sport: Ballspiele', 'Sport', 2, true], ['Theater', 'Theater', 2, true], ['Chor', 'Musik', 1, true], ['Klassenrat', 'ohne Fach', 1, true],
+        ['Bildnerisches Gestalten: Farbe', 'Gestalten', 2, true]
+      ],
+      [
+        ['Werken: Metall', 'Werken', 2, true], ['Englisch B1 · Teil 2', 'Englisch', 1.5, true], ['Mathematik: Funktionen', 'Mathematik', 1.5, true],
+        ['Deutsch intensiv', 'Deutsch', 3, true], ['Französisch: Lektüre', 'Französisch', 1.5, true], ['Geschichte: Bundesstaat 1848', 'Geschichte', 1.5, true],
+        ['Geografie: Klima', 'Geografie', 1.5, true], ['Naturlehre: Optik', 'Naturlehre', 1.5, false], ['Sport: Leichtathletik', 'Sport', 2, true],
+        ['Theater', 'Theater', 2, true], ['Chor', 'Musik', 1, true], ['Klassenrat', 'ohne Fach', 1, true], ['Bildnerisches Gestalten: Ton', 'Gestalten', 2, true]
+      ],
+      [
+        ['Werken: Abschlussarbeit', 'Werken', 2, true], ['Englisch: Sprechen', 'Englisch', 1.5, true], ['Mathematik: Wahrscheinlichkeit', 'Mathematik', 1.5, true],
+        ['Deutsch: Vortragen', 'Deutsch', 1.5, true], ['Französisch: Reise planen', 'Französisch', 1.5, true], ['Geschichte: 20. Jahrhundert', 'Geschichte', 1.5, true],
+        ['Geografie: Karten lesen', 'Geografie', 1.5, true], ['Naturlehre: Optik', 'Naturlehre', 1.5, true], ['Sport: Schwimmen', 'Sport', 2, true],
+        ['Theater: Aufführung', 'Theater', 2, true], ['Chor', 'Musik', 1, true], ['Klassenrat', 'ohne Fach', 1, true],
+        ['Selbstauftrag «Lesetagebuch»', 'Deutsch', 1, true], ['Selbstmodul «Insektenhotel»', '', 3, true]
+      ]
+    ];
+    const sums = data.map((rows) => ({
+      n: rows.length, nDone: rows.filter((r) => r[3]).length,
+      enr: rows.reduce((a, r) => a + r[2], 0), done: rows.reduce((a, r) => a + (r[3] ? r[2] : 0), 0)
+    }));
+    const total = sums.reduce((a, s) => ({ n: a.n + s.n, nDone: a.nDone + s.nDone, enr: a.enr + s.enr, done: a.done + s.done }), { n: 0, nDone: 0, enr: 0, done: 0 });
+    const avg = total.done / sums.length;
+    const scale = band[1];
+    const map = {}; const order = [];
+    data.forEach((rows) => rows.forEach((r) => {
+      const name = r[1] || 'Selbstmodule';
+      if (!map[name]) { map[name] = { name: name, enr: 0, done: 0 }; order.push(map[name]); }
+      map[name].enr += r[2];
+      if (r[3]) map[name].done += r[2];
+    }));
+    const last = (x) => (x.name === 'ohne Fach' ? 1 : (x.name === 'Selbstmodule' ? 2 : 0));
+    order.sort((a, b) => last(a) - last(b) || b.enr - a.enr || (a.name < b.name ? -1 : 1));
+    const max = order.reduce((m, x) => Math.max(m, x.enr), 0);
+    return {
+      hue: this.props.hue ?? 220,
+      figures: [
+        { label: 'WS eingeschrieben', value: fmt(total.enr) + ' WS', text: total.n + ' Module in 5 Epochen' },
+        { label: 'WS abgeschlossen', value: fmt(total.done) + ' WS', text: fmt(total.enr - total.done) + ' WS nicht abgeschlossen' },
+        { label: 'Module abgeschlossen', value: total.nDone + ' von ' + total.n, text: (total.n - total.nDone) + ' nicht abgeschlossen' },
+        { label: 'Ø pro Epoche', value: fmt(avg) + ' WS', text: avg >= band[0] ? 'im Ziel 22–24 WS' : fmt(band[0] - avg) + ' WS unter dem Ziel', isOk: avg >= band[0], isUnder: avg < band[0] }
+      ],
+      epochs: sums.map((s, i) => ({
+        name: 'Epoche ' + (i + 1), range: ranges[i], mods: s.nDone + ' von ' + s.n, enr: fmt(s.enr), done: fmt(s.done),
+        track: 'width: ' + pct(s.enr / scale), fill: 'width: ' + pct(s.done / s.enr), tick: 'left: ' + pct(band[0] / scale),
+        isOk: s.done >= band[0], isUnder: s.done < band[0], gap: fmt(band[0] - s.done) + ' WS darunter',
+        goalStyle: s.done < band[0] ? 'font-weight: 700' : ''
+      })),
+      totalMods: total.nDone + ' von ' + total.n, totalEnr: fmt(total.enr), totalDone: fmt(total.done),
+      totalText: 'Ø ' + fmt(avg) + ' WS abgeschlossen pro Epoche',
+      subjects: order.map((x) => ({ name: x.name, value: fmt(x.done) + ' von ' + fmt(x.enr), track: 'width: ' + pct(x.enr / max), fill: 'width: ' + pct(x.done / x.enr) })),
+      lists: [0, 1].map((i) => ({
+        caption: 'Epoche ' + (i + 1) + ' · ' + ranges[i],
+        rows: data[i].map((r) => ({ title: r[0], okLabel: r[0] === 'Französisch B1' ? 'ja (2. Versuch)' : 'ja', ws: fmt(r[2]), ok: r[3], not: !r[3], statusStyle: r[3] ? '' : 'font-weight: 700' }))
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -34,7 +35,7 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
+        <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
         <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
         <h1 class="sk-h1">Einschreibungen Epoche 2</h1>
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 2px">
@@ -63,7 +64,7 @@ a{color:inherit}
         <span class="sk-sm sk-strong sk-num">47 / 55</span>
       </div>
       <div class="sk-meter" role="img" aria-label="47 von 55 Plänen bestätigt"><span style="width: 85%"></span></div>
-      <div class="sk-sm"><span class="sk-strong">Ohne Plan:</span> Mia Lehmann (OS 8, Coach Lukas Meier) · Dario Costa (OS 7, Coach Andrea Frei) · Selin Kaya (OS 9, Coach Nina Hofer)</div>
+      <div class="sk-sm"><span class="sk-strong">Ohne Plan:</span> Joel Stalder (OS 8, Coach Petra Lang) · Mira Wüthrich (OS 7, Coach Petra Lang) · Kevin Imhof (OS 9, Coach Simon Graf)</div>
       <div class="sk-xs sk-muted" role="status">{{remindStatus}}</div>
     </section>
 
@@ -95,6 +96,11 @@ a{color:inherit}
                 <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
                   <div><span class="sk-strong">{{o.title}} wirklich absagen?</span> {{o.askText}}</div>
+                  <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Alle Eingeschriebenen, ihre Eltern, ihre Coaches und die Lehrperson werden informiert.</span></div>
+                  <div class="sk-field">
+                    <label class="sk-label" for="{{o.msgId}}">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+                    <input class="sk-input" id="{{o.msgId}}" type="text" autocomplete="off" maxlength="200">
+                  </div>
                   <div class="sk-actions">
                     <button type="button" class="sk-btn sk-btn--danger" onClick="{{o.cancel}}">Ja, absagen</button>
                     <button type="button" class="sk-btn" onClick="{{o.keep}}">Nicht absagen</button>
@@ -159,7 +165,7 @@ class Component extends DCLogic {
       const over = kind === 'over';
       const state = gone ? 'Abgesagt' : (over ? (drawn ? '8 Plätze vergeben · 3 auf der Warteliste' : 'Ziehung nötig') : (low ? 'Unter Mindestgrösse' : 'Reicht für alle'));
       return {
-        title: title, meta: meta, count: (over && drawn ? cap : count) + ' / ' + cap,
+        title: title, msgId: 'en-msg-' + title.replace(/[^A-Za-z0-9]/g, ''), meta: meta, count: (over && drawn ? cap : count) + ' / ' + cap,
         pct: Math.min(100, Math.round(100 * count / cap)) + '%',
         state: state,
         icon: gone ? icons.x : (over ? (drawn ? icons.check : icons.clock) : (low ? icons.warn : icons.check)),
@@ -199,17 +205,17 @@ class Component extends DCLogic {
         { label: 'Ohne Plan', value: '3' }, { label: 'Überbucht', value: drawn ? '0 / 6' : '1 / 6' }
       ],
       offers: [
-        off('Robotik-Labor · G1', 'Di 13:30–14:30 · Sarah Kunz · max. 8', 11, 8, 'over'),
+        off('Robotik-Labor · G1', 'Di 13:30–14:30 · Simon Graf · max. 8 · 1 Schnuppern (ohne Platz)', 11, 8, 'over'),
         off('Holzwerkstatt II', 'Di 13:30–15:45 · Lukas Meier · 6–12', 11, 12, 'ok'),
-        off('Handarbeit', 'Di 11:00–12:00 · Sarah Kunz · max. 10', 8, 10, 'ok'),
-        off('Schulband', 'Do 08:30–09:30 · Andrea Frei · max. 9', 7, 9, 'ok'),
-        off('Robotik-Labor · G2', 'Do 09:45–10:45 · Sarah Kunz · max. 8', 5, 8, 'ok'),
-        off('Töpfern', 'Di 13:30–14:30 · Ruth Amstutz · mindestens 6', 3, 6, 'low')
+        off('Handarbeit', 'Di 11:00–12:00 · Ruth Ammann · max. 10', 8, 10, 'ok'),
+        off('Schulband', 'Do 08:30–09:30 · Miriam Hofer · max. 9', 7, 9, 'ok'),
+        off('Robotik-Labor · G2', 'Do 09:45–10:45 · Simon Graf · max. 8', 5, 8, 'ok'),
+        off('Töpfern', 'Di 13:30–14:30 · Ruth Ammann · mindestens 6', 3, 6, 'low')
       ],
       drawOver: drawn ? 'Ziehung · Ergebnis vom 09.10.2026, 18:00' : 'Ziehung · Vorschau',
       draw: [
-        dr(1, 'Tim Aebi', 'OS 7'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'Noah Steiner', 'OS 7'), dr(4, 'Yara Haddad', 'OS 8'),
-        dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Lena Hug', 'OS 7'), dr(8, 'Elin Bucher', 'OS 7'),
+        dr(1, 'Tim Aebi', 'OS 7'), dr(2, 'Sofia Berisha', 'OS 9'), dr(3, 'Noah Stucki', 'OS 7'), dr(4, 'Yara Sommer', 'OS 8'),
+        dr(5, 'Finn Gerber', 'OS 8'), dr(6, 'Emma Vogel', '6. Klasse'), dr(7, 'Lena Flückiger', 'OS 7'), dr(8, 'Elin Bucher', 'OS 7'),
         dr(9, 'Jonas Frei', 'OS 9', 'Töpfern'), dr(10, 'Lara Wenger', 'OS 7', 'Töpfern'), dr(11, 'Luca Bianchi', 'OS 8', 'an Coach')
       ],
       runDraw: () => this.setState({ drawn: st.drawn + 1 }),

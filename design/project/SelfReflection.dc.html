@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Selbstreflexion</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+
+  <main class="sk-main">
+    <div>
+      <a href="Completions.dc.html" class="sk-btn sk-btn--ghost" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Abschlüsse</a>
+    </div>
+
+    <div style="width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 16px">
+      <header style="display: flex; flex-direction: column; gap: 6px">
+        <div class="sk-over">Epoche 2 · Selbstreflexion</div>
+        <h1 class="sk-h1">Holzwerkstatt II</h1>
+        <div class="sk-sm sk-muted">Thema: Vogelhaus · Lernkontrolle am 15.12.2026 · Lukas Meier</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-if value="{{before}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Vor der Lernkontrolle</span></sc-if>
+          <sc-if value="{{after}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Abschluss eingetragen</span></sc-if>
+        </div>
+        <p class="sk-sm" style="margin: 0">{{intro}}</p>
+      </header>
+
+      <section class="sk-card" aria-labelledby="sf-goals" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h3" id="sf-goals">Wie gut kann ich das schon?</h2>
+        <sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div id="{{g.id}}">{{g.n}} {{g.text}}</div>
+            <sc-if value="{{before}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-seg" role="group" aria-labelledby="{{g.id}}" style="display: flex">
+                <button type="button" aria-pressed="{{g.on1}}" onClick="{{g.pick1}}" style="min-height: 52px; padding: 0 6px; white-space: normal; line-height: 1.15">noch am Üben</button>
+                <button type="button" aria-pressed="{{g.on2}}" onClick="{{g.pick2}}" style="min-height: 52px; padding: 0 6px; white-space: normal; line-height: 1.15">gut</button>
+                <button type="button" aria-pressed="{{g.on3}}" onClick="{{g.pick3}}" style="min-height: 52px; padding: 0 6px; white-space: normal; line-height: 1.15">sehr gut</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{after}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-sm"><span class="sk-muted">Deine Einschätzung:</span> <span class="sk-strong">{{g.mine}}</span> · <span class="sk-muted">Lehrperson:</span> <span class="sk-strong">{{g.teacher}}</span></div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </section>
+
+      <section class="sk-card" aria-labelledby="sf-before" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h3" id="sf-before">Vor der Lernkontrolle</h2>
+        <sc-for list="{{questions}}" as="q" hint-placeholder-count="3">
+          <div class="sk-field">
+            <label class="sk-label" for="{{q.id}}">{{q.label}}</label>
+            <sc-if value="{{before}}" hint-placeholder-val="{{ true }}">
+              <textarea class="sk-input" id="{{q.id}}" rows="2" value="{{q.text}}" onChange="{{q.set}}"></textarea>
+            </sc-if>
+            <sc-if value="{{after}}" hint-placeholder-val="{{ false }}">
+              <p class="sk-sm" style="margin: 0; padding: 10px 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">{{q.shown}}</p>
+            </sc-if>
+          </div>
+        </sc-for>
+      </section>
+
+      <section class="sk-card" aria-labelledby="sf-after" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h3" id="sf-after">Nach der Lernkontrolle</h2>
+        <sc-if value="{{before}}" hint-placeholder-val="{{ true }}">
+          <p class="sk-sm sk-muted" style="margin: 0">Dieser Teil öffnet sich, sobald dein Abschluss eingetragen ist: zwei kurze Fragen und ein Vorsatz für die nächste Epoche.</p>
+        </sc-if>
+        <sc-if value="{{after}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{yesno}}" as="y" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <div id="{{y.id}}">{{y.label}}</div>
+              <div class="sk-seg" role="group" aria-labelledby="{{y.id}}" style="display: flex; max-width: 280px">
+                <button type="button" aria-pressed="{{y.yes}}" onClick="{{y.setYes}}" style="min-height: 52px">Ja</button>
+                <button type="button" aria-pressed="{{y.no}}" onClick="{{y.setNo}}" style="min-height: 52px">Nein</button>
+              </div>
+            </div>
+          </sc-for>
+          <div class="sk-field">
+            <label class="sk-label" for="sf-next">Was mache ich in der nächsten Epoche anders?</label>
+            <textarea class="sk-input" id="sf-next" rows="2" value="{{next}}" onChange="{{setNext}}"></textarea>
+          </div>
+        </sc-if>
+      </section>
+
+      <div class="sk-sm sk-muted" role="status" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>{{status}}</div>
+      <p class="sk-xs sk-muted" style="margin: 0">Du musst nichts ausfüllen. Deine Lehrperson, dein Coach und deine Eltern können die Selbstreflexion lesen.</p>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vor der Lernkontrolle","options":["Vor der Lernkontrolle","Nach dem Abschluss"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1360}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      g: [2, 3, 1], touched: false, yes: ['', ''], next: '',
+      a: ['Das Anreissen mit dem Streichmass.', 'Gerade sägen, ohne dass die Säge verläuft.', 'Feilen und die Regeln an der Bandsäge.']
+    };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    // Tweak «stand»: before the assessment everything can be changed; once the completion is recorded the first part is read-only and the review opens
+    const after = this.props.stand === 'Nach dem Abschluss';
+    const levels = ['noch nichts gewählt', 'noch am Üben', 'gut', 'sehr gut'];
+    const texts = ['Ich kann eine Holzverbindung herstellen.', 'Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.'];
+    const teacher = [3, 2, 1];
+    const rate = (i, v) => () => this.setState({ touched: true, g: st.g.map((x, j) => (j === i ? (x === v ? 0 : v) : x)) });
+    const labels = ['Was hat beim Lernen gut geklappt?', 'Was war schwierig für dich?', 'Was willst du vor der Lernkontrolle noch üben?'];
+    const yn = ['War meine Einschätzung richtig?', 'Habe ich mich gut vorbereitet?'];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1360px',
+      before: !after, after: after,
+      intro: after ? 'Dein Abschluss ist eingetragen. Der erste Teil lässt sich nicht mehr ändern; schau jetzt kurz zurück.'
+        : 'Schätze dich ein, bevor die Lernkontrolle stattfindet. Du kannst alles ändern, bis dein Abschluss eingetragen ist.',
+      goals: texts.map((t, i) => ({
+        id: 'sf-goal-' + i, n: (i + 1) + '.', text: t, mine: levels[st.g[i]], teacher: levels[teacher[i]],
+        on1: st.g[i] === 1, on2: st.g[i] === 2, on3: st.g[i] === 3, pick1: rate(i, 1), pick2: rate(i, 2), pick3: rate(i, 3)
+      })),
+      questions: labels.map((l, i) => ({
+        id: 'sf-q-' + i, label: l, text: st.a[i], shown: st.a[i] || 'Keine Antwort.',
+        set: (e) => this.setState({ touched: true, a: st.a.map((x, j) => (j === i ? e.target.value : x)) })
+      })),
+      yesno: yn.map((l, i) => ({
+        id: 'sf-y-' + i, label: l, yes: st.yes[i] === 'y', no: st.yes[i] === 'n',
+        setYes: () => this.setState({ touched: true, yes: st.yes.map((x, j) => (j === i ? 'y' : x)) }),
+        setNo: () => this.setState({ touched: true, yes: st.yes.map((x, j) => (j === i ? 'n' : x)) })
+      })),
+      next: st.next, setNext: (e) => this.setState({ touched: true, next: e.target.value }),
+      status: st.touched ? 'Gespeichert, gerade eben.' : (after ? 'Gespeichert am 14.12.2026, 16:20. Der Rückblick wird beim Ausfüllen gespeichert.' : 'Gespeichert am 14.12.2026, 16:20. Jede Änderung wird sofort gespeichert.')
+    };
+  }
+}
+</script>
+</body>
+</html>

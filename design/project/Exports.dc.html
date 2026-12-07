@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -132,12 +133,14 @@ a{color:inherit}
           <ul style="list-style: none; margin: 0; padding: 0">
             <sc-for list="{{feeds}}" as="f" hint-placeholder-count="6">
               <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
-                <span style="flex: 1 1 120px; min-width: 0">
+                <span style="flex: 1 1 100px; min-width: 0">
                   <span class="sk-sm sk-strong" style="display: block">{{f.name}}</span>
                   <span class="sk-xs sk-muted" style="display: block">{{f.meta}}</span>
                 </span>
-                <button type="button" class="sk-btn" aria-label="{{f.icsLabel}}" onClick="{{f.download}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics</button>
-                <button type="button" class="sk-btn" aria-expanded="{{f.open}}" aria-label="{{f.subLabel}}" onClick="{{f.toggle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Abo</button>
+                <span style="flex: none; display: flex; gap: 8px">
+                  <button type="button" class="sk-btn" aria-label="{{f.icsLabel}}" onClick="{{f.download}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics</button>
+                  <button type="button" class="sk-btn" aria-expanded="{{f.open}}" aria-label="{{f.subLabel}}" onClick="{{f.toggle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Abo</button>
+                </span>
                 <sc-if value="{{f.showLink}}" hint-placeholder-val="{{ false }}">
                   <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                     <div class="sk-sm"><span class="sk-strong">Neuer Abo-Link.</span> Er wird nur jetzt angezeigt. Wer ihn kennt, sieht diesen Kalender.</div>
@@ -273,7 +276,7 @@ class Component extends DCLogic {
       epoch: '2', reason: '', reasonErr: false, note: '', noteAt: '', noteId: '',
       offering: 'holz',
       group: 'teachers', q: '', openFeed: 'lm', seq: 0,
-      feeds: { lm: { since: '26.10.2026', link: '' }, af: { since: '26.10.2026', link: '' }, nk: { since: '26.10.2026', link: '' } },
+      feeds: { lm: { since: '26.10.2026', link: '' }, sg: { since: '26.10.2026', link: '' }, nk: { since: '26.10.2026', link: '' } },
       target: { on: true, url: 'https://verwaltung.example.ch/schulkern/einschreibungen', tokenAt: '12.10.2026' },
       tEdit: false, tDraft: null, tErr: false,
       last: { at: '27.10.2026, 10:42', text: '672 Zeilen' },
@@ -298,21 +301,21 @@ class Component extends DCLogic {
     const ep = EP[st.epoch] || EP['2'];
     const OFF = {
       holz: { name: 'Holzwerkstatt II', meta: 'Di 13:30–15:45 · Lukas Meier', n: 12, code: 'GE-HOLZ2' },
-      robo: { name: 'Robotik-Labor', meta: 'Di 13:30–14:30 · Sarah Kunz', n: 8, code: 'TE-ROBO1' },
-      toepf: { name: 'Töpfern', meta: 'Di 13:30–14:30 · Corinne Wyler', n: 7, code: 'GE-TOEPF1' },
-      hand: { name: 'Handarbeit', meta: 'Di 11:00–12:00 · Sarah Kunz', n: 8, code: 'GE-HAND1' },
+      robo: { name: 'Robotik-Labor', meta: 'Di 13:30–14:30 · Simon Graf', n: 8, code: 'TE-ROBO1' },
+      toepf: { name: 'Töpfern', meta: 'Di 13:30–14:30 · Ruth Ammann', n: 7, code: 'GE-TOEPF1' },
+      hand: { name: 'Handarbeit', meta: 'Di 11:00–12:00 · Ruth Ammann', n: 8, code: 'GE-HAND1' },
       werk: { name: 'Werken', meta: 'Do 13:30–14:30 · Lukas Meier', n: 14, code: 'GE-WERK1' }
     };
     const off = OFF[st.offering] || OFF.holz;
     const PEOPLE = {
       teachers: [
-        ['lm', 'Lukas Meier', '9 Angebote'], ['af', 'Andrea Frei', '11 Angebote'], ['sk', 'Sarah Kunz', '8 Angebote'],
-        ['dm', 'Daniela Marti', '10 Angebote'], ['pe', 'Pascal Egli', '12 Angebote'], ['cw', 'Corinne Wyler', '9 Angebote']
+        ['lm', 'Lukas Meier', '6 Angebote'], ['sg', 'Simon Graf', '11 Angebote'], ['pl', 'Petra Lang', '12 Angebote'],
+        ['ra', 'Ruth Ammann', '8 Angebote'], ['dr', 'Daniel Ryser', '10 Angebote'], ['mh', 'Miriam Hofer', '9 Angebote']
       ],
       students: [
         ['ta', 'Tim Aebi', 'OS 7'], ['sb', 'Sofia Berisha', 'OS 9'], ['lb', 'Luca Bianchi', 'OS 8'], ['eb', 'Elin Bucher', 'OS 7'],
-        ['jf', 'Jonas Frei', 'OS 9'], ['fg', 'Finn Gerber', 'OS 8'], ['yh', 'Yara Haddad', 'OS 8'], ['nk', 'Nora Keller', 'OS 8'],
-        ['lk', 'Leo Keller', '3. Klasse'], ['lmo', 'Lara Wenger', 'OS 7'], ['ns', 'Noah Steiner', 'OS 7'], ['ev', 'Emma Vogel', '6. Klasse'],
+        ['jf', 'Jonas Frei', 'OS 9'], ['fg', 'Finn Gerber', 'OS 8'], ['yh', 'Yara Sommer', 'OS 8'], ['nk', 'Nora Keller', 'OS 8'],
+        ['lk', 'Leo Keller', '3. Klasse'], ['lmo', 'Lara Wenger', 'OS 7'], ['ns', 'Noah Stucki', 'OS 7'], ['ev', 'Emma Vogel', '6. Klasse'],
         ['mw', 'Mael Wyss', '4. Klasse']
       ]
     };

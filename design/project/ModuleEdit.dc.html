@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Lukas Meier">LM</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -33,7 +34,7 @@ a{color:inherit}
   <main class="sk-main">
     <div class="sk-pagehead">
       <div>
-        <a href="Modules.dc.html" class="sk-btn sk-btn--ghost" style="align-self: flex-start; padding: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
+        <a href="Modules.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Module</a>
         <h1 class="sk-h1">Modul bearbeiten</h1>
       </div>
     </div>
@@ -152,7 +153,7 @@ a{color:inherit}
             </sc-if>
             <sc-if value="{{addIsMod}}" hint-placeholder-val="{{ false }}">
               <div class="sk-field">
-                <label class="sk-label" for="me-mod">Dieses Modul muss abgeschlossen sein</label>
+                <label class="sk-label" for="me-mod">Dieses Modul muss schon besucht sein</label>
                 <select class="sk-input" id="me-mod" value="{{addMod}}" onChange="{{setAddMod}}">
                   <sc-for list="{{modOptions}}" as="o" hint-placeholder-count="6">
                     <option value="{{o.v}}">{{o.label}}</option>
@@ -164,10 +165,60 @@ a{color:inherit}
             <div class="sk-sm">So steht es im Planer: <span class="sk-strong">«{{addPreview}}»</span></div>
             <div class="sk-actions">
               <button type="button" class="sk-btn" onClick="{{closeAdd}}">Abbrechen</button>
-              <button type="button" class="sk-btn" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)" onClick="{{addRule}}">Regel hinzufügen</button>
+              <button type="button" class="sk-btn sk-btn--soft" onClick="{{addRule}}">Regel hinzufügen</button>
             </div>
           </div>
         </sc-if>
+      </section>
+
+      <section aria-label="Mehr zum Modul" style="display: flex; flex-direction: column; gap: 10px">
+        <button type="button" class="sk-row" aria-expanded="{{about}}" aria-controls="me-about" onClick="{{toggleAbout}}">
+          <span style="flex: 1; min-width: 0">
+            <span class="sk-strong" style="display: block">Mehr zum Modul</span>
+            <span class="sk-xs sk-muted" style="display: block">{{aboutLine}}</span>
+          </span>
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{aboutChev}}"/></svg>
+        </button>
+        <div id="me-about">
+          <sc-if value="{{about}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 14px">
+              <p class="sk-sm sk-muted" style="margin: 0">Alles hier ist freiwillig. Was du ausfüllst, steht auf der Modulseite unter der Beschreibung; ein leerer Block wird nicht angezeigt.</p>
+              <div class="sk-field">
+                <label class="sk-label" for="me-criteria">Abschlusskriterien</label>
+                <textarea class="sk-input" id="me-criteria" rows="2" value="{{criteria}}" onChange="{{setCriteria}}"></textarea>
+                <div class="sk-help">Was braucht es für den Abschluss? Zum Beispiel «Anwesenheit, Werkstück, Lernkontrolle».</div>
+              </div>
+              <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px">
+                <legend class="sk-label" style="padding: 0; margin-bottom: 6px">Lernziele</legend>
+                <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+                  <sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+                    <li style="display: flex; align-items: center; gap: 6px">
+                      <span class="sk-sm sk-muted sk-num" aria-hidden="true" style="flex: none; width: 20px; text-align: right">{{g.n}}</span>
+                      <input class="sk-input" type="text" autocomplete="off" maxlength="200" aria-label="{{g.label}}" value="{{g.text}}" onChange="{{g.set}}" style="flex: 1; min-width: 0">
+                      <sc-if value="{{g.canUp}}" hint-placeholder-val="{{ true }}">
+                        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{g.upLabel}}" onClick="{{g.up}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+                      </sc-if>
+                      <sc-if value="{{g.first}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 44px"></span></sc-if>
+                      <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{g.removeLabel}}" onClick="{{g.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                    </li>
+                  </sc-for>
+                </ol>
+                <sc-if value="{{canAddGoal}}" hint-placeholder-val="{{ true }}">
+                  <button type="button" class="sk-btn" onClick="{{addGoal}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Lernziel hinzufügen</button>
+                </sc-if>
+                <sc-if value="{{goalsFull}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-sm sk-muted" role="status">Höchstens 15 Lernziele.</div>
+                </sc-if>
+                <div class="sk-help">Kurze Sätze aus Sicht der Lernenden, höchstens 200 Zeichen. Die Reihenfolge gilt auf der Modulseite und auf dem Abschlussblatt, wo du jedes Ziel in drei Stufen einschätzt.</div>
+              </fieldset>
+              <div class="sk-field">
+                <label class="sk-label" for="me-info">Zusatzinformationen</label>
+                <textarea class="sk-input" id="me-info" rows="2" value="{{info}}" onChange="{{setInfo}}"></textarea>
+                <div class="sk-help">Zum Beispiel was mitzubringen ist.</div>
+              </div>
+            </div>
+          </sc-if>
+        </div>
       </section>
 
       <section aria-label="Weitere Angaben" style="display: flex; flex-direction: column; gap: 10px">
@@ -210,7 +261,9 @@ a{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { kind: 'T', ws: '2', rules: null, adding: false, addKind: 'grade', addFrom: '8', addTo: '9', addMod: '', more: false, status: '', tried: false };
+    this.state = { kind: 'T', ws: '2', rules: null, adding: false, addKind: 'grade', addFrom: '8', addTo: '9', addMod: '', more: false, status: '', tried: false, about: false,
+      criteria: 'Anwesenheit, Werkstück, Lernkontrolle', info: 'Arbeitskleidung mitbringen',
+      goals: ['Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.', 'Ich kann eine Holzverbindung herstellen.'] };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -307,6 +360,19 @@ class Component extends DCLogic {
       modOptions: modOptions.map((id) => ({ v: id, label: names[id] })),
       addPreview: draft.k === 'mod' && !draft.id ? 'kein weiteres Modul vorhanden' : text(draft),
       addRule: addRule,
+      about: st.about, aboutChev: st.about ? icons.up : icons.down, toggleAbout: () => this.setState({ about: !st.about }),
+      aboutLine: 'Abschlusskriterien · ' + (st.goals.length === 1 ? '1 Lernziel' : st.goals.length + ' Lernziele') + ' · Zusatzinformationen · alles freiwillig',
+      criteria: st.criteria, setCriteria: (e) => this.setState({ criteria: e.target.value }),
+      info: st.info, setInfo: (e) => this.setState({ info: e.target.value }),
+      goals: st.goals.map((t, i) => ({
+        n: (i + 1) + '.', text: t, label: 'Lernziel ' + (i + 1), canUp: i > 0, first: i === 0,
+        upLabel: 'Lernziel ' + (i + 1) + ' nach oben', removeLabel: 'Lernziel ' + (i + 1) + ' entfernen',
+        set: (e) => this.setState({ goals: st.goals.map((x, j) => (j === i ? e.target.value : x)) }),
+        up: () => this.setState({ goals: st.goals.map((x, j) => (j === i - 1 ? st.goals[i] : (j === i ? st.goals[i - 1] : x))) }),
+        remove: () => this.setState({ goals: st.goals.filter((x, j) => j !== i) })
+      })),
+      canAddGoal: st.goals.length < 15, goalsFull: st.goals.length >= 15,
+      addGoal: () => this.setState({ goals: st.goals.concat(['']) }),
       more: st.more, moreChev: st.more ? icons.up : icons.down, toggleMore: () => this.setState({ more: !st.more }),
       canOffer: !hasCycle, blocked: hasCycle,
       save: save,

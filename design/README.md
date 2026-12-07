@@ -58,6 +58,8 @@ Spacing 4 · 8 · 12 · 16 · 24 · 40 px. Corners: control `--sk-r`, card `+4px
 
 Layout and data helpers: `sk-cols`, `sk-pagehead`, `sk-actions` (`--fill`: buttons share the row on wide screens too), `sk-fieldrow`, `sk-kv` (label/value list), `sk-table--cards` (table → cards on phones; a `td` without `data-label` gets no label), `sk-stack` (chips stacked in a cell: right-aligned on cards, left-aligned in the table), `sk-tabs` (sub-navigation of a section, current link with `aria-current="page"`), `sk-steps`, `sk-empty`, `sk-only-phone` / `sk-only-desk`. Phone bands: `sk-pin-top` (slim status band pinned under the top bar, e.g. the WS meter in `Planner` and `Browse`) and `sk-pin-bottom` (the primary action pinned above the bottom bar, e.g. *Plan einreichen*, *Einschreiben*); from 700 px both are ordinary blocks.
 
+Communication: `sk-notice-line` (effect line before a primary action whose saving tells other people, followed by the optional message field; rule in [AUTHORING §5](AUTHORING.md)) · `sk-bell` + `sk-bell-count` (bell with the unread count in the brand block of every signed-in shell).
+
 Figures: `sk-stat` on an `sk-card` (key-figure tile: `sk-over` label, `sk-stat-value` + unit, optional chip, hint line) · `sk-bar` (`--sm`) with `sk-bar-track` (planned or enrolled), `sk-bar-fill` (done) and an optional `sk-bar-tick` (target), always next to the label and the numbers as text · `sk-legend` with `sk-key` (`--track`, `--tick`). PDF boards (`ReportPdf`, `ReportYearPdf`) keep their own black-ink styles.
 
 Shells: phone = 56 px top bar + content + 64 px bottom nav (destinations come from the enabled features); desktop = 220 px sidebar + content, master–detail where a board needs it.

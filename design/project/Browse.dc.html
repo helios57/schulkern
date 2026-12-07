@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Nora Keller">NK</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -41,14 +42,16 @@ a{color:inherit}
       </nav>
     </div>
 
-    <section class="sk-card" aria-label="Dein Stand" style="position: sticky; top: 0; z-index: 2; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--sk-shadow-1)">
+    <section class="sk-card sk-pin-top" aria-label="Dein Stand" style="{{standStyle}}">
       <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px">
         <span class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700">{{ws}}</span>
-        <span class="sk-sm sk-strong" style="flex: 1 1 auto">Wochenstunden</span>
-        <span class="sk-sm sk-muted sk-num" style="white-space: nowrap">Ziel 22–24 · {{count}} Module</span>
+        <span class="sk-sm sk-strong" style="flex: 1 1 auto"><span class="sk-only-phone">WS</span><span class="sk-only-desk">Wochenstunden</span></span>
+        <span class="sk-sm sk-muted sk-num" style="white-space: nowrap">{{standRight}}</span>
       </div>
       <div class="sk-meter"><span style="width: {{wsPct}}"></span></div>
-      <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
+      <sc-if value="{{showHint}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-xs sk-muted" role="status">{{wsHint}}</div>
+      </sc-if>
     </section>
 
     <section aria-label="Suche und Filter" style="display: flex; flex-direction: column; gap: 10px">
@@ -88,6 +91,7 @@ a{color:inherit}
                   <h2 class="sk-h3" style="flex: 1; min-width: 0; font-size: var(--sk-fs-lg)">{{c.title}}</h2>
                   <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg>
                 </span>
+                <sc-if value="{{c.hasTopic}}" hint-placeholder-val="{{ false }}"><span class="sk-sm">Thema dieser Epoche: <span class="sk-strong">{{c.topic}}</span></span></sc-if>
                 <span style="display: flex; flex-wrap: wrap; gap: 4px">
                   <span class="sk-chip">{{c.subject}}</span>
                   <span class="sk-chip">{{c.kind}}</span>
@@ -112,13 +116,14 @@ a{color:inherit}
                   <div class="sk-xs sk-muted">Du kannst dich trotzdem einschreiben. Dein Coach oder die Lehrperson entscheidet dann.</div>
                 </sc-if>
                 <sc-if value="{{c.canAct}}" hint-placeholder-val="{{ true }}">
-                  <button type="button" class="sk-btn sk-btn--block" onClick="{{c.act}}" style="border-color: transparent; background: var(--sk-primary-soft); color: var(--sk-primary-text)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{c.actLabel}}</button>
+                  <button type="button" class="sk-btn sk-btn--block sk-btn--soft" onClick="{{c.act}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{c.actLabel}}</button>
                 </sc-if>
                 <sc-if value="{{c.isMine}}" hint-placeholder-val="{{ false }}">
                   <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px">
                     <sc-if value="{{c.isIn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingeschrieben</span></sc-if>
                     <sc-if value="{{c.isReq}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Platz angefragt</span></sc-if>
                     <sc-if value="{{c.isWait}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wartet auf Entscheid</span></sc-if>
+                    <sc-if value="{{c.isTrial}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></sc-if>
                     <button type="button" class="sk-btn sk-btn--ghost" aria-label="{{c.removeLabel}}" onClick="{{c.remove}}" style="margin-right: -10px">Entfernen</button>
                   </div>
                 </sc-if>
@@ -149,6 +154,15 @@ a{color:inherit}
         </div>
       </sc-if>
     </section>
+
+    <sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}">
+      <div style="position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: center">
+        <div class="sk-toast" role="status" style="padding: 2px 6px 2px 14px">
+          <span>{{undoText}}</span>
+          <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer">Rückgängig</button>
+        </div>
+      </div>
+    </sc-if>
   </main>
 </div>
 </div>
@@ -159,8 +173,8 @@ class Component extends DCLogic {
     super(props);
     this.state = {
       q: '', subject: '', day: '', kind: '', open: '', fit: true, free: false,
-      mine: { math: 'in', holz: 'req', chor: 'in', theater: 'in', beruf: 'rej' },
-      notes: {}
+      mine: { math: 'in', holz: 'req', chor: 'in', theater: 'in', beruf: 'rej', hand: 'trial' },
+      notes: {}, undo: null
     };
   }
   renderVals() {
@@ -174,26 +188,27 @@ class Component extends DCLogic {
     const offers = [
       { id: 'kochen', title: 'Kochen', subject: 'Hauswirtschaft', kind: GT, ws: 1, day: 'Mo', win: ['Mo2'], when: 'Mo 09:45–10:45', teacher: 'Ruth Ammann', max: 8, count: 5 },
       { id: 'math', title: 'Mathematik: Prozentrechnen', subject: 'Mathematik', kind: GA, ws: 1.5, day: 'Mo', win: ['Mo4'], when: 'Mo 13:30–14:30', teacher: 'Lukas Meier', count: 17 },
-      { id: 'sport', title: 'Sport: Ballspiele', subject: 'Sport', kind: GT, ws: 2, day: 'Mo', win: ['Mo4', 'Mo5'], when: 'Mo 13:30–15:45', teacher: 'Carla Hofer', count: 18 },
-      { id: 'beweg', title: 'Bewegung und Entspannung', subject: 'Sport', kind: GT, ws: 1, day: 'Mo', win: ['Mo5'], when: 'Mo 14:45–15:45', teacher: 'Carla Hofer', count: 14 },
+      { id: 'sport', title: 'Sport: Ballspiele', subject: 'Sport', kind: GT, ws: 2, day: 'Mo', win: ['Mo4', 'Mo5'], when: 'Mo 13:30–15:45', teacher: 'Daniel Ryser', count: 18 },
+      { id: 'beweg', title: 'Bewegung und Entspannung', subject: 'Sport', kind: GT, ws: 1, day: 'Mo', win: ['Mo5'], when: 'Mo 14:45–15:45', teacher: 'Daniel Ryser', count: 14 },
       { id: 'gleich', title: 'Mathematik: Gleichungen', subject: 'Mathematik', kind: GA, ws: 1.5, day: 'Mo', win: ['Mo5'], when: 'Mo 14:45–15:45', teacher: 'Simon Graf', count: 9, rule: ['Nur nach Absprache mit der Lehrperson.', false] },
       { id: 'beruf', title: 'Berufswahl', subject: 'Berufswahl', kind: GT, ws: 1, day: 'Di', win: ['Di1'], when: 'Di 08:30–09:30', teacher: 'Petra Lang', count: 12, rule: ['Erst ab 9. Klasse.', false],
         rej: 'Lukas Meier: «Berufswahl ist für die 9. Klasse gedacht. Wir planen es zusammen für das nächste Schuljahr.»' },
       { id: 'hand', title: 'Handarbeit', subject: 'Gestalten', kind: GT, ws: 1, day: 'Di', win: ['Di3'], when: 'Di 11:00–12:00', teacher: 'Ruth Ammann', max: 10, count: 8 },
-      { id: 'holz', title: 'Holzwerkstatt II', subject: 'Werken', kind: GT, ws: 2, day: 'Di', win: ['Di4', 'Di5'], when: 'Di 13:30–15:45', teacher: 'Lukas Meier', max: 12, count: 11, rule: ['Nur wenn Holzwerkstatt I schon besucht wurde.', true] },
+      { id: 'holz', title: 'Holzwerkstatt II', subject: 'Werken', kind: GT, ws: 2, day: 'Di', win: ['Di4', 'Di5'], when: 'Di 13:30–15:45', teacher: 'Lukas Meier', max: 12, count: 11, topic: 'Vogelhaus', rule: ['Nur wenn Holzwerkstatt I schon besucht wurde.', true] },
       { id: 'robo', title: 'Robotik-Labor', subject: 'Technik', kind: GT, ws: 1, day: 'Di', win: ['Di4'], when: 'Di 13:30–14:30', teacher: 'Simon Graf', max: 8, count: 11 },
       { id: 'toepf', title: 'Töpfern', subject: 'Gestalten', kind: GT, ws: 1, day: 'Di', win: ['Di4'], when: 'Di 13:30–14:30', teacher: 'Ruth Ammann', count: 4 },
-      { id: 'englb1', title: 'Englisch B1', subject: 'Englisch', kind: GA, ws: 1.5, day: 'Mi', win: ['Mi1'], when: 'Mi 08:45–09:45', teacher: 'Carla Hofer', count: 11, rule: ['Nur wenn Englisch A2 schon besucht wurde.', false] },
-      { id: 'chor', title: 'Chor', subject: 'Musik', kind: GT, ws: 1, day: 'Mi', win: ['Mi2'], when: 'Mi 10:00–11:00', teacher: 'Jan Brunner', count: 23 },
+      { id: 'englb1', title: 'Englisch B1', subject: 'Englisch', kind: GA, ws: 1.5, day: 'Mi', win: ['Mi1'], when: 'Mi 08:45–09:45', teacher: 'Daniel Ryser', count: 11, rule: ['Nur wenn Englisch A2 schon besucht wurde.', false] },
+      { id: 'chor', title: 'Chor', subject: 'Musik', kind: GT, ws: 1, day: 'Mi', win: ['Mi2'], when: 'Mi 10:00–11:00', teacher: 'Miriam Hofer', count: 23 },
       { id: 'bruch2', title: 'Bruchrechnen · G2', subject: 'Mathematik', kind: GA, ws: 1.5, day: 'Do', win: ['Do3'], when: 'Do 11:00–12:00', teacher: 'Simon Graf', count: 13 },
-      { id: 'theater', title: 'Theater', subject: 'Theater', kind: GT, ws: 2, day: 'Do', win: ['Do4', 'Do5'], when: 'Do 13:30–15:45', teacher: 'Carla Hofer', count: 15 },
+      { id: 'theater', title: 'Theater', subject: 'Theater', kind: GT, ws: 2, day: 'Do', win: ['Do4', 'Do5'], when: 'Do 13:30–15:45', teacher: 'Daniel Ryser', count: 15 },
       { id: 'garten', title: 'Schulgarten', subject: 'Natur und Technik', kind: GT, ws: 1, day: 'Do', win: ['Do4'], when: 'Do 13:30–14:30', teacher: 'Simon Graf', count: 10 },
       { id: 'lese', title: 'Lesetagebuch', subject: 'Deutsch', kind: 'Selbstauftrag', ws: 1, day: 'Ohne feste Zeit', win: [], when: 'Ohne feste Zeit', teacher: 'Petra Lang', count: 22 }
     ];
     // windows taken by Nora's modules that are not in this list
     const fixed = { Mo1: 'Lernzeit', Mo2: 'Geschichte: Entdeckungen', Mo3: 'Englisch A2', Di1: 'Französisch B1', Di2: 'Geografie: Alpen · G1', Mi1: 'Deutsch: Erzählen', Do1: 'Naturlehre: Wasser · G1', Do2: 'Geometrie: Dreiecke', Fr1: 'Deutsch: Rechtschreibung', Fr2: 'Klassenrat' };
     const startMine = { math: 1, holz: 1, chor: 1, theater: 1 };
-    const active = (id) => st.mine[id] === 'in' || st.mine[id] === 'req' || st.mine[id] === 'wait';
+    // a trial (Schnuppern) occupies its window but counts no weekly hours and holds no place
+    const active = (id) => st.mine[id] === 'in' || st.mine[id] === 'req' || st.mine[id] === 'wait' || st.mine[id] === 'trial';
     // weekly hours: 14 WS in 10 modules that are not in this list (incl. the self module) + confirmed and requested ones here
     const ws = offers.reduce((a, o) => a + (st.mine[o.id] === 'in' || st.mine[o.id] === 'req' ? o.ws : 0), 14);
     const count = offers.reduce((a, o) => a + (st.mine[o.id] === 'in' || st.mine[o.id] === 'req' ? 1 : 0), 10);
@@ -228,7 +243,7 @@ class Component extends DCLogic {
       const state = st.mine[o.id] || '';
       const other = o.win.map((k) => taken[k]).filter((t) => t && t !== o.title);
       const clash = !state && other.length > 0;
-      const hay = (o.title + ' ' + o.subject + ' ' + o.teacher + ' ' + o.kind).toLowerCase();
+      const hay = (o.title + ' ' + (o.topic || '') + ' ' + o.subject + ' ' + o.teacher + ' ' + o.kind).toLowerCase();
       if (q && hay.indexOf(q) < 0) return;
       if (st.subject && o.subject !== st.subject) return;
       if (st.day && o.day !== st.day) return;
@@ -238,9 +253,9 @@ class Component extends DCLogic {
       if (st.free && o.max && n >= o.max) return;
       const ruleBad = !!o.rule && !o.rule[1];
       const issue = clash || ruleBad;
-      const mineNow = state === 'in' || state === 'req' || state === 'wait';
+      const mineNow = state === 'in' || state === 'req' || state === 'wait' || state === 'trial';
       cards.push({
-        title: o.title, subject: o.subject, kind: o.kind, wsLabel: o.ws ? fmt(o.ws) + ' WS' : 'ohne WS',
+        title: o.title, hasTopic: !!o.topic, topic: o.topic || '', isTrial: state === 'trial', subject: o.subject, kind: o.kind, wsLabel: o.ws ? fmt(o.ws) + ' WS' : 'ohne WS',
         when: o.when, teacher: o.teacher,
         places: !o.max ? n + ' eingeschrieben · ohne Platzgrenze'
           : (n > o.max ? n + ' Anfragen für ' + o.max + ' Plätze · Ziehung am 09.10.' : n + ' von ' + o.max + ' Plätzen angefragt'),
@@ -248,10 +263,10 @@ class Component extends DCLogic {
         clash: clash, clashWith: other.join(', '),
         canAct: !state, needsDecision: !state && issue,
         actLabel: issue ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben'),
-        act: () => this.setState({ mine: Object.assign({}, st.mine, { [o.id]: issue ? 'wait' : (o.max ? 'req' : 'in') }) }),
+        act: () => this.setState({ undo: null, mine: Object.assign({}, st.mine, { [o.id]: issue ? 'wait' : (o.max ? 'req' : 'in') }) }),
         isMine: mineNow, isIn: state === 'in', isReq: state === 'req', isWait: state === 'wait', isRej: state === 'rej',
         removeLabel: o.title + ' entfernen',
-        remove: () => { const m = Object.assign({}, st.mine); delete m[o.id]; this.setState({ mine: m }); },
+        remove: () => { const m = Object.assign({}, st.mine); delete m[o.id]; this.setState({ mine: m, undo: { id: o.id, was: state, title: o.title } }); },
         noteId: 'br-note-' + o.id, note: st.notes[o.id] || '',
         setNote: (e) => this.setState({ notes: Object.assign({}, st.notes, { [o.id]: e.target.value }) }),
         rejText: o.rej || ''
@@ -263,6 +278,10 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
+      // phone: a slim band pinned under the top bar; desktop: the same card as in the Planner
+      standStyle: 'display: flex; flex-direction: column; box-shadow: var(--sk-shadow-1); ' + (phone ? 'padding: 6px 16px 10px; gap: 4px' : 'padding: 12px 16px; gap: 6px'),
+      standRight: phone ? 'Ziel 22–24 · ' + (missing > 0 ? 'noch ' + fmt(missing) + ' WS' : 'erreicht') : 'Ziel 22–24 · ' + count + ' Module',
+      showHint: !phone,
       ws: fmt(ws), count: count, wsPct: Math.min(100, Math.round(100 * ws / 24)) + '%',
       wsHint: missing > 0 ? 'Noch ' + fmt(missing) + ' WS bis zu deinem Ziel.' : 'Ziel erreicht.',
       q: st.q, setQ: (e) => this.setState({ q: e.target.value }),
@@ -270,6 +289,8 @@ class Component extends DCLogic {
       hasPanel: !!g, panelLabel: g ? g.name + ' wählen' : '', panel: panel,
       cards: cards, hasCards: cards.length > 0, noCards: cards.length === 0,
       countLabel: cards.length === 1 ? '1 Modul' : cards.length + ' Module',
+      hasUndo: !!st.undo, undoText: st.undo ? st.undo.title + ' entfernt' : '',
+      undo: () => this.setState({ undo: null, mine: Object.assign({}, st.mine, { [st.undo.id]: st.undo.was }) }),
       reset: () => this.setState({ q: '', subject: '', day: '', kind: '', open: '', fit: true, free: false })
     };
   }

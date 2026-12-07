@@ -21,6 +21,7 @@ a{color:inherit}
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
     <span class="sk-avatar" role="img" aria-label="Karin Tobler">KT</span>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -33,7 +34,7 @@ a{color:inherit}
 
   <main class="sk-main">
     <div style="display: flex; flex-direction: column; gap: 4px">
-      <div class="sk-over" id="pe-variant">Beispiel auf diesem Entwurf</div>
+      <div class="sk-over" id="pe-variant">Entwurf: Beispiel wählen</div>
       <div class="sk-seg" role="group" aria-labelledby="pe-variant" style="align-self: flex-start">
         <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
           <button type="button" aria-pressed="{{m.on}}" onClick="{{m.pick}}">{{m.label}}</button>
@@ -43,8 +44,8 @@ a{color:inherit}
 
     <header class="sk-pagehead">
       <div>
-        <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}"><a class="sk-btn sk-btn--ghost" href="PersonDetail.dc.html" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Nora Keller</a></sc-if>
-        <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}"><a class="sk-btn sk-btn--ghost" href="People.dc.html" style="align-self: flex-start; padding: 0 8px 0 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Personen</a></sc-if>
+        <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}"><a class="sk-btn sk-btn--ghost sk-btn--flush" href="PersonDetail.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Nora Keller</a></sc-if>
+        <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}"><a class="sk-btn sk-btn--ghost sk-btn--flush" href="People.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Personen</a></sc-if>
         <h1 class="sk-h1">{{title}}</h1>
         <div class="sk-sm sk-muted">{{lead}}</div>
       </div>
@@ -134,12 +135,12 @@ a{color:inherit}
                 <div class="sk-field">
                   <label class="sk-label" for="pe-coach">Coach</label>
                   <select class="sk-input" id="pe-coach" aria-describedby="pe-coach-h">
-                    <option value="Andrea Frei">Andrea Frei</option>
+                    <option value="Simon Graf">Simon Graf</option>
                     <option value="Miriam Hofer">Miriam Hofer</option>
-                    <option value="Sarah Kunz">Sarah Kunz</option>
+                    <option value="Petra Lang">Petra Lang</option>
                     <option value="Lukas Meier" selected>Lukas Meier (Klassenlehrperson)</option>
                     <option value="Daniel Ryser">Daniel Ryser</option>
-                    <option value="Pascal Wenger">Pascal Wenger</option>
+                    <option value="Ruth Ammann">Ruth Ammann</option>
                   </select>
                   <div class="sk-help" id="pe-coach-h">Ohne Auswahl ist die Klassenlehrperson Coach. Ziel pro Epoche: 22–24 Wochenstunden; das Band legt der Coach im Epochenplan fest.</div>
                 </div>
@@ -178,12 +179,12 @@ a{color:inherit}
                   <label class="sk-label" for="pn-coach">Coach</label>
                   <select class="sk-input" id="pn-coach" aria-describedby="pn-coach-h">
                     <option value="" selected>Klassenlehrperson (Standard)</option>
-                    <option value="Andrea Frei">Andrea Frei</option>
+                    <option value="Simon Graf">Simon Graf</option>
                     <option value="Miriam Hofer">Miriam Hofer</option>
-                    <option value="Sarah Kunz">Sarah Kunz</option>
+                    <option value="Petra Lang">Petra Lang</option>
                     <option value="Lukas Meier">Lukas Meier</option>
                     <option value="Daniel Ryser">Daniel Ryser</option>
-                    <option value="Pascal Wenger">Pascal Wenger</option>
+                    <option value="Ruth Ammann">Ruth Ammann</option>
                   </select>
                   <div class="sk-help" id="pn-coach-h">Ohne Auswahl ist die Klassenlehrperson Coach. Das Ziel pro Epoche legt der Coach im Epochenplan fest.</div>
                 </div>
