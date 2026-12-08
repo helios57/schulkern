@@ -1,7 +1,7 @@
 # User Journey `UJ-18`: Monthly Payroll, Payslips, Salary Payments and the Year End
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-09` (School admin Karin), `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-05` (Kitchen Elena), `UP-06` (Bus driver Beat), `UP-07` (Care Claudia), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc)
-- **Requirements:** `REQ-CUST-PAY-001`–`REQ-CUST-PAY-012`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-010`
+- **Requirements:** `REQ-CUST-PAY-001`–`REQ-CUST-PAY-013`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-010`
 - **Features:** core + `payroll` for every step (Phase 4, [ADR-28](../DECISIONS.md)); no other feature is needed.
 - **Boards:** the payroll boards are drawn before Phase 4 starts ([design/README §6](../../design/README.md), *Boards to draw*): `PayrollSettings`, `StaffPay`, `PayrollRuns`, `PayrollRun`, `MyPayslips`, `PayslipPdf`, `SalaryCertificatePdf`, `PayrollYearEnd`. Until then the steps name them as *new boards*, and `(screens: …)` names only boards that exist.
 - **Phone (390 px):** S6 also runs in the phone project.
@@ -85,6 +85,18 @@
 1. **Action:** On `2027-01-11`, before the first run, `UP-08` uploads `pay_profiles.csv` exported from the old staff database with the profiles of Andrea, Elena, Claudia, Beat and Karin (valid from `2027-01-01`), checks the dry run and imports (new boards: StaffPay).
 2. **Expected:** Dry run: *5 neu, 0 schon vorhanden, 0 Fehler*. After the import the five profiles carry the values of precondition 2 (Elena still without withholding tax, set in S8); IBAN and AHV number are stored encrypted and shown masked; the audit trail has one entry per profile with the field names and no values; nobody gets a notice or an email.
 
+### `UJ-18.S17` — Profile with Holiday Pay, Two 13th-Salary Payments, Sickness Benefit Insurance and Cost Centre
+1. **Action:** On `2027-11-02` `UP-08` adds the daily sickness benefit rates `0.50 %` + `0.50 %` to the rate set 2027 and the cost centre *Sekundarstufe I* to the payroll settings, enters the profile of the new teacher Marco Brun from `2027-11-01`: monthly CHF 7,500.00 at 100 %, employment 80 %, holiday pay 8.33 %, 13th salary in two payments (June and November), BVG CHF 300.00, NBU and sickness benefit insured, pay grade *Stufe 5*, cost centre *Sekundarstufe I*; he starts the November 2027 run, `UP-09` approves it and `UP-08` exports the booking CSV (new boards: PayrollSettings, StaffPay, PayrollRun).
+2. **Expected:** Marco's payslip: monthly salary 6,000.00, holiday pay 8.33 % 499.80, 13th salary (first half) 3,000.00, gross 9,499.80; AHV/IV/EO 503.50, ALV 104.50, NBU 114.00, sickness benefit insurance 47.50, BVG 300.00; net 8,430.30; the employer's sickness benefit share 47.50 is among the employer contributions. The PDF shows *Lohnstufe Stufe 5* and *Grundlohn 7,500.00 bei 80 %*. His lines in the booking CSV carry the cost centre *Sekundarstufe I*.
+
+### `UJ-18.S18` — Run Overview
+1. **Action:** After the approval of September `UP-08` opens the overview of the run and downloads it as PDF and CSV (new boards: PayrollRun).
+2. **Expected:** One row per person (seven): Lukas gross 6,400.00, AHV/IV/EO 339.20, ALV 70.40, NBU 76.80, BVG 412.50, net 5,501.10; a totals row equals the sum of the rows. The A4 portrait PDF fits one page; both files are archived with the run (`sha256`).
+
+### `UJ-18.S19` — Annual List for the Accident and Sickness Insurers
+1. **Action:** On `2028-01-10` `UP-08` downloads the insurers' list 2027 (new boards: PayrollYearEnd).
+2. **Expected:** CSV and A4 portrait PDF, one row per person with name, AHV number, AHV-subject salary, capped salary, NBU and sickness benefit insured, employment percentage: Lukas 83,200.00 / 83,200.00, NBU yes, sickness benefit no, 80 %; Karin 169,000.00 / 148,200.00, yes, no, 100 %; Marco 9,499.80 / 9,499.80, yes, yes, 80 %; totals at the end; no gender column; the download is in the audit trail.
+
 ## Edge Cases
 
 | ID | Trigger | Expected |
@@ -102,3 +114,6 @@
 | `UJ-18.E11` | `UP-08` changes Lukas's IBAN; `UP-09` and the DPO `UP-10` open the audit trail. | An entry *Lohnprofil geändert: iban* with actor and time and no value; the payment-file download of S7 is listed (screens: `AuditTrail`). |
 | `UJ-18.E12` | Before the October 2027 run, Sarah's September hours turn out to be 18, not 20; `UP-08` corrects them in a correction run for September, `UP-09` approves it, then the October run (Sarah 20 hours) is started. | Correction: Sarah 932.01 → 838.83, difference −93.18; no payment file for it; Sarah's October payslip carries the line *Korrektur September 2027* −93.18 and nets 838.83. |
 | `UJ-18.E13` | After S16 `UP-08` uploads the same file again, with two more rows: one whose IBAN has wrong check digits and one for `ehemalig@example.ch`, which belongs to no staff member. | Dry run: *0 neu, 5 schon vorhanden, 2 Fehler*; the five are listed as skipped and stay unchanged; the errors name file, line and column (IBAN check digits; unknown staff member) without showing the IBAN; the import adds nothing (new boards: StaffPay). |
+| `UJ-18.E14` | `UP-08` uploads `pay_profiles.csv` with three new rows: AHV number `7561234567897` (no dots, valid) with bank text *Kantonalbank, Konto 12-345*; AHV number `7561234567890` (wrong check digit) with a valid IBAN; a valid row with the cost centre *Sek I*, which the settings do not hold. | Dry run: *0 neu, 3 Fehler*; the errors name file, line and column (*IBAN ungültig*; *AHV-Nummer: Prüfziffer*; *Kostenstelle unbekannt*) without showing an IBAN or AHV number; nothing is guessed or imported (new boards: StaffPay). |
+| `UJ-18.E15` | `UP-08` sets Marco's two 13th-salary months both to *November*. | Refused: *Bitte zwei verschiedene Monate wählen.*; nothing saved (new boards: StaffPay). |
+| `UJ-18.E16` | `UP-08` requests the insurers' list for 2029, for which no run is approved. | Refused: *Für 2029 gibt es keinen abgeschlossenen Lauf.*, with a link to the runs (new boards: PayrollYearEnd). |

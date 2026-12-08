@@ -1,8 +1,8 @@
 # User Journey `UJ-03`: Atomic Absence Cascade across Classroom, Kitchen, Bus & Care
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-06` (Bus Driver Beat), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-12` (Secretary Andrea)
-- **Requirements:** `REQ-CUST-OPS-001`–`REQ-CUST-OPS-011`, `REQ-CUST-OPS-013`–`REQ-CUST-OPS-017`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-021`, `REQ-CUST-SAFE-012`, `REQ-TECH-SYS-009`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-003`, `REQ-TECH-SEC-007`, `REQ-TECH-QA-004`
-- **Features:** all four on here, except the `meals` steps S5, S9, S11 and E11, which run with core + `meals` only (Phase 3; the meals work without `absences` and without `finance`). Phase 6: `absences`: S1, S2, E1, E2, E4, E6, E8 (S2 cancels a meal through the cascade, so it needs `meals` too); `bus`: S3, S6, E5, E7; `care`: S4, S8, S10, E3, E9. S7 and E10 print each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`); without `absences`, `meals` simply never receives the fact `StudentAbsenceChanged` ([ADR-24](../DECISIONS.md)).
+- **Requirements:** `REQ-CUST-OPS-001`–`REQ-CUST-OPS-011`, `REQ-CUST-OPS-013`–`REQ-CUST-OPS-018`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-CUST-SAFE-012`, `REQ-TECH-SYS-009`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-003`, `REQ-TECH-SEC-007`, `REQ-TECH-QA-004`
+- **Features:** all four on here, except the `meals` steps S5, S9, S11–S14 and E11–E14, which run with core + `meals` only (Phase 3; the meals work without `absences` and without `finance`). Phase 6: `absences`: S1, S2, E1, E2, E4, E6, E8 (S2 cancels a meal through the cascade, so it needs `meals` too); `bus`: S3, S6, E5, E7; `care`: S4, S8, S10, E3, E9. S7 and E10 print each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`); without `absences`, `meals` simply never receives the fact `StudentAbsenceChanged` ([ADR-24](../DECISIONS.md)).
 - **Preconditions:**
   1. Leo, Tuesday: `AM + PM`, vegetarian meal, consented peanut-anaphylaxis tag, AM/PM ride *Route Nord* (*Dorfplatz*), *Hort* `15:30–17:30`. Free meal cancellation until `08:00`.
   2. Mael (`UP-02`) boards at *Hofmatt Abzweigung* (Reto) Mon–Tue, *Thun Bahnhof* (Sandra) Wed–Fri.
@@ -46,7 +46,7 @@
 
 ### `UJ-03.S9` — Staff & Guest Meals (`REQ-CUST-OPS-014`, `SHOULD`)
 1. **Action:** `UP-04` adds himself and a guest speaker as staff/guest meals for Tuesday.
-2. **Expected:** Vegetarian +2 on the kitchen list (name and menu only). The month-end staff export lists `UP-04`'s meal at the staff price (half the pupils' price in the seed); the guest meal goes to the school cost centre.
+2. **Expected:** Vegetarian +2 on the kitchen list (name and menu only). The month-end staff export lists `UP-04`'s meal at the staff price (half the pupils' price in the seed); the guest meal goes to the school cost centre. Limited to the site *Hauptgebäude* the export lists both meals, limited to *Pavillon* none.
 
 ### `UJ-03.S10` — Same-Day Care & Holiday Care Week
 1. **Action:** `11:00`, `UP-01` books an extra *Hort* afternoon today (lead time `2 h`, 1 place left) and 3 days of the autumn holiday care week.
@@ -55,6 +55,18 @@
 ### `UJ-03.S11` — Meals Alone: Subscription, Single-Day Cancellation, *Kulanz*
 1. **Action:** With only core + `meals` on, `UP-01` subscribes Leo to lunch on Tuesday and Thursday (vegetarian) from `2026-11-03`. On Tuesday `2026-11-10` at `07:40` she cancels that day's meal; on Thursday `2026-11-12` at `08:30` she cancels again; later `UP-08` waives the Thursday meal (*Kulanz*) with the reason *"Kind krank, Mutter hat angerufen"*.
 2. **Expected:** The subscription is billed in advance: one line per weekday for the period until Christmas (Tuesday and Thursday, each count × price) in `billable_lines`, shown in `UP-01`'s preview. Tuesday: before the cutoff, Leo leaves the kitchen count live (vegetarian −1); nothing is credited. Thursday: after the cutoff, the kitchen count drops live; the waiver adds a credit line for that meal (*Kulanz*), audited, and the guardians with `billing` are told. Neither cancellation needs an absence: no absence menu exists in this run.
+
+### `UJ-03.S12` — Meal Weekdays, Monthly Period and Site
+1. **Action:** The school admin has set the meal weekdays of the site *Pavillon* to Monday, Tuesday and Thursday and the billing period to *month*; the meal price is `CHF 9.50`. With only core + `meals` on, `UP-01` subscribes Leo (class at *Pavillon*) to lunch on Tuesday and Thursday from `2026-11-03`.
+2. **Expected:** The subscription belongs to the site *Pavillon* and counts as two meals per week in the lists. The November line in `billable_lines` is `8 × CHF 9.50 = CHF 76.00` (four Tuesdays and four Thursdays), carries the site *Pavillon* and shows in `UP-01`'s preview; the kitchen view of *Pavillon* lists Leo on those days, the one of *Hauptgebäude* does not.
+
+### `UJ-03.S13` — Percentage Reduction and Pro Rata Start
+1. **Action:** `UP-08` subscribes Nora (OS 8, site *Pavillon*) to Tuesday and Thursday from Tuesday `2026-11-17` (period *month*) and sets a reduction of `12 %` with the reason *Familienrabatt, Vereinbarung Schulleitung*.
+2. **Expected:** The November line is billed for the meal days that remain: `4 × CHF 9.50 = CHF 38.00` (17th, 19th, 24th, 26th), reduced by `12 %` to `CHF 33.44`, rounded to `CHF 33.45`; the line reads *4 von 8 Mahlzeiten* and *12 % Ermässigung (−CHF 4.55)*. The reduction is audited; the guardians with `billing` get a notice of the change.
+
+### `UJ-03.S14` — One-Time Import of the Meal Subscriptions
+1. **Action:** `UP-09` uploads `meal_subscriptions.csv` from the old lunch database with four rows: Leo (`2` meals per week, `MONTH`, `0`, *Pavillon*), Nora (`3`, `YEAR`, `12`, *Familienrabatt*, *Pavillon*), Mael (`1`, `QUARTER`, `0`, *Hauptgebäude*) and a student with `4` meals per week at *Hauptgebäude*, which serves three weekdays; she checks the dry run and imports.
+2. **Expected:** Dry run: *3 neu, 0 schon vorhanden, 1 Fehler*; the error names file, line and column (*Wochentage: höchstens 3 am Standort Hauptgebäude*). After the import Leo has Monday and Tuesday, Nora Monday, Tuesday and Thursday, Mael Monday, each with the warning *Wochentage bestätigen*, and all three are in the kitchen count; `UP-01` changes Leo to Tuesday and Thursday and his warning disappears; nobody gets a notice from the import.
 
 ## Edge Cases
 
@@ -71,3 +83,6 @@
 | `UJ-03.E9` | `13:00`, a family asks for a *Hort* place today on a full afternoon (12 of 12) and inside the `2 h` lead time. | Warnings *capacity* and *lead time*; the request goes to `UP-07`, who adds the child with a reason (*13 / 12*, badge, audit row) or declines with a reason; the family sees the outcome live. |
 | `UJ-03.E10` | The paired kitchen tablet requests the emergency-cards PDF and a class roster. | `PERMISSION_DENIED` for both; the kitchen list prints. Each print is in the audit trail. |
 | `UJ-03.E11` | With only core + `meals` on (no `finance`), `UP-08` exports November's meal lines as the `BillingSink` CSV, then exports again. | The first file holds the billed-in-advance lines (one per subscribed weekday and period) and the *Kulanz* credit line of Leo's Thursday, with the `external_id` of the student and of the guardian with `billing`; the lines are marked exported (`consumed_at`). The second export holds no line again (*"0 neue Positionen"*). The export is in the audit trail. |
+| `UJ-03.E12` | With the setting of S12, `UP-01` adds Leo's Wednesday (a single meal on `2026-11-11`, then a weekday of the subscription). | Both refused: *Am Pavillon gibt es Mittagessen nur montags, dienstags und donnerstags.*, with a link to the office; the school admin adds Wednesday to the setting and existing subscriptions stay as they are. |
+| `UJ-03.E13` | After S14 `UP-09` uploads the same file again with one more row for the student `S-9999`, who does not exist. | Dry run: *0 neu, 3 schon vorhanden, 2 Fehler* (the `4`-meal row and the unknown student); the three stay unchanged; nothing is added. |
+| `UJ-03.E14` | `UP-08` sets a reduction of `120 %`, then `12 %` without a reason. | *Prozentsatz zwischen 0 und 100.* and *Bitte eine Begründung angeben.*; nothing saved. |

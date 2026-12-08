@@ -160,14 +160,14 @@ Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards i
 
 | Board (planned) | Shows | Journey steps |
 | :--- | :--- | :--- |
-| PayrollSettings | Finance, admin: rate sets per calendar year (copy last year), payday, salary account, fund member number, account mapping | `UJ-18.S1`, `UJ-18.S15`, `UJ-18.E6` |
-| StaffPay | Finance, admin: staff list with pay kind, and one person's pay profile with its history (masked IBAN and AHV number, withholding tax, allowances); the one-time import of the profiles (dry run, report) | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S16`, `UJ-18.E7`, `UJ-18.E13` |
+| PayrollSettings | Finance, admin: rate sets per calendar year (copy last year), payday, salary account, fund member number, account mapping | `UJ-18.S1`, `UJ-18.S15`, `UJ-18.S17`, `UJ-18.E6` |
+| StaffPay | Finance, admin: staff list with pay kind, and one person's pay profile with its history (masked IBAN and AHV number, withholding tax, allowances); the one-time import of the profiles (dry run, report) | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S16`, `UJ-18.S17`, `UJ-18.E7`, `UJ-18.E13`, `UJ-18.E14`, `UJ-18.E15` |
 | PayrollRuns | Finance, admin: runs by month with state, start a run, correction runs | `UJ-18.S4`, `UJ-18.E6` |
-| PayrollRun | Finance, admin: one run: payslips per person, hours and one-off lines, warnings, totals and employer contributions, approve (admin), payment file, withholding tax list, manual payments, old → new of a correction | `UJ-18.S4`, `UJ-18.S5`, `UJ-18.S7`, `UJ-18.S8`, `UJ-18.S11`, `UJ-18.S12`, `UJ-18.S15`, `UJ-18.E5` |
+| PayrollRun | Finance, admin: one run: payslips per person, hours and one-off lines, warnings, totals and employer contributions, approve (admin), payment file, withholding tax list, manual payments, old → new of a correction | `UJ-18.S4`, `UJ-18.S5`, `UJ-18.S7`, `UJ-18.S8`, `UJ-18.S11`, `UJ-18.S12`, `UJ-18.S15`, `UJ-18.S17`, `UJ-18.S18`, `UJ-18.E5` |
 | MyPayslips | Every paid staff member: own payslips and salary certificates (also on the phone) | `UJ-18.S6`, `UJ-18.S13`, `UJ-18.E2` |
 | PayslipPdf | Server PDF: payslip, A4 portrait | `UJ-18.S6` |
 | SalaryCertificatePdf | Server PDF: salary certificate in the layout of form 11 with the PDF417 barcode beside field H, A4 portrait | `UJ-18.S13` |
-| PayrollYearEnd | Finance, admin: year end: salary certificates, AHV annual list | `UJ-18.S13`, `UJ-18.S14` |
+| PayrollYearEnd | Finance, admin: year end: salary certificates, AHV annual list, insurers' list | `UJ-18.S13`, `UJ-18.S14`, `UJ-18.S19`, `UJ-18.E16` |
 
 Their names are written without backticks until the board file exists, so the checks of [AGENTS.md §8](../AGENTS.md) read only drawn boards.
 

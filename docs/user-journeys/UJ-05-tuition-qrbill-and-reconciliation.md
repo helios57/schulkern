@@ -1,7 +1,7 @@
 # User Journey `UJ-05`: Split-Household Tuition, SIX IG 2.4 QR-Billing & `camt.054` Reconciliation
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
-- **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-013`–`REQ-CUST-FIN-018`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
+- **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-012`–`REQ-CUST-FIN-021`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-011`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
 - **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S7 is Phase 3: the care share of the tuition and paid meals; paid *Hort* and holiday care join once `care` is on (Phase 6).
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
@@ -54,6 +54,34 @@
 1. **Action:** Sandra's and Reto's October invoices stay unpaid; the clock passes the configured stage dates (`clock.Clock`). `UP-08` sets a hold on Sandra.
 2. **Expected:** Reto's invoice moves *reminder → 1st → 2nd* dunning on the configured days, each with its letter in his language; Sandra's stays at its stage while the hold is set. Each parent sees only their own stage.
 
+### `UJ-05.S12` — Year-End Deferral Report at the Cut-Off Date
+1. **Action:** The finance setting `fiscal_year_end` is *31.12.*; on `2027-01-12` `UP-08` opens the year-end report for the cut-off date `2026-12-31`. In the seed Anna Graf's daughter Lina (Kindergarten, site *Hauptgebäude*) has a contract of `CHF 900.00` per month from August; August to November are paid, December (due `2026-12-01`) is open, and the January 2027 instalment was paid early on `2026-12-28`.
+2. **Expected:** For Anna Graf: due for service months up to the cut-off `CHF 4'500.00`, paid by the cut-off `CHF 4'500.00`, of which `CHF 900.00` for service months after it; open at the cut-off `CHF 900.00`. The deferral view lists `CHF 900.00` received for *Januar 2027* and `CHF 900.00` still unpaid for *Dezember 2026*, grouped by service month, site *Hauptgebäude* and level *Kindergarten*; meal lines of the same debtors are included. CSV and A4 portrait PDF; the download is in the audit trail.
+
+### `UJ-05.S13` — Office Overviews by Payment Month, Service Month, Site and Level
+1. **Action:** `UP-08` opens the overviews for December 2026. In the seed Lina's `CHF 900.00` (level group *Kindergarten*, grades 0–2; site *Hauptgebäude*) was paid on `2026-12-28` for January, Leo's `CHF 1'150.00` (*Primar*, site *Pavillon*) on `2026-12-03` for December, and Lukas (`UP-04`, billing guardian of his daughter Mia) paid `CHF 1'000.00` for December on `2026-12-15`; the yearly contract amounts are `CHF 900.00`, `CHF 1'150.00` and `CHF 1'000.00` per month over eleven billable months.
+2. **Expected:** *By payment month* (December 2026): Kindergarten / Hauptgebäude `CHF 900.00`, Primar / Pavillon `CHF 1'150.00`, group *Personal* `CHF 1'000.00`, total `CHF 3'050.00`. *By service month*: December `CHF 2'150.00`, January `CHF 900.00`. *Planned yearly fee per level*: Kindergarten `CHF 9'900.00`, Primar `CHF 12'650.00`, Personal `CHF 11'000.00`, each next to billed and paid. List, CSV and A4 portrait PDF.
+
+### `UJ-05.S14` — Statement of Account, Letter Salutation and Batch Print
+1. **Action:** The Odermatt household (two guardians, Petra and Marc, both with `billing`; level *Primar*) has a contract of `CHF 1'265.00` per month: October is paid, November and December are open. `UP-08` sets the letter salutation to *Liebe Familie Odermatt* (proposed: *Sehr geehrte Familie Odermatt*), starts the first dunning stage, and prints the statements of all debtors with an open balance (the Odermatt household, Reto and Sandra Wyss) as one batch.
+2. **Expected:** The Odermatt letter is an A4 portrait statement that opens with *Liebe Familie Odermatt* and lists October to December with amount due `CHF 1'265.00`, reduction `CHF 0.00`, paid and open per month and the total open `CHF 2'530.00`. Petra and Marc each get a notice with a link; their email carries no amount. The batch is one PDF of three statements, one per debtor, sorted by name, one page each.
+
+### `UJ-05.S15` — Billing Calendar: Billable Months and First and Last Billed Month
+1. **Action:** `UP-08` sets the billable months of the tariff *Primar* to August–June (eleven months) and, for Finn Odermatt (Primar), a contract of `CHF 1'265.00` with the first billed month *Oktober 2026* and the last billed month *Juni 2027*.
+2. **Expected:** The contract shows nine instalments of `CHF 1'265.00` (October 2026 to June 2027) and the planned yearly fee `CHF 11'385.00`; the billing run of July 2027 creates no instalment for Finn, and none exists for August or September 2026.
+
+### `UJ-05.S16` — Carry-Over of Open Items at the Year Change
+1. **Action:** On `2027-08-02` `UP-08` creates the first invoices of the school year `2027/28`; Reto's October and November shares of `2026/27` (`CHF 575.00` each) are still unpaid, Sandra has paid hers.
+2. **Expected:** Reto's August invoice holds the tuition share of `CHF 575.00` and two lines of kind `CARRY_OVER` (*Übertrag 2026/27, Oktober* and *November*, each `CHF 575.00`, with the old invoice numbers), total `CHF 1'725.00`; the two old invoices are unchanged and marked *übertragen*; Sandra's invoice has no carry-over line.
+
+### `UJ-05.S17` — Manual Payment at the Counter
+1. **Action:** On `2026-12-15` Reto pays `CHF 575.00` in cash at the school office; `UP-08` enters date, amount, debtor and the remark *Barzahlung Sekretariat*.
+2. **Expected:** The payment is booked and allocated to Reto's oldest open invoice (October), which becomes *bezahlt*; it is marked *manuell*, shows in Reto's finance view live and in the audit trail with the remark; it has no edit button. Counter-entering it (*Storno*) reopens the invoice and leaves both entries visible.
+
+### `UJ-05.S18` — One-Time Import of the Open Year's Ledger
+1. **Action:** Before the first billing run `UP-08` uploads `opening_balances.csv` from the old fee and lunch-money databases with three rows: Odermatt, `2026-10`, `1265.00`, paid `0.00`, text *Schulgeld Oktober*; Odermatt, `2026-11`, `1265.00`, paid `1265.00` on `2026-11-20`, *Schulgeld November*; Graf, `2026-11`, `-40.00`, paid `0.00`, *Guthaben Mittagstisch*; he checks the dry run and imports.
+2. **Expected:** Dry run: *3 neu, 0 schon vorhanden, 0 Fehler*. After the import Odermatt's account shows an open item of `CHF 1'265.00` (October) and a paid item (November), Anna Graf's a credit of `CHF 40.00`, all marked *Eröffnungssaldo* and without an edit button; the next statement and the deferral report count them; nobody gets a notice.
+
 ## Edge Cases
 
 | ID | Trigger | Expected |
@@ -70,3 +98,10 @@
 | `UJ-05.E10` | `UP-08` exports October while the charge type *camp fee* has no account mapping. | Warning listing the unmapped charge type with a link to the mapping; `UP-08` fixes it, or exports with a reason (badge on the batch, audit row). |
 | `UJ-05.E11` | A guardian enters *"Bernstrasse 8"* in the street field and a town with a character outside the SIX set (*"Łódź"*). | Warning suggesting to move *8* to the building number (saving as entered is allowed); the QR payload carries the transliterated town (*"Lodz"*) and still passes SIX IG 2.4 validation. |
 | `UJ-05.E12` | The tariff gives Leo `CHF 1'265.00` per month; `UP-08` sets his contract to `CHF 1'150.00` by hand from `2026-11-01`, first without a reason, then with *"Vereinbarung Schulleitung, Gesuch vom 14.10.2026"*. | Without a reason: *"Bitte eine Begründung angeben."*, nothing saved. With it: the contract shows `CHF 1'150.00` with the *Override* chip next to the tariff amount, the November draft invoice uses it, one audit row (before, after, reason); `UP-01` (`billing`) sees the new amount in her finance view and gets a notice of the change. |
+| `UJ-05.E13` | Finn Odermatt leaves on `2026-12-31` (withdrawal); his December invoice stays unpaid and the dunning dates pass in January. | The reminder is created; the letter is a statement of account for October to December with the *Schlussabrechnung* of the exit (`UJ-10.S4`); it goes to Petra and Marc; no instalment is created for January. |
+| `UJ-05.E14` | `UP-08` asks for the year-end report with the cut-off date `2027-12-31` on `2027-01-12`. | Warning *Stichtag liegt in der Zukunft*; the report is produced and marked *vorläufig* on every page. |
+| `UJ-05.E15` | `UP-08` enters Reto's `CHF 575.00` of `2026-12-15` a second time; then a payment of `CHF 700.00` against an open `CHF 575.00`. | The duplicate warns *möglicherweise doppelt erfasst* and is saved only with a reason (badge, audit). The `CHF 700.00` pays the invoice and `CHF 125.00` becomes a credit balance. |
+| `UJ-05.E16` | `opening_balances.csv` has a row for `E-9999` (no such debtor) and a row with the amount `1'265,00`; then the file of S18 is uploaded again. | Dry run: the two rows are errors with file, line and column (*Schuldner unbekannt*, *Betrag ungültig*); on the second upload *0 neu, 3 schon vorhanden*; nothing is added. |
+| `UJ-05.E17` | Nico (no class yet, so no site) has an invoice paid in December. | The overview lists him under *ohne Standort* with the warning *1 Person ohne Standort*; the totals include him. |
+| `UJ-05.E18` | `UP-08` creates the invoices of `2027/28` twice, then once more after Reto paid the two old invoices. | The second run gets `ALREADY_EXISTS`; no carry-over line is added twice; the third run (after the payment) carries nothing over. |
+| `UJ-05.E19` | `UP-08` sets Finn's last billed month to *September 2026* and his first to *Oktober 2026*. | Refused: *Der erste Monat liegt nach dem letzten.*; nothing saved. |

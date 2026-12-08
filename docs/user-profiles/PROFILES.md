@@ -69,7 +69,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Conference booking | ◐ | – | – | ◐ publish | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
 | Invoices, QR-bills, payments | ◐ billing flag | – | – | – | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
-| Tariffs, contracts, bank import, refunds | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
+| Tariffs, contracts, bank import, manual payments, refunds, finance reports, opening balances | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
 | Payroll: rates, pay profiles (also their one-time import), runs (prepare, recompute), correction runs, payment files, withholding tax lists, salary certificates and AHV list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
 | Approve a payroll run or a correction run (step-up) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own payslips and salary certificates (`payroll`) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
@@ -159,8 +159,10 @@ Every change, decision, cancellation or override that affects other people write
 | Substitution set or ended | The substitute and the person replaced |
 | Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
 | Event changed or cancelled | The registered families |
-| Invoice, credit note, dunning stage, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only |
-| Tuition level or a contract's monthly amount set by finance | Guardians with `billing` of that contract |
+| Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only |
+| Manual payment entered; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
+| Opening balances or meal subscriptions imported | Nobody (the office reads the import report, like a roster sync) |
+| Tuition level, a contract's monthly amount or its first or last billed month set by finance | Guardians with `billing` of that contract |
 | Offer made or extended, application decided, withdrawal confirmed | The applicant's or custodial guardians; on a withdrawal also the class teacher and the coach |
 | Learning report released; incident recorded | Guardians with `custody` or `academic_view` (a report also the OS student); an incident notice has no details |
 | Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
