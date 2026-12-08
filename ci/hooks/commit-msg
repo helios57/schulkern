@@ -1,22 +1,41 @@
 #!/bin/sh
 # The privacy gate on the commit message (AGENTS.md §9); git passes the message file as $1.
-# Installed by ci/install-hooks.sh. Everything git keeps is judged. With an editor git adds a
-# template of comment lines ("Please enter the commit message ...") and, with `commit -v`, the
-# staged diff below a scissors line; those are cut, because a deletion of a denylisted path may show
-# up in them. With -m or -F (no template) git keeps `#` lines, so they are judged like any other.
+# Installed by ci/install-hooks.sh. Everything git keeps is judged, except what an editor adds: the
+# part below a scissors line (`commit -v` puts the staged diff there) and the template, a final
+# block of at least three comment lines of which the file lists (comment + tab) are cut, because a
+# deletion of a denylisted path shows up in them. The template is found by its shape, not its
+# wording, so a localized git works; the comment string is core.commentString, else
+# core.commentChar, else #. A `#` line in the body of a -m message is judged like any other. Known
+# gap: a -m message that ends with three comment lines can hide a term in a comment+tab line.
 set -eu
 . "$(dirname "$0")/common.sh"
-cc=$(git config core.commentChar 2> /dev/null || true)
-case "$cc" in '' | auto) cc='#' ;; esac
-esc=$(printf '%s' "$cc" | sed 's/[][\.*^$/]/\&/g')
+CC=$(git config core.commentString 2> /dev/null || git config core.commentChar 2> /dev/null || true)
+case "$CC" in '' | auto) CC='#' ;; esac
+export CC
 msg=$(mktemp)
 trap 'rm -f "$msg"' EXIT
-sed "/^$esc -* >8 -*\$/,\$d" "$1" > "$msg"
-if grep -q "^$esc Please enter" "$msg"; then
-  git stripspace --strip-comments < "$msg" > "$msg.s"
-  mv "$msg.s" "$msg"
-fi
+awk '
+function isc(l) { return substr(l, 1, length(c)) == c }
+BEGIN { c = ENVIRON["CC"]; tab = sprintf("%c", 9); n = 0 }
+{ line[++n] = $0 }
+END {
+  m = n
+  for (i = 1; i <= n; i++)
+    if (substr(line[i], 1, length(c) + 1) == c " " && substr(line[i], length(c) + 2) ~ /^-* >8 -*$/) { m = i - 1; break }
+  s = m + 1
+  while (s > 1 && (line[s - 1] ~ /^[[:space:]]*$/ || isc(line[s - 1]))) s--
+  k = 0
+  for (i = s; i <= m; i++) if (isc(line[i])) k++
+  for (i = 1; i < s; i++) print line[i]
+  for (i = s; i <= m; i++) {
+    if (k >= 3 && (line[i] ~ /^[[:space:]]*$/ || substr(line[i], 1, length(c) + 1) == c tab)) continue
+    print line[i]
+  }
+}' "$1" > "$msg"
+status=0
 if have_node; then
-  exec node "$root/ci/check-privacy.mjs" --message - < "$msg"
+  node "$root/ci/check-privacy.mjs" --message - < "$msg" || status=$?
+else
+  docker_check --message - < "$msg" || status=$?
 fi
-docker_check --message - < "$msg"
+exit "$status"

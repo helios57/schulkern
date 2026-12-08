@@ -1375,6 +1375,65 @@ if [ "$(grep -c 'denylist pattern #1$' "$TMP/out.txt")" -ne 1 ]; then
 fi
 pgit reset -q --hard
 rm -f "$PG/wrap.txt"
+# A merge commit shows no diff in `git log -p` unless asked: what a merge resolution added is judged.
+PF3="$TMP/privfull3"
+mkdir -p "$PF3"
+pf3git() { (cd "$PF3" && unset GIT_DIR GIT_WORK_TREE && git -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false "$@" > /dev/null 2>&1); }
+pf3git init -q
+pf3git symbolic-ref HEAD refs/heads/main
+echo harmless > "$PF3/a.txt"
+pf3git add . && pf3git commit -q -m base
+pf3git update-ref refs/remotes/origin/main HEAD
+pf3git checkout -q -b side
+echo side > "$PF3/side.txt"
+pf3git add . && pf3git commit -q -m side
+pf3git checkout -q main
+echo main > "$PF3/main.txt"
+pf3git add . && pf3git commit -q -m main
+pf3git merge -q --no-commit --no-ff side
+echo "$term" > "$PF3/leak.txt"
+pf3git add . && pf3git commit -q --no-verify -m merge
+pf3git rm -q leak.txt && pf3git commit -q --no-verify -m "remove the file"
+privacy_full3() { (cd "$PF3" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs"); }
+must_fail "privacy: a term added only in a merge resolution and removed later" 'privacy: leak\.txt:1: denylist pattern #1$' privacy_full3 "$privacy_list"
+# The commit-msg hook leaves no temporary copy of the message behind.
+mkdir -p "$TMP/hooktmp"
+privacy_msg_tmp() { (cd "$PG" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" TMPDIR="$TMP/hooktmp" SCHULKERN_PRIVACY_DENYLIST="$1" sh "$T/ci/hooks/commit-msg" "$TMP/msg.txt"); }
+printf 'feat: something harmless\n' > "$TMP/msg.txt"
+must_pass "privacy commit-msg: a clean message (temporary files)" privacy_msg_tmp "$privacy_list"
+printf 'feat: x\n\nabout %s\n' "$term" > "$TMP/msg.txt"
+must_fail "privacy commit-msg: a failing message (temporary files)" 'privacy: \(commit message\):3:' privacy_msg_tmp "$privacy_list"
+if [ -n "$(ls -A "$TMP/hooktmp")" ]; then
+  echo "selftest: the commit-msg hook leaves a temporary file behind"
+  bad=1
+fi
+# The template is found by its shape: a localized git with another comment character.
+pgit config core.commentChar ';'
+printf 'feat: remove a file\n\n; Bitte geben Sie eine Beschreibung ein.\n; Auf Zweig main\n;\tgeloescht:    %s.txt\n' "zebra${f}ink-geheim" > "$TMP/msg.txt"
+must_pass "privacy commit-msg: a localized template with another comment character" privacy_msg "$privacy_list"
+printf 'feat: x\n\n; %s\n' "$term" > "$TMP/msg.txt"
+must_fail "privacy commit-msg: a term in a one-line comment of a -m message (another comment character)" 'privacy: \(commit message\):3: denylist pattern #1$' privacy_msg "$privacy_list"
+pgit config --unset core.commentChar
+# A term that starts in a committed line and goes on in the line added after it.
+printf 'Die Schule heisst zebra%sink\n' "$f" > "$PG/ctx.txt"
+pgit add . && pgit commit -q -m ctx
+printf 'geheim und so weiter\n' >> "$PG/ctx.txt"
+pgit add .
+must_fail "privacy --staged: a term continued after a committed line" 'privacy: ctx\.txt:1: denylist pattern #1$' privacy_staged "$privacy_list"
+if [ "$(grep -c 'denylist pattern #1$' "$TMP/out.txt")" -ne 1 ]; then
+  echo "selftest: a term continued after a committed line is not reported as exactly one hit"
+  bad=1
+fi
+pgit reset -q --hard HEAD~1
+# A name in Windows-1252 (not valid UTF-8) is judged through that view, and not printed.
+oe=$(printf '\374')
+: > "$T/docs/gr${oe}n-geheim.md"
+must_fail "privacy: a Windows-1252 file name in the tree" 'privacy: \(file #[0-9]+\):0: denylist pattern #2 in the path' privacy "$umlist"
+if grep -qi "geheim" "$TMP/out.txt"; then
+  echo "selftest: privacy prints a denylisted Windows-1252 file name"
+  bad=1
+fi
+rm -f "$T/docs/gr${oe}n-geheim.md"
 must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 cc=CH

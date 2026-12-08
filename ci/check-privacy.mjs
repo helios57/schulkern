@@ -34,7 +34,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 const opt = (name) => {
@@ -216,15 +216,27 @@ function judgeNfc(where, line, author) {
 // A term wrapped over two lines: the pair joined by a space is judged against the patterns, and a
 // hit counts only when neither line showed it alone (so one term is one hit).
 let joining = false;
-function judgePair(whereA, textA, whereB, textB) {
+function judgePair(whereA, textA, whereB, textB, contextA = false, contextB = false) {
   if (textA.length > 2000 || textB.length > 2000) return;
   const a = textA.trimEnd();
   const b = textB.trimStart();
   if (!a || !b) return;
+  // A context line is not under judgement itself: what it holds alone is not a hit of the pair.
+  const alone = new Set();
+  for (const [where, text, isContext] of [
+    [whereA, textA, contextA],
+    [whereB, textB, contextB],
+  ]) {
+    if (!isContext) continue;
+    const before = hits.length;
+    judgeLine(where, text);
+    for (const h of hits.splice(before)) alone.add(h.what);
+  }
   const start = hits.length;
   joining = true;
   judgeLine(whereA, `${a} ${b}`);
   joining = false;
+  for (const h of hits.slice(start)) if (alone.has(h.what)) hits.splice(hits.indexOf(h), 1);
   const same = (x, y) => (x.id ?? x.file) === (y.id ?? y.file);
   const fresh = hits
     .splice(start)
@@ -292,6 +304,13 @@ const isText = (buf) => !buf.subarray(0, 8000).includes(0);
 // The views of some bytes: UTF-8, Windows-1252 (its 0x80-0x9F are typographic characters, an
 // apostrophe among them) and, when the bytes hold NULs or start with a byte order mark, latin1 with
 // the UTF-16 decoding of every line (judgeLine, `wide`).
+function windows1252(buf) {
+  try {
+    return new TextDecoder('windows-1252').decode(buf);
+  } catch {
+    return buf.toString('latin1');
+  }
+}
 function views(buf) {
   const utf8 = buf.toString('utf8');
   let cp1252 = buf.toString('latin1');
@@ -332,9 +351,15 @@ function judgePatchBuffer(buf) {
 }
 
 // A path that hits is named by its number, so the log never shows its text.
-function judgePath(path, index, label) {
+function judgePath(path, index, label, bytes = Buffer.from(path, 'utf8')) {
   const before = hits.length;
-  judgeLine({ file: `(${label} #${index})`, line: 0 }, path);
+  const where = { file: `(${label} #${index})`, line: 0 };
+  judgeLine(where, path);
+  // The name read as Windows-1252, as the patch views do (a name in that encoding, or a UTF-8 one
+  // read that way): the same label, so nothing of the name is printed.
+  const view = windows1252(bytes);
+  if (view !== path) judgeLine(where, view);
+  dedupe(before);
   for (const h of hits.slice(before)) h.what += ' in the path';
   return hits.length > before;
 }
@@ -438,8 +463,15 @@ function judgePatch(patch) {
         const where = { file, line: lineNo, id: `patch ${paths}` };
         judgeLine(where, line.slice(1));
         if (prev && prev.where.line === lineNo - 1 && prev.where.id === where.id)
-          judgePair(prev.where, prev.text, where, line.slice(1));
+          judgePair(prev.where, prev.text, where, line.slice(1), prev.context, false);
         prev = { where, text: line.slice(1) };
+      } else if (line.startsWith(' ')) {
+        // A context line (-U1): the term may start in it and go on in the added line after it,
+        // or start in the added line before it.
+        const where = { file, line: lineNo, id: `patch ${paths}` };
+        if (prev && prev.where.line === lineNo - 1)
+          judgePair(prev.where, prev.text, where, line.slice(1), prev.context, true);
+        prev = { where, text: line.slice(1), context: true };
       } else prev = null;
       if (line.startsWith('+') || line.startsWith(' ')) lineNo++;
       continue;
@@ -451,10 +483,12 @@ function judgePatch(patch) {
   flush();
 }
 
+// Names are Buffers: a file name in another encoding than UTF-8 is a name all the same.
 function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    if (name === 'node_modules' || name === '.git') continue;
-    const p = join(dir, name);
+  for (const name of readdirSync(dir, { encoding: 'buffer' })) {
+    const label = name.toString('utf8');
+    if (label === 'node_modules' || label === '.git') continue;
+    const p = Buffer.concat([dir, Buffer.from('/'), name]);
     if (lstatSync(p).isDirectory()) walk(p, out);
     else out.push(p);
   }
@@ -474,21 +508,26 @@ if (args.includes('--staged')) {
   judgeBuffer('(commit message)', readFileSync(f === '-' ? 0 : f));
   scope = 'the commit message';
 } else if (opt('--tree') !== undefined) {
-  const root = opt('--tree');
+  const root = Buffer.from(opt('--tree').replace(/[/\\]+$/, ''));
   const files = walk(root);
   files.forEach((p, i) => {
-    const rel = relative(root, p).split('\\').join('/');
-    const pathHit = judgePath(rel, i + 1, 'file');
+    const relBytes = p.subarray(root.length + 1);
+    const rel = relBytes.toString('utf8');
+    const pathHit = judgePath(rel, i + 1, 'file', relBytes);
     const label = pathHit ? `(file #${i + 1})` : rel;
     if (lstatSync(p).isSymbolicLink()) judgeText(label, readlinkSync(p));
     else judgeBuffer(label, readFileSync(p));
   });
   scope = `${files.length} files`;
 } else {
-  const files = git('ls-files', '-z').split('\0').filter(Boolean);
+  const files = gitBuffer('ls-files', '-z')
+    .toString('latin1')
+    .split('\0')
+    .filter(Boolean)
+    .map((name) => Buffer.from(name, 'latin1'));
   let judged = 0;
   files.forEach((p, i) => {
-    const pathHit = judgePath(p, i + 1, 'git ls-files entry');
+    const pathHit = judgePath(p.toString('utf8'), i + 1, 'git ls-files entry', p);
     let st;
     try {
       st = lstatSync(p);
@@ -497,7 +536,7 @@ if (args.includes('--staged')) {
     }
     if (st.isDirectory()) return;
     judged++;
-    const label = pathHit ? `(git ls-files entry #${i + 1})` : p;
+    const label = pathHit ? `(git ls-files entry #${i + 1})` : p.toString('utf8');
     // A link is judged by its target (also a dangling one), never followed.
     if (st.isSymbolicLink()) judgeText(label, readlinkSync(p));
     else judgeBuffer(label, readFileSync(p));
@@ -533,7 +572,8 @@ if (args.includes('--staged')) {
         '--text',
         '--no-textconv',
         '--no-ext-diff',
-        '-U0',
+        '--diff-merges=first-parent',
+        '-U1',
         '--format=',
         'origin/main..HEAD',
       ),
