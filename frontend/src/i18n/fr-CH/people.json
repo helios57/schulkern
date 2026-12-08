@@ -655,5 +655,8 @@
   "import.field.guardian1Contact": "Contact parent 1",
   "import.field.guardian2Contact": "Contact parent 2",
   "import.problem.value_invalid": "{column} non valable",
-  "import.todo.value_invalid": "Corriger dans l'administration scolaire et téléverser à nouveau lors de la prochaine synchronisation. Seul ce champ n'est pas repris, les autres données de la ligne s'appliquent."
+  "import.todo.value_invalid": "Corriger dans l'administration scolaire et téléverser à nouveau lors de la prochaine synchronisation. Seul ce champ n'est pas repris, les autres données de la ligne s'appliquent.",
+  "trail.action.ADMIN_RECOVERED": "Récupération",
+  "trail.change.recovered": "Sessions et deuxième facteur révoqués, lien de récupération envoyé",
+  "audit.recovered": "Compte de {name} récupéré par l’exploitation"
 }

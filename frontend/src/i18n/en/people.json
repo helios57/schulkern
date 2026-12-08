@@ -655,5 +655,8 @@
   "import.field.guardian1Contact": "Guardian 1 contact",
   "import.field.guardian2Contact": "Guardian 2 contact",
   "import.problem.value_invalid": "{column} not valid",
-  "import.todo.value_invalid": "Correct it in the school administration and upload again at the next sync. Only this field is left out; the rest of the row applies."
+  "import.todo.value_invalid": "Correct it in the school administration and upload again at the next sync. Only this field is left out; the rest of the row applies.",
+  "trail.action.ADMIN_RECOVERED": "Recovery",
+  "trail.change.recovered": "Sessions and second factor revoked, recovery link sent",
+  "audit.recovered": "Account of {name} recovered by operations"
 }

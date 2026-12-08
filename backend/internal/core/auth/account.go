@@ -1,0 +1,354 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/encoding/protowire"
+
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// Account security (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1, S9, S12, S2, E12): the
+// person's own sessions with their device, browser and last activity, signing one out or all of
+// them, and the step-up: a sensitive action needs a second factor not older than StepUpWindow.
+
+// StepUpWindow is how old the session's second factor may be for a sensitive action (REQ-TECH-SEC-010).
+const StepUpWindow = 10 * time.Minute
+
+// ErrStepUpRequired means the action needs the second factor again: the session passed it more
+// than StepUpWindow ago. The RPC answers FAILED_PRECONDITION "STEP_UP_REQUIRED", writes nothing, and
+// the page retries with the same idempotency key after the code (PROTO-CONTRACTS §2).
+var ErrStepUpRequired = errors.New("auth: the action needs a fresh second factor")
+
+// StepUpRequired is the message of the FAILED_PRECONDITION answer of ErrStepUpRequired.
+const StepUpRequired = "STEP_UP_REQUIRED"
+
+// Querier is what StepUp needs: a pool or the command's transaction.
+type Querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// StepUp decides whether the session may do a sensitive action at now: nil when its account has no
+// second factor (guardians and students without one are never asked, UJ-11.S12) or when the session
+// passed it at most StepUpWindow ago; ErrStepUpRequired otherwise; ErrNoSession for a session that
+// has ended.
+func StepUp(ctx context.Context, db Querier, sessionID string, now time.Time) error {
+	var at *time.Time
+	var hasFactor bool
+	err := db.QueryRow(ctx, `
+		SELECT s.second_factor_at,
+		       EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = s.user_id AND t.confirmed_at IS NOT NULL)
+		FROM auth_sessions s JOIN users u USING (user_id)
+		WHERE s.session_id = NULLIF($1, '')::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`,
+		sessionID, now).Scan(&at, &hasFactor)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNoSession
+	}
+	if err != nil {
+		return fmt.Errorf("auth: reading the session's second factor: %w", err)
+	}
+	if !hasFactor {
+		return nil
+	}
+	if at == nil || now.Sub(*at) > StepUpWindow {
+		return ErrStepUpRequired
+	}
+	return nil
+}
+
+// Device is the device and browser family of a session, as codes (migration 0042): the page names
+// them in the reader's language. "" is not recognised.
+type Device struct {
+	Device  string
+	Browser string
+}
+
+type deviceKey struct{}
+
+// WithUserAgent returns ctx carrying the device of a request's User-Agent: a session opened with
+// it records the device (internal/httpapi sets it on every request under /auth/). Only the two
+// codes are kept, never the header.
+func WithUserAgent(ctx context.Context, userAgent string) context.Context {
+	return context.WithValue(ctx, deviceKey{}, ParseUserAgent(userAgent))
+}
+
+func deviceOf(ctx context.Context) Device {
+	d, _ := ctx.Value(deviceKey{}).(Device)
+	return d
+}
+
+// ParseUserAgent recognises the common devices and browser families of a User-Agent header.
+func ParseUserAgent(ua string) Device {
+	var d Device
+	switch {
+	case strings.Contains(ua, "iPad"):
+		d.Device = "IPAD"
+	case strings.Contains(ua, "iPhone") || strings.Contains(ua, "iPod"):
+		d.Device = "IPHONE"
+	case strings.Contains(ua, "Android") && strings.Contains(ua, "Mobile"):
+		d.Device = "ANDROID_PHONE"
+	case strings.Contains(ua, "Android"):
+		d.Device = "ANDROID_TABLET"
+	case strings.Contains(ua, "Windows"):
+		d.Device = "WINDOWS"
+	case strings.Contains(ua, "Macintosh") || strings.Contains(ua, "Mac OS X"):
+		d.Device = "MAC"
+	case strings.Contains(ua, "Linux") || strings.Contains(ua, "X11"):
+		d.Device = "LINUX"
+	}
+	switch {
+	case strings.Contains(ua, "Edg/") || strings.Contains(ua, "EdgA/") || strings.Contains(ua, "EdgiOS/"):
+		d.Browser = "EDGE"
+	case strings.Contains(ua, "Firefox/") || strings.Contains(ua, "FxiOS/"):
+		d.Browser = "FIREFOX"
+	case strings.Contains(ua, "Chrome/") || strings.Contains(ua, "CriOS/"):
+		d.Browser = "CHROME"
+	case strings.Contains(ua, "Safari/") || (strings.Contains(ua, "AppleWebKit/") && d.Device != ""):
+		d.Browser = "SAFARI"
+	}
+	return d
+}
+
+// SessionInfo is one row of the session list (board Account, Geräte und Sitzungen).
+type SessionInfo struct {
+	ID       string
+	Device   string
+	Browser  string
+	LastSeen time.Time
+	// Current is the session the list is read from (Dieses Gerät).
+	Current bool
+}
+
+// Sessions lists the person's sessions that have not expired, the current one first, then by their
+// last activity. hasFactor is whether the account has an active second factor (Zweiter Faktor: Aktiv).
+func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list []SessionInfo, hasFactor bool, err error) {
+	now := s.clock.Now()
+	rows, err := s.pool.Query(ctx, `
+		SELECT session_id::text, device, browser, last_seen_at, session_id = NULLIF($2, '')::uuid
+		FROM auth_sessions
+		WHERE user_id = $1::uuid AND refresh_expires_at > $3
+		ORDER BY session_id = NULLIF($2, '')::uuid DESC, last_seen_at DESC, session_id`, userID, currentID, now)
+	if err != nil {
+		return nil, false, fmt.Errorf("auth: listing sessions: %w", err)
+	}
+	list, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (SessionInfo, error) {
+		var i SessionInfo
+		err := r.Scan(&i.ID, &i.Device, &i.Browser, &i.LastSeen, &i.Current)
+		return i, err
+	})
+	if err != nil {
+		return nil, false, fmt.Errorf("auth: listing sessions: %w", err)
+	}
+	err = s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM auth_totp WHERE user_id = $1::uuid AND confirmed_at IS NOT NULL)`,
+		userID).Scan(&hasFactor)
+	if err != nil {
+		return nil, false, fmt.Errorf("auth: reading the second factor: %w", err)
+	}
+	return list, hasFactor, nil
+}
+
+// ErrSessionNotFound means the person has no such session (it ended already, or it is another
+// person's: which of the two is not told).
+var ErrSessionNotFound = errors.New("auth: no such session of this person")
+
+// ErrKeyReused means the idempotency key belongs to another person's or another kind of command.
+var ErrKeyReused = errors.New("auth: the idempotency key was used for another command")
+
+// JobSessionEnded mails a person that one of her devices was signed out (UJ-11.S1).
+const JobSessionEnded = "auth.session_ended"
+
+// command runs a command of the account page once per idempotency key (PROTO-CONTRACTS §2): the
+// processed_commands row is written in the command's transaction, so only a committed command
+// deduplicates, and a refused one (STEP_UP_REQUIRED) runs again with the same key. done is true
+// when the key had committed before: nothing ran again.
+func (s *Service) command(ctx context.Context, userID, key, method string, do func(tx pgx.Tx, now time.Time) error) (done bool, err error) {
+	now := s.clock.Now()
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
+			return err
+		}
+		var owner, stored string
+		err := tx.QueryRow(ctx, `SELECT user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
+			Scan(&owner, &stored)
+		if err == nil {
+			if owner != userID || stored != method {
+				return ErrKeyReused
+			}
+			done = true
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := do(tx, now); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
+			VALUES ($1::uuid, $2::uuid, $3, '', $4)`, key, userID, method, now)
+		return err
+	})
+	return done, err
+}
+
+// EndSession signs one of the person's sessions out (Abmelden, UJ-11.S1). Its tickets go with it,
+// its sockets close with 1008 once it committed, and when it was another device than the current
+// one, the person gets the email "Ein Gerät wurde abgemeldet".
+func (s *Service) EndSession(ctx context.Context, userID, currentID, key, sessionID string) error {
+	done, err := s.command(ctx, userID, key, "EndSession", func(tx pgx.Tx, now time.Time) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid AND user_id = $2::uuid`, sessionID, userID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrSessionNotFound
+		}
+		if sessionID == currentID {
+			return nil
+		}
+		return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobSessionEnded, Payload: encodeUserJob(userID)})
+	})
+	if errors.Is(err, ErrSessionNotFound) || errors.Is(err, ErrKeyReused) {
+		return err
+	}
+	if err != nil {
+		return fmt.Errorf("auth: ending a session: %w", err)
+	}
+	if !done {
+		s.sessionEnded(sessionID)
+		s.wake()
+	}
+	return nil
+}
+
+// EndAllSessions signs out every session of the person, the current one included (Überall
+// abmelden, UJ-11.S9): their refresh cookies stop working and every socket closes with 1008. It is a
+// sensitive action (revoke-all): a person with a second factor confirms it first (StepUp, UJ-11.S12),
+// and the retry after the code carries the same key.
+func (s *Service) EndAllSessions(ctx context.Context, userID, currentID, key string) error {
+	var ended []string
+	_, err := s.command(ctx, userID, key, "EndAllSessions", func(tx pgx.Tx, now time.Time) error {
+		if err := StepUp(ctx, tx, currentID, now); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
+		if err != nil {
+			return err
+		}
+		ended, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	})
+	if errors.Is(err, ErrStepUpRequired) || errors.Is(err, ErrNoSession) || errors.Is(err, ErrKeyReused) {
+		return err
+	}
+	if err != nil {
+		return fmt.Errorf("auth: ending all sessions: %w", err)
+	}
+	for _, id := range ended {
+		s.sessionEnded(id)
+	}
+	return nil
+}
+
+// The payload of the jobs that mail one account (JobSessionEnded, JobRecoveryLink, JobAdminRecovered)
+// in Protobuf wire format: message UserJob { string user_id = 1; repeated string ended_session_ids = 2; }.
+// The recovery link's job carries the sessions the operator's command ended: the running
+// installation closes their sockets with 1008 when it runs the job (the command is another process).
+const (
+	userJobID    protowire.Number = 1
+	userJobEnded protowire.Number = 2
+)
+
+func encodeUserJob(userID string, ended ...string) []byte {
+	b := protowire.AppendString(protowire.AppendTag(nil, userJobID, protowire.BytesType), userID)
+	for _, id := range ended {
+		b = protowire.AppendString(protowire.AppendTag(b, userJobEnded, protowire.BytesType), id)
+	}
+	return b
+}
+
+func decodeUserJob(payload []byte) (userID string, ended []string, err error) {
+	for len(payload) > 0 {
+		number, kind, n := protowire.ConsumeTag(payload)
+		if n < 0 {
+			return "", nil, protowire.ParseError(n)
+		}
+		payload = payload[n:]
+		if (number == userJobID || number == userJobEnded) && kind == protowire.BytesType {
+			value, n := protowire.ConsumeString(payload)
+			if n < 0 {
+				return "", nil, protowire.ParseError(n)
+			}
+			if number == userJobID {
+				userID = value
+			} else {
+				ended = append(ended, value)
+			}
+			payload = payload[n:]
+			continue
+		}
+		n = protowire.ConsumeFieldValue(number, kind, payload)
+		if n < 0 {
+			return "", nil, protowire.ParseError(n)
+		}
+		payload = payload[n:]
+	}
+	if userID == "" {
+		return "", nil, errors.New("auth: the job names no account")
+	}
+	return userID, ended, nil
+}
+
+// recipient is an account a job mails, with what the email says to her.
+type recipient struct {
+	email, firstName string
+	locale           i18n.Locale
+	school           string
+}
+
+// readRecipient reads the account of a job; ok is false when it no longer exists.
+func (s *Service) readRecipient(ctx context.Context, userID string) (recipient, bool, error) {
+	var r recipient
+	var locale string
+	err := s.pool.QueryRow(ctx, `SELECT email::text, first_name, preferred_locale FROM users WHERE user_id = $1::uuid`, userID).
+		Scan(&r.email, &r.firstName, &locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return r, false, nil
+	}
+	if err != nil {
+		return r, false, jobs.Classify("database", err)
+	}
+	school, err := settings.ReadSchool(ctx, s.pool)
+	if err != nil {
+		return r, false, jobs.Classify("database", err)
+	}
+	r.locale, r.school = i18n.Parse(locale), school.ShortName
+	return r, true, nil
+}
+
+// sendSessionEnded is the handler of JobSessionEnded: the email "Ein Gerät wurde abgemeldet" (UJ-11.S1).
+func (s *Service) sendSessionEnded(ctx context.Context, job jobs.Job) error {
+	userID, _, err := decodeUserJob(job.Payload)
+	if err != nil {
+		s.log.Error("auth: a session-ended job cannot be read", "class", "payload")
+		return nil
+	}
+	r, ok, err := s.readRecipient(ctx, userID)
+	if err != nil || !ok {
+		return err
+	}
+	params := map[string]string{"first_name": r.firstName, "school": r.school}
+	return s.mailer.Send(ctx, notify.Message{
+		To:      []string{r.email},
+		Subject: i18n.T(r.locale, i18n.MailSessionEndedSubject, params),
+		Text:    i18n.T(r.locale, i18n.MailSessionEndedBody, params),
+	})
+}

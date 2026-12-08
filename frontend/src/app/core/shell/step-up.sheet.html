@@ -1,0 +1,87 @@
+<section
+  class="sk-fb-dialog sk-stepup"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="sk-stepup-title"
+  data-e2e="shell.stepUp"
+>
+  <div class="sk-badge-icon" aria-hidden="true"><sk-icon name="shield" /></div>
+  <div class="sk-vstack sk-vstack--tight">
+    <div class="sk-over" data-e2e="shell.stepUp.who">{{ i18n.t('shell.stepUp.who', { name: session.name() }) }}</div>
+    <h2 class="sk-h2 sk-m0" id="sk-stepup-title" data-e2e="shell.stepUp.title">{{ i18n.t('shell.stepUp.title') }}</h2>
+    <p class="sk-muted sk-m0" data-e2e="shell.stepUp.lead">{{ i18n.t('shell.stepUp.lead') }}</p>
+  </div>
+
+  <div class="sk-fb-context sk-sm" data-e2e="shell.stepUp.action">
+    <span class="sk-ac-confirm"
+      ><span class="sk-muted">{{ i18n.t('shell.stepUp.actionLabel') }}</span
+      ><span class="sk-strong">{{ i18n.t(prompt().action) }}</span></span
+    >
+    <span class="sk-muted">{{ i18n.t('shell.stepUp.window') }}</span>
+  </div>
+
+  <form class="sk-auth-group" novalidate (submit)="submit($event)">
+    @if (recovery()) {
+      <sk-field
+        [label]="i18n.t('shell.stepUp.recovery')"
+        [help]="error() ? undefined : i18n.t('shell.stepUp.recovery.help')"
+        [error]="error()"
+      >
+        <input
+          #recoveryInput
+          skInput
+          class="sk-input--recovery"
+          name="recovery"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          [placeholder]="i18n.t('shell.stepUp.recovery.placeholder')"
+          [value]="code()"
+          (input)="code.set(recoveryInput.value)"
+          data-e2e="shell.stepUp.recovery"
+        />
+      </sk-field>
+    } @else {
+      <sk-field
+        [label]="i18n.t('shell.stepUp.code')"
+        [help]="error() ? undefined : i18n.t('shell.stepUp.code.help')"
+        [error]="error()"
+      >
+        <input
+          #codeInput
+          skInput
+          class="sk-input--code"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]*"
+          maxlength="6"
+          spellcheck="false"
+          [value]="code()"
+          (input)="code.set(codeInput.value)"
+          data-e2e="shell.stepUp.code"
+        />
+      </sk-field>
+    }
+    <button
+      skButton
+      variant="primary"
+      type="submit"
+      block
+      [disabled]="busy() || done()"
+      [attr.aria-busy]="busy() ? 'true' : null"
+      data-e2e="shell.stepUp.submit"
+    >
+      {{ i18n.t('shell.stepUp.submit') }}
+    </button>
+  </form>
+
+  <div class="sk-hstack sk-stepup-actions">
+    <button skButton variant="ghost" class="sk-btn--wrap" (click)="toggle()" data-e2e="shell.stepUp.toggle">
+      {{ recovery() ? i18n.t('shell.stepUp.useApp') : i18n.t('shell.stepUp.useRecovery') }}
+    </button>
+    <button skButton (click)="cancel()" data-e2e="shell.stepUp.cancel">{{ i18n.t('shell.stepUp.cancel') }}</button>
+  </div>
+</section>

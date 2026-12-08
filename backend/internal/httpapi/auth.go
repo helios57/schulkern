@@ -45,7 +45,7 @@ type authAPI struct {
 func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	protect := http.NewCrossOriginProtection()
 	post := func(pattern string, h http.HandlerFunc) {
-		mux.Handle("POST "+pattern, protect.Handler(noStore(h)))
+		mux.Handle("POST "+pattern, protect.Handler(noStore(withDevice(h))))
 	}
 	post("/auth/magic-link", a.requestLink)
 	post("/auth/magic-link/check", a.checkLink)
@@ -64,6 +64,14 @@ func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	mux.Handle("GET /auth/session", noStore(a.session))
 	if demo != nil {
 		(&demoAPI{authAPI: a, personas: demo.Personas}).register(mux, post)
+	}
+}
+
+// withDevice gives the request's context the device of its User-Agent: a session it opens records
+// the device and browser family for the session list (UJ-11.S1). The header itself is not kept.
+func withDevice(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		h(w, r.WithContext(auth.WithUserAgent(r.Context(), r.UserAgent())))
 	}
 }
 

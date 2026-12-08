@@ -6,8 +6,8 @@ import { profilePage } from './profile';
 import { shot } from './shot';
 import { Recorder, SOFT_TEXTS } from './video';
 
-/** What a further browser context may differ in: who is signed in. */
-export type NewPageOptions = Pick<BrowserContextOptions, 'storageState'>;
+/** What a further browser context may differ in: who is signed in, and on which device (UJ-11.S1). */
+export type NewPageOptions = Pick<BrowserContextOptions, 'storageState' | 'userAgent'>;
 
 /**
  * The test object of every spec: `import { test, expect } from '../fixtures';`

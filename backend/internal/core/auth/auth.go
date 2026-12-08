@@ -72,6 +72,11 @@ type Identity struct {
 	// State is how far the session has come (empty for a sign-in link that is only looked at):
 	// only StateFull may open a socket (UJ-01.S3).
 	State State
+	// HasFactor is whether the account has an active second factor (a step-up then asks for it).
+	HasFactor bool
+	// Demo is whether the session is a demo session (SCHULKERN_DEMO=1): it shares the persona's
+	// account with other visitors and never sets up a second factor for it.
+	Demo bool
 }
 
 // DisplayName is the name as the person is addressed on a page: "Mirjam Keller".
@@ -159,6 +164,9 @@ func (s *Service) Register(r *jobs.Runner) {
 	r.Register(JobInvitation, s.sendInvitation)
 	r.Register(JobPasswordNotice, s.sendPasswordNotice)
 	r.Register(JobProviderNotice, s.sendProviderNotice)
+	r.Register(JobSessionEnded, s.sendSessionEnded)
+	r.Register(JobRecoveryLink, s.sendRecoveryLink)
+	r.Register(JobAdminRecovered, s.sendAdminRecovered)
 }
 
 // newToken returns a new 256-bit secret as URL-safe text.

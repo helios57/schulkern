@@ -51,7 +51,23 @@ func (s *site) as(persona string) context.Context {
 	if err := s.pool.QueryRow(context.Background(), `SELECT user_id::text FROM users WHERE email = $1`, p.Email).Scan(&id); err != nil {
 		s.t.Fatal(err)
 	}
-	return session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: "s-" + persona, Roles: p.Roles})
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: openSession(s.t, s.pool, s.clock.Now(), id), Roles: p.Roles})
+}
+
+// openSession stores a signed-in session of the account whose second factor was entered at now, as
+// a sign-in does: a sensitive action (SetRoles) checks its step-up against the session (UJ-11.S2).
+func openSession(t *testing.T, pool *pgxpool.Pool, now time.Time, userID string) string {
+	t.Helper()
+	var id string
+	if err := pool.QueryRow(context.Background(), `
+		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation,
+		                           method, created_at, last_seen_at, second_factor_at)
+		VALUES ($1::uuid, sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '15 minutes',
+		        sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '7 days', 1, 'MAGIC_LINK', $2, $2, $2)
+		RETURNING session_id::text`, userID, now).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
 }
 
 func (s *site) id(sql string, args ...any) string {

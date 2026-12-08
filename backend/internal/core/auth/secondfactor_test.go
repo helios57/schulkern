@@ -284,11 +284,9 @@ func TestSecondFactor_refusesStepsThatDoNotFit(t *testing.T) {
 	mirjam, _ := f.identity(t, seed.Mirjam)
 	lukas, _ := f.identity(t, seed.Lukas)
 	for name, err := range map[string]error{
-		"begin, full session":      func() error { _, err := f.svc.BeginTOTP(ctx, mirjam); return err }(),
-		"pending, full session":    func() error { _, err := f.svc.PendingSetup(ctx, mirjam); return err }(),
+		"verify, no factor":        f.svc.VerifyTOTP(ctx, mirjam, "123456"),
 		"pending, none begun":      func() error { _, err := f.svc.PendingSetup(ctx, lukas); return err }(),
 		"activate, none begun":     func() error { _, err := f.svc.ActivateTOTP(ctx, lukas, "123456"); return err }(),
-		"activate, full session":   func() error { _, err := f.svc.ActivateTOTP(ctx, mirjam, "123456"); return err }(),
 		"verify, in set-up":        f.svc.VerifyTOTP(ctx, lukas, "123456"),
 		"recovery code, in set-up": f.svc.UseRecoveryCode(ctx, lukas, "ABCD-EFGH"),
 	} {

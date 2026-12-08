@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -227,7 +228,7 @@ func TestSetRoles_twoAdminsDemoteEachOtherAtOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 		as := func(id string) context.Context {
-			return session.WithPrincipal(bg, session.Principal{UserID: id, SessionID: "s-" + id, Roles: authz.RoleTeacher | authz.RoleSchoolAdmin})
+			return session.WithPrincipal(bg, session.Principal{UserID: id, SessionID: openSession(t, s.pool, s.clock.Now(), id), Roles: authz.RoleTeacher | authz.RoleSchoolAdmin})
 		}
 		start := make(chan struct{})
 		errs := make([]error, 2)
@@ -344,5 +345,53 @@ func TestLockActorAnd_doesNotBlockAnInvitationJob(t *testing.T) {
 	}
 	if got := len(box.To(t, "helene.favre@example.ch")); got != 1 {
 		t.Errorf("%d mails", got)
+	}
+}
+
+// UJ-11.S2 (Go): a role change by a school admin whose second factor is 25 minutes old answers
+// FAILED_PRECONDITION "STEP_UP_REQUIRED" and writes nothing (no change, no processed_commands row);
+// after the step-up the same command with the same key commits; for 10 minutes no further step-up.
+func TestSetRoles_stepUpWithTheSameKey(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	ctx := s.as("UP-09")
+	p, _ := session.PrincipalFrom(ctx)
+	if _, err := s.pool.Exec(bg, `INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2)`,
+		p.UserID, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	petra := s.id(`SELECT user_id::text FROM users WHERE email = 'petra.lang@example.ch'`)
+	req := &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}}
+	s.clock.Advance(25 * time.Minute)
+	_, err := s.svc.SetRoles(ctx, req)
+	if code(err) != codes.FailedPrecondition || status.Convert(err).Message() != auth.StepUpRequired {
+		t.Fatalf("a second factor 25 minutes old: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM processed_commands`); n != 0 {
+		t.Fatalf("%d commands recorded", n)
+	}
+	if n := s.count(`SELECT count(*) FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0`, petra, int32(authz.RoleSecretary)); n != 0 {
+		t.Fatal("the role was granted without the step-up")
+	}
+	// The code of her session (what POST /auth/totp/verify stores).
+	if _, err := s.pool.Exec(bg, `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, p.SessionID, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+		t.Fatalf("the same command after the step-up: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0`, petra, int32(authz.RoleSecretary)); n != 1 {
+		t.Fatal("the role was not granted")
+	}
+	s.clock.Advance(9 * time.Minute)
+	if _, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(2), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
+		t.Fatalf("no further step-up for 10 minutes: %v", err)
+	}
+	// An ended session is no session.
+	if _, err := s.pool.Exec(bg, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, p.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(3), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); code(err) != codes.Unauthenticated {
+		t.Fatalf("an ended session: %v", err)
 	}
 }

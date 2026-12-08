@@ -22,6 +22,7 @@ import {
   UpdateStudentRequest,
 } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { StepUp } from '../auth/step-up';
 import { EventStream } from '../rpc/events';
 
 /** The type of the live event of a change to the people (scope office, payload PeopleChanged). */
@@ -35,6 +36,7 @@ export const PEOPLE_EVENT = 'schulkern.core.v1.PeopleChanged';
 @Injectable()
 export class PeopleApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly stepUp = inject(StepUp);
   private readonly service = MasterDataServiceDefinition;
   /** Moves when the people changed (an event) or the stores must reload (a snapshot). */
   readonly changes = signal(0);
@@ -163,14 +165,16 @@ export class PeopleApi {
     );
   }
 
-  /** Rollen bearbeiten: the person's roles among TEACHER, SECRETARY and SCHOOL_ADMIN. */
+  /**
+   * Saves a staff member's roles (UJ-01.S11). A role grant is a sensitive action: when the server asks
+   * for the second factor again, the step-up prompt opens and the same request, with the same
+   * idempotency key, is sent once more (UJ-11.S2); Abbrechen rejects with StepUpCancelled (UJ-11.E12).
+   */
   async setRoles(id: string, roles: Role[]): Promise<void> {
-    await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.setRoles, {
-        idempotencyKey: crypto.randomUUID(),
-        id,
-        roles,
-      }),
+    const request = { idempotencyKey: crypto.randomUUID(), id, roles };
+    await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.setRoles, request)),
+      'shell.stepUp.action.roles',
     );
   }
 

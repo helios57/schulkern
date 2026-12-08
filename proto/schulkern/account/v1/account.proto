@@ -32,6 +32,18 @@ service AccountService {
   // 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
   // invitation's method step sets it for a staff session that has no socket yet.
   rpc GetSignInMethods(GetSignInMethodsRequest) returns (GetSignInMethodsResponse);
+  // The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
+  // and last activity, the current one first, and whether her account has a second factor.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  // Signs one of the caller's sessions out (UJ-11.S1): its socket closes with 1008, and when it is
+  // not the current one she gets the email "Ein Gerät wurde abgemeldet". NOT_FOUND for a session
+  // that is not hers or has ended. Repeating the key returns the first answer.
+  rpc EndSession(EndSessionRequest) returns (EndSessionResponse);
+  // Signs every session of the caller out, the current one included (UJ-11.S9): every socket closes
+  // with 1008 and the refresh cookies stop working. With a second factor older than 10 minutes it
+  // answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
+  // sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
+  rpc EndAllSessions(EndAllSessionsRequest) returns (EndAllSessionsResponse);
 }
 
 message GetSignInMethodsRequest {}
@@ -48,6 +60,39 @@ message GetSignInMethodsResponse {
   // account first.
   repeated string providers = 5;
 }
+
+message ListSessionsRequest {}
+
+message ListSessionsResponse {
+  repeated AccountSession sessions = 1;
+  // Whether the account has an active second factor (Zweiter Faktor: Aktiv).
+  bool second_factor = 2;
+}
+
+// One session as the list shows it. Device and browser are codes the page names in the reader's
+// language: IPHONE, IPAD, ANDROID_PHONE, ANDROID_TABLET, MAC, WINDOWS, LINUX and SAFARI, CHROME,
+// FIREFOX, EDGE; empty when not recognised.
+message AccountSession {
+  string id = 1;
+  string device = 2;
+  string browser = 3;
+  google.protobuf.Timestamp last_seen_at = 4;
+  // The session the list was read from (Dieses Gerät).
+  bool current = 5;
+}
+
+message EndSessionRequest {
+  string idempotency_key = 1;
+  string session_id = 2;
+}
+
+message EndSessionResponse {}
+
+message EndAllSessionsRequest {
+  string idempotency_key = 1;
+}
+
+message EndAllSessionsResponse {}
 
 message SetAppearanceRequest {
   schulkern.core.v1.Appearance appearance = 1;

@@ -27,6 +27,9 @@ const (
 	AccountService_ListNotifications_FullMethodName     = "/schulkern.account.v1.AccountService/ListNotifications"
 	AccountService_MarkNotificationsRead_FullMethodName = "/schulkern.account.v1.AccountService/MarkNotificationsRead"
 	AccountService_GetSignInMethods_FullMethodName      = "/schulkern.account.v1.AccountService/GetSignInMethods"
+	AccountService_ListSessions_FullMethodName          = "/schulkern.account.v1.AccountService/ListSessions"
+	AccountService_EndSession_FullMethodName            = "/schulkern.account.v1.AccountService/EndSession"
+	AccountService_EndAllSessions_FullMethodName        = "/schulkern.account.v1.AccountService/EndAllSessions"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -55,6 +58,18 @@ type AccountServiceClient interface {
 	// 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
 	// invitation's method step sets it for a staff session that has no socket yet.
 	GetSignInMethods(ctx context.Context, in *GetSignInMethodsRequest, opts ...grpc.CallOption) (*GetSignInMethodsResponse, error)
+	// The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
+	// and last activity, the current one first, and whether her account has a second factor.
+	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
+	// Signs one of the caller's sessions out (UJ-11.S1): its socket closes with 1008, and when it is
+	// not the current one she gets the email "Ein Gerät wurde abgemeldet". NOT_FOUND for a session
+	// that is not hers or has ended. Repeating the key returns the first answer.
+	EndSession(ctx context.Context, in *EndSessionRequest, opts ...grpc.CallOption) (*EndSessionResponse, error)
+	// Signs every session of the caller out, the current one included (UJ-11.S9): every socket closes
+	// with 1008 and the refresh cookies stop working. With a second factor older than 10 minutes it
+	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
+	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
+	EndAllSessions(ctx context.Context, in *EndAllSessionsRequest, opts ...grpc.CallOption) (*EndAllSessionsResponse, error)
 }
 
 type accountServiceClient struct {
@@ -105,6 +120,36 @@ func (c *accountServiceClient) GetSignInMethods(ctx context.Context, in *GetSign
 	return out, nil
 }
 
+func (c *accountServiceClient) ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSessionsResponse)
+	err := c.cc.Invoke(ctx, AccountService_ListSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) EndSession(ctx context.Context, in *EndSessionRequest, opts ...grpc.CallOption) (*EndSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EndSessionResponse)
+	err := c.cc.Invoke(ctx, AccountService_EndSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) EndAllSessions(ctx context.Context, in *EndAllSessionsRequest, opts ...grpc.CallOption) (*EndAllSessionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EndAllSessionsResponse)
+	err := c.cc.Invoke(ctx, AccountService_EndAllSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountServiceServer is the server API for AccountService service.
 // All implementations must embed UnimplementedAccountServiceServer
 // for forward compatibility.
@@ -131,6 +176,18 @@ type AccountServiceServer interface {
 	// 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
 	// invitation's method step sets it for a staff session that has no socket yet.
 	GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error)
+	// The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
+	// and last activity, the current one first, and whether her account has a second factor.
+	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
+	// Signs one of the caller's sessions out (UJ-11.S1): its socket closes with 1008, and when it is
+	// not the current one she gets the email "Ein Gerät wurde abgemeldet". NOT_FOUND for a session
+	// that is not hers or has ended. Repeating the key returns the first answer.
+	EndSession(context.Context, *EndSessionRequest) (*EndSessionResponse, error)
+	// Signs every session of the caller out, the current one included (UJ-11.S9): every socket closes
+	// with 1008 and the refresh cookies stop working. With a second factor older than 10 minutes it
+	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
+	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
+	EndAllSessions(context.Context, *EndAllSessionsRequest) (*EndAllSessionsResponse, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }
 
@@ -152,6 +209,15 @@ func (UnimplementedAccountServiceServer) MarkNotificationsRead(context.Context, 
 }
 func (UnimplementedAccountServiceServer) GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSignInMethods not implemented")
+}
+func (UnimplementedAccountServiceServer) ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSessions not implemented")
+}
+func (UnimplementedAccountServiceServer) EndSession(context.Context, *EndSessionRequest) (*EndSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EndSession not implemented")
+}
+func (UnimplementedAccountServiceServer) EndAllSessions(context.Context, *EndAllSessionsRequest) (*EndAllSessionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EndAllSessions not implemented")
 }
 func (UnimplementedAccountServiceServer) mustEmbedUnimplementedAccountServiceServer() {}
 func (UnimplementedAccountServiceServer) testEmbeddedByValue()                        {}
@@ -246,6 +312,60 @@ func _AccountService_GetSignInMethods_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_ListSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSessionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ListSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ListSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ListSessions(ctx, req.(*ListSessionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_EndSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EndSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).EndSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_EndSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).EndSession(ctx, req.(*EndSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_EndAllSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EndAllSessionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).EndAllSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_EndAllSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).EndAllSessions(ctx, req.(*EndAllSessionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountService_ServiceDesc is the grpc.ServiceDesc for AccountService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -268,6 +388,18 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSignInMethods",
 			Handler:    _AccountService_GetSignInMethods_Handler,
+		},
+		{
+			MethodName: "ListSessions",
+			Handler:    _AccountService_ListSessions_Handler,
+		},
+		{
+			MethodName: "EndSession",
+			Handler:    _AccountService_EndSession_Handler,
+		},
+		{
+			MethodName: "EndAllSessions",
+			Handler:    _AccountService_EndAllSessions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

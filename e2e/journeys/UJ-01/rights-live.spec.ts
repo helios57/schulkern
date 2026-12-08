@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { signIn, useSession } from '../../fixtures/login';
+import { signIn, storedFactor, useSession } from '../../fixtures/login';
+import { totpCode, totpStep } from '../../fixtures/totp';
 import { seed } from '../../fixtures/seed';
 
 // UJ-01: rights take effect live (slice 1A.3). A lock or a role change ends every open session of
@@ -110,6 +111,7 @@ test.describe('UJ-01 rights take effect live', () => {
 
     // The school admin adds the role Sekretariat to her.
     const admin = await newPage();
+    const factor = storedFactor(server, 'karin', karin.email);
     await useSession(admin, 'karin');
     await openStaff(admin, petra.name);
     const roles = admin.getByTestId('people.person.role');
@@ -125,7 +127,17 @@ test.describe('UJ-01 rights take effect live', () => {
       'Ändern sich die Rollen, enden die offenen Sitzungen der Person, und sie wird per E-Mail informiert.',
     );
     await shot('UJ-01.S11', 'PersonDetail', admin);
+    // Her second factor is 25 minutes old: the role grant asks for it again in place (step-up,
+    // UJ-11.S2), and the same command commits after the code.
+    await server.clock.advance('25m');
+    await server.quiesce();
     await admin.getByTestId('people.roles.save').click();
+    await expect(admin.getByTestId('shell.stepUp.title')).toHaveText('Bestätige, dass du es bist');
+    let now = await server.clock.now();
+    if (totpStep(now) <= factor.lastStep) now = await server.clock.advance('30s');
+    await admin.getByTestId('shell.stepUp.code').fill(totpCode(factor.secret, now));
+    await admin.getByTestId('shell.stepUp.submit').click();
+    await expect(admin.getByTestId('shell.stepUp')).toHaveCount(0);
     await expect(roles.getByTestId('people.person.role.state')).toHaveText([
       'Zugewiesen',
       'Zugewiesen',

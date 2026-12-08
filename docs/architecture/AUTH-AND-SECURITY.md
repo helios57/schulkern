@@ -25,7 +25,7 @@ Linking a provider to an existing password account needs an authenticated confir
 
 - **Cookies:** `__Host-session` (15 min sliding) + `__Host-refresh` (7 d), `HttpOnly; Secure; SameSite=Strict; Path=/`. OAuth callbacks set them on the `303` back to `/`. Refresh is serialised per session (sharded mutex).
 - **WebSocket:** `POST /auth/ws-ticket` → 256-bit ticket (30 s, bound to session + roles) offered as subprotocol `nggorpc.ticket.<ticket>` next to `nggorpc.v1` → redeemed by the PostgreSQL `TicketStore` (`DELETE … RETURNING`) through `wsgrpc`'s `TicketAuthenticator`. A session gets at most 30 tickets a minute and holds at most 6 open sockets, the installation at most 1000; both caps are checked when a ticket is issued (`429`) and when it is redeemed (`401`). Logout, password reset or a role change deletes tickets and closes sockets with `1008`.
-- **Session inventory:** device label, browser family, last activity; revoke one or all.
+- **Session inventory:** device label, browser family, last activity; revoke one or all. Device and browser are codes derived from the User-Agent when the session opens (the header itself is not stored); the page names them in the reader's language. Revoking all is a sensitive action (§4).
 - **Paired devices (`REQ-CUST-GOV-020`):** the device shows an 8-character code; an admin confirms it with step-up. The device gets a session with `device_scope` (`kitchen`, `care`, `bus_route:<id>`), a 90-day refresh and no personal identity. Bus devices also need the driver's quick PIN at trip start.
 
 ## 3. Authorization (`internal/core/authz`)
@@ -52,7 +52,7 @@ The contract is [PROFILES.md §3](../user-profiles/PROFILES.md), including the t
 
 - **Step-up:** health and support-plan views, DSAR export, bank import, refunds, role grants, device pairing, recovery approval and revoke-all need a second factor ≤ 10 min old. Otherwise `FAILED_PRECONDITION: STEP_UP_REQUIRED`; the SPA prompts in place and retries with the same `idempotency_key`.
 - **Four-eyes staff recovery:** opened by a secretary or an admin, approved by a different `SCHOOL_ADMIN`. All credentials are revoked, a 15-minute recovery link is sent, and the user re-enrols a second factor and recovery codes before any RPC works.
-- **Locked-out sole admin:** the operator runs `schulkern recover-admin --email …`, which sends the same recovery link, writes an admin audit row and emails the DPO.
+- **Locked-out sole admin:** the operator runs `schulkern recover-admin --email …`, which revokes her sessions and second factor, makes her account active again (also when it was locked or never accepted: no last-admin guard applies, there is no active admin to act), sends the same recovery link (15 minutes, single use; her session is then `MFA_SETUP_REQUIRED`), writes an admin audit row without an actor and emails the DPO. The command runs in its own process; the installation closes the ended sessions' sockets with `1008` when it runs the mail job. Its output names nobody.
 - **Login email change:** the new address confirms; the old one is notified and can object within 24 h; other sessions are revoked.
 
 ## 5. Health Tier & Access Log

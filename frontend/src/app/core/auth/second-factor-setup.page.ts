@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
 import { Button } from '../../ui/button';
@@ -27,6 +27,10 @@ export class SecondFactorSetupPage implements OnInit {
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  /** Where the page goes after the codes: the start page, or the account page of a guardian (route data done). */
+  private readonly done: string = inject(ActivatedRoute).snapshot.data['done'] ?? '/';
+  /** A guardian or student sets it up by choice (UJ-11.S12); for staff it is mandatory. */
+  protected readonly optional = this.done !== '/';
 
   protected readonly state = signal<State>('loading');
   protected readonly setup = signal<TotpSetup | null>(null);
@@ -83,7 +87,7 @@ export class SecondFactorSetupPage implements OnInit {
   }
 
   protected async continue(): Promise<void> {
-    await this.router.navigateByUrl('/', { replaceUrl: true });
+    await this.router.navigateByUrl(this.done, { replaceUrl: true });
   }
 
   protected error(): string | undefined {

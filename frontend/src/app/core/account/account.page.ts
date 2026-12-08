@@ -2,16 +2,25 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import { AccountServiceDefinition, GetSignInMethodsResponse } from '../../../gen/schulkern/account/v1/account';
+import {
+  AccountServiceDefinition,
+  AccountSession,
+  GetSignInMethodsResponse,
+} from '../../../gen/schulkern/account/v1/account';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { AuthService, PASSWORD_MAX, PASSWORD_MIN } from '../auth/auth.service';
+import { StepUpCancelled } from '../auth/step-up';
 import { zurichDay, zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey, Locale } from '../i18n/i18n';
+import { when } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
+import { School } from '../school';
+import { AccountApi } from './account.api';
 
 /** Each language's name in its own language (the language switch's names). */
 const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
@@ -21,25 +30,51 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
   en: 'shell.lang.name.en',
 };
 
+/** The device names of the session list, by the server's codes (AccountSession.device). */
+const DEVICES: Readonly<Record<string, I18nKey>> = {
+  IPHONE: 'account.device.IPHONE',
+  IPAD: 'account.device.IPAD',
+  ANDROID_PHONE: 'account.device.ANDROID_PHONE',
+  ANDROID_TABLET: 'account.device.ANDROID_TABLET',
+  MAC: 'account.device.MAC',
+  WINDOWS: 'account.device.WINDOWS',
+  LINUX: 'account.device.LINUX',
+};
+
+/** The browser families, by the server's codes (AccountSession.browser). */
+const BROWSERS: Readonly<Record<string, I18nKey>> = {
+  SAFARI: 'account.browser.SAFARI',
+  CHROME: 'account.browser.CHROME',
+  FIREFOX: 'account.browser.FIREFOX',
+  EDGE: 'account.browser.EDGE',
+};
+
+/** Roles for which the second factor is optional (AUTH-AND-SECURITY §1). */
+const GUARDIAN_OR_STUDENT = [Role.ROLE_GUARDIAN, Role.ROLE_STUDENT_OS];
+
 type Problem = 'too_short' | 'too_long' | 'current_required' | 'wrong_current' | 'limited' | 'failed';
 
 /**
- * Konto (board Account; slice 1C.1): the profile and the sign-in methods. The sign-in link is
+ * Konto (board Account; slices 1C.1 and 1C.3): the profile, the sign-in methods and the devices. The sign-in link is
  * always active; *Passwort* is set or changed here (UJ-11.S14): at least 12 characters, checked on
  * this page and again by the server, which saves nothing that breaks the rule (UJ-11.E11) and mails
- * the person about the new method. A demo session cannot set one: its persona is shared. Devices,
- * notifications and the second factor follow with slice 1C.3.
+ * the person about the new method. A demo session cannot set one: its persona is shared. Below are
+ * the second factor (optional for guardians and students, UJ-11.S12) and the devices and sessions
+ * with *Abmelden* per device (UJ-11.S1) and *Überall abmelden* (UJ-11.S9).
  */
 @Component({
   selector: 'sk-account-page',
   imports: [Button, Card, Chip, Field, Icon, Input, RouterLink],
+  providers: [AccountApi],
   templateUrl: './account.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountPage {
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(SessionStore);
+  protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
+  private readonly api = inject(AccountApi);
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
 
   protected readonly min = PASSWORD_MIN;
@@ -56,6 +91,19 @@ export class AccountPage {
   protected readonly busy = signal(false);
   protected readonly problem = signal<Problem | null>(null);
   protected readonly saved = signal(false);
+
+  protected readonly sessions = signal<AccountSession[] | null>(null);
+  protected readonly secondFactor = signal(false);
+  protected readonly status = signal('');
+  protected readonly sessionsFailed = signal(false);
+  protected readonly sessionBusy = signal(false);
+  /** Überall abmelden waits for its confirmation. */
+  protected readonly confirming = signal(false);
+
+  /** Staff must use a second factor; for guardians and students it is optional. */
+  protected readonly staff = computed(() => this.session.roles().some((r) => !GUARDIAN_OR_STUDENT.includes(r)));
+  /** A demo session shares its persona's account with other visitors: it sets up no second factor. */
+  protected readonly demo = computed(() => this.school.testing()?.demo === true);
 
   protected readonly name = computed(() => {
     const me = this.session.me();
@@ -91,6 +139,7 @@ export class AccountPage {
 
   constructor() {
     void this.load();
+    void this.loadSessions();
   }
 
   private async load(): Promise<void> {
@@ -151,11 +200,81 @@ export class AccountPage {
       this.password.set('');
       this.current.set('');
       this.saved.set(true);
-      await this.load();
+      await Promise.all([this.load(), this.loadSessions()]);
     } catch {
       this.problem.set('failed');
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  private async loadSessions(): Promise<void> {
+    try {
+      const answer = await this.api.sessions();
+      this.sessions.set(answer.sessions);
+      this.secondFactor.set(answer.secondFactor);
+    } catch (error) {
+      console.warn('the sessions did not load', error);
+      this.sessionsFailed.set(true);
+    }
+  }
+
+  protected device(s: AccountSession): string {
+    const key = DEVICES[s.device];
+    return key ? this.i18n.t(key) : this.i18n.t('account.device.unknown');
+  }
+
+  protected browser(s: AccountSession): string {
+    const key = BROWSERS[s.browser];
+    return key ? this.i18n.t(key) : this.i18n.t('account.browser.unknown');
+  }
+
+  /** Jetzt for this device; Heute, 08:12 for today; else 02.10.2026, 19:40 (dd.MM.yyyy in every language). */
+  protected last(s: AccountSession): string {
+    if (s.current) return this.i18n.t('account.sessions.now');
+    const w = when(s.lastSeenAt ?? new Date(0), this.session.me()?.today);
+    return w.day === 'today'
+      ? this.i18n.t('account.sessions.today', { time: w.time })
+      : this.i18n.t('account.sessions.at', { date: w.date, time: w.time });
+  }
+
+  /** Abmelden: the device's session ends; another device's owner gets an email. */
+  protected async signOut(s: AccountSession): Promise<void> {
+    if (this.sessionBusy()) return;
+    this.sessionBusy.set(true);
+    this.sessionsFailed.set(false);
+    const name = this.device(s);
+    try {
+      await this.api.endSession(s.id);
+      this.status.set(
+        s.current ? this.i18n.t('account.sessions.outHere') : this.i18n.t('account.sessions.out', { device: name }),
+      );
+      if (!s.current) await this.loadSessions();
+    } catch (error) {
+      console.warn('signing the device out failed', error);
+      this.sessionsFailed.set(true);
+    } finally {
+      this.sessionBusy.set(false);
+    }
+  }
+
+  /** Überall abmelden, after the confirmation (and the step-up with a second factor). */
+  protected async signOutAll(): Promise<void> {
+    if (this.sessionBusy()) return;
+    this.sessionBusy.set(true);
+    this.sessionsFailed.set(false);
+    try {
+      await this.api.endAllSessions();
+      // The server closes every socket with 1008: every tab, this one too, goes to the login page.
+      this.status.set(this.i18n.t('account.sessions.outAll'));
+    } catch (error) {
+      if (!(error instanceof StepUpCancelled)) {
+        console.warn('signing out everywhere failed', error);
+        this.sessionsFailed.set(true);
+      }
+    } finally {
+      this.confirming.set(false);
+      this.sessionBusy.set(false);
     }
   }
 }

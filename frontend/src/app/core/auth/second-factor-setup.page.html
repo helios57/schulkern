@@ -6,7 +6,9 @@
           {{ i18n.t('auth.mfa.who', { name: auth.person()?.name ?? '' }) }}
         </div>
         <h1 class="sk-h1" id="sk-setup-title" data-e2e="auth.setup.title">{{ i18n.t('auth.setup.title') }}</h1>
-        <p class="sk-muted sk-m0" data-e2e="auth.setup.lead">{{ i18n.t('auth.setup.lead') }}</p>
+        <p class="sk-muted sk-m0" data-e2e="auth.setup.lead">
+          {{ i18n.t(optional ? 'auth.setup.leadOptional' : 'auth.setup.lead') }}
+        </p>
       </div>
 
       <ol class="sk-totp-steps">

@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -427,46 +426,10 @@ func (s *Service) SignInWithPassword(ctx context.Context, address, password stri
 
 var errPasswordChanged = errors.New("auth: the password changed during the sign-in")
 
-// The payload of JobPasswordNotice in Protobuf wire format: message PasswordNoticeJob { string
-// user_id = 1; }. It holds no address and never the password.
-const userJobID protowire.Number = 1
-
-func encodeUserJob(userID string) []byte {
-	return protowire.AppendString(protowire.AppendTag(nil, userJobID, protowire.BytesType), userID)
-}
-
-func decodeUserJob(payload []byte) (string, error) {
-	userID := ""
-	for len(payload) > 0 {
-		number, kind, n := protowire.ConsumeTag(payload)
-		if n < 0 {
-			return "", protowire.ParseError(n)
-		}
-		payload = payload[n:]
-		if number == userJobID && kind == protowire.BytesType {
-			value, n := protowire.ConsumeString(payload)
-			if n < 0 {
-				return "", protowire.ParseError(n)
-			}
-			userID, payload = value, payload[n:]
-			continue
-		}
-		n = protowire.ConsumeFieldValue(number, kind, payload)
-		if n < 0 {
-			return "", protowire.ParseError(n)
-		}
-		payload = payload[n:]
-	}
-	if userID == "" {
-		return "", errors.New("auth: the job names no account")
-	}
-	return userID, nil
-}
-
 // sendPasswordNotice is the handler of JobPasswordNotice: the email that tells the person about
 // her new sign-in method, in her language, with what to do if it was not her.
 func (s *Service) sendPasswordNotice(ctx context.Context, job jobs.Job) error {
-	userID, err := decodeUserJob(job.Payload)
+	userID, _, err := decodeUserJob(job.Payload)
 	if err != nil {
 		s.log.Error("auth: a password notice job cannot be read", "class", "payload")
 		return nil

@@ -10,6 +10,7 @@
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
 //	schulkern demo-reset [--if-unseeded]                restore the demo seed of a test instance (alias demo-seed); --if-unseeded only when it is not there yet
+//	schulkern recover-admin --email <address>           revoke a locked-out admin's second factor, mail a recovery link
 //
 // Configuration comes from the environment only (OPERATIONS-AND-DEPLOYMENT §2).
 package main
@@ -56,6 +57,10 @@ func main() {
 			command = func(ctx context.Context) error {
 				return app.DemoResetCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
 			}
+		case "recover-admin":
+			command = func(ctx context.Context) error {
+				return app.RecoverAdminCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
 		case "copy-self":
 			command = func(context.Context) error { return app.CopySelfCommand(os.Args[2:], os.Stdout) }
 		case "bootstrap":
@@ -79,7 +84,7 @@ func main() {
 	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "serve") {
 		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       schulkern bootstrap\n       "+app.InitUsage+"\n       "+app.FeedbackUsage+
 			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage+
-			"\n       "+app.DemoResetUsage)
+			"\n       "+app.DemoResetUsage+"\n       "+app.RecoverAdminUsage)
 		os.Exit(2)
 	}
 	if err := serve(); err != nil {

@@ -127,7 +127,7 @@ Every change, decision, cancellation or override that affects other people write
 | **Core** | |
 | A student's coach changed (also by an offboarding) | Family, the old and the new coach |
 | A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access) |
-| Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable) |
+| Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable); after `recover-admin` also the DPO by email (`UJ-11.S16`) |
 | A language or a sign-in method switched off | The users who used it |
 | Calendar link renewed by the office | The person (for a student: the family) |
 | Override request approved or declined | The requester; an approved command then follows its own row |

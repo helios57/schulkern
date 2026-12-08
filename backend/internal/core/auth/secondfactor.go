@@ -40,16 +40,35 @@ const (
 )
 
 // stateOf decides the state: staff need a second factor on every personal session
-// (AUTH-AND-SECURITY §1); for guardians and students it is optional and not asked yet.
+// (AUTH-AND-SECURITY §1); for guardians and students it is optional, and once they have set one up
+// their sign-in asks for it too (UJ-11.S12).
 func stateOf(roles authz.Role, passed, hasFactor bool) State {
 	switch {
-	case !roles.Staff() || passed:
+	case passed:
 		return StateFull
 	case hasFactor:
 		return StateRequired
-	default:
+	case roles.Staff():
 		return StateSetupRequired
+	default:
+		return StateFull
 	}
+}
+
+// canSetUp reports whether a session may set up a second factor: a staff session that must
+// (MFA_SETUP_REQUIRED), or a full personal session of a guardian or student without one, who may
+// (UJ-11.S12). A demo session never does: its visitors share the persona's account.
+func canSetUp(id Identity) bool {
+	if id.State == StateSetupRequired {
+		return true
+	}
+	return id.State == StateFull && !id.HasFactor && !id.Roles.Staff() && !id.Demo
+}
+
+// canEnterCode reports whether a session may enter its code: at sign-in (MFA_REQUIRED), or as the
+// step-up of a full session whose account has a second factor (REQ-TECH-SEC-010, UJ-11.S2).
+func canEnterCode(id Identity) bool {
+	return id.State == StateRequired || (id.State == StateFull && id.HasFactor)
 }
 
 // RecoveryCodes is how many recovery codes a set-up hands out.
@@ -96,7 +115,7 @@ func (s Setup) QRCode() (string, error) {
 // when there is none. While it is pending, every call returns the same secret: a reload of the
 // page shows the QR code the app may already have scanned.
 func (s *Service) BeginTOTP(ctx context.Context, id Identity) (Setup, error) {
-	if id.State != StateSetupRequired {
+	if !canSetUp(id) {
 		return Setup{}, ErrWrongState
 	}
 	if s.keys == nil {
@@ -118,7 +137,7 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity) (Setup, error) {
 
 // PendingSetup returns the set-up BeginTOTP began, without creating one (the QR code image).
 func (s *Service) PendingSetup(ctx context.Context, id Identity) (Setup, error) {
-	if id.State != StateSetupRequired {
+	if !canSetUp(id) {
 		return Setup{}, ErrWrongState
 	}
 	if s.keys == nil {
@@ -164,7 +183,7 @@ func (s *Service) readSecret(ctx context.Context, db dbtx, userID string, confir
 // active, the session is full, and the 10 recovery codes are returned: this is the only time
 // they exist in clear (UJ-01.S8).
 func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code string) ([]string, error) {
-	if id.State != StateSetupRequired {
+	if !canSetUp(id) {
 		return nil, ErrWrongState
 	}
 	if s.keys == nil {
@@ -217,7 +236,7 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code string) ([
 // VerifyTOTP checks the code of a session in StateRequired. A right code that is not older than
 // the last one used makes the session full; the same code a second time is refused (UJ-01.E5).
 func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) error {
-	if id.State != StateRequired {
+	if !canEnterCode(id) {
 		return ErrWrongState
 	}
 	if s.keys == nil {
@@ -253,7 +272,7 @@ func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) erro
 // UseRecoveryCode accepts one of the unused recovery codes of a session in StateRequired in place
 // of the TOTP code and uses it up (UJ-01.S10).
 func (s *Service) UseRecoveryCode(ctx context.Context, id Identity, code string) error {
-	if id.State != StateRequired {
+	if !canEnterCode(id) {
 		return ErrWrongState
 	}
 	typed := normalizeRecoveryCode(code)

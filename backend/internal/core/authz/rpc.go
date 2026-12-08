@@ -54,6 +54,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.account.v1.AccountService/MarkNotificationsRead": ActionOwnSession,
 	// The own sign-in methods (slice 1C.1): always the caller's own account.
 	"/schulkern.account.v1.AccountService/GetSignInMethods": ActionOwnSession,
+	// The own sessions (slice 1C.3): always the caller's own; signing all out needs a step-up.
+	"/schulkern.account.v1.AccountService/ListSessions":   ActionOwnSession,
+	"/schulkern.account.v1.AccountService/EndSession":     ActionOwnSession,
+	"/schulkern.account.v1.AccountService/EndAllSessions": ActionOwnSession,
 	// The school settings (slice 1B.1): everyone signed in reads them, the school admin saves them.
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  ActionSettingsRead,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,

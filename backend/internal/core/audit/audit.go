@@ -101,6 +101,13 @@ const (
 	// ClassListExported: the office exported a class list (subject the school, field "class_list",
 	// after the filter and the number of rows as JSON).
 	ClassListExported Action = "CLASS_LIST_EXPORTED"
+
+	// The actions of slice 1C.3.
+
+	// AdminRecovered: the operator recovered a school admin with `schulkern recover-admin` (no actor;
+	// field "status", before the status, after ACTIVE): her sessions and second factor were revoked
+	// and a recovery link was mailed (UJ-11.S16).
+	AdminRecovered Action = "ADMIN_RECOVERED"
 )
 
 // Entry is one row to append.

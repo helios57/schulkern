@@ -130,3 +130,98 @@
   flex-direction: column;
   gap: 12px;
 }
+
+/* Board Account (slice 1C.3): facts, sign-in methods, devices and sessions. */
+.sk-ac-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.sk-ac-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-ac-method,
+.sk-ac-device,
+.sk-ac-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-ac-method-text,
+.sk-ac-device-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.sk-ac-devices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-ac-device {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.sk-ac-device strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sk-ac-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sk-ac-all > span:first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.sk-ac-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sk-ac-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The step-up prompt (board Totp, view "Step-up"): a sheet over the page. */
+.sk-stepup {
+  gap: 16px;
+  padding: 24px 16px;
+}
+
+.sk-stepup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (min-width: 700px) {
+  .sk-stepup {
+    max-width: 440px;
+    padding: 32px;
+  }
+}

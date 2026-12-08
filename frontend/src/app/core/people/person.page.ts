@@ -33,6 +33,7 @@ import {
   zurichDateTime,
   zurichDay,
 } from './labels';
+import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 
@@ -190,15 +191,15 @@ export class PersonPage {
     });
   }
 
-  protected removeCorrection(p: Person, field: string): Promise<void> {
+  protected removeCorrection(p: Person, field: string): Promise<boolean> {
     return this.run(() => this.api.removeCorrection(p.id, field));
   }
 
-  protected unlink(p: Person, guardianId: string): Promise<void> {
+  protected unlink(p: Person, guardianId: string): Promise<boolean> {
     return this.run(() => this.api.unlinkGuardian(p.id, guardianId));
   }
 
-  protected setLocked(p: Person, locked: boolean): Promise<void> {
+  protected setLocked(p: Person, locked: boolean): Promise<boolean> {
     return this.run(() => this.api.setLocked(p.id, locked));
   }
 
@@ -267,20 +268,24 @@ export class PersonPage {
     const chosen = this.editing();
     if (!chosen || chosen.size === 0) return;
     const roles = STAFF_ROLES.filter((r) => chosen.has(r));
-    await this.run(() => this.api.setRoles(p.id, roles));
-    if (!this.failed()) this.editing.set(null);
+    // Abbrechen in the step-up prompt saves nothing and keeps the form with its input (UJ-11.E12).
+    if (await this.run(() => this.api.setRoles(p.id, roles))) this.editing.set(null);
   }
 
-  /** Runs a command of the page; the page follows the change live (PeopleChanged). */
-  private async run(command: () => Promise<void>): Promise<void> {
-    if (this.busy()) return;
+  /** Runs a command of the page; the page follows the change live (PeopleChanged). True when it ran. */
+  private async run(command: () => Promise<void>): Promise<boolean> {
+    if (this.busy()) return false;
     this.busy.set(true);
     this.failed.set(false);
     try {
       await command();
+      return true;
     } catch (error) {
-      console.warn('the change failed', error);
-      this.failed.set(true);
+      if (!(error instanceof StepUpCancelled)) {
+        console.warn('the change failed', error);
+        this.failed.set(true);
+      }
+      return false;
     } finally {
       this.busy.set(false);
     }

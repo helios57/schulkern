@@ -58,6 +58,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   GUARDIAN_UNLINKED: 'people.trail.action.GUARDIAN_UNLINKED',
   ACCOUNT_LOCKED: 'people.trail.action.ACCOUNT_LOCKED',
   ACCOUNT_UNLOCKED: 'people.trail.action.ACCOUNT_UNLOCKED',
+  ADMIN_RECOVERED: 'people.trail.action.ADMIN_RECOVERED',
   INVITATION_SENT: 'people.trail.action.INVITATION_SENT',
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
@@ -90,7 +91,12 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     actions: ['GUARDIAN_LINKED', 'GUARDIAN_FLAGS_CHANGED', 'GUARDIAN_UNLINKED'],
     overrides: false,
   },
-  { id: 'locks', key: 'people.trail.group.locks', actions: ['ACCOUNT_LOCKED', 'ACCOUNT_UNLOCKED'], overrides: false },
+  {
+    id: 'locks',
+    key: 'people.trail.group.locks',
+    actions: ['ACCOUNT_LOCKED', 'ACCOUNT_UNLOCKED', 'ADMIN_RECOVERED'],
+    overrides: false,
+  },
   { id: 'invitations', key: 'people.trail.group.invitations', actions: ['INVITATION_SENT'], overrides: false },
   { id: 'roles', key: 'people.trail.group.roles', actions: ['ROLES_CHANGED'], overrides: false },
   { id: 'coaches', key: 'people.trail.group.coaches', actions: ['COACH_CHANGED'], overrides: false },
@@ -296,6 +302,8 @@ export class AuditText {
         return this.i18n.t('people.trail.change.locked');
       case 'ACCOUNT_UNLOCKED':
         return this.i18n.t('people.trail.change.unlocked');
+      case 'ADMIN_RECOVERED':
+        return this.i18n.t('people.trail.change.recovered');
       case 'INVITATION_SENT':
         return this.i18n.t('people.trail.change.invited');
       case 'COACH_CHANGED':

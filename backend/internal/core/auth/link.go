@@ -156,7 +156,7 @@ func (s *Service) PeekLink(ctx context.Context, token string) (Identity, error) 
 	id, err := scanIdentity(s.pool.QueryRow(ctx, `
 		SELECT `+identityColumns+`
 		FROM auth_email_tokens t JOIN users u USING (user_id)
-		WHERE t.token_hash = $1 AND t.kind = 'MAGIC_LINK' AND t.expires_at > $2 AND u.status = 'ACTIVE'`,
+		WHERE t.token_hash = $1 AND t.kind IN ('MAGIC_LINK', 'RECOVERY') AND t.expires_at > $2 AND u.status = 'ACTIVE'`,
 		hashToken(token), s.clock.Now()))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Identity{}, ErrLinkInvalid
@@ -181,7 +181,7 @@ func (s *Service) ConfirmLink(ctx context.Context, token string) (Identity, Toke
 		var userID string
 		err := tx.QueryRow(ctx, `
 			DELETE FROM auth_email_tokens
-			WHERE token_hash = $1 AND kind = 'MAGIC_LINK' AND expires_at > $2
+			WHERE token_hash = $1 AND kind IN ('MAGIC_LINK', 'RECOVERY') AND expires_at > $2
 			RETURNING user_id::text`, hashToken(token), now).Scan(&userID)
 		if err != nil {
 			return err

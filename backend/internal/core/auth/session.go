@@ -56,12 +56,14 @@ func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method str
 		RefreshExpires: now.Add(RefreshTTL),
 	}
 	var sessionID string
+	// The device and browser of the request that opens it, for the session list (UJ-11.S1).
+	d := deviceOf(ctx)
 	err := tx.QueryRow(ctx, `
 		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at,
-		                           generation, method, created_at, last_seen_at)
-		VALUES ($1::uuid, $2, $3, $4, $5, 1, $6, $7, $7)
+		                           generation, method, created_at, last_seen_at, device, browser)
+		VALUES ($1::uuid, $2, $3, $4, $5, 1, $6, $7, $7, $8, $9)
 		RETURNING session_id::text`,
-		userID, hashToken(t.Session), t.SessionExpires, hashToken(t.Refresh), t.RefreshExpires, method, now).Scan(&sessionID)
+		userID, hashToken(t.Session), t.SessionExpires, hashToken(t.Refresh), t.RefreshExpires, method, now, d.Device, d.Browser).Scan(&sessionID)
 	if err != nil {
 		return Tokens{}, "", err
 	}
@@ -178,15 +180,15 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 // state (State): whether the session has passed a second factor, and whether the account has an
 // active one. For a users row named u and an auth_sessions row named s.
 const sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL,
-	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
+	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL), s.method = 'DEMO'`
 
 // scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {
 	var id Identity
 	var roles int32
-	var passed, hasFactor bool
-	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &hasFactor)
+	var passed bool
+	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &id.HasFactor, &id.Demo)
 	id.Roles = authz.Role(roles)
-	id.State = stateOf(id.Roles, passed, hasFactor)
+	id.State = stateOf(id.Roles, passed, id.HasFactor)
 	return id, err
 }

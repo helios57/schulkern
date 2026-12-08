@@ -1,0 +1,175 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The locked-out sole admin (REQ-CUST-GOV-012, REQ-TECH-SEC-011; AUTH-AND-SECURITY §4; UJ-11.S16):
+// the operator runs `schulkern recover-admin --email …`. Her sessions and second factor are revoked,
+// a single-use recovery link (RecoveryTTL) goes to her email, the DPO is told by email, and one
+// admin_audit_log row names the operator as the actor. The link signs her in like a sign-in link;
+// her session is MFA_SETUP_REQUIRED, so nothing works until she has set up a new second factor and
+// recovery codes. The operator gets no session and the command prints nobody's data.
+
+const (
+	// RecoveryTTL is how long a recovery link works.
+	RecoveryTTL = 15 * time.Minute
+	// JobRecoveryLink creates a recovery link and mails it.
+	JobRecoveryLink = "auth.recovery_link"
+	// JobAdminRecovered tells the DPOs that an admin account was recovered by the operator.
+	JobAdminRecovered = "auth.admin_recovered"
+)
+
+// ErrNoAdmin means no account with the address holds the school-admin role.
+var ErrNoAdmin = errors.New("auth: no school admin has this address")
+
+// RecoverAdmin revokes the sessions, the second factor and the recovery codes of the school admin
+// with the address, makes her account active again (a school whose only admin was locked or never
+// accepted her invitation has no other way back), and queues the recovery link and the DPO's email,
+// all in tx. It is the operator's command, so it needs no active admin and passes no last-admin
+// guard. It returns the ended sessions: a running installation closes their sockets when it learns
+// of it; their tickets are gone with them.
+func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string) ([]string, error) {
+	email, err := NormalizeEmail(address)
+	if err != nil {
+		return nil, ErrNoAdmin
+	}
+	var userID, status string
+	err = tx.QueryRow(ctx, `
+		SELECT user_id::text, status FROM users WHERE email = $1 AND roles & $2 <> 0 FOR UPDATE`,
+		email, int32(authz.RoleSchoolAdmin)).Scan(&userID, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNoAdmin
+	}
+	if err != nil {
+		return nil, fmt.Errorf("auth: reading the admin: %w", err)
+	}
+	rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("auth: ending the sessions: %w", err)
+	}
+	ended, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("auth: ending the sessions: %w", err)
+	}
+	for _, q := range []string{
+		`DELETE FROM auth_totp WHERE user_id = $1::uuid`,
+		`DELETE FROM auth_recovery_codes WHERE user_id = $1::uuid`,
+		`DELETE FROM auth_email_tokens WHERE user_id = $1::uuid`,
+		`DELETE FROM invitations WHERE user_id = $1::uuid`,
+	} {
+		if _, err := tx.Exec(ctx, q, userID); err != nil {
+			return nil, fmt.Errorf("auth: revoking the credentials: %w", err)
+		}
+	}
+	if status != string(StatusActive) {
+		if _, err := tx.Exec(ctx, `UPDATE users SET status = 'ACTIVE', updated_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
+			return nil, fmt.Errorf("auth: activating the account: %w", err)
+		}
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{Action: audit.AdminRecovered, SubjectKind: audit.KindStaff, SubjectID: userID,
+		Field: "status", Before: status, After: string(StatusActive)}); err != nil {
+		return nil, err
+	}
+	for _, kind := range []string{JobRecoveryLink, JobAdminRecovered} {
+		if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: kind, Payload: encodeUserJob(userID, ended...)}); err != nil {
+			return nil, err
+		}
+	}
+	return ended, nil
+}
+
+// sendRecoveryLink is the handler of JobRecoveryLink: it closes the sockets of the ended sessions, stores the hash of a new token and mails
+// the link. It works for RecoveryTTL from now, once.
+func (s *Service) sendRecoveryLink(ctx context.Context, job jobs.Job) error {
+	userID, ended, err := decodeUserJob(job.Payload)
+	if err != nil {
+		s.log.Error("auth: a recovery link job cannot be read", "class", "payload")
+		return nil
+	}
+	// The operator's command ran in another process: the sockets of the sessions it ended close here.
+	for _, id := range ended {
+		s.sessionEnded(id)
+	}
+	r, ok, err := s.readRecipient(ctx, userID)
+	if err != nil || !ok {
+		return err
+	}
+	token := newToken()
+	hash := hashToken(token)
+	now := s.clock.Now()
+	if _, err := s.pool.Exec(ctx, `
+		INSERT INTO auth_email_tokens (token_hash, kind, user_id, created_at, expires_at)
+		VALUES ($1, 'RECOVERY', $2::uuid, $3, $4)`, hash, userID, now, now.Add(RecoveryTTL)); err != nil {
+		return jobs.Classify("database", err)
+	}
+	params := map[string]string{"first_name": r.firstName, "school": r.school, "link": s.baseURL + ConfirmPath + "#" + token}
+	err = s.mailer.Send(ctx, notify.Message{
+		To:      []string{r.email},
+		Subject: i18n.T(r.locale, i18n.MailRecoveryLinkSubject, params),
+		Text:    i18n.T(r.locale, i18n.MailRecoveryLinkBody, params),
+	})
+	if err != nil {
+		if _, delErr := s.pool.Exec(context.WithoutCancel(ctx), `DELETE FROM auth_email_tokens WHERE token_hash = $1`, hash); delErr != nil {
+			s.log.Error("auth: the token of an unsent recovery link could not be deleted", "class", "database")
+		}
+		return err
+	}
+	return nil
+}
+
+// sendAdminRecovered is the handler of JobAdminRecovered: every active DPO gets an email that the
+// operator recovered the admin account, with its name (UJ-11.S16).
+func (s *Service) sendAdminRecovered(ctx context.Context, job jobs.Job) error {
+	userID, _, err := decodeUserJob(job.Payload)
+	if err != nil {
+		s.log.Error("auth: an admin-recovered job cannot be read", "class", "payload")
+		return nil
+	}
+	var admin string
+	err = s.pool.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, userID).Scan(&admin)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleDPOAuditor))
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	dpos, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	for _, id := range dpos {
+		r, ok, err := s.readRecipient(ctx, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			continue
+		}
+		params := map[string]string{"first_name": r.firstName, "school": r.school, "admin": admin}
+		if err := s.mailer.Send(ctx, notify.Message{
+			To:      []string{r.email},
+			Subject: i18n.T(r.locale, i18n.MailAdminRecoveredSubject, params),
+			Text:    i18n.T(r.locale, i18n.MailAdminRecoveredBody, params),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}

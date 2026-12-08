@@ -13,7 +13,7 @@ export function linkIn(message: Message): string {
 }
 
 /** A staff member's second factor as this test set it up: the secret and the step of the last code used. */
-interface Factor {
+export interface Factor {
   secret: string;
   lastStep: number;
   recoveryCodes: string[];
@@ -131,4 +131,25 @@ export async function useSession(page: Page, who: StoredSession): Promise<void> 
   await page.context().addCookies(state.cookies);
   await page.goto('/');
   await expect(page).toHaveURL(who === 'lukas' ? '/' : '/overview');
+}
+
+const factorPath = (who: StoredSession) => join(sessionDir(), `${who}.factor.json`);
+
+/**
+ * Keeps the second factor the setup project set up for a stored session (its secret, the step of its
+ * last code and the recovery codes), so a test that uses the session can enter the code of a
+ * step-up (UJ-11.S2). The session template holds the same sealed secret.
+ */
+export function saveFactor(server: Server, email: string, who: StoredSession): void {
+  const factor = factorOf(server, email);
+  if (factor) writeFileSync(factorPath(who), JSON.stringify(factor));
+}
+
+/** The stored second factor of a stored session, known to this test's server from now on. */
+export function storedFactor(server: Server, who: StoredSession, email: string): Factor {
+  const factor = JSON.parse(readFileSync(factorPath(who), 'utf8')) as Factor;
+  const perServer = factors.get(server) ?? new Map<string, Factor>();
+  factors.set(server, perServer);
+  perServer.set(email, factor);
+  return factor;
 }

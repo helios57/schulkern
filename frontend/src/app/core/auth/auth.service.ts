@@ -224,8 +224,24 @@ export class AuthService {
     return answer;
   }
 
-  private async code<T>(path: string, code: string): Promise<CodeAnswer<T>> {
+  /**
+   * The step-up of a signed-in session (REQ-TECH-SEC-010, UJ-11.S2): the code (TOTP or a recovery
+   * code) renews the session's second factor for 10 minutes. The page has been open a while, so a
+   * session cookie that has run out is renewed once first.
+   */
+  async stepUp(code: string, recovery: boolean): Promise<CodeAnswer<Person>> {
+    const path = recovery ? '/auth/recovery/verify' : '/auth/totp/verify';
+    const first = await this.code<Person>(path, code, true);
+    if (first !== null) return first;
+    await this.send('/auth/refresh', { method: 'POST' });
+    return (await this.code<Person>(path, code))!;
+  }
+
+  private async code<T>(path: string, code: string): Promise<CodeAnswer<T>>;
+  private async code<T>(path: string, code: string, unauthorizedAsNull: true): Promise<CodeAnswer<T> | null>;
+  private async code<T>(path: string, code: string, unauthorizedAsNull = false): Promise<CodeAnswer<T> | null> {
     const response = await this.post(path, { code });
+    if (unauthorizedAsNull && response.status === 401) return null;
     if (response.status === 422) return { ok: false, problem: 'wrong' };
     if (response.status === 429) {
       const body = (await response.json().catch(() => ({}))) as { next_at?: string };

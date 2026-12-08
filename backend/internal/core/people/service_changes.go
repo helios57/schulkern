@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -367,6 +368,11 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 		}
 		want |= single
 	}
+	// A role grant is a sensitive action (REQ-TECH-SEC-010, UJ-11.S2): with a second factor older than
+	// 10 minutes nothing is written, and the page sends the same command again after the code.
+	if err := s.stepUp(ctx, p); err != nil {
+		return nil, err
+	}
 	var change *RoleChange
 	out := &corev1.SetRolesResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetRoles", out, func(tx pgx.Tx, now time.Time) error {
@@ -393,6 +399,21 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 		s.wake()
 	}
 	return out, nil
+}
+
+// stepUp refuses a sensitive action of a session whose second factor is older than
+// auth.StepUpWindow: FAILED_PRECONDITION "STEP_UP_REQUIRED", before anything is written.
+func (s *Service) stepUp(ctx context.Context, p session.Principal) error {
+	err := auth.StepUp(ctx, s.pool, p.SessionID, s.clock.Now())
+	switch {
+	case errors.Is(err, auth.ErrStepUpRequired):
+		return status.Error(codes.FailedPrecondition, auth.StepUpRequired)
+	case errors.Is(err, auth.ErrNoSession):
+		return status.Error(codes.Unauthenticated, "no session")
+	case err != nil:
+		return s.internal("checking the step-up")
+	}
+	return nil
 }
 
 // tellGuardian writes the notice of a change to a guardian's own link to a child, for her alone,

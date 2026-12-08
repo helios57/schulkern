@@ -19,6 +19,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -64,6 +65,7 @@ type Service struct {
 	clock   clock.Clock
 	log     *slog.Logger
 	notices *notify.Reader
+	auth    *auth.Service
 }
 
 // NewService returns the service.

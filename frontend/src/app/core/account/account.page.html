@@ -138,6 +138,23 @@
             </form>
           }
         </li>
+        <li class="sk-method" data-e2e="account.method.totp">
+          <div class="sk-method-text">
+            <div class="sk-sm sk-strong">{{ i18n.t('account.method.totp') }}</div>
+            <div class="sk-xs sk-muted">
+              {{ i18n.t(staff() ? 'account.method.totp.required' : 'account.method.totp.optional') }}
+            </div>
+          </div>
+          @if (secondFactor()) {
+            <span skChip tone="ok" data-e2e="account.method.totp.state"
+              ><sk-icon name="check" />{{ i18n.t('account.signin.active') }}</span
+            >
+          } @else if (sessions() !== null && !demo()) {
+            <a skButton routerLink="/account/factor" data-e2e="account.method.totp.setup">{{
+              i18n.t('account.method.totp.setup')
+            }}</a>
+          }
+        </li>
       </ul>
     }
     <p class="sk-xs sk-muted sk-m0" role="status" data-e2e="account.signin.status">
@@ -145,5 +162,74 @@
         {{ i18n.t('account.signin.password.saved') }}
       }
     </p>
+  </section>
+
+  <section skCard class="sk-account-card" aria-labelledby="ac-devices" data-e2e="account.sessions">
+    <div class="sk-vstack">
+      <h2 class="sk-h3" id="ac-devices">{{ i18n.t('account.sessions') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('account.sessions.lead') }}</p>
+    </div>
+    @if (sessions(); as list) {
+      <ul class="sk-ac-devices" data-e2e="account.sessions.list">
+        @for (s of list; track s.id) {
+          <li class="sk-ac-device" data-e2e="account.session">
+            <div class="sk-ac-device-text">
+              <strong data-e2e="account.session.device"
+                >{{ device(s) }}
+                @if (s.current) {
+                  <span skChip tone="primary" data-e2e="account.session.current">{{
+                    i18n.t('account.sessions.current')
+                  }}</span>
+                }
+              </strong>
+              <span class="sk-sm sk-muted">
+                <span data-e2e="account.session.browser">{{ browser(s) }}</span> ·
+                <span class="sk-num" data-e2e="account.session.last">{{ last(s) }}</span>
+              </span>
+            </div>
+            <button
+              skButton
+              [disabled]="sessionBusy()"
+              [attr.aria-label]="i18n.t('account.sessions.signOutLabel', { device: device(s) })"
+              (click)="signOut(s)"
+              data-e2e="account.session.signOut"
+            >
+              {{ i18n.t('account.sessions.signOut') }}
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (!sessionsFailed()) {
+      <p class="sk-sm sk-muted sk-m0" role="status">{{ i18n.t('account.sessions.loading') }}</p>
+    }
+    <div class="sk-sm" role="status" data-e2e="account.sessions.status">{{ status() }}</div>
+    @if (sessionsFailed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="account.sessions.failed">
+        <sk-icon name="alert" /> {{ i18n.t('account.sessions.failed') }}
+      </p>
+    }
+    <div class="sk-note sk-sm sk-ac-all">
+      <span>{{ i18n.t('account.sessions.allNote') }}</span>
+      @if (confirming()) {
+        <span class="sk-ac-confirm">
+          <button skButton (click)="confirming.set(false)" data-e2e="account.sessions.all.cancel">
+            {{ i18n.t('account.sessions.all.cancel') }}
+          </button>
+          <button
+            skButton
+            variant="danger"
+            [disabled]="sessionBusy()"
+            (click)="signOutAll()"
+            data-e2e="account.sessions.all.confirm"
+          >
+            {{ i18n.t('account.sessions.all.confirm') }}
+          </button>
+        </span>
+      } @else {
+        <button skButton variant="danger" (click)="confirming.set(true)" data-e2e="account.sessions.all">
+          {{ i18n.t('account.sessions.all') }}
+        </button>
+      }
+    </div>
   </section>
 </div>

@@ -107,6 +107,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.account.v1.AccountService/ListNotifications":     everyone,
 	"/schulkern.account.v1.AccountService/MarkNotificationsRead": everyone,
 	"/schulkern.account.v1.AccountService/GetSignInMethods":      everyone,
+	// Own account: devices and sessions (slice 1C.3), every signed-in person, her own sessions only
+	// (another person's session answers NOT_FOUND: account_test.go).
+	"/schulkern.account.v1.AccountService/ListSessions":   everyone,
+	"/schulkern.account.v1.AccountService/EndSession":     everyone,
+	"/schulkern.account.v1.AccountService/EndAllSessions": everyone,
 	// School settings: the reads are data the UI needs, for every signed-in role (PROTO-CONTRACTS
 	// §5); saving is the row "School settings, rooms, subjects, time windows, epochs of the year":
 	// ✓ school admin, – everyone else.

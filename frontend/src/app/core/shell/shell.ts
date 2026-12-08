@@ -24,6 +24,8 @@ import { School } from '../school';
 import { officeView } from '../people/office';
 import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
+import { StepUp } from '../auth/step-up';
+import { StepUpSheet } from './step-up.sheet';
 
 /** The label of each role (role switcher, account menu). */
 export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
@@ -53,7 +55,7 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
  */
 @Component({
   selector: 'sk-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Chip],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Chip, StepUpSheet],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -63,6 +65,8 @@ export class Shell {
   protected readonly session = inject(SessionStore);
   /** The notification list: the bell's unread count, live (slice 1A.9). */
   protected readonly notices = inject(NotificationStore);
+  /** The step-up prompt of a sensitive action (slice 1C.3, board Totp "Step-up"). */
+  protected readonly stepUp = inject(StepUp);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('menu');

@@ -147,6 +147,17 @@ test.describe('UJ-11 appearance and language', () => {
     expect(mails).toHaveLength(before + 1);
     expect(mails[0]!.subject).toBe(`Il tuo link di accesso per ${seed.school.name}`);
     expect(mails[0]!.text).toContain(`Ciao ${mirjam.firstName}`);
+
+    // Dates stay dd.MM.yyyy (slice 1C.3): the next day, her session list on Account names the other
+    // device's last activity with the date.
+    await server.clock.advance('24h');
+    await server.quiesce();
+    await page.reload();
+    await page.getByTestId('shell.account.open').click();
+    await page.getByTestId('shell.account.page').click();
+    await expect(page.getByTestId('account.title')).toHaveText('Account');
+    await expect(page.getByTestId('account.session.last')).toHaveText(['Adesso', /^11\.01\.2027, \d\d:\d\d$/]);
+    await shot('UJ-11.S13', 'Account');
   });
 
   test('"Wie das Gerät" follows the system from light to dark without reload; "Hell" stays light @UJ-11.E9', async ({
