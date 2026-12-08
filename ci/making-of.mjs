@@ -48,7 +48,11 @@ function loadDenylist(file) {
     const cat = /^#\s*category:\s*(.+)$/i.exec(line);
     if (cat) category = cat[1].trim();
     if (!line || line.startsWith('#')) continue;
-    if (line.startsWith('drop:')) drops.push(new RegExp(line.slice(5).trim(), 'iu'));
+    // Allowances belong to the privacy gate (ci/check-privacy.mjs); "transcript:" marks a pattern
+    // only this redaction uses.
+    if (line.startsWith('allow:') || line.startsWith('allow-author:')) continue;
+    if (line.startsWith('transcript:')) rules.push({ category, re: new RegExp(line.slice(11).trim(), 'giu') });
+    else if (line.startsWith('drop:')) drops.push(new RegExp(line.slice(5).trim(), 'iu'));
     else rules.push({ category, re: new RegExp(line, 'giu') });
   }
   if (rules.length === 0) throw new Error('the denylist is empty');

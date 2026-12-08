@@ -1,0 +1,348 @@
+// The privacy gate (AGENTS.md §9): no confidential term (the partner school's name, people and
+// places, its current software, the owner's hosts and paths) and no real personal number enters
+// the repository. The list of those terms is itself confidential, so it lives outside the
+// repository: in the environment variable SCHULKERN_PRIVACY_DENYLIST (CI: the secret of that name),
+// else in ~/.config/schulkern/making-of-denylist.txt (the developer machine).
+//
+//   node ci/check-privacy.mjs                 tracked files, commit messages, unpushed authors
+//   node ci/check-privacy.mjs --staged        the staged diff only (ci/hooks/pre-commit)
+//   node ci/check-privacy.mjs --patch <file>  a unified diff or `git log -p` output ("-": stdin)
+//   node ci/check-privacy.mjs --tree <dir>    every file under <dir> (ci/selftest.sh, no git)
+//   --counts                                  hits per file instead of one line per hit
+//
+// The denylist: one regular expression per line, case-insensitive; "#" starts a comment line;
+// "drop: <regex>" counts as a pattern too (ci/making-of.mjs drops whole transcript entries on it).
+// "allow: <regex>" exempts what it matches everywhere (a hit inside an allowed match is no hit);
+// "allow-author: <regex>" does so only on the author and committer lines of commits (the owner's
+// own address). Allow lines are confidential too, so they belong in the same list.
+// "transcript: <regex>" is a pattern for ci/making-of.mjs only: a broad shape (any domain, any
+// e-mail address, any long token) that redacts transcripts well but hits public code everywhere.
+// Entries are numbered in list order, comments left out, every kind of entry counted.
+//
+// Logs are public: a hit names the file, the line and the pattern's number in the list, never the
+// matched text and never the pattern. A path that hits is named by its position, not its text.
+//
+// Without a denylist it prints "privacy: not checked (no denylist)" and judges only the number
+// shapes below; with CI=true it fails instead, so CI can never pass unchecked.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, relative } from 'node:path';
+
+const args = process.argv.slice(2);
+const opt = (name) => {
+  const i = args.indexOf(name);
+  return i < 0 ? undefined : (args[i + 1] ?? '');
+};
+const counts = args.includes('--counts');
+
+// --- the denylist ---------------------------------------------------------------------------------
+
+function denylistText() {
+  const env = process.env.SCHULKERN_PRIVACY_DENYLIST;
+  if (env && env.trim()) return env;
+  const file = join(homedir(), '.config', 'schulkern', 'making-of-denylist.txt');
+  if (existsSync(file)) return readFileSync(file, 'utf8');
+  return undefined;
+}
+
+function parse(text) {
+  const deny = [];
+  const allow = [];
+  const allowAuthor = [];
+  let n = 0;
+  let broken = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    let list = deny;
+    let src = line;
+    n++;
+    if (line.startsWith('transcript:')) continue;
+    if (line.startsWith('allow-author:')) [list, src] = [allowAuthor, line.slice(13).trim()];
+    else if (line.startsWith('allow:')) [list, src] = [allow, line.slice(6).trim()];
+    else if (line.startsWith('drop:')) src = line.slice(5).trim();
+    try {
+      list.push({ n, re: new RegExp(src, 'giu') });
+    } catch {
+      console.log(`privacy: the denylist's entry #${n} is not a valid regular expression`);
+      broken++;
+    }
+  }
+  return { deny, allow, allowAuthor, broken };
+}
+
+const text = denylistText();
+let list = { deny: [], allow: [], allowAuthor: [], broken: 0 };
+if (text === undefined) {
+  if (process.env.CI === 'true') {
+    console.log('privacy: FAIL: no denylist (set the secret SCHULKERN_PRIVACY_DENYLIST); CI never passes unchecked');
+    process.exit(1);
+  }
+  console.log('privacy: not checked (no denylist); only the number shapes are judged');
+} else {
+  list = parse(text);
+  if (list.deny.length === 0) {
+    console.log('privacy: FAIL: the denylist holds no pattern');
+    process.exit(1);
+  }
+  if (list.broken) process.exit(1);
+}
+
+// --- number shapes gitleaks does not know -----------------------------------------------------------
+
+// Published example numbers, the only ones the repository may hold.
+const EXAMPLE_IBANS = new Set([
+  'CH4431999123000889012', // SIX, QR-bill implementation guidelines: the example QR-IBAN
+  'CH5800791123000889012', // SIX, QR-bill implementation guidelines: the example IBAN
+  'CH9300762011623852957', // the common Swiss example IBAN
+  'CH5604835012345678009', // SIX, IBAN documentation example
+  'DE89370400440532013000', // the common German example IBAN
+]);
+const EXAMPLE_AHV = new Set(['7561234567897']); // the example of the Central Compensation Office
+
+const IBAN_COUNTRIES = new Set(
+  'AD AT BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MT NL NO PL PT RO SE SI SK SM'.split(' '),
+);
+const ibanValid = (iban) => {
+  if (iban.length < 15 || iban.length > 34 || !IBAN_COUNTRIES.has(iban.slice(0, 2))) return false;
+  const moved = iban.slice(4) + iban.slice(0, 4);
+  let rest = 0;
+  for (const ch of moved) {
+    const v = ch >= 'A' ? ch.charCodeAt(0) - 55 : Number(ch);
+    rest = Number(`${rest}${v}`) % 97;
+  }
+  return rest === 1;
+};
+// EAN-13 check digit, as the AHV number (756.xxxx.xxxx.xc) carries it: a number with a wrong check
+// digit is no one's.
+const ahvValid = (digits) => {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(digits[i]) * (i % 2 ? 3 : 1);
+  return (10 - (sum % 10)) % 10 === Number(digits[12]);
+};
+
+const SHAPES = [
+  {
+    name: 'an IBAN that is no published example',
+    re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g,
+    bad: (m) => {
+      const iban = m.replace(/ /g, '');
+      return ibanValid(iban) && !EXAMPLE_IBANS.has(iban);
+    },
+  },
+  {
+    name: 'an AHV number (756.xxxx.xxxx.xx) that is no published example',
+    re: /(?<![\d.])756[. ]?\d{4}[. ]?\d{4}[. ]?\d{2}(?![\d.])/g,
+    bad: (m) => {
+      const digits = m.replace(/\D/g, '');
+      return ahvValid(digits) && !EXAMPLE_AHV.has(digits);
+    },
+  },
+  {
+    // A Swiss subscriber number never starts with 0 after the two-digit area code, so
+    // "+41 44 012 34 56" is the example range of the repository (unassigned, cannot reach anyone).
+    name: 'a Swiss phone number outside the example range (subscriber number starting with 0)',
+    // International form with or without spaces; the national form only as written for people
+    // ("044 012 34 56"), since a bare run of ten digits is mostly not a phone number.
+    re: /(?<![\w.+])(?:(?:\+41|0041) ?(?:\(0\) ?)?[1-9]\d ?\d{3} ?\d{2} ?\d{2}|0[1-9]\d[ /]\d{3} \d{2} \d{2})(?![\w.])/g,
+    bad: (m) => {
+      const digits = m
+        .replace(/\(0\)/, '')
+        .replace(/\D/g, '')
+        .replace(/^(?:0041|41|0)/, '');
+      return digits.length === 9 && digits[2] !== '0';
+    },
+  },
+];
+
+// --- judging -----------------------------------------------------------------------------------------
+
+const hits = [];
+const inside = (allowList, line, start, end) =>
+  allowList.some(({ re }) => {
+    re.lastIndex = 0;
+    for (const a of line.matchAll(re)) {
+      if (a.index <= start && a.index + a[0].length >= end) return true;
+      if (a[0].length === 0) break;
+    }
+    return false;
+  });
+
+// judge <where> <line> [author]: every pattern and shape against one line.
+function judgeLine(where, line, author = false) {
+  if (line.length > 20000) line = line.slice(0, 20000);
+  const allowList = author ? [...list.allow, ...list.allowAuthor] : list.allow;
+  for (const { n, re } of list.deny) {
+    re.lastIndex = 0;
+    for (const m of line.matchAll(re)) {
+      if (m[0].length === 0) break;
+      if (!inside(allowList, line, m.index, m.index + m[0].length)) {
+        hits.push({ where, what: `denylist pattern #${n}` });
+        break;
+      }
+    }
+  }
+  for (const { name, re, bad } of SHAPES) {
+    re.lastIndex = 0;
+    for (const m of line.matchAll(re)) {
+      if (bad(m[0]) && !inside(allowList, line, m.index, m.index + m[0].length)) {
+        hits.push({ where, what: name });
+        break;
+      }
+    }
+  }
+}
+
+function judgeText(file, content) {
+  content.split(/\r?\n/).forEach((line, i) => judgeLine({ file, line: i + 1 }, line));
+}
+
+const isText = (buf) => !buf.subarray(0, 8000).includes(0);
+
+// A path that hits is named by its number, so the log never shows its text.
+function judgePath(path, index, label) {
+  const before = hits.length;
+  judgeLine({ file: `(${label} #${index})`, line: 0 }, path);
+  for (const h of hits.slice(before)) h.what += ' in the path';
+}
+
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 30 });
+
+// A unified diff: only added lines count (everything ever in the history was added once). Lines
+// outside a file diff (commit headers and messages in `git log -p`) are judged as commit text.
+function judgePatch(patch) {
+  let file = '(commit text)';
+  let lineNo = 0;
+  let commit = '';
+  let inDiff = false;
+  let paths = 0;
+  for (const line of patch.split(/\r?\n/)) {
+    const c = /^commit ([0-9a-f]{7,40})/.exec(line);
+    if (c) {
+      commit = c[1].slice(0, 12);
+      inDiff = false;
+      file = `(commit ${commit})`;
+      lineNo = 0;
+      continue;
+    }
+    if (line.startsWith('diff --git ')) {
+      inDiff = true;
+      continue;
+    }
+    if (inDiff && line.startsWith('+++ ')) {
+      // git ends a path with a space by a tab and quotes one with special characters.
+      const p = line
+        .slice(4)
+        .replace(/\t$/, '')
+        .replace(/^"(.*)"$/, '$1')
+        .replace(/^b\//, '');
+      file = p;
+      const before = hits.length;
+      judgePath(p, ++paths, 'a path in the patch');
+      if (hits.length > before) file = `(a path in the patch #${paths})`;
+      continue;
+    }
+    if (inDiff && line.startsWith('--- ')) continue;
+    const h = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(line);
+    if (inDiff && h) {
+      lineNo = Number(h[1]);
+      continue;
+    }
+    if (inDiff) {
+      if (line.startsWith('+')) judgeLine({ file, line: lineNo }, line.slice(1));
+      if (line.startsWith('+') || line.startsWith(' ')) lineNo++;
+      continue;
+    }
+    lineNo++;
+    const author = /^(Author|Commit):/.test(line);
+    judgeLine({ file, line: lineNo }, line, author);
+  }
+}
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (name === 'node_modules' || name === '.git') continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+
+let scope;
+if (args.includes('--staged')) {
+  judgePatch(git('diff', '--cached', '--no-color', '--no-ext-diff', '-U0'));
+  scope = 'the staged diff';
+} else if (opt('--patch') !== undefined) {
+  const f = opt('--patch');
+  judgePatch(readFileSync(f === '-' ? 0 : f, 'utf8'));
+  scope = 'the patch';
+} else if (opt('--tree') !== undefined) {
+  const root = opt('--tree');
+  const files = walk(root);
+  files.forEach((p, i) => {
+    const rel = relative(root, p).split('\\').join('/');
+    judgePath(rel, i + 1, 'file');
+    const buf = readFileSync(p);
+    if (isText(buf)) judgeText(rel, buf.toString('utf8'));
+  });
+  scope = `${files.length} files`;
+} else {
+  const files = git('ls-files', '-z').split('\0').filter(Boolean);
+  let judged = 0;
+  files.forEach((p, i) => {
+    judgePath(p, i + 1, 'git ls-files entry');
+    if (!existsSync(p) || statSync(p).isDirectory()) return;
+    const buf = readFileSync(p);
+    if (!isText(buf)) return;
+    judged++;
+    judgeText(p, buf.toString('utf8'));
+  });
+  // Every commit message on the branch: the history is public once pushed.
+  const log = git('log', '--format=%x00%H%n%B');
+  let messages = 0;
+  for (const entry of log.split('\0').filter(Boolean)) {
+    const [sha, ...body] = entry.split('\n');
+    messages++;
+    body.forEach((l, i) => judgeLine({ file: `(message of ${sha.slice(0, 12)})`, line: i + 1 }, l));
+  }
+  // The author and committer lines of the commits not yet on origin/main.
+  let authors = 'no origin/main, authors not judged';
+  let hasBase = true;
+  try {
+    git('rev-parse', '--verify', '--quiet', 'origin/main');
+  } catch {
+    hasBase = false;
+  }
+  if (hasBase) {
+    const own = git('log', '--format=%H%x09%an <%ae>%x09%cn <%ce>', 'origin/main..HEAD').split('\n').filter(Boolean);
+    for (const row of own) {
+      const [sha, author, committer] = row.split('\t');
+      judgeLine({ file: `(author of ${sha.slice(0, 12)})`, line: 0 }, author, true);
+      judgeLine({ file: `(committer of ${sha.slice(0, 12)})`, line: 0 }, committer, true);
+    }
+    authors = `${own.length} unpushed commits' authors`;
+  }
+  scope = `${judged} text files, ${messages} commit messages, ${authors}`;
+}
+
+if (counts) {
+  const per = new Map();
+  for (const { where } of hits) per.set(where.file, (per.get(where.file) ?? 0) + 1);
+  for (const [file, n] of [...per].sort((a, b) => b[1] - a[1])) console.log(`privacy: ${n}\t${file}`);
+  const by = new Map();
+  for (const { what } of hits) by.set(what, (by.get(what) ?? 0) + 1);
+  for (const [what, n] of [...by].sort((a, b) => b[1] - a[1])) console.log(`privacy: ${n}\t${what}`);
+} else {
+  for (const { where, what } of hits) console.log(`privacy: ${where.file}:${where.line}: ${what}`);
+}
+const checked =
+  text === undefined
+    ? 'number shapes only'
+    : `${list.deny.length} patterns, ${list.allow.length + list.allowAuthor.length} allowances`;
+if (hits.length) {
+  console.log(`privacy: FAIL: ${hits.length} hits in ${scope} (${checked}); the matched text is never printed`);
+  process.exit(1);
+}
+console.log(`privacy: ok: ${scope} (${checked})`);

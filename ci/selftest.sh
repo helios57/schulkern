@@ -1105,6 +1105,55 @@ must_fail "log-scan: no server log at all" 'not measured: no server log' node "$
 : > "$LOGS/clean.log"
 must_fail "log-scan: server logs without a line" 'not measured: the 1 server logs hold no line' node "$T/ci/scan-logs.mjs" "$LOGS" "$ROOT/e2e/fixtures/seed.json"
 
+# --- privacy (ci/check-privacy.mjs) ---------------------------------------------------------------
+# The denylist comes through the environment, as in CI; the term is made up, and no literal in this
+# file has a number shape the check judges (each is put together at run time).
+PRIV="$T/docs/selftest-privacy.md"
+NOHOME="$TMP/no-home"
+mkdir -p "$NOHOME"
+privacy() { env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs" --tree "$T"; }
+# The made-up term is put together at run time too, so this file does not hit its own patterns.
+f=f
+term="Zebra${f}ink Geheim"
+privacy_list='# a comment
+zebra[f]ink[- ]geheim'
+must_pass "privacy on the clean tree" privacy "$privacy_list"
+echo "Die Schule heisst $term." > "$PRIV"
+must_fail "privacy: a denylisted term" 'privacy: docs/selftest-privacy\.md:1: denylist pattern #1$' privacy "$privacy_list"
+if grep -qiE "zebra${f}ink|zebra\[f\]" "$TMP/out.txt"; then
+  echo "selftest: privacy prints the matched text or the pattern"
+  bad=1
+fi
+must_fail "privacy: a drop: line is a pattern too" 'privacy: docs/selftest-privacy\.md:1: denylist pattern #2$' privacy "# x
+allow: nothing-of-this
+drop: schule heisst zebr[a]"
+must_pass "privacy: an allow: line exempts its match" privacy "zebra[f]ink
+allow: heisst zebra[f]ink geheim"
+restore docs/selftest-privacy.md
+echo 'harmless' > "$T/docs/zebra${f}ink-geheim.md"
+must_fail "privacy: a denylisted term in a path" 'privacy: \(file #[0-9]+\):0: denylist pattern #1 in the path' privacy "$privacy_list"
+rm -f "$T/docs/zebra${f}ink-geheim.md"
+must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
+must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
+cc=CH
+ahv=756
+cc41=+41
+mobile=79
+# A valid IBAN that is no published example, an AHV number with a valid check digit, a reachable
+# Swiss number; and the published examples, which pass.
+for planted in "IBAN|an IBAN that is no published example|${cc}66 0076 2011 6238 5295 8" \
+  "AHV number|an AHV number|${ahv}.9217.0769.85" \
+  "phone number|a Swiss phone number outside the example range|${cc41} 44 668 18 00" \
+  "national phone number|a Swiss phone number outside the example range|0${mobile} 123 45 67"; do
+  what=${planted%%|*}
+  rest=${planted#*|}
+  echo "Kontakt: ${rest#*|}" > "$PRIV"
+  must_fail "privacy: $what" "privacy: docs/selftest-privacy\\.md:1: ${rest%%|*}" privacy "$privacy_list"
+done
+echo "QR-IBAN ${cc}44 3199 9123 0008 8901 2, AHV 756.1234.5678.97, Tel. +41 44 012 34 56" > "$PRIV"
+must_pass "privacy: the published example numbers" privacy "$privacy_list"
+restore docs/selftest-privacy.md
+
 # --- image (ci/check-image.sh, on a file system as `docker export` writes it) ---------------------
 image_tar() { # image_tar <dir> <tar>: the tree as a tar, with Docker's own entries
   mkdir -p "$1/etc/ssl/certs" "$1/tmp" "$1/dev" "$1/proc" "$1/sys"

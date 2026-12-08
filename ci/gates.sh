@@ -34,10 +34,18 @@ if [ -n "${GATES_ONLY:-}" ]; then
   [ -n "$GATES_ONLY" ] || inner=""
 fi
 
+# The privacy gate's denylist lives outside the repository (AGENTS.md §9): CI sets
+# SCHULKERN_PRIVACY_DENYLIST from its secret, a developer machine keeps it in this file. The
+# container sees neither the host's home nor its environment, so the list goes in as a variable.
+if [ -z "${SCHULKERN_PRIVACY_DENYLIST:-}" ] && [ -f "${HOME:-}/.config/schulkern/making-of-denylist.txt" ]; then
+  SCHULKERN_PRIVACY_DENYLIST=$(cat "$HOME/.config/schulkern/making-of-denylist.txt")
+fi
+export SCHULKERN_PRIVACY_DENYLIST="${SCHULKERN_PRIVACY_DENYLIST:-}"
+
 status=0
 if [ -n "$inner" ]; then
   start_run
-  $compose run --rm -T "$@" dev sh ci/gates-inner.sh || status=$?
+  $compose run --rm -T -e SCHULKERN_PRIVACY_DENYLIST -e CI "$@" dev sh ci/gates-inner.sh || status=$?
   stop_services
 fi
 

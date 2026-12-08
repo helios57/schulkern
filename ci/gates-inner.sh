@@ -11,6 +11,10 @@
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
+# The privacy gate's denylist (ci/gates.sh) is confidential: kept in a shell variable that no other
+# gate's process inherits, and handed to the privacy check alone.
+privacy_denylist=${SCHULKERN_PRIVACY_DENYLIST:-}
+unset SCHULKERN_PRIVACY_DENYLIST
 OUT="$ROOT/ci/.out"
 mkdir -p "$OUT"
 # Reports and measurements of an earlier run must not vouch for this one (the step gate reads the
@@ -19,7 +23,7 @@ rm -rf "$OUT/server-logs"
 rm -f "$OUT/go-test.json" "$OUT/playwright.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
 
 # Every gate, in the order they run. GATES_ONLY may name only these.
-GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys log-scan gitleaks govulncheck npm-audit"
+GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys log-scan gitleaks privacy govulncheck npm-audit"
 for name in ${GATES_ONLY:-}; do
   case " $GATES " in
     *" $name "*) ;;
@@ -346,6 +350,15 @@ gitleaks() {
   echo "gitleaks: the working tree and $commits commits scanned"
 }
 
+# No confidential term in the tracked files, the commit messages or the unpushed authors
+# (ci/check-privacy.mjs). The denylist comes from outside the repository: ci/gates.sh passes
+# SCHULKERN_PRIVACY_DENYLIST (CI: the secret; locally read from ~/.config/schulkern/). With CI=true
+# a missing list fails the gate.
+privacy() {
+  need_git
+  SCHULKERN_PRIVACY_DENYLIST=$privacy_denylist node ci/check-privacy.mjs
+}
+
 govulncheck() {
   cd backend
   go -C ../tools tool govulncheck -C "$ROOT/backend" -tags e2e ./...
@@ -382,6 +395,7 @@ gate release-binary release_binary
 gate journeys journeys
 gate log-scan log_scan
 gate gitleaks gitleaks
+gate privacy privacy
 gate govulncheck govulncheck
 gate npm-audit npm_audit
 

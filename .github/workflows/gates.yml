@@ -44,6 +44,10 @@ jobs:
       - name: All gates
         # Through sh: the scripts need no executable bit on the runner.
         run: sh ci/gates.sh
+        env:
+          # The privacy gate's denylist, kept outside the repository (AGENTS.md §9). Without it the
+          # gate fails here (CI=true); the checker never prints a match or a pattern.
+          SCHULKERN_PRIVACY_DENYLIST: ${{ secrets.SCHULKERN_PRIVACY_DENYLIST }}
       # The journey screenshots of this build: the workflow "image" adds them to the test image.
       - name: Keep the screenshot gallery
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
