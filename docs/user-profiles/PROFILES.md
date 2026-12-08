@@ -73,7 +73,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Pickup verification & restrictions | ◐ manage list | – | – | ◐ | ◐ window | ✓ | – | – | ✓ | – | ✓ | – | – | – |
 | Announcements | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
 | Serial letters: write, preview, send, print | – | – | – | ◐ class teacher: guardians and students of the own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters; a class teacher also every letter sent to the own class | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | – | – | – |
+| Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters; a class teacher also every letter sent to the own class | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | R staff letters | – | – |
 | Chore lists (*Ämtli*): keep chores, assign, check | R own children | – | R own | ◐ own class | – | R | – | – | – | – | ✓ | – | – | – |
 | Transport pass lists: enter and view | ◐ own children (`custody`) | – | ◐ own | R own classes and coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | – | R own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
