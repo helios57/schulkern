@@ -160,8 +160,8 @@ Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards i
 
 | Board (planned) | Shows | Journey steps |
 | :--- | :--- | :--- |
-| PayrollSettings | Finance, admin: rate sets per calendar year (copy last year), payday, salary account, fund member number, account mapping | `UJ-18.S1`, `UJ-18.S15`, `UJ-18.S17`, `UJ-18.E6`, `UJ-18.E20` |
-| StaffPay | Finance, admin: staff list with pay kind, and one person's pay profile with its history (masked IBAN and AHV number, withholding tax, allowances); the one-time import of the profiles (dry run, report) | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S16`, `UJ-18.S17`, `UJ-18.E7`, `UJ-18.E13`, `UJ-18.E14`, `UJ-18.E15` |
+| PayrollSettings | Finance, admin: rate sets per calendar year (copy last year), payday, salary account, fund member number, account mapping | `UJ-18.S1`, `UJ-18.S15`, `UJ-18.S17`, `UJ-18.S21`, `UJ-18.E6`, `UJ-18.E20` |
+| StaffPay | Finance, admin: staff list with pay kind, and one person's pay profile with its history (masked IBAN and AHV number, withholding tax, allowances); the one-time import of the profiles (dry run, report) | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S16`, `UJ-18.S17`, `UJ-18.S21`, `UJ-18.S22`, `UJ-18.E7`, `UJ-18.E13`, `UJ-18.E14`, `UJ-18.E15` |
 | PayrollRuns | Finance, admin: runs by month with state, start a run, correction runs | `UJ-18.S4`, `UJ-18.E6` |
 | PayrollRun | Finance, admin: one run: payslips per person, hours and one-off lines, warnings, totals and employer contributions, approve (admin), payment file, withholding tax list, manual payments, old → new of a correction | `UJ-18.S4`, `UJ-18.S5`, `UJ-18.S7`, `UJ-18.S8`, `UJ-18.S11`, `UJ-18.S12`, `UJ-18.S15`, `UJ-18.S23`, `UJ-18.S24`, `UJ-18.S18`, `UJ-18.S20`, `UJ-18.S21`, `UJ-18.S22`, `UJ-18.E5`, `UJ-18.E17`, `UJ-18.E18`, `UJ-18.E19`, `UJ-18.E20` |
 | MyPayslips | Every paid staff member: own payslips and salary certificates (also on the phone) | `UJ-18.S6`, `UJ-18.S13`, `UJ-18.E2` |
