@@ -146,7 +146,7 @@ Every change, decision, cancellation or override that affects other people write
 | Override request approved or declined | The requester; an approved command then follows its own row |
 | Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering | That teacher (one notice per run) |
 | Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, sites and the site of a class or room, rooms, subjects, workload bands, unused time windows, theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
-| A student assigned to or removed from a chore | Family; the class teacher when the office did it (a check is live only) |
+| A student assigned to or removed from a chore | Family; the class teacher when the school admin did it (a check is live only) |
 | A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
 | A school doctor or dentist round planned or its date changed | Families of the classes (kind and date only; no child, no class, no state) |
 | A check entry marked *erfolgt* by the office, *entschuldigt* by a guardian, or removed or added by a class change | Live only (the office's and the guardian's views follow; nobody is told, no email, no push; only the state and the date are stored) |

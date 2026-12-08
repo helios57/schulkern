@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**226 requirements (184 MUST · 37 SHOULD · 5 COULD) · 19 journeys · 614 steps · 15 personas**
+**226 requirements (184 MUST · 37 SHOULD · 5 COULD) · 19 journeys · 618 steps · 15 personas**
 
 ## Journeys
 
@@ -106,7 +106,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-015` | SHOULD | Volunteer shifts (*Elternmitarbeit*) | `UP-09`, `UP-01`, `UP-08` | `UJ-04.S6` |
 | `REQ-CUST-COMM-016` | COULD | Parent council channel | `UP-01`, `UP-09` | `UJ-04.E7` |
 | `REQ-CUST-COMM-017` | MUST | Class phone list (opt-in) | `UP-01`, `UP-02` | `UJ-04.S12`, `UJ-04.E11` |
-| `REQ-CUST-COMM-018` | MUST | Serial letters (*Serienbriefe*) | `UP-12`, `UP-09`, `UP-01`, `UP-14` | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S12`, `UJ-19.S13`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E10`, `UJ-19.E11`, `UJ-19.E12`, `UJ-19.S19` |
+| `REQ-CUST-COMM-018` | MUST | Serial letters (*Serienbriefe*) | `UP-12`, `UP-09`, `UP-01`, `UP-14` | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S12`, `UJ-19.S13`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E10`, `UJ-19.E11`, `UJ-19.E12`, `UJ-19.E19`, `UJ-19.S19` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19` |
 | `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8` |
@@ -120,9 +120,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-FIN-011` | MUST | Fees & deposits | `UP-13`, `UP-08` | `UJ-08.S4`, `UJ-10.S4`, `UJ-10.E8` |
 | `REQ-CUST-FIN-012` | MUST | Pro rata & notice | `UP-01`, `UP-08` | `UJ-10.S4`, `UJ-03.S13`, `UJ-10.E7`, `UJ-05.E13` |
 | `REQ-CUST-FIN-013` | SHOULD | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.S16`, `UJ-05.E7`, `UJ-05.E18` |
-| `REQ-CUST-FIN-014` | MUST | Income-based tuition | `UP-02`, `UP-08` | `UJ-05.S5` |
+| `REQ-CUST-FIN-014` | MUST | Income-based tuition | `UP-02`, `UP-08` | `UJ-05.S5`, `UJ-05.E22` |
 | `REQ-CUST-FIN-015` | SHOULD | Payment plans | `UP-08`, `UP-02` | `UJ-05.S6` |
-| `REQ-CUST-FIN-016` | MUST | Childcare cost certificate | `UP-01` | `UJ-05.S7` |
+| `REQ-CUST-FIN-016` | MUST | Childcare cost certificate | `UP-01`, `UP-02` | `UJ-05.S7`, `UJ-05.E23` |
 | `REQ-CUST-FIN-017` | COULD | Debt collection dossier | `UP-08` | `UJ-05.S10` |
 | `REQ-CUST-FIN-018` | COULD | eBill | `UP-08` | `UJ-05.E9` |
 | `REQ-CUST-FIN-019` | MUST | Year-end deferral report | `UP-08` | `UJ-05.S12`, `UJ-05.E14` |
@@ -187,7 +187,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-PAY-008` | MUST | AHV annual salary list | `UP-08` | `UJ-18.S14`, `UJ-18.E10` |
 | `REQ-CUST-PAY-009` | MUST | Withholding tax by a rate entered by hand | `UP-08`, `UP-05` | `UJ-18.S8`, `UJ-18.E10` |
 | `REQ-CUST-PAY-010` | MUST | Confidential by default | `UP-04`, `UP-12`, `UP-10` | `UJ-18.S2`, `UJ-18.S6`, `UJ-18.E1`, `UJ-18.E2`, `UJ-18.E9`, `UJ-18.E11` |
-| `REQ-CUST-PAY-011` | MUST | Accounting export | `UP-08` | `UJ-18.S15`, `UJ-18.S24` |
+| `REQ-CUST-PAY-011` | MUST | Accounting export | `UP-08` | `UJ-18.S15`, `UJ-18.S24`, `UJ-18.E20` |
 | `REQ-CUST-PAY-012` | MUST | One-time import of the pay profiles | `UP-08` | `UJ-18.S16`, `UJ-18.E13`, `UJ-18.E14` |
 | `REQ-CUST-PAY-013` | MUST | Annual list for the accident and sickness insurers | `UP-08` | `UJ-18.S19`, `UJ-18.E16` |
 | `REQ-CUST-PAY-014` | SHOULD | Daily benefit with net compensation | `UP-08`, `UP-09` | `UJ-18.S20`, `UJ-18.E17` |
