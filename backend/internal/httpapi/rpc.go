@@ -187,6 +187,11 @@ func (a *authAPI) wsTicket(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, problem{Error: "second_factor_required"})
 		return
 	}
+	if errors.Is(err, auth.ErrNoSession) {
+		// The session ended, ran out or its account was locked since the request was authenticated.
+		writeJSON(w, http.StatusUnauthorized, problem{Error: "no_session"})
+		return
+	}
 	if err != nil {
 		a.internalError(w, r, "ws-ticket")
 		return

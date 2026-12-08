@@ -56,20 +56,26 @@ func (t Tickets) Issue(ctx context.Context, claims wsgrpc.TicketClaims, ttl time
 	now := t.s.clock.Now()
 	ticket := newToken()
 	err := t.s.withTx(ctx, func(tx dbtx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM auth_ws_tickets WHERE expires_at <= $1`, now); err != nil {
-			return err
-		}
 		// The account's row is held FOR SHARE until this commits: ActivateTOTP takes it FOR NO KEY UPDATE
 		// before it deletes the other sessions' tickets, so a ticket is either deleted by it or written
 		// after it and then refused below (the second statement reads what the activation committed).
+		// It is taken first, before any ticket row is touched, so the two never wait on each other in
+		// opposite orders. A session that has ended, expired or whose account is not active is no session.
 		var locked string
 		err := tx.QueryRow(ctx, `
 			SELECT u.user_id::text FROM auth_sessions s JOIN users u USING (user_id)
-			WHERE s.session_id = $1::uuid FOR SHARE OF u`, claims.SessionID).Scan(&locked)
+			WHERE s.session_id = $1::uuid AND u.status = 'ACTIVE' AND s.refresh_expires_at > $2 FOR SHARE OF u`,
+			claims.SessionID, now).Scan(&locked)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoSession
 		}
 		if err != nil {
+			return err
+		}
+		// Expired tickets go in passing; one another transaction is deleting is left to it.
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM auth_ws_tickets WHERE ticket_hash IN (
+				SELECT ticket_hash FROM auth_ws_tickets WHERE expires_at <= $1 FOR UPDATE SKIP LOCKED)`, now); err != nil {
 			return err
 		}
 		// Written only while the session is still full, by the rule of stateOf.

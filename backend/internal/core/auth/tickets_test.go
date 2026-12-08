@@ -239,6 +239,12 @@ func TestTickets_noTicketSurvivesTheActivationOfASecondFactor(t *testing.T) {
 			t.Fatal(err)
 		}
 		code := f.code(t, setup.Secret)
+		// A ticket of the other session that has expired but is still stored: the sweep of Issue and the
+		// deletion of the activation both want it (they must not deadlock, 40P01).
+		if _, err := f.svc.IssueTicket(ctx, other); err != nil {
+			t.Fatal(err)
+		}
+		f.clock.Advance(auth.TicketTTL + time.Second)
 		start := make(chan struct{})
 		stop := make(chan struct{})
 		var issued []string
@@ -289,5 +295,47 @@ func TestTickets_noTicketSurvivesTheActivationOfASecondFactor(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+	}
+}
+
+// A ticket of a session that needs its second factor opens no socket, even when the factor appeared
+// without the activation that deletes tickets (a row written directly): Redeem judges the state too.
+func TestTickets_redeemRefusesASessionThatNeedsItsSecondFactor(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	id, _ := f.identity(t, seed.Mirjam)
+	ticket, err := f.svc.IssueTicket(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, $2, $3, $3)`,
+		id.UserID, []byte{0}, f.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_ws_tickets WHERE session_id = $1::uuid`, id.SessionID); n != 1 {
+		t.Fatalf("%d tickets, want the one issued", n)
+	}
+	if _, err := f.svc.Tickets().Redeem(ctx, ticket); !errors.Is(err, wsgrpc.ErrTicketInvalid) {
+		t.Fatalf("a ticket of a session that now needs its code: %v", err)
+	}
+	// Issue says the session is gone when it is, and that it needs its code when it does.
+	if _, err := f.svc.IssueTicket(ctx, id); !errors.Is(err, auth.ErrSecondFactorRequired) {
+		t.Fatalf("IssueTicket: %v", err)
+	}
+	if _, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{SessionID: id.SessionID, Roles: []string{"GUARDIAN"}}, 0); !errors.Is(err, auth.ErrSecondFactorRequired) {
+		t.Fatalf("Issue for a session that needs its code: %v", err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, id.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{SessionID: id.SessionID, Roles: []string{"GUARDIAN"}}, 0); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("Issue for a locked account: %v", err)
+	}
+	f.clock.Advance(auth.RefreshTTL + time.Minute)
+	if _, err := f.pool.Exec(ctx, `UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, id.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{SessionID: id.SessionID, Roles: []string{"GUARDIAN"}}, 0); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("Issue for an expired session: %v", err)
 	}
 }
