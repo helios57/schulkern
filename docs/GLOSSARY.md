@@ -8,6 +8,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | :--- | :--- | :--- |
 | *Abholberechtigte* | `authorized_pickup_persons` | People allowed to pick up a child (e.g. grandparents), maintained by custodial guardians. |
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
+| *Darf allein gehen* | may leave alone | Per child: always, only with a note for the day, or never; shown with the pickup persons in care and safety (`REQ-CUST-OPS-011`). |
 | *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |
 | *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. Leadership decides each one individually; there is no quota ([ADR-22](DECISIONS.md)). |
 | *Einschreibung* | `enrolment` | A student's place in an offering for one epoch. States, warnings and the draw: [DATA-MODEL §4](architecture/DATA-MODEL.md). |
@@ -28,6 +29,9 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
+| *Spielgruppe* | grade `0` | Playgroup year before Kindergarten; `student_enrollments.grade = 0` ([DATA-MODEL](architecture/DATA-MODEL.md)). |
+| *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class, kitchen and bus views filter by it (`REQ-CUST-GOV-024`). |
+| *10. Schuljahr* | grade `12` | Voluntary tenth school year after OS 9. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
 | *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |
 | *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |

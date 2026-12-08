@@ -64,7 +64,7 @@ erDiagram
 | `learning` | `learning_reports`, `support_plans`, `therapy_slots` | Released reports immutable (`sha256`); support plans in the health tier |
 | `health` | `student_health_profiles` | Encrypted fields (ADR-07) |
 | `absences` | `absences`, `leave_requests` | Leave decided individually, no quota (ADR-22); emits the core fact `StudentAbsenceChanged` |
-| `meals` | `meal_subscriptions`, `meal_day_overrides`, `menus` | `UNIQUE (student_id, meal_date)` with separate `kitchen_attending` / `billable` |
+| `meals` | `meal_subscriptions`, `meal_day_overrides`, `menus` | `meal_day_overrides UNIQUE (student_id, meal_date)` changes only the kitchen count: subscriptions are billed in advance per weekday and billing period, and a cancelled meal is credited only by a *Kulanz* credit line in `billable_lines` (`REQ-CUST-OPS-004`); staff and guest meals at their own price (`REQ-CUST-OPS-014`) |
 | `bus` | `bus_routes`, `bus_stops`, `bus_subscriptions`, `bus_ride_overrides`, `bus_checkins` | Check-ins idempotent |
 | `care` | `care_offers`, `care_bookings`, `care_checkins` | Capacity and its own cutoff are soft rules |
 | `safety` | `attendance_sessions`, `attendance_records`, `missing_child_cases`, `emergency_broadcasts`, `broadcast_acks`, `evacuation_events`, `evacuation_marks`, `incident_reports`, `medication_plans`, `medication_administrations` | `UNIQUE (session_id, student_id)`; expected children come from `Presence` |

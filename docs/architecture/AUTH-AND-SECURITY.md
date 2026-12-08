@@ -57,7 +57,7 @@ The contract is [PROFILES.md §3](../user-profiles/PROFILES.md), including the t
 
 ## 5. Health Tier & Access Log
 
-- **Encryption** (`internal/crypto`, used by `health`, `learning`, `safety`): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version` prefix; keys from `SCHULKERN_FIELD_KEYS` (first encrypts, all decrypt); `rotate-keys` re-encrypts online, including rows of disabled features; an AAD mismatch fails closed with an alert.
+- **Encryption** (`internal/crypto`, used by `health`, `learning`, `safety`; with the same scheme core seals the TOTP secret and a student's AHV number, and `payroll` the IBAN and AHV number of a pay profile with `AAD = user_id ":" field_name`, [ADR-07](../DECISIONS.md)): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version` prefix; keys from `SCHULKERN_FIELD_KEYS` (first encrypts, all decrypt); `rotate-keys` re-encrypts online, including rows of disabled features; an AAD mismatch fails closed with an alert.
 - **Access log:** every health-tier read, write, export or delete calls `audit.append(...)` in the same, short transaction; schema separation in [OPERATIONS §1](OPERATIONS-AND-DEPLOYMENT.md).
 - **Projections** for kitchen, bus and care contain only the core diet/allergen tags ([DATA-MODEL §3](DATA-MODEL.md)): consent-gated, never diagnoses, not health tier and not logged. Email, push, iCal and printouts never contain health or absence details, and push texts never name a child.
 - **DSAR export:** ZIP with JSON + PDF summary + documents, within 30 days (Art. 25 nDSG).

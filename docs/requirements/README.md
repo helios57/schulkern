@@ -56,6 +56,6 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 | Card payments, TWINT, direct debit | QR-bill + bank reconciliation; eBill is a `COULD` |
 | Direct bank connection (EBICS) | camt/pain files uploaded by finance |
 | Library, inventory, point of sale | Not school–family workflow |
-| Pupil and staff ID cards | Built only if the school asks (owner, 2026-12-08) |
+| Pupil and staff ID cards, folder labels | Built only if the school asks (owner, 2026-12-08); every screen prints through the print view (`REQ-TECH-RPC-013`) |
 | Native mobile apps, SMS gateway | Installable PWA, email, Web Push, printed call lists |
 | Built-in sync with every existing system | Adapters + CSV/iCal; one package per named system on request (`REQ-TECH-SYS-011`) |

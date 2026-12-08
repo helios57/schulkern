@@ -34,6 +34,7 @@ One package per core area or feature. Feature packages are registered only when 
 | `safety.v1` | feature | Roll call, missing-child cases, late/early pickups, broadcasts + acks, evacuation, incidents, medication |
 | `comm.v1` | feature | Announcements/RSVP, photo tags, threads with quiet hours, conferences, child calendar (all `CalendarSource`s), volunteers |
 | `finance.v1` | feature | Tariffs, split contracts, billing runs (consume `billable_lines`), credit notes, payment plans, dunning, camt import, refunds, exports, certificates |
+| `payroll.v1` | feature | `PayrollService`: rate sets, pay profiles and their one-time import, runs (start, recompute, approve with step-up, correction runs), payslips, payment files, withholding tax lists, salary certificates, AHV annual list ([ADR-28](../DECISIONS.md)) |
 | `admissions.v1` | feature | Pipeline, trial days, offers, `AcceptContract`, re-enrollment |
 | `m365.v1` | feature | Binding status, retry |
 

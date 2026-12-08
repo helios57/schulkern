@@ -105,6 +105,7 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Tuition tariffs, sibling & income-based discounts, deposits
 - SIX QR-bill v2.4, `camt.054` auto-reconciliation, refunds via `pain.001`
 - Booking export for Banana and your fiduciary (Bexio/Abacus adapters on demand); 10-year GeBüV archive
+- Monthly payroll for a small staff: payslips, salary payment file, salary certificates with the tax office barcode
 - nDSG-grade privacy: encrypted health data, separated audit log, DSAR export
 - Microsoft Teams class teams, from lower secondary (OS) only, with consent
 - The school's own look: logo, colour, corners and font, changed live by the admin
@@ -312,7 +313,7 @@ schulkern/
 | :---: | :--- |
 | **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: sign-in link and password, then Microsoft and Google, permissions, people, roster import, settings, notifications, personal appearance |
 | **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview, epoch and year reports as PDF → first test version** |
-| **3** | School fees and meals: tuition with QR-bills and bank reconciliation, lunch subscriptions and meal money, kitchen view, so the school can retire its old databases |
+| **3** | School fees and meals: tuition with QR-bills and bank reconciliation, the childcare cost certificate, lunch billed in advance, staff meals, kitchen view, so the school can retire its old databases |
 | **4** | Payroll: monthly salaries of the staff, payslips, salary payments, salary certificates and the AHV annual list, so the school can drop its old staff database too |
 | **5–10** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
 | **11** | Full import, rollover, incident response, benchmark → **v1.0** |
