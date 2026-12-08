@@ -2,13 +2,13 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 208 Requirements (161 MUST · 41 SHOULD · 6 COULD)
+## Catalogue: 209 Requirements (161 MUST · 43 SHOULD · 5 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
 | Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 31 |
 | Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 17 |
-| Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 16 |
+| Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 17 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 18 |
 | Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 25 |
 | Admissions & lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 11 |
@@ -56,5 +56,6 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 | Card payments, TWINT, direct debit | QR-bill + bank reconciliation; eBill is a `COULD` |
 | Direct bank connection (EBICS) | camt/pain files uploaded by finance |
 | Library, inventory, point of sale | Not school–family workflow |
+| Pupil and staff ID cards | Built only if the school asks (owner, 2026-12-08) |
 | Native mobile apps, SMS gateway | Installable PWA, email, Web Push, printed call lists |
 | Built-in sync with every existing system | Adapters + CSV/iCal; one package per named system on request (`REQ-TECH-SYS-011`) |

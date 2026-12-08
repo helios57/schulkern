@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
 - **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-013`–`REQ-CUST-FIN-018`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
-- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S7 needs `care` as well (Phase 6).
+- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S7 is Phase 3: the care share of the tuition and paid meals; paid *Hort* and holiday care join once `care` is on (Phase 6).
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
   2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines (bus and care lines once those features are on).
@@ -36,7 +36,7 @@
 
 ### `UJ-05.S7` — Annual Childcare Cost Certificate
 1. **Action:** On `2027-01-10`, `UP-01` downloads the 2026 childcare certificate.
-2. **Expected:** For Leo in 2026, only what was paid: the care share of his tuition (the monthly amount `UP-08` set on the contract, times the months paid), paid meals, and paid *Hort* and holiday care; it matches the payments to the Rappen and is in her language. Nora is not listed, because she is above the age limit for the deduction that finance set.
+2. **Expected:** For Leo in 2026, only what was paid: the care share of his tuition (the monthly amount `UP-08` set on the contract, times the months paid), and paid meals (paid *Hort* and holiday care are added once `care` is on); it matches the payments to the Rappen and is in her language. Nora is not listed, because she is above the age limit for the deduction that finance set.
 
 ### `UJ-05.S8` — Overpayment Credit & `pain.001` Refund
 1. **Action:** A `camt.054` pays `CHF 1'250.00` on a `CHF 1'200.00` invoice; `UP-01` asks for a payout; `UP-08` approves (step-up).

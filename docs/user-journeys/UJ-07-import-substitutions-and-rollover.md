@@ -9,7 +9,7 @@
 
 ### `UJ-07.S1` — CSV Dry-Run, Atomic Import & Invitation Wave
 1. **Action:** `UP-09` uploads the bundle as a dry run.
-2. **Expected:** Nothing committed. Errors: row 24 IBAN checksum, row 31 missing postal code. Warning: row 12 below 5 half-days.
+2. **Expected:** Nothing committed. Errors: row 24 IBAN checksum, row 31 missing postal code. Warning: row 12 below 5 half-days. The column *Passwort Lernplattform* is listed as *ignoriert* and never stored.
 3. **Action:** `UP-09` fixes the two errors, confirms row 12 with the override reason *"agreed reduced week"*, commits, and starts invitation wave 1 (primary guardians).
 4. **Expected:** Everything in one transaction; row 12 carries the override badge. Invitations in each guardian's language (`de-CH` with `ss`, `fr-CH`, `it-CH`, `en`). No invitation leaves before the wave is started. A rejected address is `UJ-17.S16`.
 
@@ -35,7 +35,7 @@
 
 ### `UJ-07.S7` — Yearly Export for the Official Pupil Statistics
 1. **Action:** `UP-09` exports the pupil statistics with the reference date `2026-09-15`.
-2. **Expected:** One CSV with a row per pupil enrolled on that date: name, birth date, sex, nationality, first language, home municipality (postal code and town of the household recorded on the enrollment), grade, class, curriculum status and AHV number (`UJ-17.S58`). Pupils who left before the date or enter after it are not in it. The export is in the admin audit trail with the reference date and the number of rows, never with the AHV numbers.
+2. **Expected:** One CSV with a row per pupil enrolled on that date: name, birth date, sex, nationality, first language, home municipality (postal code and town of the household recorded on the enrollment), grade, class, curriculum status and AHV number (`UJ-17.S58`). Pupils who left before the date or enter after it are not in it. A second CSV for staff on the same date holds birth date, sex, nationality, first language and AHV number. The export is in the admin audit trail with the reference date and the number of rows, never with the AHV numbers.
 
 ## Edge Cases
 

@@ -20,3 +20,4 @@
 | `REQ-CUST-COMM-014` | SHOULD | **Attachments & out-of-office:** allow-listed types with a size limit; out-of-office with auto-reply and delegate. |
 | `REQ-CUST-COMM-015` | SHOULD | **Volunteer shifts (*Elternmitarbeit*):** capacity, sign-up/swap, household hour obligation, optional year-end billing draft for missing hours. |
 | `REQ-CUST-COMM-016` | COULD | **Parent council channel:** one-way announcements by parent representatives after the school admin's approval. |
+| `REQ-CUST-COMM-017` | SHOULD | **Class phone list (opt-in):** guardians see a phone list of their child's class that holds only the numbers whose owners agreed to share them (one consent per guardian, revocable at any time, off by default); nobody else's number, address or email appears (the partner school's current practice, owner 2026-12-08). |

@@ -1,7 +1,7 @@
 # User Journey `UJ-04`: Announcements, Quiet-Hours Messaging, Conferences & iCal Sync
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-09` (School Admin)
-- **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-016`, `REQ-CUST-GOV-010`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-009`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-004`, `REQ-TECH-QA-010`
+- **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-017`, `REQ-CUST-GOV-010`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-009`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-004`, `REQ-TECH-QA-010`
 - **Features:** `comm`: S1–S6, S8–S10, E1, E3–E5, E7–E10. Core: the iCal feed (S4 token and file, E2) and notifications (S7, S11, E6). S4's calendar shows whatever enabled features feed it (here all).
 - **Preconditions:** teacher quiet hours `17:30–07:30` Mon–Fri and all weekend; *Hort* duty `15:30–18:30` (`UP-07`); a 3-day OS *Klassenlager* running with a duty leader; `UP-04` offers 6 conference slots from `16:00` in 30-minute steps.
 
@@ -53,6 +53,10 @@
 1. **Action:** `UP-01` switches *Push auf diesem Gerät* on in her home-screen iPhone app (screens: `Account`); a teacher replies in a thread.
 2. **Expected:** The reply triggers a push with only *"Neue Nachricht"* and a deep link (payload decrypted in the test, no child's name); the email still arrives. Her desktop, without the switch, gets no push.
 
+### `UJ-04.S12` — Class Phone List with Consent
+1. **Action:** In her account `UP-01` agrees to share her mobile number with Leo's class; Sandra (`UP-02`) has not agreed; then `UP-01` opens *Telefonliste* of Leo's class.
+2. **Expected:** The list shows the guardians who agreed, with name, child and the shared number (Mirjam's mobile); Sandra is not on it; no address or email appears. When Mirjam withdraws her consent, her row disappears from every open list live.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -67,3 +71,4 @@
 | `UJ-04.E8` | Sandra registers Mael for the excursion of `UJ-04.S1` on `2026-10-03`, one day after the deadline. | Warning *"deadline passed"*; the registration goes to `UP-04` (the event's author) as a request; he accepts it with a reason (badge, audit row) and Mael is on the list, or declines with a reason. |
 | `UJ-04.E9` | With separate slots disabled, Sandra books a second slot for Mael while Reto holds `17:00`. | Warning *"Mael already has a conference (17:00)"*; she is offered to join that slot; joining shows both parents on `UP-04`'s list and no second slot is taken. |
 | `UJ-04.E10` | `UP-01` revokes Leo's photo consent after photos tagging him were published. | Leo's photos are hidden from everyone within one minute (`clock.Clock`); the other photos of the set stay. |
+| `UJ-04.E11` | Teacher `UP-04` and a guardian of another class request the phone list of Leo's class by ID. | `PERMISSION_DENIED` for both: only guardians of a child in the class see it; the class teacher uses the office's contact data. |
