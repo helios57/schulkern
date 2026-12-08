@@ -142,6 +142,17 @@ func (s *Service) StartOAuth(ctx context.Context, name string, link *Identity) (
 	state, verifier, nonce, browser := newToken(), newToken(), newToken(), newToken()
 	now := s.clock.Now()
 	err = s.withTx(ctx, func(tx dbtx) error {
+		// The session first (the lock order): its row is held FOR KEY SHARE, as the insert's foreign key
+		// would, before the cascade children are swept; a session deleted meanwhile is none.
+		if linkSession != nil {
+			var held string
+			if err := tx.QueryRow(ctx, `SELECT session_id::text FROM auth_sessions WHERE session_id = $1::uuid FOR KEY SHARE`, *linkSession).Scan(&held); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrNoSession
+				}
+				return err
+			}
+		}
 		// Attempts nobody finished go in passing: the table holds at most 10 minutes of starts.
 		if _, err := tx.Exec(ctx, `
 			DELETE FROM auth_oauth_states WHERE state_hash IN (
@@ -154,6 +165,9 @@ func (s *Service) StartOAuth(ctx context.Context, name string, link *Identity) (
 			hashToken(state), name, verifier, nonce, hashToken(browser), linkSession, now.Add(OAuthStateTTL))
 		return err
 	})
+	if errors.Is(err, ErrNoSession) {
+		return OAuthStart{}, err
+	}
 	if err != nil {
 		return OAuthStart{}, fmt.Errorf("auth: storing an OAuth state: %w", err)
 	}

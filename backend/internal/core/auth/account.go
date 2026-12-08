@@ -192,7 +192,8 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 // in key order (people.lockActorAnd sorts user_ids):
 //
 //  1. the command's advisory lock (command),
-//  2. the address's auth_password_attempts row (FOR UPDATE),
+//  2. the address's auth_password_attempts row (FOR UPDATE), and the students rows of a roster commit or
+//     an invitation wave (key order, FOR UPDATE): a student's account follows her row,
 //  3. the account's users row (lockAccount, FOR NO KEY UPDATE or stronger; FOR SHARE for Tickets.Issue),
 //  4. the credential rows: auth_passwords, auth_totp, auth_recovery_codes, auth_oauth_links,
 //     auth_email_tokens, invitations,

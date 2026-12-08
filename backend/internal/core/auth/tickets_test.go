@@ -12,6 +12,8 @@ import (
 	"time"
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
@@ -667,6 +669,10 @@ func TestLockOrder_passwordSignInAndPasswordChange(t *testing.T) {
 func TestLockOrder_signOutIssueAndActivation(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
+	codeHash, err := passwords.Hash(ctx, "ABCDEFGH", passwords.DefaultParams)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []struct {
 		name string
 		run  func(id auth.Identity, tokens auth.Tokens, code string) error
@@ -691,6 +697,19 @@ func TestLockOrder_signOutIssueAndActivation(t *testing.T) {
 				t.Fatal(err)
 			}
 			code = f.code(t, setup.Secret)
+		}
+		// Rows for every probe to find, so each can fail: a credential row of each kind and a ticket.
+		if _, err := f.pool.Exec(ctx, `INSERT INTO auth_totp (user_id, secret, created_at) VALUES ($1::uuid, $2, $3) ON CONFLICT (user_id) DO NOTHING`,
+			id.UserID, []byte{0}, f.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(ctx, `INSERT INTO auth_recovery_codes (user_id, code_hash, created_at) VALUES ($1::uuid, $2, $3)`, id.UserID, codeHash, f.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if c.name != "Issue" {
+			if _, err := f.svc.IssueTicket(ctx, id); err != nil {
+				t.Fatal(err)
+			}
 		}
 		tx, err := f.pool.Begin(ctx)
 		if err != nil {
@@ -732,5 +751,47 @@ func TestLockOrder_signOutIssueAndActivation(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+	}
+}
+
+// StepUpHeld keeps the actor's session alive until the command commits: while a transaction has read it
+// with StepUpHeld, deleting that session waits (here: lock_timeout fails it), and once the transaction
+// has committed the deletion goes through.
+func TestStepUpHeld_theSessionLastsUntilTheCommit(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	id, _ := f.signInOn(t, seed.Mirjam, chromeUA)
+	tx, err := f.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.StepUpHeld(ctx, tx, id.SessionID, f.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	del := func() error {
+		return pgx.BeginFunc(ctx, f.pool, func(other pgx.Tx) error {
+			if _, err := other.Exec(ctx, `SET LOCAL lock_timeout = '300ms'`); err != nil {
+				return err
+			}
+			_, err := other.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID)
+			return err
+		})
+	}
+	var pgErr *pgconn.PgError
+	if err := del(); !errors.As(err, &pgErr) || pgErr.Code != "55P03" {
+		t.Fatalf("a deletion of the session while a command depends on it: %v", err)
+	}
+	// A plain read does not hold it.
+	if err := auth.StepUp(ctx, tx, id.SessionID, f.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := del(); err != nil {
+		t.Fatalf("the deletion after the commit: %v", err)
+	}
+	if err := auth.StepUpHeld(ctx, f.pool, id.SessionID, f.clock.Now()); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("StepUpHeld on a deleted session: %v", err)
 	}
 }

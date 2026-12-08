@@ -65,6 +65,11 @@ func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids
 			valid = append(valid, id)
 		}
 	}
+	// Students first (key order), then users (the lock order, lockAccount): a roster commit takes them in
+	// the same order, so a wave and a commit that share people cannot each hold one and want the other.
+	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY student_id FOR UPDATE`, valid); err != nil {
+		return Wave{}, nil, fmt.Errorf("people: locking the invitees: %w", err)
+	}
 	if _, err := db.Exec(ctx, `
 		SELECT 1 FROM users WHERE user_id IN (
 			SELECT user_id FROM students WHERE student_id = ANY($1::uuid[]) AND user_id IS NOT NULL
