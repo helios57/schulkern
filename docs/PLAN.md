@@ -72,7 +72,7 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 | Phase | Delivers | Journey steps | Requirement focus (`REQ-CUST-…` unless marked `SYS`, `RPC`, `DB`, `SEC`, `QA`, `TECH-OPS`) |
 | :---: | :--- | :--- | :--- |
 | 0 | Walking skeleton, sessions, staff MFA, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S3, S6, S8–S10, E2–E7, E9; UJ-12.S1–S4, E1, E2, E5–E7; UJ-13.S4–S7, S9, S11, S12, E3–E8 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`, `-012` (demo mode); `TECH-OPS-001`–`004`, `-005` (backup-age alert), `-010`; `SEC-003` (TOTP) |
-| 1 | Minimal core: people, classes and coaches, roster upload, invitations, notifications, settings (time windows, rooms, subjects), audit trail, password sign-in, then Microsoft and Google, account, personal appearance | UJ-01.S1, S2, S4, S5, S7, S11, S12, E1, E8, E10; UJ-11.S1, S2, S8, S9, S12, S13, S14, S16, S17, E3, E9, E11, E12–E15, E18; UJ-13.S1, E1; UJ-17.S1–S20, S22, S24, S25, S49–S51, S58–S62, S67, E1–E8, E10–E12, E30; UJ-19.S1–S13, S19, S20, E1–E12, E19, E20, E23–E25 | `ACAD-001`; `GOV-001`, `-009`, `-012` (sessions, second factor), `-015`, `-021`, `-023`–`-025`; `COMM-005`, `-010`; `SEC-001`–`005` (`-005`: a student's AHV number), `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012`, `-013` (print view); `OPS-019`, `-020`; `GOV-026`; `COMM-018` (milestone 1D) |
+| 1 | Minimal core: people, classes and coaches, roster upload, invitations, notifications, settings (time windows, rooms, subjects), audit trail, password sign-in, then Microsoft and Google, account, personal appearance | UJ-01.S1, S2, S4, S5, S7, S11, S12, E1, E8, E10; UJ-11.S1, S2, S8, S9, S12, S13, S14, S16, S17, E3, E9, E11, E12–E15, E18; UJ-13.S1, E1; UJ-17.S1–S20, S22, S24, S25, S49–S51, S58–S62, S67, E1–E8, E10–E12, E30; UJ-19.S1–S13, S19, S20, E1–E12, E19, E20, E23–E27 | `ACAD-001`; `GOV-001`, `-009`, `-012` (sessions, second factor), `-015`, `-021`, `-023`–`-025`; `COMM-005`, `-010`; `SEC-001`–`005` (`-005`: a student's AHV number), `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012`, `-013` (print view); `OPS-019`, `-020`; `GOV-026`; `COMM-018` (milestone 1D) |
 | **2** | **`epochs` feature → first test version** | UJ-01.S13; UJ-02.S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E7, E9–E13, E15; UJ-11.S10, S11, E10; UJ-13.S2, S3, S8, S10, E2; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S23, S26–S32, S34–S42, S45–S48, S52–S57, S63–S66, E13–E19, E21, E23–E29, E31–E34; UJ-19.S14–S18, E13–E15, E17, E18 | `ACAD-006`–`010`, `-012`, `-017`–`-037`; `COMM-009`, `-011` (core part); `SYS-009` |
 | 3 | `finance` and `meals`: tuition with split debtors, QR-bills, camt reconciliation, Banana CSV, dunning, credit notes, the childcare cost certificate; meal subscriptions billed in advance per weekday and period, single-day changes, cutoff, credits only as *Kulanz*, menu, staff and guest meals at their own price, kitchen view on a paired tablet; billable meals through core `billable_lines` to `finance` or the `BillingSink` CSV | UJ-05 (all except S10, E9); UJ-03.S5, S9, S11–S14, E11–E14; UJ-11.S6, E6 | `FIN-*`; `OPS-003`–`005`, `-013`, `-014`, `-018`; `GOV-020`; `SYS-005`, `-006` |
 | 4 | `payroll` ([ADR-28](DECISIONS.md)): rates per year, pay profiles, monthly run with approval, payslip PDFs, salary payments as `pain.001`, correction runs, withholding tax list, salary certificates, AHV annual list | UJ-18 (all) | `PAY-*`; `SEC-005` (IBAN, AHV number); `SYS-009` |
@@ -91,7 +91,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 372 steps (34 · 105 · 233) in 87 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 374 steps (34 · 107 · 233) in 88 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -178,7 +178,7 @@ Common exit of every slice: §1 *Done*. Migration range `0001`–`0019`.
 
 **After milestone 0, in parallel to 1A: V1 Journey videos.** A Playwright project `video` records the journey tests at a readable pace, with WebVTT subtitles from the step titles; one video per journey and locale, built by CI; every accepted milestone gets a GitHub release (`v0.1.9` for milestone 0) with the videos and the making-of attached, and the README links them (owner, 2026-12-08). No journey step of its own; it reuses the tagged tests.
 
-## 5. Phase 1: Minimal Core (105 Steps)
+## 5. Phase 1: Minimal Core (107 Steps)
 
 Order: what `epochs` needs comes first (1A people, 1B settings), then the remaining sign-in and account work (1C: password first, Microsoft and Google last, owner 2026-12-08). Migration range `0020`–`0049`. Proto: `core.v1`, `account.v1`. Frontend areas: `features/people`, `features/settings`, `features/account`. Every RPC gets its row in the authorization matrix in the slice that adds it.
 
@@ -207,7 +207,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1B.2** Time windows, sites, rooms, subjects | The admin defines the week grid and the lists modules use | `UJ-17.S24`, `S50`, `S51`, `S62`, `E10` | `time_windows` (weekday, position, start, end, kind `MODULE`/`FIXED`, label), `sites` (`classes.site_id`, `rooms.site_id`, the *Standort* filter of the people list), `rooms`, `subjects` (name, three-letter prefix); `SaveTimeWindows`; `0032_time_windows_rooms_subjects` | `/settings/time-windows` (`TimeWindows`), lists in `SettingsSchool`; `ui/` week grid (preview variant) | Seed v3: the windows of AUTHORING §6 with the fixed *Coaching* block, rooms, subjects | 1B.1 · 1B.3 |
 | **1B.3** Audit trail | The admin and the DPO read what was changed | `UJ-17.S25`, `E12` | Audit trail query (filters, paging); DPO read-only role; app role has `INSERT` only on `admin_audit_log` (Go test) | `/audit` (`AuditTrail`) | — | 1A.2 · 1B.2 |
 
-**Exit of 1B:** 55 of 105 steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
+**Exit of 1B:** 55 of 107 steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
 
 ### Milestone 1C: Sign-In Methods, Account, Appearance (17 Steps)
 
@@ -218,9 +218,9 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1C.3** Account security | People manage devices and the second factor; a locked-out admin recovers | `UJ-11.S1`, `S9`, `S12`, `S2`, `E12`, `S16` (`go`) | Session list and remote sign-out, sign out everywhere, optional TOTP for guardians, step-up (second factor ≤ 10 min) with retry on the same `idempotency_key`, `schulkern recover-admin` | `/account` (`Account`), step-up prompt (`Totp`) | Go tests for step-up expiry through the clock; extends the `UJ-11.S13` test: dates `dd.MM.yyyy` on the session list in Italian | K5, 1A.3 · 1C.2, 1C.4 |
 | **1C.4** Google and Microsoft | Invited people sign in with a school or Google account | `UJ-01.S2`, `S7`, `E1`, `E10` | OAuth with server-side PKCE and state in PostgreSQL, stdlib ID-token verification (JWKS), tenant check, `auth_oauth_links`; `0041_auth_oauth` | Provider buttons on `Login` and `Invite` | Local `httptest` OIDC providers in the harness (two tenants) | 1C.1 · 1C.2, 1C.3 |
 
-**Exit of 1C:** 72 of 105 steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
+**Exit of 1C:** 72 of 107 steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
 
-### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List (33 Steps)
+### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List (35 Steps)
 
 Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, no board exists yet (the boards listed in [design/README §6](../design/README.md), *Boards to draw*, are drawn before the slice starts, so until then each step is a Go test), except `UJ-17.S67`, a Playwright step on the existing *People* board. Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
 
@@ -235,8 +235,9 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 | **1D.7** Moving a round | The office moves a planned check round and the families are told neutrally | `UJ-19.E20` | `MoveCheckRound` (new date, audit row old → new), neutral notice per account and email (kind and new date only), no email to an address marked *E-Mail unzustellbar* | `CheckRounds` (new): *Termin ändern* | Mailpit and push text neutrality | 1D.3 · — |
 | **1D.8** Holiday weeks of a chore | Holiday weeks are no chore weeks | `UJ-19.E23` | Period weeks computed from the school calendar of `school_settings`; refusal of a check in a holiday week | `ChoreList` (new): grid without holiday weeks | Go test on weeks 41–44 | 1D.1 · — |
 | **1D.9** Demo guard of letters | On the demo a letter reaches only addresses of the demo's own mail domain | `UJ-19.E25` | `NOT_SENT_DEMO` for a recipient outside `SCHULKERN_DEMO_MAIL_DOMAIN`, portal notice still written | `LetterComposer` (new): the mark in the sent report | The e2e server with `SCHULKERN_E2E_ENV=test`, `SCHULKERN_DEMO=1` and `SCHULKERN_DEMO_MAIL_DOMAIN`; Mailpit run; the fixture writes the off-domain address directly into the database | 1D.5 · — |
+| **1D.10** Letter filters and bounces | A letter filtered by grade, site and coach; a hard bounce is counted | `UJ-19.E26`, `E27` | Guardian filters by level, class, grade, site and coach in the audience; `QUEUED` → `REJECTED` by the email job | `LetterComposer` (new): filters and counts | The local SMTP server answers 550 for one address; Go test on the filter counts | 1D.4 · — |
 
-**Exit of Phase 1 (milestone 1D):** all 105 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice) and of the check entries; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided.
+**Exit of Phase 1 (milestone 1D):** all 107 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice) and of the check entries; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided.
 
 ## 6. Phase 2: Epoch Modules (233 Steps)
 
@@ -355,7 +356,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`, `E17`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E25`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18` (until its boards exist, then the steps with a screen become `playwright`; the raw-RPC denials of `UJ-19` are `playwright` from the start); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`, `E17`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E27`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18` (until its boards exist, then the steps with a screen become `playwright`; the raw-RPC denials of `UJ-19` are `playwright` from the start); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
 
 | Slice | Steps |
 | :--- | :--- |
@@ -395,6 +396,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 1D.7 | UJ-19.E20 |
 | 1D.8 | UJ-19.E23 |
 | 1D.9 | UJ-19.E25 |
+| 1D.10 | UJ-19.E26, UJ-19.E27 |
 | 2A.1 | UJ-17.S28, UJ-17.S29, UJ-17.E14, UJ-17.E15, UJ-17.S23, UJ-17.E26 |
 | 2A.2 | UJ-14.S1, UJ-14.S2, UJ-14.S14, UJ-14.S19, UJ-14.E1, UJ-14.E6 |
 | 2A.3 | UJ-14.S3, UJ-14.S4, UJ-14.S5, UJ-14.E8, UJ-02.E3 |
