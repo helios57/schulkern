@@ -1,5 +1,6 @@
 // Package app wires one installation: configuration, the database pool, the
-// migrations and the HTTP server. cmd/schulkern (release) and
+// migrations, the job runner with the mailer, the session engine and the HTTP
+// server. cmd/schulkern (release) and
 // cmd/schulkern-e2e (test build, ADR-11) start the same wiring; the test
 // build only injects a settable clock, a listener on a free port and its
 // database clone.
@@ -19,6 +20,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/migrate"
 	"github.com/helios57/schulkern/backend/migrations"
@@ -34,6 +39,9 @@ type Options struct {
 	Listener net.Listener    // default: listen on Config.ListenAddr
 	DB       *pgx.ConnConfig // default: parsed from Config.DBURL
 	Log      *slog.Logger    // default: slog.Default()
+	// Mailer sends the emails; default: SMTP as configured (Config.SMTP). The test build passes one
+	// that tags every recipient with its database (cmd/schulkern-e2e).
+	Mailer notify.Mailer
 }
 
 // App is a running installation.
@@ -43,6 +51,9 @@ type App struct {
 	pool       *pgxpool.Pool
 	http       *http.Server
 	listener   net.Listener
+	jobs       *jobs.Runner
+	stopJobs   context.CancelFunc
+	jobsDone   chan struct{}       // closed when the job runner has stopped
 	migrations []migrate.Migration // loaded once at start; /readyz compares the database with them
 	served     chan struct{}       // closed when the server has stopped serving
 	serveErr   error               // why it stopped, nil after a Shutdown; read only after served is closed
@@ -61,13 +72,17 @@ type Stats struct {
 // owns an injected listener from the first line on: when Start fails, the
 // listener is closed.
 func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
-	a := &App{clock: opts.Clock, log: opts.Log, listener: opts.Listener, served: make(chan struct{}), busy: map[net.Conn]struct{}{}}
+	a := &App{clock: opts.Clock, log: opts.Log, listener: opts.Listener, served: make(chan struct{}), busy: map[net.Conn]struct{}{}, jobsDone: make(chan struct{})}
 	defer func() {
 		if err == nil {
 			return
 		}
 		if a.listener != nil {
 			_ = a.listener.Close()
+		}
+		if a.stopJobs != nil {
+			a.stopJobs()
+			<-a.jobsDone
 		}
 		if a.pool != nil {
 			a.pool.Close()
@@ -99,6 +114,29 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if a.pool, err = pgxpool.NewWithConfig(ctx, poolCfg); err != nil {
 		return nil, fmt.Errorf("app: creating the database pool: %w", err)
 	}
+	// The pool's first connection is made here, not by whoever asks first: the job runner looks at
+	// once, and an installation that says "serving" has reached its database.
+	if err := a.pool.Ping(ctx); err != nil {
+		return nil, errors.New("app: the database pool cannot connect")
+	}
+
+	// The job runner, the mailer and the session engine (slice K2).
+	mailer := opts.Mailer
+	if mailer == nil {
+		mailer = &notify.SMTP{
+			Addr: cfg.SMTP.Addr(), User: cfg.SMTP.User, Password: cfg.SMTP.Password, From: cfg.SMTP.From,
+			Clock: a.clock, Log: a.log,
+			// Mail to the demo domains leaves only in development, where the server is Mailpit (REQ-TECH-DB-007).
+			DeliverReserved: cfg.Env == EnvDevelopment,
+		}
+	}
+	a.jobs = jobs.NewRunner(a.pool, a.clock, a.log)
+	baseURL := ""
+	if cfg.BaseURL != nil {
+		baseURL = cfg.BaseURL.String()
+	}
+	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake})
+	sessions.Register(a.jobs)
 
 	if a.listener == nil {
 		// The one place under internal/ that opens a listening socket (gate in ci/gates-inner.sh).
@@ -107,11 +145,25 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		}
 	}
 	a.http = &http.Server{
-		Handler:           httpapi.NewHandler(httpapi.Options{Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL}),
+		Handler: httpapi.NewHandler(httpapi.Options{
+			Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL,
+			Auth: sessions, Clock: a.clock, Log: a.log,
+			School: httpapi.SchoolSource{
+				School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
+				ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
+			},
+		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		ConnState:         a.trackConn,
 	}
+	// The runner looks for due jobs until Shutdown; what is due is decided by the clock.
+	var runJobs context.Context
+	runJobs, a.stopJobs = context.WithCancel(context.WithoutCancel(ctx))
+	go func() {
+		a.jobs.Run(runJobs)
+		close(a.jobsDone)
+	}()
 	go func() {
 		if err := a.http.Serve(a.listener); !errors.Is(err, http.ErrServerClosed) {
 			a.serveErr = err
@@ -174,10 +226,14 @@ func (a *App) Ready(ctx context.Context) error {
 }
 
 // Quiesce returns when the installation has nothing left to do at the current
-// clock time: due jobs have run (slice K2) and the outbox is drained (slice
-// K4). The test build calls it after moving the clock; nothing is due yet in
-// this slice.
-func (a *App) Quiesce(context.Context) error { return nil }
+// clock time: every due job has run, also one the runner had already started,
+// and (from slice K4) the outbox is drained. It runs the due work itself and
+// does not wait for the runner's next look. The test build calls it after
+// moving the clock.
+func (a *App) Quiesce(ctx context.Context) error {
+	_, err := a.jobs.RunDue(ctx)
+	return err
+}
 
 // Stats returns the live counters.
 func (a *App) Stats() Stats {
@@ -186,7 +242,8 @@ func (a *App) Stats() Stats {
 	return Stats{Connections: int64(len(a.busy))}
 }
 
-// Shutdown stops accepting, lets running requests finish and closes the pool.
+// Shutdown stops accepting, lets running requests finish, stops the job runner
+// (a job under way is cut and queued again) and closes the pool.
 // When ctx expires first, the remaining connections are cut and ctx's error is
 // returned; Shutdown never waits longer than ctx allows, also not for a pool
 // connection that is still borrowed (the pool then closes in the background
@@ -202,6 +259,15 @@ func (a *App) Shutdown(ctx context.Context) error {
 	<-a.served
 	if err == nil {
 		err = a.serveErr
+	}
+	// After the requests, so that none enqueues a job nobody looks at before the next start.
+	a.stopJobs()
+	select {
+	case <-a.jobsDone:
+	case <-ctx.Done():
+		if err == nil {
+			err = ctx.Err()
+		}
 	}
 	// pool.Close waits until every borrowed connection is back.
 	closed := make(chan struct{})

@@ -1,14 +1,18 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { mailFor } from '../fixtures/mail';
+import { seed } from '../fixtures/seed';
 
-// Slice K1: the empty app, served by the real binary on its own database, through the per-test harness.
-test.describe('@smoke empty shell', () => {
+// The app as a visitor meets it (the login page, slice K2), served by the real binary on its own
+// database, through the per-test harness of slice K1.
+test.describe('@smoke shell', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
   test('is served under the strict policy, is ready and accessible at 320 px', async ({ page, shot, server }) => {
+    // Nobody is signed in: the start route leads to the login page.
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL('/login');
     const policy = response?.headers()['content-security-policy'] ?? '';
     expect(policy).toContain("style-src 'self';");
     expect(policy).toContain("script-src 'self';");
@@ -18,21 +22,20 @@ test.describe('@smoke empty shell', () => {
 
     await expect(page).toHaveTitle('Schulkern');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de-CH');
-    await expect(page.getByTestId('shell.start.title')).toHaveText('Schulkern');
+    // Browser → Go → PostgreSQL: the page shows the school's name, which the server reads from the
+    // test's database (GET /school.json).
+    await expect(page.getByTestId('auth.login.school')).toHaveText(seed.school.name);
 
-    // Browser → Go → PostgreSQL: the page asks /readyz, which queries the test's database.
-    const status = page.getByTestId('shell.start.status');
-    await expect(status).toHaveAttribute('data-state', 'ready');
-    await expect(status).toHaveText('Bereit');
-
-    // The global stylesheet is applied (a blocked stylesheet would leave the browser defaults).
-    await expect(page.getByTestId('shell.start.check')).toHaveCSS('min-height', '44px');
-    await expect(page.getByTestId('shell.start.card')).toHaveCSS('border-top-style', 'solid');
-
-    const again = page.waitForResponse((r) => r.url().endsWith('/readyz'));
-    await page.getByTestId('shell.start.check').click();
-    expect((await again).status()).toBe(200);
-    await expect(status).toHaveAttribute('data-state', 'ready');
+    // The global stylesheet is applied (a blocked stylesheet would leave the browser defaults),
+    // and so is the self-hosted font (the policy allows fonts from this origin only).
+    await expect(page.getByTestId('auth.login.send')).toHaveCSS('min-height', '44px');
+    await expect(page.getByTestId('auth.login.email')).toHaveCSS('border-top-style', 'solid');
+    await expect(page.getByTestId('auth.login.email')).toHaveCSS('font-size', '16px');
+    await expect
+      .poll(() =>
+        page.evaluate(() => [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family)),
+      )
+      .toEqual(['Inter']);
 
     // The policy lets the page open a socket to its own origin. Nothing upgrades yet (the NgGoRPC
     // endpoint arrives in slice K3), so the server refuses; what counts is that the policy does not.
@@ -49,7 +52,7 @@ test.describe('@smoke empty shell', () => {
     );
     expect(socket).toBe('refused by the server');
 
-    await shot('K1-smoke', 'Start');
+    await shot('K1-smoke', 'Login');
   });
 
   // Opens a socket to another host and returns what the page's policy made of it.
@@ -95,7 +98,7 @@ test.describe('@smoke empty shell', () => {
     const other = await newPage();
     expect(other.context()).not.toBe(page.context());
     await other.goto('/');
-    await expect(other.getByTestId('shell.start.title')).toHaveText('Schulkern');
+    await expect(other.getByTestId('auth.login.school')).toHaveText(seed.school.name);
     expect(watch.seen()).toEqual([]);
 
     expect(await socketElsewhere(other)).toMatch(/^connect-src blocked wss:\/\/elsewhere\.example\.test/);
@@ -108,7 +111,7 @@ test.describe('@smoke empty shell', () => {
     // listener takes it away from the browser and prints it; the watcher reads that.
     const third = await newPage();
     await third.goto('/');
-    const title = third.getByTestId('shell.start.title');
+    const title = third.getByTestId('auth.login.school');
     await title.evaluate((element) =>
       element.addEventListener('click', () => {
         throw new Error('planted by the smoke test');
@@ -138,10 +141,10 @@ test.describe('@smoke empty shell', () => {
     expect(tab).not.toBe(page);
     expect(tab.context()).toBe(page.context());
     await tab.goto('/');
-    await expect(tab.getByTestId('shell.start.status')).toHaveAttribute('data-state', 'ready');
+    await expect(tab.getByTestId('auth.login.school')).toHaveText(seed.school.name);
     expect(await tab.evaluate(() => localStorage.getItem('smoke'))).toBe('every tab of this person');
     expect(await tab.evaluate(() => sessionStorage.getItem('smoke'))).toBeNull();
-    await shot('K1-smoke-tab', 'Start', tab);
+    await shot('K1-smoke-tab', 'Login', tab);
     expect(watch.seen()).toEqual([]);
 
     expect(await socketElsewhere(tab)).toMatch(/^connect-src blocked wss:\/\/elsewhere\.example\.test/);
@@ -153,8 +156,8 @@ test.describe('@smoke empty shell', () => {
 
   test('client-side routes fall back to the app, missing assets do not', async ({ page, request }) => {
     await page.goto('/irgendeine/seite');
-    await expect(page.getByTestId('shell.start.title')).toHaveText('Schulkern');
-    await expect(page).toHaveURL('/');
+    await expect(page.getByTestId('auth.login.school')).toHaveText(seed.school.name);
+    await expect(page).toHaveURL('/login');
 
     // A route may hold a dot (a person's short name); only a missing asset is a 404.
     const dotted = await request.get('/people/nora.keller');
@@ -175,25 +178,51 @@ test.describe('@smoke empty shell', () => {
     const again = await request.get('/', { headers: { 'If-None-Match': etag } });
     expect(again.status()).toBe(304);
 
-    // Every script and stylesheet of the build is fingerprinted, the lazy chunks included.
     const html = await index.text();
-    const assets = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
+    const linked = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
+
+    // The school theme is no file of the build: the server writes it (GET /theme.css). It is
+    // revalidated like index.html, so a changed theme shows at the next load.
+    expect(linked).toContain('theme.css');
+    const theme = await request.get('/theme.css');
+    expect(theme.headers()['content-type']).toBe('text/css; charset=utf-8');
+    expect(theme.headers()['cache-control']).toBe('no-cache');
+    expect(await theme.text()).toContain(':root{--sk-h:220;--sk-c:.11;--sk-ah:70;--sk-r:10px;--sk-font:');
+    const unchanged = await request.get('/theme.css', { headers: { 'If-None-Match': theme.headers()['etag'] ?? '' } });
+    expect(unchanged.status()).toBe(304);
+
+    // Every script and stylesheet of the build is fingerprinted, the lazy chunks and the font included.
+    const assets = linked.filter((asset) => asset !== 'theme.css');
     expect(assets.length).toBeGreaterThan(1);
     const main = await (await request.get('/' + assets.find((a) => a.startsWith('main-'))!)).text();
     const lazy = [...main.matchAll(/["'`]\.\/(chunk-[\w-]+\.js)["'`]/g)].map((m) => m[1]!);
     expect(lazy.length, 'the lazy dictionary chunks named in main').toBeGreaterThan(0);
-    for (const asset of [...assets, ...lazy]) {
+    const styles = await (await request.get('/' + assets.find((a) => a.startsWith('styles-'))!)).text();
+    const fonts = [...styles.matchAll(/url\(["']?(?:\.\/)?(media\/[\w.-]+\.woff2)["']?\)/g)].map((m) => m[1]!);
+    expect(fonts, 'the one self-hosted font named in the stylesheet').toHaveLength(1);
+    // FRONTEND-AND-UX §3: a font subset of at most 60 KB.
+    expect((await (await request.get('/' + fonts[0]!)).body()).length).toBeLessThanOrEqual(60 * 1024);
+    for (const asset of [...assets, ...lazy, ...fonts]) {
       const response = await request.get('/' + asset);
       expect(response.status(), asset).toBe(200);
       expect(response.headers()['cache-control'], asset).toBe('public, max-age=31536000, immutable');
     }
   });
 
-  // FRONTEND-AND-UX §3: the five defaults of the school theme sit in @layer sk-defaults, so an
-  // unlayered rule (GET /theme.css from slice K2) wins wherever it is linked.
+  // FRONTEND-AND-UX §3: the five defaults of the school theme sit in @layer sk-defaults, so the
+  // unlayered school theme (GET /theme.css) wins wherever it is linked.
   test('the school theme wins over the defaults whatever the order', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByTestId('shell.start.title')).toBeVisible();
+    // The page links the school theme, and the browser has applied it under the strict policy.
+    const themes = () =>
+      page.evaluate(() =>
+        [...document.styleSheets]
+          .filter((sheet) => sheet.href?.endsWith('/theme.css'))
+          .map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('')),
+      );
+    await expect.poll(themes).toHaveLength(1);
+    expect((await themes())[0]).toContain('--sk-h: 220');
+    await expect(page.getByTestId('auth.login.school')).toBeVisible();
     const primary = () =>
       page.evaluate(() => {
         const probe = document.createElement('i');
@@ -205,14 +234,19 @@ test.describe('@smoke empty shell', () => {
       });
     expect(await primary()).toBe('oklch(0.5 0.11 220)');
 
-    // As the very first rule of the app's stylesheet: earlier than every default. Without the layer
-    // the defaults that follow would win.
-    await page.evaluate(() => document.styleSheets[0]!.insertRule(':root{--sk-h:10}', 0));
+    // Another theme in the place of the served one: an unlayered rule as the very first rule of the
+    // app's own stylesheet, earlier than every default. Without the layer the defaults that follow
+    // would win.
+    await page.evaluate(() => {
+      const sheets = [...document.styleSheets];
+      sheets.find((sheet) => sheet.href?.endsWith('/theme.css'))!.disabled = true;
+      sheets.find((sheet) => sheet.href?.includes('/styles-'))!.insertRule(':root{--sk-h:10}', 0);
+    });
     expect(await primary()).toBe('oklch(0.5 0.11 10)');
 
     // And as a later stylesheet.
     await page.evaluate(() => {
-      document.styleSheets[0]!.deleteRule(0);
+      [...document.styleSheets].find((sheet) => sheet.href?.includes('/styles-'))!.deleteRule(0);
       const later = new CSSStyleSheet();
       later.replaceSync(':root{--sk-h:140}');
       document.adoptedStyleSheets = [later];

@@ -376,3 +376,152 @@ func TestStart_concurrentRequests(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// The login chain through the whole wiring (slice K2): a request for a sign-in link queues a job,
+// Quiesce runs it, the mail leaves through the injected mailer, and its link opens a session.
+func TestStart_signInLinkThroughTheWholeWiring(t *testing.T) {
+	pool := testfx.NewPool(t)
+	fake := clocktest.NewFakeClock(testfx.FixtureStart())
+	box := testfx.NewMailbox(t, fake)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := "http://" + ln.Addr().String()
+	origin, _ := url.Parse(base)
+	a, err := Start(context.Background(), Config{Env: EnvDevelopment, BaseURL: origin}, Options{
+		Clock: fake, Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(), Mailer: box,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := a.Shutdown(ctx); err != nil {
+			t.Errorf("Shutdown: %v", err)
+		}
+	}()
+	post := func(path, body string) *http.Response {
+		t.Helper()
+		res, err := http.Post(base+path, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { res.Body.Close() })
+		return res
+	}
+
+	const mirjam = "mirjam@example.ch"
+	if res := post("/auth/magic-link", `{"email":"`+mirjam+`"}`); res.StatusCode != 200 {
+		t.Fatalf("POST /auth/magic-link: %d", res.StatusCode)
+	}
+	// Quiesce returns only when the mail has left, whether the runner had already taken the job or not.
+	if err := a.Quiesce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	mails := box.To(t, mirjam)
+	if len(mails) != 1 {
+		t.Fatalf("%d mails after Quiesce, want 1", len(mails))
+	}
+	// The link starts with the installation's base URL and opens a session.
+	_, token, found := strings.Cut(mails[0].Text, base+"/login/confirm#")
+	if !found {
+		t.Fatalf("the mail holds no link to %s:\n%s", base, mails[0].Text)
+	}
+	token = strings.Fields(token)[0]
+	res := post("/auth/magic-link/confirm", `{"token":"`+token+`"}`)
+	if res.StatusCode != 200 || len(res.Cookies()) != 2 {
+		t.Fatalf("confirm: %d with %d cookies", res.StatusCode, len(res.Cookies()))
+	}
+
+	// The school's name and theme are served from the database.
+	if code, body := status(t, base+"/school.json"); code != 200 || !strings.Contains(body, `"name":"Spiel-Schule"`) {
+		t.Fatalf("/school.json: %d %s", code, body)
+	}
+	if code, body := status(t, base+"/theme.css"); code != 200 || !strings.HasPrefix(body, ":root{--sk-h:") {
+		t.Fatalf("/theme.css: %d %s", code, body)
+	}
+	http.DefaultClient.CloseIdleConnections()
+}
+
+// Without Quiesce: the runner itself sends the mail soon after the request (it is woken, it does
+// not wait for its next look), as on an installation.
+func TestStart_theRunnerSendsWithoutBeingAsked(t *testing.T) {
+	pool := testfx.NewPool(t)
+	fake := clocktest.NewFakeClock(testfx.FixtureStart())
+	box := testfx.NewMailbox(t, fake)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := Start(context.Background(), Config{Env: EnvDevelopment}, Options{
+		Clock: fake, Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(), Mailer: box,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := http.Post("http://"+a.Addr().String()+"/auth/magic-link", "application/json", strings.NewReader(`{"email":"mirjam@example.ch"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	testfx.Eventually(t, "the runner has sent the mail", func() bool {
+		var done int
+		err := pool.QueryRow(context.Background(), `SELECT count(*) FROM background_jobs WHERE status = 'DONE'`).Scan(&done)
+		return err == nil && done == 1
+	})
+	if got := len(box.To(t, "mirjam@example.ch")); got != 1 {
+		t.Fatalf("%d mails, want 1", got)
+	}
+	http.DefaultClient.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := a.Shutdown(ctx); err != nil {
+		t.Fatalf("Shutdown: %v", err)
+	}
+	// The runner has stopped: a job that is queued now stays queued.
+	select {
+	case <-a.jobsDone:
+	default:
+		t.Fatal("the job runner still runs after Shutdown")
+	}
+}
+
+// The mailer of the release wiring is SMTP as configured: without a server the job fails and is
+// queued again; nothing is lost and nothing panics.
+func TestStart_defaultMailerIsTheConfiguredSMTP(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := Config{Env: EnvDevelopment, SMTP: SMTP{Host: "127.0.0.1", Port: "1", From: "schule@demo.schulkern.test"}}
+	a, err := Start(context.Background(), cfg, Options{
+		Clock: clocktest.NewFakeClock(testfx.FixtureStart()), Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := http.Post("http://"+a.Addr().String()+"/auth/magic-link", "application/json", strings.NewReader(`{"email":"mirjam@example.ch"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if err := a.Quiesce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	var state, class string
+	if err := pool.QueryRow(context.Background(), `SELECT status, last_error FROM background_jobs`).Scan(&state, &class); err != nil {
+		t.Fatal(err)
+	}
+	if state != "QUEUED" || class != "smtp_unavailable" {
+		t.Fatalf("the job is %s (%s), want queued again as smtp_unavailable", state, class)
+	}
+	http.DefaultClient.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := a.Shutdown(ctx); err != nil {
+		t.Fatalf("Shutdown: %v", err)
+	}
+}

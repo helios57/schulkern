@@ -1,0 +1,76 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { I18n } from '../i18n/i18n';
+import { School } from '../school';
+import { authDictionary } from './auth.i18n';
+import { AuthService } from './auth.service';
+import { LoginPage } from './login.page';
+
+describe('LoginPage', () => {
+  async function render() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('auth', authDictionary);
+    TestBed.inject(School).name.set('Spiel-Schule');
+    const fixture = TestBed.createComponent(LoginPage);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const type = async (value: string) => {
+      const input = el.querySelector<HTMLInputElement>('[data-e2e="auth.login.email"]')!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const submit = async () => {
+      el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await fixture.whenStable();
+    };
+    return { fixture, el, i18n, type, submit };
+  }
+
+  it('shows the school, the form and its hint in the current language', async () => {
+    const { fixture, el, i18n } = await render();
+    expect(el.querySelector('h1')!.textContent).toBe('Spiel-Schule');
+    expect(el.querySelector('label')!.textContent).toBe('E-Mail');
+    expect(el.querySelector('[data-e2e="auth.login.send"]')!.textContent!.trim()).toBe('Anmeldelink senden');
+    expect(el.querySelector('[data-e2e="auth.login.hint"]')!.textContent).toBe(
+      'Du erhältst einen Link per E-Mail. Er ist 10 Minuten gültig.',
+    );
+    const input = el.querySelector<HTMLInputElement>('input')!;
+    expect(input.type).toBe('email');
+    expect(input.autocomplete).toBe('email');
+    expect(input.placeholder).toBe('name@example.ch');
+
+    await i18n.use('en');
+    await fixture.whenStable();
+    expect(el.querySelector('[data-e2e="auth.login.send"]')!.textContent!.trim()).toBe('Send sign-in link');
+  });
+
+  it('asks for a valid address before it asks the server', async () => {
+    const { el, type, submit } = await render();
+    const auth = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    for (const text of ['', 'mirjam', 'mirjam@', 'mirjam@example', 'mir jam@example.ch']) {
+      await type(text);
+      await submit();
+      const error = el.querySelector('.sk-error')!;
+      expect(error.textContent).toBe('Bitte gib eine gültige E-Mail-Adresse ein.');
+      expect(el.querySelector('input')!.getAttribute('aria-invalid')).toBe('true');
+    }
+    expect(auth.pending()).toBeNull();
+    expect(router.url).toBe('/');
+  });
+
+  it('says so when the server does not answer, and lets the person try again', async () => {
+    const { el, type, submit } = await render();
+    await type('mirjam@example.ch');
+    await submit();
+    // The Vitest server has no /auth/magic-link.
+    await expect
+      .poll(() => el.querySelector('[data-e2e="auth.login.failed"]')?.textContent?.trim())
+      .toBe('Das hat nicht geklappt. Bitte versuche es noch einmal.');
+    expect(el.querySelector('.sk-error[role="alert"]')).not.toBeNull();
+    await expect.poll(() => el.querySelector<HTMLButtonElement>('[data-e2e="auth.login.send"]')!.disabled).toBe(false);
+  });
+});

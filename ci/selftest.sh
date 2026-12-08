@@ -590,8 +590,21 @@ must_fail "no Vitest report" 'not measured' node "$T/ci/vitest-report.mjs" "$TMP
 
 # --- step gate (ci/steps.mjs) ---------------------------------------------------------------------
 # In the copy the slices K2 and K3 count as finished, so their six steps need tests that passed.
+# The section plants its own tests of those steps and removes, breaks and skips them one by one,
+# so the real tests of slice K2 (e2e/journeys/UJ-01) are set aside in the copy for its length:
+# with them every planted tag would be a second test of its step.
 must_pass "steps (sources, untouched)" node "$T/ci/steps.mjs" check --root="$T"
-sed 's/^| \*\*Next slice\*\* | K2/| **Next slice** | K4/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+REAL_K2=e2e/journeys/UJ-01
+if ! grep -rq '@UJ-01\.S6' "$T/$REAL_K2"; then
+  echo "selftest: BROKEN: $REAL_K2 no longer holds the test of UJ-01.S6; the step-gate section sets the wrong directory aside"
+  bad=1
+fi
+rm -rf "${T:?}/$REAL_K2"
+sed 's/^| \*\*Next slice\*\* | K[0-9]*/| **Next slice** | K4/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+if ! grep -q '^| \*\*Next slice\*\* | K4' "$T/docs/PLAN.md"; then
+  echo "selftest: BROKEN: the Status table of docs/PLAN.md has no row \"Next slice\" that names a slice K<n>"
+  bad=1
+fi
 must_fail "finished steps without tests" 'UJ-01\.S6 \(finished slice K2\) has no playwright test' node "$T/ci/steps.mjs" check --root="$T"
 SPEC=e2e/journeys/planted.spec.ts
 GOTEST=backend/internal/planted/planted_test.go
@@ -748,6 +761,8 @@ sed "s|  await shot('UJ-01.E7', 'Login');|  await shot('UJ-01.E6', 'Login');|" "
 must_fail "a tagged test that calls shot() for another step" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" node "$T/ci/steps.mjs" check --root="$T"
 restore "$SPEC" "$GOTEST" docs/PLAN.md
 rm -rf "$T/backend/internal/planted"
+cp -R "$ORIG/$REAL_K2" "$T/$REAL_K2"
+must_pass "steps (sources, the real tests of slice K2 back in place)" node "$T/ci/steps.mjs" check --root="$T"
 
 # --- skipguard, once against a planted tree (its rules have Go tests) ------------------------------
 mkdir -p "$TMP/skip/pkg"

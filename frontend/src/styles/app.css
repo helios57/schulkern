@@ -37,3 +37,133 @@ body {
 sk-icon {
   display: contents;
 }
+
+/* Inter, self-hosted (the policy allows fonts from this origin only): the Latin subset of the
+   variable font, weights 100 to 900 in one file. SIL Open Font License, src/fonts/LICENSE.txt. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+/* The sign-in pages (boards Login and LoginSent): one centred column, a card from tablet width on. */
+.sk-auth {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sk-auth--tight,
+.sk-auth-section {
+  gap: 16px;
+}
+
+.sk-auth-section {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 700px) {
+  .sk-auth {
+    padding: 32px;
+    border: 1px solid var(--sk-border);
+    border-radius: calc(var(--sk-r) + 8px);
+    background: var(--sk-surface);
+    box-shadow: var(--sk-shadow-2);
+  }
+}
+
+/* The page that only checks a link shows nothing yet: no empty card. */
+.sk-auth:has(> .sk-vh:only-child) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sk-auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.sk-form--wide {
+  gap: 12px;
+  max-width: none;
+}
+
+.sk-text-center {
+  text-align: center;
+}
+
+.sk-wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* a round badge with an icon above a heading */
+.sk-badge-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--sk-primary-soft);
+  color: var(--sk-primary-text);
+}
+
+.sk-badge-icon--warn {
+  background: var(--sk-warn-soft);
+  color: var(--sk-warn);
+}
+
+.sk-badge-icon .sk-i {
+  width: 28px;
+  height: 28px;
+}
+
+/* a short list of points, each with an icon */
+.sk-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-points li {
+  display: flex;
+  gap: 10px;
+}
+
+.sk-rule {
+  height: 1px;
+  background: var(--sk-border);
+}
+
+/* a status line that keeps its height while it is empty */
+.sk-status-line {
+  min-height: 18px;
+  text-align: center;
+}
+
+/* the school's logo and name in one line */
+.sk-brandline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* a group inside a sign-in card: heading, text and its buttons */
+.sk-auth-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -19,6 +19,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 )
 
 // control is the loopback listener a test drives its server with.
@@ -100,13 +101,24 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /mail", func(w http.ResponseWriter, r *http.Request) {
-		var msg message
+		var msg struct {
+			From    string   `json:"from"`
+			To      []string `json:"to"`
+			Subject string   `json:"subject"`
+			Text    string   `json:"text"`
+		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&msg); err != nil {
 			http.Error(w, "body must be JSON", http.StatusBadRequest)
 			return
 		}
 		var err error
-		asApp(r.Context(), func(context.Context) { err = mailer.send(msg, fake.Now()) })
+		if msg.From == "" {
+			http.Error(w, "mail: a message needs a sender", http.StatusBadRequest)
+			return
+		}
+		asApp(r.Context(), func(ctx context.Context) {
+			err = mailer.Send(ctx, notify.Message{From: msg.From, To: msg.To, Subject: msg.Subject, Text: msg.Text})
+		})
 		if err != nil {
 			http.Error(w, "mail: "+err.Error(), http.StatusBadGateway)
 			return

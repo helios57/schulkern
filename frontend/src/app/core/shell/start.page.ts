@@ -1,39 +1,42 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
 import { I18n } from '../i18n/i18n';
+import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
-import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 
-type State = 'checking' | 'ready' | 'unavailable';
-
 /**
- * The start page of the empty shell (slice K1): it asks the server whether the installation is
- * ready (GET /readyz: database reachable, schema current) and shows the answer. The login page
- * replaces it in slice K2.
+ * What a signed-in person sees at "/" in slice K2: who is signed in, and the way out. The
+ * signed-in shell with its navigation and the role's start page replace it in slice K3. The route
+ * is guarded: without a session the login page opens instead (app.routes.ts).
  */
 @Component({
   selector: 'sk-start-page',
-  imports: [Button, Card, Chip, Icon],
+  imports: [Button, Card, Icon],
   templateUrl: './start.page.html',
   host: { class: 'sk-narrow' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StartPage implements OnInit {
+export class StartPage {
   protected readonly i18n = inject(I18n);
-  protected readonly state = signal<State>('checking');
+  protected readonly school = inject(School);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  protected readonly leaving = signal(false);
 
-  ngOnInit(): void {
-    void this.check();
-  }
-
-  protected async check(): Promise<void> {
-    this.state.set('checking');
+  protected async signOut(): Promise<void> {
+    if (this.leaving()) return;
+    this.leaving.set(true);
     try {
-      const response = await fetch('/readyz', { cache: 'no-store' });
-      this.state.set(response.ok ? 'ready' : 'unavailable');
-    } catch {
-      this.state.set('unavailable');
+      await this.auth.signOut();
+    } catch (error) {
+      // The server did not answer: the page forgets the person anyway, and the login page says where they stand.
+      console.warn('Signing out did not reach the server', error);
+    } finally {
+      await this.router.navigateByUrl('/login');
+      this.leaving.set(false);
     }
   }
 }

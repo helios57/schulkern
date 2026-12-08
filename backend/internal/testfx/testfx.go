@@ -7,8 +7,8 @@
 // point at the wrong database; a missing database fails the test unless the
 // environment declares that it has none. Changed (AGENTS.md §3): testfx builds
 // the template itself, under an advisory lock, from a superuser DSN; its name
-// is keyed by a hash of the migrations and of the instant it is built at,
-// FixtureStart (and of the seed, from slice K2).
+// is keyed by a hash of the migrations, of the seed (internal/seed) and of the
+// instant it is built at, FixtureStart.
 //
 // Environment:
 //
@@ -52,6 +52,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/migrate"
+	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/migrations"
 )
 
@@ -103,16 +104,16 @@ func FixtureStart() time.Time {
 	return time.Date(2027, time.January, 11, 8, 0, 0, 0, clock.Zurich)
 }
 
-// TemplateName is the name of the template for the current migrations.
+// TemplateName is the name of the template for the current migrations and seed.
 func TemplateName() (string, error) { return templateName(FixtureStart()) }
 
-// templateName keys the template by what it is built from: the migrations and the instant.
+// templateName keys the template by what it is built from: the migrations, the seed and the instant.
 func templateName(start time.Time) (string, error) {
 	sum, err := migrate.Checksum(migrations.FS)
 	if err != nil {
 		return "", err
 	}
-	key := sha256.Sum256([]byte(sum + " " + start.UTC().Format(time.RFC3339)))
+	key := sha256.Sum256([]byte(sum + " " + seed.Hash() + " " + start.UTC().Format(time.RFC3339)))
 	return templatePrefix + hex.EncodeToString(key[:8]), nil
 }
 
@@ -161,7 +162,7 @@ func EnsureTemplate(ctx context.Context, admin *pgx.ConnConfig) (string, error) 
 	return name, nil
 }
 
-// fill applies the migrations to the template, at FixtureStart. Slice K2 adds the seed here.
+// fill applies the migrations to the template and writes the seed, both at FixtureStart.
 func fill(ctx context.Context, cfg *pgx.ConnConfig) error {
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
@@ -171,6 +172,9 @@ func fill(ctx context.Context, cfg *pgx.ConnConfig) error {
 	defer conn.Close(context.WithoutCancel(ctx))
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, FixtureStart()); err != nil {
 		return fmt.Errorf("testfx: migrating the template: %w", err)
+	}
+	if err := seed.Fill(ctx, conn, FixtureStart()); err != nil {
+		return fmt.Errorf("testfx: seeding the template: %w", err)
 	}
 	return nil
 }

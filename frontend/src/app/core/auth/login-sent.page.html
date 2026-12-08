@@ -1,0 +1,33 @@
+<div class="sk-badge-icon" aria-hidden="true"><sk-icon name="mail" /></div>
+<h1 class="sk-h1" id="sk-login-sent-title" data-e2e="auth.sent.title">{{ i18n.t('auth.sent.title') }}</h1>
+<p class="sk-m0" data-e2e="auth.sent.lead">
+  {{ lead()[0] }}<strong class="sk-wrap-anywhere" data-e2e="auth.sent.email">{{ email() }}</strong
+  >{{ lead()[1] }}
+</p>
+<ul class="sk-sm sk-points">
+  <li data-e2e="auth.sent.valid">
+    <sk-icon name="clock" /><span>{{ i18n.t('auth.sent.point.valid') }}</span>
+  </li>
+  <li data-e2e="auth.sent.device">
+    <sk-icon name="phone" /><span>{{ i18n.t('auth.sent.point.device') }}</span>
+  </li>
+</ul>
+
+<div class="sk-rule"></div>
+
+<div class="sk-auth-group">
+  <h2 class="sk-h3">{{ i18n.t('auth.sent.help.title') }}</h2>
+  <p class="sk-sm sk-muted sk-m0" data-e2e="auth.sent.help">{{ i18n.t('auth.sent.help.text') }}</p>
+  <button
+    skButton
+    block
+    [disabled]="sending()"
+    [attr.aria-busy]="sending() ? 'true' : null"
+    (click)="resend()"
+    data-e2e="auth.sent.resend"
+  >
+    {{ i18n.t('auth.sent.resend') }}
+  </button>
+  <div class="sk-xs sk-muted sk-status-line" role="status" data-e2e="auth.sent.status">{{ status() }}</div>
+  <a skButton variant="ghost" block routerLink="/login" data-e2e="auth.sent.other">{{ i18n.t('auth.sent.other') }}</a>
+</div>

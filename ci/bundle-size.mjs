@@ -15,9 +15,18 @@ const budget = JSON.parse(readFileSync(join(root, 'ci', 'budgets.json'), 'utf8')
 
 const gz = (name) => gzipSync(readFileSync(join(dist, name)), { level: 9 }).length;
 const index = readFileSync(join(dist, 'index.html'), 'utf8');
+// The school theme is the one stylesheet index.html links that the build does not write: the server
+// serves it (GET /theme.css, about 0.1 KB; ci/profile.sh measures it with every screen). A build
+// file of that name would never be served, so it must not exist.
+const SERVED = 'theme.css';
+if (existsSync(join(dist, SERVED))) {
+  console.error(`bundle: the build holds a file ${SERVED}; that name belongs to the server (GET /${SERVED})`);
+  process.exit(1);
+}
 const initial = new Set();
 for (const m of index.matchAll(/<script[^>]+src="([^"]+)"/g)) initial.add(m[1]);
-for (const m of index.matchAll(/<link[^>]+rel="(?:stylesheet|modulepreload)"[^>]+href="([^"]+)"/g)) initial.add(m[1]);
+for (const m of index.matchAll(/<link[^>]+rel="(?:stylesheet|modulepreload)"[^>]+href="([^"]+)"/g))
+  if (m[1] !== SERVED) initial.add(m[1]);
 if (initial.size === 0) {
   console.error('bundle: not measured: index.html loads no script or stylesheet');
   process.exit(2);

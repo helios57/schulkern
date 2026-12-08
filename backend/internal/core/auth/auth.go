@@ -1,0 +1,157 @@
+// Package auth is the session engine: accounts, sign-in links and sessions
+// (AUTH-AND-SECURITY §1–§2, REQ-TECH-SEC-001). The HTTP side (cookies, rate
+// limit, the refresh mutex) is internal/httpapi.
+//
+// Ported from lernja-identity (magic_link.go, sessions): hashed single-use
+// tokens, a link that is valid 10 minutes, the same answer for known and
+// unknown addresses. Changed: one school and one process (no tenants, no
+// outbox event to a mail service: the link is created and sent by a job of
+// this process), every instant comes from the injected clock and travels into
+// the queries as a parameter, and the session token is derived from the
+// refresh token (session.go).
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+)
+
+const (
+	// LinkTTL is how long a sign-in link works (REQ-CUST-GOV-001).
+	LinkTTL = 10 * time.Minute
+	// SessionTTL is the life of a session token (cookie __Host-session); a refresh renews it.
+	SessionTTL = 15 * time.Minute
+	// RefreshTTL is the life of a session as a whole (cookie __Host-refresh).
+	RefreshTTL = 7 * 24 * time.Hour
+
+	// JobMagicLink is the job that creates a sign-in link and mails it.
+	JobMagicLink = "auth.magic_link"
+
+	// tokenBytes is the size of every secret this package hands out: 256 bits.
+	tokenBytes = 32
+)
+
+var (
+	// ErrInvalidEmail means the text is not an email address.
+	ErrInvalidEmail = errors.New("auth: not an email address")
+	// ErrLinkInvalid means the sign-in link is unknown, used or older than LinkTTL. Which of the
+	// three is never told.
+	ErrLinkInvalid = errors.New("auth: the sign-in link is not valid")
+	// ErrNoSession means there is no session for the presented token: none was created, it has
+	// expired or was ended, or the account is not active any more.
+	ErrNoSession = errors.New("auth: no session")
+)
+
+// Identity is the signed-in person.
+type Identity struct {
+	UserID    string
+	Email     string
+	FirstName string
+	LastName  string
+	Roles     authz.Role
+	Locale    string
+}
+
+// DisplayName is the name as the person is addressed on a page: "Mirjam Keller".
+func (i Identity) DisplayName() string { return i.FirstName + " " + i.LastName }
+
+// Subject is the identity as internal/core/authz judges it.
+func (i Identity) Subject() authz.Subject { return authz.Subject{UserID: i.UserID, Roles: i.Roles} }
+
+// Service is the session engine of one installation.
+type Service struct {
+	pool    *pgxpool.Pool
+	clock   clock.Clock
+	log     *slog.Logger
+	mailer  notify.Mailer
+	baseURL string
+	wake    func()
+}
+
+// Options are the parts of a Service.
+type Options struct {
+	Pool   *pgxpool.Pool
+	Clock  clock.Clock
+	Log    *slog.Logger
+	Mailer notify.Mailer
+	// BaseURL is the installation's canonical origin (SCHULKERN_BASE_URL); sign-in links start with it.
+	BaseURL string
+	// Wake is called after a job was enqueued and committed (jobs.Runner.Wake); nil does nothing.
+	Wake func()
+}
+
+// New returns the session engine. Call Register with the job runner before the first request.
+func New(o Options) *Service {
+	wake := o.Wake
+	if wake == nil {
+		wake = func() {}
+	}
+	return &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake}
+}
+
+// Register adds the package's job handlers to the runner.
+func (s *Service) Register(r *jobs.Runner) {
+	r.Register(JobMagicLink, s.sendLink)
+}
+
+// newToken returns a new 256-bit secret as URL-safe text.
+func newToken() string {
+	var b [tokenBytes]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic("auth: crypto/rand: " + err.Error())
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:])
+}
+
+// tokenLength is the length of every token as text.
+var tokenLength = base64.RawURLEncoding.EncodedLen(tokenBytes)
+
+// hashToken is what is stored of a token: its SHA-256.
+func hashToken(token string) []byte {
+	sum := sha256.Sum256([]byte(token))
+	return sum[:]
+}
+
+// NormalizeEmail returns the address as it is compared and stored: trimmed, in lower case. It
+// returns ErrInvalidEmail for a text that is no plain address.
+func NormalizeEmail(text string) (string, error) {
+	address := strings.ToLower(strings.TrimSpace(text))
+	local, domain, found := strings.Cut(address, "@")
+	if !found || local == "" || len(address) > 254 || strings.Contains(domain, "@") ||
+		!strings.Contains(domain, ".") || strings.HasPrefix(domain, ".") || strings.HasSuffix(domain, ".") {
+		return "", ErrInvalidEmail
+	}
+	for i := 0; i < len(address); i++ {
+		c := address[i]
+		if c <= 0x20 || c >= 0x7f || strings.IndexByte("<>,;\"()[]\\", c) >= 0 {
+			return "", ErrInvalidEmail
+		}
+	}
+	return address, nil
+}
+
+// withTx runs fn in a transaction and commits when fn returns nil.
+func (s *Service) withTx(ctx context.Context, fn func(tx dbtx) error) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

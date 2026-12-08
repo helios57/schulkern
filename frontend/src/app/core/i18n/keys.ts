@@ -1,9 +1,11 @@
 // The keys that exist. The compiler derives them from the de-CH dictionaries (type-only imports:
 // nothing of this file reaches the bundle), so `ng build` fails on a key no dictionary holds.
 // One line per dictionary; ci/check-locales.mjs fails when a dictionary of src/i18n/de-CH is missing.
+import type auth from '../../../i18n/de-CH/auth.json';
 import type shell from '../../../i18n/de-CH/shell.json';
 
 interface Dictionaries {
+  auth: typeof auth;
   shell: typeof shell;
 }
 

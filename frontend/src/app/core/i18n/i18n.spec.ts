@@ -49,16 +49,16 @@ describe('I18n', () => {
     await i18n.register('demo', loader);
     await i18n.register('shell', shellDictionary);
 
-    for (const [locale, plain, ready] of [
-      ['fr-CH', 'Fermer', 'Prêt'],
-      ['it-CH', 'Chiudere', 'Pronto'],
-      ['en', 'Close', 'Ready'],
-      ['de-CH', 'Schliessen', 'Bereit'],
+    for (const [locale, plain, signOut] of [
+      ['fr-CH', 'Fermer', 'Se déconnecter'],
+      ['it-CH', 'Chiudere', 'Esci'],
+      ['en', 'Close', 'Sign out'],
+      ['de-CH', 'Schliessen', 'Abmelden'],
     ] as const) {
       await i18n.use(locale);
       expect(i18n.locale()).toBe(locale);
       expect(i18n.t(demo('demo.plain'))).toBe(plain);
-      expect(i18n.t('shell.start.status.ready')).toBe(ready);
+      expect(i18n.t('shell.start.signout')).toBe(signOut);
       expect(document.documentElement.lang).toBe(locale);
     }
   });
@@ -144,7 +144,8 @@ describe('I18n', () => {
   it('ships a shell dictionary for every locale', async () => {
     for (const locale of LOCALES) {
       const dictionary = await shellDictionary(locale);
-      expect(dictionary['start.title']).toBe('Schulkern');
+      expect(dictionary['start.title']).toContain('{name}');
+      expect(dictionary['start.signout']).toBeTruthy();
     }
   });
 });

@@ -1,9 +1,5 @@
 {
-  "start.title": "Schulkern",
-  "start.lead": "L'applicazione è installata.",
-  "start.status.checking": "Verifica della connessione",
-  "start.status.ready": "Pronto",
-  "start.status.unavailable": "Non pronto",
-  "start.hint.unavailable": "Il server o la banca dati non risponde. Riprovare più tardi.",
-  "start.check": "Verificare di nuovo"
+  "start.title": "Ciao {name}",
+  "start.lead": "Hai effettuato l’accesso a {school}.",
+  "start.signout": "Esci"
 }

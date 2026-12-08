@@ -1,0 +1,59 @@
+package httpapi
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+)
+
+// SchoolSource is what the public school endpoints read (internal/core/settings on the pool).
+type SchoolSource struct {
+	School   func(ctx context.Context) (settings.School, error)
+	ThemeCSS func(ctx context.Context) (string, error)
+}
+
+// register adds GET /theme.css and GET /school.json. Both are public: the
+// login page shows the school's name in the school's colours before anyone
+// has signed in. They are revalidated with an ETag on every load, so a change
+// shows at once and an unchanged answer costs a 304.
+func (s SchoolSource) register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
+		css, err := s.ThemeCSS(r.Context())
+		if err != nil {
+			writeText(w, http.StatusServiceUnavailable, "not ready")
+			return
+		}
+		revalidated(w, r, "text/css; charset=utf-8", []byte(css))
+	})
+	mux.HandleFunc("GET /school.json", func(w http.ResponseWriter, r *http.Request) {
+		school, err := s.School(r.Context())
+		if err != nil {
+			writeText(w, http.StatusServiceUnavailable, "not ready")
+			return
+		}
+		body, _ := json.Marshal(struct {
+			Name      string `json:"name"`
+			ShortName string `json:"short_name"`
+		}{school.Name, school.ShortName})
+		revalidated(w, r, "application/json; charset=utf-8", append(body, '\n'))
+	})
+}
+
+// revalidated serves body with an ETag of its content and no-cache, or 304 when the client has it.
+func revalidated(w http.ResponseWriter, r *http.Request, contentType string, body []byte) {
+	sum := sha256.Sum256(body)
+	etag := `"` + hex.EncodeToString(sum[:12]) + `"`
+	h := w.Header()
+	h.Set("ETag", etag)
+	h.Set("Cache-Control", "no-cache")
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	h.Set("Content-Type", contentType)
+	_, _ = w.Write(body)
+}

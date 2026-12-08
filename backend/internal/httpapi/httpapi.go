@@ -1,16 +1,21 @@
 // Package httpapi is the HTTP surface on the one shared http.ServeMux: probes,
-// the embedded frontend and the security headers. Later slices add the auth
-// endpoints and the NgGoRPC upgrade here.
+// the embedded frontend, the security headers, the auth endpoints with their
+// cookies and rate limit, and the public school theme. Slice K3 adds the
+// NgGoRPC upgrade here.
 package httpapi
 
 import (
 	"context"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"path"
 	"strconv"
 	"strings"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 )
 
 // Options configures the handler.
@@ -23,6 +28,12 @@ type Options struct {
 	// BaseURL is the installation's canonical origin (SCHULKERN_BASE_URL). The policy allows
 	// sockets to it and to nothing else; nil allows same-origin connections only.
 	BaseURL *url.URL
+	// Auth is the session engine; with it the endpoints under /auth/ exist. It needs Clock and Log.
+	Auth  *auth.Service
+	Clock clock.Clock
+	Log   *slog.Logger
+	// School serves GET /theme.css and GET /school.json; the zero value registers neither.
+	School SchoolSource
 }
 
 // NewHandler returns the handler for the whole surface.
@@ -41,6 +52,16 @@ func NewHandler(opts Options) http.Handler {
 		}
 		writeText(w, http.StatusOK, "ready")
 	})
+	// Everything under /auth/ belongs to the server: an unknown path there is not a page of the app.
+	mux.HandleFunc("GET /auth/", func(w http.ResponseWriter, _ *http.Request) {
+		writeText(w, http.StatusNotFound, "not found")
+	})
+	if opts.Auth != nil {
+		(&authAPI{auth: opts.Auth, clock: opts.Clock, log: opts.Log}).register(mux)
+	}
+	if opts.School.School != nil && opts.School.ThemeCSS != nil {
+		opts.School.register(mux)
+	}
 	mux.Handle("GET /", spa(opts.Web))
 	return securityHeaders(contentSecurityPolicy(opts.BaseURL), mux)
 }

@@ -1,0 +1,55 @@
+@switch (state()) {
+  @case ('confirm') {
+    <section class="sk-auth-section" aria-labelledby="sk-login-confirm-title" data-e2e="auth.confirm.card">
+      <div class="sk-brandline">
+        <div class="sk-logo"><sk-icon name="logo" /></div>
+        <span class="sk-sm sk-strong" data-e2e="auth.confirm.school">{{ school.name() }}</span>
+      </div>
+      <div class="sk-vstack sk-vstack--tight">
+        <h1 class="sk-h1" id="sk-login-confirm-title" data-e2e="auth.confirm.title">
+          {{ i18n.t('auth.confirm.title', { name: person()?.name ?? '' }) }}
+        </h1>
+        <p class="sk-muted sk-m0 sk-wrap-anywhere" data-e2e="auth.confirm.email">{{ person()?.email }}</p>
+      </div>
+      <form class="sk-auth-group" (submit)="confirm($event)">
+        <button
+          skButton
+          variant="primary"
+          type="submit"
+          block
+          [disabled]="signingIn() || done()"
+          [attr.aria-busy]="signingIn() ? 'true' : null"
+          data-e2e="auth.confirm.submit"
+        >
+          {{ i18n.t('auth.confirm.submit') }}
+        </button>
+        <div class="sk-xs sk-muted sk-status-line" role="status" data-e2e="auth.confirm.status">
+          {{ done() ? i18n.t('auth.confirm.done') : '' }}
+        </div>
+      </form>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.confirm.why') }}</p>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.confirm.notyou') }}</p>
+    </section>
+  }
+  @case ('expired') {
+    <section class="sk-auth-section" aria-labelledby="sk-login-expired-title" data-e2e="auth.expired.card">
+      <div class="sk-badge-icon sk-badge-icon--warn" aria-hidden="true"><sk-icon name="clock" /></div>
+      <h1 class="sk-h1" id="sk-login-expired-title" data-e2e="auth.expired.title">
+        {{ i18n.t('auth.expired.title') }}
+      </h1>
+      <p class="sk-m0" data-e2e="auth.expired.text">{{ i18n.t('auth.expired.text') }}</p>
+      <a skButton variant="primary" block routerLink="/login" data-e2e="auth.expired.again">{{
+        i18n.t('auth.expired.again')
+      }}</a>
+    </section>
+  }
+  @case ('failed') {
+    <section class="sk-auth-section" data-e2e="auth.confirm.failed">
+      <p class="sk-error sk-m0" role="alert"><sk-icon name="alert" /> {{ i18n.t('auth.failed') }}</p>
+      <a skButton block routerLink="/login">{{ i18n.t('auth.expired.again') }}</a>
+    </section>
+  }
+  @default {
+    <p class="sk-vh" role="status" data-e2e="auth.confirm.checking">{{ i18n.t('auth.confirm.checking') }}</p>
+  }
+}

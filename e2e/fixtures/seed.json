@@ -1,0 +1,45 @@
+{
+  "school": {
+    "name": "Spiel-Schule",
+    "shortName": "Spiel-Schule"
+  },
+  "people": {
+    "mirjam": {
+      "persona": "UP-01",
+      "email": "mirjam@example.ch",
+      "firstName": "Mirjam",
+      "lastName": "Keller",
+      "name": "Mirjam Keller",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    },
+    "nora": {
+      "persona": "UP-03",
+      "email": "nora.keller@example.ch",
+      "firstName": "Nora",
+      "lastName": "Keller",
+      "name": "Nora Keller",
+      "status": "INVITED",
+      "locale": "de-CH"
+    },
+    "lukas": {
+      "persona": "UP-04",
+      "email": "lukas.meier@example.ch",
+      "firstName": "Lukas",
+      "lastName": "Meier",
+      "name": "Lukas Meier",
+      "status": "INVITED",
+      "locale": "de-CH"
+    },
+    "karin": {
+      "persona": "UP-09",
+      "email": "karin.tobler@example.ch",
+      "firstName": "Karin",
+      "lastName": "Tobler",
+      "name": "Karin Tobler",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    }
+  },
+  "unknownEmail": "niemand@example.ch"
+}

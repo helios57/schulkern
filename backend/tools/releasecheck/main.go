@@ -3,8 +3,9 @@
 // The other gates read the sources and the link list; the journeys run the
 // test build. This is the one place where the binary that ships is started:
 //
-//   - it starts with nothing but its four environment variables, on a clone of
-//     the fixture template, and answers /healthz and /readyz with 200;
+//   - it starts with nothing but the environment an installation gives it
+//     (the four SCHULKERN_ variables and the mail server), on a clone of the
+//     fixture template, and answers /healthz and /readyz with 200;
 //   - it has exactly one listening socket, the TCP port it was told to use: no
 //     debug port, no control listener, no second way in (read from /proc);
 //   - on SIGTERM it exits with status 0.
@@ -99,6 +100,10 @@ func check(binary string) (summary string, err error) {
 		"SCHULKERN_BASE_URL=http://" + addr,
 		"SCHULKERN_LISTEN_ADDR=" + addr,
 		"SCHULKERN_DB_URL=" + dsn.String(),
+		// The mail server is named, not contacted: nothing asks for a mail here.
+		"SMTP_HOST=127.0.0.1",
+		"SMTP_PORT=1",
+		"SMTP_FROM=schule@demo.schulkern.test",
 	}
 	cmd.Stdout, cmd.Stderr = &log, &log
 	if err := cmd.Start(); err != nil {
@@ -165,7 +170,7 @@ func check(binary string) (summary string, err error) {
 	case <-ctx.Done():
 		return fail("the binary did not exit on SIGTERM in time")
 	}
-	return fmt.Sprintf("ran with four environment variables on %s: /healthz and /readyz 200, one listening socket (%s), exit 0 on SIGTERM", database, want), nil
+	return fmt.Sprintf("ran with the environment of an installation on %s: /healthz and /readyz 200, one listening socket (%s), exit 0 on SIGTERM", database, want), nil
 }
 
 // listeningSockets lists the sockets of process pid that accept connections or

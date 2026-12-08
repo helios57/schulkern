@@ -3,8 +3,12 @@ package app
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
+	"strconv"
 	"strings"
+
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 )
 
 // Env is the value of SCHULKERN_ENV. None of the values changes authentication.
@@ -23,7 +27,20 @@ type Config struct {
 	BaseURL    *url.URL // canonical origin: scheme and host, no path
 	ListenAddr string
 	DBURL      string
+	SMTP       SMTP
 }
+
+// SMTP is the outgoing mail server (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM).
+type SMTP struct {
+	Host     string
+	Port     string // default 587
+	User     string // empty: no authentication
+	Password string
+	From     string // the sender address of every email
+}
+
+// Addr is host:port.
+func (s SMTP) Addr() string { return net.JoinHostPort(s.Host, s.Port) }
 
 // LoadConfig reads the configuration. It reports every problem at once, by
 // variable name and never by value.
@@ -58,6 +75,24 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 	cfg.DBURL = getenv("SCHULKERN_DB_URL")
 	if cfg.DBURL == "" {
 		problems = append(problems, "SCHULKERN_DB_URL is required")
+	}
+
+	cfg.SMTP = SMTP{Host: getenv("SMTP_HOST"), Port: getenv("SMTP_PORT"), User: getenv("SMTP_USER"), Password: getenv("SMTP_PASSWORD"), From: getenv("SMTP_FROM")}
+	if cfg.SMTP.Host == "" {
+		problems = append(problems, "SMTP_HOST is required")
+	}
+	if cfg.SMTP.Port == "" {
+		cfg.SMTP.Port = "587"
+	} else if port, err := strconv.Atoi(cfg.SMTP.Port); err != nil || port < 1 || port > 65535 {
+		problems = append(problems, "SMTP_PORT must be a port number")
+	}
+	if cfg.SMTP.From == "" {
+		problems = append(problems, "SMTP_FROM is required")
+	} else if _, err := auth.NormalizeEmail(cfg.SMTP.From); err != nil {
+		problems = append(problems, "SMTP_FROM must be an email address")
+	}
+	if (cfg.SMTP.User == "") != (cfg.SMTP.Password == "") {
+		problems = append(problems, "SMTP_USER and SMTP_PASSWORD must be set together")
 	}
 
 	if len(problems) > 0 {

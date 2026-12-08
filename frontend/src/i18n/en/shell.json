@@ -1,9 +1,5 @@
 {
-  "start.title": "Schulkern",
-  "start.lead": "The application is installed.",
-  "start.status.checking": "Checking the connection",
-  "start.status.ready": "Ready",
-  "start.status.unavailable": "Not ready",
-  "start.hint.unavailable": "The server or the database does not answer. Please check again later.",
-  "start.check": "Check again"
+  "start.title": "Hello {name}",
+  "start.lead": "You are signed in to {school}.",
+  "start.signout": "Sign out"
 }
