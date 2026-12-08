@@ -171,7 +171,7 @@ Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards i
 | ChoreList | Class teacher, admin: chores of a class, assignment by weeks, weekly check, counts; family view of the own child's chores | `UJ-19.S1`, `UJ-19.S2`, `UJ-19.S3`, `UJ-19.S20`, `UJ-19.E1`, `UJ-19.E2` |
 | PassList | Office, guardians, teachers: pass kinds, a student's passes, the list for a class on a date (CSV, PDF) | `UJ-19.S4`, `UJ-19.S5`, `UJ-19.S6`, `UJ-19.E3`, `UJ-19.E4` |
 | CheckRounds | Office, admin, class teacher, guardian: plan a doctor or dentist round, entries with state, excuse, list for the visitor (state only) | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E7`, `UJ-19.E20` |
-| LetterComposer | Secretary, admin, class teacher (own class only): write a serial letter, audience filter, preview with reach counts, send, sent report | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S13`, `UJ-19.S19`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E11`, `UJ-19.E19` |
+| LetterComposer | Secretary, admin, class teacher (own class only): write a serial letter, audience filter, preview with reach counts, send, sent report | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S13`, `UJ-19.S19`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E11`, `UJ-19.E19`, `UJ-19.E21` |
 | LetterPdf | Server PDF: serial letters, A4 portrait, one- or two-sided; the class teacher prints the own class's letters | `UJ-19.S12`, `UJ-19.S19`, `UJ-19.E19` |
 | SurveyAdmin | Admin: open and remind a survey, statements, who is missing | `UJ-19.S14`, `UJ-19.S17`, `UJ-19.E18` |
 | SurveyAnswer | Student, guardian: answer an offering or coach survey once, anonymity notice | `UJ-19.S15`, `UJ-19.S17`, `UJ-19.E13`, `UJ-19.E14` |
