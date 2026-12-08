@@ -119,14 +119,15 @@ UJ-19.E4	1	1D	1D.2	go
 UJ-19.S7	1	1D	1D.3	go
 UJ-19.S8	1	1D	1D.3	go
 UJ-19.S9	1	1D	1D.3	go
-UJ-19.E5	1	1D	1D.3	go
+UJ-19.E5	1	1D	1D.3	playwright
 UJ-19.E6	1	1D	1D.3	go
 UJ-19.E7	1	1D	1D.3	go
 UJ-19.S10	1	1D	1D.4	go
 UJ-19.S11	1	1D	1D.4	go
 UJ-19.E8	1	1D	1D.4	go
-UJ-19.E9	1	1D	1D.4	go
-UJ-19.E10	1	1D	1D.4	go
+UJ-19.E9	1	1D	1D.4	playwright
+UJ-19.E10	1	1D	1D.4	playwright
+UJ-19.E24	1	1D	1D.4	go
 UJ-19.S12	1	1D	1D.5	go
 UJ-19.S13	1	1D	1D.5	go
 UJ-19.S19	1	1D	1D.5	go
@@ -188,7 +189,7 @@ UJ-14.E14	2	2A	2A.9	playwright
 UJ-14.S24	2	2A	2A.10	playwright
 UJ-14.E16	2	2A	2A.10	playwright
 UJ-17.S63	2	2A	2A.11	playwright
-UJ-17.E31	2	2A	2A.11	go
+UJ-17.E31	2	2A	2A.11	playwright
 UJ-14.S25	2	2A	2A.12	playwright
 UJ-14.E17	2	2A	2A.12	playwright
 UJ-14.E18	2	2A	2A.12	playwright

@@ -56,8 +56,8 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 2. **Expected:** `UP-01` sees `REJECTED` with the reason live; Leo's schedule is unchanged.
 
 ### `UJ-02.S5` — No Confirmed Plan at Window Close
-1. **Action:** At window close 4 OS students have no confirmed plan (3 without a plan or with a draft, 1 submitted). `UP-09` clicks *Erinnerung an … ohne Plan* (screens: `Enrolments`, `CoachPlans`).
-2. **Expected:** Each of the 4 appears on their coach's list (*Ohne Plan* / *Eingereicht*). The 3 who can still act, and their guardians, each get one neutral reminder email (no child, no module named); for the submitted plan its coach gets a notice that one plan waits for confirmation, and that student gets nothing. The overview notes when the reminder was sent. Nothing is assigned automatically: their plans are unchanged.
+1. **Action:** At window close 8 students have no confirmed plan (3 without a plan: Luca Bianchi, Ben Aeschlimann and Lia Bachmann; 5 submitted). `UP-09` clicks *Erinnerung an … ohne Plan* (screens: `Enrolments`, `CoachPlans`).
+2. **Expected:** Each of the 8 appears on their coach's list (*Ohne Plan* / *Eingereicht*). The 3 without a plan who can still act, and their guardians, each get one neutral reminder email (no child, no module named); for the 5 submitted plans each coach gets a notice that plans wait for confirmation, and those students get nothing. The overview notes when the reminder was sent. Nothing is assigned automatically: their plans are unchanged.
 
 ### `UJ-02.S6` — *Lernbericht* Release & Support Plan
 1. **Action:** `UP-04` drafts Leo's *Lernbericht* from the template, a co-teacher comments, `UP-04` releases it.

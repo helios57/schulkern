@@ -33,8 +33,8 @@
 2. **Expected:** Wed W2 is free again (*Mi 1/2*); the enrolment is removed; the meter drops to `18 WS`; *Chor* has one participant fewer.
 
 ### `UJ-15.S5` — Search by Module, Subject or Teacher
-1. **Action:** In *Module suchen* (filters off) `UP-03` types *"holz"*, then *"musik"*, then *"meier"*, then *"lese"* (screens: `Browse`).
-2. **Expected:** *"holz"* → *Holzwerkstatt II*; *"musik"* → *Chor* (subject); *"meier"* → the offerings taught by Lukas Meier. Each card shows subject, kind, WS, time, teacher, places and exactly one action: *Einschreiben*, *Platz anfragen* or, when enrolled, the state with *Entfernen*. *Holzwerkstatt II* is marked orange (its subject *Werken*), *Mathematik: Prozentrechnen* blue and *Chor* neutral; *"lese"* → *Lesecafé*, a module without a subject, neutral like a subject without a colour. Only released offerings are listed, all matches on one page without paging.
+1. **Action:** In *Module suchen* (filters off) `UP-03` types *"holz"*, then *"musik"*, then *"meier"*, then *"café"* (screens: `Browse`).
+2. **Expected:** *"holz"* → *Holzwerkstatt II*; *"musik"* → *Chor* (subject); *"meier"* → the offerings taught by Lukas Meier. Each card shows subject, kind, WS, time, teacher, places and exactly one action: *Einschreiben*, *Platz anfragen* or, when enrolled, the state with *Entfernen*. *Holzwerkstatt II* is marked orange (its subject *Werken*), *Mathematik: Prozentrechnen* blue and *Chor* neutral; *"café"* → *Lesecafé*, a module without a subject, neutral like a subject without a colour. Only released offerings are listed, all matches on one page without paging.
 
 ### `UJ-15.S6` — Filter by Subject, Weekday and Kind
 1. **Action:** With *Nur freie Zeitfenster* off, `UP-03` sets *Fach: Mathematik*, then *Tag: Mo*, then *Art: Treffpunkt mit Aufträgen*; then *Tag: Ohne feste Zeit* alone (screens: `Browse`).
