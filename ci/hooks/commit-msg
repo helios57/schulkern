@@ -1,9 +1,14 @@
 #!/bin/sh
 # The privacy gate on the commit message (AGENTS.md §9); git passes the message file as $1.
-# Installed by ci/install-hooks.sh.
+# Installed by ci/install-hooks.sh. Only the message git will keep is judged: the comment lines of
+# the editor template and everything after the scissors line (`commit -v` puts the staged diff
+# there, and a deletion of a denylisted path may show up in it) are cut first.
 set -eu
 . "$(dirname "$0")/common.sh"
+msg=$(mktemp)
+trap 'rm -f "$msg"' EXIT
+sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments > "$msg"
 if have_node; then
-  exec node "$root/ci/check-privacy.mjs" --message "$1"
+  exec node "$root/ci/check-privacy.mjs" --message - < "$msg"
 fi
-docker_check --message - < "$1"
+docker_check --message - < "$msg"

@@ -70,7 +70,9 @@ function parse(text) {
     else if (line.startsWith('allow:')) [list, src] = [allow, line.slice(6).trim()];
     else if (line.startsWith('drop:')) src = line.slice(5).trim();
     try {
-      list.push({ n, re: new RegExp(src, 'giu') });
+      // NFC: a decomposed letter (u + combining diaeresis) must meet the same pattern as the
+      // precomposed one; judgeLine normalizes the text the same way.
+      list.push({ n, re: new RegExp(src.normalize('NFC'), 'giu') });
     } catch {
       console.log(`privacy: the denylist's entry #${n} is not a valid regular expression`);
       broken++;
@@ -182,12 +184,29 @@ const inside = (allowList, line, start, end) =>
 // OVERLAP characters that straddles a window edge is the one remaining gap.
 const WINDOW = 20000;
 const OVERLAP = 2000;
+// wide: set while a buffer is judged as latin1 (one char per byte), where a line that holds NULs
+// may be UTF-16 text; judgeLine then decodes its bytes as UTF-16 of either byte order and parity.
+let wide = false;
 function judgeLine(where, line, author = false) {
   const start = hits.length;
-  judgeLong(where, line, author);
+  judgeNfc(where, line, author);
   // UTF-16 text and binaries interleave NULs with the letters: judge the line without them too.
-  if (line.includes('\0')) judgeLong(where, line.replace(/\0/g, ''), author);
+  if (line.includes('\0')) judgeNfc(where, line.replace(/\0/g, ''), author);
+  if (wide && line.includes('\0')) {
+    const bytes = Buffer.from(line, 'latin1');
+    for (let skip = 0; skip < 2; skip++) {
+      const part = bytes.subarray(skip, bytes.length - ((bytes.length - skip) % 2));
+      judgeNfc(where, new TextDecoder('utf-16le').decode(part), author);
+      judgeNfc(where, new TextDecoder('utf-16le').decode(Buffer.from(part).swap16()), author);
+    }
+  }
   dedupe(start);
+}
+
+function judgeNfc(where, line, author) {
+  judgeLong(where, line, author);
+  const nfc = line.normalize('NFC');
+  if (nfc !== line) judgeLong(where, nfc, author);
 }
 
 // One hit per pattern or shape and line, however many windows or views it showed up in.
@@ -235,17 +254,36 @@ function judgeText(file, content) {
 const isText = (buf) => !buf.subarray(0, 8000).includes(0);
 // Bytes are decoded twice, as UTF-8 and as latin1 (a Windows-1252 file keeps its umlauts in the
 // second view), and each view also without NULs (UTF-16); a hit found in both counts once.
-function judgeBuffer(file, buf) {
+// The views of some bytes: UTF-8, Windows-1252 (its 0x80-0x9F are typographic characters, an
+// apostrophe among them) and, when the bytes hold NULs or start with a byte order mark, latin1 with
+// the UTF-16 decoding of every line (judgeLine, `wide`).
+function views(buf) {
   const utf8 = buf.toString('utf8');
-  judgeText(file, utf8);
-  const latin1 = buf.toString('latin1');
-  if (latin1 !== utf8) judgeText(file, latin1);
+  let cp1252 = buf.toString('latin1');
+  try {
+    cp1252 = new TextDecoder('windows-1252').decode(buf);
+  } catch {
+    // an old Node without the encoding: latin1 is the nearest view
+  }
+  const out = [[utf8, false]];
+  if (cp1252 !== utf8) out.push([cp1252, false]);
+  const bom = buf.length > 1 && ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff));
+  if (bom || buf.includes(0)) out.push([buf.toString('latin1'), true]);
+  return out;
+}
+function judgeBuffer(file, buf) {
+  for (const [view, isWide] of views(buf)) {
+    wide = isWide;
+    judgeText(file, view);
+  }
+  wide = false;
 }
 function judgePatchBuffer(buf) {
-  const utf8 = buf.toString('utf8');
-  judgePatch(utf8);
-  const latin1 = buf.toString('latin1');
-  if (latin1 !== utf8) judgePatch(latin1);
+  for (const [view, isWide] of views(buf)) {
+    wide = isWide;
+    judgePatch(view);
+  }
+  wide = false;
 }
 
 // A path that hits is named by its number, so the log never shows its text.
@@ -348,7 +386,7 @@ function judgePatch(patch) {
       continue;
     }
     if (inDiff) {
-      if (line.startsWith('+')) judgeLine({ file, line: lineNo }, line.slice(1));
+      if (line.startsWith('+')) judgeLine({ file, line: lineNo, id: `patch ${paths}` }, line.slice(1));
       if (line.startsWith('+') || line.startsWith(' ')) lineNo++;
       continue;
     }
@@ -437,7 +475,7 @@ if (args.includes('--staged')) {
   // A hit that two views of the same bytes both found counts once.
   const seen = new Set();
   const fresh = hits.splice(0).filter((h) => {
-    const key = `${h.where.file}\0${h.where.line}\0${h.what}`;
+    const key = `${h.where.id ?? h.where.file}\0${h.where.line}\0${h.what}`;
     return !seen.has(key) && seen.add(key);
   });
   hits.push(...fresh);

@@ -1269,6 +1269,51 @@ pfgit add -f gates-a.log
 must_fail "gitleaks paths: a tracked gates log" 'gates-a\.log' check_gl_paths
 pfgit reset -q --hard
 rm -f "$PF/gates-a.log"
+# Decomposed letters (u + combining diaeresis), a letter beyond latin1 in UTF-16, a Windows-1252
+# typographic apostrophe, and a hit counted once however many views of the bytes show it.
+nfd=$(printf 'u\314\210')
+printf 'a;gr%sn-geheim;b\n' "$nfd" > "$T/docs/selftest-nfd.csv"
+must_fail "privacy: a decomposed letter in content" 'privacy: docs/selftest-nfd\.csv:1: denylist pattern #2$' privacy "$umlist"
+rm -f "$T/docs/selftest-nfd.csv"
+echo harmless > "$PG/gr${nfd}n-geheim.txt"
+pgit add .
+must_fail "privacy --staged: a decomposed letter in a path" 'privacy: \(a path in the patch #[0-9]+\):0: denylist pattern #2 in the path' privacy_staged "$umlist"
+pgit reset -q --hard
+rm -f "$PG/gr${nfd}n-geheim.txt"
+cc=$(printf '\304\215')
+ap=$(printf '\342\200\231')
+extra="$privacy_list
+ca[$cc]ka-geheim
+don[$ap]t-geheim"
+node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿cačka-geheim\n", "utf16le"))' "$PG/u16c.txt"
+pgit add .
+must_fail "privacy --staged: UTF-16 with a letter beyond latin1" 'privacy: u16c\.txt:[0-9]+: denylist pattern #2$' privacy_staged "$extra"
+pgit reset -q --hard
+rm -f "$PG/u16c.txt"
+node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿cačka-geheim\n", "utf16le"))' "$T/docs/selftest-u16c.txt"
+must_fail "privacy: UTF-16 with a letter beyond latin1 in the tree" 'privacy: docs/selftest-u16c\.txt:[0-9]+: denylist pattern #2$' privacy "$extra"
+rm -f "$T/docs/selftest-u16c.txt"
+printf 'x;don\222t-geheim;y\n' > "$T/docs/selftest-ap.csv"
+must_fail "privacy: a Windows-1252 apostrophe" 'privacy: docs/selftest-ap\.csv:1: denylist pattern #3$' privacy "$extra"
+rm -f "$T/docs/selftest-ap.csv"
+printf '%s\n' "$term" > "$PG/gr${uml}n.txt"
+pgit add .
+must_fail "privacy --staged: one hit in a file with a non-ASCII name counts once" 'privacy: FAIL: 1 hits in the staged diff' privacy_staged "$privacy_list"
+pgit reset -q --hard
+rm -f "$PG/gr${uml}n.txt"
+# The commit-msg hook judges the message git keeps: not the template's comments, not the diff of
+# `commit -v` below the scissors line.
+printf 'feat: remove a file\n\n# On branch main\n#\tdeleted:    %s.txt\n# ------------------------ >8 ------------------------\n# Do not modify or remove the line above.\ndiff --git a/%s.txt b/%s.txt\n-%s\n' "zebra${f}ink-geheim" "zebra${f}ink-geheim" "zebra${f}ink-geheim" "$term" > "$TMP/msg.txt"
+must_pass "privacy commit-msg: comments and the diff below the scissors line are not judged" privacy_msg "$privacy_list"
+printf 'feat: x\n\nabout %s\n\n# a comment\n' "$term" > "$TMP/msg.txt"
+must_fail "privacy commit-msg: a term in the real text still fails" 'privacy: \(commit message\):3: denylist pattern #1$' privacy_msg "$privacy_list"
+# A path with a non-ASCII letter in a locations the gitleaks scan allowlists is found too.
+mkdir -p "$PF/.worktrees"
+echo x > "$PF/.worktrees/gr${uml}n.txt"
+pfgit add -f ".worktrees/gr${uml}n.txt"
+must_fail "gitleaks paths: a tracked non-ASCII file under .worktrees/" 'tracked files in locations' check_gl_paths
+pfgit reset -q --hard
+rm -rf "$PF/.worktrees"
 must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 cc=CH
