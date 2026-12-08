@@ -1015,3 +1015,146 @@ sk-icon {
 .sk-nowrap {
   white-space: nowrap;
 }
+
+/* Three phone numbers side by side from the tablet width on (board PersonEdit, slice 1A.10). */
+@media (min-width: 700px) {
+  .sk-fieldrow--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The header of a printout (REQ-TECH-RPC-013): the shell writes it when the page goes to print. */
+.sk-print-head {
+  display: none;
+}
+
+/*
+ * The print view of every screen (REQ-TECH-RPC-013, UJ-17.S61): A4 portrait, no navigation, buttons,
+ * filters, feedback button or other controls, a header with the screen's title, the school and the
+ * print date, the content at full width, table rows never split across pages, links as plain text.
+ * Official documents stay server PDFs.
+ */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm;
+  }
+
+  :root,
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: var(--sk-surface);
+  }
+
+  .sk-app {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+
+  .sk-main {
+    display: block;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .sk-main > * + *,
+  .sk-page > * + * {
+    margin-top: 10px;
+  }
+
+  .sk-page {
+    display: block;
+  }
+
+  .sk-print-head {
+    display: block;
+    margin: 0 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--sk-border-strong);
+    font-size: var(--sk-fs-sm);
+    font-weight: 650;
+  }
+
+  .sk-brand,
+  .sk-menu,
+  .sk-me,
+  .sk-testbar,
+  .sk-sysbar,
+  .sk-fb-open,
+  .sk-tabs,
+  .sk-seg,
+  .sk-btn,
+  .sk-actions,
+  .sk-check,
+  .sk-pp-sel,
+  .sk-toast,
+  [role='search'],
+  button,
+  input,
+  select,
+  textarea {
+    display: none !important;
+  }
+
+  a,
+  a:visited,
+  a * {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .sk-cols {
+    display: block;
+  }
+
+  .sk-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  tr,
+  li,
+  .sk-kv > * {
+    break-inside: avoid;
+  }
+
+  /* Tables print as tables at full width with every column, whatever the page width. */
+  .sk-table,
+  .sk-table--cards {
+    width: 100%;
+    table-layout: auto;
+  }
+
+  .sk-table thead,
+  .sk-table--cards thead {
+    display: table-header-group;
+  }
+
+  .sk-table--cards tr {
+    display: table-row;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    margin: 0;
+  }
+
+  .sk-table--cards td {
+    display: table-cell;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--sk-border);
+    text-align: left;
+  }
+
+  .sk-table--cards td::before {
+    content: none;
+  }
+
+  .sk-table th {
+    padding: 6px 8px;
+    white-space: normal;
+  }
+}

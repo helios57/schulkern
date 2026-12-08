@@ -8,7 +8,11 @@
         {{ i18n.t('people.edit.title', { name: name() }) }}
       </h1>
       <div class="sk-sm sk-muted">
-        {{ i18n.t(p.imported ? 'people.edit.leadImported' : 'people.edit.leadManual', { grade: grade(p) }) }}
+        @if (guardian()) {
+          {{ i18n.t('people.edit.leadGuardian') }}
+        } @else {
+          {{ i18n.t(p.imported ? 'people.edit.leadImported' : 'people.edit.leadManual', { grade: grade(p) }) }}
+        }
       </div>
     }
   </div>
@@ -29,91 +33,253 @@
     (submit)="$event.preventDefault(); save()"
     novalidate
   >
-    <section class="sk-card">
-      <fieldset class="sk-pe-set">
-        <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.new.person') }}</legend>
-        <div class="sk-fieldrow">
+    @if (guardian()) {
+      <section class="sk-card" data-e2e="people.edit.contact">
+        <fieldset class="sk-pe-set">
+          <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.edit.contact') }}</legend>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.edit.contactLead') }}</p>
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('people.address.street')"
+              [error]="tried() && addressProblems().street ? i18n.t(addressProblems().street!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="70"
+                [value]="address().street"
+                (input)="setAddress('street', value($event))"
+                data-e2e="people.edit.street"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('people.address.buildingNumber')"
+              [error]="
+                tried() && addressProblems().buildingNumber ? i18n.t(addressProblems().buildingNumber!) : undefined
+              "
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="16"
+                [value]="address().buildingNumber"
+                (input)="setAddress('buildingNumber', value($event))"
+                data-e2e="people.edit.buildingNumber"
+              />
+            </sk-field>
+          </div>
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('people.address.postalCode')"
+              [error]="tried() && addressProblems().postalCode ? i18n.t(addressProblems().postalCode!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="16"
+                [value]="address().postalCode"
+                (input)="setAddress('postalCode', value($event))"
+                data-e2e="people.edit.postalCode"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('people.address.town')"
+              [error]="tried() && addressProblems().town ? i18n.t(addressProblems().town!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="35"
+                [value]="address().town"
+                (input)="setAddress('town', value($event))"
+                data-e2e="people.edit.town"
+              />
+            </sk-field>
+          </div>
           <sk-field
-            [label]="i18n.t('people.field.firstName')"
-            [error]="tried() && errors().firstName ? i18n.t(errors().firstName!) : undefined"
+            [label]="i18n.t('people.address.country')"
+            [help]="i18n.t('people.address.help')"
+            [error]="tried() && addressProblems().countryCode ? i18n.t(addressProblems().countryCode!) : undefined"
+          >
+            <select skInput (change)="setAddress('countryCode', value($event))" data-e2e="people.edit.country">
+              <option value="" [selected]="address().countryCode === ''">{{ i18n.t('people.choose') }}</option>
+              @for (c of countries(); track c.code) {
+                <option [value]="c.code" [selected]="address().countryCode === c.code">{{ c.name }}</option>
+              }
+            </select>
+          </sk-field>
+          <div class="sk-fieldrow sk-fieldrow--3">
+            @for (k of phoneKinds; track k.field) {
+              <sk-field
+                [label]="i18n.t(k.key)"
+                [help]="i18n.t('people.phone.help')"
+                [error]="tried() && phoneProblems()[k.field] ? i18n.t(phoneProblems()[k.field]!) : undefined"
+              >
+                <input
+                  skInput
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="off"
+                  [value]="numbers()[k.field] ?? ''"
+                  (input)="setNumber(k.field, value($event))"
+                  [attr.data-e2e]="`people.edit.phone.${k.field}`"
+                />
+              </sk-field>
+            }
+          </div>
+        </fieldset>
+      </section>
+    } @else {
+      <section class="sk-card">
+        <fieldset class="sk-pe-set">
+          <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.new.person') }}</legend>
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('people.field.firstName')"
+              [error]="tried() && errors().firstName ? i18n.t(errors().firstName!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [value]="firstName()"
+                (input)="firstName.set(value($event))"
+                data-e2e="people.edit.firstName"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('people.field.lastName')"
+              [error]="tried() && errors().lastName ? i18n.t(errors().lastName!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [value]="lastName()"
+                (input)="lastName.set(value($event))"
+                data-e2e="people.edit.lastName"
+              />
+            </sk-field>
+          </div>
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('people.field.birthDate')"
+              [help]="i18n.t('people.new.dateHelp')"
+              [error]="tried() && errors().birth ? i18n.t(errors().birth!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('people.new.datePlaceholder')"
+                [value]="birth()"
+                (input)="birth.set(value($event))"
+                data-e2e="people.edit.birthDate"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('people.field.language')" [help]="i18n.t('people.new.languageHelp')">
+              <select skInput (change)="locale.set(value($event))" data-e2e="people.edit.language">
+                @for (l of languages; track l.locale) {
+                  <option [value]="l.locale" [selected]="locale() === l.locale">{{ i18n.t(l.key) }}</option>
+                }
+              </select>
+            </sk-field>
+          </div>
+          <sk-field
+            [label]="i18n.t('people.new.studentEmail')"
+            [help]="i18n.t('people.new.studentEmailHelp')"
+            [error]="tried() && errors().email ? i18n.t(errors().email!) : undefined"
           >
             <input
               skInput
-              type="text"
+              type="email"
+              inputmode="email"
               autocomplete="off"
-              [value]="firstName()"
-              (input)="firstName.set(value($event))"
-              data-e2e="people.edit.firstName"
+              [value]="email()"
+              (input)="email.set(value($event))"
+              data-e2e="people.edit.email"
             />
           </sk-field>
+          @if (p.signInEmail) {
+            <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="people.edit.signInEmail">
+              {{ i18n.t('people.edit.signInNote', { email: p.signInEmail }) }}
+            </p>
+          }
+          <p class="sk-sm sk-muted sk-m0" data-e2e="people.edit.source">
+            @if (p.imported) {
+              {{ i18n.t('people.edit.importNote', { id: p.externalId }) }}
+            } @else {
+              {{ i18n.t('people.new.manualNote') }}
+            }
+          </p>
+        </fieldset>
+      </section>
+
+      <section class="sk-card" data-e2e="people.edit.stats">
+        <fieldset class="sk-pe-set">
+          <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.stats.title') }}</legend>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.stats.lead') }}</p>
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('people.stats.sex')">
+              <select skInput (change)="setStat('sex', value($event))" data-e2e="people.edit.sex">
+                <option value="" [selected]="stats().sex === ''">{{ i18n.t('people.unknown') }}</option>
+                @for (x of sexes; track x.code) {
+                  <option [value]="x.code" [selected]="stats().sex === x.code">{{ i18n.t(x.key) }}</option>
+                }
+              </select>
+            </sk-field>
+            <sk-field [label]="i18n.t('people.stats.nationality')">
+              <select skInput (change)="setStat('nationality', value($event))" data-e2e="people.edit.nationality">
+                <option value="" [selected]="stats().nationality === ''">{{ i18n.t('people.unknown') }}</option>
+                @for (c of countries(); track c.code) {
+                  <option [value]="c.code" [selected]="stats().nationality === c.code">{{ c.name }}</option>
+                }
+              </select>
+            </sk-field>
+          </div>
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('people.stats.firstLanguage')">
+              <select skInput (change)="setStat('firstLanguage', value($event))" data-e2e="people.edit.firstLanguage">
+                <option value="" [selected]="stats().firstLanguage === ''">{{ i18n.t('people.unknown') }}</option>
+                @for (l of languageChoices(); track l.code) {
+                  <option [value]="l.code" [selected]="stats().firstLanguage === l.code">{{ l.name }}</option>
+                }
+              </select>
+            </sk-field>
+            <sk-field [label]="i18n.t('people.stats.curriculum')">
+              <select skInput (change)="setStat('curriculum', value($event))" data-e2e="people.edit.curriculum">
+                <option value="" [selected]="stats().curriculum === ''">{{ i18n.t('people.unknown') }}</option>
+                @for (x of curricula; track x.code) {
+                  <option [value]="x.code" [selected]="stats().curriculum === x.code">{{ i18n.t(x.key) }}</option>
+                }
+              </select>
+            </sk-field>
+          </div>
           <sk-field
-            [label]="i18n.t('people.field.lastName')"
-            [error]="tried() && errors().lastName ? i18n.t(errors().lastName!) : undefined"
-          >
-            <input
-              skInput
-              type="text"
-              autocomplete="off"
-              [value]="lastName()"
-              (input)="lastName.set(value($event))"
-              data-e2e="people.edit.lastName"
-            />
-          </sk-field>
-        </div>
-        <div class="sk-fieldrow">
-          <sk-field
-            [label]="i18n.t('people.field.birthDate')"
-            [help]="i18n.t('people.new.dateHelp')"
-            [error]="tried() && errors().birth ? i18n.t(errors().birth!) : undefined"
+            [label]="i18n.t('people.stats.ahv')"
+            [help]="i18n.t('people.stats.ahvHelp')"
+            [error]="tried() && ahvProblem() ? i18n.t(ahvProblem()!) : undefined"
           >
             <input
               skInput
               type="text"
               inputmode="numeric"
               autocomplete="off"
-              [placeholder]="i18n.t('people.new.datePlaceholder')"
-              [value]="birth()"
-              (input)="birth.set(value($event))"
-              data-e2e="people.edit.birthDate"
+              [placeholder]="i18n.t('people.stats.ahvPlaceholder')"
+              [value]="stats().ahv"
+              (input)="setStat('ahv', value($event))"
+              data-e2e="people.edit.ahv"
             />
           </sk-field>
-          <sk-field [label]="i18n.t('people.field.language')" [help]="i18n.t('people.new.languageHelp')">
-            <select skInput (change)="locale.set(value($event))" data-e2e="people.edit.language">
-              @for (l of languages; track l.locale) {
-                <option [value]="l.locale" [selected]="locale() === l.locale">{{ i18n.t(l.key) }}</option>
-              }
-            </select>
-          </sk-field>
-        </div>
-        <sk-field
-          [label]="i18n.t('people.new.studentEmail')"
-          [help]="i18n.t('people.new.studentEmailHelp')"
-          [error]="tried() && errors().email ? i18n.t(errors().email!) : undefined"
-        >
-          <input
-            skInput
-            type="email"
-            inputmode="email"
-            autocomplete="off"
-            [value]="email()"
-            (input)="email.set(value($event))"
-            data-e2e="people.edit.email"
-          />
-        </sk-field>
-        @if (p.signInEmail) {
-          <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="people.edit.signInEmail">
-            {{ i18n.t('people.edit.signInNote', { email: p.signInEmail }) }}
-          </p>
-        }
-        <p class="sk-sm sk-muted sk-m0" data-e2e="people.edit.source">
-          @if (p.imported) {
-            {{ i18n.t('people.edit.importNote', { id: p.externalId }) }}
-          } @else {
-            {{ i18n.t('people.new.manualNote') }}
-          }
-        </p>
-      </fieldset>
-    </section>
+        </fieldset>
+      </section>
+    }
 
     @if (diffs().length > 0) {
       <div class="sk-banner" role="group" aria-labelledby="pe-diff-h" data-e2e="people.edit.diff">
@@ -159,7 +325,9 @@
       </div>
       <div class="sk-actions">
         <a skButton [routerLink]="['/people', id]">{{ i18n.t('people.new.cancel') }}</a>
-        <sk-effect-line data-e2e="people.edit.effect">{{ i18n.t('people.edit.effect') }}</sk-effect-line>
+        <sk-effect-line data-e2e="people.edit.effect">{{
+          i18n.t(guardian() ? 'people.edit.contactEffect' : 'people.edit.effect')
+        }}</sk-effect-line>
         <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="people.edit.save">
           {{ i18n.t(diffs().length > 0 ? 'people.edit.saveCorrection' : 'people.new.save') }}
         </button>

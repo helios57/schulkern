@@ -40,6 +40,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/GetInvitations":    ActionPeople,
 	"/schulkern.core.v1.MasterDataService/ResendInvitations": ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CorrectEmail":      ActionPeople,
+	// Contact and statistics data, the class list (slice 1A.10): the office (the secretary's
+	// "contact changes", PROFILES §3); the statistics travel with UpdateStudent.
+	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/ExportClassList":       ActionPeople,
 	// A guardian's own children on the start page: the caller's own links only (empty for others).
 	"/schulkern.core.v1.FamilyService/ListMyChildren": ActionOwnSession,
 	// The own appearance and language (slice 1C.2): always the caller's own account.

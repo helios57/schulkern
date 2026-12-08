@@ -97,6 +97,7 @@
     </span>
   </div>
   <main class="sk-main" [class.sk-main--fb]="feedback()" data-e2e="shell.main">
+    <div class="sk-print-head" #printHead data-e2e="shell.print.head"></div>
     @if (lost()) {
       <div class="sk-sysbar" data-e2e="shell.connection.lost">
         <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ListPeopleResponse,
@@ -17,6 +18,8 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
 import { STATUS, STATUS_FILTER, Text, flagKeys, gradeText, value } from './labels';
 import { PeopleApi } from './people.api';
+import { classListCsv } from './class-list';
+import { slug } from './contact';
 
 /** The rows a page shows first and adds per click (UJ-17.S2). */
 export const PAGE = 10;
@@ -72,6 +75,7 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
 export class PeoplePage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly groups = GROUPS;
   protected readonly statuses = STATUS_FILTER;
@@ -92,6 +96,10 @@ export class PeoplePage {
   /** The toast after a send ("1 Einladung gesendet"); empty when none. */
   protected readonly sent = signal('');
   protected readonly inviteFailed = signal(false);
+
+  /** Liste exportieren (UJ-17.S60) is running, or failed. */
+  protected readonly exporting = signal(false);
+  protected readonly exportFailed = signal(false);
 
   protected readonly classes = signal<readonly SchoolClass[]>([]);
   protected readonly sites = signal<readonly SiteRef[]>([]);
@@ -240,6 +248,40 @@ export class PeoplePage {
       this.inviteFailed.set(true);
     } finally {
       this.inviting.set(false);
+    }
+  }
+
+  /**
+   * Liste exportieren: the class list of the students the filters select, as
+   * klassenliste-<class>.csv; the server audits the export with the filter and the number of rows.
+   */
+  protected async exportList(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.exportFailed.set(false);
+    try {
+      const answer = await this.api.exportClassList({
+        query: this.query(),
+        classId: this.classId(),
+        status: this.statusFilter(),
+        siteId: this.siteId(),
+      });
+      const className = this.classes().find((c) => c.id === this.classId())?.name ?? '';
+      const base = this.i18n.t('people.export.file');
+      const name = `${className ? `${base}-${slug(className)}` : base}.csv`;
+      const url = URL.createObjectURL(
+        new Blob([classListCsv(this.i18n, answer.rows)], { type: 'text/csv;charset=utf-8' }),
+      );
+      const link = this.document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.warn('the class list was not exported', error);
+      this.exportFailed.set(true);
+    } finally {
+      this.exporting.set(false);
     }
   }
 

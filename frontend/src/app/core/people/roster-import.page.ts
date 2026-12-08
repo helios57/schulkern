@@ -6,6 +6,7 @@ import { Chip, ChipTone } from '../../ui/chip';
 import { Icon, IconName } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { FIELD_KEYS, gradeText, zurichDateTime } from './labels';
+import { AuditText } from './audit-text';
 import {
   ChosenFile,
   MAX_FILE_BYTES,
@@ -29,6 +30,14 @@ const CHANGE_FIELDS: Readonly<Record<string, I18nKey>> = {
   guardian2: 'people.import.field.guardian2',
   person: 'people.import.field.person',
   missing: 'people.import.field.missing',
+  // The optional columns of slice 1A.10: they fill only what is empty.
+  sex: 'people.stats.sex',
+  nationality: 'people.stats.nationality',
+  first_language: 'people.stats.firstLanguage',
+  curriculum_status: 'people.stats.curriculum',
+  ahv_number: 'people.stats.ahv',
+  guardian1_contact: 'people.import.field.guardian1Contact',
+  guardian2_contact: 'people.import.field.guardian2Contact',
 };
 
 /** How a result is shown: icon and word, never colour alone. */
@@ -233,6 +242,11 @@ export class RosterImportPage {
   /** A value of a change as the office reads it: a date as dd.MM.yyyy, a grade as its name. */
   protected shown(c: RosterChange, value: string, before: boolean): string {
     if (c.field === 'missing') return this.i18n.t(before ? 'people.import.missingMark' : 'people.import.inFile');
+    // The AHV number is never in the report, only that the sync enters it.
+    if (c.field === 'ahv_number') return this.i18n.t(before ? 'people.none' : 'people.stats.ahvChanged');
+    if (value && c.field.endsWith('_contact')) return new AuditText(this.i18n).contact(value);
+    if (value && ['sex', 'nationality', 'first_language', 'curriculum_status'].includes(c.field))
+      return new AuditText(this.i18n).statistics(`${c.field}=${value}`).split(': ').slice(1).join(': ');
     if (!value) return this.i18n.t(c.field.startsWith('guardian') ? 'people.import.noGuardian' : 'people.none');
     if (c.field === 'birth_date') return value.split('-').reverse().join('.');
     if (c.field === 'grade') {

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
+  DestroyRef,
   ElementRef,
   ViewContainerRef,
   computed,
@@ -9,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ConnectionState } from 'nggorpc';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -21,6 +23,7 @@ import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { officeView } from '../people/office';
 import { NotificationStore } from '../notifications/notifications.store';
+import { numericDate } from '../people/labels';
 
 /** The label of each role (role switcher, account menu). */
 export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
@@ -63,6 +66,34 @@ export class Shell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('menu');
+  private readonly document = inject(DOCUMENT);
+  /** The header of a printout (REQ-TECH-RPC-013): shown only by the print stylesheet. */
+  private readonly printHead = viewChild<ElementRef<HTMLElement>>('printHead');
+
+  constructor() {
+    // The header is written the moment the page goes to print (the browser's print, or print media
+    // as a test renders it): the screen's title, the school's name and today on the server's clock.
+    const view = this.document.defaultView;
+    if (!view) return;
+    const write = () => this.writePrintHead();
+    const print = view.matchMedia('print');
+    print.addEventListener('change', write);
+    view.addEventListener('beforeprint', write);
+    inject(DestroyRef).onDestroy(() => {
+      print.removeEventListener('change', write);
+      view.removeEventListener('beforeprint', write);
+    });
+  }
+
+  /** "Personen · Spiel-Schule · 11.01.2027": the page's heading, the school, today (WhoAmI). */
+  private writePrintHead(): void {
+    const head = this.printHead()?.nativeElement;
+    if (!head) return;
+    const title = this.document.querySelector('.sk-main h1')?.textContent?.trim() ?? '';
+    head.textContent = [title, this.school.name(), numericDate(this.session.me()?.today)]
+      .filter((p) => p !== '')
+      .join(' · ');
+  }
 
   protected readonly leaving = signal(false);
   protected readonly initials = computed(() => {

@@ -1,8 +1,18 @@
-import { AuditEntry, PersonKind } from '../../../gen/schulkern/core/v1/people';
+import { AuditEntry, PersonKind, personStatusFromJSON } from '../../../gen/schulkern/core/v1/people';
 import { roleFromJSON } from '../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
-import { FIELD_KEYS, flagKeys, zurichDateTime } from './labels';
+import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName } from './contact';
+import { FIELD_KEYS, STATUS, flagKeys, zurichDateTime } from './labels';
+
+/** The fields of a student's statistics as the audit row names them (slice 1A.10). */
+const STAT_FIELDS: Readonly<Record<string, I18nKey>> = {
+  sex: 'people.stats.sex',
+  nationality: 'people.stats.nationality',
+  first_language: 'people.stats.firstLanguage',
+  ahv_number: 'people.stats.ahv',
+  curriculum_status: 'people.stats.curriculum',
+};
 
 /** The sections of the school settings as an audit entry names them (slices 1B.1, 1B.2). */
 const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
@@ -52,6 +62,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
   SETTINGS_CHANGED: 'people.trail.action.SETTINGS_CHANGED',
+  STATISTICS_CHANGED: 'people.trail.action.STATISTICS_CHANGED',
+  CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
+  CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -67,7 +80,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'corrections',
     key: 'people.trail.group.corrections',
-    actions: ['FIELD_CORRECTED', 'CORRECTION_REMOVED', 'PERSON_UPDATED'],
+    actions: ['FIELD_CORRECTED', 'CORRECTION_REMOVED', 'PERSON_UPDATED', 'STATISTICS_CHANGED', 'CONTACT_CHANGED'],
     overrides: false,
   },
   { id: 'created', key: 'people.trail.group.created', actions: ['PERSON_CREATED'], overrides: false },
@@ -82,6 +95,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   { id: 'roles', key: 'people.trail.group.roles', actions: ['ROLES_CHANGED'], overrides: false },
   { id: 'coaches', key: 'people.trail.group.coaches', actions: ['COACH_CHANGED'], overrides: false },
   { id: 'settings', key: 'people.trail.group.settings', actions: ['SETTINGS_CHANGED'], overrides: false },
+  { id: 'exports', key: 'people.trail.group.exports', actions: ['CLASS_LIST_EXPORTED'], overrides: false },
 ];
 
 function placed(value: string): { name: string; site: string } {
@@ -99,7 +113,66 @@ function placed(value: string): { name: string; site: string } {
  * the names are read on the server when the trail is listed.
  */
 export class AuditText {
-  constructor(private readonly i18n: Pick<I18n, 't'>) {}
+  constructor(private readonly i18n: Pick<I18n, 't'> & { locale?: () => string }) {}
+
+  private get locale(): string {
+    return this.i18n.locale?.() ?? 'de-CH';
+  }
+
+  /**
+   * A statistics change ("sex=F; ahv_number=CHANGED") as "Geschlecht: weiblich, AHV-Nummer: geändert":
+   * the trail never holds the AHV number, only that it changed.
+   */
+  statistics(value: string): string {
+    const parts: string[] = [];
+    for (const pair of value.split('; ')) {
+      const [field, raw = ''] = pair.split('=');
+      const key = STAT_FIELDS[field ?? ''];
+      if (!key) continue;
+      let shown: string;
+      if (field === 'ahv_number') shown = this.i18n.t(raw ? 'people.stats.ahvChanged' : 'people.none');
+      else if (!raw) shown = this.i18n.t('people.none');
+      else if (field === 'sex') shown = this.i18n.t(SEXES.find((x) => x.code === raw)?.key ?? 'people.unknown');
+      else if (field === 'curriculum_status')
+        shown = this.i18n.t(CURRICULA.find((x) => x.code === raw)?.key ?? 'people.unknown');
+      else if (field === 'nationality') shown = countryName(raw, this.locale);
+      else shown = languageName(raw, this.locale);
+      parts.push(`${this.i18n.t(key)}: ${shown}`);
+    }
+    return parts.join(', ');
+  }
+
+  /** A contact ("Seefeldstrasse 42, 8008 Zürich, CH · MOBILE +41790001122") with the kinds in words. */
+  contact(value: string): string {
+    if (!value) return this.i18n.t('people.none');
+    return value
+      .split(' · ')
+      .map((part) => {
+        const kind = PHONE_KINDS.find((k) => part.startsWith(k.field + ' '));
+        return kind ? `${this.i18n.t(kind.key)} ${formatPhone(part.slice(kind.field.length + 1))}` : part;
+      })
+      .join(' · ');
+  }
+
+  /** The filter of a class list export and its rows: "Klasse OS 7/8 · 12 Zeilen". */
+  classList(value: string): string {
+    let f: { class?: string; site?: string; query?: string; status?: string; rows?: number } = {};
+    try {
+      f = JSON.parse(value) as typeof f;
+    } catch {
+      // An entry the page cannot read shows its count only.
+    }
+    const parts: string[] = [];
+    if (f.class) parts.push(this.i18n.t('people.export.audit.class', { name: f.class }));
+    if (f.site) parts.push(this.i18n.t('people.export.audit.site', { name: f.site }));
+    if (f.query) parts.push(this.i18n.t('people.export.audit.query', { query: f.query }));
+    const look = f.status ? STATUS[personStatusFromJSON('PERSON_STATUS_' + f.status)] : undefined;
+    if (look) parts.push(this.i18n.t(look.key));
+    if (parts.length === 0) parts.push(this.i18n.t('people.export.audit.all'));
+    const n = f.rows ?? 0;
+    parts.push(this.i18n.t(n === 1 ? 'people.export.audit.rows.one' : 'people.export.audit.rows.other', { n }));
+    return parts.join(' · ');
+  }
 
   /** The rights of an entry's value: the flags by their server names, "custody,academic_view". */
   rights(names: string): string {
@@ -233,6 +306,15 @@ export class AuditText {
           : this.i18n.t('people.trail.change.created');
       case 'SETTINGS_CHANGED':
         return this.settings(entry);
+      case 'STATISTICS_CHANGED':
+        return this.i18n.t('people.trail.change.statistics', { fields: this.statistics(entry.after) });
+      case 'CONTACT_CHANGED':
+        return this.i18n.t('people.trail.change.contact', {
+          before: this.contact(entry.before),
+          after: this.contact(entry.after),
+        });
+      case 'CLASS_LIST_EXPORTED':
+        return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
     }
     return entry.action;
   }
@@ -247,7 +329,7 @@ export class AuditText {
 export const BOM = String.fromCharCode(0xfeff);
 
 /** One cell of a CSV line: quoted, with a leading formula character neutralised. */
-function cell(text: string): string {
+export function cell(text: string): string {
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }

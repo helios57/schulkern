@@ -1,6 +1,6 @@
 // MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
-// REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011; UJ-17.S1–S10, S17, S18,
-// S49, E1, E8.
+// REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011, REQ-TECH-SEC-005; UJ-17.S1–S10,
+// S17, S18, S49, S58–S60, E1, E8, E30.
 syntax = "proto3";
 
 package schulkern.core.v1;
@@ -97,6 +97,106 @@ service MasterDataService {
   // "deliverable" when the address was not refused, ALREADY_EXISTS "email" when another account has
   // it, INVALID_ARGUMENT "email" for a bad address.
   rpc CorrectEmail(CorrectEmailRequest) returns (CorrectEmailResponse);
+  // Sets a guardian's household address and phone numbers (slice 1A.10, UJ-17.S59): the address
+  // of her household (shared with the other guardians of the household), Type S (postal code, town
+  // and country required, street and building number optional; absent removes it), and at most
+  // one number per kind in E.164. INVALID_ARGUMENT names the field ("postal_code", "town",
+  // "country_code", "street", "building_number", "phone:MOBILE", …); NOT_FOUND for anyone but a
+  // guardian. One audit row (before, after); nobody is notified (PROFILES §3).
+  rpc UpdateGuardianContact(UpdateGuardianContactRequest) returns (UpdateGuardianContactResponse);
+  // The class list of the students the filter selects (slice 1A.10, UJ-17.S60), sorted by last
+  // name, with each guardian's rights, address, phone numbers and email; never the AHV number or
+  // the statistics data. One audit row with the filter and the number of rows; the page writes the
+  // CSV file.
+  rpc ExportClassList(ExportClassListRequest) returns (ExportClassListResponse);
+}
+
+// A student's data for the official statistics (slice 1A.10, UJ-17.S58). Empty strings are
+// unknown.
+message StudentStatistics {
+  // "F" or "M".
+  string sex = 1;
+  // ISO 3166 alpha-2, e.g. "CH".
+  string nationality = 2;
+  // ISO 639-1, e.g. "de".
+  string first_language = 3;
+  // "REGULAR" or "ADAPTED_GOALS".
+  string curriculum_status = 4;
+  // 13 digits starting with 756 with the EAN-13 check digit (dots and spaces are ignored on
+  // input). Only the office's person page reads it; the server answers it formatted
+  // ("756.1234.5678.97").
+  string ahv_number = 5;
+}
+
+// A household's address in the Swiss Type S form.
+message Address {
+  // Optional, at most 70 characters.
+  string street = 1;
+  // Optional, at most 16 characters.
+  string building_number = 2;
+  // Required, at most 16 characters.
+  string postal_code = 3;
+  // Required, at most 35 characters.
+  string town = 4;
+  // Required, ISO 3166 alpha-2.
+  string country_code = 5;
+}
+
+enum PhoneKind {
+  PHONE_KIND_UNSPECIFIED = 0;
+  PHONE_KIND_MOBILE = 1;
+  PHONE_KIND_PRIVATE = 2;
+  PHONE_KIND_WORK = 3;
+}
+
+// A phone number: E.164 in answers ("+41790001122"); on input also the Swiss national form
+// ("079 000 11 22").
+message Phone {
+  PhoneKind kind = 1;
+  string number = 2;
+}
+
+message UpdateGuardianContactRequest {
+  string idempotency_key = 1;
+  // The guardian.
+  string id = 2;
+  // Absent: the guardian has no address.
+  Address address = 3;
+  // At most one per kind; a kind without a number has none.
+  repeated Phone phones = 4;
+}
+
+message UpdateGuardianContactResponse {}
+
+message ExportClassListRequest {
+  // The filters of the students tab (ListPeopleRequest): part of the name, a class, a status, a site.
+  string query = 1;
+  string class_id = 2;
+  PersonStatus status = 3;
+  string site_id = 4;
+}
+
+message ExportClassListResponse {
+  repeated ClassListRow rows = 1;
+}
+
+// One student of a class list.
+message ClassListRow {
+  string first_name = 1;
+  string last_name = 2;
+  schulkern.common.v1.LocalDate birth_date = 3;
+  int32 grade = 4;
+  string class_name = 5;
+  string coach_name = 6;
+  repeated ClassListGuardian guardians = 7;
+}
+
+message ClassListGuardian {
+  string name = 1;
+  GuardianFlags flags = 2;
+  Address address = 3;
+  repeated Phone phones = 4;
+  string email = 5;
 }
 
 // The three groups of the people list.
@@ -276,6 +376,11 @@ message Person {
   google.protobuf.Timestamp missing_since = 26;
   // Students: the coach's account (Coach wechseln opens the class list on her, slice 1A.8).
   string coach_user_id = 27;
+  // Students: the data for the official statistics (slice 1A.10).
+  StudentStatistics statistics = 28;
+  // Guardians: the household's address (absent without one) and the phone numbers.
+  Address address = 29;
+  repeated Phone phones = 30;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -316,6 +421,9 @@ message GuardianLink {
   string email = 3;
   PersonStatus status = 4;
   GuardianFlags flags = 5;
+  // The household's address (absent without one) and the phone numbers (slice 1A.10).
+  Address address = 6;
+  repeated Phone phones = 7;
 }
 
 message ListClassesRequest {}
@@ -480,6 +588,11 @@ message UpdateStudentRequest {
   // The reason for each imported field (first_name, last_name, birth_date, email) that differs
   // from the source after the change.
   map<string, string> reasons = 8;
+  // The data for the official statistics (slice 1A.10); absent leaves them as they are. They are
+  // the school's own: changing them needs no reason. INVALID_ARGUMENT "ahv_number" for a number
+  // without a valid check digit, "sex", "nationality", "first_language" or "curriculum_status"
+  // for another value.
+  StudentStatistics statistics = 9;
 }
 
 message UpdateStudentResponse {}

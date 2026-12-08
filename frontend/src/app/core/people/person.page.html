@@ -44,7 +44,7 @@
     }
   </div>
   @if (person(); as p) {
-    @if (student()) {
+    @if (student() || guardian()) {
       <div class="sk-actions">
         <a
           skButton
@@ -272,6 +272,35 @@
           }
         </section>
       }
+      @if (student()) {
+        <section class="sk-card sk-vstack" aria-labelledby="pd-stats" data-e2e="people.person.stats">
+          <h2 class="sk-h3 sk-m0" id="pd-stats">{{ i18n.t('people.stats.title') }}</h2>
+          <dl class="sk-kv">
+            @for (row of stats(p.statistics); track row.e2e) {
+              <dt>{{ i18n.t(row.key) }}</dt>
+              <dd class="sk-num" [attr.data-e2e]="`people.person.stats.${row.e2e}`">{{ row.value }}</dd>
+            }
+          </dl>
+        </section>
+      }
+
+      @if (guardian()) {
+        <section class="sk-card sk-vstack" aria-labelledby="pd-contact" data-e2e="people.person.contact">
+          <h2 class="sk-h3 sk-m0" id="pd-contact">{{ i18n.t('people.edit.contact') }}</h2>
+          <dl class="sk-kv">
+            <dt>{{ i18n.t('people.address.label') }}</dt>
+            <dd data-e2e="people.person.address">{{ addressText(p.address) || i18n.t('people.none') }}</dd>
+            <dt>{{ i18n.t('people.phone.label') }}</dt>
+            <dd>
+              @for (ph of p.phones; track ph.kind) {
+                <span class="sk-block sk-num" data-e2e="people.person.phone">{{ phoneText(ph) }}</span>
+              } @empty {
+                {{ i18n.t('people.none') }}
+              }
+            </dd>
+          </dl>
+        </section>
+      }
     </div>
 
     <aside class="sk-pd-side">
@@ -370,6 +399,12 @@
                     <span skChip [tone]="look.tone"><sk-icon [name]="look.icon" />{{ i18n.t(look.key) }}</span>
                   }
                 </div>
+                @if (addressText(g.address); as line) {
+                  <div class="sk-xs" data-e2e="people.person.guardian.address">{{ line }}</div>
+                }
+                @for (ph of g.phones; track ph.kind) {
+                  <div class="sk-xs sk-num" data-e2e="people.person.guardian.phone">{{ phoneText(ph) }}</div>
+                }
                 @if (rights(g.flags); as r) {
                   <ul class="sk-cluster sk-pd-rights" [attr.aria-label]="i18n.t('people.person.rights')">
                     @for (right of r.granted; track right) {

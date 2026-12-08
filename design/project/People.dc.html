@@ -91,6 +91,8 @@ a{color:inherit}
     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
       <label class="sk-check" style="flex: 1 1 200px"><input type="checkbox" checked="{{allSel}}" onChange="{{toggleAll}}">Alle angezeigten auswählen</label>
       <span class="sk-sm sk-muted sk-num" role="status">{{countLabel}}</span>
+      <!-- Liste exportieren (slice 1A.10, UJ-17.S60): the class list of the filtered students as CSV -->
+      <button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste exportieren</button>
     </div>
 
     <sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">

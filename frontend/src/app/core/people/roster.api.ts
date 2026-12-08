@@ -94,6 +94,7 @@ const PROBLEMS: Readonly<Record<string, readonly [I18nKey, I18nKey]>> = {
   missing_column: ['people.import.problem.missing_column', 'people.import.todo.missing_column'],
   columns: ['people.import.problem.columns', 'people.import.todo.columns'],
   value_missing: ['people.import.problem.value_missing', 'people.import.todo.value_missing'],
+  value_invalid: ['people.import.problem.value_invalid', 'people.import.todo.value_invalid'],
   grade_missing: ['people.import.problem.grade_missing', 'people.import.todo.grade_missing'],
   grade_invalid: ['people.import.problem.grade_invalid', 'people.import.todo.grade_invalid'],
   date_invalid: ['people.import.problem.date_invalid', 'people.import.todo.date_invalid'],

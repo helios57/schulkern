@@ -88,6 +88,19 @@ const (
 	// EmailCorrected: an address the mail server refused, corrected (field "email", before and after
 	// the addresses; UJ-17.S16).
 	EmailCorrected Action = "EMAIL_CORRECTED"
+
+	// The actions of slice 1A.10.
+
+	// StatisticsChanged: a student's data for the official statistics (field "statistics"; before and
+	// after the changed fields as "key=value" joined by "; ", the AHV number only as
+	// "ahv_number=CHANGED": its value is never in the trail).
+	StatisticsChanged Action = "STATISTICS_CHANGED"
+	// ContactChanged: a guardian's household address and phone numbers (field "contact", before and
+	// after in one line each).
+	ContactChanged Action = "CONTACT_CHANGED"
+	// ClassListExported: the office exported a class list (subject the school, field "class_list",
+	// after the filter and the number of rows as JSON).
+	ClassListExported Action = "CLASS_LIST_EXPORTED"
 )
 
 // Entry is one row to append.

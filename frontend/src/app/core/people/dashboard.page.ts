@@ -144,6 +144,12 @@ export class DashboardPage {
         });
       case 'SETTINGS_CHANGED':
         return this.text.settings(entry);
+      case 'STATISTICS_CHANGED':
+        return this.i18n.t('people.audit.statistics', { name, fields: this.text.statistics(entry.after) });
+      case 'CONTACT_CHANGED':
+        return this.i18n.t('people.audit.contact', { name, after: this.text.contact(entry.after) });
+      case 'CLASS_LIST_EXPORTED':
+        return this.i18n.t('people.audit.classList', { filter: this.text.classList(entry.after) });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =

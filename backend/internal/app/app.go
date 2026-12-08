@@ -246,7 +246,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		}
 	}).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
-	})
+	}).WithFieldKeys(cfg.FieldKeys)
 	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
 	sessions.OnInvitationAccepted(people.InvitationAccepted)
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
@@ -260,7 +260,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// A commit that changes classes or guardian links revises the live streams concerned.
 	corev1.RegisterAdapterServiceServer(a.rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
-	}))
+	}).WithFieldKeys(cfg.FieldKeys))
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

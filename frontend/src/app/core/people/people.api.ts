@@ -5,6 +5,8 @@ import {
   CreateStaffRequest,
   CreateStudentRequest,
   GetCoachingResponse,
+  ExportClassListRequest,
+  ExportClassListResponse,
   GetDashboardResponse,
   GetInvitationsResponse,
   InvitePeopleResponse,
@@ -16,6 +18,7 @@ import {
   Person,
   ResendInvitationsResponse,
   SetGuardianFlagsRequest,
+  UpdateGuardianContactRequest,
   UpdateStudentRequest,
 } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -169,6 +172,16 @@ export class PeopleApi {
         roles,
       }),
     );
+  }
+
+  /** Adresse und Telefon of a guardian (UJ-17.S59): her household's address and her numbers. */
+  async updateGuardianContact(request: UpdateGuardianContactRequest): Promise<void> {
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.updateGuardianContact, request));
+  }
+
+  /** Liste exportieren (UJ-17.S60): the class list of the filtered students; the server audits it. */
+  exportClassList(request: ExportClassListRequest): Promise<ExportClassListResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.exportClassList, request));
   }
 
   /** Konto sperren or entsperren. */

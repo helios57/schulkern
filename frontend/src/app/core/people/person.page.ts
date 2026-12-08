@@ -3,7 +3,16 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Correction, GuardianFlags, Person, PersonKind, PersonStatus } from '../../../gen/schulkern/core/v1/people';
+import {
+  Address,
+  Correction,
+  GuardianFlags,
+  Person,
+  PersonKind,
+  PersonStatus,
+  Phone,
+  StudentStatistics,
+} from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -25,6 +34,7 @@ import {
   zurichDay,
 } from './labels';
 import { PeopleApi } from './people.api';
+import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 
 /** What the person page says about each staff role it lists (board PersonDetail, *Rollen*). */
 const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
@@ -86,6 +96,39 @@ export class PersonPage {
   protected readonly staff = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_STAFF);
   /** A teacher's page leads to her coachees (Coachees ansehen, slice 1A.8). */
   protected readonly teacher = computed(() => this.staff() && (this.person()?.roles ?? []).includes(Role.ROLE_TEACHER));
+
+  /** *Angaben für die Statistik* (UJ-17.S58): the five values; the AHV number only here. */
+  protected stats(st: StudentStatistics | undefined): { key: I18nKey; value: string; e2e: string }[] {
+    const locale = this.i18n.locale();
+    const none = this.i18n.t('people.unknown');
+    const sex = SEXES.find((x) => x.code === st?.sex);
+    const curriculum = CURRICULA.find((x) => x.code === st?.curriculumStatus);
+    return [
+      { key: 'people.stats.sex', value: sex ? this.i18n.t(sex.key) : none, e2e: 'sex' },
+      {
+        key: 'people.stats.nationality',
+        value: countryName(st?.nationality ?? '', locale) || none,
+        e2e: 'nationality',
+      },
+      {
+        key: 'people.stats.firstLanguage',
+        value: languageName(st?.firstLanguage ?? '', locale) || none,
+        e2e: 'firstLanguage',
+      },
+      { key: 'people.stats.ahv', value: st?.ahvNumber || none, e2e: 'ahv' },
+      { key: 'people.stats.curriculum', value: curriculum ? this.i18n.t(curriculum.key) : none, e2e: 'curriculum' },
+    ];
+  }
+
+  /** The household's address in one line (the country when it is not Switzerland). */
+  protected addressText(a: Address | undefined): string {
+    return addressLine(a, (code) => countryName(code, this.i18n.locale()));
+  }
+
+  /** "Mobil +41 79 000 11 22". */
+  protected phoneText(p: Phone): string {
+    return `${this.i18n.t(phoneKey(p.kind))} ${formatPhone(p.number)}`;
+  }
 
   protected readonly kindKey = computed<I18nKey>(() =>
     this.student() ? 'people.kind.student' : this.guardian() ? 'people.kind.guardian' : 'people.kind.staff',

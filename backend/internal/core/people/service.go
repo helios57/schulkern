@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -52,6 +53,8 @@ type Service struct {
 	factsChanged func(userIDs []string)
 	// preview renders the email preview of the invitations page (OnInvitationPreview).
 	preview Preview
+	// keys seal and open the students' AHV numbers (SCHULKERN_FIELD_KEYS; WithFieldKeys).
+	keys *crypto.Keys
 }
 
 // OnFactsChanged sets what runs after a change of roles, a lock or a guardian's link or rights
@@ -191,6 +194,15 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		return nil, s.internal("the invitation")
 	}
 	if p.Kind == KindStudent {
+		ahv, err := OpenAHV(s.keys, p.ID, p.AHVSealed)
+		if err != nil {
+			// A ciphertext that does not open (another row's, a lost key) is never shown as a number.
+			s.log.Error("people: an AHV number does not open", "class", "crypto")
+			return nil, status.Error(codes.Internal, "internal")
+		}
+		st := p.Statistics
+		st.AHV = ahv
+		out.Statistics = statisticsProto(st)
 		found, err := corrections(ctx, s.pool, p)
 		if err != nil {
 			return nil, s.internal("the corrections")
@@ -466,6 +478,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.AlreadyExists, "linked")
 	case errors.Is(err, ErrSameCoach):
 		return status.Error(codes.FailedPrecondition, "same_coach")
+	case errors.Is(err, ErrNoFieldKeys):
+		return status.Error(codes.FailedPrecondition, "no_field_keys")
 	}
 	return s.internal(what)
 }
@@ -561,7 +575,11 @@ func personProto(p Person) *corev1.Person {
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{
 			GuardianId: g.GuardianID, Name: g.Name, Email: g.Email, Status: statusProto(g.Status), Flags: flagsProto(g.Flags),
+			Address: addressProto(g.Contact.Address), Phones: phonesProto(g.Contact.Phones),
 		})
+	}
+	if p.Kind == KindGuardian {
+		out.Address, out.Phones = addressProto(p.Contact.Address), phonesProto(p.Contact.Phones)
 	}
 	return out
 }

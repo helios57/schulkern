@@ -94,7 +94,22 @@
   <span class="sk-sm sk-muted sk-num" role="status" data-e2e="people.list.count">
     {{ i18n.t(countText().key, countText().params) }}
   </span>
+  @if (students()) {
+    <button
+      skButton
+      class="sk-pp-export"
+      [disabled]="exporting()"
+      [attr.aria-busy]="exporting() ? 'true' : null"
+      (click)="exportList()"
+      data-e2e="people.list.export"
+    >
+      <sk-icon name="download" />{{ i18n.t('people.export.button') }}
+    </button>
+  }
 </div>
+@if (exportFailed()) {
+  <p class="sk-error" role="alert" data-e2e="people.list.exportFailed">{{ i18n.t('people.export.failed') }}</p>
+}
 
 @if (picked().size > 0) {
   <section skCard class="sk-pp-sel" [attr.aria-label]="i18n.t('people.select.label')" data-e2e="people.list.selection">

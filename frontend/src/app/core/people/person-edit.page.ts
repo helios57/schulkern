@@ -1,12 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { Person } from '../../../gen/schulkern/core/v1/people';
+import { Person, PersonKind } from '../../../gen/schulkern/core/v1/people';
 import { Button } from '../../ui/button';
 import { EffectLine } from '../../ui/effect-line';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import {
+  AddressForm,
+  CURRICULA,
+  PHONE_KINDS,
+  SEXES,
+  addressErrors,
+  addressForm,
+  addressOf,
+  countries,
+  formatPhone,
+  languages,
+  normalizeAhv,
+  normalizePhone,
+  phonesOf,
+} from './contact';
 import { FIELD_KEYS, LANGUAGES, gradeText, numericDate, parseDate, plausibleEmail, value } from './labels';
 import { PeopleApi } from './people.api';
 
@@ -21,7 +36,24 @@ interface Diff {
   source: string;
 }
 
+/** The statistics of a student as the form holds them. */
+interface StatsForm {
+  sex: string;
+  nationality: string;
+  firstLanguage: string;
+  ahv: string;
+  curriculum: string;
+}
+
+const EMPTY_STATS: StatsForm = { sex: '', nationality: '', firstLanguage: '', ahv: '', curriculum: '' };
+
 /**
+ * Editing a person (board PersonEdit). A guardian's page edits *Adresse und Telefon* (UJ-17.S59): the
+ * household's Type S address and the numbers; a student's page edits the master data and *Angaben
+ * für die Statistik* (UJ-17.S58), which are the school's own and need no reason. A problem (an AHV
+ * number without its check digit, a number that is none, an address without a postal code) is named
+ * next to its field and nothing is saved (UJ-17.E30).
+ *
  * Editing a student (board PersonEdit, UJ-17.S5, E1). The fields of an imported record belong to the
  * source: a field that differs from it afterwards is a local correction and needs a reason (the
  * banner asks for one per field; *Mit Korrektur speichern*); a field set back to the source's value
@@ -58,6 +90,30 @@ export class PersonEditPage {
   protected readonly locale = signal('de-CH');
   protected readonly email = signal('');
   protected readonly reasons = signal<Readonly<Record<string, string>>>({});
+
+  /** A guardian's page edits only the contact (slice 1A.10). */
+  protected readonly guardian = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_GUARDIAN);
+  protected readonly address = signal<AddressForm>(addressForm(undefined));
+  protected readonly numbers = signal<Readonly<Record<string, string>>>({});
+  protected readonly stats = signal<StatsForm>({ ...EMPTY_STATS });
+  protected readonly phoneKinds = PHONE_KINDS;
+  protected readonly sexes = SEXES;
+  protected readonly curricula = CURRICULA;
+  protected readonly countries = computed(() => countries(this.i18n.locale()));
+  protected readonly languageChoices = computed(() => languages(this.i18n.locale()));
+
+  protected readonly addressProblems = computed(() => addressErrors(this.address()));
+  protected readonly phoneProblems = computed(() => {
+    const e: Record<string, I18nKey> = {};
+    for (const k of PHONE_KINDS) {
+      const n = (this.numbers()[k.field] ?? '').trim();
+      if (n && !normalizePhone(n)) e[k.field] = 'people.error.phone';
+    }
+    return e;
+  });
+  protected readonly ahvProblem = computed<I18nKey | undefined>(() =>
+    this.stats().ahv.trim() && !normalizeAhv(this.stats().ahv) ? 'people.error.ahv' : undefined,
+  );
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
@@ -123,9 +179,23 @@ export class PersonEditPage {
 
   /** The status line: what still needs a look, by field label. */
   protected readonly problems = computed(() => {
+    if (this.guardian()) {
+      const list: string[] = [];
+      const fields: Record<keyof AddressForm, I18nKey> = {
+        street: 'people.address.street',
+        buildingNumber: 'people.address.buildingNumber',
+        postalCode: 'people.address.postalCode',
+        town: 'people.address.town',
+        countryCode: 'people.address.country',
+      };
+      for (const k of Object.keys(this.addressProblems()) as (keyof AddressForm)[]) list.push(this.i18n.t(fields[k]));
+      for (const k of PHONE_KINDS) if (this.phoneProblems()[k.field]) list.push(this.i18n.t(k.key));
+      return list;
+    }
     const labels = { firstName: 'first_name', lastName: 'last_name', birth: 'birth_date', email: 'email' } as const;
     const list = (Object.keys(this.errors()) as (keyof typeof labels)[]).map((k) => this.fieldLabel(labels[k]));
     for (const f of this.missingReasons()) list.push(this.reasonLabel(f));
+    if (this.ahvProblem()) list.push(this.i18n.t('people.stats.ahv'));
     return list;
   });
 
@@ -143,6 +213,21 @@ export class PersonEditPage {
         this.locale.set(p.locale);
         this.email.set(p.email);
         this.reasons.set(Object.fromEntries(p.corrections.map((c) => [c.field, c.reason])));
+        this.address.set(addressForm(p.address));
+        this.numbers.set(
+          Object.fromEntries(
+            p.phones.map((ph) => [PHONE_KINDS.find((k) => k.kind === ph.kind)?.field ?? '', formatPhone(ph.number)]),
+          ),
+        );
+        const st = p.statistics;
+        if (st)
+          this.stats.set({
+            sex: st.sex,
+            nationality: st.nationality,
+            firstLanguage: st.firstLanguage,
+            ahv: st.ahvNumber,
+            curriculum: st.curriculumStatus,
+          });
       },
       (error: unknown) => {
         console.warn('the person did not load', error);
@@ -174,6 +259,28 @@ export class PersonEditPage {
     this.reasons.update((r) => ({ ...r, [field]: text }));
   }
 
+  protected setAddress(field: keyof AddressForm, text: string): void {
+    this.address.update((a) => ({ ...a, [field]: text }));
+  }
+
+  protected setNumber(field: string, text: string): void {
+    this.numbers.update((n) => ({ ...n, [field]: text }));
+  }
+
+  protected setStat(field: keyof StatsForm, text: string): void {
+    this.stats.update((s) => ({ ...s, [field]: text }));
+  }
+
+  /** Saves a guardian's address and numbers. */
+  private async saveContact(): Promise<void> {
+    await this.api.updateGuardianContact({
+      idempotencyKey: this.key,
+      id: this.id,
+      address: addressOf(this.address()),
+      phones: phonesOf(this.numbers()),
+    });
+  }
+
   protected async save(): Promise<void> {
     if (this.saving()) return;
     this.tried.set(true);
@@ -181,6 +288,12 @@ export class PersonEditPage {
     if (this.problems().length > 0) return;
     this.saving.set(true);
     try {
+      if (this.guardian()) {
+        await this.saveContact();
+        await this.router.navigate(['/people', this.id]);
+        return;
+      }
+      const st = this.stats();
       const reasons: Record<string, string> = {};
       for (const d of this.diffs()) reasons[d.field] = (this.reasons()[d.field] ?? '').trim();
       await this.api.updateStudent({
@@ -192,6 +305,13 @@ export class PersonEditPage {
         email: this.email().trim(),
         locale: this.locale(),
         reasons,
+        statistics: {
+          sex: st.sex,
+          nationality: st.nationality,
+          firstLanguage: st.firstLanguage,
+          ahvNumber: st.ahv.trim(),
+          curriculumStatus: st.curriculum,
+        },
       });
       await this.router.navigate(['/people', this.id]);
     } catch (error) {

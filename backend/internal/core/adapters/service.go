@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -37,6 +38,14 @@ type Service struct {
 	// factsChanged tells the live streams of these accounts that their authorization facts changed
 	// (AuthzFactsChanged), after a commit (OnFactsChanged).
 	factsChanged func(userIDs []string)
+	// keys seal the AHV numbers of the optional column (SCHULKERN_FIELD_KEYS; WithFieldKeys).
+	keys *crypto.Keys
+}
+
+// WithFieldKeys gives the service the field keys that seal the AHV numbers a file brings.
+func (s *Service) WithFieldKeys(keys *crypto.Keys) *Service {
+	s.keys = keys
+	return s
 }
 
 // NewService returns the service.
@@ -92,7 +101,7 @@ func (s *Service) DryRunRoster(ctx context.Context, req *corev1.DryRunRosterRequ
 	now, today := s.clock.Now(), s.today()
 	var id string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		id, err = dryRun(ctx, tx, req, files, Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, now, today)
+		id, err = dryRun(ctx, tx, req, files, Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
 		return err
 	})
 	if err != nil {
@@ -118,7 +127,7 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	var facts []string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, now, today)
+		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
 		return err
 	})
 	switch {
@@ -169,12 +178,12 @@ func (s *Service) GetSyncRun(ctx context.Context, req *corev1.GetSyncRunRequest)
 
 // dryRun compares the files in the transaction and stores the run with its files; it returns the
 // run's ID. A person's earlier dry runs are replaced: only her newest one can be committed.
-func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, files []byte, actor Actor, domain notify.MailDomain, now, today time.Time) (string, error) {
+func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, files []byte, actor Actor, domain notify.MailDomain, keys *crypto.Keys, now, today time.Time) (string, error) {
 	snap, err := readSnapshot(ctx, tx, today, false)
 	if err != nil {
 		return "", err
 	}
-	run := &rosterRun{ctx: ctx, tx: tx, now: now, actor: actor, domain: domain, snap: snap}
+	run := &rosterRun{ctx: ctx, tx: tx, now: now, actor: actor, domain: domain, keys: keys, snap: snap}
 	if err := runRoster(run, req.GetStudentsCsv(), req.GetStaffCsv()); err != nil {
 		return "", err
 	}
@@ -186,7 +195,7 @@ func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, fil
 
 // applyRun commits a dry run in the transaction: compared again with the people as they are now
 // (locked), written, the run marked committed, the open pages told. A committed run is left as it is.
-func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain notify.MailDomain, now, today time.Time) (facts []string, err error) {
+func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain notify.MailDomain, keys *crypto.Keys, now, today time.Time) (facts []string, err error) {
 	// One sync at a time: two commits never interleave their writes.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('sync:' || $1))`, KindRoster); err != nil {
 		return nil, err
@@ -215,7 +224,7 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 	if err != nil {
 		return nil, err
 	}
-	run := &rosterRun{ctx: ctx, tx: tx, write: true, now: now, actor: actor, domain: domain, snap: snap}
+	run := &rosterRun{ctx: ctx, tx: tx, write: true, now: now, actor: actor, domain: domain, keys: keys, snap: snap}
 	if err := runRoster(run, in.GetStudentsCsv(), in.GetStaffCsv()); err != nil {
 		return nil, err
 	}

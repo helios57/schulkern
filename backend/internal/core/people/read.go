@@ -304,6 +304,12 @@ type Person struct {
 	// SignInEmail is a student's account address ("" without an account); Email is her contact
 	// address (DATA-MODEL §1.9), which a correction changes and the account's never.
 	SignInEmail string
+	// Statistics are a student's data for the official statistics (slice 1A.10); the AHV number is
+	// in AHVSealed until the service opens it.
+	Statistics Statistics
+	AHVSealed  []byte
+	// Contact is a guardian's household address and phone numbers (slice 1A.10).
+	Contact Contact
 }
 
 // Guardian is a student's guardian with the rights granted for her.
@@ -313,6 +319,7 @@ type Guardian struct {
 	Email      string
 	Status     Status
 	Flags      Flags
+	Contact    Contact
 }
 
 // Get returns the person with the ID: a student, a guardian or a staff member. ErrNotFound when
@@ -399,6 +406,21 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	if err != nil {
 		return Person{}, fmt.Errorf("people: reading guardians: %w", err)
 	}
+	ids := make([]string, len(p.Guardians))
+	for i, g := range p.Guardians {
+		ids[i] = g.GuardianID
+	}
+	contacts, err := contactOf(ctx, db, ids)
+	if err != nil {
+		return Person{}, err
+	}
+	for i := range p.Guardians {
+		p.Guardians[i].Contact = contacts[p.Guardians[i].GuardianID]
+	}
+	p.Statistics, p.AHVSealed, err = storedStatistics(ctx, db, id, false)
+	if err != nil {
+		return Person{}, err
+	}
 	return p, nil
 }
 
@@ -432,6 +454,11 @@ func getGuardian(ctx context.Context, db Querier, today time.Time, id string) (P
 		return Person{}, err
 	}
 	p.Children = children[id]
+	contacts, err := contactOf(ctx, db, []string{id})
+	if err != nil {
+		return Person{}, err
+	}
+	p.Contact = contacts[id]
 	return p, nil
 }
 

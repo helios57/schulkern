@@ -16,9 +16,54 @@ export const protobufFileName = "schulkern/core/v1/people.proto";
 
 /**
  * MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
- * REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011; UJ-17.S1–S10, S17, S18,
- * S49, E1, E8.
+ * REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011, REQ-TECH-SEC-005; UJ-17.S1–S10,
+ * S17, S18, S49, S58–S60, E1, E8, E30.
  */
+
+export enum PhoneKind {
+  PHONE_KIND_UNSPECIFIED = 0,
+  PHONE_KIND_MOBILE = 1,
+  PHONE_KIND_PRIVATE = 2,
+  PHONE_KIND_WORK = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function phoneKindFromJSON(object: any): PhoneKind {
+  switch (object) {
+    case 0:
+    case "PHONE_KIND_UNSPECIFIED":
+      return PhoneKind.PHONE_KIND_UNSPECIFIED;
+    case 1:
+    case "PHONE_KIND_MOBILE":
+      return PhoneKind.PHONE_KIND_MOBILE;
+    case 2:
+    case "PHONE_KIND_PRIVATE":
+      return PhoneKind.PHONE_KIND_PRIVATE;
+    case 3:
+    case "PHONE_KIND_WORK":
+      return PhoneKind.PHONE_KIND_WORK;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return PhoneKind.UNRECOGNIZED;
+  }
+}
+
+export function phoneKindToJSON(object: PhoneKind): string {
+  switch (object) {
+    case PhoneKind.PHONE_KIND_UNSPECIFIED:
+      return "PHONE_KIND_UNSPECIFIED";
+    case PhoneKind.PHONE_KIND_MOBILE:
+      return "PHONE_KIND_MOBILE";
+    case PhoneKind.PHONE_KIND_PRIVATE:
+      return "PHONE_KIND_PRIVATE";
+    case PhoneKind.PHONE_KIND_WORK:
+      return "PHONE_KIND_WORK";
+    case PhoneKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
 
 /** The three groups of the people list. */
 export enum PersonKind {
@@ -185,6 +230,96 @@ export function invitationGroupToJSON(object: InvitationGroup): string {
     default:
       return "UNRECOGNIZED";
   }
+}
+
+/**
+ * A student's data for the official statistics (slice 1A.10, UJ-17.S58). Empty strings are
+ * unknown.
+ */
+export interface StudentStatistics {
+  /** "F" or "M". */
+  sex: string;
+  /** ISO 3166 alpha-2, e.g. "CH". */
+  nationality: string;
+  /** ISO 639-1, e.g. "de". */
+  firstLanguage: string;
+  /** "REGULAR" or "ADAPTED_GOALS". */
+  curriculumStatus: string;
+  /**
+   * 13 digits starting with 756 with the EAN-13 check digit (dots and spaces are ignored on
+   * input). Only the office's person page reads it; the server answers it formatted
+   * ("756.1234.5678.97").
+   */
+  ahvNumber: string;
+}
+
+/** A household's address in the Swiss Type S form. */
+export interface Address {
+  /** Optional, at most 70 characters. */
+  street: string;
+  /** Optional, at most 16 characters. */
+  buildingNumber: string;
+  /** Required, at most 16 characters. */
+  postalCode: string;
+  /** Required, at most 35 characters. */
+  town: string;
+  /** Required, ISO 3166 alpha-2. */
+  countryCode: string;
+}
+
+/**
+ * A phone number: E.164 in answers ("+41790001122"); on input also the Swiss national form
+ * ("079 000 11 22").
+ */
+export interface Phone {
+  kind: PhoneKind;
+  number: string;
+}
+
+export interface UpdateGuardianContactRequest {
+  idempotencyKey: string;
+  /** The guardian. */
+  id: string;
+  /** Absent: the guardian has no address. */
+  address:
+    | Address
+    | undefined;
+  /** At most one per kind; a kind without a number has none. */
+  phones: Phone[];
+}
+
+export interface UpdateGuardianContactResponse {
+}
+
+export interface ExportClassListRequest {
+  /** The filters of the students tab (ListPeopleRequest): part of the name, a class, a status, a site. */
+  query: string;
+  classId: string;
+  status: PersonStatus;
+  siteId: string;
+}
+
+export interface ExportClassListResponse {
+  rows: ClassListRow[];
+}
+
+/** One student of a class list. */
+export interface ClassListRow {
+  firstName: string;
+  lastName: string;
+  birthDate: LocalDate | undefined;
+  grade: number;
+  className: string;
+  coachName: string;
+  guardians: ClassListGuardian[];
+}
+
+export interface ClassListGuardian {
+  name: string;
+  flags: GuardianFlags | undefined;
+  address: Address | undefined;
+  phones: Phone[];
+  email: string;
 }
 
 /** The rights of a guardian for one child (AGENTS.md §5). */
@@ -357,6 +492,13 @@ export interface Person {
     | undefined;
   /** Students: the coach's account (Coach wechseln opens the class list on her, slice 1A.8). */
   coachUserId: string;
+  /** Students: the data for the official statistics (slice 1A.10). */
+  statistics:
+    | StudentStatistics
+    | undefined;
+  /** Guardians: the household's address (absent without one) and the phone numbers. */
+  address: Address | undefined;
+  phones: Phone[];
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -402,7 +544,12 @@ export interface GuardianLink {
   name: string;
   email: string;
   status: PersonStatus;
-  flags: GuardianFlags | undefined;
+  flags:
+    | GuardianFlags
+    | undefined;
+  /** The household's address (absent without one) and the phone numbers (slice 1A.10). */
+  address: Address | undefined;
+  phones: Phone[];
 }
 
 export interface ListClassesRequest {
@@ -574,6 +721,13 @@ export interface UpdateStudentRequest {
    * from the source after the change.
    */
   reasons: { [key: string]: string };
+  /**
+   * The data for the official statistics (slice 1A.10); absent leaves them as they are. They are
+   * the school's own: changing them needs no reason. INVALID_ARGUMENT "ahv_number" for a number
+   * without a valid check digit, "sex", "nationality", "first_language" or "curriculum_status"
+   * for another value.
+   */
+  statistics: StudentStatistics | undefined;
 }
 
 export interface UpdateStudentRequest_ReasonsEntry {
@@ -760,6 +914,1076 @@ export interface CorrectEmailRequest {
 
 export interface CorrectEmailResponse {
 }
+
+function createBaseStudentStatistics(): StudentStatistics {
+  return { sex: "", nationality: "", firstLanguage: "", curriculumStatus: "", ahvNumber: "" };
+}
+
+export const StudentStatistics: MessageFns<StudentStatistics> = {
+  encode(message: StudentStatistics, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sex !== "") {
+      writer.uint32(10).string(message.sex);
+    }
+    if (message.nationality !== "") {
+      writer.uint32(18).string(message.nationality);
+    }
+    if (message.firstLanguage !== "") {
+      writer.uint32(26).string(message.firstLanguage);
+    }
+    if (message.curriculumStatus !== "") {
+      writer.uint32(34).string(message.curriculumStatus);
+    }
+    if (message.ahvNumber !== "") {
+      writer.uint32(42).string(message.ahvNumber);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StudentStatistics {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStudentStatistics();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.sex = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.nationality = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.firstLanguage = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.curriculumStatus = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.ahvNumber = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StudentStatistics {
+    return {
+      sex: isSet(object.sex) ? globalThis.String(object.sex) : "",
+      nationality: isSet(object.nationality) ? globalThis.String(object.nationality) : "",
+      firstLanguage: isSet(object.firstLanguage)
+        ? globalThis.String(object.firstLanguage)
+        : isSet(object.first_language)
+        ? globalThis.String(object.first_language)
+        : "",
+      curriculumStatus: isSet(object.curriculumStatus)
+        ? globalThis.String(object.curriculumStatus)
+        : isSet(object.curriculum_status)
+        ? globalThis.String(object.curriculum_status)
+        : "",
+      ahvNumber: isSet(object.ahvNumber)
+        ? globalThis.String(object.ahvNumber)
+        : isSet(object.ahv_number)
+        ? globalThis.String(object.ahv_number)
+        : "",
+    };
+  },
+
+  toJSON(message: StudentStatistics): unknown {
+    const obj: any = {};
+    if (message.sex !== "") {
+      obj.sex = message.sex;
+    }
+    if (message.nationality !== "") {
+      obj.nationality = message.nationality;
+    }
+    if (message.firstLanguage !== "") {
+      obj.firstLanguage = message.firstLanguage;
+    }
+    if (message.curriculumStatus !== "") {
+      obj.curriculumStatus = message.curriculumStatus;
+    }
+    if (message.ahvNumber !== "") {
+      obj.ahvNumber = message.ahvNumber;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StudentStatistics>): StudentStatistics {
+    return StudentStatistics.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StudentStatistics>): StudentStatistics {
+    const message = createBaseStudentStatistics();
+    message.sex = object.sex ?? "";
+    message.nationality = object.nationality ?? "";
+    message.firstLanguage = object.firstLanguage ?? "";
+    message.curriculumStatus = object.curriculumStatus ?? "";
+    message.ahvNumber = object.ahvNumber ?? "";
+    return message;
+  },
+};
+
+function createBaseAddress(): Address {
+  return { street: "", buildingNumber: "", postalCode: "", town: "", countryCode: "" };
+}
+
+export const Address: MessageFns<Address> = {
+  encode(message: Address, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.street !== "") {
+      writer.uint32(10).string(message.street);
+    }
+    if (message.buildingNumber !== "") {
+      writer.uint32(18).string(message.buildingNumber);
+    }
+    if (message.postalCode !== "") {
+      writer.uint32(26).string(message.postalCode);
+    }
+    if (message.town !== "") {
+      writer.uint32(34).string(message.town);
+    }
+    if (message.countryCode !== "") {
+      writer.uint32(42).string(message.countryCode);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Address {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAddress();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.street = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.buildingNumber = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.postalCode = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.town = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.countryCode = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Address {
+    return {
+      street: isSet(object.street) ? globalThis.String(object.street) : "",
+      buildingNumber: isSet(object.buildingNumber)
+        ? globalThis.String(object.buildingNumber)
+        : isSet(object.building_number)
+        ? globalThis.String(object.building_number)
+        : "",
+      postalCode: isSet(object.postalCode)
+        ? globalThis.String(object.postalCode)
+        : isSet(object.postal_code)
+        ? globalThis.String(object.postal_code)
+        : "",
+      town: isSet(object.town) ? globalThis.String(object.town) : "",
+      countryCode: isSet(object.countryCode)
+        ? globalThis.String(object.countryCode)
+        : isSet(object.country_code)
+        ? globalThis.String(object.country_code)
+        : "",
+    };
+  },
+
+  toJSON(message: Address): unknown {
+    const obj: any = {};
+    if (message.street !== "") {
+      obj.street = message.street;
+    }
+    if (message.buildingNumber !== "") {
+      obj.buildingNumber = message.buildingNumber;
+    }
+    if (message.postalCode !== "") {
+      obj.postalCode = message.postalCode;
+    }
+    if (message.town !== "") {
+      obj.town = message.town;
+    }
+    if (message.countryCode !== "") {
+      obj.countryCode = message.countryCode;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Address>): Address {
+    return Address.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Address>): Address {
+    const message = createBaseAddress();
+    message.street = object.street ?? "";
+    message.buildingNumber = object.buildingNumber ?? "";
+    message.postalCode = object.postalCode ?? "";
+    message.town = object.town ?? "";
+    message.countryCode = object.countryCode ?? "";
+    return message;
+  },
+};
+
+function createBasePhone(): Phone {
+  return { kind: 0, number: "" };
+}
+
+export const Phone: MessageFns<Phone> = {
+  encode(message: Phone, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.kind !== 0) {
+      writer.uint32(8).int32(message.kind);
+    }
+    if (message.number !== "") {
+      writer.uint32(18).string(message.number);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Phone {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePhone();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.number = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Phone {
+    return {
+      kind: isSet(object.kind) ? phoneKindFromJSON(object.kind) : 0,
+      number: isSet(object.number) ? globalThis.String(object.number) : "",
+    };
+  },
+
+  toJSON(message: Phone): unknown {
+    const obj: any = {};
+    if (message.kind !== 0) {
+      obj.kind = phoneKindToJSON(message.kind);
+    }
+    if (message.number !== "") {
+      obj.number = message.number;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Phone>): Phone {
+    return Phone.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Phone>): Phone {
+    const message = createBasePhone();
+    message.kind = object.kind ?? 0;
+    message.number = object.number ?? "";
+    return message;
+  },
+};
+
+function createBaseUpdateGuardianContactRequest(): UpdateGuardianContactRequest {
+  return { idempotencyKey: "", id: "", address: undefined, phones: [] };
+}
+
+export const UpdateGuardianContactRequest: MessageFns<UpdateGuardianContactRequest> = {
+  encode(message: UpdateGuardianContactRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.address !== undefined) {
+      Address.encode(message.address, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.phones) {
+      Phone.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateGuardianContactRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateGuardianContactRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.address = Address.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.phones.push(Phone.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateGuardianContactRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      address: isSet(object.address) ? Address.fromJSON(object.address) : undefined,
+      phones: globalThis.Array.isArray(object?.phones) ? object.phones.map((e: any) => Phone.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: UpdateGuardianContactRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.address !== undefined) {
+      obj.address = Address.toJSON(message.address);
+    }
+    if (message.phones?.length) {
+      obj.phones = message.phones.map((e) => Phone.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UpdateGuardianContactRequest>): UpdateGuardianContactRequest {
+    return UpdateGuardianContactRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UpdateGuardianContactRequest>): UpdateGuardianContactRequest {
+    const message = createBaseUpdateGuardianContactRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    message.address = (object.address !== undefined && object.address !== null)
+      ? Address.fromPartial(object.address)
+      : undefined;
+    message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseUpdateGuardianContactResponse(): UpdateGuardianContactResponse {
+  return {};
+}
+
+export const UpdateGuardianContactResponse: MessageFns<UpdateGuardianContactResponse> = {
+  encode(_: UpdateGuardianContactResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateGuardianContactResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateGuardianContactResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): UpdateGuardianContactResponse {
+    return {};
+  },
+
+  toJSON(_: UpdateGuardianContactResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<UpdateGuardianContactResponse>): UpdateGuardianContactResponse {
+    return UpdateGuardianContactResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<UpdateGuardianContactResponse>): UpdateGuardianContactResponse {
+    const message = createBaseUpdateGuardianContactResponse();
+    return message;
+  },
+};
+
+function createBaseExportClassListRequest(): ExportClassListRequest {
+  return { query: "", classId: "", status: 0, siteId: "" };
+}
+
+export const ExportClassListRequest: MessageFns<ExportClassListRequest> = {
+  encode(message: ExportClassListRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.query !== "") {
+      writer.uint32(10).string(message.query);
+    }
+    if (message.classId !== "") {
+      writer.uint32(18).string(message.classId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(24).int32(message.status);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(34).string(message.siteId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportClassListRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportClassListRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.query = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportClassListRequest {
+    return {
+      query: isSet(object.query) ? globalThis.String(object.query) : "",
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+      status: isSet(object.status) ? personStatusFromJSON(object.status) : 0,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ExportClassListRequest): unknown {
+    const obj: any = {};
+    if (message.query !== "") {
+      obj.query = message.query;
+    }
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    if (message.status !== 0) {
+      obj.status = personStatusToJSON(message.status);
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportClassListRequest>): ExportClassListRequest {
+    return ExportClassListRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportClassListRequest>): ExportClassListRequest {
+    const message = createBaseExportClassListRequest();
+    message.query = object.query ?? "";
+    message.classId = object.classId ?? "";
+    message.status = object.status ?? 0;
+    message.siteId = object.siteId ?? "";
+    return message;
+  },
+};
+
+function createBaseExportClassListResponse(): ExportClassListResponse {
+  return { rows: [] };
+}
+
+export const ExportClassListResponse: MessageFns<ExportClassListResponse> = {
+  encode(message: ExportClassListResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rows) {
+      ClassListRow.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportClassListResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportClassListResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rows.push(ClassListRow.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportClassListResponse {
+    return {
+      rows: globalThis.Array.isArray(object?.rows) ? object.rows.map((e: any) => ClassListRow.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ExportClassListResponse): unknown {
+    const obj: any = {};
+    if (message.rows?.length) {
+      obj.rows = message.rows.map((e) => ClassListRow.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportClassListResponse>): ExportClassListResponse {
+    return ExportClassListResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportClassListResponse>): ExportClassListResponse {
+    const message = createBaseExportClassListResponse();
+    message.rows = object.rows?.map((e) => ClassListRow.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseClassListRow(): ClassListRow {
+  return { firstName: "", lastName: "", birthDate: undefined, grade: 0, className: "", coachName: "", guardians: [] };
+}
+
+export const ClassListRow: MessageFns<ClassListRow> = {
+  encode(message: ClassListRow, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.firstName !== "") {
+      writer.uint32(10).string(message.firstName);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(18).string(message.lastName);
+    }
+    if (message.birthDate !== undefined) {
+      LocalDate.encode(message.birthDate, writer.uint32(26).fork()).join();
+    }
+    if (message.grade !== 0) {
+      writer.uint32(32).int32(message.grade);
+    }
+    if (message.className !== "") {
+      writer.uint32(42).string(message.className);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(50).string(message.coachName);
+    }
+    for (const v of message.guardians) {
+      ClassListGuardian.encode(v!, writer.uint32(58).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClassListRow {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClassListRow();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.birthDate = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.guardians.push(ClassListGuardian.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ClassListRow {
+    return {
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
+      birthDate: isSet(object.birthDate)
+        ? LocalDate.fromJSON(object.birthDate)
+        : isSet(object.birth_date)
+        ? LocalDate.fromJSON(object.birth_date)
+        : undefined,
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      guardians: globalThis.Array.isArray(object?.guardians)
+        ? object.guardians.map((e: any) => ClassListGuardian.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ClassListRow): unknown {
+    const obj: any = {};
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
+    if (message.birthDate !== undefined) {
+      obj.birthDate = LocalDate.toJSON(message.birthDate);
+    }
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.guardians?.length) {
+      obj.guardians = message.guardians.map((e) => ClassListGuardian.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ClassListRow>): ClassListRow {
+    return ClassListRow.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ClassListRow>): ClassListRow {
+    const message = createBaseClassListRow();
+    message.firstName = object.firstName ?? "";
+    message.lastName = object.lastName ?? "";
+    message.birthDate = (object.birthDate !== undefined && object.birthDate !== null)
+      ? LocalDate.fromPartial(object.birthDate)
+      : undefined;
+    message.grade = object.grade ?? 0;
+    message.className = object.className ?? "";
+    message.coachName = object.coachName ?? "";
+    message.guardians = object.guardians?.map((e) => ClassListGuardian.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseClassListGuardian(): ClassListGuardian {
+  return { name: "", flags: undefined, address: undefined, phones: [], email: "" };
+}
+
+export const ClassListGuardian: MessageFns<ClassListGuardian> = {
+  encode(message: ClassListGuardian, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.flags !== undefined) {
+      GuardianFlags.encode(message.flags, writer.uint32(18).fork()).join();
+    }
+    if (message.address !== undefined) {
+      Address.encode(message.address, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.phones) {
+      Phone.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.email !== "") {
+      writer.uint32(42).string(message.email);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClassListGuardian {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClassListGuardian();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.flags = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.address = Address.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.phones.push(Phone.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ClassListGuardian {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
+      address: isSet(object.address) ? Address.fromJSON(object.address) : undefined,
+      phones: globalThis.Array.isArray(object?.phones) ? object.phones.map((e: any) => Phone.fromJSON(e)) : [],
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+    };
+  },
+
+  toJSON(message: ClassListGuardian): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.flags !== undefined) {
+      obj.flags = GuardianFlags.toJSON(message.flags);
+    }
+    if (message.address !== undefined) {
+      obj.address = Address.toJSON(message.address);
+    }
+    if (message.phones?.length) {
+      obj.phones = message.phones.map((e) => Phone.toJSON(e));
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ClassListGuardian>): ClassListGuardian {
+    return ClassListGuardian.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ClassListGuardian>): ClassListGuardian {
+    const message = createBaseClassListGuardian();
+    message.name = object.name ?? "";
+    message.flags = (object.flags !== undefined && object.flags !== null)
+      ? GuardianFlags.fromPartial(object.flags)
+      : undefined;
+    message.address = (object.address !== undefined && object.address !== null)
+      ? Address.fromPartial(object.address)
+      : undefined;
+    message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
+    message.email = object.email ?? "";
+    return message;
+  },
+};
 
 function createBaseGuardianFlags(): GuardianFlags {
   return {
@@ -2368,6 +3592,9 @@ function createBasePerson(): Person {
     signInEmail: "",
     missingSince: undefined,
     coachUserId: "",
+    statistics: undefined,
+    address: undefined,
+    phones: [],
   };
 }
 
@@ -2457,6 +3684,15 @@ export const Person: MessageFns<Person> = {
     }
     if (message.coachUserId !== "") {
       writer.uint32(218).string(message.coachUserId);
+    }
+    if (message.statistics !== undefined) {
+      StudentStatistics.encode(message.statistics, writer.uint32(226).fork()).join();
+    }
+    if (message.address !== undefined) {
+      Address.encode(message.address, writer.uint32(234).fork()).join();
+    }
+    for (const v of message.phones) {
+      Phone.encode(v!, writer.uint32(242).fork()).join();
     }
     return writer;
   },
@@ -2700,6 +3936,30 @@ export const Person: MessageFns<Person> = {
             message.coachUserId = reader.string();
             continue;
           }
+          case 28: {
+            if (tag !== 226) {
+              break;
+            }
+
+            message.statistics = StudentStatistics.decode(reader, reader.uint32());
+            continue;
+          }
+          case 29: {
+            if (tag !== 234) {
+              break;
+            }
+
+            message.address = Address.decode(reader, reader.uint32());
+            continue;
+          }
+          case 30: {
+            if (tag !== 242) {
+              break;
+            }
+
+            message.phones.push(Phone.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2809,6 +4069,11 @@ export const Person: MessageFns<Person> = {
         : isSet(object.coach_user_id)
         ? globalThis.String(object.coach_user_id)
         : "",
+      statistics: isSet(object.statistics) ? StudentStatistics.fromJSON(object.statistics) : undefined,
+      address: isSet(object.address) ? Address.fromJSON(object.address) : undefined,
+      phones: globalThis.Array.isArray(object?.phones)
+        ? object.phones.map((e: any) => Phone.fromJSON(e))
+        : [],
     };
   },
 
@@ -2895,6 +4160,15 @@ export const Person: MessageFns<Person> = {
     if (message.coachUserId !== "") {
       obj.coachUserId = message.coachUserId;
     }
+    if (message.statistics !== undefined) {
+      obj.statistics = StudentStatistics.toJSON(message.statistics);
+    }
+    if (message.address !== undefined) {
+      obj.address = Address.toJSON(message.address);
+    }
+    if (message.phones?.length) {
+      obj.phones = message.phones.map((e) => Phone.toJSON(e));
+    }
     return obj;
   },
 
@@ -2934,6 +4208,13 @@ export const Person: MessageFns<Person> = {
     message.signInEmail = object.signInEmail ?? "";
     message.missingSince = object.missingSince ?? undefined;
     message.coachUserId = object.coachUserId ?? "";
+    message.statistics = (object.statistics !== undefined && object.statistics !== null)
+      ? StudentStatistics.fromPartial(object.statistics)
+      : undefined;
+    message.address = (object.address !== undefined && object.address !== null)
+      ? Address.fromPartial(object.address)
+      : undefined;
+    message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
     return message;
   },
 };
@@ -3331,7 +4612,7 @@ export const Account: MessageFns<Account> = {
 };
 
 function createBaseGuardianLink(): GuardianLink {
-  return { guardianId: "", name: "", email: "", status: 0, flags: undefined };
+  return { guardianId: "", name: "", email: "", status: 0, flags: undefined, address: undefined, phones: [] };
 }
 
 export const GuardianLink: MessageFns<GuardianLink> = {
@@ -3350,6 +4631,12 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     }
     if (message.flags !== undefined) {
       GuardianFlags.encode(message.flags, writer.uint32(42).fork()).join();
+    }
+    if (message.address !== undefined) {
+      Address.encode(message.address, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.phones) {
+      Phone.encode(v!, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -3407,6 +4694,22 @@ export const GuardianLink: MessageFns<GuardianLink> = {
             message.flags = GuardianFlags.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.address = Address.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.phones.push(Phone.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3430,6 +4733,8 @@ export const GuardianLink: MessageFns<GuardianLink> = {
       email: isSet(object.email) ? globalThis.String(object.email) : "",
       status: isSet(object.status) ? personStatusFromJSON(object.status) : 0,
       flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
+      address: isSet(object.address) ? Address.fromJSON(object.address) : undefined,
+      phones: globalThis.Array.isArray(object?.phones) ? object.phones.map((e: any) => Phone.fromJSON(e)) : [],
     };
   },
 
@@ -3450,6 +4755,12 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     if (message.flags !== undefined) {
       obj.flags = GuardianFlags.toJSON(message.flags);
     }
+    if (message.address !== undefined) {
+      obj.address = Address.toJSON(message.address);
+    }
+    if (message.phones?.length) {
+      obj.phones = message.phones.map((e) => Phone.toJSON(e));
+    }
     return obj;
   },
 
@@ -3465,6 +4776,10 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     message.flags = (object.flags !== undefined && object.flags !== null)
       ? GuardianFlags.fromPartial(object.flags)
       : undefined;
+    message.address = (object.address !== undefined && object.address !== null)
+      ? Address.fromPartial(object.address)
+      : undefined;
+    message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
     return message;
   },
 };
@@ -5645,6 +6960,7 @@ function createBaseUpdateStudentRequest(): UpdateStudentRequest {
     email: "",
     locale: "",
     reasons: {},
+    statistics: undefined,
   };
 }
 
@@ -5674,6 +6990,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     globalThis.Object.entries(message.reasons).forEach(([key, value]: [string, string]) => {
       UpdateStudentRequest_ReasonsEntry.encode({ key: key as any, value }, writer.uint32(66).fork()).join();
     });
+    if (message.statistics !== undefined) {
+      StudentStatistics.encode(message.statistics, writer.uint32(74).fork()).join();
+    }
     return writer;
   },
 
@@ -5757,6 +7076,14 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
             }
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.statistics = StudentStatistics.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5808,6 +7135,7 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
           {},
         )
         : {},
+      statistics: isSet(object.statistics) ? StudentStatistics.fromJSON(object.statistics) : undefined,
     };
   },
 
@@ -5843,6 +7171,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
         });
       }
     }
+    if (message.statistics !== undefined) {
+      obj.statistics = StudentStatistics.toJSON(message.statistics);
+    }
     return obj;
   },
 
@@ -5869,6 +7200,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
       },
       {},
     );
+    message.statistics = (object.statistics !== undefined && object.statistics !== null)
+      ? StudentStatistics.fromPartial(object.statistics)
+      : undefined;
     return message;
   },
 };
@@ -8805,6 +10139,36 @@ export const MasterDataServiceDefinition = {
       requestType: CorrectEmailRequest as typeof CorrectEmailRequest,
       requestStream: false,
       responseType: CorrectEmailResponse as typeof CorrectEmailResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets a guardian's household address and phone numbers (slice 1A.10, UJ-17.S59): the address
+     * of her household (shared with the other guardians of the household), Type S (postal code, town
+     * and country required, street and building number optional; absent removes it), and at most
+     * one number per kind in E.164. INVALID_ARGUMENT names the field ("postal_code", "town",
+     * "country_code", "street", "building_number", "phone:MOBILE", …); NOT_FOUND for anyone but a
+     * guardian. One audit row (before, after); nobody is notified (PROFILES §3).
+     */
+    updateGuardianContact: {
+      name: "UpdateGuardianContact",
+      requestType: UpdateGuardianContactRequest as typeof UpdateGuardianContactRequest,
+      requestStream: false,
+      responseType: UpdateGuardianContactResponse as typeof UpdateGuardianContactResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The class list of the students the filter selects (slice 1A.10, UJ-17.S60), sorted by last
+     * name, with each guardian's rights, address, phone numbers and email; never the AHV number or
+     * the statistics data. One audit row with the filter and the number of rows; the page writes the
+     * CSV file.
+     */
+    exportClassList: {
+      name: "ExportClassList",
+      requestType: ExportClassListRequest as typeof ExportClassListRequest,
+      requestStream: false,
+      responseType: ExportClassListResponse as typeof ExportClassListResponse,
       responseStream: false,
       options: {},
     },

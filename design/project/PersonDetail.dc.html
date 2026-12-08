@@ -118,6 +118,17 @@ a{color:inherit}
               <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush">Korrektur aufheben</button></div>
             </div>
           </section>
+          <!-- Angaben für die Statistik (slice 1A.10, UJ-17.S58): the AHV number only here -->
+          <section class="sk-card" aria-labelledby="pd-stats" style="display: flex; flex-direction: column; gap: 8px">
+            <h2 class="sk-h3" id="pd-stats">Angaben für die Statistik</h2>
+            <dl class="sk-kv">
+              <dt>Geschlecht</dt><dd>weiblich</dd>
+              <dt>Nationalität</dt><dd>Schweiz</dd>
+              <dt>Erstsprache</dt><dd>Deutsch</dd>
+              <dt>AHV-Nummer</dt><dd class="sk-num">756.1234.5678.97</dd>
+              <dt>Lehrplan</dt><dd>Regulärer Lehrplan</dd>
+            </dl>
+          </section>
         </div>
 
         <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
@@ -148,6 +159,10 @@ a{color:inherit}
                   </span>
                   <span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span>
                 </div>
+                <!-- the household's address and the numbers (slice 1A.10, UJ-17.S59) -->
+                <div class="sk-xs">Seefeldstrasse 42, 8008 Zürich</div>
+                <div class="sk-xs sk-num">Mobil +41 79 000 11 22</div>
+                <div class="sk-xs sk-num">Geschäft +41 44 000 33 44</div>
                 <div style="display: flex; flex-wrap: wrap; gap: 6px" role="list" aria-label="Erteilte Rechte">
                   <span class="sk-chip sk-chip--primary" role="listitem"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Sorgerecht</span>
                   <span class="sk-chip sk-chip--primary" role="listitem"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulisches</span>

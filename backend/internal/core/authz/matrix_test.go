@@ -94,6 +94,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/GetInvitations":    office,
 	"/schulkern.core.v1.MasterDataService/ResendInvitations": office,
 	"/schulkern.core.v1.MasterDataService/CorrectEmail":      office,
+	// A family's address and phone numbers, the class list (slice 1A.10): the office; teachers and
+	// guardians have no export (UJ-17.E7).
+	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact": office,
+	"/schulkern.core.v1.MasterDataService/ExportClassList":       office,
 	// A guardian's own children (start page): every signed-in person, the own links only.
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.

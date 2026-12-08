@@ -188,6 +188,88 @@ a{color:inherit}
         </div>
 
         <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <!-- Angaben für die Statistik (slice 1A.10, UJ-17.S58, E30): the school's own, no reason needed -->
+          <section class="sk-card">
+            <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+              <legend class="sk-h3" style="padding: 0; margin-bottom: 12px">Angaben für die Statistik</legend>
+              <p class="sk-sm sk-muted" style="margin: 0">Für die amtliche Schulstatistik. Die AHV-Nummer sehen nur Schulleitung und Sekretariat, sie steht in keiner Liste, Mitteilung oder E-Mail.</p>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-sex">Geschlecht</label>
+                  <select class="sk-input" id="pe-sex"><option>unbekannt</option><option selected>weiblich</option><option>männlich</option></select>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-nat">Nationalität</label>
+                  <select class="sk-input" id="pe-nat"><option>unbekannt</option><option selected>Schweiz</option><option>Deutschland</option><option>Italien</option></select>
+                </div>
+              </div>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-lang">Erstsprache</label>
+                  <select class="sk-input" id="pe-lang"><option>unbekannt</option><option selected>Deutsch</option><option>Französisch</option><option>Italienisch</option></select>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-cur">Lehrplan</label>
+                  <select class="sk-input" id="pe-cur"><option>unbekannt</option><option selected>Regulärer Lehrplan</option><option>Angepasste Lernziele</option></select>
+                </div>
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="pe-ahv">AHV-Nummer</label>
+                <input class="sk-input" id="pe-ahv" type="text" inputmode="numeric" autocomplete="off" value="756.1234.5678.90" aria-invalid="true" aria-describedby="pe-ahv-h">
+                <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Die AHV-Nummer ist ungültig (Prüfziffer).</div>
+                <div class="sk-help" id="pe-ahv-h">13 Ziffern, beginnt mit 756</div>
+              </div>
+            </fieldset>
+          </section>
+          <!-- Adresse und Telefon of a guardian (slice 1A.10, UJ-17.S59, E30): Type S, numbers in E.164 -->
+          <section class="sk-card">
+            <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+              <legend class="sk-h3" style="padding: 0; margin-bottom: 12px">Adresse und Telefon · Mirjam Keller</legend>
+              <p class="sk-sm sk-muted" style="margin: 0">Strasse und Hausnummer sind freiwillig; Postleitzahl, Ort und Land braucht jede Adresse.</p>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-street">Strasse</label>
+                  <input class="sk-input" id="pe-street" type="text" autocomplete="off" value="Seefeldstrasse">
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-no">Hausnummer</label>
+                  <input class="sk-input" id="pe-no" type="text" autocomplete="off" value="42">
+                </div>
+              </div>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-zip">Postleitzahl</label>
+                  <input class="sk-input" id="pe-zip" type="text" autocomplete="off" value="" aria-invalid="true">
+                  <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Postleitzahl fehlt.</div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-town">Ort</label>
+                  <input class="sk-input" id="pe-town" type="text" autocomplete="off" value="Zürich">
+                </div>
+              </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-country">Land</label>
+                  <select class="sk-input" id="pe-country"><option>Bitte wählen</option><option selected>Schweiz</option><option>Deutschland</option></select>
+                </div>
+              <div class="sk-fieldrow">
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-mobile">Mobil</label>
+                  <input class="sk-input" id="pe-mobile" type="text" autocomplete="off" value="079 000 11 22">
+                  <div class="sk-help">Zum Beispiel 079 000 11 22</div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-private">Privat</label>
+                  <input class="sk-input" id="pe-private" type="text" autocomplete="off" value="">
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="pe-work">Geschäft</label>
+                  <input class="sk-input" id="pe-work" type="text" autocomplete="off" value="044 abc" aria-invalid="true">
+                  <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte eine Telefonnummer eingeben.</div>
+                </div>
+              </div>
+              <div class="sk-help" style="margin: 0">Änderungen an Adresse und Telefon informieren niemanden persönlich.</div>
+            </fieldset>
+          </section>
           <section class="sk-card">
             <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px">
               <legend class="sk-h3" style="padding: 0; margin-bottom: 12px">Eltern</legend>

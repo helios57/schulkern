@@ -89,10 +89,35 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), BirthDate: birth, Email: req.GetEmail(),
 			Locale: i18n.Locale(req.GetLocale()), Reasons: req.GetReasons(),
 		})
-		if err != nil || !changed {
+		if err != nil {
 			return err
 		}
-		return s.studentChanged(ctx, tx, now, req.GetId())
+		// The statistics are the school's own (slice 1A.10): no reason, one audit row naming the
+		// changed fields, the AHV number only as changed. Only the office sees them.
+		statsChanged := false
+		if st := req.GetStatistics(); st != nil {
+			before, after, did, err := SetStatistics(ctx, tx, s.keys, req.GetId(), statisticsOf(st))
+			if err != nil {
+				return err
+			}
+			if did {
+				statsChanged = true
+				if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.StatisticsChanged,
+					SubjectKind: audit.KindStudent, SubjectID: req.GetId(), Field: "statistics", Before: before, After: after}); err != nil {
+					return err
+				}
+			}
+		}
+		switch {
+		case changed:
+			return s.studentChanged(ctx, tx, now, req.GetId())
+		case statsChanged:
+			if err := touchStudent(ctx, tx, now, req.GetId()); err != nil {
+				return err
+			}
+			return changedPerson(ctx, tx, now, req.GetId())
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, s.commandError(err, "changing a student")
