@@ -58,6 +58,9 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (statistics, remark, group PDFs) | – | – | – | – | – | – | ✓ | – | – | – |
 | School statistics (whole school, per subject, grade filter); a teacher's students of the year | – | – | – | ◐ own students of the year | – | – | – | – | – | – | ✓ | – | – | – |
+| Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
+| Surveys (`epochs`): open, remind, read who has answered (names), set the minimum of answers | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Survey results after closing, only at or above the minimum of answers (never a single answer, never who answered) | – | – | – | ◐ own offerings and own coach result | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
 | Full health profile & support plans | ◐ consent | – | ◐ own (OS) | ◐ consented, assigned | ◐ window | – | – | – | – | – | ◐ need-to-know | – | – | – |
@@ -65,6 +68,11 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Guardian emergency phone numbers | – | – | – | ◐ | ◐ window | ✓ escalation | – | ◐ active trip | ◐ duty | – | ✓ | – | – | – |
 | Pickup verification & restrictions | ◐ manage list | – | – | ◐ | ◐ window | ✓ | – | – | ✓ | – | ✓ | – | – | – |
 | Announcements | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
+| Serial letters: write, preview, send, print | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | – | – | – |
+| Chore lists (*Ämtli*): keep chores, assign, check | R own children | – | R own | ◐ own class | – | R | – | – | – | – | ✓ | – | – | – |
+| Transport pass lists: enter and view | ◐ own children (`custody`) | – | ◐ own | R own classes and coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | R own | R own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | 1:1 threads | ◐ | – | ◐ (OS) | ◐ | ◐ delegated | ◐ admin topics | – | ◐ on duty | ◐ on duty | ◐ finance topics | ✓ | – | – | – |
 | Conference booking | ◐ | – | – | ◐ publish | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
@@ -134,6 +142,10 @@ Every change, decision, cancellation or override that affects other people write
 | Override request approved or declined | The requester; an approved command then follows its own row |
 | Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering | That teacher (one notice per run) |
 | Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, sites and the site of a class or room, rooms, subjects, workload bands, unused time windows, theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
+| A student assigned to or removed from a chore | Family; the class teacher when the office did it (a check is live only) |
+| A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
+| A school doctor or dentist round planned or its date changed | Families of the classes (kind and date only; no child, no class, no state) |
+| A serial letter sent | Each recipient (notice and neutral email); the sender gets none |
 | **`epochs`** | |
 | The enrolment window opens; the admin's reminder | Students with a login and guardians (reminder: those whose plan is missing or a draft; for a submitted plan its coach) |
 | Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
@@ -152,6 +164,8 @@ Every change, decision, cancellation or override that affects other people write
 | Completion recorded or changed (also a second attempt or a late recording); coach's remark on a report saved | Family; the coach when a teacher recorded it |
 | Individual learning goals of a participant set, changed or reset | Family; the coach when a teacher changed them |
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
+| Survey opened; the admin's reminder | Students with a login and guardians of children without one (reminder: those who have not answered) |
+| Survey results available after closing | The offering's teachers or the coach (only when the minimum of answers is reached); nobody else, and never a name |
 | **Later features** | |
 | Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
 | Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason; staff views live |
