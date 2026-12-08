@@ -6,6 +6,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: schulkern
+  annotations:
+    # ArgoCD: after the bootstrap hook (wave 1), so the app starts once its role exists.
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: 1
   strategy:
