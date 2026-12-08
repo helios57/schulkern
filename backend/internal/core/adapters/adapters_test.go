@@ -834,3 +834,54 @@ func TestRoster_applyNeedsTheStepUpAndTheRetryCommits(t *testing.T) {
 		t.Fatal("the new staff member was not created with her roles")
 	}
 }
+
+// A roster commit locks every account it may write in one statement in key order, once the addresses of
+// the files are known: also a hand-made staff member (Elena Rossi) whose address a student row names as a guardian (it
+// links her as a guardian at the end of the commit). While another transaction holds that teacher's row,
+// the commit waits there and holds no account that comes after hers in the order (the holder's NOWAIT
+// probe of the later accounts succeeds); locked late, it would have held them all already.
+func TestRoster_applyLocksTheAccountsOfTheFilesInKeyOrder(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	ctx := s.as("UP-09")
+	teacher := s.str(`SELECT user_id::text FROM users WHERE email = $1 AND external_source IS DISTINCT FROM $2`, seed.Elena.Email, people.SourceRoster)
+	email := s.str(`SELECT email::text FROM users WHERE user_id = $1::uuid`, teacher)
+	if later := s.num(`SELECT count(*) FROM users WHERE user_id > $1::uuid`, teacher); later == 0 {
+		t.Fatal("no account comes after the teacher's: the probe could not fail")
+	}
+	students := "external_id,first_name,last_name,birth_date,grade,class,guardian1_first_name,guardian1_last_name,guardian1_email," +
+		"guardian2_first_name,guardian2_last_name,guardian2_email,password\n" +
+		"S-9001,Neu,Kind,2015-04-01,6,Neue Klasse," + "Tea,Cher," + email + ",,,,\n"
+	staff := "external_id,first_name,last_name,email,roles,class\n"
+	run := s.dryRun(ctx, []byte(students), []byte(staff))
+	if !run.GetCommittable() {
+		t.Fatalf("the dry run is not committable: %v", run.GetIssues())
+	}
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(bg, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()})
+		done <- err
+	}()
+	testfx.Eventually(t, "the commit waits for the teacher's row", func() bool {
+		return s.num(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) > 0
+	})
+	if _, err := tx.Exec(bg, `SELECT 1 FROM users WHERE user_id > $1::uuid FOR UPDATE NOWAIT`, teacher); err != nil {
+		t.Fatalf("the commit already held an account after the teacher's: %v", err)
+	}
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("the commit: %v", err)
+	}
+	if n := s.num(`SELECT count(*) FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0`, teacher, int32(authz.RoleGuardian)); n != 1 {
+		t.Fatal("the teacher was not linked as a guardian")
+	}
+}

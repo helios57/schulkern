@@ -177,7 +177,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// Accounts outside the seed go, with everything that hangs on them; the personas' accounts
 		// give up their addresses for a moment, so the bindings can move between them.
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM users ORDER BY user_id FOR NO KEY UPDATE`); err != nil { // key order (the lock order)
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM users ORDER BY user_id FOR UPDATE`); err != nil { // key order (the lock order); FOR UPDATE: the reset deletes rows and rewrites unique emails
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE NOT (user_id = ANY($1::uuid[]))`, kept); err != nil {

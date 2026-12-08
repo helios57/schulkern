@@ -368,7 +368,7 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 		}
 		want |= single
 	}
-	// A role grant is a sensitive action (REQ-TECH-SEC-010, UJ-11.S2): with a second factor older than
+	// Every change of roles, a removal too, is a sensitive action (REQ-TECH-SEC-010, UJ-11.S2): with a second factor older than
 	// 10 minutes nothing is written, and the page sends the same command again after the code.
 	if err := s.stepUp(ctx, p); err != nil {
 		return nil, err

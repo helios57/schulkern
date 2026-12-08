@@ -225,20 +225,19 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 		return nil, fmt.Errorf("adapters: reading corrected addresses: %w", err)
 	}
 	if lock {
-		// The accounts a commit changes, staff and guardians, in one statement in key order (the lock order of
-		// the auth tables): an invitation wave locks its invitees the same way, so the two cannot each hold one
-		// account and want another.
-		if _, err := db.Exec(ctx, `
-			SELECT 1 FROM users WHERE external_source = $1 OR user_id IN (SELECT user_id FROM guardians WHERE user_id IS NOT NULL)
-			ORDER BY user_id FOR NO KEY UPDATE`, people.SourceRoster); err != nil {
-			return nil, fmt.Errorf("adapters: locking the accounts: %w", err)
-		}
+		// The staff are read after the commit's accounts are locked (runRoster, lockAccounts).
+		return s, nil
 	}
-	rows, err = db.Query(ctx, `
+	return s, s.readStaff(ctx, db)
+}
+
+// readStaff reads the staff of the roster into the snapshot.
+func (s *snapshot) readStaff(ctx context.Context, db people.TxDB) error {
+	rows, err := db.Query(ctx, `
 		SELECT user_id::text, external_id, first_name, last_name, missing_since IS NOT NULL FROM users
 		WHERE external_source = $1 ORDER BY user_id`, people.SourceRoster)
 	if err != nil {
-		return nil, fmt.Errorf("adapters: reading staff: %w", err)
+		return fmt.Errorf("adapters: reading staff: %w", err)
 	}
 	var m staffMember
 	if _, err := pgx.ForEachRow(rows, []any{&m.id, &m.externalID, &m.first, &m.last, &m.missing}, func() error {
@@ -246,9 +245,26 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 		s.staff[copied.externalID] = &copied
 		return nil
 	}); err != nil {
-		return nil, fmt.Errorf("adapters: reading staff: %w", err)
+		return fmt.Errorf("adapters: reading staff: %w", err)
 	}
-	return s, nil
+	return nil
+}
+
+// lockAccounts takes every account a commit may write in one statement, in key order (the lock order of the
+// auth tables): the roster's staff, the accounts of the addresses the files name (a guardian's address may
+// belong to a hand-made teacher) and of the students. An invitation wave locks its invitees the same way, so
+// the two cannot each hold one account and want another. The staff are read afterwards, under the lock.
+func (s *snapshot) lockAccounts(ctx context.Context, db people.TxDB, emails []string) error {
+	if emails == nil {
+		emails = []string{}
+	}
+	if _, err := db.Exec(ctx, `
+		SELECT 1 FROM users
+		WHERE external_source = $1 OR email = ANY($2::citext[]) OR user_id IN (SELECT user_id FROM students WHERE user_id IS NOT NULL)
+		ORDER BY user_id FOR NO KEY UPDATE`, people.SourceRoster, emails); err != nil {
+		return fmt.Errorf("adapters: locking the accounts: %w", err)
+	}
+	return s.readStaff(ctx, db)
 }
 
 // readAccounts adds the accounts of the addresses to the snapshot.
@@ -381,6 +397,11 @@ func runRoster(r *rosterRun, studentsCSV, staffCSV []byte) error {
 	for _, row := range staff.rows {
 		if e, err := auth.NormalizeEmail(row.get("email")); err == nil {
 			emails = append(emails, e)
+		}
+	}
+	if r.write {
+		if err := r.snap.lockAccounts(r.ctx, r.tx, emails); err != nil {
+			return err
 		}
 	}
 	if err := r.snap.readAccounts(r.ctx, r.tx, emails); err != nil {
