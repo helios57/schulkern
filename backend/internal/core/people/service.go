@@ -47,12 +47,24 @@ type Service struct {
 	mailer      notify.Mailer
 	wake        func()
 	endSessions func(sessionIDs []string)
+	// factsChanged tells the live streams of these accounts that their authorization facts changed
+	// (AuthzFactsChanged, REALTIME-AND-TRANSPORT §3), after a commit (OnFactsChanged).
+	factsChanged func(userIDs []string)
+}
+
+// OnFactsChanged sets what runs after a change of roles, a lock or a guardian's link or rights
+// committed: the live streams of these accounts revise their scopes (events.Service.FactsChanged).
+func (s *Service) OnFactsChanged(fn func(userIDs []string)) *Service {
+	if fn != nil {
+		s.factsChanged = fn
+	}
+	return s
 }
 
 // NewService returns the service. domain is the public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN;
 // "" allows every address).
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}}
+	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}, factsChanged: func([]string) {}}
 }
 
 // Attach gives the service what account locks need: the mailer and the job runner of the neutral
@@ -64,6 +76,7 @@ func (s *Service) Attach(mailer notify.Mailer, runner *jobs.Runner, endSessions 
 		s.endSessions = endSessions
 	}
 	runner.Register(JobAccountNotice, s.sendNotice)
+	runner.Register(JobRolesNotice, s.sendRolesNotice)
 	return s
 }
 

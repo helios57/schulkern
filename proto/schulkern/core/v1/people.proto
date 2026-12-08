@@ -12,7 +12,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
 // corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
-// CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount and UnlockAccount, which
+// CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
 // secretary), and GetDashboard lists audit entries only for the school admin.
@@ -55,6 +55,13 @@ service MasterDataService {
   // Unlocks it: the account gets back the state it had, and the person the neutral email
   // "Konto entsperrt".
   rpc UnlockAccount(UnlockAccountRequest) returns (UnlockAccountResponse);
+  // Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
+  // roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
+  // close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
+  // them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
+  // three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
+  // for the caller's own roles.
+  rpc SetRoles(SetRolesRequest) returns (SetRolesResponse);
 }
 
 // The three groups of the people list.
@@ -396,6 +403,16 @@ message UnlockAccountRequest {
 }
 
 message UnlockAccountResponse {}
+
+message SetRolesRequest {
+  string idempotency_key = 1;
+  // The staff member's ID.
+  string id = 2;
+  // At least one of TEACHER, SECRETARY and SCHOOL_ADMIN: the person's roles among these three.
+  repeated Role roles = 3;
+}
+
+message SetRolesResponse {}
 
 // The live event of a change to the people of the school (scope "office"): its entity is the
 // person; it carries nothing else, the office's pages load again.

@@ -214,6 +214,11 @@
   "audit.unlinked": "{name} von {child} gelöst",
   "audit.locked": "Konto von {name} gesperrt",
   "audit.unlocked": "Konto von {name} entsperrt",
+  "audit.rolesChanged": "Rollen von {name}: {before} → {after}",
+  "roles.edit": "Rollen bearbeiten",
+  "roles.legend": "Rollen von {name}",
+  "roles.help": "Rollen ändern wird protokolliert. Die Person erhält in jedem Fall eine E-Mail.",
+  "roles.effect": "Ändern sich die Rollen, enden die offenen Sitzungen der Person, und sie wird per E-Mail informiert.",
   "field.signInEmail": "Anmeldeadresse",
   "edit.signInNote": "Anmeldeadresse des Kontos: {email}. Sie bleibt, wenn sich die E-Mail-Adresse oben ändert."
 }

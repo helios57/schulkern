@@ -32,10 +32,20 @@ func NewHub() *Hub { return &Hub{subs: map[*Subscriber]struct{}{}} }
 
 // Subscriber receives the events of its scopes, in published order.
 type Subscriber struct {
+	owner  Owner
 	scopes []string
 	ch     chan Event
 	// dropped is set (under the hub's lock) when the channel was closed because it was full.
 	dropped bool
+	// revoked is set (under the hub's lock) when Revise ended the subscriber: its session lost a
+	// scope or ended.
+	revoked bool
+}
+
+// Owner is whose stream a subscriber feeds: the account and the session of its principal.
+type Owner struct {
+	UserID    string
+	SessionID string
 }
 
 // Events delivers the subscriber's events. It is closed when the subscriber was too slow.
@@ -52,8 +62,11 @@ func (s *Subscriber) wants(e Event) bool {
 
 // Subscribe registers a subscriber and returns the head at that moment: every event published
 // after it reaches the subscriber; what came before is the caller's to replay.
-func (h *Hub) Subscribe(scopes []string) (*Subscriber, int64) {
-	s := &Subscriber{scopes: slices.Clone(scopes), ch: make(chan Event, SubscriberBuffer)}
+func (h *Hub) Subscribe(scopes []string) (*Subscriber, int64) { return h.SubscribeAs(Owner{}, scopes) }
+
+// SubscribeAs is Subscribe for the stream of a session, which Revise can reach.
+func (h *Hub) SubscribeAs(owner Owner, scopes []string) (*Subscriber, int64) {
+	s := &Subscriber{owner: owner, scopes: slices.Clone(scopes), ch: make(chan Event, SubscriberBuffer)}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.subs[s] = struct{}{}
@@ -102,6 +115,63 @@ func (h *Hub) Dropped(s *Subscriber) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return s.dropped
+}
+
+// Revoked reports whether Revise ended the subscriber.
+func (h *Hub) Revoked(s *Subscriber) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return s.revoked
+}
+
+// Revise is AuthzFactsChanged (REALTIME-AND-TRANSPORT §3): the facts of these accounts changed, so
+// the scopes of their streams are derived again. derive returns the scopes a stream's session may
+// have now, or false when the session ended. A stream that lost a scope (or its session) is ended
+// and reports Revoked; its client subscribes again with the scopes it has now. A stream that only
+// gained scopes keeps running with them. Other people's streams are not touched. derive runs
+// without the hub's lock (it may read the database); a stream that ended meanwhile is left alone.
+// Revise returns how many streams it ended.
+func (h *Hub) Revise(userIDs []string, derive func(Owner) ([]string, bool)) int {
+	h.mu.Lock()
+	var targets []*Subscriber
+	for s := range h.subs {
+		if s.owner.UserID != "" && slices.Contains(userIDs, s.owner.UserID) {
+			targets = append(targets, s)
+		}
+	}
+	h.mu.Unlock()
+
+	type revision struct {
+		scopes []string
+		ok     bool
+	}
+	revisions := make([]revision, len(targets))
+	for i, s := range targets {
+		revisions[i].scopes, revisions[i].ok = derive(s.owner)
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	ended := 0
+	for i, s := range targets {
+		if _, live := h.subs[s]; !live {
+			continue
+		}
+		r := revisions[i]
+		lost := !r.ok
+		for _, scope := range s.scopes {
+			lost = lost || !slices.Contains(r.scopes, scope)
+		}
+		if lost {
+			s.revoked = true
+			delete(h.subs, s)
+			close(s.ch)
+			ended++
+			continue
+		}
+		s.scopes = slices.Clone(r.scopes)
+	}
+	return ended
 }
 
 // raiseHead moves the head forward to seq (the relay's start reads it from outbox_cursor).

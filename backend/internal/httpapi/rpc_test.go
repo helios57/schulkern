@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
@@ -141,6 +142,46 @@ func TestSocket_signOutClosesTheSessionsSocketsWith1008(t *testing.T) {
 	}
 	testfx.Eventually(t, "only Karin's socket is left", func() bool { return s.rpc.Stats().ActiveConnections == 1 })
 	theirs.Close()
+}
+
+// Ending a session races its handshakes (slice 1A.3; go test -race): a socket either is refused
+// (its ticket went with the session) or is admitted and then closed with 1008 by
+// CloseConnectionsWhere, which also reaches a connection that was still being upgraded. No socket
+// of the ended session stays open.
+func TestSocket_endingASessionRacesItsHandshakes(t *testing.T) {
+	s := newSite(t)
+	target := s.serve()
+	cookies := s.signIn(seed.Mirjam)
+	const tabs = 4
+	tickets := make([]string, tabs)
+	for i := range tickets {
+		_, tickets[i] = s.ticket(cookies)
+	}
+	sockets := make([]*testfx.Socket, tabs)
+	var wg sync.WaitGroup
+	for i, ticket := range tickets {
+		wg.Go(func() { sockets[i] = testfx.Handshake(t, target, origin, Subprotocol, TicketPrefix+ticket) })
+	}
+	if res := s.do("POST", "/auth/logout", "", cookies); res.StatusCode != http.StatusNoContent {
+		t.Fatalf("logout: %d", res.StatusCode)
+	}
+	wg.Wait()
+	for i, socket := range sockets {
+		switch socket.Status {
+		case http.StatusUnauthorized:
+		case http.StatusSwitchingProtocols:
+			if code := socket.CloseCode(t); code != PolicyViolation {
+				t.Errorf("socket %d: close code %d, want 1008", i, code)
+			}
+		default:
+			t.Errorf("socket %d: handshake %d", i, socket.Status)
+		}
+		socket.Close()
+	}
+	testfx.Eventually(t, "no socket of the ended session is open", func() bool { return s.rpc.Stats().ActiveConnections == 0 })
+	if n := s.count(`SELECT count(*) FROM auth_ws_tickets`); n != 0 {
+		t.Fatalf("%d tickets left", n)
+	}
 }
 
 func TestAuthorize_denyByDefault(t *testing.T) {

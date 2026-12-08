@@ -12,7 +12,34 @@ const (
 	MailAccountLockedBody      Key = "mail.account_locked.body"
 	MailAccountUnlockedSubject Key = "mail.account_unlocked.subject"
 	MailAccountUnlockedBody    Key = "mail.account_unlocked.body"
+	// MailRolesChangedSubject takes {school}; MailRolesChangedBody {first_name}, {school}, {before},
+	// {after} (the role names in the reader's language) and {actor}: the email of a role change
+	// (UJ-01.S11), sent in any case (PROFILES §3).
+	MailRolesChangedSubject Key = "mail.roles_changed.subject"
+	MailRolesChangedBody    Key = "mail.roles_changed.body"
 )
+
+// RoleKey is the key of a role's name ("role.TEACHER"), as the role switcher shows it.
+func RoleKey(name string) Key { return Key("role." + name) }
+
+// The role names of the emails (internal/core/authz order).
+var roleNames = map[Locale][10]string{
+	DeCH: {"Elternteil", "Schülerin oder Schüler", "Lehrperson", "Sekretariat", "Küche", "Betreuung", "Busfahrdienst", "Finanzen", "Schulleitung", "Datenschutz"},
+	FrCH: {"Parent", "Élève", "Enseignant·e", "Secrétariat", "Cuisine", "Accueil extrascolaire", "Transport scolaire", "Finances", "Direction", "Protection des données"},
+	ItCH: {"Genitore", "Allieva o allievo", "Docente", "Segreteria", "Cucina", "Accoglienza", "Trasporto scolastico", "Finanze", "Direzione", "Protezione dei dati"},
+	En:   {"Parent", "Student", "Teacher", "Office", "Kitchen", "Care", "School bus", "Finance", "School leadership", "Data protection"},
+}
+
+// roleKeys are the names of the roles in bit order (internal/core/authz).
+var roleKeys = [10]string{"GUARDIAN", "STUDENT_OS", "TEACHER", "SECRETARY", "KITCHEN_STAFF", "CARE_STAFF", "BUS_DRIVER", "FINANCE_ADMIN", "SCHOOL_ADMIN", "DPO_AUDITOR"}
+
+func init() {
+	for locale, names := range roleNames {
+		for i, name := range names {
+			catalogs[locale][RoleKey(roleKeys[i])] = name
+		}
+	}
+}
 
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
 var catalogs = map[Locale]map[Key]string{
@@ -34,6 +61,13 @@ var catalogs = map[Locale]map[Key]string{
 			"Dein Konto bei {school} ist wieder entsperrt. Du kannst dich wie gewohnt anmelden.\n\n" +
 			"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
 			"{school}\n",
+		MailRolesChangedSubject: "Rollen geändert",
+		MailRolesChangedBody: "Hallo {first_name}\n\n" +
+			"Rollen: {before} → {after}\n" +
+			"Geändert von {actor}.\n\n" +
+			"Deine offenen Sitzungen bei {school} sind beendet. Melde dich neu an; danach wechselst du die Ansicht über dein Konto-Menü.\n\n" +
+			"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+			"{school}\n",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -51,6 +85,13 @@ var catalogs = map[Locale]map[Key]string{
 		MailAccountUnlockedSubject: "Compte débloqué",
 		MailAccountUnlockedBody: "Bonjour {first_name}\n\n" +
 			"Ton compte chez {school} est de nouveau débloqué. Tu peux te connecter comme d’habitude.\n\n" +
+			"Le secrétariat de {school} répond à tes questions.\n\n" +
+			"{school}\n",
+		MailRolesChangedSubject: "Rôles modifiés",
+		MailRolesChangedBody: "Bonjour {first_name}\n\n" +
+			"Rôles : {before} → {after}\n" +
+			"Modifiés par {actor}.\n\n" +
+			"Tes sessions ouvertes chez {school} sont terminées. Reconnecte-toi ; ensuite, tu changes de vue dans le menu de ton compte.\n\n" +
 			"Le secrétariat de {school} répond à tes questions.\n\n" +
 			"{school}\n",
 	},
@@ -72,6 +113,13 @@ var catalogs = map[Locale]map[Key]string{
 			"Il tuo account presso {school} è di nuovo sbloccato. Puoi accedere come sempre.\n\n" +
 			"Per domande rivolgiti alla segreteria di {school}.\n\n" +
 			"{school}\n",
+		MailRolesChangedSubject: "Ruoli modificati",
+		MailRolesChangedBody: "Ciao {first_name}\n\n" +
+			"Ruoli: {before} → {after}\n" +
+			"Modificati da {actor}.\n\n" +
+			"Le tue sessioni aperte presso {school} sono terminate. Accedi di nuovo; poi cambi la vista dal menu del tuo account.\n\n" +
+			"Per domande rivolgiti alla segreteria di {school}.\n\n" +
+			"{school}\n",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -89,6 +137,13 @@ var catalogs = map[Locale]map[Key]string{
 		MailAccountUnlockedSubject: "Account unlocked",
 		MailAccountUnlockedBody: "Hello {first_name}\n\n" +
 			"Your account at {school} is unlocked again. You can sign in as usual.\n\n" +
+			"The office of {school} answers your questions.\n\n" +
+			"{school}\n",
+		MailRolesChangedSubject: "Roles changed",
+		MailRolesChangedBody: "Hello {first_name}\n\n" +
+			"Roles: {before} → {after}\n" +
+			"Changed by {actor}.\n\n" +
+			"Your open sessions at {school} have ended. Sign in again; then you switch the view in your account menu.\n\n" +
 			"The office of {school} answers your questions.\n\n" +
 			"{school}\n",
 	},

@@ -2,7 +2,7 @@ import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@ang
 import { Router } from '@angular/router';
 import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom } from 'rxjs';
 import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
@@ -115,20 +115,36 @@ export class SessionStore {
     ) {
       this.client.connect(socketUrl(this.location));
     }
-    try {
-      const me = await firstValueFrom(
-        this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
-      );
-      // The person's appearance and language apply before the shell renders; WhoAmI is the
-      // authority at the start, whoever was signed in on this device before.
-      this.appearance.release();
-      await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
-      this.me.set(me);
-      return true;
-    } catch (error) {
-      console.warn('WhoAmI did not answer', error);
+    let me = await this.whoAmI();
+    if (me === null && this.client.connectionState() === ConnectionState.AuthFailed) {
+      // A tab that follows another tab's socket after a new sign-in: that socket failed with the
+      // session before (another tab took over the leadership and found no session), and stays in
+      // auth_failed until asked. Ask once, wait until it left auth_failed, and ask WhoAmI again.
+      this.client.reconnect();
+      await firstValueFrom(this.client.connectionState$.pipe(filter((s) => s !== ConnectionState.AuthFailed)));
+      me = await this.whoAmI();
+    }
+    if (me === null) {
       this.me.set(null);
       return false;
+    }
+    // The person's appearance and language apply before the shell renders; WhoAmI is the
+    // authority at the start, whoever was signed in on this device before.
+    this.appearance.release();
+    await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
+    this.me.set(me);
+    return true;
+  }
+
+  /** WhoAmI over the shared socket; null when it does not answer. */
+  private async whoAmI(): Promise<WhoAmIResponse | null> {
+    try {
+      return await firstValueFrom(
+        this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
+      );
+    } catch (error) {
+      console.warn('WhoAmI did not answer', error);
+      return null;
     }
   }
 }

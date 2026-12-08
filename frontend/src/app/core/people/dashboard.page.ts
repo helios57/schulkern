@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuditEntry, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
+import { roleFromJSON } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
+import { ROLE_KEYS } from '../shell/shell';
 import { FIELD_KEYS, Text, flagKeys, zurichDateTime } from './labels';
 import { PeopleApi } from './people.api';
 
@@ -89,6 +91,16 @@ export class DashboardPage {
     return granted.length > 0 ? granted.join(', ') : this.i18n.t('people.none');
   }
 
+  /** Roles by their server names ("TEACHER,SECRETARY") in the reader's language. */
+  private roleNames(names: string): string {
+    return names
+      .split(',')
+      .map((name) => ROLE_KEYS[roleFromJSON('ROLE_' + name)])
+      .filter((key) => key !== undefined)
+      .map((key) => this.i18n.t(key))
+      .join(', ');
+  }
+
   /** A field's value as the trail shows it: a date as dd.MM.yyyy, nothing as "keine". */
   private shown(field: string, text: string): string {
     if (!text) return this.i18n.t('people.none');
@@ -123,6 +135,12 @@ export class DashboardPage {
         return this.i18n.t('people.audit.locked', { name });
       case 'ACCOUNT_UNLOCKED':
         return this.i18n.t('people.audit.unlocked', { name });
+      case 'ROLES_CHANGED':
+        return this.i18n.t('people.audit.rolesChanged', {
+          name,
+          before: this.roleNames(entry.before),
+          after: this.roleNames(entry.after),
+        });
     }
     if (entry.action === 'SETTINGS_CHANGED') {
       // field is the section saved (slice 1B.1): school, calendar or sign_in.

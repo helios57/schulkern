@@ -478,6 +478,17 @@ export interface UnlockAccountRequest {
 export interface UnlockAccountResponse {
 }
 
+export interface SetRolesRequest {
+  idempotencyKey: string;
+  /** The staff member's ID. */
+  id: string;
+  /** At least one of TEACHER, SECRETARY and SCHOOL_ADMIN: the person's roles among these three. */
+  roles: Role[];
+}
+
+export interface SetRolesResponse {
+}
+
 /**
  * The live event of a change to the people of the school (scope "office"): its entity is the
  * person; it carries nothing else, the office's pages load again.
@@ -5440,6 +5451,177 @@ export const UnlockAccountResponse: MessageFns<UnlockAccountResponse> = {
   },
 };
 
+function createBaseSetRolesRequest(): SetRolesRequest {
+  return { idempotencyKey: "", id: "", roles: [] };
+}
+
+export const SetRolesRequest: MessageFns<SetRolesRequest> = {
+  encode(message: SetRolesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.roles.length !== 0) {
+      writer.uint32(26).fork();
+      for (const v of message.roles) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetRolesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetRolesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag === 24) {
+              message.roles.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 26) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.roles.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetRolesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SetRolesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.roles?.length) {
+      obj.roles = message.roles.map((e) => roleToJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetRolesRequest>): SetRolesRequest {
+    return SetRolesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetRolesRequest>): SetRolesRequest {
+    const message = createBaseSetRolesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    message.roles = object.roles?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseSetRolesResponse(): SetRolesResponse {
+  return {};
+}
+
+export const SetRolesResponse: MessageFns<SetRolesResponse> = {
+  encode(_: SetRolesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetRolesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetRolesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SetRolesResponse {
+    return {};
+  },
+
+  toJSON(_: SetRolesResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetRolesResponse>): SetRolesResponse {
+    return SetRolesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SetRolesResponse>): SetRolesResponse {
+    const message = createBaseSetRolesResponse();
+    return message;
+  },
+};
+
 function createBasePeopleChanged(): PeopleChanged {
   return {};
 }
@@ -5495,7 +5677,7 @@ export const PeopleChanged: MessageFns<PeopleChanged> = {
 /**
  * Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
  * corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
- * CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount and UnlockAccount, which
+ * CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
  * are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
  * CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
  * secretary), and GetDashboard lists audit entries only for the school admin.
@@ -5645,6 +5827,22 @@ export const MasterDataServiceDefinition = {
       requestType: UnlockAccountRequest as typeof UnlockAccountRequest,
       requestStream: false,
       responseType: UnlockAccountResponse as typeof UnlockAccountResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
+     * roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
+     * close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
+     * them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
+     * three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
+     * for the caller's own roles.
+     */
+    setRoles: {
+      name: "SetRoles",
+      requestType: SetRolesRequest as typeof SetRolesRequest,
+      requestStream: false,
+      responseType: SetRolesResponse as typeof SetRolesResponse,
       responseStream: false,
       options: {},
     },

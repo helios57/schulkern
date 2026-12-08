@@ -14,6 +14,7 @@ import {
   SetGuardianFlagsRequest,
   UpdateStudentRequest,
 } from '../../../gen/schulkern/core/v1/people';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { EventStream } from '../rpc/events';
 
 /** The type of the live event of a change to the people (scope office, payload PeopleChanged). */
@@ -96,6 +97,17 @@ export class PeopleApi {
         idempotencyKey: crypto.randomUUID(),
         studentId,
         guardianId,
+      }),
+    );
+  }
+
+  /** Rollen bearbeiten: the person's roles among TEACHER, SECRETARY and SCHOOL_ADMIN. */
+  async setRoles(id: string, roles: Role[]): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setRoles, {
+        idempotencyKey: crypto.randomUUID(),
+        id,
+        roles,
       }),
     );
   }

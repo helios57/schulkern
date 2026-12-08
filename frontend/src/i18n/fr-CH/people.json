@@ -214,6 +214,11 @@
   "audit.unlinked": "Lien de {name} avec {child} supprimé",
   "audit.locked": "Compte de {name} bloqué",
   "audit.unlocked": "Compte de {name} débloqué",
+  "audit.rolesChanged": "Rôles de {name} : {before} → {after}",
+  "roles.edit": "Modifier les rôles",
+  "roles.legend": "Rôles de {name}",
+  "roles.help": "La modification des rôles est journalisée. La personne reçoit dans tous les cas un e-mail.",
+  "roles.effect": "Si les rôles changent, les sessions ouvertes de la personne prennent fin et elle est informée par e-mail.",
   "field.signInEmail": "Adresse de connexion",
   "edit.signInNote": "Adresse de connexion du compte : {email}. Elle reste la même si l'adresse e-mail ci-dessus change."
 }

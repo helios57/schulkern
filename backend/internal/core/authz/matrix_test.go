@@ -80,6 +80,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/UnlinkGuardian":   schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/LockAccount":      schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":    schoolAdmin,
+	// Roles (slice 1A.3): the school admin; the secretary is denied (UJ-17.E6).
+	"/schulkern.core.v1.MasterDataService/SetRoles": schoolAdmin,
 	// A guardian's own children (start page): every signed-in person, the own links only.
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.

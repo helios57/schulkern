@@ -230,12 +230,17 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	eventsv1.RegisterEventServiceServer(a.rpc, events.NewService(a.pool, a.hub))
-	// The people (slices 1A.1, 1A.2): a lock ends the person's sessions and closes their sockets.
+	eventService := events.NewService(a.pool, a.hub)
+	eventsv1.RegisterEventServiceServer(a.rpc, eventService)
+	// The people (slices 1A.1–1A.3): a lock or a role change ends the person's sessions and closes
+	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
+	// person's live streams (AuthzFactsChanged).
 	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, func(ids []string) {
 		for _, id := range ids {
 			httpapi.CloseSession(a.rpc, id)
 		}
+	}).OnFactsChanged(func(userIDs []string) {
+		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	})
 	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
 	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())

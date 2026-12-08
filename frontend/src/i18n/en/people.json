@@ -214,6 +214,11 @@
   "audit.unlinked": "{name} unlinked from {child}",
   "audit.locked": "Account of {name} locked",
   "audit.unlocked": "Account of {name} unlocked",
+  "audit.rolesChanged": "Roles of {name}: {before} → {after}",
+  "roles.edit": "Edit roles",
+  "roles.legend": "Roles of {name}",
+  "roles.help": "Changing roles is logged. The person always gets an email.",
+  "roles.effect": "When the roles change, the person’s open sessions end and she is informed by email.",
   "field.signInEmail": "Sign-in address",
   "edit.signInNote": "Sign-in address of the account: {email}. It stays the same when the email address above changes."
 }

@@ -6,6 +6,7 @@ import { Correction, GuardianFlags, Person, PersonKind, PersonStatus } from '../
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
+import { EffectLine } from '../../ui/effect-line';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
@@ -39,7 +40,7 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
  */
 @Component({
   selector: 'sk-person-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [RouterLink, Button, Chip, Icon, EffectLine],
   templateUrl: './person.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +54,11 @@ export class PersonPage {
   /** A command of the page is running; its buttons wait. */
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  /** The person on the page is the signed-in one: nobody changes her own roles. */
+  protected readonly own = computed(() => this.person()?.id === this.session.me()?.userId);
+  /** The office roles being edited (Rollen bearbeiten); null while the list is shown. */
+  protected readonly editing = signal<ReadonlySet<Role> | null>(null);
+  protected readonly staffRoles = STAFF_ROLES;
   protected readonly locked = computed(() => this.person()?.account?.status === PersonStatus.PERSON_STATUS_LOCKED);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
@@ -136,6 +142,35 @@ export class PersonPage {
 
   protected setLocked(p: Person, locked: boolean): Promise<void> {
     return this.run(() => this.api.setLocked(p.id, locked));
+  }
+
+  /** Rollen bearbeiten: the office roles the person holds, as checkboxes. */
+  protected editRoles(p: Person): void {
+    this.failed.set(false);
+    this.editing.set(new Set(p.roles.filter((r) => STAFF_ROLES.includes(r))));
+  }
+
+  protected toggleRole(role: Role, on: boolean): void {
+    const next = new Set(this.editing() ?? []);
+    if (on) next.add(role);
+    else next.delete(role);
+    this.editing.set(next);
+  }
+
+  protected checked(event: Event): boolean {
+    return (event.target as HTMLInputElement).checked;
+  }
+
+  /**
+   * Saves the roles (UJ-01.S11): the person's open sessions end, and she is told by email. The list
+   * shows the new roles once the change arrives live.
+   */
+  protected async saveRoles(p: Person): Promise<void> {
+    const chosen = this.editing();
+    if (!chosen || chosen.size === 0) return;
+    const roles = STAFF_ROLES.filter((r) => chosen.has(r));
+    await this.run(() => this.api.setRoles(p.id, roles));
+    if (!this.failed()) this.editing.set(null);
   }
 
   /** Runs a command of the page; the page follows the change live (PeopleChanged). */

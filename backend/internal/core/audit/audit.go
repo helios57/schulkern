@@ -64,6 +64,12 @@ const (
 	// SettingsChanged: a section of the school settings saved (slice 1B.1); field is the section
 	// (school, calendar, sign_in), before and after its values as JSON.
 	SettingsChanged Action = "SETTINGS_CHANGED"
+
+	// The actions of slice 1A.3.
+
+	// RolesChanged: a staff member's roles (field "roles", before and after as the role names joined
+	// by ",").
+	RolesChanged Action = "ROLES_CHANGED"
 )
 
 // Entry is one row to append.

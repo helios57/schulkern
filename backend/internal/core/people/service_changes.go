@@ -3,6 +3,7 @@ package people
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -141,6 +142,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 	if err := s.checkDomain(req.GetEmail()); err != nil {
 		return nil, err
 	}
+	var linkedUser string
 	out := &corev1.LinkGuardianResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "LinkGuardian", out, func(tx pgx.Tx, now time.Time) error {
 		var locale string
@@ -175,6 +177,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 			return err
 		}
 		out.GuardianId = guardianID
+		linkedUser = userID
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
@@ -183,6 +186,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 	if err != nil {
 		return nil, s.commandError(err, "linking a guardian")
 	}
+	s.facts(linkedUser)
 	return out, nil
 }
 
@@ -195,12 +199,14 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 	if err := requireAdmin(p); err != nil {
 		return nil, err
 	}
+	var affected string
 	out := &corev1.SetGuardianFlagsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetGuardianFlags", out, func(tx pgx.Tx, now time.Time) error {
 		userID, done, err := SetFlags(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId(), flagsOf(req.GetFlags()))
 		if err != nil || !done {
 			return err
 		}
+		affected = userID
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
@@ -209,6 +215,7 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 	if err != nil {
 		return nil, s.commandError(err, "changing a guardian's rights")
 	}
+	s.facts(affected)
 	return out, nil
 }
 
@@ -221,12 +228,14 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 	if err := requireAdmin(p); err != nil {
 		return nil, err
 	}
+	var unlinked string
 	out := &corev1.UnlinkGuardianResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UnlinkGuardian", out, func(tx pgx.Tx, now time.Time) error {
 		userID, err := Unlink(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId())
 		if err != nil {
 			return err
 		}
+		unlinked = userID
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
@@ -235,6 +244,7 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 	if err != nil {
 		return nil, s.commandError(err, "removing a guardian link")
 	}
+	s.facts(unlinked)
 	return out, nil
 }
 
@@ -287,6 +297,55 @@ func (s *Service) UnlockAccount(ctx context.Context, req *corev1.UnlockAccountRe
 	}
 	s.wake()
 	return out, nil
+}
+
+// SetRoles sets a staff member's office roles (UJ-01.S11). Her sessions end in the transaction;
+// once it committed, her sockets close with 1008, her live streams revise their facts, and the job
+// runner mails her the change.
+func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*corev1.SetRolesResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	var want authz.Role
+	for _, r := range req.GetRoles() {
+		single := authz.ParseRoles([]string{strings.TrimPrefix(r.String(), "ROLE_")})
+		if single&ManagedRoles == 0 {
+			return nil, status.Error(codes.InvalidArgument, "roles")
+		}
+		want |= single
+	}
+	var change *RoleChange
+	out := &corev1.SetRolesResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetRoles", out, func(tx pgx.Tx, now time.Time) error {
+		c, err := SetRoles(ctx, tx, now, actorOf(p), req.GetId(), want)
+		if err != nil || c == nil {
+			return err
+		}
+		change = c
+		return changed(ctx, tx, now, req.GetId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "changing roles")
+	}
+	if change != nil {
+		s.endSessions(change.Sessions)
+		s.facts(change.UserID)
+		s.wake()
+	}
+	return out, nil
+}
+
+// facts tells the live streams of the accounts that their authorization facts changed (after a
+// commit; an account of "" is none, as after a repeated command).
+func (s *Service) facts(userIDs ...string) {
+	ids := slices.DeleteFunc(slices.Clone(userIDs), func(id string) bool { return id == "" })
+	if len(ids) > 0 {
+		s.factsChanged(ids)
+	}
 }
 
 // Family implements FamilyService: a guardian's own children for the start page.

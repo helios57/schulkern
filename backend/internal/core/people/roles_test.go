@@ -1,0 +1,212 @@
+package people_test
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// UJ-01.S11 (Go): the school admin adds Sekretariat to Petra Lang. Her sessions and their WebSocket
+// tickets are deleted in the change's transaction, her sockets are closed after the commit, her
+// live streams are revised (AuthzFactsChanged), one audit row holds before and after, and she gets
+// the email "Rollen geändert" with before → after and who changed them. Nobody else's session ends.
+func TestSetRoles(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	box := testfx.NewMailbox(t, clk)
+	runner := jobs.NewRunner(s.pool, clk, quietLog())
+	var ended []string
+	var revised [][]string
+	hub := events.NewHub()
+	streams := events.NewService(s.pool, hub)
+	s.svc.Attach(box, runner, func(ids []string) { ended = append(ended, ids...) }).OnFactsChanged(func(ids []string) {
+		revised = append(revised, ids)
+		streams.FactsChanged(bg, ids)
+	})
+	sessions := auth.New(auth.Options{Pool: s.pool, Clock: clk, Log: quietLog(), Mailer: box, BaseURL: "https://schule.example.ch"})
+	sessions.Register(runner)
+	run := func() {
+		t.Helper()
+		if _, err := runner.RunDue(bg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	signIn := func(email string) string {
+		t.Helper()
+		if err := sessions.RequestLink(bg, email); err != nil {
+			t.Fatal(err)
+		}
+		run()
+		link := box.To(t, email)[0].Text
+		token := link[strings.Index(link, "#")+1:][:43]
+		id, _, err := sessions.ConfirmLink(bg, token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// A ticket of the session, as POST /auth/ws-ticket stores it.
+		if _, err := s.pool.Exec(bg, `INSERT INTO auth_ws_tickets (ticket_hash, session_id, roles, created_at, expires_at)
+			VALUES (sha256(gen_random_uuid()::text::bytea), $1::uuid, 4, $2, $3)`, id.SessionID, clk.Now(), clk.Now().Add(auth.TicketTTL)); err != nil {
+			t.Fatal(err)
+		}
+		return id.SessionID
+	}
+	const petraEmail = "petra.lang@example.ch"
+	petra := s.id(`SELECT user_id::text FROM users WHERE email = $1`, petraEmail)
+	lukas := s.id(`SELECT user_id::text FROM users WHERE email = 'lukas.meier@example.ch'`)
+	// Petra has two tabs' worth of sessions (two devices), Lukas one; each holds a live stream.
+	tabs := []string{signIn(petraEmail), signIn(petraEmail)}
+	other := signIn("lukas.meier@example.ch")
+	petraStream, _ := hub.SubscribeAs(events.Owner{UserID: petra, SessionID: tabs[0]}, []string{events.UserScope(petra)})
+	lukasStream, _ := hub.SubscribeAs(events.Owner{UserID: lukas, SessionID: other}, []string{events.UserScope(lukas)})
+	defer hub.Unsubscribe(lukasStream)
+
+	req := &corev1.SetRolesRequest{IdempotencyKey: key(1), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}}
+	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(ended)
+	slices.Sort(tabs)
+	if !slices.Equal(ended, tabs) {
+		t.Fatalf("ended sessions %v, want %v", ended, tabs)
+	}
+	if n := s.count(`SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, petra); n != 0 {
+		t.Fatalf("%d sessions of Petra left", n)
+	}
+	if n := s.count(`SELECT count(*) FROM auth_ws_tickets t JOIN auth_sessions a USING (session_id) WHERE a.user_id = $1::uuid`, lukas); n != 1 {
+		t.Fatalf("Lukas's ticket: %d", n)
+	}
+	if n := s.count(`SELECT count(*) FROM auth_ws_tickets`); n != 1 {
+		t.Fatalf("%d tickets left, want Lukas's only", n)
+	}
+	if len(revised) != 1 || !slices.Equal(revised[0], []string{petra}) || !hub.Revoked(petraStream) || hub.Revoked(lukasStream) {
+		t.Fatalf("revised %v; Petra's stream revoked %v, Lukas's %v", revised, hub.Revoked(petraStream), hub.Revoked(lukasStream))
+	}
+	if got := s.person(petra).GetRoles(); !slices.Equal(got, []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}) {
+		t.Fatalf("roles %v", got)
+	}
+	var before, after string
+	if err := s.pool.QueryRow(bg, `SELECT before_value, after_value FROM admin_audit_log WHERE action = 'ROLES_CHANGED' AND subject_id = $1::uuid`,
+		petra).Scan(&before, &after); err != nil || before != "TEACHER" || after != "TEACHER,SECRETARY" {
+		t.Fatalf("audit %q → %q: %v", before, after, err)
+	}
+	run()
+	mails := box.To(t, petraEmail)
+	if len(mails) != 3 || mails[0].Subject != "Rollen geändert" {
+		t.Fatalf("mails %v", mails)
+	}
+	for _, want := range []string{"Hallo Petra", "Rollen: Lehrperson → Lehrperson, Sekretariat", "Geändert von Karin Tobler.", "Melde dich neu an"} {
+		if !strings.Contains(mails[0].Text, want) {
+			t.Errorf("the mail lacks %q:\n%s", want, mails[0].Text)
+		}
+	}
+
+	// The same request again, and the same roles again: nothing more happens.
+	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	req.IdempotencyKey = key(2)
+	if _, err := s.svc.SetRoles(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	run()
+	if n := len(box.To(t, petraEmail)); n != 3 || len(revised) != 1 || s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'ROLES_CHANGED'`) != 1 {
+		t.Fatalf("a repeated change: %d mails, %d revisions", n, len(revised))
+	}
+
+	// A role outside the three (kitchen) stays when the office roles change. In French.
+	if _, err := s.pool.Exec(bg, `UPDATE users SET roles = roles | $2, preferred_locale = 'fr-CH' WHERE user_id = $1::uuid`, petra,
+		int32(authz.RoleKitchenStaff)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(3), Id: petra, Roles: []corev1.Role{corev1.Role_ROLE_SCHOOL_ADMIN}}); err != nil {
+		t.Fatal(err)
+	}
+	run()
+	if got := s.person(petra).GetRoles(); !slices.Equal(got, []corev1.Role{corev1.Role_ROLE_KITCHEN_STAFF, corev1.Role_ROLE_SCHOOL_ADMIN}) {
+		t.Fatalf("roles %v", got)
+	}
+	if fr := box.To(t, petraEmail)[0]; fr.Subject != "Rôles modifiés" || !strings.Contains(fr.Text, "Rôles : Enseignant·e, Secrétariat, Cuisine → Cuisine, Direction") {
+		t.Fatalf("French mail: %s\n%s", fr.Subject, fr.Text)
+	}
+
+	// Refusals: no role, another role, the own roles, a student, a guardian, an unknown ID, the secretary.
+	karin := s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)
+	guardian, _ := s.guardian("mirjam@example.ch")
+	teacher := []corev1.Role{corev1.Role_ROLE_TEACHER}
+	n := 10
+	for name, c := range map[string]struct {
+		ctx   context.Context
+		id    string
+		roles []corev1.Role
+		want  codes.Code
+		msg   string
+	}{
+		"no role":     {ctx, lukas, nil, codes.InvalidArgument, "roles"},
+		"guardian":    {ctx, lukas, []corev1.Role{corev1.Role_ROLE_GUARDIAN}, codes.InvalidArgument, "roles"},
+		"unknown":     {ctx, lukas, []corev1.Role{corev1.Role(99)}, codes.InvalidArgument, "roles"},
+		"own":         {ctx, karin, teacher, codes.FailedPrecondition, "self"},
+		"student":     {ctx, s.nora(), teacher, codes.NotFound, ""},
+		"guardian ID": {ctx, guardian, teacher, codes.NotFound, ""},
+		"no person":   {ctx, key(77), teacher, codes.NotFound, ""},
+		"secretary":   {s.as("UP-12"), lukas, teacher, codes.PermissionDenied, ""},
+		"no session":  {bg, lukas, teacher, codes.Unauthenticated, ""},
+	} {
+		n++
+		_, err := s.svc.SetRoles(c.ctx, &corev1.SetRolesRequest{IdempotencyKey: key(n), Id: c.id, Roles: c.roles})
+		if code(err) != c.want || (c.msg != "" && status.Convert(err).Message() != c.msg) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if n := s.count(`SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, lukas); n != 1 {
+		t.Fatalf("Lukas's session after the refusals: %d", n)
+	}
+}
+
+// A roles notice job that cannot be read, or whose account or actor is gone, ends without an error.
+func TestRolesNotice_unreadableAndGone(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	box := testfx.NewMailbox(t, clk)
+	runner := jobs.NewRunner(s.pool, clk, quietLog())
+	s.svc.Attach(box, runner, nil)
+	gone, lukas := key(40), s.id(`SELECT user_id::text FROM users WHERE email = 'lukas.meier@example.ch'`)
+	job := func(user, actor string, before, after byte) []byte {
+		p := append([]byte{0x0a, byte(len(user))}, user...)
+		p = append(p, 0x10, before, 0x18, after, 0x22, byte(len(actor)))
+		return append(append(p, actor...), 0x2a, 0x00) // a field a later version added
+	}
+	for i, payload := range [][]byte{{0xff}, {0x0a, 0x03, 'a', 'b', 'c'}, {0x10, 0x04}, job(lukas, gone, 0, 4), {0x0a, 0x05, 'a'}, {0x10}, {0x22, 0x05},
+		job(gone, lukas, 4, 12), job(lukas, gone, 4, 12)} {
+		if err := jobs.Enqueue(bg, s.pool, clk.Now(), jobs.New{Feature: jobs.FeatureCore, Kind: people.JobRolesNotice, Payload: payload,
+			IdempotencyKey: key(i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := runner.RunDue(bg); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND status <> 'DONE'`, people.JobRolesNotice); n != 0 {
+		t.Fatalf("%d notice jobs not done", n)
+	}
+	// Only the last job mails: an actor who is gone is named by the school's name.
+	mails := box.To(t, "lukas.meier@example.ch")
+	if len(mails) != 1 || !strings.Contains(mails[0].Text, "Geändert von Spiel-Schule.") ||
+		!strings.Contains(mails[0].Text, "Rollen: Lehrperson → Lehrperson, Sekretariat") {
+		t.Fatalf("mails %v", mails)
+	}
+}

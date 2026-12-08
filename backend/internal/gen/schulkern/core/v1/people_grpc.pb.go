@@ -35,6 +35,7 @@ const (
 	MasterDataService_UnlinkGuardian_FullMethodName   = "/schulkern.core.v1.MasterDataService/UnlinkGuardian"
 	MasterDataService_LockAccount_FullMethodName      = "/schulkern.core.v1.MasterDataService/LockAccount"
 	MasterDataService_UnlockAccount_FullMethodName    = "/schulkern.core.v1.MasterDataService/UnlockAccount"
+	MasterDataService_SetRoles_FullMethodName         = "/schulkern.core.v1.MasterDataService/SetRoles"
 )
 
 // MasterDataServiceClient is the client API for MasterDataService service.
@@ -43,7 +44,7 @@ const (
 //
 // Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
 // corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
-// CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount and UnlockAccount, which
+// CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
 // secretary), and GetDashboard lists audit entries only for the school admin.
@@ -86,6 +87,13 @@ type MasterDataServiceClient interface {
 	// Unlocks it: the account gets back the state it had, and the person the neutral email
 	// "Konto entsperrt".
 	UnlockAccount(ctx context.Context, in *UnlockAccountRequest, opts ...grpc.CallOption) (*UnlockAccountResponse, error)
+	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
+	// roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
+	// close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
+	// them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
+	// three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
+	// for the caller's own roles.
+	SetRoles(ctx context.Context, in *SetRolesRequest, opts ...grpc.CallOption) (*SetRolesResponse, error)
 }
 
 type masterDataServiceClient struct {
@@ -226,13 +234,23 @@ func (c *masterDataServiceClient) UnlockAccount(ctx context.Context, in *UnlockA
 	return out, nil
 }
 
+func (c *masterDataServiceClient) SetRoles(ctx context.Context, in *SetRolesRequest, opts ...grpc.CallOption) (*SetRolesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetRolesResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SetRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MasterDataServiceServer is the server API for MasterDataService service.
 // All implementations must embed UnimplementedMasterDataServiceServer
 // for forward compatibility.
 //
 // Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
 // corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
-// CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount and UnlockAccount, which
+// CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
 // secretary), and GetDashboard lists audit entries only for the school admin.
@@ -275,6 +293,13 @@ type MasterDataServiceServer interface {
 	// Unlocks it: the account gets back the state it had, and the person the neutral email
 	// "Konto entsperrt".
 	UnlockAccount(context.Context, *UnlockAccountRequest) (*UnlockAccountResponse, error)
+	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
+	// roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
+	// close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
+	// them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
+	// three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
+	// for the caller's own roles.
+	SetRoles(context.Context, *SetRolesRequest) (*SetRolesResponse, error)
 	mustEmbedUnimplementedMasterDataServiceServer()
 }
 
@@ -323,6 +348,9 @@ func (UnimplementedMasterDataServiceServer) LockAccount(context.Context, *LockAc
 }
 func (UnimplementedMasterDataServiceServer) UnlockAccount(context.Context, *UnlockAccountRequest) (*UnlockAccountResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UnlockAccount not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SetRoles(context.Context, *SetRolesRequest) (*SetRolesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetRoles not implemented")
 }
 func (UnimplementedMasterDataServiceServer) mustEmbedUnimplementedMasterDataServiceServer() {}
 func (UnimplementedMasterDataServiceServer) testEmbeddedByValue()                           {}
@@ -579,6 +607,24 @@ func _MasterDataService_UnlockAccount_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MasterDataService_SetRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetRolesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SetRoles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SetRoles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SetRoles(ctx, req.(*SetRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MasterDataService_ServiceDesc is the grpc.ServiceDesc for MasterDataService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -637,6 +683,10 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UnlockAccount",
 			Handler:    _MasterDataService_UnlockAccount_Handler,
+		},
+		{
+			MethodName: "SetRoles",
+			Handler:    _MasterDataService_SetRoles_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

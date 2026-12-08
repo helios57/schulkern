@@ -67,25 +67,81 @@
       @if (staff()) {
         <section class="sk-card sk-vstack" aria-labelledby="pd-roles" data-e2e="people.person.roles">
           <h2 class="sk-h3 sk-m0" id="pd-roles">{{ i18n.t('people.person.roles') }}</h2>
-          <ul class="sk-pd-list">
-            @for (r of roles(); track r.role) {
-              <li class="sk-row sk-pd-role" data-e2e="people.person.role">
-                <span class="sk-grow sk-min0">
-                  <span class="sk-strong sk-block" data-e2e="people.person.role.name">{{ roleLabel(r.role) }}</span>
-                  <span class="sk-xs sk-muted sk-block">{{ roleHint(r.role, p) }}</span>
-                </span>
-                @if (r.on) {
-                  <span skChip tone="ok" data-e2e="people.person.role.state"
-                    ><sk-icon name="check" />{{ i18n.t('people.role.assigned') }}</span
-                  >
-                } @else {
-                  <span skChip data-e2e="people.person.role.state"
-                    ><sk-icon name="minus" />{{ i18n.t('people.role.notAssigned') }}</span
-                  >
-                }
-              </li>
+          @if (editing(); as chosen) {
+            <form
+              class="sk-vstack"
+              [attr.aria-label]="i18n.t('people.roles.edit')"
+              (submit)="$event.preventDefault(); saveRoles(p)"
+              novalidate
+            >
+              <fieldset class="sk-pe-set">
+                <legend class="sk-label">
+                  {{ i18n.t('people.roles.legend', { name: `${p.firstName} ${p.lastName}` }) }}
+                </legend>
+                <div class="sk-pe-flags">
+                  @for (role of staffRoles; track role) {
+                    <label class="sk-check">
+                      <input
+                        type="checkbox"
+                        [checked]="chosen.has(role)"
+                        (change)="toggleRole(role, checked($event))"
+                        [attr.data-e2e]="`people.roles.role-${role}`"
+                      />
+                      {{ roleLabel(role) }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
+              @if (chosen.size === 0) {
+                <p class="sk-error sk-m0" role="alert" data-e2e="people.roles.none">
+                  {{ i18n.t('people.error.roles') }}
+                </p>
+              }
+              <sk-effect-line data-e2e="people.roles.effect">{{ i18n.t('people.roles.effect') }}</sk-effect-line>
+              <div class="sk-actions">
+                <button skButton type="button" (click)="editing.set(null)" data-e2e="people.roles.cancel">
+                  {{ i18n.t('people.new.cancel') }}
+                </button>
+                <button
+                  skButton
+                  variant="primary"
+                  type="submit"
+                  [disabled]="busy() || chosen.size === 0"
+                  data-e2e="people.roles.save"
+                >
+                  {{ i18n.t('people.new.save') }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <ul class="sk-pd-list">
+              @for (r of roles(); track r.role) {
+                <li class="sk-row sk-pd-role" data-e2e="people.person.role">
+                  <span class="sk-grow sk-min0">
+                    <span class="sk-strong sk-block" data-e2e="people.person.role.name">{{ roleLabel(r.role) }}</span>
+                    <span class="sk-xs sk-muted sk-block">{{ roleHint(r.role, p) }}</span>
+                  </span>
+                  @if (r.on) {
+                    <span skChip tone="ok" data-e2e="people.person.role.state"
+                      ><sk-icon name="check" />{{ i18n.t('people.role.assigned') }}</span
+                    >
+                  } @else {
+                    <span skChip data-e2e="people.person.role.state"
+                      ><sk-icon name="minus" />{{ i18n.t('people.role.notAssigned') }}</span
+                    >
+                  }
+                </li>
+              }
+            </ul>
+            @if (admin() && !own()) {
+              <p class="sk-help sk-m0">{{ i18n.t('people.roles.help') }}</p>
+              <div>
+                <button skButton (click)="editRoles(p)" data-e2e="people.person.roles.edit">
+                  {{ i18n.t('people.roles.edit') }}
+                </button>
+              </div>
             }
-          </ul>
+          }
         </section>
       }
 

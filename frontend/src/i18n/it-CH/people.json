@@ -214,6 +214,11 @@
   "audit.unlinked": "Collegamento di {name} con {child} rimosso",
   "audit.locked": "Account di {name} bloccato",
   "audit.unlocked": "Account di {name} sbloccato",
+  "audit.rolesChanged": "Ruoli di {name}: {before} → {after}",
+  "roles.edit": "Modifica ruoli",
+  "roles.legend": "Ruoli di {name}",
+  "roles.help": "La modifica dei ruoli viene registrata. La persona riceve in ogni caso un’e-mail.",
+  "roles.effect": "Se i ruoli cambiano, le sessioni aperte della persona terminano e viene informata via e-mail.",
   "field.signInEmail": "Indirizzo di accesso",
   "edit.signInNote": "Indirizzo di accesso dell'account: {email}. Resta invariato se cambia l'indirizzo e-mail sopra."
 }

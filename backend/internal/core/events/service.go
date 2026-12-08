@@ -55,6 +55,25 @@ func Scopes(p session.Principal) []string {
 	return scopes
 }
 
+// FactsChanged is AuthzFactsChanged{user_ids} (REALTIME-AND-TRANSPORT §3), called after a change of
+// roles or of a guardian's link or rights committed: the streams of these accounts get the scopes
+// their sessions have now (read from the database); a stream whose session ended or lost a scope
+// ends. It returns how many streams ended.
+func (s *Service) FactsChanged(ctx context.Context, userIDs []string) int {
+	return s.hub.Revise(userIDs, func(o Owner) ([]string, bool) {
+		var roles int32
+		err := s.pool.QueryRow(ctx, `
+			SELECT u.roles FROM auth_sessions a JOIN users u USING (user_id)
+			WHERE a.session_id = $1::uuid AND a.user_id = $2::uuid AND u.status = 'ACTIVE'`, o.SessionID, o.UserID).Scan(&roles)
+		if err != nil {
+			// No session any more, or the database cannot tell: the stream ends, and its client
+			// subscribes again if it still may.
+			return nil, false
+		}
+		return Scopes(session.Principal{UserID: o.UserID, SessionID: o.SessionID, Roles: authz.Role(roles)}), true
+	})
+}
+
 // Subscribe registers with the hub first, then replays what the client missed up to the head of
 // that moment, then forwards live events; so no event falls between the replay and the live part.
 func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerStreamingServer[eventsv1.SubscribeResponse]) error {
@@ -64,7 +83,7 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 		return status.Error(codes.Unauthenticated, "no session")
 	}
 	scopes := Scopes(p)
-	sub, head := s.hub.Subscribe(scopes)
+	sub, head := s.hub.SubscribeAs(Owner{UserID: p.UserID, SessionID: p.SessionID}, scopes)
 	defer s.hub.Unsubscribe(sub)
 
 	first := &eventsv1.SubscribeResponse{Head: head}
@@ -117,6 +136,10 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 			}
 		case e, open := <-sub.Events():
 			if !open {
+				if s.hub.Revoked(sub) {
+					// The rights changed (Revise): the client subscribes again with the scopes it has now.
+					return status.Error(codes.Unavailable, "the rights changed; subscribe again")
+				}
 				return status.Error(codes.ResourceExhausted, "the stream fell behind; resume")
 			}
 			batch := &eventsv1.SubscribeResponse{}
