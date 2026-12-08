@@ -28,6 +28,12 @@ async function opensStart(page: Page, path: string, name: string): Promise<void>
   await expect(page.getByTestId('shell.start.title')).toHaveText(`Hallo ${name}`);
 }
 
+/** Opens an address directly; for the office it ends on its start, the Übersicht. */
+async function opensOverview(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await expect(page).toHaveURL('/overview');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
+}
 /** Runs one raw call and returns the status it was refused with (OK when it was not refused). */
 async function statusOf(call: Promise<unknown>): Promise<GrpcStatus> {
   try {
@@ -70,9 +76,9 @@ test.describe('UJ-17 other roles are denied', () => {
     await expect(page).toHaveURL('/overview');
     await expect(page.getByTestId('people.dashboard.attention')).toBeVisible();
     await expect(page.getByTestId('people.dashboard.audit')).toHaveCount(0);
-    // Einstellungen and Protokoll are not hers: the addresses lead to her start page.
-    await opensStart(page, '/settings', seed.people.andrea.name);
-    await opensStart(page, '/audit', seed.people.andrea.name);
+    // Einstellungen and Protokoll are not hers: the addresses lead to her start, the Übersicht.
+    await opensOverview(page, '/settings');
+    await opensOverview(page, '/audit');
 
     // Past the UI, the server refuses a role change and a guardian-rights change.
     const rpc = await rawRpc(page.request, server.url);

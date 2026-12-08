@@ -38,7 +38,7 @@ test.describe('UJ-13 test instance', () => {
 
     // What is sent along.
     const viewport = page.viewportSize()!;
-    await expect(page.getByTestId('feedback.context.page')).toHaveText('/');
+    await expect(page.getByTestId('feedback.context.page')).toHaveText('/overview');
     const build = (await page.getByTestId('feedback.context.build').textContent())!.trim();
     expect(build).not.toBe('');
     await expect(page.getByTestId('feedback.context.locale')).toHaveText('de-CH');
@@ -68,7 +68,7 @@ test.describe('UJ-13 test instance', () => {
     const items = await exported(request, server);
     expect(items).toContain(`## Feedback ${number}\n`);
     expect(items).toContain('> Bitte den Schulnamen grösser anzeigen.');
-    expect(items).toContain('- Page: `/`');
+    expect(items).toContain('- Page: `/overview`');
     expect(items).toContain(`- Build: \`${build}\``);
     expect(items).toContain('- Language: de-CH');
     expect(items).toContain(`- Screen: ${viewport.width} × ${viewport.height}`);
@@ -158,13 +158,13 @@ test.describe('UJ-13 demo instance', () => {
 
     // One click: signed in as Karin, without link, mail or code prompt.
     await karin.click();
-    await expect(page).toHaveURL('/');
-    await expect(page.getByTestId('shell.start.title')).toHaveText(`Hallo ${seed.people.karin.name}`);
+    // The school admin starts on her Übersicht (the office's start).
+    await expect(page).toHaveURL('/overview');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
     await expect(page.getByTestId('shell.demo.marker')).toHaveText('Demo');
     await expect(page.getByTestId('shell.demo.switch')).toHaveText('Rolle wechseln');
     await expect(page.getByTestId('shell.test.chip')).toHaveText(/^Testversion · Build \S+$/);
     await expect(page.getByTestId('shell.feedback.open')).toBeVisible();
-    await shot('UJ-13.S11', 'Home');
     await server.quiesce();
     expect(await mail.to(seed.people.karin.email)).toHaveLength(0);
 
@@ -174,6 +174,7 @@ test.describe('UJ-13 demo instance', () => {
     await page.getByTestId('auth.demo.pick-UP-01').click();
     await expect(page).toHaveURL('/');
     await expect(page.getByTestId('shell.start.title')).toHaveText(`Hallo ${seed.people.mirjam.name}`);
+    await shot('UJ-13.S11', 'Home');
     await page.getByTestId('shell.account.open').click();
     await expect(page.getByTestId('shell.account.role')).toHaveText('Elternteil');
     await expect(page.getByTestId('shell.account.view')).toHaveCount(0);
@@ -195,7 +196,7 @@ test.describe('UJ-13 public demo with its mail domain', () => {
     await page.goto('/demo');
     await shot('UJ-13.S12', 'Demo');
     await page.getByTestId('auth.demo.pick-UP-09').click();
-    await expect(page.getByTestId('shell.start.title')).toHaveText(`Hallo ${karin.name}`);
+    await expect(page).toHaveURL('/overview');
 
     // Her own person page shows her role address on the demo's domain, not her seed address.
     await page.getByTestId('shell.nav.people').click();

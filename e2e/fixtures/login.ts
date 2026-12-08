@@ -80,8 +80,11 @@ export async function signIn(page: Page, server: Server, mail: Mail, email: stri
     await page.getByTestId('auth.totp.submit').click();
     factor!.lastStep = totpStep(now);
   }
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL(START);
 }
+
+/** Where a signed-in person starts: the office on /overview, everyone else on the start page /. */
+export const START = /^[^?#]*:\/\/[^/]+\/(overview)?$/;
 
 /**
  * The staff personas the setup project signs in for real once per run (setup/sessions.setup.ts):
@@ -108,8 +111,9 @@ export async function saveSession(page: Page, who: StoredSession): Promise<void>
 }
 
 /**
- * Opens the start page signed in as a staff persona with the session the setup project stored. The
- * test's server must clone the session template (the harness option `sessions`, on by default).
+ * Opens the app signed in as a staff persona with the session the setup project stored: the
+ * office (karin, andrea) starts on /overview, a teacher (lukas) on the start page. The test's server
+ * must clone the session template (the harness option `sessions`, on by default).
  */
 export async function useSession(page: Page, who: StoredSession): Promise<void> {
   const state = JSON.parse(readFileSync(statePath(who), 'utf8')) as {
@@ -117,5 +121,5 @@ export async function useSession(page: Page, who: StoredSession): Promise<void> 
   };
   await page.context().addCookies(state.cookies);
   await page.goto('/');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL(who === 'lukas' ? '/' : '/overview');
 }

@@ -80,7 +80,7 @@ test.describe('UJ-13 feedback on a test build', () => {
     await expect(item).toHaveCount(1);
     await expect(item.getByTestId('feedback.mine.note')).toHaveText('Bitte den Schulnamen grösser anzeigen.');
     await expect(item.getByTestId('feedback.mine.status')).toHaveText('Offen');
-    await expect(item.getByTestId('feedback.mine.meta')).toHaveText(`Nr. ${number} · Heute, 08:00 · Seite «/»`);
+    await expect(item.getByTestId('feedback.mine.meta')).toHaveText(`Nr. ${number} · Heute, 08:00 · Seite «/overview»`);
     await shot('UJ-13.S9', 'Feedback', second);
 
     // A script closes it with the commit; the second browser shows it live as Erledigt.
@@ -105,7 +105,7 @@ test.describe('UJ-13 feedback on a test build', () => {
     const sheet = page.getByTestId('feedback.sheet');
     await expect(sheet.getByRole('heading', { name: 'Feedback zur Testversion' })).toBeVisible();
     // What is sent along.
-    await expect(page.getByTestId('feedback.context.page')).toHaveText('/');
+    await expect(page.getByTestId('feedback.context.page')).toHaveText('/overview');
     await expect(page.getByTestId('feedback.context.locale')).toHaveText('de-CH');
     await expect(page.getByTestId('feedback.context.viewport')).toHaveText('1280 × 800');
     await expect(page.getByTestId('feedback.context.build')).not.toBeEmpty();

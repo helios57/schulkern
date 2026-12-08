@@ -34,6 +34,9 @@ export const shellRoutes: Routes = [
       },
     },
     children: [
+      // The office starts on its Übersicht, the first entry of its menu (board Dashboard, UJ-13.S1);
+      // everyone else on the start page (board Home).
+      { path: '', pathMatch: 'full', canMatch: [officeOnly], redirectTo: 'overview' },
       { path: '', component: StartPage, pathMatch: 'full' },
       // The office's core area (slice 1A.1): only for the secretary's and the school admin's view.
       {

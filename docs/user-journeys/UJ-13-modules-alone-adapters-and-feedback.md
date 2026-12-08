@@ -16,7 +16,7 @@
 
 ### `UJ-13.S1` — Core Only, Roster from the Existing System
 1. **Action:** `UP-09` uploads both files, runs the dry run and commits (screens: `RosterImport`, `People`).
-2. **Expected:** 55 students, their guardians (linked, `custody` + `academic_view`, status *Noch nicht eingeladen*), 6 teachers and 5 classes exist with `external_source = 'roster-csv'` and their `external_id`s; row 38 is in the sync report and not imported. The navigation shows only *Übersicht*, *Personen* and *Einstellungen*. No invitation has left (Mailpit is empty); pupils below the login grade have the status *Ohne Login*.
+2. **Expected:** 55 students, their guardians (linked, `custody` + `academic_view`, status *Noch nicht eingeladen*), 6 teachers and 5 classes exist with `external_source = 'roster-csv'` and their `external_id`s; row 38 is in the sync report and not imported. The navigation shows only *Übersicht*, *Personen* and *Einstellungen*; signed in, she starts on *Übersicht*, and *Darstellung* is in her account menu. No invitation has left (Mailpit is empty); pupils below the login grade have the status *Ohne Login*.
 
 ### `UJ-13.S2` — Planning Without `schedules`: Time Windows Only
 1. **Action:** With Epoch 2 and its released offerings as in `UJ-02`, `UP-03` builds and submits her plan (screens: `Planner`).
@@ -56,7 +56,7 @@
 
 ### `UJ-13.S11` — A Visitor Tries the Demo Without Signing In
 1. **Action:** On the demo instance (`SCHULKERN_DEMO=1`, `SCHULKERN_DEMO_VIDEOS_URL=https://videos.example.ch/`, after `demo-reset`) a visitor opens the app, picks *Schulleitung* (`UP-09`) on the demo start page, then *Rolle wechseln* and *Elternteil* (`UP-01`) (screens: `Demo`, `Home`).
-2. **Expected:** `/` opens `/demo`: *Demo ausprobieren* with one profile per role (ten: name and role, e.g. *Karin Tobler · Schulleitung*), the link *Wie entstand Schulkern?* to `https://videos.example.ch/` (same tab) and the *Testversion* chip; on a demo instance without `SCHULKERN_DEMO_VIDEOS_URL` the link is absent. The click lands on the start page *Hallo Karin Tobler* without a sign-in link, an email or a code prompt (no mail after `quiesce`); the shell shows the *Demo* marker, *Rolle wechseln* and *Feedback*. *Rolle wechseln* ends the session and returns to `/demo`; *Elternteil* signs in as *Mirjam Keller* with the role *Elternteil* only.
+2. **Expected:** `/` opens `/demo`: *Demo ausprobieren* with one profile per role (ten: name and role, e.g. *Karin Tobler · Schulleitung*), the link *Wie entstand Schulkern?* to `https://videos.example.ch/` (same tab) and the *Testversion* chip; on a demo instance without `SCHULKERN_DEMO_VIDEOS_URL` the link is absent. The click lands on her start, the *Übersicht* (the office starts there), without a sign-in link, an email or a code prompt (no mail after `quiesce`); the shell shows the *Demo* marker, *Rolle wechseln* and *Feedback*. *Rolle wechseln* ends the session and returns to `/demo`; *Elternteil* signs in as *Mirjam Keller* on the start page *Hallo Mirjam Keller*, with the role *Elternteil* only.
 
 ### `UJ-13.S12` — The Public Demo Knows Only Its Own Mail Domain
 1. **Action:** On the public demo (`SCHULKERN_DEMO=1`, `SCHULKERN_DEMO_MAIL_DOMAIN=demo.schulkern.test`, after `demo-reset`) a visitor picks *Schulleitung* (`UP-09`), opens *Personen*, her own person page, then *Person hinzufügen* and adds the student *Milan Kovac* (OS 9, class *OS 8/9*) with the guardian *Jana Kovac*, *jana.kovac@example.ch* (screens: `Demo`, `People`, `PersonDetail`, `PersonEdit`).

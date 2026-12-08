@@ -58,6 +58,14 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
       const errorRow = pupils[sync.errorLine - 2]!;
 
       await useSession(page, 'karin');
+      // Signed in, the office starts on its Übersicht; Darstellung is in the account menu.
+      await expect(page).toHaveURL('/overview');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
+      await expect(page.getByTestId('shell.nav.overview')).toHaveAttribute('aria-current', 'page');
+      await page.getByTestId('shell.account.open').click();
+      await expect(page.getByTestId('shell.account.appearance')).toHaveText('Darstellung');
+      await expect(page.getByTestId('shell.account.appearance')).toHaveAttribute('href', '/account/appearance');
+      await page.getByTestId('shell.account.open').click();
       // Core alone: the office's navigation is Übersicht, Personen and Einstellungen.
       const settings = testInfo.project.name === 'phone' ? 'Schule' : 'Einstellungen';
       await expect.poll(() => navigation(page)).toEqual(['Übersicht', 'Personen', settings]);

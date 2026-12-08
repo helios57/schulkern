@@ -35,3 +35,4 @@ coverage.out
 /e2e/video-results/
 /videos/
 /ci/.videos-build.log
+/.logs/
