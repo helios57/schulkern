@@ -70,7 +70,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
 | Invoices, QR-bills, payments | ◐ billing flag | – | – | – | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
 | Tariffs, contracts, bank import, refunds | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
-| Payroll: rates, pay profiles, runs (prepare, recompute), correction runs, payment files, withholding tax lists, salary certificates and AHV list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
+| Payroll: rates, pay profiles (also their one-time import), runs (prepare, recompute), correction runs, payment files, withholding tax lists, salary certificates and AHV list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
 | Approve a payroll run or a correction run (step-up) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own payslips and salary certificates (`payroll`) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |

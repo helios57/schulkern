@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**209 requirements (161 MUST · 43 SHOULD · 5 COULD) · 18 journeys · 522 steps · 15 personas**
+**210 requirements (162 MUST · 43 SHOULD · 5 COULD) · 18 journeys · 524 steps · 15 personas**
 
 ## Journeys
 
@@ -173,6 +173,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-PAY-009` | MUST | Withholding tax by a rate entered by hand | `UP-08`, `UP-05` | `UJ-18.S8`, `UJ-18.E10` |
 | `REQ-CUST-PAY-010` | MUST | Confidential by default | `UP-04`, `UP-12`, `UP-10` | `UJ-18.S2`, `UJ-18.S6`, `UJ-18.E1`, `UJ-18.E2`, `UJ-18.E9`, `UJ-18.E11` |
 | `REQ-CUST-PAY-011` | SHOULD | Accounting export | `UP-08` | `UJ-18.S15` |
+| `REQ-CUST-PAY-012` | MUST | One-time import of the pay profiles | `UP-08` | `UJ-18.S16`, `UJ-18.E13` |
 
 ## Technical Requirements
 
@@ -188,7 +189,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SYS-008` | MUST | Supply chain | `UJ-12.S1` + CI `govulncheck` / `npm audit` |
 | `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-16.S10`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S17`, `UJ-16.S18`, `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-10.S4`, `UJ-08.S3`, `UJ-17.S42`, `UJ-18.S5`, `UJ-18.S13` |
 | `REQ-TECH-SYS-010` | MUST | Independent features | `UJ-13.S1`, `UJ-13.S2`, `UJ-13.E2`, `UJ-13.E3` |
-| `REQ-TECH-SYS-011` | MUST | Adapters | `UJ-13.S1`, `UJ-13.S3`, `UJ-17.S13`, `UJ-17.S42`, `UJ-17.S43`, `UJ-16.S9`, `UJ-07.S1`, `UJ-13.E1`, `UJ-17.E4`, `UJ-17.E19`, `UJ-17.E20`, `UJ-15.S18`, `UJ-17.S48` |
+| `REQ-TECH-SYS-011` | MUST | Adapters | `UJ-13.S1`, `UJ-13.S3`, `UJ-17.S13`, `UJ-17.S42`, `UJ-17.S43`, `UJ-16.S9`, `UJ-07.S1`, `UJ-13.E1`, `UJ-17.E4`, `UJ-17.E19`, `UJ-17.E20`, `UJ-15.S18`, `UJ-17.S48`, `UJ-18.S16`, `UJ-18.E13` |
 | `REQ-TECH-RPC-001` | MUST | NgGoRPC v2 baseline | All `UJ-*` E2E specs |
 | `REQ-TECH-RPC-002` | MUST | Flow control | Go integration test: slow subscriber is reset, others unaffected |
 | `REQ-TECH-RPC-004` | MUST | Multi-tab | `UJ-01.S4`, `UJ-11.S1` |

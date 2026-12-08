@@ -2,7 +2,7 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 209 Requirements (161 MUST · 43 SHOULD · 5 COULD)
+## Catalogue: 210 Requirements (162 MUST · 43 SHOULD · 5 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
@@ -13,7 +13,7 @@
 | Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 25 |
 | Admissions & lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 11 |
 | Attendance, safety, emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 12 |
-| Payroll (staff salaries) | `REQ-CUST-PAY` | [customer/08](customer/08-payroll.md) | 11 |
+| Payroll (staff salaries) | `REQ-CUST-PAY` | [customer/08](customer/08-payroll.md) | 12 |
 | Runtime, footprint, dependencies | `REQ-TECH-SYS` | [technical/01](technical/01-runtime-hardware-and-kiss.md) | 11 |
 | Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 12 |
 | Database, jobs, storage | `REQ-TECH-DB` | [technical/03](technical/03-database-jobs-and-storage.md) | 9 |

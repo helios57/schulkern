@@ -1,7 +1,7 @@
 # User Journey `UJ-18`: Monthly Payroll, Payslips, Salary Payments and the Year End
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-09` (School admin Karin), `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-05` (Kitchen Elena), `UP-06` (Bus driver Beat), `UP-07` (Care Claudia), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc)
-- **Requirements:** `REQ-CUST-PAY-001`–`REQ-CUST-PAY-011`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-010`
+- **Requirements:** `REQ-CUST-PAY-001`–`REQ-CUST-PAY-012`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-010`
 - **Features:** core + `payroll` for every step (Phase 4, [ADR-28](../DECISIONS.md)); no other feature is needed.
 - **Boards:** the payroll boards are drawn before Phase 4 starts ([design/README §6](../../design/README.md), *Boards to draw*): `PayrollSettings`, `StaffPay`, `PayrollRuns`, `PayrollRun`, `MyPayslips`, `PayslipPdf`, `SalaryCertificatePdf`, `PayrollYearEnd`. Until then the steps name them as *new boards*, and `(screens: …)` names only boards that exist.
 - **Phone (390 px):** S6 also runs in the phone project.
@@ -81,6 +81,10 @@
 1. **Action:** `UP-08` maps the payroll accounts once in the settings and exports the September 2027 run as a booking CSV (new boards: PayrollSettings, PayrollRun).
 2. **Expected:** A Banana-compatible CSV with one booking each for gross wages, every deduction, every employer contribution and the net pay; debits equal credits.
 
+### `UJ-18.S16` — One-Time Import of the Pay Profiles
+1. **Action:** On `2027-01-11`, before the first run, `UP-08` uploads `pay_profiles.csv` exported from the old staff database with the profiles of Andrea, Elena, Claudia, Beat and Karin (valid from `2027-01-01`), checks the dry run and imports (new boards: StaffPay).
+2. **Expected:** Dry run: *5 neu, 0 schon vorhanden, 0 Fehler*. After the import the five profiles carry the values of precondition 2 (Elena still without withholding tax, set in S8); IBAN and AHV number are stored encrypted and shown masked; the audit trail has one entry per profile with the field names and no values; nobody gets a notice or an email.
+
 ## Edge Cases
 
 | ID | Trigger | Expected |
@@ -97,3 +101,4 @@
 | `UJ-18.E10` | Elena leaves on `2027-10-31` (offboarding, her account is locked); the November run is started; in January `UP-08` creates the certificates. | No November payslip for Elena; her certificate covers `01.01.2027–31.10.2027` with field 1 salary 41,600.00 and field 12 withholding tax 2,891.00; `UP-08` downloads it to post it to her. |
 | `UJ-18.E11` | `UP-08` changes Lukas's IBAN; `UP-09` and the DPO `UP-10` open the audit trail. | An entry *Lohnprofil geändert: iban* with actor and time and no value; the payment-file download of S7 is listed (screens: `AuditTrail`). |
 | `UJ-18.E12` | Before the October 2027 run, Sarah's September hours turn out to be 18, not 20; `UP-08` corrects them in a correction run for September, `UP-09` approves it, then the October run (Sarah 20 hours) is started. | Correction: Sarah 932.01 → 838.83, difference −93.18; no payment file for it; Sarah's October payslip carries the line *Korrektur September 2027* −93.18 and nets 838.83. |
+| `UJ-18.E13` | After S16 `UP-08` uploads the same file again, with two more rows: one whose IBAN has wrong check digits and one for `ehemalig@example.ch`, which belongs to no staff member. | Dry run: *0 neu, 5 schon vorhanden, 2 Fehler*; the five are listed as skipped and stay unchanged; the errors name file, line and column (IBAN check digits; unknown staff member) without showing the IBAN; the import adds nothing (new boards: StaffPay). |
