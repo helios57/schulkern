@@ -46,12 +46,16 @@
   "signin.help": "I bambini più piccoli non hanno un account: i genitori pianificano per loro, il coach o la segreteria li iscrivono. Il personale accede sempre con un secondo fattore.",
   "error.name": "Manca il nome.",
   "error.short": "Manca il nome breve.",
+  "error.nameLong": "Il nome è troppo lungo: al massimo 100 caratteri.",
+  "error.shortLong": "Il nome breve è troppo lungo: al massimo 40 caratteri.",
   "error.privacy": "L’indirizzo deve iniziare con https://.",
   "error.linkDomain": "Sulla demo sono possibili solo indirizzi di {domain}.",
   "error.date": "Inserire la data come GG.MM.AAAA.",
   "error.yearOrder": "L’ultimo giorno di scuola deve seguire il primo.",
   "error.yearOverlap": "L’anno scolastico si sovrappone a un altro anno scolastico.",
   "error.holiday": "Una voce è troppo lunga o ce ne sono troppe.",
+  "error.grade": "Questa classe non è possibile. Sceglierne una dall’elenco.",
+  "error.stale": "Non salvato: nel frattempo qualcuno ha modificato le impostazioni o l’anno scolastico è terminato. Qui appare lo stato attuale; inserisci di nuovo la modifica.",
   "error.save": "Non salvato: il server non ha risposto. Salva di nuovo.",
   "error.load": "Non è stato possibile caricare le impostazioni."
 }

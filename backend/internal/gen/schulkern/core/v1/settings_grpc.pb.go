@@ -38,7 +38,11 @@ type SettingsServiceClient interface {
 	// The school's settings as they are now.
 	GetSchoolSettings(ctx context.Context, in *GetSchoolSettingsRequest, opts ...grpc.CallOption) (*GetSchoolSettingsResponse, error)
 	// Saves one section. Each change is audited (one row) and reaches every open client live
-	// (SchoolSettingsChanged, scope school); nobody gets a notice (PROFILES §3, "live only").
+	// (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
+	// informed", the row of the school name, short name, privacy notice, school year and holidays,
+	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
+	// wave, slice 1A.7). ABORTED "stale" when the settings changed since the form opened
+	// (expected_version) or the school year being edited has ended: the form reloads.
 	// INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
 	// login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
 	// outside the demo's domain.
@@ -84,7 +88,11 @@ type SettingsServiceServer interface {
 	// The school's settings as they are now.
 	GetSchoolSettings(context.Context, *GetSchoolSettingsRequest) (*GetSchoolSettingsResponse, error)
 	// Saves one section. Each change is audited (one row) and reaches every open client live
-	// (SchoolSettingsChanged, scope school); nobody gets a notice (PROFILES §3, "live only").
+	// (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
+	// informed", the row of the school name, short name, privacy notice, school year and holidays,
+	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
+	// wave, slice 1A.7). ABORTED "stale" when the settings changed since the form opened
+	// (expected_version) or the school year being edited has ended: the form reloads.
 	// INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
 	// login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
 	// outside the demo's domain.

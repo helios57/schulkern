@@ -250,7 +250,7 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 	if err != nil {
 		return err
 	}
-	if err := writeCalendar(ctx, db, today, from, to); err != nil {
+	if err := writeCalendar(ctx, db, yearID, from, to); err != nil {
 		return err
 	}
 	classes := map[string]string{}

@@ -151,13 +151,17 @@ func (x *Holiday) GetLastDay() *v1.LocalDate {
 	return nil
 }
 
-// The school year (first and last school day) and its holidays, sorted by date.
+// The school year (first and last school day) and its holidays, sorted by date. It is the year that
+// holds today, else the next one; a year that has ended is never edited, so in the summer the form
+// creates the next year.
 type SchoolCalendar struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Unset while the school has no year.
-	FirstDay      *v1.LocalDate `protobuf:"bytes,1,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
-	LastDay       *v1.LocalDate `protobuf:"bytes,2,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
-	Holidays      []*Holiday    `protobuf:"bytes,3,rep,name=holidays,proto3" json:"holidays,omitempty"`
+	FirstDay *v1.LocalDate `protobuf:"bytes,1,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	LastDay  *v1.LocalDate `protobuf:"bytes,2,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	Holidays []*Holiday    `protobuf:"bytes,3,rep,name=holidays,proto3" json:"holidays,omitempty"`
+	// The academic year shown and saved; empty for none, and a save without one creates the year.
+	YearId        string `protobuf:"bytes,4,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -211,6 +215,13 @@ func (x *SchoolCalendar) GetHolidays() []*Holiday {
 		return x.Holidays
 	}
 	return nil
+}
+
+func (x *SchoolCalendar) GetYearId() string {
+	if x != nil {
+		return x.YearId
+	}
+	return ""
 }
 
 // The sign-in methods besides the sign-in link, which is always on, and the login grade.
@@ -428,6 +439,9 @@ type SaveSchoolSettingsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The version the form opened with (SchoolSettings.version): a save over a newer one is ABORTED
+	// (DATA-MODEL §1.6).
+	ExpectedVersion int64 `protobuf:"varint,5,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	// The section to save; the others stay as they are.
 	//
 	// Types that are valid to be assigned to Section:
@@ -475,6 +489,13 @@ func (x *SaveSchoolSettingsRequest) GetIdempotencyKey() string {
 		return x.IdempotencyKey
 	}
 	return ""
+}
+
+func (x *SaveSchoolSettingsRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
 }
 
 func (x *SaveSchoolSettingsRequest) GetSection() isSaveSchoolSettingsRequest_Section {
@@ -647,11 +668,12 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\aHoliday\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12;\n" +
 	"\tfirst_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
-	"\blast_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xc0\x01\n" +
+	"\blast_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xd9\x01\n" +
 	"\x0eSchoolCalendar\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x126\n" +
-	"\bholidays\x18\x03 \x03(\v2\x1a.schulkern.core.v1.HolidayR\bholidays\"g\n" +
+	"\bholidays\x18\x03 \x03(\v2\x1a.schulkern.core.v1.HolidayR\bholidays\x12\x17\n" +
+	"\ayear_id\x18\x04 \x01(\tR\x06yearId\"g\n" +
 	"\x0eSignInSettings\x12\x1c\n" +
 	"\tmicrosoft\x18\x01 \x01(\bR\tmicrosoft\x12\x16\n" +
 	"\x06google\x18\x02 \x01(\bR\x06google\x12\x1f\n" +
@@ -664,9 +686,10 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\aversion\x18\x04 \x01(\x03R\aversion\"\x1a\n" +
 	"\x18GetSchoolSettingsRequest\"Z\n" +
 	"\x19GetSchoolSettingsResponse\x12=\n" +
-	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\x8b\x02\n" +
+	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\xb6\x02\n" +
 	"\x19SaveSchoolSettingsRequest\x12'\n" +
-	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12;\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12)\n" +
+	"\x10expected_version\x18\x05 \x01(\x03R\x0fexpectedVersion\x12;\n" +
 	"\x06school\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolIdentityH\x00R\x06school\x12?\n" +
 	"\bcalendar\x18\x03 \x01(\v2!.schulkern.core.v1.SchoolCalendarH\x00R\bcalendar\x12<\n" +
 	"\asign_in\x18\x04 \x01(\v2!.schulkern.core.v1.SignInSettingsH\x00R\x06signInB\t\n" +

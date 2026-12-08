@@ -120,7 +120,7 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if err := settings.Lock(ctx, tx); err != nil {
+		if err := settings.Lock(ctx, tx, req.GetExpectedVersion()); err != nil {
 			return err
 		}
 		before, err := settings.Read(ctx, tx, today)
@@ -170,6 +170,8 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 		return out, nil
 	case errors.Is(err, settings.ErrInvalid):
 		return nil, status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), settings.ErrInvalid.Error()+": "))
+	case errors.Is(err, settings.ErrStale):
+		return nil, status.Error(codes.Aborted, "stale")
 	case errors.Is(err, errKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	case errors.Is(err, settings.ErrNotInitialised):
@@ -196,7 +198,10 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (string, func(c
 			return settings.SaveSchool(ctx, tx, now, clean)
 		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Calendar:
-		c := settings.Calendar{}
+		c := settings.Calendar{YearID: sec.Calendar.GetYearId()}
+		if _, err := uuid.Parse(c.YearID); c.YearID != "" && err != nil {
+			return "", nil, status.Error(codes.InvalidArgument, "year_id")
+		}
 		var ok bool
 		if c.First, ok = day(sec.Calendar.GetFirstDay()); !ok {
 			return "", nil, status.Error(codes.InvalidArgument, "first_day")
@@ -261,7 +266,7 @@ func dateProto(t time.Time) *commonv1.LocalDate {
 func Proto(a settings.All) *corev1.SchoolSettings {
 	out := &corev1.SchoolSettings{
 		School:   &corev1.SchoolIdentity{Name: a.School.Name, ShortName: a.School.ShortName, PrivacyUrl: a.School.PrivacyURL},
-		Calendar: &corev1.SchoolCalendar{FirstDay: dateProto(a.Calendar.First), LastDay: dateProto(a.Calendar.Last)},
+		Calendar: &corev1.SchoolCalendar{FirstDay: dateProto(a.Calendar.First), LastDay: dateProto(a.Calendar.Last), YearId: a.Calendar.YearID},
 		SignIn:   &corev1.SignInSettings{Microsoft: a.SignIn.Microsoft, Google: a.SignIn.Google, LoginGrade: int32(a.SignIn.LoginGrade)},
 		Version:  a.Version,
 	}

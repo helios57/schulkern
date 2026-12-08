@@ -14,6 +14,8 @@ export interface HolidayDraft {
 
 /** The calendar as the form edits it. */
 export interface CalendarDraft {
+  /** The academic year being edited; "" creates the year (none holds today or lies ahead). */
+  yearId: string;
   from: string;
   to: string;
   holidays: HolidayDraft[];
@@ -54,6 +56,7 @@ export function yearDates(c: SchoolCalendar | undefined): string {
 /** The form of the saved calendar. */
 export function draftOf(c: SchoolCalendar | undefined): CalendarDraft {
   return {
+    yearId: c?.yearId ?? '',
     from: numericDate(c?.firstDay),
     to: numericDate(c?.lastDay),
     holidays: (c?.holidays ?? []).map((h, i) => ({
@@ -94,5 +97,5 @@ export function checkCalendar(draft: CalendarDraft): { errors: CalendarErrors; c
   }
   if (errors.from || errors.to || Object.keys(errors.holidays).length > 0) return { errors };
   holidays.sort((a, b) => order(a.firstDay!) - order(b.firstDay!) || order(a.lastDay!) - order(b.lastDay!));
-  return { errors, calendar: { firstDay, lastDay, holidays } };
+  return { errors, calendar: { yearId: draft.yearId, firstDay, lastDay, holidays } };
 }

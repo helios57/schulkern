@@ -137,8 +137,10 @@ type Holiday struct {
 }
 
 // Calendar is the school year (first and last school day) with its holidays, sorted by date. A
-// school without a year has zero days and no holidays.
+// school without a year has zero days and no holidays. YearID is the academic year it belongs to;
+// "" for none, and saving without one creates the year.
 type Calendar struct {
+	YearID      string
 	First, Last time.Time
 	Holidays    []Holiday
 }
@@ -160,8 +162,9 @@ type All struct {
 // ErrNotInitialised means the installation has no school yet (before `schulkern init`).
 var ErrNotInitialised = errors.New("settings: the installation is not initialised")
 
-// Read returns the settings. The school year is the one that holds today, else the next one, else
-// the last one. today is a day (UTC midnight) of the injected clock.
+// Read returns the settings. The school year is the one that holds today, else the next one; a year
+// that has ended is not shown, so in the summer the school enters the next one. today is a day (UTC
+// midnight) of the injected clock.
 func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	var a All
 	err := db.QueryRow(ctx, `
@@ -175,6 +178,7 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 		return All{}, fmt.Errorf("settings: reading: %w", err)
 	}
 	id, err := yearOf(ctx, db, today, &a.Calendar)
+	a.Calendar.YearID = id
 	if err != nil || id == "" {
 		return a, err
 	}
@@ -191,13 +195,14 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	return a, nil
 }
 
-// yearOf finds the school year of today and fills its days; "" when the school has none.
+// yearOf finds the school year that holds today, else the next one, and fills its days; "" when
+// there is none (also when every year has ended).
 func yearOf(ctx context.Context, db DB, today time.Time, c *Calendar) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `
 		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
-		ORDER BY CASE WHEN period @> $1::date THEN 0 WHEN lower(period) > $1::date THEN 1 ELSE 2 END,
-		         CASE WHEN lower(period) > $1::date THEN lower(period) END, lower(period) DESC
+		WHERE upper(period) > $1::date
+		ORDER BY lower(period)
 		LIMIT 1`, today.Format(time.DateOnly)).Scan(&id, &c.First, &c.Last)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
@@ -208,9 +213,14 @@ func yearOf(ctx context.Context, db DB, today time.Time, c *Calendar) (string, e
 	return id, nil
 }
 
+// ErrStale means the settings changed since the form opened, or the school year it edits has ended:
+// the form reloads (DATA-MODEL §1, concurrency).
+var ErrStale = errors.New("settings: stale")
+
 // Lock takes the settings row for the rest of the transaction, so two saves run one after the
-// other; ErrNotInitialised before `schulkern init`.
-func Lock(ctx context.Context, tx DB) error {
+// other, and refuses with ErrStale when its version is not the one the form opened with.
+// ErrNotInitialised before `schulkern init`.
+func Lock(ctx context.Context, tx DB, expected int64) error {
 	var version int64
 	err := tx.QueryRow(ctx, `SELECT version FROM school_settings FOR UPDATE`).Scan(&version)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -218,6 +228,9 @@ func Lock(ctx context.Context, tx DB) error {
 	}
 	if err != nil {
 		return fmt.Errorf("settings: locking: %w", err)
+	}
+	if version != expected {
+		return ErrStale
 	}
 	return nil
 }
@@ -281,7 +294,7 @@ func CleanCalendar(c Calendar) (Calendar, error) {
 	if c.Last.IsZero() || !c.Last.After(c.First) {
 		return Calendar{}, invalid("last_day")
 	}
-	out := Calendar{First: c.First, Last: c.Last, Holidays: []Holiday{}}
+	out := Calendar{YearID: c.YearID, First: c.First, Last: c.Last, Holidays: []Holiday{}}
 	for _, h := range c.Holidays {
 		h.Name = strings.TrimSpace(h.Name)
 		if h.Name == "" || h.First.IsZero() {
@@ -320,17 +333,26 @@ func holidayBefore(a, b Holiday) bool {
 	return a.Name < b.Name
 }
 
-// SaveCalendar writes the school year of today (a new one when the school has none) and replaces
-// its holidays (CleanCalendar first). A year that would overlap another is refused on first_day.
+// SaveCalendar writes the school year c.YearID, or a new one when it is "", and replaces its
+// holidays (CleanCalendar first). A year that has ended (or no longer exists) is never changed: its
+// classes and enrolments stay with it, so ErrStale, and the form reloads and offers the next year. A
+// year that would overlap another is refused on first_day.
 func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error {
 	c, err := CleanCalendar(c)
 	if err != nil {
 		return err
 	}
-	var current Calendar
-	id, err := yearOf(ctx, tx, today, &current)
-	if err != nil {
-		return err
+	id := c.YearID
+	if id != "" {
+		var open bool
+		err := tx.QueryRow(ctx, `SELECT upper(period) > $2::date FROM academic_years WHERE academic_year_id = $1::uuid`,
+			id, today.Format(time.DateOnly)).Scan(&open)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && !open {
+			return ErrStale
+		}
+		if err != nil {
+			return fmt.Errorf("settings: reading the school year: %w", err)
+		}
 	}
 	name := fmt.Sprintf("%d/%02d", c.First.Year(), c.Last.Year()%100)
 	first, end := c.First.Format(time.DateOnly), c.Last.AddDate(0, 0, 1).Format(time.DateOnly)

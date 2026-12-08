@@ -36,14 +36,12 @@
         </div>
         @if (editing() === 'school') {
           <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('school')">
-            <sk-field
-              [label]="i18n.t('settings.school.name')"
-              [error]="tried() && schoolErrors().name ? i18n.t(schoolErrors().name!) : undefined"
-            >
+            <sk-field [label]="i18n.t('settings.school.name')" [error]="shown().name">
               <input
                 skInput
                 type="text"
                 autocomplete="organization"
+                [attr.maxlength]="maxName"
                 [value]="school().name"
                 (input)="setSchool({ name: value($event) })"
                 data-e2e="settings.school.name"
@@ -52,12 +50,13 @@
             <sk-field
               [label]="i18n.t('settings.school.short')"
               [help]="i18n.t('settings.school.short.help')"
-              [error]="tried() && schoolErrors().shortName ? i18n.t(schoolErrors().shortName!) : undefined"
+              [error]="shown().shortName"
             >
               <input
                 skInput
                 type="text"
                 autocomplete="off"
+                [attr.maxlength]="maxShortName"
                 [value]="school().shortName"
                 (input)="setSchool({ shortName: value($event) })"
                 data-e2e="settings.school.short"
@@ -66,7 +65,7 @@
             <sk-field
               [label]="i18n.t('settings.school.privacy')"
               [help]="i18n.t('settings.school.privacy.help')"
-              [error]="tried() && schoolErrors().privacyUrl ? i18n.t(schoolErrors().privacyUrl!) : undefined"
+              [error]="shown().privacyUrl"
             >
               <input
                 skInput
@@ -79,7 +78,7 @@
                 data-e2e="settings.school.privacy"
               />
             </sk-field>
-            @if (serverError(); as e) {
+            @if (formError(); as e) {
               <p class="sk-error sk-m0" role="alert" data-e2e="settings.school.failed">{{ i18n.t(e.key, e.params) }}</p>
             }
             <div class="sk-actions">
@@ -103,6 +102,11 @@
             </dd>
           </dl>
           <p class="sk-help sk-m0">{{ i18n.t('settings.school.help') }}</p>
+        }
+        @if (stale() === 'school') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.school.stale">
+            {{ i18n.t('settings.error.stale') }}
+          </p>
         }
         <div class="sk-xs sk-muted" role="status" data-e2e="settings.school.saved">
           @if (saved()?.section === 'school') {
@@ -132,10 +136,7 @@
         @if (editing() === 'calendar') {
           <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('calendar')">
             <div class="sk-fieldrow">
-              <sk-field
-                [label]="i18n.t('settings.calendar.first')"
-                [error]="tried() && calendarErrors().from ? i18n.t(calendarErrors().from!) : undefined"
-              >
+              <sk-field [label]="i18n.t('settings.calendar.first')" [error]="shown().from">
                 <input
                   skInput
                   type="text"
@@ -147,10 +148,7 @@
                   data-e2e="settings.calendar.first"
                 />
               </sk-field>
-              <sk-field
-                [label]="i18n.t('settings.calendar.last')"
-                [error]="tried() && calendarErrors().to ? i18n.t(calendarErrors().to!) : undefined"
-              >
+              <sk-field [label]="i18n.t('settings.calendar.last')" [error]="shown().to">
                 <input
                   skInput
                   type="text"
@@ -173,6 +171,7 @@
                           skInput
                           type="text"
                           autocomplete="off"
+                          [attr.maxlength]="maxName"
                           [value]="h.name"
                           (input)="setHoliday(h.id, { name: value($event) })"
                           data-e2e="settings.holiday.name"
@@ -237,7 +236,7 @@
               <sk-icon name="plus" />{{ i18n.t('settings.calendar.add') }}
             </button>
             <p class="sk-help sk-m0">{{ i18n.t('settings.calendar.formHelp') }}</p>
-            @if (serverError(); as e) {
+            @if (formError(); as e) {
               <p class="sk-error sk-m0" role="alert" data-e2e="settings.calendar.failed">
                 {{ i18n.t(e.key, e.params) }}
               </p>
@@ -269,6 +268,11 @@
             }
           </ul>
           <p class="sk-help sk-m0">{{ i18n.t('settings.calendar.help') }}</p>
+        }
+        @if (stale() === 'calendar') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.calendar.stale">
+            {{ i18n.t('settings.error.stale') }}
+          </p>
         }
         <div class="sk-xs sk-muted" role="status" data-e2e="settings.calendar.saved">
           @if (saved()?.section === 'calendar') {
@@ -325,14 +329,18 @@
                 /><span></span>{{ i18n.t('settings.signin.google') }}
               </label>
             </fieldset>
-            <sk-field [label]="i18n.t('settings.signin.grade')" [help]="i18n.t('settings.signin.grade.help')">
+            <sk-field
+              [label]="i18n.t('settings.signin.grade')"
+              [help]="i18n.t('settings.signin.grade.help')"
+              [error]="shown().grade"
+            >
               <select skInput (change)="setSignIn({ grade: +value($event) })" data-e2e="settings.signin.grade">
                 @for (g of grades; track g) {
                   <option [value]="g" [selected]="signIn().grade === g">{{ gradeLabel(g) }}</option>
                 }
               </select>
             </sk-field>
-            @if (serverError(); as e) {
+            @if (formError(); as e) {
               <p class="sk-error sk-m0" role="alert" data-e2e="settings.signin.failed">{{ i18n.t(e.key, e.params) }}</p>
             }
             <div class="sk-actions">
@@ -377,6 +385,11 @@
             <dd data-e2e="settings.signin.grade.value">{{ gradeLabel(s.signIn?.loginGrade || 9) }}</dd>
           </dl>
           <p class="sk-help sk-m0">{{ i18n.t('settings.signin.help') }}</p>
+        }
+        @if (stale() === 'signIn') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.signin.stale">
+            {{ i18n.t('settings.error.stale') }}
+          </p>
         }
         <div class="sk-xs sk-muted" role="status" data-e2e="settings.signin.saved">
           @if (saved()?.section === 'signIn') {

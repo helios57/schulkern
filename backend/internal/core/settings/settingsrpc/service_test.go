@@ -66,6 +66,19 @@ func (s *site) audits() int {
 	return s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED'`)
 }
 
+// fresh sets the version the form opened with to the current one.
+func (s *site) fresh(req *corev1.SaveSchoolSettingsRequest) *corev1.SaveSchoolSettingsRequest {
+	s.t.Helper()
+	req.ExpectedVersion = int64(s.count(`SELECT coalesce((SELECT version FROM school_settings), 0)`))
+	return req
+}
+
+// save saves as a form that opened with the current version.
+func (s *site) save(ctx context.Context, req *corev1.SaveSchoolSettingsRequest) (*corev1.SaveSchoolSettingsResponse, error) {
+	s.t.Helper()
+	return s.svc.SaveSchoolSettings(ctx, s.fresh(req))
+}
+
 func (s *site) get() *corev1.SchoolSettings {
 	s.t.Helper()
 	out, err := s.svc.GetSchoolSettings(s.as(seed.Karin.Persona), &corev1.GetSchoolSettingsRequest{})
@@ -130,7 +143,7 @@ func TestGet_theSeededSettingsForEveryone(t *testing.T) {
 	if _, err := s.svc.GetSchoolSettings(context.Background(), &corev1.GetSchoolSettingsRequest{}); code(err) != codes.Unauthenticated {
 		t.Fatalf("without a session: %v", err)
 	}
-	if _, err := s.svc.SaveSchoolSettings(context.Background(), school("A", "B", "")); code(err) != codes.Unauthenticated {
+	if _, err := s.save(context.Background(), school("A", "B", "")); code(err) != codes.Unauthenticated {
 		t.Fatalf("save without a session: %v", err)
 	}
 }
@@ -140,7 +153,7 @@ func TestSaveSchool_auditedOnceAndLive(t *testing.T) {
 	s := newSite(t, "")
 	ctx := s.as(seed.Karin.Persona)
 	before := s.get().GetVersion()
-	req := school(" Freie Spiel-Schule ", "Spielschule", " https://www.example.ch/datenschutz ")
+	req := s.fresh(school(" Freie Spiel-Schule ", "Spielschule", " https://www.example.ch/datenschutz "))
 	out, err := s.svc.SaveSchoolSettings(ctx, req)
 	if err != nil {
 		t.Fatal(err)
@@ -183,13 +196,13 @@ func TestSaveSchool_auditedOnceAndLive(t *testing.T) {
 		t.Fatalf("retry: %v %v, %d audit rows", again, err, s.audits())
 	}
 	// Saving the same values with a new form changes nothing: no row, no event, the same version.
-	same, err := s.svc.SaveSchoolSettings(ctx, school("Freie Spiel-Schule", "Spielschule", "https://www.example.ch/datenschutz"))
+	same, err := s.save(ctx, school("Freie Spiel-Schule", "Spielschule", "https://www.example.ch/datenschutz"))
 	if err != nil || same.GetSettings().GetVersion() != before+1 || s.audits() != 1 ||
 		s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, settingsrpc.EventType) != 1 {
 		t.Fatalf("unchanged save: %v %v", same, err)
 	}
 	// Clearing the privacy notice is a change.
-	if out, err := s.svc.SaveSchoolSettings(ctx, school("Freie Spiel-Schule", "Spielschule", "")); err != nil || out.GetSettings().GetSchool().GetPrivacyUrl() != "" || s.audits() != 2 {
+	if out, err := s.save(ctx, school("Freie Spiel-Schule", "Spielschule", "")); err != nil || out.GetSettings().GetSchool().GetPrivacyUrl() != "" || s.audits() != 2 {
 		t.Fatalf("clearing: %v %v", out, err)
 	}
 	// A key of another command, or of another person, is refused.
@@ -247,20 +260,20 @@ func TestSaveSchool_refusesBadInput(t *testing.T) {
 func TestSaveSchool_demoKeepsItsLinksOnItsDomain(t *testing.T) {
 	s := newSite(t, "demo.example.ch")
 	ctx := s.as(seed.Karin.Persona)
-	if _, err := s.svc.SaveSchoolSettings(ctx, school("Schule", "S", "https://www.example.ch/datenschutz")); code(err) != codes.FailedPrecondition ||
+	if _, err := s.save(ctx, school("Schule", "S", "https://www.example.ch/datenschutz")); code(err) != codes.FailedPrecondition ||
 		status.Convert(err).Message() != "link_domain:demo.example.ch" {
 		t.Fatalf("a foreign link on the demo: %v", err)
 	}
 	for _, ok := range []string{"https://demo.example.ch/datenschutz", "https://www.DEMO.example.ch/x"} {
-		if _, err := s.svc.SaveSchoolSettings(ctx, school("Schule", "S", ok)); err != nil {
+		if _, err := s.save(ctx, school("Schule", "S", ok)); err != nil {
 			t.Fatalf("%s: %v", ok, err)
 		}
 	}
 }
 
-func calendar(first, last *commonv1.LocalDate, holidays ...*corev1.Holiday) *corev1.SaveSchoolSettingsRequest {
+func calendar(year string, first, last *commonv1.LocalDate, holidays ...*corev1.Holiday) *corev1.SaveSchoolSettingsRequest {
 	return &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_Calendar{
-		Calendar: &corev1.SchoolCalendar{FirstDay: first, LastDay: last, Holidays: holidays}}}
+		Calendar: &corev1.SchoolCalendar{YearId: year, FirstDay: first, LastDay: last, Holidays: holidays}}}
 }
 
 // UJ-17.S20: the list is sorted, a single day is one date, incomplete entries are left out.
@@ -268,6 +281,7 @@ func TestSaveCalendar_sortedSingleDaysAndIncompleteEntries(t *testing.T) {
 	s := newSite(t, "")
 	ctx := s.as(seed.Karin.Persona)
 	var keep []*corev1.Holiday
+	year := s.get().GetCalendar().GetYearId()
 	for _, h := range s.get().GetCalendar().GetHolidays() {
 		if h.GetName() != "Pfingstmontag" {
 			keep = append(keep, h)
@@ -279,7 +293,7 @@ func TestSaveCalendar_sortedSingleDaysAndIncompleteEntries(t *testing.T) {
 		&corev1.Holiday{FirstDay: d(2026, 11, 20)},
 		&corev1.Holiday{Name: "Rückwärts", FirstDay: d(2027, 6, 4), LastDay: d(2027, 6, 1)},
 	)
-	out, err := s.svc.SaveSchoolSettings(ctx, calendar(d(2026, 8, 17), d(2027, 7, 2), keep...))
+	out, err := s.save(ctx, calendar(year, d(2026, 8, 17), d(2027, 7, 2), keep...))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,20 +315,21 @@ func TestSaveCalendar_sortedSingleDaysAndIncompleteEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
-		"first_day": calendar(d(2026, 8, 17), d(2027, 8, 20)),
-		"last_day":  calendar(d(2026, 8, 17), d(2026, 8, 17)),
-		"holiday":   calendar(d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: "X", FirstDay: d(2027, 2, 30)}),
+		"first_day": calendar(year, d(2026, 8, 17), d(2027, 8, 20)),
+		"last_day":  calendar(year, d(2026, 8, 17), d(2026, 8, 17)),
+		"holiday":   calendar(year, d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: "X", FirstDay: d(2027, 2, 30)}),
+		"year_id":   calendar("nope", d(2026, 8, 17), d(2027, 7, 2)),
 	} {
-		if _, err := s.svc.SaveSchoolSettings(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
+		if _, err := s.save(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
 			t.Errorf("%s: %v", what, err)
 		}
 	}
 	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
-		"first_day": calendar(d(2026, 2, 30), d(2027, 7, 2)),
-		"last_day":  calendar(d(2026, 8, 17), d(0, 13, 1)),
-		"holiday":   calendar(d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: strings.Repeat("x", 101), FirstDay: d(2027, 2, 1)}),
+		"first_day": calendar(year, d(2026, 2, 30), d(2027, 7, 2)),
+		"last_day":  calendar(year, d(2026, 8, 17), d(0, 13, 1)),
+		"holiday":   calendar(year, d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: strings.Repeat("x", 101), FirstDay: d(2027, 2, 1)}),
 	} {
-		if _, err := s.svc.SaveSchoolSettings(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
+		if _, err := s.save(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
 			t.Errorf("%s: %v", what, err)
 		}
 	}
@@ -349,7 +364,7 @@ func TestSaveSignIn_theLoginGradeMovesTheSixthGraders(t *testing.T) {
 	if err != nil || notInvited() != 0 {
 		t.Fatal("before: students without a login to come", err)
 	}
-	out, err := s.svc.SaveSchoolSettings(ctx, signIn(true, true, 8))
+	out, err := s.save(ctx, signIn(true, true, 8))
 	if err != nil || !out.GetSettings().GetSignIn().GetMicrosoft() || !out.GetSettings().GetSignIn().GetGoogle() || out.GetSettings().GetSignIn().GetLoginGrade() != 8 {
 		t.Fatalf("%v %v", out, err)
 	}
@@ -358,31 +373,90 @@ func TestSaveSignIn_theLoginGradeMovesTheSixthGraders(t *testing.T) {
 		t.Fatalf("after: %d → %d not invited (%v), %d audit rows", attention.NotInvited, after.NotInvited, err, s.audits())
 	}
 	for _, grade := range []int32{0, 13} {
-		if _, err := s.svc.SaveSchoolSettings(ctx, signIn(false, false, grade)); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "login_grade" {
+		if _, err := s.save(ctx, signIn(false, false, grade)); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "login_grade" {
 			t.Errorf("grade %d: %v", grade, err)
 		}
 	}
 }
 
-// Two admins save at once: both changes count, one after the other.
-func TestSave_twoAtOnce(t *testing.T) {
+// Two admins opened the form on the same version and save at once: the first wins, the second is
+// ABORTED and reloads, so no change is lost unseen (DATA-MODEL §1.6).
+func TestSave_twoAtOnceOneIsStale(t *testing.T) {
 	s := newSite(t, "")
 	ctx := s.as(seed.Karin.Persona)
 	before := s.get().GetVersion()
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
-	for i, short := range []string{"Eins", "Zwei"} {
+	shorts := []string{"Eins", "Zwei"}
+	for i, short := range shorts {
 		wg.Go(func() {
-			_, errs[i] = s.svc.SaveSchoolSettings(ctx, school("Spiel-Schule", short, ""))
+			req := school("Spiel-Schule", short, "")
+			req.ExpectedVersion = before
+			_, errs[i] = s.svc.SaveSchoolSettings(ctx, req)
 		})
 	}
 	wg.Wait()
-	if errs[0] != nil || errs[1] != nil {
-		t.Fatal(errs)
+	won := -1
+	for i, err := range errs {
+		switch {
+		case err == nil:
+			won = i
+		case code(err) != codes.Aborted || status.Convert(err).Message() != "stale":
+			t.Fatalf("save %d: %v, want ABORTED stale", i, err)
+		}
+	}
+	if won < 0 || errs[1-won] == nil {
+		t.Fatalf("want one success and one ABORTED: %v", errs)
 	}
 	got := s.get()
-	if got.GetVersion() != before+2 || s.audits() != 2 || (got.GetSchool().GetShortName() != "Eins" && got.GetSchool().GetShortName() != "Zwei") {
+	if got.GetVersion() != before+1 || s.audits() != 1 || got.GetSchool().GetShortName() != shorts[won] {
 		t.Fatalf("version %d → %d, %d audit rows, %q", before, got.GetVersion(), s.audits(), got.GetSchool().GetShortName())
+	}
+	// A form that opened before a change is stale too.
+	old := school("Spiel-Schule", "Alt", "")
+	old.ExpectedVersion = before
+	if _, err := s.svc.SaveSchoolSettings(ctx, old); code(err) != codes.Aborted {
+		t.Fatalf("an old form: %v", err)
+	}
+}
+
+// In the summer, after the last school day of 2026/27, the year that has ended is never changed:
+// the page shows no year, a save creates 2027/28, and 2026/27 keeps its classes and holidays.
+func TestSaveCalendar_afterTheLastSchoolDayCreatesTheNextYear(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	ended := s.get().GetCalendar().GetYearId()
+	s.clock.Set(time.Date(2027, 7, 10, 9, 0, 0, 0, time.UTC))
+	shown := s.get().GetCalendar()
+	if shown.GetYearId() != "" || shown.GetFirstDay() != nil || len(shown.GetHolidays()) != 0 {
+		t.Fatalf("after the last school day the page shows %v", shown)
+	}
+	// A form opened before the year ended, saved after: the old year stays as it is.
+	if _, err := s.save(ctx, calendar(ended, d(2027, 8, 16), d(2028, 6, 30))); code(err) != codes.Aborted {
+		t.Fatalf("saving the year that has ended: %v", err)
+	}
+	out, err := s.save(ctx, calendar("", d(2027, 8, 16), d(2028, 6, 30), &corev1.Holiday{Name: "Herbstferien", FirstDay: d(2027, 10, 11), LastDay: d(2027, 10, 22)}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := out.GetSettings().GetCalendar()
+	if next.GetYearId() == "" || next.GetYearId() == ended || !proto.Equal(next.GetFirstDay(), d(2027, 8, 16)) || len(next.GetHolidays()) != 1 {
+		t.Fatalf("the next year: %v", next)
+	}
+	var name, period string
+	var classes, holidays int
+	if err := s.pool.QueryRow(context.Background(), `
+		SELECT name, period::text, (SELECT count(*) FROM classes WHERE academic_year_id = y.academic_year_id),
+		       (SELECT count(*) FROM school_holidays WHERE academic_year_id = y.academic_year_id)
+		FROM academic_years y WHERE academic_year_id = $1::uuid`, ended).Scan(&name, &period, &classes, &holidays); err != nil {
+		t.Fatal(err)
+	}
+	if name != "2026/27" || period != "[2026-08-17,2027-07-03)" || classes != 5 || holidays != 8 {
+		t.Fatalf("2026/27 changed: %s %s, %d classes, %d holidays", name, period, classes, holidays)
+	}
+	// A second new year over the first is refused (overlap).
+	if _, err := s.save(ctx, calendar("", d(2027, 8, 16), d(2028, 6, 30))); code(err) != codes.InvalidArgument {
+		t.Fatalf("a second 2027/28: %v", err)
 	}
 }
 
@@ -394,7 +468,7 @@ func TestSettings_notInitialisedAndDatabaseErrors(t *testing.T) {
 	if _, err := s.svc.GetSchoolSettings(cancelled, &corev1.GetSchoolSettingsRequest{}); code(err) != codes.Internal {
 		t.Errorf("get on a cancelled context: %v", err)
 	}
-	if _, err := s.svc.SaveSchoolSettings(cancelled, school("A", "B", "")); code(err) != codes.Internal {
+	if _, err := s.save(cancelled, school("A", "B", "")); code(err) != codes.Internal {
 		t.Errorf("save on a cancelled context: %v", err)
 	}
 	if _, err := s.pool.Exec(context.Background(), `DELETE FROM school_settings`); err != nil {
@@ -403,7 +477,7 @@ func TestSettings_notInitialisedAndDatabaseErrors(t *testing.T) {
 	if _, err := s.svc.GetSchoolSettings(ctx, &corev1.GetSchoolSettingsRequest{}); code(err) != codes.FailedPrecondition {
 		t.Errorf("get before init: %v", err)
 	}
-	if _, err := s.svc.SaveSchoolSettings(ctx, school("A", "B", "")); code(err) != codes.FailedPrecondition {
+	if _, err := s.save(ctx, school("A", "B", "")); code(err) != codes.FailedPrecondition {
 		t.Errorf("save before init: %v", err)
 	}
 }

@@ -17,7 +17,11 @@ service SettingsService {
   // The school's settings as they are now.
   rpc GetSchoolSettings(GetSchoolSettingsRequest) returns (GetSchoolSettingsResponse);
   // Saves one section. Each change is audited (one row) and reaches every open client live
-  // (SchoolSettingsChanged, scope school); nobody gets a notice (PROFILES §3, "live only").
+  // (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
+  // informed", the row of the school name, short name, privacy notice, school year and holidays,
+  // sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
+  // wave, slice 1A.7). ABORTED "stale" when the settings changed since the form opened
+  // (expected_version) or the school year being edited has ended: the form reloads.
   // INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
   // login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
   // outside the demo's domain.
@@ -40,12 +44,16 @@ message Holiday {
   schulkern.common.v1.LocalDate last_day = 3;
 }
 
-// The school year (first and last school day) and its holidays, sorted by date.
+// The school year (first and last school day) and its holidays, sorted by date. It is the year that
+// holds today, else the next one; a year that has ended is never edited, so in the summer the form
+// creates the next year.
 message SchoolCalendar {
   // Unset while the school has no year.
   schulkern.common.v1.LocalDate first_day = 1;
   schulkern.common.v1.LocalDate last_day = 2;
   repeated Holiday holidays = 3;
+  // The academic year shown and saved; empty for none, and a save without one creates the year.
+  string year_id = 4;
 }
 
 // The sign-in methods besides the sign-in link, which is always on, and the login grade.
@@ -73,6 +81,9 @@ message GetSchoolSettingsResponse {
 message SaveSchoolSettingsRequest {
   // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
   string idempotency_key = 1;
+  // The version the form opened with (SchoolSettings.version): a save over a newer one is ABORTED
+  // (DATA-MODEL §1.6).
+  int64 expected_version = 5;
   // The section to save; the others stay as they are.
   oneof section {
     SchoolIdentity school = 2;

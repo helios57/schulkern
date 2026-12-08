@@ -35,12 +35,18 @@ export interface Holiday {
   lastDay: LocalDate | undefined;
 }
 
-/** The school year (first and last school day) and its holidays, sorted by date. */
+/**
+ * The school year (first and last school day) and its holidays, sorted by date. It is the year that
+ * holds today, else the next one; a year that has ended is never edited, so in the summer the form
+ * creates the next year.
+ */
 export interface SchoolCalendar {
   /** Unset while the school has no year. */
   firstDay: LocalDate | undefined;
   lastDay: LocalDate | undefined;
   holidays: Holiday[];
+  /** The academic year shown and saved; empty for none, and a save without one creates the year. */
+  yearId: string;
 }
 
 /** The sign-in methods besides the sign-in link, which is always on, and the login grade. */
@@ -71,6 +77,11 @@ export interface GetSchoolSettingsResponse {
 export interface SaveSchoolSettingsRequest {
   /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
+  /**
+   * The version the form opened with (SchoolSettings.version): a save over a newer one is ABORTED
+   * (DATA-MODEL §1.6).
+   */
+  expectedVersion: bigint;
   /** The section to save; the others stay as they are. */
   section:
     | { $case: "school"; school: SchoolIdentity }
@@ -320,7 +331,7 @@ export const Holiday: MessageFns<Holiday> = {
 };
 
 function createBaseSchoolCalendar(): SchoolCalendar {
-  return { firstDay: undefined, lastDay: undefined, holidays: [] };
+  return { firstDay: undefined, lastDay: undefined, holidays: [], yearId: "" };
 }
 
 export const SchoolCalendar: MessageFns<SchoolCalendar> = {
@@ -333,6 +344,9 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
     }
     for (const v of message.holidays) {
       Holiday.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.yearId !== "") {
+      writer.uint32(34).string(message.yearId);
     }
     return writer;
   },
@@ -374,6 +388,14 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
             message.holidays.push(Holiday.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -399,6 +421,11 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
         ? LocalDate.fromJSON(object.last_day)
         : undefined,
       holidays: globalThis.Array.isArray(object?.holidays) ? object.holidays.map((e: any) => Holiday.fromJSON(e)) : [],
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
     };
   },
 
@@ -412,6 +439,9 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
     }
     if (message.holidays?.length) {
       obj.holidays = message.holidays.map((e) => Holiday.toJSON(e));
+    }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
     }
     return obj;
   },
@@ -428,6 +458,7 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
       ? LocalDate.fromPartial(object.lastDay)
       : undefined;
     message.holidays = object.holidays?.map((e) => Holiday.fromPartial(e)) || [];
+    message.yearId = object.yearId ?? "";
     return message;
   },
 };
@@ -789,13 +820,19 @@ export const GetSchoolSettingsResponse: MessageFns<GetSchoolSettingsResponse> = 
 };
 
 function createBaseSaveSchoolSettingsRequest(): SaveSchoolSettingsRequest {
-  return { idempotencyKey: "", section: undefined };
+  return { idempotencyKey: "", expectedVersion: 0n, section: undefined };
 }
 
 export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = {
   encode(message: SaveSchoolSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.idempotencyKey !== "") {
       writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.expectedVersion !== 0n) {
+      if (BigInt.asIntN(64, message.expectedVersion) !== message.expectedVersion) {
+        throw new globalThis.Error("value provided for field message.expectedVersion of type int64 too large");
+      }
+      writer.uint32(40).int64(message.expectedVersion);
     }
     switch (message.section?.$case) {
       case "school":
@@ -830,6 +867,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             }
 
             message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.expectedVersion = reader.int64() as bigint;
             continue;
           }
           case 2: {
@@ -875,6 +920,11 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         : isSet(object.idempotency_key)
         ? globalThis.String(object.idempotency_key)
         : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? BigInt(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? BigInt(object.expected_version)
+        : 0n,
       section: isSet(object.school)
         ? { $case: "school", school: SchoolIdentity.fromJSON(object.school) }
         : isSet(object.calendar)
@@ -892,6 +942,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
     if (message.idempotencyKey !== "") {
       obj.idempotencyKey = message.idempotencyKey;
     }
+    if (message.expectedVersion !== 0n) {
+      obj.expectedVersion = message.expectedVersion.toString();
+    }
     if (message.section?.$case === "school") {
       obj.school = SchoolIdentity.toJSON(message.section.school);
     } else if (message.section?.$case === "calendar") {
@@ -908,6 +961,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
   fromPartial(object: DeepPartial<SaveSchoolSettingsRequest>): SaveSchoolSettingsRequest {
     const message = createBaseSaveSchoolSettingsRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
+    message.expectedVersion = (object.expectedVersion !== undefined && object.expectedVersion !== null)
+      ? BigInt(object.expectedVersion)
+      : 0n;
     switch (object.section?.$case) {
       case "school": {
         if (object.section?.school !== undefined && object.section?.school !== null) {
@@ -1113,7 +1169,11 @@ export const SettingsServiceDefinition = {
     },
     /**
      * Saves one section. Each change is audited (one row) and reaches every open client live
-     * (SchoolSettingsChanged, scope school); nobody gets a notice (PROFILES §3, "live only").
+     * (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
+     * informed", the row of the school name, short name, privacy notice, school year and holidays,
+     * sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
+     * wave, slice 1A.7). ABORTED "stale" when the settings changed since the form opened
+     * (expected_version) or the school year being edited has ended: the form reloads.
      * INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
      * login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
      * outside the demo's domain.

@@ -19,6 +19,13 @@ export const LOGIN_GRADES: readonly number[] = [7, 8, 9, 10, 11];
 /** The first grade of the Oberstufe (OS 7). */
 const OS_START = 9;
 
+/** The longest name and short name the server takes (REQ-CUST-GOV-024). */
+export const MAX_NAME = 100;
+export const MAX_SHORT_NAME = 40;
+
+/** A form field a refusal of the server points at. */
+type FormField = 'name' | 'shortName' | 'privacyUrl' | 'from' | 'to' | 'grade';
+
 interface SchoolDraft {
   name: string;
   shortName: string;
@@ -37,10 +44,11 @@ interface SignInDraft {
   grade: number;
 }
 
-/** A refusal of the server as the form shows it. */
+/** A refusal of the server as the form shows it: at its field, or below the form. */
 interface ServerError {
   key: I18nKey;
   params?: Readonly<Record<string, string>>;
+  field?: FormField;
 }
 
 /**
@@ -65,6 +73,8 @@ export class SettingsPage {
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly grades = LOGIN_GRADES;
+  protected readonly maxName = MAX_NAME;
+  protected readonly maxShortName = MAX_SHORT_NAME;
   protected readonly holidayDates = holidayDates;
 
   protected readonly settings = this.api.settings;
@@ -88,11 +98,15 @@ export class SettingsPage {
   protected readonly saving = signal(false);
   protected readonly tried = signal(false);
   protected readonly serverError = signal<ServerError | null>(null);
+  /** The card whose save was refused because the settings changed meanwhile: it shows the new state. */
+  protected readonly stale = signal<Section | null>(null);
   /** One key per opened form: a repeated click or a retry after a lost answer saves once. */
   private key = '';
+  /** The version the form opened with: a save over a newer one is refused (ABORTED). */
+  private openedVersion = 0n;
 
   protected readonly school = signal<SchoolDraft>({ name: '', shortName: '', privacyUrl: '' });
-  protected readonly calendar = signal<CalendarDraft>({ from: '', to: '', holidays: [] });
+  protected readonly calendar = signal<CalendarDraft>({ yearId: '', from: '', to: '', holidays: [] });
   protected readonly signIn = signal<SignInDraft>({ microsoft: false, google: false, grade: OS_START });
   private nextHoliday = 1;
 
@@ -100,7 +114,9 @@ export class SettingsPage {
     const d = this.school();
     const e: SchoolErrors = {};
     if (!d.name.trim()) e.name = 'settings.error.name';
+    else if (d.name.trim().length > MAX_NAME) e.name = 'settings.error.nameLong';
     if (!d.shortName.trim()) e.shortName = 'settings.error.short';
+    else if (d.shortName.trim().length > MAX_SHORT_NAME) e.shortName = 'settings.error.shortLong';
     const url = d.privacyUrl.trim();
     if (url && (!url.startsWith('https://') || url.length <= 'https://'.length || /\s/.test(url)))
       e.privacyUrl = 'settings.error.privacy';
@@ -116,6 +132,29 @@ export class SettingsPage {
     });
   }
 
+  /** The error at a field: the form's own check once saving was tried, else what the server refused. */
+  private fieldError(field: FormField, own: I18nKey | undefined): string | undefined {
+    if (this.tried() && own) return this.i18n.t(own);
+    const server = this.serverError();
+    return server?.field === field ? this.i18n.t(server.key, server.params) : undefined;
+  }
+
+  /** The error shown at each field. */
+  protected readonly shown = computed<Partial<Record<FormField, string>>>(() => ({
+    name: this.fieldError('name', this.schoolErrors().name),
+    shortName: this.fieldError('shortName', this.schoolErrors().shortName),
+    privacyUrl: this.fieldError('privacyUrl', this.schoolErrors().privacyUrl),
+    from: this.fieldError('from', this.calendarErrors().from),
+    to: this.fieldError('to', this.calendarErrors().to),
+    grade: this.fieldError('grade', undefined),
+  }));
+
+  /** A refusal of the server that has no field of its own: below the form. */
+  protected readonly formError = computed(() => {
+    const server = this.serverError();
+    return server && !server.field ? server : null;
+  });
+
   protected gradeLabel(grade: number): string {
     return grade === OS_START
       ? this.i18n.t('settings.signin.grade.os', { n: grade - 2 })
@@ -129,6 +168,8 @@ export class SettingsPage {
     this.tried.set(false);
     this.serverError.set(null);
     this.saved.set(null);
+    this.stale.set(null);
+    this.openedVersion = s.version;
     if (section === 'school') {
       this.school.set({
         name: s.school?.name ?? '',
@@ -191,6 +232,7 @@ export class SettingsPage {
       const d = this.school();
       return this.send(section, {
         idempotencyKey: this.key,
+        expectedVersion: this.openedVersion,
         section: {
           $case: 'school',
           school: { name: d.name.trim(), shortName: d.shortName.trim(), privacyUrl: d.privacyUrl.trim() },
@@ -200,11 +242,16 @@ export class SettingsPage {
     if (section === 'calendar') {
       const calendar = this.calendarCheck().calendar;
       if (!calendar) return Promise.resolve();
-      return this.send(section, { idempotencyKey: this.key, section: { $case: 'calendar', calendar } });
+      return this.send(section, {
+        idempotencyKey: this.key,
+        expectedVersion: this.openedVersion,
+        section: { $case: 'calendar', calendar },
+      });
     }
     const d = this.signIn();
     return this.send(section, {
       idempotencyKey: this.key,
+      expectedVersion: this.openedVersion,
       section: { $case: 'signIn', signIn: { microsoft: d.microsoft, google: d.google, loginGrade: d.grade } },
     });
   }
@@ -218,33 +265,48 @@ export class SettingsPage {
       this.saved.set({ section, time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' });
     } catch (error) {
       console.warn('saving the settings failed', error);
-      this.serverError.set(serverErrorOf(error));
+      if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
+        // Someone changed the settings since the form opened (or the school year has ended): the
+        // card shows the new state, and the admin enters the change again.
+        this.editing.set(null);
+        this.stale.set(section);
+        await this.api.load().catch(() => undefined);
+      } else {
+        this.serverError.set(serverErrorOf(error));
+      }
     } finally {
       this.saving.set(false);
     }
   }
 }
 
-/** The field the server named (INVALID_ARGUMENT), the demo's domain, or that it did not answer. */
-function serverErrorOf(error: unknown): ServerError {
+/** What the form says to a refusal of the server, by the field it names (INVALID_ARGUMENT). */
+const FIELD_ERRORS: Readonly<Record<string, ServerError>> = {
+  // The form refuses an empty name itself; the server's refusal is then the length or a control character.
+  name: { key: 'settings.error.nameLong', field: 'name' },
+  short_name: { key: 'settings.error.shortLong', field: 'shortName' },
+  privacy_url: { key: 'settings.error.privacy', field: 'privacyUrl' },
+  first_day: { key: 'settings.error.yearOverlap', field: 'from' },
+  last_day: { key: 'settings.error.yearOrder', field: 'to' },
+  login_grade: { key: 'settings.error.grade', field: 'grade' },
+  holiday: { key: 'settings.error.holiday' },
+};
+
+/** The field the server named, the demo's domain, or that it did not answer. */
+export function serverErrorOf(error: unknown): ServerError {
   if (error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT) {
-    const keys: Readonly<Record<string, I18nKey>> = {
-      name: 'settings.error.name',
-      short_name: 'settings.error.short',
-      privacy_url: 'settings.error.privacy',
-      first_day: 'settings.error.yearOverlap',
-      last_day: 'settings.error.yearOrder',
-      holiday: 'settings.error.holiday',
-      login_grade: 'settings.error.save',
-    };
-    return { key: keys[error.message] ?? 'settings.error.save' };
+    return FIELD_ERRORS[error.message] ?? { key: 'settings.error.save' };
   }
   if (
     error instanceof GrpcError &&
     error.code === GrpcStatus.FAILED_PRECONDITION &&
     error.message.startsWith('link_domain:')
   ) {
-    return { key: 'settings.error.linkDomain', params: { domain: error.message.slice('link_domain:'.length) } };
+    return {
+      key: 'settings.error.linkDomain',
+      params: { domain: error.message.slice('link_domain:'.length) },
+      field: 'privacyUrl',
+    };
   }
   return { key: 'settings.error.save' };
 }

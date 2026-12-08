@@ -46,12 +46,16 @@
   "signin.help": "Jüngere Kinder haben kein Login: Ihre Eltern planen für sie, Coach oder Büro schreiben sie ein. Mitarbeitende melden sich immer mit einem zweiten Faktor an.",
   "error.name": "Name fehlt.",
   "error.short": "Kurzname fehlt.",
+  "error.nameLong": "Der Name ist zu lang: höchstens 100 Zeichen.",
+  "error.shortLong": "Der Kurzname ist zu lang: höchstens 40 Zeichen.",
   "error.privacy": "Die Adresse muss mit https:// beginnen.",
   "error.linkDomain": "Auf der Demo sind nur Adressen von {domain} möglich.",
   "error.date": "Bitte das Datum als TT.MM.JJJJ eingeben.",
   "error.yearOrder": "Der letzte Schultag muss nach dem ersten liegen.",
   "error.yearOverlap": "Das Schuljahr überschneidet sich mit einem anderen Schuljahr.",
   "error.holiday": "Ein Eintrag ist zu lang oder es sind zu viele.",
+  "error.grade": "Diese Klasse ist nicht möglich. Bitte eine aus der Liste wählen.",
+  "error.stale": "Nicht gespeichert: Inzwischen hat jemand die Einstellungen geändert oder das Schuljahr ist vorbei. Hier steht jetzt der neue Stand; bitte die Änderung nochmals eingeben.",
   "error.save": "Nicht gespeichert: Der Server hat nicht geantwortet. Bitte nochmals speichern.",
   "error.load": "Die Einstellungen konnten nicht geladen werden."
 }

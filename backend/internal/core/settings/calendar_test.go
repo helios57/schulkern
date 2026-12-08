@@ -26,8 +26,8 @@ func TestRead_theSeed(t *testing.T) {
 	}
 }
 
-// The year of today, else the next, else the last; a school without a year has none, and saving
-// its calendar creates one.
+// The year of today, else the next; a year that has ended is not shown (in the summer the school
+// enters the next one). A school without a year has none, and saving its calendar creates one.
 func TestCalendar_whichYear(t *testing.T) {
 	ctx := context.Background()
 	pool := testfx.NewPool(t)
@@ -40,7 +40,7 @@ func TestCalendar_whichYear(t *testing.T) {
 	}{
 		{day(2027, 1, 11), day(2026, 8, 17)}, // inside 2026/27
 		{day(2027, 7, 20), day(2027, 8, 16)}, // summer: the next
-		{day(2029, 1, 1), day(2027, 8, 16)},  // after all: the last
+		{day(2029, 1, 1), time.Time{}},       // after all: none, never an ended year
 		{day(2020, 1, 1), day(2026, 8, 17)},  // before all: the next
 	} {
 		a, err := settings.Read(ctx, pool, c.today)
@@ -121,14 +121,30 @@ func TestWrites_refusalsAndDatabaseErrors(t *testing.T) {
 	if err := settings.SaveCalendar(ctx, pool, day(2027, 1, 11), settings.Calendar{}); !errors.Is(err, settings.ErrInvalid) {
 		t.Errorf("no year: %v", err)
 	}
-	if err := settings.Lock(ctx, pool); err != nil {
+	a, err := settings.Read(ctx, pool, day(2027, 1, 11))
+	if err != nil {
 		t.Fatal(err)
+	}
+	if err := settings.Lock(ctx, pool, a.Version); err != nil {
+		t.Fatal(err)
+	}
+	if err := settings.Lock(ctx, pool, a.Version-1); !errors.Is(err, settings.ErrStale) {
+		t.Fatalf("an older version: %v", err)
+	}
+	// A year that has ended, or one that does not exist, is never written.
+	ended := settings.Calendar{YearID: a.Calendar.YearID, First: day(2027, 8, 16), Last: day(2028, 6, 30)}
+	if err := settings.SaveCalendar(ctx, pool, day(2027, 7, 10), ended); !errors.Is(err, settings.ErrStale) {
+		t.Fatalf("an ended year: %v", err)
+	}
+	ended.YearID = "00000000-0000-4000-8000-000000000999"
+	if err := settings.SaveCalendar(ctx, pool, day(2027, 1, 11), ended); !errors.Is(err, settings.ErrStale) {
+		t.Fatalf("a missing year: %v", err)
 	}
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
-	good := settings.Calendar{First: day(2026, 8, 17), Last: day(2027, 7, 2), Holidays: []settings.Holiday{{Name: "A", First: day(2026, 10, 12)}}}
+	good := settings.Calendar{YearID: a.Calendar.YearID, First: day(2026, 8, 17), Last: day(2027, 7, 2), Holidays: []settings.Holiday{{Name: "A", First: day(2026, 10, 12)}}}
 	for what, err := range map[string]error{
-		"lock":     settings.Lock(cancelled, pool),
+		"lock":     settings.Lock(cancelled, pool, 1),
 		"school":   settings.SaveSchool(cancelled, pool, now, settings.School{Name: "S", ShortName: "S"}),
 		"calendar": settings.SaveCalendar(cancelled, pool, day(2027, 1, 11), good),
 		"sign-in":  settings.SaveSignIn(cancelled, pool, now, settings.SignIn{LoginGrade: 9}),
@@ -162,7 +178,7 @@ func TestWrites_refusalsAndDatabaseErrors(t *testing.T) {
 	if _, err := settings.Read(ctx, pool, day(2027, 1, 11)); !errors.Is(err, settings.ErrNotInitialised) {
 		t.Errorf("read before init: %v", err)
 	}
-	if err := settings.Lock(ctx, pool); !errors.Is(err, settings.ErrNotInitialised) {
+	if err := settings.Lock(ctx, pool, 1); !errors.Is(err, settings.ErrNotInitialised) {
 		t.Errorf("lock before init: %v", err)
 	}
 }

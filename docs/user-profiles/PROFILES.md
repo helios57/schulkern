@@ -132,7 +132,7 @@ Every change, decision, cancellation or override that affects other people write
 | Calendar link renewed by the office | The person (for a student: the family) |
 | Override request approved or declined | The requester; an approved command then follows its own row |
 | Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering | That teacher (one notice per run) |
-| Master data corrected by the office, roster sync, school name, privacy notice address, school year and holidays, rooms, subjects, workload bands, unused time windows, theme | Live only (the office sees the sync report) |
+| Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, rooms, subjects, workload bands, unused time windows, theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
 | **`epochs`** | |
 | The enrolment window opens; the admin's reminder | Students with a login and guardians (reminder: those whose plan is missing or a draft; for a submitted plan its coach) |
 | Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
