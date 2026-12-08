@@ -3,6 +3,7 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { Role } from '../../../frontend/src/gen/schulkern/core/v1/session';
+import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
 import { signIn, useSession } from '../../fixtures/login';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
@@ -109,6 +110,23 @@ test.describe('UJ-17 other roles are denied', () => {
       expect(await statusOf(call(rpc, 'lockAccount', { idempotencyKey: crypto.randomUUID(), id: petraId }))).toBe(
         GrpcStatus.PERMISSION_DENIED,
       );
+      // The school settings are the school admin's: SaveSchoolSettings is refused, and the name stays.
+      const settings = SettingsServiceDefinition.methods.saveSchoolSettings;
+      expect(
+        await statusOf(
+          firstValueFrom(
+            rpc.transport.request(
+              SettingsServiceDefinition,
+              settings,
+              settings.requestType.fromPartial({
+                idempotencyKey: crypto.randomUUID(),
+                section: { $case: 'school', school: { name: 'Andere Schule', shortName: 'Andere' } },
+              }),
+            ),
+          ),
+        ),
+      ).toBe(GrpcStatus.PERMISSION_DENIED);
+      await expect(page.getByTestId('shell.brand.school')).toHaveText(seed.school.name);
     } finally {
       rpc.close();
     }

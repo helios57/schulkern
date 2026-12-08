@@ -2,7 +2,7 @@ import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@ang
 import { Router } from '@angular/router';
 import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
-import { filter, firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, map, race, timer } from 'rxjs';
 import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
@@ -11,6 +11,9 @@ import { fromWire } from '../appearance/wire';
 import { School } from '../school';
 import { EventStream } from './events';
 import { socketUrl } from './rpc';
+
+/** How long start() waits for the shared socket to leave auth_failed after asking it to reconnect. */
+export const RECONNECT_WAIT_MS = 10_000;
 
 /** The live change of the person's appearance and language (AccountService.SetAppearance). */
 export const APPEARANCE_CHANGED = 'schulkern.account.v1.AppearanceChanged';
@@ -120,9 +123,19 @@ export class SessionStore {
       // A tab that follows another tab's socket after a new sign-in: that socket failed with the
       // session before (another tab took over the leadership and found no session), and stays in
       // auth_failed until asked. Ask once, wait until it left auth_failed, and ask WhoAmI again.
+      // A leader that never answers (gone without a word) leaves the tab on auth_failed: after
+      // RECONNECT_WAIT_MS it gives up, and the shell sends it to the login page.
       this.client.reconnect();
-      await firstValueFrom(this.client.connectionState$.pipe(filter((s) => s !== ConnectionState.AuthFailed)));
-      me = await this.whoAmI();
+      const moved = await firstValueFrom(
+        race(
+          this.client.connectionState$.pipe(
+            filter((s) => s !== ConnectionState.AuthFailed),
+            map(() => true),
+          ),
+          timer(RECONNECT_WAIT_MS).pipe(map(() => false)),
+        ),
+      );
+      me = moved ? await this.whoAmI() : null;
     }
     if (me === null) {
       this.me.set(null);

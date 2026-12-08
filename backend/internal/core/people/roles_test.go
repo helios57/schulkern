@@ -2,8 +2,10 @@ package people_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -15,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -208,5 +211,79 @@ func TestRolesNotice_unreadableAndGone(t *testing.T) {
 	if len(mails) != 1 || !strings.Contains(mails[0].Text, "Geändert von Spiel-Schule.") ||
 		!strings.Contains(mails[0].Text, "Rollen: Lehrperson → Lehrperson, Sekretariat") {
 		t.Fatalf("mails %v", mails)
+	}
+}
+
+// Two school admins demote (or lock) each other at the same time: their transactions lock both
+// rows in user_id order, so the second sees that it is no longer an admin and is refused. The
+// school keeps an active school admin either way.
+func TestSetRoles_twoAdminsDemoteEachOtherAtOnce(t *testing.T) {
+	for _, lock := range []bool{false, true} {
+		s := newSite(t)
+		bg := context.Background()
+		karin := s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)
+		petra := s.id(`SELECT user_id::text FROM users WHERE email = 'petra.lang@example.ch'`)
+		if _, err := s.pool.Exec(bg, `UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, petra, int32(authz.RoleSchoolAdmin)); err != nil {
+			t.Fatal(err)
+		}
+		as := func(id string) context.Context {
+			return session.WithPrincipal(bg, session.Principal{UserID: id, SessionID: "s-" + id, Roles: authz.RoleTeacher | authz.RoleSchoolAdmin})
+		}
+		start := make(chan struct{})
+		errs := make([]error, 2)
+		var wg sync.WaitGroup
+		for i, pair := range [][2]string{{karin, petra}, {petra, karin}} {
+			wg.Go(func() {
+				<-start
+				if lock {
+					_, errs[i] = s.svc.LockAccount(as(pair[0]), &corev1.LockAccountRequest{IdempotencyKey: key(i + 1), Id: pair[1]})
+				} else {
+					_, errs[i] = s.svc.SetRoles(as(pair[0]), &corev1.SetRolesRequest{IdempotencyKey: key(i + 1), Id: pair[1],
+						Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}})
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+		ok, denied := 0, 0
+		for _, err := range errs {
+			switch {
+			case err == nil:
+				ok++
+			case code(err) == codes.PermissionDenied && status.Convert(err).Message() == "not_admin":
+				denied++
+			default:
+				t.Fatalf("lock %v: %v", lock, err)
+			}
+		}
+		admins := s.count(`SELECT count(*) FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE'`, int32(authz.RoleSchoolAdmin))
+		if ok != 1 || denied != 1 || admins != 1 {
+			t.Fatalf("lock %v: %d changed, %d refused, %d active admins left", lock, ok, denied, admins)
+		}
+	}
+}
+
+// The last active school admin is never taken out (the guard under both commands).
+func TestKeepAnAdmin_theLastOneStays(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	karin := s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)
+	lukas := s.id(`SELECT user_id::text FROM users WHERE email = 'lukas.meier@example.ch'`)
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(bg) }()
+	if err := people.KeepAnAdmin(bg, tx, karin); !errors.Is(err, people.ErrLastAdmin) {
+		t.Fatalf("the only admin: %v", err)
+	}
+	if err := people.KeepAnAdmin(bg, tx, lukas); err != nil {
+		t.Fatalf("not an admin: %v", err)
+	}
+	if err := tx.Rollback(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := people.KeepAnAdmin(bg, tx, lukas); err == nil {
+		t.Fatal("a closed transaction answered")
 	}
 }

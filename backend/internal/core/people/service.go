@@ -425,6 +425,10 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "no_account")
 	case errors.Is(err, ErrOwnAccount):
 		return status.Error(codes.FailedPrecondition, "self")
+	case errors.Is(err, ErrNotAdmin):
+		return status.Error(codes.PermissionDenied, "not_admin")
+	case errors.Is(err, ErrLastAdmin):
+		return status.Error(codes.FailedPrecondition, "last_admin")
 	case errors.Is(err, errLinked):
 		return status.Error(codes.AlreadyExists, "linked")
 	}

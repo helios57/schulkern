@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -67,12 +68,17 @@ func Lock(ctx context.Context, db TxDB, now time.Time, actor Actor, id string) (
 	if userID == actor.UserID {
 		return nil, false, ErrOwnAccount
 	}
-	var before string
-	if err := db.QueryRow(ctx, `SELECT status FROM users WHERE user_id = $1::uuid FOR UPDATE`, userID).Scan(&before); err != nil {
-		return nil, false, fmt.Errorf("people: locking an account: %w", err)
+	roles, before, err := lockActorAnd(ctx, db, actor.UserID, userID)
+	if err != nil {
+		return nil, false, err
 	}
 	if before == "LOCKED" {
 		return nil, false, nil
+	}
+	if before == "ACTIVE" && roles.Has(authz.RoleSchoolAdmin) {
+		if err := keepAnAdmin(ctx, db, userID); err != nil {
+			return nil, false, err
+		}
 	}
 	if _, err := db.Exec(ctx, `UPDATE users SET status = 'LOCKED', status_before_lock = $2, updated_at = $3 WHERE user_id = $1::uuid`,
 		userID, before, now); err != nil {

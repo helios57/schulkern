@@ -39,6 +39,70 @@ type RoleChange struct {
 	Before, After authz.Role
 }
 
+// ErrNotAdmin: the actor is no longer an active school admin (another admin changed or locked her
+// account while her command ran).
+var ErrNotAdmin = errors.New("people: the actor is no longer an active school admin")
+
+// ErrLastAdmin: the change would leave the school without an active school admin.
+var ErrLastAdmin = errors.New("people: no active school admin would be left")
+
+// lockActorAnd locks the rows of the actor and of the target in user_id order, so that two admins
+// who change each other at once wait for one another, and refuses an actor who is no longer an
+// active school admin once she holds the lock. It returns the target's roles and status.
+func lockActorAnd(ctx context.Context, db TxDB, actorID, targetID string) (authz.Role, string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT user_id::text, roles, status FROM users WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR UPDATE`,
+		[]string{actorID, targetID})
+	if err != nil {
+		return 0, "", fmt.Errorf("people: locking accounts: %w", err)
+	}
+	type row struct {
+		id     string
+		roles  int32
+		status string
+	}
+	found, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
+		var x row
+		err := r.Scan(&x.id, &x.roles, &x.status)
+		return x, err
+	})
+	if err != nil {
+		return 0, "", fmt.Errorf("people: locking accounts: %w", err)
+	}
+	var target *row
+	actorOK := false
+	for i := range found {
+		switch found[i].id {
+		case actorID:
+			actorOK = found[i].status == "ACTIVE" && authz.Role(found[i].roles).Has(authz.RoleSchoolAdmin)
+		case targetID:
+			target = &found[i]
+		}
+	}
+	if !actorOK {
+		return 0, "", ErrNotAdmin
+	}
+	if target == nil {
+		return 0, "", ErrNotFound
+	}
+	return authz.Role(target.roles), target.status, nil
+}
+
+// keepAnAdmin refuses a change that takes the target out of the active school admins when no other
+// active school admin is left.
+func keepAnAdmin(ctx context.Context, db TxDB, targetID string) error {
+	var others int
+	if err := db.QueryRow(ctx, `
+		SELECT count(*) FROM users WHERE roles & $2 <> 0 AND status = 'ACTIVE' AND user_id <> $1::uuid`,
+		targetID, int32(authz.RoleSchoolAdmin)).Scan(&others); err != nil {
+		return fmt.Errorf("people: counting the school admins: %w", err)
+	}
+	if others == 0 {
+		return ErrLastAdmin
+	}
+	return nil
+}
+
 // SetRoles gives a staff member the office roles want (a mask of ManagedRoles, not empty); her
 // other roles stay. Nothing changes, and the change is nil, when she holds exactly these already.
 func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id string, want authz.Role) (*RoleChange, error) {
@@ -55,14 +119,18 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 	if userID == actor.UserID {
 		return nil, ErrOwnAccount
 	}
-	var held int32
-	if err := db.QueryRow(ctx, `SELECT roles FROM users WHERE user_id = $1::uuid FOR UPDATE`, userID).Scan(&held); err != nil {
-		return nil, fmt.Errorf("people: changing roles: %w", err)
+	before, status, err := lockActorAnd(ctx, db, actor.UserID, userID)
+	if err != nil {
+		return nil, err
 	}
-	before := authz.Role(held)
 	after := before&^ManagedRoles | want
 	if after == before {
 		return nil, nil
+	}
+	if status == "ACTIVE" && before.Has(authz.RoleSchoolAdmin) && !after.Has(authz.RoleSchoolAdmin) {
+		if err := keepAnAdmin(ctx, db, userID); err != nil {
+			return nil, err
+		}
 	}
 	if _, err := db.Exec(ctx, `UPDATE users SET roles = $2, updated_at = $3 WHERE user_id = $1::uuid`, userID, int32(after), now); err != nil {
 		return nil, fmt.Errorf("people: changing roles: %w", err)
