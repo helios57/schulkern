@@ -1,0 +1,79 @@
+<section class="sk-auth-section" aria-labelledby="sk-totp-title" data-e2e="auth.totp.card">
+  <div class="sk-badge-icon" aria-hidden="true"><sk-icon name="shield" /></div>
+  <div class="sk-vstack sk-vstack--tight">
+    <div class="sk-over" data-e2e="auth.totp.who">
+      {{ i18n.t('auth.mfa.who', { name: auth.person()?.name ?? '' }) }}
+    </div>
+    <h1 class="sk-h1" id="sk-totp-title" data-e2e="auth.totp.title">{{ i18n.t('auth.totp.title') }}</h1>
+    <p class="sk-muted sk-m0" data-e2e="auth.totp.lead">{{ i18n.t('auth.totp.lead', { school: school.name() }) }}</p>
+  </div>
+
+  <form class="sk-auth-group" novalidate (submit)="submit($event)">
+    @if (recovery()) {
+      <sk-field
+        [label]="i18n.t('auth.totp.recovery')"
+        [help]="error() ? undefined : i18n.t('auth.totp.recovery.help')"
+        [error]="error()"
+      >
+        <input
+          #recoveryInput
+          skInput
+          class="sk-input--recovery"
+          name="recovery"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          [placeholder]="i18n.t('auth.totp.recovery.placeholder')"
+          [value]="code()"
+          (input)="code.set(recoveryInput.value)"
+          data-e2e="auth.totp.recovery"
+        />
+      </sk-field>
+    } @else {
+      <sk-field
+        [label]="i18n.t('auth.totp.code')"
+        [help]="error() ? undefined : i18n.t('auth.totp.code.help')"
+        [error]="error()"
+      >
+        <input
+          #codeInput
+          skInput
+          class="sk-input--code"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]*"
+          maxlength="6"
+          spellcheck="false"
+          [value]="code()"
+          (input)="code.set(codeInput.value)"
+          data-e2e="auth.totp.code"
+        />
+      </sk-field>
+    }
+    <button
+      skButton
+      variant="primary"
+      type="submit"
+      block
+      [disabled]="busy() || done()"
+      [attr.aria-busy]="busy() ? 'true' : null"
+      data-e2e="auth.totp.submit"
+    >
+      {{ i18n.t('auth.totp.submit') }}
+    </button>
+    @if (done()) {
+      <div class="sk-note sk-note--ok sk-sm" role="status" data-e2e="auth.totp.done">
+        <sk-icon name="check" /><span>{{ i18n.t('auth.totp.done') }}</span>
+      </div>
+    }
+  </form>
+
+  <button skButton variant="ghost" block class="sk-btn--wrap" (click)="toggle()" data-e2e="auth.totp.toggle">
+    {{ recovery() ? i18n.t('auth.totp.useApp') : i18n.t('auth.totp.useRecovery') }}
+  </button>
+
+  <p class="sk-xs sk-muted sk-m0" data-e2e="auth.totp.lost">{{ i18n.t('auth.totp.lost') }}</p>
+</section>

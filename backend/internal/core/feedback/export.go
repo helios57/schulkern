@@ -18,8 +18,10 @@ import (
 
 // Export renders the open items as Markdown for an AI session (CLAUDE.md rule 8). base is the
 // installation's origin; the image of an item is linked under it. A note is the tester's text: it
-// is quoted, never written as Markdown of its own.
+// is quoted, never written as Markdown of its own. A trailing slash of base is dropped, so the
+// link never reads "//feedback/…".
 func Export(ctx context.Context, store *Store, base string) (string, error) {
+	base = strings.TrimSuffix(base, "/")
 	items, err := store.OpenItems(ctx)
 	if err != nil {
 		return "", err

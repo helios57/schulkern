@@ -30,6 +30,7 @@ type authAPI struct {
 	clock   clock.Clock
 	log     *slog.Logger
 	links   Limiter
+	codes   Limiter // second-factor attempts per account (secondfactor.go)
 	refresh shardedMutex
 }
 
@@ -48,6 +49,7 @@ func (a *authAPI) register(mux *http.ServeMux) {
 	post("/auth/refresh", a.refreshSession)
 	post("/auth/logout", a.logout)
 	post("/auth/ws-ticket", a.wsTicket)
+	a.registerSecondFactor(mux, post)
 	mux.Handle("GET /auth/session", noStore(a.session))
 }
 
@@ -134,10 +136,13 @@ type person struct {
 	Name   string `json:"name"`
 	Email  string `json:"email"`
 	Locale string `json:"locale"`
+	// State is how far the session has come: FULL, MFA_SETUP_REQUIRED or MFA_REQUIRED (empty for
+	// a sign-in link that is only looked at). The pages go to the set-up or the code prompt.
+	State string `json:"state,omitempty"`
 }
 
 func personOf(id auth.Identity) person {
-	return person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale}
+	return person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State)}
 }
 
 type tokenRequest struct {

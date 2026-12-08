@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -38,11 +39,12 @@ type fixture struct {
 	box    *testfx.Mailbox
 	svc    *auth.Service
 	runner *jobs.Runner
+	keys   *crypto.Keys
 }
 
 func setup(t *testing.T) *fixture {
 	t.Helper()
-	f := &fixture{pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart())}
+	f := &fixture{pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart()), keys: fieldKeys(t)}
 	f.box = testfx.NewMailbox(t, f.clock)
 	f.use(f.box)
 	return f
@@ -51,7 +53,7 @@ func setup(t *testing.T) *fixture {
 // use builds the service with a mailer (a fixture has one job runner per mailer).
 func (f *fixture) use(mailer notify.Mailer) {
 	f.runner = jobs.NewRunner(f.pool, f.clock, quiet())
-	f.svc = auth.New(auth.Options{Pool: f.pool, Clock: f.clock, Log: quiet(), Mailer: mailer, BaseURL: baseURL + "/"})
+	f.svc = auth.New(auth.Options{Pool: f.pool, Clock: f.clock, Log: quiet(), Mailer: mailer, BaseURL: baseURL + "/", FieldKeys: f.keys})
 	f.svc.Register(f.runner)
 }
 

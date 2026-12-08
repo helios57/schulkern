@@ -320,3 +320,99 @@ sk-icon {
     overflow: hidden;
   }
 }
+
+/* The second factor (board Totp): set-up steps, the QR code, the key, the code field, notes. */
+.sk-totp-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sk-totp-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-qr {
+  align-self: center;
+  width: 168px;
+  height: 168px;
+  border-radius: var(--sk-r);
+}
+
+.sk-secret-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sk-secret {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  font-size: var(--sk-fs-sm);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.sk-input--code {
+  min-height: 52px;
+  font-size: var(--sk-fs-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.sk-input--recovery {
+  min-height: 52px;
+  font-size: var(--sk-fs-lg);
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.sk-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-note--ok {
+  background: var(--sk-ok-soft);
+  color: var(--sk-ok);
+  font-weight: 650;
+}
+
+.sk-recovery-codes {
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  font-size: var(--sk-fs-md);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* a ghost button whose label may wrap onto two lines */
+.sk-btn--wrap {
+  white-space: normal;
+  line-height: 1.25;
+  padding: 8px 16px;
+}

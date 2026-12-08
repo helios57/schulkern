@@ -179,12 +179,20 @@ func (s *Service) ConfirmLink(ctx context.Context, token string) (Identity, Toke
 			return err
 		}
 		// The account may have been locked since the link was sent.
-		id, err = scanIdentity(tx.QueryRow(ctx, `
-			SELECT `+identityColumns+` FROM users u WHERE u.user_id = $1::uuid AND u.status = 'ACTIVE'`, userID))
-		if err != nil {
+		var active bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE user_id = $1::uuid AND status = 'ACTIVE')`, userID).Scan(&active); err != nil {
 			return err
 		}
-		tokens, id.SessionID, err = openSession(ctx, tx, now, userID, "MAGIC_LINK")
+		if !active {
+			return pgx.ErrNoRows
+		}
+		var sessionID string
+		if tokens, sessionID, err = openSession(ctx, tx, now, userID, "MAGIC_LINK"); err != nil {
+			return err
+		}
+		// A staff session starts in MFA_SETUP_REQUIRED or MFA_REQUIRED (State).
+		id, err = scanSessionIdentity(tx.QueryRow(ctx, `
+			SELECT `+sessionIdentityColumns+` FROM auth_sessions s JOIN users u USING (user_id) WHERE s.session_id = $1::uuid`, sessionID))
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

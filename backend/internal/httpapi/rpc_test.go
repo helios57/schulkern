@@ -120,7 +120,7 @@ func TestSocket_upgradesOnceWithAFreshTicketFromTheOrigin(t *testing.T) {
 func TestSocket_signOutClosesTheSessionsSocketsWith1008(t *testing.T) {
 	s := newSite(t)
 	target := s.serve()
-	mirjam, karin := s.signIn(seed.Mirjam), s.signIn(seed.Karin)
+	mirjam, karin := s.signIn(seed.Mirjam), s.fullStaff(seed.Karin).cookies
 	open := func(cookies []*http.Cookie) *testfx.Socket {
 		t.Helper()
 		_, ticket := s.ticket(cookies)

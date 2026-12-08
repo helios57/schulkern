@@ -1,0 +1,127 @@
+@switch (state()) {
+  @case ('setup') {
+    <section class="sk-auth-section" aria-labelledby="sk-setup-title" data-e2e="auth.setup.card">
+      <div class="sk-vstack sk-vstack--tight">
+        <div class="sk-over" data-e2e="auth.setup.who">
+          {{ i18n.t('auth.mfa.who', { name: auth.person()?.name ?? '' }) }}
+        </div>
+        <h1 class="sk-h1" id="sk-setup-title" data-e2e="auth.setup.title">{{ i18n.t('auth.setup.title') }}</h1>
+        <p class="sk-muted sk-m0" data-e2e="auth.setup.lead">{{ i18n.t('auth.setup.lead') }}</p>
+      </div>
+
+      <ol class="sk-totp-steps">
+        <li class="sk-totp-step">
+          <h2 class="sk-h3">{{ i18n.t('auth.setup.connect') }}</h2>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.setup.scan') }}</p>
+          <!-- A server-rendered SVG of a fixed size: NgOptimizedImage would put about 2 KB into the initial bundle (it
+            shares @angular/common with the shell) and has nothing to optimise here. -->
+          <!-- eslint-disable @angular-eslint/template/prefer-ngsrc -->
+          <img
+            class="sk-qr"
+            src="/auth/totp/qr.svg"
+            width="168"
+            height="168"
+            [alt]="i18n.t('auth.setup.qr')"
+            data-e2e="auth.setup.qr"
+          />
+          <!-- eslint-enable @angular-eslint/template/prefer-ngsrc -->
+          <div class="sk-field">
+            <div class="sk-label" id="sk-setup-secret-label">{{ i18n.t('auth.setup.manual') }}</div>
+            <div class="sk-secret-row">
+              <div class="sk-secret sk-num" aria-labelledby="sk-setup-secret-label" data-e2e="auth.setup.secret">
+                {{ setup()?.secret }}
+              </div>
+              <button
+                skButton
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('auth.setup.copy')"
+                (click)="copy()"
+                data-e2e="auth.setup.copy"
+              >
+                <sk-icon name="copy" />
+              </button>
+            </div>
+            <div class="sk-help" role="status" data-e2e="auth.setup.account">
+              {{
+                copied()
+                  ? i18n.t('auth.setup.copied')
+                  : i18n.t('auth.setup.account', { school: setup()?.issuer ?? '', email: setup()?.account ?? '' })
+              }}
+            </div>
+          </div>
+        </li>
+
+        <li class="sk-totp-step">
+          <h2 class="sk-h3">{{ i18n.t('auth.setup.confirm') }}</h2>
+          <form class="sk-auth-group" novalidate (submit)="activate($event)">
+            <sk-field
+              [label]="i18n.t('auth.setup.code')"
+              [help]="error() ? undefined : i18n.t('auth.setup.code.help')"
+              [error]="error()"
+            >
+              <input
+                #codeInput
+                skInput
+                class="sk-input--code"
+                name="code"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]*"
+                maxlength="6"
+                spellcheck="false"
+                [value]="code()"
+                (input)="code.set(codeInput.value)"
+                data-e2e="auth.setup.code"
+              />
+            </sk-field>
+            <button
+              skButton
+              variant="primary"
+              type="submit"
+              block
+              [disabled]="busy()"
+              [attr.aria-busy]="busy() ? 'true' : null"
+              data-e2e="auth.setup.submit"
+            >
+              {{ i18n.t('auth.setup.submit') }}
+            </button>
+          </form>
+        </li>
+      </ol>
+
+      <div class="sk-note sk-sm" data-e2e="auth.setup.note">
+        <sk-icon name="lock" />
+        <span
+          ><span class="sk-strong">{{ i18n.t('auth.setup.codes.label') }}</span>
+          {{ i18n.t('auth.setup.codes.note') }}</span
+        >
+      </div>
+    </section>
+  }
+  @case ('codes') {
+    <section class="sk-auth-section" aria-labelledby="sk-codes-title" data-e2e="auth.codes.card">
+      <div class="sk-note sk-note--ok sk-sm" role="status" data-e2e="auth.setup.done">
+        <sk-icon name="check" /><span>{{ i18n.t('auth.setup.done') }}</span>
+      </div>
+      <h1 class="sk-h2" id="sk-codes-title" data-e2e="auth.codes.title">{{ i18n.t('auth.setup.codes.title') }}</h1>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.setup.codes.once') }}</p>
+      <ol class="sk-recovery-codes sk-num" data-e2e="auth.codes.list">
+        @for (code of recoveryCodes(); track code) {
+          <li data-e2e="auth.codes.code">{{ code }}</li>
+        }
+      </ol>
+      <button skButton variant="primary" block (click)="continue()" data-e2e="auth.codes.continue">
+        {{ i18n.t('auth.setup.continue') }}
+      </button>
+    </section>
+  }
+  @case ('failed') {
+    <section class="sk-auth-section" data-e2e="auth.setup.failed">
+      <p class="sk-error sk-m0" role="alert"><sk-icon name="alert" /> {{ i18n.t('auth.failed') }}</p>
+    </section>
+  }
+  @default {
+    <p class="sk-vh" role="status">{{ i18n.t('auth.setup.title') }}</p>
+  }
+}

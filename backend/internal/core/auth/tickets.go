@@ -26,8 +26,13 @@ var _ wsgrpc.TicketStore = Tickets{}
 // Tickets returns the ticket store of the session engine.
 func (s *Service) Tickets() Tickets { return Tickets{s: s} }
 
-// IssueTicket mints a ticket for the session an identity was read from (Authenticate).
+// IssueTicket mints a ticket for the session an identity was read from (Authenticate). A session
+// that still needs its second factor gets none (ErrSecondFactorRequired): without a socket no RPC
+// works (UJ-01.S3).
 func (s *Service) IssueTicket(ctx context.Context, id Identity) (string, error) {
+	if id.State != StateFull {
+		return "", ErrSecondFactorRequired
+	}
 	return s.Tickets().Issue(ctx, wsgrpc.TicketClaims{Subject: id.UserID, SessionID: id.SessionID, Roles: id.Roles.Names()}, TicketTTL)
 }
 
@@ -99,7 +104,7 @@ func (t Tickets) Redeem(ctx context.Context, ticket string) (*wsgrpc.TicketClaim
 // socket). ErrNoSession when the session has ended or the account is not active any more.
 func (s *Service) SessionIdentity(ctx context.Context, sessionID string) (Identity, error) {
 	id, err := scanSessionIdentity(s.pool.QueryRow(ctx, `
-		SELECT `+identityColumns+`, s.session_id::text
+		SELECT `+sessionIdentityColumns+`
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_id = $1::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`,
 		sessionID, s.clock.Now()))

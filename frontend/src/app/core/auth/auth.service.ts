@@ -12,12 +12,36 @@ export interface LinkAnswer {
   nextAt: string | null;
 }
 
+/** How far a session has come: only FULL may open the socket (UJ-01.S3). */
+export type SessionState = 'FULL' | 'MFA_SETUP_REQUIRED' | 'MFA_REQUIRED';
+
 /** Who a sign-in link or a session belongs to. */
 export interface Person {
   name: string;
   email: string;
   locale: string;
+  /** The state of the session; absent for a sign-in link that is only looked at. */
+  state?: SessionState;
 }
+
+/** Where a session in a state goes: the set-up, the code prompt, or the signed-in area. */
+export function homeOf(person: Person): string {
+  if (person.state === 'MFA_SETUP_REQUIRED') return '/account/second-factor';
+  if (person.state === 'MFA_REQUIRED') return '/login/totp';
+  return '/';
+}
+
+/** The pending set-up of the second factor, as the set-up page shows it. */
+export interface TotpSetup {
+  /** The secret in Base32, in groups of four. */
+  secret: string;
+  issuer: string;
+  account: string;
+}
+
+/** The answer to a second-factor code: accepted, wrong or used, or too many attempts until a time. */
+export type CodeAnswer<T> =
+  { ok: true; value: T } | { ok: false; problem: 'wrong' } | { ok: false; problem: 'limited'; nextAt: string };
 
 /** A request that did not get its answer: a status name, and a message for the log, never for a person. */
 export class AuthError extends Error {
@@ -82,6 +106,34 @@ export class AuthService {
     const person = response.status === 401 ? null : await this.json<Person>(response);
     this.person.set(person);
     return person;
+  }
+
+  /** POST /auth/totp/setup: the pending set-up of the second factor (the same secret until it is active). */
+  async startTotpSetup(): Promise<TotpSetup> {
+    return this.json<TotpSetup>(await this.post('/auth/totp/setup', {}));
+  }
+
+  /** The first code of the set-up; when it is right, the 10 recovery codes (shown this one time). */
+  async activateTotp(code: string): Promise<CodeAnswer<string[]>> {
+    const answer = await this.code<{ recovery_codes: string[] }>('/auth/totp/activate', code);
+    return answer.ok ? { ok: true, value: answer.value.recovery_codes } : answer;
+  }
+
+  /** The code at sign-in (TOTP or, with recovery, a recovery code); a right one makes the session full. */
+  async verifyCode(code: string, recovery: boolean): Promise<CodeAnswer<Person>> {
+    const answer = await this.code<Person>(recovery ? '/auth/recovery/verify' : '/auth/totp/verify', code);
+    if (answer.ok) this.person.set(answer.value);
+    return answer;
+  }
+
+  private async code<T>(path: string, code: string): Promise<CodeAnswer<T>> {
+    const response = await this.post(path, { code });
+    if (response.status === 422) return { ok: false, problem: 'wrong' };
+    if (response.status === 429) {
+      const body = (await response.json().catch(() => ({}))) as { next_at?: string };
+      return { ok: false, problem: 'limited', nextAt: body.next_at ?? '' };
+    }
+    return { ok: true, value: await this.json<T>(response) };
   }
 
   /** Ends the session on the server; the page forgets the person whatever the server answers. */

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 )
 
 // Env is the value of SCHULKERN_ENV. None of the values changes authentication.
@@ -34,6 +35,10 @@ type Config struct {
 	// the test instance, optional in development (without it the routes refuse every call), unused in
 	// production, which has no feedback.
 	FeedbackToken string
+	// FieldKeys encrypt the TOTP secrets and later the health tier (SCHULKERN_FIELD_KEYS, "v2:<hex>,v1:<hex>":
+	// the first encrypts, all decrypt). Without it no second factor can be set up; slice K6 makes it
+	// required in production (UJ-12.E1).
+	FieldKeys *crypto.Keys
 }
 
 // minFeedbackToken is the shortest bearer token the feedback routes accept.
@@ -119,6 +124,15 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 			problems = append(problems, "SCHULKERN_FEEDBACK_TOKEN is required on the test instance")
 		case cfg.FeedbackToken != "" && len(cfg.FeedbackToken) < minFeedbackToken:
 			problems = append(problems, fmt.Sprintf("SCHULKERN_FEEDBACK_TOKEN must have at least %d characters", minFeedbackToken))
+		}
+	}
+
+	if spec := getenv("SCHULKERN_FIELD_KEYS"); spec != "" {
+		keys, err := crypto.ParseKeys(spec)
+		if err != nil {
+			problems = append(problems, "SCHULKERN_FIELD_KEYS: "+strings.TrimPrefix(err.Error(), "crypto: "))
+		} else {
+			cfg.FieldKeys = keys
 		}
 	}
 

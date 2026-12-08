@@ -28,6 +28,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 )
 
 const (
@@ -67,6 +68,9 @@ type Identity struct {
 	// SessionID is the session the identity was read from (empty for a sign-in link that is only
 	// looked at). WebSocket tickets are bound to it.
 	SessionID string
+	// State is how far the session has come (empty for a sign-in link that is only looked at):
+	// only StateFull may open a socket (UJ-01.S3).
+	State State
 }
 
 // DisplayName is the name as the person is addressed on a page: "Mirjam Keller".
@@ -83,6 +87,7 @@ type Service struct {
 	mailer  notify.Mailer
 	baseURL string
 	wake    func()
+	keys    *crypto.Keys
 
 	endMu sync.Mutex
 	onEnd func(sessionID string)
@@ -98,6 +103,9 @@ type Options struct {
 	BaseURL string
 	// Wake is called after a job was enqueued and committed (jobs.Runner.Wake); nil does nothing.
 	Wake func()
+	// FieldKeys encrypt the TOTP secrets (SCHULKERN_FIELD_KEYS). Without them no second factor can
+	// be set up or checked, and staff cannot finish signing in.
+	FieldKeys *crypto.Keys
 }
 
 // New returns the session engine. Call Register with the job runner before the first request.
@@ -106,7 +114,7 @@ func New(o Options) *Service {
 	if wake == nil {
 		wake = func() {}
 	}
-	return &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake}
+	return &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake, keys: o.FieldKeys}
 }
 
 // OnSessionEnd sets what runs after a session ended (sign-out): internal/httpapi closes the

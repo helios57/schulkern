@@ -1,0 +1,370 @@
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/crypto"
+	"github.com/helios57/schulkern/backend/internal/qr"
+)
+
+// The second factor of staff (REQ-TECH-SEC-002, UJ-01.S3, S8–S10, E5, E9): TOTP with 10 single-use
+// recovery codes. Ported in parts from lernja-identity/internal/handlers/{totp,recovery}.go: a
+// pending set-up that a first correct code activates, codes hashed with Argon2id, a recovery code
+// that is used up in the transaction that accepts it. Changed: every instant comes from the
+// injected clock, the secret is sealed with internal/crypto and bound to its user (AAD), the replay
+// guard is last_used_totp_step, and the step counts on the session (second_factor_at), not on a
+// separate MFA token.
+
+// State is how far a session has come.
+type State string
+
+const (
+	// StateFull is a session that may do everything its roles allow.
+	StateFull State = "FULL"
+	// StateSetupRequired is a staff session of an account without a second factor: it may only
+	// set one up (UJ-01.S3).
+	StateSetupRequired State = "MFA_SETUP_REQUIRED"
+	// StateRequired is a staff session that has not yet entered its second factor (UJ-01.S9).
+	StateRequired State = "MFA_REQUIRED"
+)
+
+// stateOf decides the state: staff need a second factor on every personal session
+// (AUTH-AND-SECURITY §1); for guardians and students it is optional and not asked yet.
+func stateOf(roles authz.Role, passed, hasFactor bool) State {
+	switch {
+	case !roles.Staff() || passed:
+		return StateFull
+	case hasFactor:
+		return StateRequired
+	default:
+		return StateSetupRequired
+	}
+}
+
+// RecoveryCodes is how many recovery codes a set-up hands out.
+const RecoveryCodes = 10
+
+var (
+	// ErrSecondFactorRequired means the session must first set up or enter its second factor.
+	ErrSecondFactorRequired = errors.New("auth: the session needs its second factor first")
+	// ErrWrongState means the step does not fit the session (a set-up for a session that is
+	// already full, a code for a session without a second factor).
+	ErrWrongState = errors.New("auth: this step does not fit the session")
+	// ErrCodeInvalid means the code is wrong, too old or already used. Which of these is not told.
+	ErrCodeInvalid = errors.New("auth: the code is wrong or already used")
+	// ErrNoFieldKeys means the installation has no SCHULKERN_FIELD_KEYS.
+	ErrNoFieldKeys = errors.New("auth: no field keys are configured (SCHULKERN_FIELD_KEYS)")
+)
+
+// totpField is the name of the field in the AAD of a TOTP secret: user_id ":" "totp_secret".
+const totpField = "totp_secret"
+
+// Setup is what the set-up page shows (board Totp, "Einrichten").
+type Setup struct {
+	// Secret is the secret in Base32, in groups of four for typing it by hand.
+	Secret string
+	// Issuer is the school's name, as the authenticator app lists the account.
+	Issuer string
+	// Account is the address the app lists the account under.
+	Account string
+	// URI is the otpauth address the QR code holds.
+	URI string
+}
+
+// QRCode is the set-up code as an SVG image: the otpauth address of the setup, server-rendered
+// (REQ-TECH-SEC-001).
+func (s Setup) QRCode() (string, error) {
+	code, err := qr.Encode(s.URI, qr.M)
+	if err != nil {
+		return "", err
+	}
+	return code.SVG(), nil
+}
+
+// BeginTOTP returns the pending set-up of the session's account, creating it with a new secret
+// when there is none. While it is pending, every call returns the same secret: a reload of the
+// page shows the QR code the app may already have scanned.
+func (s *Service) BeginTOTP(ctx context.Context, id Identity) (Setup, error) {
+	if id.State != StateSetupRequired {
+		return Setup{}, ErrWrongState
+	}
+	if s.keys == nil {
+		return Setup{}, ErrNoFieldKeys
+	}
+	aad := crypto.AAD(id.UserID, totpField)
+	sealed, err := s.keys.Seal(newTOTPSecret(), aad)
+	if err != nil {
+		return Setup{}, err
+	}
+	// Of two first calls at once, one inserts; both read the row that won.
+	if _, err := s.pool.Exec(ctx, `
+		INSERT INTO auth_totp (user_id, secret, created_at) VALUES ($1::uuid, $2, $3)
+		ON CONFLICT (user_id) DO NOTHING`, id.UserID, sealed, s.clock.Now()); err != nil {
+		return Setup{}, fmt.Errorf("auth: storing the TOTP secret: %w", err)
+	}
+	return s.pendingSetup(ctx, id)
+}
+
+// PendingSetup returns the set-up BeginTOTP began, without creating one (the QR code image).
+func (s *Service) PendingSetup(ctx context.Context, id Identity) (Setup, error) {
+	if id.State != StateSetupRequired {
+		return Setup{}, ErrWrongState
+	}
+	if s.keys == nil {
+		return Setup{}, ErrNoFieldKeys
+	}
+	return s.pendingSetup(ctx, id)
+}
+
+func (s *Service) pendingSetup(ctx context.Context, id Identity) (Setup, error) {
+	secret, _, err := s.readSecret(ctx, s.pool, id.UserID, false)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Setup{}, ErrWrongState
+	}
+	if err != nil {
+		return Setup{}, err
+	}
+	school, err := settings.ReadSchool(ctx, s.pool)
+	if err != nil {
+		return Setup{}, fmt.Errorf("auth: reading the school: %w", err)
+	}
+	return Setup{Secret: groupSecret(secret), Issuer: school.Name, Account: id.Email, URI: otpauthURI(school.Name, id.Email, secret)}, nil
+}
+
+// readSecret opens the TOTP secret of a user: the pending one (confirmed false) or the active one.
+func (s *Service) readSecret(ctx context.Context, db dbtx, userID string, confirmed bool) (secret []byte, lastUsed int64, err error) {
+	var sealed []byte
+	err = db.QueryRow(ctx, `
+		SELECT secret, last_used_totp_step FROM auth_totp
+		WHERE user_id = $1::uuid AND (confirmed_at IS NOT NULL) = $2`, userID, confirmed).Scan(&sealed, &lastUsed)
+	if err != nil {
+		return nil, 0, err
+	}
+	secret, err = s.keys.Open(sealed, crypto.AAD(userID, totpField))
+	if err != nil {
+		// A key that is missing or a row that was moved: fail closed and say so to the operator.
+		s.log.Error("auth: a TOTP secret does not open with the field keys", "class", "crypto")
+		return nil, 0, err
+	}
+	return secret, lastUsed, nil
+}
+
+// ActivateTOTP checks the first code of a pending set-up. When it is right, the second factor is
+// active, the session is full, and the 10 recovery codes are returned: this is the only time
+// they exist in clear (UJ-01.S8).
+func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code string) ([]string, error) {
+	if id.State != StateSetupRequired {
+		return nil, ErrWrongState
+	}
+	if s.keys == nil {
+		return nil, ErrNoFieldKeys
+	}
+	secret, _, err := s.readSecret(ctx, s.pool, id.UserID, false)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrWrongState
+	}
+	if err != nil {
+		return nil, err
+	}
+	now := s.clock.Now()
+	step, ok := matchTOTP(secret, strings.TrimSpace(code), now, 0)
+	if !ok {
+		return nil, ErrCodeInvalid
+	}
+	codes, hashes, err := newRecoveryCodes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	err = s.withTx(ctx, func(tx dbtx) error {
+		tag, err := tx.Exec(ctx, `
+			UPDATE auth_totp SET confirmed_at = $2, last_used_totp_step = $3
+			WHERE user_id = $1::uuid AND confirmed_at IS NULL`, id.UserID, now, step)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrCodeInvalid // activated meanwhile by another request
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM auth_recovery_codes WHERE user_id = $1::uuid`, id.UserID); err != nil {
+			return err
+		}
+		for _, hash := range hashes {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO auth_recovery_codes (user_id, code_hash, created_at) VALUES ($1::uuid, $2, $3)`,
+				id.UserID, hash, now); err != nil {
+				return err
+			}
+		}
+		return passSession(ctx, tx, id.SessionID, now)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return codes, nil
+}
+
+// VerifyTOTP checks the code of a session in StateRequired. A right code that is not older than
+// the last one used makes the session full; the same code a second time is refused (UJ-01.E5).
+func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) error {
+	if id.State != StateRequired {
+		return ErrWrongState
+	}
+	if s.keys == nil {
+		return ErrNoFieldKeys
+	}
+	now := s.clock.Now()
+	return s.withTx(ctx, func(tx dbtx) error {
+		secret, lastUsed, err := s.readSecret(ctx, tx, id.UserID, true)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrWrongState
+		}
+		if err != nil {
+			return err
+		}
+		step, ok := matchTOTP(secret, strings.TrimSpace(code), now, lastUsed)
+		if !ok {
+			return ErrCodeInvalid
+		}
+		// Of two requests with the same code, only the first moves the step on.
+		tag, err := tx.Exec(ctx, `
+			UPDATE auth_totp SET last_used_totp_step = $2
+			WHERE user_id = $1::uuid AND confirmed_at IS NOT NULL AND last_used_totp_step < $2`, id.UserID, step)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrCodeInvalid
+		}
+		return passSession(ctx, tx, id.SessionID, now)
+	})
+}
+
+// UseRecoveryCode accepts one of the unused recovery codes of a session in StateRequired in place
+// of the TOTP code and uses it up (UJ-01.S10).
+func (s *Service) UseRecoveryCode(ctx context.Context, id Identity, code string) error {
+	if id.State != StateRequired {
+		return ErrWrongState
+	}
+	typed := normalizeRecoveryCode(code)
+	if len(typed) != recoveryCodeLength {
+		return ErrCodeInvalid
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT code_id::text, code_hash FROM auth_recovery_codes WHERE user_id = $1::uuid AND used_at IS NULL`, id.UserID)
+	if err != nil {
+		return fmt.Errorf("auth: reading recovery codes: %w", err)
+	}
+	type stored struct{ id, hash string }
+	unused, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (stored, error) {
+		var c stored
+		return c, r.Scan(&c.id, &c.hash)
+	})
+	if err != nil {
+		return fmt.Errorf("auth: reading recovery codes: %w", err)
+	}
+	// At most 10 Argon2id computations, each through the semaphore.
+	matched := ""
+	for _, c := range unused {
+		ok, err := passwords.Verify(ctx, c.hash, typed)
+		if err != nil {
+			return err
+		}
+		if ok {
+			matched = c.id
+			break
+		}
+	}
+	if matched == "" {
+		return ErrCodeInvalid
+	}
+	now := s.clock.Now()
+	return s.withTx(ctx, func(tx dbtx) error {
+		// Of two requests with the same code, only the first uses it up.
+		tag, err := tx.Exec(ctx, `
+			UPDATE auth_recovery_codes SET used_at = $2 WHERE code_id = $1::uuid AND used_at IS NULL`, matched, now)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrCodeInvalid
+		}
+		return passSession(ctx, tx, id.SessionID, now)
+	})
+}
+
+// passSession marks a session as having passed its second factor at now: it is full from here
+// on, and the instant is what a later step-up compares with (REQ-TECH-SEC-010).
+func passSession(ctx context.Context, tx dbtx, sessionID string, now time.Time) error {
+	tag, err := tx.Exec(ctx, `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, sessionID, now)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrNoSession
+	}
+	return nil
+}
+
+// Recovery codes: 8 characters of Crockford's Base32 (no I, L, O, U; a typed O counts as 0, an
+// I or L as 1), shown as XXXX-XXXX: 40 bits each, single use, rate-limited per account, hashed
+// with Argon2id.
+const (
+	recoveryAlphabet   = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+	recoveryCodeLength = 8
+)
+
+// normalizeRecoveryCode is a typed code as it is compared: upper case, without spaces and dashes,
+// the look-alikes read as Crockford does.
+func normalizeRecoveryCode(code string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '-':
+			return -1
+		case 'O':
+			return '0'
+		case 'I', 'L':
+			return '1'
+		}
+		return r
+	}, strings.ToUpper(strings.TrimSpace(code)))
+}
+
+// newRecoveryCodes returns RecoveryCodes fresh codes and their hashes. The hashes are computed at
+// once, as many at a time as the semaphore lets through.
+func newRecoveryCodes(ctx context.Context) (codes, hashes []string, err error) {
+	codes = make([]string, RecoveryCodes)
+	hashes = make([]string, RecoveryCodes)
+	errs := make([]error, RecoveryCodes)
+	var wg sync.WaitGroup
+	for i := range codes {
+		var raw [recoveryCodeLength]byte
+		if _, err := rand.Read(raw[:]); err != nil {
+			panic("auth: crypto/rand: " + err.Error())
+		}
+		for j, b := range raw {
+			raw[j] = recoveryAlphabet[b%32]
+		}
+		codes[i] = string(raw[:4]) + "-" + string(raw[4:])
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			hashes[i], errs[i] = passwords.Hash(ctx, normalizeRecoveryCode(codes[i]), passwords.DefaultParams)
+		}()
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return nil, nil, err
+	}
+	return codes, hashes, nil
+}

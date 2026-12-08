@@ -11,17 +11,21 @@ func env(m map[string]string) func(string) string {
 
 func TestLoadConfig(t *testing.T) {
 	cfg, err := LoadConfig(env(map[string]string{
-		"SCHULKERN_ENV":      "production",
-		"SCHULKERN_BASE_URL": "https://schule.example.ch/",
-		"SCHULKERN_DB_URL":   "postgres://schulkern_app@postgres:5432/schulkern",
-		"SMTP_HOST":          "smtp.example.ch",
-		"SMTP_USER":          "schule",
-		"SMTP_PASSWORD":      "hunter2",
-		"SMTP_FROM":          "schule@example.ch",
-		"SCHULKERN_BLOB_DIR": "/data/blobs",
+		"SCHULKERN_ENV":        "production",
+		"SCHULKERN_BASE_URL":   "https://schule.example.ch/",
+		"SCHULKERN_DB_URL":     "postgres://schulkern_app@postgres:5432/schulkern",
+		"SMTP_HOST":            "smtp.example.ch",
+		"SMTP_USER":            "schule",
+		"SMTP_PASSWORD":        "hunter2",
+		"SMTP_FROM":            "schule@example.ch",
+		"SCHULKERN_BLOB_DIR":   "/data/blobs",
+		"SCHULKERN_FIELD_KEYS": "v2:" + strings.Repeat("2", 64) + ",v1:" + strings.Repeat("1", 64),
 	}))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if cfg.FieldKeys == nil || cfg.FieldKeys.Version() != 2 {
+		t.Fatalf("field keys: %+v", cfg.FieldKeys)
 	}
 	if want := (SMTP{Host: "smtp.example.ch", Port: "587", User: "schule", Password: "hunter2", From: "schule@example.ch"}); cfg.SMTP != want || cfg.SMTP.Addr() != "smtp.example.ch:587" {
 		t.Fatalf("SMTP = %+v, want %+v", cfg.SMTP, want)
@@ -93,6 +97,7 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 		{"no blob directory", "SCHULKERN_BLOB_DIR", "", "SCHULKERN_BLOB_DIR is required"},
 		{"no feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "", "SCHULKERN_FEEDBACK_TOKEN is required on the test instance"},
 		{"a short feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "hunter2", "SCHULKERN_FEEDBACK_TOKEN must have at least 32 characters"},
+		{"field keys that are no keys", "SCHULKERN_FIELD_KEYS", "v1:hunter2", "SCHULKERN_FIELD_KEYS: key v1 must be 64 hex digits"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

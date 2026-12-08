@@ -135,7 +135,7 @@ func TestTickets_endWithTheSessionAndTheAccount(t *testing.T) {
 	var ended []string
 	f.svc.OnSessionEnd(func(id string) { ended = append(ended, id) })
 	mirjam, tokens := f.identity(t, seed.Mirjam)
-	karin, _ := f.identity(t, seed.Karin)
+	karin := f.fullStaff(t, seed.Karin).id
 
 	mine, _ := f.svc.IssueTicket(ctx, mirjam)
 	theirs, _ := f.svc.IssueTicket(ctx, karin)

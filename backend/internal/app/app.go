@@ -166,7 +166,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if cfg.BaseURL != nil {
 		baseURL = cfg.BaseURL.String()
 	}
-	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake})
+	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys})
 	sessions.Register(a.jobs)
 
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.

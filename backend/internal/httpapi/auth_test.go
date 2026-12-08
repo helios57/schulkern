@@ -49,7 +49,7 @@ func newSite(t *testing.T) *site {
 	s := &site{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart())}
 	s.box = testfx.NewMailbox(t, s.clock)
 	s.runner = jobs.NewRunner(s.pool, s.clock, log)
-	sessions := auth.New(auth.Options{Pool: s.pool, Clock: s.clock, Log: log, Mailer: s.box, BaseURL: "https://schule.example.ch"})
+	sessions := auth.New(auth.Options{Pool: s.pool, Clock: s.clock, Log: log, Mailer: s.box, BaseURL: "https://schule.example.ch", FieldKeys: testKeys(t)})
 	sessions.Register(s.runner)
 	s.sessions = sessions
 	base, _ := url.Parse("https://schule.example.ch")

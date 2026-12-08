@@ -5,17 +5,39 @@ import { authDictionary } from './auth.i18n';
 import { LoginConfirmPage } from './login-confirm.page';
 import { LoginSentPage } from './login-sent.page';
 import { LoginPage } from './login.page';
+import { sessionIn } from './session.guard';
 
-/** The sign-in pages (boards Login and LoginSent), loaded only by someone who is not signed in. */
+// The pages' texts are there before the first of them renders.
+const texts = { texts: () => inject(I18n).register('auth', authDictionary) };
+
+/**
+ * The sign-in pages (boards Login, LoginSent and Totp), loaded only by someone who is not signed
+ * in. The code prompt is a chunk of its own: only staff download it.
+ */
 export const authRoutes: Routes = [
   {
     path: '',
-    // The pages' texts are there before the first of them renders.
-    resolve: { texts: () => inject(I18n).register('auth', authDictionary) },
+    resolve: texts,
     children: [
       { path: '', component: LoginPage, pathMatch: 'full' },
       { path: 'sent', component: LoginSentPage },
       { path: 'confirm', component: LoginConfirmPage },
+      // The code prompt of a staff session after the sign-in link (UJ-01.S9, S10, E9).
+      {
+        path: 'totp',
+        canMatch: [sessionIn('MFA_REQUIRED')],
+        loadComponent: () => import('./totp.page').then((m) => m.TotpPage),
+      },
     ],
+  },
+];
+
+/** The set-up of the second factor (board Totp, "Einrichten"): the only page of MFA_SETUP_REQUIRED (UJ-01.S3, S8). */
+export const secondFactorRoutes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    resolve: texts,
+    loadComponent: () => import('./second-factor-setup.page').then((m) => m.SecondFactorSetupPage),
   },
 ];

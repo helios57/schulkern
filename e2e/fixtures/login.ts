@@ -1,6 +1,7 @@
 import { type Page, expect } from '@playwright/test';
 import type { Server } from './harness';
 import type { Mail, Message } from './mail';
+import { totpCode, totpStep } from './totp';
 
 /** The sign-in link of a mail: the app's confirm page with the token as the fragment. */
 export function linkIn(message: Message): string {
@@ -9,12 +10,27 @@ export function linkIn(message: Message): string {
   return link![0];
 }
 
+/** A staff member's second factor as this test set it up: the secret and the step of the last code used. */
+interface Factor {
+  secret: string;
+  lastStep: number;
+  recoveryCodes: string[];
+}
+
+/** The second factors set up in a test, per server and address. */
+const factors = new WeakMap<Server, Map<string, Factor>>();
+
+/** The second factor of a staff member that signIn() set up on this server, if any. */
+export function factorOf(server: Server, email: string): Factor | undefined {
+  return factors.get(server)?.get(email);
+}
+
 /**
- * Signs a person in for real, on the page's browser context: the address is typed into the login
- * page, the link is read from Mailpit and confirmed with a click. The page ends on the start page
- * of the signed-in shell.
+ * Asks for a sign-in link on the login page, reads it from Mailpit and confirms it with a click.
+ * The page ends where the session goes next: the start page, the set-up of the second factor or
+ * the code prompt.
  */
-export async function signIn(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
+export async function confirmLink(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
   const before = (await mail.to(email)).length;
   await page.goto('/login');
   await page.getByTestId('auth.login.email').fill(email);
@@ -25,5 +41,42 @@ export async function signIn(page: Page, server: Server, mail: Mail, email: stri
   expect(mails, 'one new sign-in link').toHaveLength(before + 1);
   await page.goto(linkIn(mails[0]!));
   await page.getByTestId('auth.confirm.submit').click();
+  await expect(page).toHaveURL(/\/(account\/second-factor|login\/totp)?$/);
+}
+
+/**
+ * Signs a person in for real, on the page's browser context: the sign-in link (confirmLink), and
+ * for staff the second factor, as every staff member must (UJ-01.S3): the first time the set-up
+ * page with a code computed from the test clock, later the code prompt. When the last code of the
+ * person was of the current step, the clock moves on by 30 s first: a code works once (UJ-01.E5).
+ * The page ends on the start page of the signed-in shell.
+ */
+export async function signIn(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
+  await confirmLink(page, server, mail, email);
+  const path = new URL(page.url()).pathname;
+  if (path === '/account/second-factor') {
+    const secret = (await page.getByTestId('auth.setup.secret').textContent())!.trim();
+    const now = await server.clock.now();
+    await page.getByTestId('auth.setup.code').fill(totpCode(secret, now));
+    await page.getByTestId('auth.setup.submit').click();
+    const codes = page.getByTestId('auth.codes.code');
+    await expect(codes).toHaveCount(10);
+    const recoveryCodes = await codes.allTextContents();
+    const perServer = factors.get(server) ?? new Map<string, Factor>();
+    factors.set(server, perServer);
+    perServer.set(email, { secret, lastStep: totpStep(now), recoveryCodes });
+    await page.getByTestId('auth.codes.continue').click();
+  } else if (path === '/login/totp') {
+    const factor = factorOf(server, email);
+    expect(factor, `${email} has a second factor this test did not set up`).toBeDefined();
+    let now = await server.clock.now();
+    if (totpStep(now) <= factor!.lastStep) {
+      now = await server.clock.advance('30s');
+      await server.quiesce();
+    }
+    await page.getByTestId('auth.totp.code').fill(totpCode(factor!.secret, now));
+    await page.getByTestId('auth.totp.submit').click();
+    factor!.lastStep = totpStep(now);
+  }
   await expect(page).toHaveURL('/');
 }

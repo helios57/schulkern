@@ -19,7 +19,9 @@
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
 // shared Mailpit as host:port; without it sending mail fails). The mail
 // settings of an installation (SMTP_HOST, SMTP_PORT, SMTP_FROM) are derived
-// from it; the sender is testSender.
+// from it; the sender is testSender. SCHULKERN_FIELD_KEYS is a fresh random key
+// of the process: no key is ever in the repository, and nothing in the fixture
+// template is sealed with one.
 //
 // Control listener (bearer token from the ready line):
 //
@@ -48,6 +50,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -122,6 +125,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	}
 	defer os.RemoveAll(blobDir)
 	feedbackToken := rand.Text() + rand.Text()
+	// The field keys of this process (TOTP secrets): generated, never from the repository.
+	fieldKeys := crypto.NewKeySpec()
 
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -152,6 +157,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			return blobDir
 		case "SCHULKERN_FEEDBACK_TOKEN":
 			return feedbackToken
+		case "SCHULKERN_FIELD_KEYS":
+			return fieldKeys
 		case "SMTP_USER", "SMTP_PASSWORD":
 			return ""
 		}

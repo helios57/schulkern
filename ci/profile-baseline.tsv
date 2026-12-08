@@ -1,40 +1,44 @@
 # Numbers of the last accepted slice, written by ci/profile.sh --write-baseline (orchestrator only).
 # Later slices compare against them (AGENTS.md §10 "Profile every slice").
 metric	value	unit	detail
-binary_bytes	18903200	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
-bundle_initial_gzip_bytes	81055	bytes	initial JS + CSS + one locale
-idle_rss_bytes	19464192	bytes	median of 25 server processes right after start
+binary_bytes	19132576	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
+bundle_initial_gzip_bytes	81616	bytes	initial JS + CSS + one locale
+idle_rss_bytes	19857408	bytes	median of 30 server processes right after start
 idle_rss_max_bytes	20447232	bytes	largest of them
-tests	22	count	journey and smoke tests in the run
-tests_total_ms	25582	ms	sum of the test durations, one worker
-slowest_test_ms	4974	ms	a tester's own feedback list updates live @UJ-13.S9
-smoke_shell_ms	1039	ms	smoke: empty shell with shot() at 320 and 1280 px
-screen:UJ-01.S6:Login:transferred_bytes	144606	bytes	11 requests
-screen:UJ-01.S6:Login:load_ms	31	ms	DOMContentLoaded 31 ms, first contentful paint 80 ms, script 14 ms
-screen:UJ-01.S6:LoginSent:transferred_bytes	146266	bytes	13 requests
-screen:UJ-01.S6:LoginSent:load_ms	31	ms	DOMContentLoaded 31 ms, first contentful paint 80 ms, script 18 ms
-screen:UJ-01.E6:LoginSent:transferred_bytes	148156	bytes	23 requests
-screen:UJ-01.E6:LoginSent:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 0 ms, script 4 ms
-screen:UJ-01.E7:LoginSent:transferred_bytes	147978	bytes	15 requests
-screen:UJ-01.E7:LoginSent:load_ms	32	ms	DOMContentLoaded 32 ms, first contentful paint 80 ms, script 20 ms
-screen:UJ-13.E6:Feedback:transferred_bytes	186511	bytes	30 requests
-screen:UJ-13.E6:Feedback:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 52 ms, script 26 ms
-screen:K1-smoke:Login:transferred_bytes	144606	bytes	11 requests
-screen:K1-smoke:Login:load_ms	31	ms	DOMContentLoaded 31 ms, first contentful paint 84 ms, script 14 ms
-screen:K3-smoke:Home:transferred_bytes	176459	bytes	28 requests
-screen:K3-smoke:Home:load_ms	8	ms	DOMContentLoaded 8 ms, first contentful paint 48 ms, script 11 ms
-screen:K3-smoke:Home-account:transferred_bytes	176459	bytes	28 requests
-screen:K3-smoke:Home-account:load_ms	8	ms	DOMContentLoaded 8 ms, first contentful paint 48 ms, script 11 ms
-cpu_total	440ms	pprof	CPU samples of all server processes
-cpu_top_1	compress/flate.(*compressor).findMatch	function	110ms flat (25.00%)
-cpu_top_2	compress/flate.(*compressor).deflateLazy	function	40ms flat (9.09%)
-cpu_top_3	internal/runtime/syscall/linux.Syscall6	function	30ms flat (6.82%)
-cpu_top_4	runtime.futex	function	20ms flat (4.55%)
-cpu_top_5	runtime.memmove	function	20ms flat (4.55%)
-alloc_total	266.06MB	pprof	bytes allocated by all server processes
-alloc_top_1	runtime.mallocgc	function	54.77MB flat (20.59%)
-alloc_top_2	runtime/pprof.StartCPUProfile	function	30.48MB flat (11.45%)
-alloc_top_3	compress/flate.(*compressor).init	function	21.17MB flat (7.96%)
-alloc_top_4	compress/flate.NewWriter	function	12.80MB flat (4.81%)
-alloc_top_5	embed.FS.ReadFile	function	11.27MB flat (4.24%)
-sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_tpl_…"	statement	total 310.08 ms
+tests	27	count	journey and smoke tests in the run
+tests_total_ms	41395	ms	sum of the test durations, one worker
+slowest_test_ms	5271	ms	a tester's own feedback list updates live @UJ-13.S9
+smoke_shell_ms	1027	ms	smoke: empty shell with shot() at 320 and 1280 px
+screen:UJ-01.S3:Totp:transferred_bytes	165681	bytes	29 requests
+screen:UJ-01.S3:Totp:load_ms	7	ms	DOMContentLoaded 7 ms, first contentful paint 40 ms, script 8 ms
+screen:UJ-01.S8:Totp:transferred_bytes	180228	bytes	45 requests
+screen:UJ-01.S8:Totp:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 44 ms, script 7 ms
+screen:UJ-01.S6:Login:transferred_bytes	146223	bytes	11 requests
+screen:UJ-01.S6:Login:load_ms	31	ms	DOMContentLoaded 31 ms, first contentful paint 0 ms, script 14 ms
+screen:UJ-01.S6:LoginSent:transferred_bytes	147883	bytes	13 requests
+screen:UJ-01.S6:LoginSent:load_ms	31	ms	DOMContentLoaded 31 ms, first contentful paint 88 ms, script 18 ms
+screen:UJ-01.E6:LoginSent:transferred_bytes	149772	bytes	23 requests
+screen:UJ-01.E6:LoginSent:load_ms	7	ms	DOMContentLoaded 7 ms, first contentful paint 0 ms, script 4 ms
+screen:UJ-01.E7:LoginSent:transferred_bytes	149595	bytes	15 requests
+screen:UJ-01.E7:LoginSent:load_ms	31	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 20 ms
+screen:UJ-13.E6:Feedback:transferred_bytes	203227	bytes	35 requests
+screen:UJ-13.E6:Feedback:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 48 ms, script 31 ms
+screen:K1-smoke:Login:transferred_bytes	146223	bytes	11 requests
+screen:K1-smoke:Login:load_ms	30	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 14 ms
+screen:K3-smoke:Home:transferred_bytes	178101	bytes	28 requests
+screen:K3-smoke:Home:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 52 ms, script 10 ms
+screen:K3-smoke:Home-account:transferred_bytes	178101	bytes	28 requests
+screen:K3-smoke:Home-account:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 52 ms, script 10 ms
+cpu_total	3.11s	pprof	CPU samples of all server processes
+cpu_top_1	golang.org/x/crypto/argon2.xorBlocksSSE2	function	1.56s flat (50.16%)
+cpu_top_2	golang.org/x/crypto/argon2.blamkaSSE4	function	0.55s flat (17.68%)
+cpu_top_3	golang.org/x/crypto/argon2.mixBlocksSSE2	function	0.21s flat (6.75%)
+cpu_top_4	compress/flate.(*compressor).findMatch	function	0.16s flat (5.14%)
+cpu_top_5	internal/runtime/syscall/linux.Syscall6	function	0.10s flat (3.22%)
+alloc_total	1837.69MB	pprof	bytes allocated by all server processes
+alloc_top_1	golang.org/x/crypto/argon2.initBlocks	function	1501MB flat (81.68%)
+alloc_top_2	runtime.mallocgc	function	67.34MB flat (3.66%)
+alloc_top_3	runtime/pprof.StartCPUProfile	function	38.60MB flat (2.10%)
+alloc_top_4	compress/flate.(*compressor).init	function	19.39MB flat (1.06%)
+alloc_top_5	compress/flate.NewWriter (inline)	function	17.28MB flat (0.94%)
+sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_tpl_…"	statement	total 375.81 ms

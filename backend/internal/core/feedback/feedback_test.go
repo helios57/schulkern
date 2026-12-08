@@ -244,6 +244,14 @@ func TestExport_listsTheOpenItemsWithAllFieldsAndTheImageLink(t *testing.T) {
 	if strings.Contains(text, "Schon erledigt") {
 		t.Errorf("the export lists a closed item:\n%s", text)
 	}
+	// A base URL configured with a trailing slash gives the same link, not "//feedback/…".
+	slashed, err := feedback.Export(context.Background(), s.store, "https://test.example.ch/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(slashed, "- Image: https://test.example.ch/feedback/"+n+"/image (image/png)") {
+		t.Errorf("a base URL with a trailing slash breaks the image link:\n%s", slashed)
+	}
 	if _, err := s.store.Close(context.Background(), s.clock.Now(), withImage.Number, "3f2a91c"); err != nil {
 		t.Fatal(err)
 	}

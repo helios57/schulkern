@@ -45,12 +45,13 @@ type Person struct {
 func (p Person) Name() string { return p.FirstName + " " + p.LastName }
 
 // The personas of seed v1 (slice K2). Mirjam has an active account (UJ-01.S6);
-// Nora and Lukas are invited and accept their invitations in later slices
-// (UJ-01.S7, UJ-01.S3); Karin is the school admin who invited them.
+// Nora is invited and accepts her invitation in a later slice (UJ-01.S7); Karin is the school
+// admin who invited the others. Lukas is active from slice K5 on: in Phase 0 he signs in with a
+// sign-in link and sets up his second factor (UJ-01.S3, S8); invitations arrive in slice 1A.6.
 var (
 	Mirjam = Person{Persona: "UP-01", Email: "mirjam@example.ch", FirstName: "Mirjam", LastName: "Keller", Roles: authz.RoleGuardian, Status: auth.StatusActive, Locale: i18n.DeCH}
 	Nora   = Person{Persona: "UP-03", Email: "nora.keller@example.ch", FirstName: "Nora", LastName: "Keller", Roles: authz.RoleStudentOS, Status: auth.StatusInvited, Locale: i18n.DeCH}
-	Lukas  = Person{Persona: "UP-04", Email: "lukas.meier@example.ch", FirstName: "Lukas", LastName: "Meier", Roles: authz.RoleTeacher, Status: auth.StatusInvited, Locale: i18n.DeCH}
+	Lukas  = Person{Persona: "UP-04", Email: "lukas.meier@example.ch", FirstName: "Lukas", LastName: "Meier", Roles: authz.RoleTeacher, Status: auth.StatusActive, Locale: i18n.DeCH}
 	Karin  = Person{Persona: "UP-09", Email: "karin.tobler@example.ch", FirstName: "Karin", LastName: "Tobler", Roles: authz.RoleSchoolAdmin, Status: auth.StatusActive, Locale: i18n.DeCH}
 )
 

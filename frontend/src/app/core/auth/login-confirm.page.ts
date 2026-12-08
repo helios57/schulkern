@@ -4,7 +4,7 @@ import { I18n } from '../i18n/i18n';
 import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
-import { AuthService, Person } from './auth.service';
+import { AuthService, Person, homeOf } from './auth.service';
 
 type State = 'checking' | 'confirm' | 'expired' | 'failed';
 
@@ -52,9 +52,11 @@ export class LoginConfirmPage implements OnInit {
     if (this.signingIn()) return;
     this.signingIn.set(true);
     try {
-      if (await this.auth.confirmLink(this.token)) {
+      const person = await this.auth.confirmLink(this.token);
+      if (person) {
         this.done.set(true);
-        await this.router.navigateByUrl('/', { replaceUrl: true });
+        // A staff session goes on to its second factor (UJ-01.S3, S9).
+        await this.router.navigateByUrl(homeOf(person), { replaceUrl: true });
       } else {
         // Used or expired between opening the page and the click.
         this.state.set('expired');

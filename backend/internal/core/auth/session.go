@@ -73,7 +73,7 @@ func (s *Service) Authenticate(ctx context.Context, session string) (Identity, e
 		return Identity{}, ErrNoSession
 	}
 	id, err := scanSessionIdentity(s.pool.QueryRow(ctx, `
-		SELECT `+identityColumns+`, s.session_id::text
+		SELECT `+sessionIdentityColumns+`
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_hash = $1 AND s.session_expires_at > $2 AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`,
 		hashToken(session), s.clock.Now()))
@@ -111,14 +111,13 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 		if err != nil {
 			return err
 		}
-		id, err = scanIdentity(tx.QueryRow(ctx, `
-			SELECT `+identityColumns+`
+		id, err = scanSessionIdentity(tx.QueryRow(ctx, `
+			SELECT `+sessionIdentityColumns+`
 			FROM auth_sessions s JOIN users u USING (user_id)
 			WHERE s.session_id = $1::uuid AND u.status = 'ACTIVE'`, sessionID))
 		if err != nil {
 			return err
 		}
-		id.SessionID = sessionID
 		// A new token only when the current one has used up half of its life (or all of it): a
 		// second refresh right after the first hands out the same token again.
 		if sessionExpires.Sub(now) < SessionTTL/2 {
@@ -170,11 +169,19 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 	return nil
 }
 
-// scanSessionIdentity reads identityColumns followed by the session's ID.
+// sessionIdentityColumns is identityColumns followed by the session's ID and what decides its
+// state (State): whether the session has passed a second factor, and whether the account has an
+// active one. For a users row named u and an auth_sessions row named s.
+const sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL,
+	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
+
+// scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {
 	var id Identity
 	var roles int32
-	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID)
+	var passed, hasFactor bool
+	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &hasFactor)
 	id.Roles = authz.Role(roles)
+	id.State = stateOf(id.Roles, passed, hasFactor)
 	return id, err
 }

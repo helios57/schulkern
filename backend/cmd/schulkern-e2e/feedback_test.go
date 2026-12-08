@@ -29,10 +29,11 @@ import (
 // A PNG as the browser sends it after scaling (the server sniffs its signature).
 var screenshot = append([]byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"), bytes.Repeat([]byte{42}, 256)...)
 
-// rpcAs opens the app's socket as a signed-in person, the way the browser does.
+// rpcAs opens the app's socket as a signed-in person, the way the browser does (staff with their
+// second factor).
 func (h *harness) rpcAs(p seed.Person) *testfx.RPC {
 	h.t.Helper()
-	cookies := h.signIn(p)
+	cookies := h.fullSession(p)
 	_, ticket := h.ticket(cookies)
 	socket := h.upgrade(h.ready.URL, ticket)
 	if socket.Status != http.StatusSwitchingProtocols {

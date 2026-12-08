@@ -140,6 +140,12 @@ func (a *authAPI) wsTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ticket, err := a.auth.IssueTicket(r.Context(), id)
+	if errors.Is(err, auth.ErrSecondFactorRequired) {
+		// A staff session that has not set up or entered its second factor: no socket, no RPC
+		// (UJ-01.S3, S9). The page goes to the set-up or the code prompt.
+		writeJSON(w, http.StatusForbidden, problem{Error: "second_factor_required"})
+		return
+	}
 	if err != nil {
 		a.internalError(w, r, "ws-ticket")
 		return
