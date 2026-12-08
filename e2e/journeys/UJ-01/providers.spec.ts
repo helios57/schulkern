@@ -49,6 +49,18 @@ test.describe('UJ-01 Google and Microsoft', () => {
     await expect(before.getByTestId('auth.login.microsoft')).toHaveCount(0);
 
     await useSession(page, 'karin');
+
+    // With the providers still off, step 2 of another invitation (Carla's) offers neither.
+    const carla = guardian('Carla Bianchi');
+    await sendInvitation(page, carla.name, 'Eingeladen');
+    const early = await newPage();
+    await early.goto(inviteLinkIn(await newestInvitation(server, mail, carla.email, 1)));
+    await early.getByTestId('auth.invite.accept').click();
+    await expect(early.getByTestId('auth.invite.method.LINK')).toBeVisible();
+    await expect(early.getByTestId('auth.invite.method.GOOGLE')).toHaveCount(0);
+    await expect(early.getByTestId('auth.invite.method.MICROSOFT')).toHaveCount(0);
+
+    // The school switches them on and invites Reto.
     await switchProvidersOn(page);
     await sendInvitation(page, reto.name, 'Eingeladen');
     const link = inviteLinkIn(await newestInvitation(server, mail, reto.email, 1));
@@ -207,16 +219,27 @@ test.describe('UJ-01 Google and Microsoft', () => {
     expect(await mail.to(seed.unknownEmail)).toEqual([]);
   });
 
-  test('a Microsoft account of another tenant with an invited address gets the generic answer and is not linked @UJ-01.E10', async ({
+  test('a Microsoft account of another tenant with a linked subject gets the generic answer and no session @UJ-01.E10', async ({
     page,
     newPage,
     server,
+    mail,
     shot,
   }) => {
     await useSession(page, 'karin');
     await switchProvidersOn(page);
 
-    // Nora's address and subject, but from tenant tid-other.
+    // Nora links her school account in the school's tenant.
+    await sendInvitation(page, noraOnRoster.name, 'Eingeladen', 'students');
+    const link = inviteLinkIn(await newestInvitation(server, mail, nora.email, 1));
+    const visitor = await newPage();
+    await visitor.goto(link);
+    await visitor.getByTestId('auth.invite.accept').click();
+    await server.oauth.identity('MICROSOFT', { sub: 'microsoft-nora', email: nora.email });
+    await visitor.getByTestId('auth.invite.finish').click();
+    await expect(visitor).toHaveURL('/');
+
+    // The same subject and address, but from tenant tid-other: refused, no session.
     await server.oauth.identity('MICROSOFT', { sub: 'microsoft-nora', email: nora.email, tenant: 'tid-other' });
     const other = await newPage();
     await other.goto('/login');
@@ -228,14 +251,10 @@ test.describe('UJ-01 Google and Microsoft', () => {
     await shot('UJ-01.E10', 'Login', other);
     expect(await sessionCookie(other)).toBeUndefined();
 
-    // Nothing was linked: the same account in the school's tenant is not let in either, and Nora is
-    // still only invited.
+    // Only the tenant differed: the school's tenant signs her in.
     await server.oauth.identity('MICROSOFT', { sub: 'microsoft-nora', email: nora.email });
     await other.getByTestId('auth.login.microsoft').click();
-    await expect(other).toHaveURL('/login?oauth=not_invited');
-    expect(await sessionCookie(other)).toBeUndefined();
-    await page.goto('/people?kind=students');
-    await page.getByTestId('people.list.search').fill(noraOnRoster.name);
-    await expect(page.getByTestId('people.list.row').getByTestId('people.list.status.chip')).toHaveText('Eingeladen');
+    await expect(other).toHaveURL('/');
+    expect(await sessionCookie(other)).toBeDefined();
   });
 });

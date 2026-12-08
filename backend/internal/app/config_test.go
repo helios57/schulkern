@@ -220,6 +220,14 @@ func TestLoadConfig_oauthClients(t *testing.T) {
 		providers[1].Name != "GOOGLE" || providers[1].ClientID != "g-id" {
 		t.Fatalf("providers %+v", providers)
 	}
+	// An upper-case tenant GUID (as pasted from the portal) is compared as Microsoft sends it: lower case.
+	cfg, err = LoadConfig(env(with(map[string]string{
+		"MICROSOFT_OAUTH_CLIENT_ID": "m-id", "MICROSOFT_OAUTH_CLIENT_SECRET": "m-secret",
+		"MICROSOFT_OAUTH_TENANT_ID": "ABCDEF01-2345-6789-ABCD-EF0123456789",
+	})))
+	if err != nil || cfg.Microsoft == nil || cfg.Microsoft.Tenant != "abcdef01-2345-6789-abcd-ef0123456789" {
+		t.Fatalf("upper-case tenant: %+v %v", cfg.Microsoft, err)
+	}
 	for name, extra := range map[string]map[string]string{
 		"google without secret":    {"GOOGLE_OAUTH_CLIENT_ID": "g-id"},
 		"microsoft without tenant": {"MICROSOFT_OAUTH_CLIENT_ID": "m-id", "MICROSOFT_OAUTH_CLIENT_SECRET": "s"},

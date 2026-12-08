@@ -248,7 +248,7 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		case !oidc.ValidTenant(tenant):
 			problems = append(problems, "MICROSOFT_OAUTH_TENANT_ID must be the school's tenant ID (not common, organizations or consumers)")
 		default:
-			cfg.Microsoft = &OAuthClient{ID: id, Secret: secret, Tenant: tenant}
+			cfg.Microsoft = &OAuthClient{ID: id, Secret: secret, Tenant: strings.ToLower(tenant)}
 		}
 	}
 
