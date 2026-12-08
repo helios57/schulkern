@@ -26,3 +26,6 @@ coverage.out
 # test output
 /frontend/.vitest/
 /ci/.making-of-git.tsv
+
+# Git worktrees of parallel slices live inside the repository (AGENTS.md §9).
+.worktrees/

@@ -12,3 +12,4 @@ backend/web/dist/*
 !backend/web/dist/.gitkeep
 **/*.test
 **/*_test.go
+.worktrees
