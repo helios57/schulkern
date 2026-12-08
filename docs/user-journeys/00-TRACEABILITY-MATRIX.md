@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**226 requirements (190 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 621 steps · 15 personas**
+**226 requirements (190 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 622 steps · 15 personas**
 
 ## Journeys
 
@@ -153,7 +153,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-023` | MUST | Personal appearance | `UP-01` | `UJ-11.S8`, `UJ-11.S13`, `UJ-11.E9` |
 | `REQ-CUST-GOV-024` | MUST | School settings | `UP-09` | `UJ-17.S19`, `UJ-17.S20`, `UJ-17.S21`, `UJ-17.S22`, `UJ-17.S23`, `UJ-17.S24`, `UJ-01.E11`, `UJ-17.E9`, `UJ-17.E10`, `UJ-17.E22`, `UJ-17.S50`, `UJ-17.S51`, `UJ-17.E26`, `UJ-17.E28`, `UJ-01.S12`, `UJ-17.S62`, `UJ-17.S63`, `UJ-17.E31` |
 | `REQ-CUST-GOV-025` | MUST | People, classes & coaches | `UP-09`, `UP-12` | `UJ-17.S1`, `UJ-17.S2`, `UJ-17.S3`, `UJ-17.S4`, `UJ-17.S5`, `UJ-17.S6`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S17`, `UJ-17.S18`, `UJ-17.S26`, `UJ-01.S4`, `UJ-01.S11`, `UJ-17.E1`, `UJ-17.E4`, `UJ-17.E6`, `UJ-17.E7`, `UJ-17.E8`, `UJ-17.S49`, `UJ-17.S53`, `UJ-17.S54`, `UJ-17.E25`, `UJ-11.E18`, `UJ-17.S58`, `UJ-17.S59`, `UJ-17.S60`, `UJ-17.E30`, `UJ-17.S67` |
-| `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20` |
+| `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6` |
