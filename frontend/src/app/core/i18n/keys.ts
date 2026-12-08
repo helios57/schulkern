@@ -5,6 +5,7 @@ import type account from '../../../i18n/de-CH/account.json';
 import type auth from '../../../i18n/de-CH/auth.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
 import type people from '../../../i18n/de-CH/people.json';
+import type settings from '../../../i18n/de-CH/settings.json';
 import type shell from '../../../i18n/de-CH/shell.json';
 
 interface Dictionaries {
@@ -12,6 +13,7 @@ interface Dictionaries {
   auth: typeof auth;
   feedback: typeof feedback;
   people: typeof people;
+  settings: typeof settings;
   shell: typeof shell;
 }
 

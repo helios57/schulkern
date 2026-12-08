@@ -5,10 +5,17 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
-import { I18n } from '../i18n/i18n';
+import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { FIELD_KEYS, Text, flagKeys, zurichDateTime } from './labels';
 import { PeopleApi } from './people.api';
+
+/** The sections of the school settings as an audit entry names them (slice 1B.1). */
+const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
+  school: 'people.audit.settings.school',
+  calendar: 'people.audit.settings.calendar',
+  sign_in: 'people.audit.settings.sign_in',
+};
 
 /**
  * The office's dashboard (board Dashboard, UJ-17.S1): what needs attention (open invitations, people
@@ -116,6 +123,11 @@ export class DashboardPage {
         return this.i18n.t('people.audit.locked', { name });
       case 'ACCOUNT_UNLOCKED':
         return this.i18n.t('people.audit.unlocked', { name });
+    }
+    if (entry.action === 'SETTINGS_CHANGED') {
+      // field is the section saved (slice 1B.1): school, calendar or sign_in.
+      const section = SETTINGS_SECTIONS[entry.field];
+      return this.i18n.t('people.audit.settings', { section: section ? this.i18n.t(section) : entry.field });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =

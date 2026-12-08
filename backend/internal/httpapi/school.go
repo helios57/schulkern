@@ -48,10 +48,12 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 			return
 		}
 		body, _ := json.Marshal(struct {
-			Name      string   `json:"name"`
-			ShortName string   `json:"short_name"`
-			Testing   *Testing `json:"testing,omitempty"`
-		}{school.Name, school.ShortName, s.Testing})
+			Name      string `json:"name"`
+			ShortName string `json:"short_name"`
+			// The privacy notice the login page links (slice 1B.1); absent without one.
+			PrivacyURL string   `json:"privacy_url,omitempty"`
+			Testing    *Testing `json:"testing,omitempty"`
+		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing})
 		revalidated(w, r, "application/json; charset=utf-8", append(body, '\n'))
 	})
 }

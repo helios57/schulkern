@@ -84,6 +84,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.
 	"/schulkern.account.v1.AccountService/SetAppearance": everyone,
+	// School settings: the reads are data the UI needs, for every signed-in role (PROTO-CONTRACTS
+	// §5); saving is the row "School settings, rooms, subjects, time windows, epochs of the year":
+	// ✓ school admin, – everyone else.
+	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  everyone,
+	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": schoolAdmin,
 }
 
 // office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).

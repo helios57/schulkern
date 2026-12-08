@@ -1,14 +1,20 @@
-// Package settings reads and writes the school's settings (school_settings, one
-// row). Slice K2 holds the name and the default theme; the theme studio, the
-// time windows, rooms and subjects follow in their slices.
+// Package settings reads and writes the school's settings (school_settings, one row; the school
+// year in academic_years with its school_holidays). Slice K2 brought the name and the default theme;
+// slice 1B.1 the short name, the privacy notice address, the school year and holidays, the sign-in
+// methods and the login grade (REQ-CUST-GOV-024, ADR-22: calendar and holidays are settings, never
+// code). The RPC service, the audit and the live event are in settingsrpc. Rooms, subjects, time
+// windows and the theme studio follow in their slices.
 package settings
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -20,10 +26,18 @@ type DB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+// Querier is DB with queries of several rows.
+type Querier interface {
+	DB
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
 // School is what every page and every email shows of the school.
 type School struct {
 	Name      string
 	ShortName string
+	// PrivacyURL is the address of the privacy notice; "" for none.
+	PrivacyURL string
 }
 
 // Uninitialised is shown until the installation has its row (before `schulkern init`).
@@ -32,7 +46,7 @@ var Uninitialised = School{Name: "Schulkern", ShortName: "Schulkern"}
 // ReadSchool returns the school, or Uninitialised when the row does not exist yet.
 func ReadSchool(ctx context.Context, db DB) (School, error) {
 	var s School
-	err := db.QueryRow(ctx, `SELECT name, short_name FROM school_settings`).Scan(&s.Name, &s.ShortName)
+	err := db.QueryRow(ctx, `SELECT name, short_name, coalesce(privacy_url, '') FROM school_settings`).Scan(&s.Name, &s.ShortName, &s.PrivacyURL)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Uninitialised, nil
 	}
@@ -42,7 +56,8 @@ func ReadSchool(ctx context.Context, db DB) (School, error) {
 	return s, nil
 }
 
-// SetSchool creates the row or renames the school. now is the instant of the injected clock.
+// SetSchool creates the row or renames the school; the privacy notice stays as it is. now is the
+// instant of the injected clock.
 func SetSchool(ctx context.Context, db DB, now time.Time, s School) error {
 	s.Name, s.ShortName = strings.TrimSpace(s.Name), strings.TrimSpace(s.ShortName)
 	if s.Name == "" || s.ShortName == "" {
@@ -96,4 +111,266 @@ func ThemeCSS(ctx context.Context, db DB) (string, error) {
 		return "", fmt.Errorf("settings: reading the theme: %w", err)
 	}
 	return DefaultThemeCSS, nil
+}
+
+// DefaultLoginGrade is the HarmoS grade from which students get their own login unless the school
+// chooses another: OS 7 (grade 9), the default of school_settings.login_grade.
+const DefaultLoginGrade = 9
+
+// Limits of the inputs.
+const (
+	maxName       = 100
+	maxShortName  = 40
+	maxPrivacyURL = 500
+	maxHolidays   = 100
+)
+
+// ErrInvalid is an input the settings refuse; the error names the field after a colon.
+var ErrInvalid = errors.New("settings: invalid")
+
+func invalid(field string) error { return fmt.Errorf("%w: %s", ErrInvalid, field) }
+
+// Holiday is a holiday or a day off; First and Last are days (UTC midnight), both inclusive.
+type Holiday struct {
+	Name        string
+	First, Last time.Time
+}
+
+// Calendar is the school year (first and last school day) with its holidays, sorted by date. A
+// school without a year has zero days and no holidays.
+type Calendar struct {
+	First, Last time.Time
+	Holidays    []Holiday
+}
+
+// SignIn is the sign-in besides the sign-in link, which is always on, and the login grade.
+type SignIn struct {
+	Microsoft, Google bool
+	LoginGrade        int
+}
+
+// All is every setting of slice 1B.1 and the version of the row.
+type All struct {
+	School   School
+	Calendar Calendar
+	SignIn   SignIn
+	Version  int64
+}
+
+// ErrNotInitialised means the installation has no school yet (before `schulkern init`).
+var ErrNotInitialised = errors.New("settings: the installation is not initialised")
+
+// Read returns the settings. The school year is the one that holds today, else the next one, else
+// the last one. today is a day (UTC midnight) of the injected clock.
+func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
+	var a All
+	err := db.QueryRow(ctx, `
+		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version
+		FROM school_settings`).Scan(&a.School.Name, &a.School.ShortName, &a.School.PrivacyURL,
+		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return All{}, ErrNotInitialised
+	}
+	if err != nil {
+		return All{}, fmt.Errorf("settings: reading: %w", err)
+	}
+	id, err := yearOf(ctx, db, today, &a.Calendar)
+	if err != nil || id == "" {
+		return a, err
+	}
+	rows, err := db.Query(ctx, `
+		SELECT name, first_day, last_day FROM school_holidays
+		WHERE academic_year_id = $1::uuid ORDER BY first_day, last_day, name`, id)
+	if err != nil {
+		return All{}, fmt.Errorf("settings: reading the holidays: %w", err)
+	}
+	a.Calendar.Holidays, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Holiday])
+	if err != nil {
+		return All{}, fmt.Errorf("settings: reading the holidays: %w", err)
+	}
+	return a, nil
+}
+
+// yearOf finds the school year of today and fills its days; "" when the school has none.
+func yearOf(ctx context.Context, db DB, today time.Time, c *Calendar) (string, error) {
+	var id string
+	err := db.QueryRow(ctx, `
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		ORDER BY CASE WHEN period @> $1::date THEN 0 WHEN lower(period) > $1::date THEN 1 ELSE 2 END,
+		         CASE WHEN lower(period) > $1::date THEN lower(period) END, lower(period) DESC
+		LIMIT 1`, today.Format(time.DateOnly)).Scan(&id, &c.First, &c.Last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("settings: reading the school year: %w", err)
+	}
+	return id, nil
+}
+
+// Lock takes the settings row for the rest of the transaction, so two saves run one after the
+// other; ErrNotInitialised before `schulkern init`.
+func Lock(ctx context.Context, tx DB) error {
+	var version int64
+	err := tx.QueryRow(ctx, `SELECT version FROM school_settings FOR UPDATE`).Scan(&version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotInitialised
+	}
+	if err != nil {
+		return fmt.Errorf("settings: locking: %w", err)
+	}
+	return nil
+}
+
+// Bump counts a change and returns the new version. now is the instant of the injected clock.
+func Bump(ctx context.Context, tx DB, now time.Time) (int64, error) {
+	var version int64
+	if err := tx.QueryRow(ctx, `UPDATE school_settings SET version = version + 1, updated_at = $1 RETURNING version`, now).Scan(&version); err != nil {
+		return 0, fmt.Errorf("settings: counting the change: %w", err)
+	}
+	return version, nil
+}
+
+// CleanSchool checks and tidies the school's name, short name and privacy notice address.
+func CleanSchool(s School) (School, error) {
+	s.Name, s.ShortName, s.PrivacyURL = strings.TrimSpace(s.Name), strings.TrimSpace(s.ShortName), strings.TrimSpace(s.PrivacyURL)
+	switch {
+	case s.Name == "" || utf8.RuneCountInString(s.Name) > maxName || hasControl(s.Name):
+		return School{}, invalid("name")
+	case s.ShortName == "" || utf8.RuneCountInString(s.ShortName) > maxShortName || hasControl(s.ShortName):
+		return School{}, invalid("short_name")
+	case s.PrivacyURL != "" && !secureURL(s.PrivacyURL):
+		return School{}, invalid("privacy_url")
+	}
+	return s, nil
+}
+
+// secureURL accepts an absolute https address with a host, no credentials and no white space.
+func secureURL(raw string) bool {
+	if len(raw) > maxPrivacyURL || !strings.HasPrefix(raw, "https://") || strings.IndexFunc(raw, unicode.IsSpace) >= 0 || hasControl(raw) {
+		return false
+	}
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && !strings.HasPrefix(u.Host, "/")
+}
+
+func hasControl(s string) bool { return strings.IndexFunc(s, unicode.IsControl) >= 0 }
+
+// SaveSchool writes the name, the short name and the privacy notice address (CleanSchool first).
+func SaveSchool(ctx context.Context, tx DB, now time.Time, s School) error {
+	s, err := CleanSchool(s)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		UPDATE school_settings SET name = $1, short_name = $2, privacy_url = NULLIF($3, ''), updated_at = $4`,
+		s.Name, s.ShortName, s.PrivacyURL, now)
+	if err != nil {
+		return fmt.Errorf("settings: writing the school: %w", err)
+	}
+	return nil
+}
+
+// CleanCalendar checks the year and tidies the holidays as the board does: an entry without a name
+// or a first day is left out, a missing last day or one before the first is the first, and the list
+// is sorted by date.
+func CleanCalendar(c Calendar) (Calendar, error) {
+	if c.First.IsZero() {
+		return Calendar{}, invalid("first_day")
+	}
+	if c.Last.IsZero() || !c.Last.After(c.First) {
+		return Calendar{}, invalid("last_day")
+	}
+	out := Calendar{First: c.First, Last: c.Last, Holidays: []Holiday{}}
+	for _, h := range c.Holidays {
+		h.Name = strings.TrimSpace(h.Name)
+		if h.Name == "" || h.First.IsZero() {
+			continue
+		}
+		if utf8.RuneCountInString(h.Name) > maxName || hasControl(h.Name) {
+			return Calendar{}, invalid("holiday")
+		}
+		if h.Last.Before(h.First) {
+			h.Last = h.First
+		}
+		out.Holidays = append(out.Holidays, h)
+	}
+	if len(out.Holidays) > maxHolidays {
+		return Calendar{}, invalid("holiday")
+	}
+	sortHolidays(out.Holidays)
+	return out, nil
+}
+
+func sortHolidays(hs []Holiday) {
+	for i := 1; i < len(hs); i++ {
+		for j := i; j > 0 && holidayBefore(hs[j], hs[j-1]); j-- {
+			hs[j], hs[j-1] = hs[j-1], hs[j]
+		}
+	}
+}
+
+func holidayBefore(a, b Holiday) bool {
+	if !a.First.Equal(b.First) {
+		return a.First.Before(b.First)
+	}
+	if !a.Last.Equal(b.Last) {
+		return a.Last.Before(b.Last)
+	}
+	return a.Name < b.Name
+}
+
+// SaveCalendar writes the school year of today (a new one when the school has none) and replaces
+// its holidays (CleanCalendar first). A year that would overlap another is refused on first_day.
+func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error {
+	c, err := CleanCalendar(c)
+	if err != nil {
+		return err
+	}
+	var current Calendar
+	id, err := yearOf(ctx, tx, today, &current)
+	if err != nil {
+		return err
+	}
+	name := fmt.Sprintf("%d/%02d", c.First.Year(), c.Last.Year()%100)
+	first, end := c.First.Format(time.DateOnly), c.Last.AddDate(0, 0, 1).Format(time.DateOnly)
+	if id == "" {
+		err = tx.QueryRow(ctx, `
+			INSERT INTO academic_years (name, period) VALUES ($1, daterange($2::date, $3::date))
+			RETURNING academic_year_id::text`, name, first, end).Scan(&id)
+	} else {
+		_, err = tx.Exec(ctx, `UPDATE academic_years SET name = $2, period = daterange($3::date, $4::date) WHERE academic_year_id = $1::uuid`,
+			id, name, first, end)
+	}
+	if pgErr := (*pgconn.PgError)(nil); errors.As(err, &pgErr) && (pgErr.Code == "23P01" || pgErr.Code == "23505") {
+		return invalid("first_day") // another school year overlaps it or has its name
+	}
+	if err != nil {
+		return fmt.Errorf("settings: writing the school year: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM school_holidays WHERE academic_year_id = $1::uuid`, id); err != nil {
+		return fmt.Errorf("settings: writing the holidays: %w", err)
+	}
+	for _, h := range c.Holidays {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) VALUES ($1::uuid, $2, $3::date, $4::date)`,
+			id, h.Name, h.First.Format(time.DateOnly), h.Last.Format(time.DateOnly)); err != nil {
+			return fmt.Errorf("settings: writing the holidays: %w", err)
+		}
+	}
+	return nil
+}
+
+// SaveSignIn writes the sign-in methods and the login grade (HarmoS 1–12).
+func SaveSignIn(ctx context.Context, tx DB, now time.Time, s SignIn) error {
+	if s.LoginGrade < 1 || s.LoginGrade > 12 {
+		return invalid("login_grade")
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE school_settings SET sign_in_microsoft = $1, sign_in_google = $2, login_grade = $3, updated_at = $4`,
+		s.Microsoft, s.Google, s.LoginGrade, now)
+	if err != nil {
+		return fmt.Errorf("settings: writing the sign-in: %w", err)
+	}
+	return nil
 }

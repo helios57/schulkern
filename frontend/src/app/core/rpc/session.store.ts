@@ -4,6 +4,7 @@ import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
 import { firstValueFrom } from 'rxjs';
 import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
+import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { Appearance } from '../appearance/appearance';
 import { fromWire } from '../appearance/wire';
@@ -13,6 +14,9 @@ import { socketUrl } from './rpc';
 
 /** The live change of the person's appearance and language (AccountService.SetAppearance). */
 export const APPEARANCE_CHANGED = 'schulkern.account.v1.AppearanceChanged';
+
+/** The live change of the school's settings (SettingsService.SaveSchoolSettings, scope school, slice 1B.1). */
+export const SETTINGS_CHANGED = 'schulkern.core.v1.SchoolSettingsChanged';
 
 /**
  * Who is signed in, as the server says over the socket (SessionService.WhoAmI): name, roles,
@@ -63,10 +67,19 @@ export class SessionStore {
       const change = AppearanceChanged.decode(event.payload);
       void this.appearance.adopt(fromWire(change.appearance, change.locale), event.rowVersion);
     });
-    const snapshots = stream?.snapshots.subscribe(() => void this.reload());
+    // The school was renamed: the header of every open client follows live (UJ-17.S19).
+    const school = stream?.of(SETTINGS_CHANGED).subscribe((event) => {
+      const names = SchoolSettingsChanged.decode(event.payload).settings?.school;
+      if (names) this.school.apply(names);
+    });
+    const snapshots = stream?.snapshots.subscribe(() => {
+      void this.reload();
+      void this.school.load();
+    });
     inject(DestroyRef).onDestroy(() => {
       failures.unsubscribe();
       changes?.unsubscribe();
+      school?.unsubscribe();
       snapshots?.unsubscribe();
     });
   }

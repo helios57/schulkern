@@ -1,0 +1,113 @@
+/* The school settings (slice 1B.1, board SettingsSchool): what the board expresses with inline
+   styles. Semantic tokens only, no colour literals. */
+
+/* Two columns of cards from about 800 px (sk-cols), one below. */
+.sk-st-col {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-st-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The card's heading with its Bearbeiten button. */
+.sk-st-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.sk-st-head > h2 {
+  flex: 1;
+  margin: 0;
+}
+
+.sk-st-edit {
+  padding: 0 4px;
+}
+
+.sk-st-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A holiday as read: the name, the dates to the right (below on narrow cards). */
+.sk-st-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+/* A holiday as edited: name and bin, then Von and Bis. */
+.sk-st-holiday {
+  padding: 12px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-st-holiday-in {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-st-holiday-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sk-st-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+/* A sign-in method with its state. */
+.sk-st-method {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+/* The method's name and its note on one line, wrapping below on narrow cards. */
+.sk-st-method-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+}
+
+.sk-st-method--plain {
+  border-top: 0;
+  min-height: 44px;
+}
+
+.sk-st-set {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.sk-st-set > legend {
+  padding: 0;
+}
+
+/* The login page's privacy link sits at the right of its footer, also without the test chip. */
+.sk-auth-privacy {
+  margin-left: auto;
+}

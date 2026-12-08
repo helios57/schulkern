@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { officeOnly } from '../people/office';
+import { adminOnly } from '../settings/admin';
 import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
@@ -44,6 +45,12 @@ export const shellRoutes: Routes = [
         path: 'people',
         canMatch: [officeOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.peopleRoutes),
+      },
+      // The school settings (slice 1B.1): only for the school admin's view.
+      {
+        path: 'settings',
+        canMatch: [adminOnly],
+        loadChildren: () => import('../settings/settings.routes').then((m) => m.settingsRoutes),
       },
       // The own account (slice 1C.2: /account/appearance).
       { path: 'account', loadChildren: () => import('../account/account.routes').then((m) => m.accountRoutes) },

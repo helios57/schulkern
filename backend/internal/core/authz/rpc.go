@@ -29,6 +29,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.FamilyService/ListMyChildren": ActionOwnSession,
 	// The own appearance and language (slice 1C.2): always the caller's own account.
 	"/schulkern.account.v1.AccountService/SetAppearance": ActionOwnSession,
+	// The school settings (slice 1B.1): everyone signed in reads them, the school admin saves them.
+	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  ActionSettingsRead,
+	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

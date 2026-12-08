@@ -595,6 +595,14 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 	if res.StatusCode != 200 || decode[map[string]string](t, res)["name"] != "Schule am See" {
 		t.Fatalf("after the rename: %d", res.StatusCode)
 	}
+	// The privacy notice the login page links (slice 1B.1), once the school has one.
+	if err := settings.SaveSchool(context.Background(), s.pool, s.clock.Now(), settings.School{Name: "Schule am See", ShortName: "See", PrivacyURL: "https://www.example.ch/datenschutz"}); err != nil {
+		t.Fatal(err)
+	}
+	res = s.do("GET", "/school.json", "", nil)
+	if got := decode[map[string]string](t, res); got["privacy_url"] != "https://www.example.ch/datenschutz" || got["short_name"] != "See" {
+		t.Fatalf("with a privacy notice: %v", got)
+	}
 
 	// Without the database: 503, no detail.
 	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE school_settings RENAME TO gone`); err != nil {

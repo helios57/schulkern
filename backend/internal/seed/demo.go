@@ -105,7 +105,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := settings.SetSchool(ctx, tx, now, settings.School{Name: SchoolName, ShortName: SchoolShortName}); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE school_settings SET theme = NULL`); err != nil {
+		if _, err := tx.Exec(ctx, `
+			UPDATE school_settings SET theme = NULL, privacy_url = NULL, sign_in_microsoft = false, sign_in_google = false,
+			       login_grade = $1, version = version + 1`, settings.DefaultLoginGrade); err != nil {
 			return err
 		}
 		// A persona keeps its account (and so its sender's feedback): found in demo_personas, else,

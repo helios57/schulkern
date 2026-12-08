@@ -169,6 +169,14 @@ const ActionStaffAndLinks Action = "people.staff_and_links"
 // audit trail", school admin and DPO (read only).
 const ActionAuditRead Action = "audit.read"
 
+// ActionSettingsRead is reading the school's settings (SettingsService reads): every signed-in
+// role, data the UI needs (PROTO-CONTRACTS §5).
+const ActionSettingsRead Action = "settings.read"
+
+// ActionSettings is changing the school's settings: the PROFILES §3 row "School settings, rooms,
+// subjects, time windows, epochs of the year", the school admin alone.
+const ActionSettings Action = "settings.write"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -179,11 +187,11 @@ func Allow(s Subject, action Action) bool {
 		return false
 	}
 	switch action {
-	case ActionOwnSession, ActionOwnFeedback:
+	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionPeople:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks:
+	case ActionStaffAndLinks, ActionSettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionAuditRead:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0

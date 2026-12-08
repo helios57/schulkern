@@ -10,11 +10,26 @@ export interface TestBuild {
   videosUrl: string;
 }
 
-/** What the server tells everyone about the school (GET /school.json): its name on every page. */
+/** The school's name, short name and privacy notice as a live settings change carries them (slice 1B.1). */
+export interface SchoolNames {
+  name: string;
+  shortName: string;
+  privacyUrl: string;
+}
+
+/**
+ * What the server tells everyone about the school (GET /school.json): its name on every page, the
+ * short name in the header and on the login page, the privacy notice the login page links. A signed-in
+ * shell applies the live changes of the settings (apply()).
+ */
 @Injectable({ providedIn: 'root' })
 export class School {
   /** The school's name; empty until load() has answered. */
   readonly name = signal('');
+  /** The short name (header, login page); empty until load() has answered. */
+  readonly shortName = signal('');
+  /** The privacy notice's https address; empty for none. */
+  readonly privacyUrl = signal('');
   /** The test build, or null in production (and until load() has answered). */
   readonly testing = signal<TestBuild | null>(null);
 
@@ -25,9 +40,13 @@ export class School {
       if (!response.ok) return;
       const school = (await response.json()) as {
         name?: unknown;
+        short_name?: unknown;
+        privacy_url?: unknown;
         testing?: { build?: unknown; demo?: unknown; videos_url?: unknown };
       };
       if (typeof school.name === 'string') this.name.set(school.name);
+      this.shortName.set(typeof school.short_name === 'string' ? school.short_name : this.name());
+      this.privacyUrl.set(https(school.privacy_url));
       const testing = school.testing;
       if (testing && typeof testing.build === 'string') {
         const videos = typeof testing.videos_url === 'string' ? testing.videos_url : '';
@@ -42,4 +61,16 @@ export class School {
       console.warn('The school could not be loaded', error);
     }
   }
+
+  /** Takes the school's names from a live settings change. */
+  apply(names: SchoolNames): void {
+    this.name.set(names.name);
+    this.shortName.set(names.shortName);
+    this.privacyUrl.set(https(names.privacyUrl));
+  }
+}
+
+/** Only an absolute https address becomes a link (the server checks it too). */
+function https(value: unknown): string {
+  return typeof value === 'string' && value.startsWith('https://') ? value : '';
 }

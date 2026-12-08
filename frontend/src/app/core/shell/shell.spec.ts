@@ -33,7 +33,8 @@ describe('Shell', () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('shell', shellDictionary);
-    TestBed.inject(School).name.set('Spiel-Schule');
+    TestBed.inject(School).name.set('Freie Spiel-Schule');
+    TestBed.inject(School).shortName.set('Spiel-Schule');
     const store = TestBed.inject(SessionStore);
     store.me.set({ ...mirjam, roles });
     const fixture = TestBed.createComponent(Shell);
@@ -56,6 +57,8 @@ describe('Shell', () => {
     // One role: no role switcher; the connection is not being restored: no banner.
     expect(at('shell.account.view')).toBeNull();
     expect(at('shell.connection.lost')).toBeNull();
+    // The settings are the school admin's (slice 1B.1).
+    expect(at('shell.nav.settings')).toBeNull();
   });
 
   it('shows the Feedback button outside production only', async () => {
@@ -80,6 +83,9 @@ describe('Shell', () => {
     expect(store.view()).toBe(Role.ROLE_SCHOOL_ADMIN);
     expect(at('shell.account.role')!.textContent).toBe('Schulleitung');
     expect(at(`shell.account.role-${Role.ROLE_SCHOOL_ADMIN}`)!.getAttribute('aria-current')).toBe('true');
+    // The school admin's view has the settings: "Einstellungen" on wide screens, "Schule" on phones.
+    expect(at('shell.nav.settings')!.getAttribute('href')).toBe('/settings');
+    expect(at('shell.nav.settings')!.textContent!.trim()).toBe('EinstellungenSchule');
 
     await i18n.use('it-CH');
     await fixture.whenStable();

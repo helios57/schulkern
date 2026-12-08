@@ -2,6 +2,8 @@
    neither: the CSP is style-src 'self'). Semantic tokens only, no colour literals. */
 /* The own account (slice 1C.2): language switch and board Appearance, bundled into this one stylesheet. */
 @import './account.css';
+/* The school settings (slice 1B.1): board SettingsSchool and the login page's privacy link. */
+@import './settings.css';
 html,
 body {
   height: 100%;

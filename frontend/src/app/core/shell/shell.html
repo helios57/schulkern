@@ -1,7 +1,7 @@
 <div class="sk-app" data-e2e="shell.app" [attr.inert]="sheet() !== null ? '' : null">
   <header class="sk-brand">
     <div class="sk-logo"><sk-icon name="logo" /></div>
-    <span data-e2e="shell.brand.school">{{ school.name() }}</span>
+    <span data-e2e="shell.brand.school">{{ school.shortName() }}</span>
     <details class="sk-acct" #menu data-e2e="shell.account">
       <summary data-e2e="shell.account.open">
         <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>
@@ -61,6 +61,12 @@
       </a>
       <a routerLink="/people" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.people">
         <sk-icon name="people" />{{ i18n.t('shell.nav.people') }}
+      </a>
+    }
+    @if (admin()) {
+      <a routerLink="/settings" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.settings">
+        <sk-icon name="settings" /><span class="sk-only-desk">{{ i18n.t('shell.nav.settings') }}</span
+        ><span class="sk-only-phone">{{ i18n.t('shell.nav.settings.short') }}</span>
       </a>
     }
   </nav>

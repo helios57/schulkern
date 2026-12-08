@@ -1,0 +1,95 @@
+// SettingsService: the school's settings (PROTO-CONTRACTS §3, core.v1). REQ-CUST-GOV-024, ADR-22;
+// slice 1B.1 brings the school, the school year with its holidays and the sign-in (UJ-17.S19, S20,
+// S22). Rooms, subjects, time windows and the theme join with their slices.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROTO-CONTRACTS §5): the reads are for every signed-in role (data the UI needs);
+// the writes are the row "School settings, rooms, subjects, time windows, epochs of the year" of
+// PROFILES §3, the school admin alone.
+service SettingsService {
+  // The school's settings as they are now.
+  rpc GetSchoolSettings(GetSchoolSettingsRequest) returns (GetSchoolSettingsResponse);
+  // Saves one section. Each change is audited (one row) and reaches every open client live
+  // (SchoolSettingsChanged, scope school); nobody gets a notice (PROFILES §3, "live only").
+  // INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
+  // login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
+  // outside the demo's domain.
+  rpc SaveSchoolSettings(SaveSchoolSettingsRequest) returns (SaveSchoolSettingsResponse);
+}
+
+// The school as every page, email and printout names it.
+message SchoolIdentity {
+  string name = 1;
+  // In the header, on the login page, in emails and on printouts.
+  string short_name = 2;
+  // The address of the privacy notice, linked from the login page; empty for none. Starts with https://.
+  string privacy_url = 3;
+}
+
+// A holiday or a day off; a single day has last_day = first_day.
+message Holiday {
+  string name = 1;
+  schulkern.common.v1.LocalDate first_day = 2;
+  schulkern.common.v1.LocalDate last_day = 3;
+}
+
+// The school year (first and last school day) and its holidays, sorted by date.
+message SchoolCalendar {
+  // Unset while the school has no year.
+  schulkern.common.v1.LocalDate first_day = 1;
+  schulkern.common.v1.LocalDate last_day = 2;
+  repeated Holiday holidays = 3;
+}
+
+// The sign-in methods besides the sign-in link, which is always on, and the login grade.
+message SignInSettings {
+  bool microsoft = 1;
+  bool google = 2;
+  // The HarmoS grade from which students get their own login (9 is OS 7).
+  int32 login_grade = 3;
+}
+
+message SchoolSettings {
+  SchoolIdentity school = 1;
+  SchoolCalendar calendar = 2;
+  SignInSettings sign_in = 3;
+  // Counts the changes: a client drops a live change that is not newer than what it holds.
+  int64 version = 4;
+}
+
+message GetSchoolSettingsRequest {}
+
+message GetSchoolSettingsResponse {
+  SchoolSettings settings = 1;
+}
+
+message SaveSchoolSettingsRequest {
+  // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // The section to save; the others stay as they are.
+  oneof section {
+    SchoolIdentity school = 2;
+    // Entries without a name or a first day are left out; a last day before the first is the first.
+    SchoolCalendar calendar = 3;
+    SignInSettings sign_in = 4;
+  }
+}
+
+message SaveSchoolSettingsResponse {
+  SchoolSettings settings = 1;
+  // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// The event of a change (type "schulkern.core.v1.SchoolSettingsChanged", scope school, row_version
+// the version): the settings after it. They are no secret to anyone signed in.
+message SchoolSettingsChanged {
+  SchoolSettings settings = 1;
+}

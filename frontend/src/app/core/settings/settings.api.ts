@@ -1,0 +1,58 @@
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { firstValueFrom } from 'rxjs';
+import {
+  SaveSchoolSettingsRequest,
+  SaveSchoolSettingsResponse,
+  SchoolSettings,
+  SchoolSettingsChanged,
+  SettingsServiceDefinition,
+} from '../../../gen/schulkern/core/v1/settings';
+import { EventStream } from '../rpc/events';
+import { SETTINGS_CHANGED } from '../rpc/session.store';
+
+/**
+ * The school settings (SettingsService) for the settings page. `settings` holds the newest version
+ * this page knows: its own saves, the live changes of another admin, and a reload after a gap.
+ */
+@Injectable()
+export class SettingsApi {
+  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly service = SettingsServiceDefinition;
+  /** The settings; null until the first answer. */
+  readonly settings = signal<SchoolSettings | null>(null);
+
+  constructor() {
+    const events = inject(EventStream);
+    const live = events.of(SETTINGS_CHANGED).subscribe((event) => {
+      const changed = SchoolSettingsChanged.decode(event.payload).settings;
+      if (changed) this.take(changed);
+    });
+    const snapshots = events.snapshots.subscribe(() => void this.load().catch(() => undefined));
+    inject(DestroyRef).onDestroy(() => {
+      live.unsubscribe();
+      snapshots.unsubscribe();
+    });
+  }
+
+  async load(): Promise<void> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getSchoolSettings, {}),
+    );
+    if (answer.settings) this.take(answer.settings);
+  }
+
+  async save(request: SaveSchoolSettingsRequest): Promise<SaveSchoolSettingsResponse> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveSchoolSettings, request),
+    );
+    if (answer.settings) this.take(answer.settings);
+    return answer;
+  }
+
+  /** Keeps the newer of two versions: a live change older than what the page holds is dropped. */
+  private take(next: SchoolSettings): void {
+    const held = this.settings();
+    if (!held || next.version >= held.version) this.settings.set(next);
+  }
+}

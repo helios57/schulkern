@@ -5,6 +5,8 @@
   "nav.start": "Start",
   "nav.overview": "Overview",
   "nav.people": "People",
+  "nav.settings": "Settings",
+  "nav.settings.short": "School",
   "feedback.open": "Feedback",
   "account.label": "Account of {name}",
   "account.view": "View",

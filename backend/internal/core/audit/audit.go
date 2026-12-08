@@ -26,7 +26,12 @@ const (
 	KindStudent  Kind = "STUDENT"
 	KindGuardian Kind = "GUARDIAN"
 	KindStaff    Kind = "STAFF"
+	// KindSchool is the school's settings (slice 1B.1); its subject is SchoolID.
+	KindSchool Kind = "SCHOOL"
 )
+
+// SchoolID is the subject of an entry about the school's settings: there is one school.
+const SchoolID = "00000000-0000-0000-0000-000000000000"
 
 // Action names what was done. The UI renders it in the reader's language.
 type Action string
@@ -55,6 +60,10 @@ const (
 	// AccountLocked and AccountUnlocked: a person's account (before and after: the status).
 	AccountLocked   Action = "ACCOUNT_LOCKED"
 	AccountUnlocked Action = "ACCOUNT_UNLOCKED"
+
+	// SettingsChanged: a section of the school settings saved (slice 1B.1); field is the section
+	// (school, calendar, sign_in), before and after its values as JSON.
+	SettingsChanged Action = "SETTINGS_CHANGED"
 )
 
 // Entry is one row to append.

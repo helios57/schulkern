@@ -10,7 +10,7 @@
 <div class="sk-auth">
   <div class="sk-auth-head">
     <div class="sk-logo sk-logo--lg"><sk-icon name="logo" /></div>
-    <h1 class="sk-h1" data-e2e="auth.login.school">{{ school.name() }}</h1>
+    <h1 class="sk-h1" data-e2e="auth.login.school">{{ school.shortName() }}</h1>
     <p class="sk-muted sk-m0">{{ i18n.t('auth.login.lead') }}</p>
   </div>
 
@@ -55,15 +55,30 @@
 
   <p class="sk-xs sk-muted sk-m0 sk-text-center">{{ i18n.t('auth.login.invite') }}</p>
 
-  @if (school.testing(); as testing) {
+  @if (school.testing() || school.privacyUrl()) {
     <div class="sk-auth-foot">
-      <span skChip tone="accent" data-e2e="auth.login.test"
-        ><sk-icon name="flask" />{{ i18n.t('shell.test.chip', { build: testing.build }) }}</span
-      >
-      @if (testing.demo) {
-        <a skButton variant="ghost" [type]="null" routerLink="/demo" data-e2e="auth.login.demo">{{
-          i18n.t('auth.demo.title')
-        }}</a>
+      @if (school.testing(); as testing) {
+        <span skChip tone="accent" data-e2e="auth.login.test"
+          ><sk-icon name="flask" />{{ i18n.t('shell.test.chip', { build: testing.build }) }}</span
+        >
+        @if (testing.demo) {
+          <a skButton variant="ghost" [type]="null" routerLink="/demo" data-e2e="auth.login.demo">{{
+            i18n.t('auth.demo.title')
+          }}</a>
+        }
+      }
+      @if (school.privacyUrl(); as privacy) {
+        <a
+          skButton
+          variant="ghost"
+          [type]="null"
+          class="sk-auth-privacy"
+          [href]="privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-e2e="auth.login.privacy"
+          >{{ i18n.t('auth.login.privacy') }}</a
+        >
       }
     </div>
   }

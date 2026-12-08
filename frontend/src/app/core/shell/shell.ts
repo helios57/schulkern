@@ -67,6 +67,8 @@ export class Shell {
   protected readonly roleLabel = computed(() => this.label(this.session.view()));
   /** The office's view (secretary, school admin) has the dashboard and the people (slice 1A.1). */
   protected readonly office = computed(() => officeView(this.session.view()));
+  /** The school admin's view has the settings (slice 1B.1). */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** The socket is down and being restored: the system banner says so (live region). */
   protected readonly lost = computed(() => this.session.connection.state() === ConnectionState.Reconnecting);
   /** Outside production every page has the Feedback button (ADR-25); production has no feedback. */

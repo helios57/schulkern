@@ -24,11 +24,13 @@ const staffMask = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenSta
 
 // The SQL of the status of an account (users u) and of a student, who has an account only from her
 // invitation on: without one she is NOT_INVITED from the login grade on and has no login below it.
-// $1 of every query is today, $2 the login grade.
+// $1 of every query is today, $2 the default login grade; the school's own (school_settings, slice
+// 1B.1) wins.
 const (
 	enrolledToday = `e.student_id = s.student_id AND e.active_period @> $1::date`
 	studentStatus = `CASE WHEN u.user_id IS NOT NULL THEN u.status
-		WHEN e.grade >= $2 THEN 'NOT_INVITED' ELSE 'NO_LOGIN' END`
+		WHEN e.grade >= ` + loginGrade + ` THEN 'NOT_INVITED' ELSE 'NO_LOGIN' END`
+	loginGrade = `coalesce((SELECT login_grade FROM school_settings), $2)`
 	// The coach: the own one, else the class teacher.
 	coachJoin = `LEFT JOIN users co ON co.user_id = coalesce(e.coach_user_id, c.class_teacher_user_id)`
 	// Sorted as people read names: by last name, then first name, accents ignored (ICU root).
@@ -493,7 +495,7 @@ func CountAttention(ctx context.Context, db Querier, today time.Time) (Attention
 		SELECT (SELECT count(*) FROM users WHERE status = 'INVITED'),
 		       (SELECT count(*) FROM users WHERE status = 'NOT_INVITED')
 		     + (SELECT count(*) FROM students s JOIN student_enrollments e ON `+enrolledToday+`
-		        WHERE s.user_id IS NULL AND e.grade >= $2)`,
+		        WHERE s.user_id IS NULL AND e.grade >= `+loginGrade+`)`,
 		today.Format(time.DateOnly), LoginGrade).Scan(&a.InvitationsOpen, &a.NotInvited)
 	if err != nil {
 		return Attention{}, fmt.Errorf("people: counting the dashboard: %w", err)

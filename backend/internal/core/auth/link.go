@@ -125,7 +125,7 @@ func (s *Service) sendLink(ctx context.Context, job jobs.Job) error {
 	}
 
 	l := i18n.Parse(locale)
-	params := map[string]string{"first_name": firstName, "school": school.Name, "link": s.baseURL + ConfirmPath + "#" + token}
+	params := map[string]string{"first_name": firstName, "school": school.ShortName, "link": s.baseURL + ConfirmPath + "#" + token}
 	err = s.mailer.Send(ctx, notify.Message{
 		To:      []string{email},
 		Subject: i18n.T(l, i18n.MailMagicLinkSubject, params),

@@ -1,0 +1,389 @@
+<header class="sk-pagehead">
+  <div>
+    @if (year(); as label) {
+      <div class="sk-over" data-e2e="settings.year">{{ i18n.t('settings.calendar.year', { year: label }) }}</div>
+    }
+    <h1 class="sk-h1">{{ i18n.t('settings.title') }}</h1>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="settings.failed">
+    <sk-icon name="alert" />{{ i18n.t('settings.error.load') }}
+  </p>
+}
+
+@if (settings(); as s) {
+  <div class="sk-cols">
+    <div class="sk-st-col">
+      <!-- Schule -->
+      <section class="sk-card sk-st-card" aria-labelledby="st-t-school" data-e2e="settings.school">
+        <div class="sk-st-head">
+          <h2 class="sk-h3" id="st-t-school">{{ i18n.t('settings.school.title') }}</h2>
+          @if (editing() !== 'school') {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-st-edit"
+              [attr.aria-label]="i18n.t('settings.school.edit')"
+              [disabled]="editing() !== null"
+              (click)="open('school')"
+              data-e2e="settings.school.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          }
+        </div>
+        @if (editing() === 'school') {
+          <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('school')">
+            <sk-field
+              [label]="i18n.t('settings.school.name')"
+              [error]="tried() && schoolErrors().name ? i18n.t(schoolErrors().name!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="organization"
+                [value]="school().name"
+                (input)="setSchool({ name: value($event) })"
+                data-e2e="settings.school.name"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('settings.school.short')"
+              [help]="i18n.t('settings.school.short.help')"
+              [error]="tried() && schoolErrors().shortName ? i18n.t(schoolErrors().shortName!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [value]="school().shortName"
+                (input)="setSchool({ shortName: value($event) })"
+                data-e2e="settings.school.short"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('settings.school.privacy')"
+              [help]="i18n.t('settings.school.privacy.help')"
+              [error]="tried() && schoolErrors().privacyUrl ? i18n.t(schoolErrors().privacyUrl!) : undefined"
+            >
+              <input
+                skInput
+                type="url"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="school().privacyUrl"
+                (input)="setSchool({ privacyUrl: value($event) })"
+                data-e2e="settings.school.privacy"
+              />
+            </sk-field>
+            @if (serverError(); as e) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.school.failed">{{ i18n.t(e.key, e.params) }}</p>
+            }
+            <div class="sk-actions">
+              <button skButton (click)="cancel()" data-e2e="settings.school.cancel">
+                {{ i18n.t('settings.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.school.save">
+                {{ i18n.t('settings.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <dl class="sk-kv">
+            <dt>{{ i18n.t('settings.school.name') }}</dt>
+            <dd data-e2e="settings.school.name.value">{{ s.school?.name }}</dd>
+            <dt>{{ i18n.t('settings.school.short') }}</dt>
+            <dd data-e2e="settings.school.short.value">{{ s.school?.shortName }}</dd>
+            <dt>{{ i18n.t('settings.school.privacy') }}</dt>
+            <dd class="sk-wrap-anywhere" data-e2e="settings.school.privacy.value">
+              {{ s.school?.privacyUrl || i18n.t('settings.school.privacy.none') }}
+            </dd>
+          </dl>
+          <p class="sk-help sk-m0">{{ i18n.t('settings.school.help') }}</p>
+        }
+        <div class="sk-xs sk-muted" role="status" data-e2e="settings.school.saved">
+          @if (saved()?.section === 'school') {
+            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
+          }
+        </div>
+      </section>
+
+      <!-- Schuljahr und Ferien -->
+      <section class="sk-card sk-st-card" aria-labelledby="st-t-cal" data-e2e="settings.calendar">
+        <div class="sk-st-head">
+          <h2 class="sk-h3" id="st-t-cal">{{ i18n.t('settings.calendar.title') }}</h2>
+          @if (editing() !== 'calendar') {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-st-edit"
+              [attr.aria-label]="i18n.t('settings.calendar.edit')"
+              [disabled]="editing() !== null"
+              (click)="open('calendar')"
+              data-e2e="settings.calendar.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          }
+        </div>
+        @if (editing() === 'calendar') {
+          <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('calendar')">
+            <div class="sk-fieldrow">
+              <sk-field
+                [label]="i18n.t('settings.calendar.first')"
+                [error]="tried() && calendarErrors().from ? i18n.t(calendarErrors().from!) : undefined"
+              >
+                <input
+                  skInput
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [placeholder]="i18n.t('settings.datePlaceholder')"
+                  [value]="calendar().from"
+                  (input)="setCalendar({ from: value($event) })"
+                  data-e2e="settings.calendar.first"
+                />
+              </sk-field>
+              <sk-field
+                [label]="i18n.t('settings.calendar.last')"
+                [error]="tried() && calendarErrors().to ? i18n.t(calendarErrors().to!) : undefined"
+              >
+                <input
+                  skInput
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [placeholder]="i18n.t('settings.datePlaceholder')"
+                  [value]="calendar().to"
+                  (input)="setCalendar({ to: value($event) })"
+                  data-e2e="settings.calendar.last"
+                />
+              </sk-field>
+            </div>
+            <ul class="sk-st-list" [attr.aria-label]="i18n.t('settings.calendar.list')">
+              @for (h of calendar().holidays; track h.id) {
+                <li class="sk-st-holiday" data-e2e="settings.holiday">
+                  <div class="sk-st-holiday-in" role="group" [attr.aria-label]="holidayLabel(h.name)">
+                    <div class="sk-st-holiday-row">
+                      <sk-field [label]="i18n.t('settings.calendar.holiday.name')" class="sk-grow">
+                        <input
+                          skInput
+                          type="text"
+                          autocomplete="off"
+                          [value]="h.name"
+                          (input)="setHoliday(h.id, { name: value($event) })"
+                          data-e2e="settings.holiday.name"
+                        />
+                      </sk-field>
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--icon"
+                        [attr.aria-label]="i18n.t('settings.calendar.holiday.remove', { name: holidayLabel(h.name) })"
+                        (click)="removeHoliday(h.id)"
+                        data-e2e="settings.holiday.remove"
+                      >
+                        <sk-icon name="trash" />
+                      </button>
+                    </div>
+                    <div class="sk-st-dates">
+                      <sk-field
+                        [label]="i18n.t('settings.calendar.holiday.from')"
+                        [error]="
+                          tried() && calendarErrors().holidays[h.id]?.from
+                            ? i18n.t(calendarErrors().holidays[h.id]!.from!)
+                            : undefined
+                        "
+                      >
+                        <input
+                          skInput
+                          type="text"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          [placeholder]="i18n.t('settings.datePlaceholder')"
+                          [value]="h.from"
+                          (input)="setHoliday(h.id, { from: value($event) })"
+                          data-e2e="settings.holiday.from"
+                        />
+                      </sk-field>
+                      <sk-field
+                        [label]="i18n.t('settings.calendar.holiday.to')"
+                        [error]="
+                          tried() && calendarErrors().holidays[h.id]?.to
+                            ? i18n.t(calendarErrors().holidays[h.id]!.to!)
+                            : undefined
+                        "
+                      >
+                        <input
+                          skInput
+                          type="text"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          [placeholder]="i18n.t('settings.datePlaceholder')"
+                          [value]="h.to"
+                          (input)="setHoliday(h.id, { to: value($event) })"
+                          data-e2e="settings.holiday.to"
+                        />
+                      </sk-field>
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+            <button skButton class="sk-self-start" (click)="addHoliday()" data-e2e="settings.holiday.add">
+              <sk-icon name="plus" />{{ i18n.t('settings.calendar.add') }}
+            </button>
+            <p class="sk-help sk-m0">{{ i18n.t('settings.calendar.formHelp') }}</p>
+            @if (serverError(); as e) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.calendar.failed">
+                {{ i18n.t(e.key, e.params) }}
+              </p>
+            }
+            <div class="sk-actions">
+              <button skButton (click)="cancel()" data-e2e="settings.calendar.cancel">
+                {{ i18n.t('settings.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.calendar.save">
+                {{ i18n.t('settings.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          @if (year(); as label) {
+            <dl class="sk-kv">
+              <dt>{{ i18n.t('settings.calendar.year', { year: label }) }}</dt>
+              <dd class="sk-num" data-e2e="settings.calendar.dates">{{ yearDates() }}</dd>
+            </dl>
+          } @else {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="settings.calendar.none">{{ i18n.t('settings.calendar.none') }}</p>
+          }
+          <ul class="sk-st-list" [attr.aria-label]="i18n.t('settings.calendar.list')">
+            @for (h of s.calendar?.holidays ?? []; track $index) {
+              <li class="sk-sm sk-st-item" data-e2e="settings.calendar.holiday">
+                <span class="sk-strong" data-e2e="settings.calendar.holiday.name">{{ h.name }}</span>
+                <span class="sk-num" data-e2e="settings.calendar.holiday.dates">{{ holidayDates(h) }}</span>
+              </li>
+            }
+          </ul>
+          <p class="sk-help sk-m0">{{ i18n.t('settings.calendar.help') }}</p>
+        }
+        <div class="sk-xs sk-muted" role="status" data-e2e="settings.calendar.saved">
+          @if (saved()?.section === 'calendar') {
+            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="sk-st-col">
+      <!-- Anmeldung -->
+      <section class="sk-card sk-st-card" aria-labelledby="st-t-signin" data-e2e="settings.signin">
+        <div class="sk-st-head">
+          <h2 class="sk-h3" id="st-t-signin">{{ i18n.t('settings.signin.title') }}</h2>
+          @if (editing() !== 'signIn') {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-st-edit"
+              [attr.aria-label]="i18n.t('settings.signin.edit')"
+              [disabled]="editing() !== null"
+              (click)="open('signIn')"
+              data-e2e="settings.signin.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          }
+        </div>
+        @if (editing() === 'signIn') {
+          <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('signIn')">
+            <fieldset class="sk-st-set">
+              <legend class="sk-label">{{ i18n.t('settings.signin.methods') }}</legend>
+              <div class="sk-sm sk-st-method sk-st-method--plain" data-e2e="settings.signin.link">
+                <span class="sk-grow sk-st-method-name"
+                  ><span class="sk-strong">{{ i18n.t('settings.signin.link') }}</span>
+                  <span class="sk-xs sk-muted">{{ i18n.t('settings.signin.link.always') }}</span></span
+                >
+                <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('settings.signin.on') }}</span>
+              </div>
+              <label class="sk-switch" data-e2e="settings.signin.microsoft.switch">
+                <input
+                  type="checkbox"
+                  [checked]="signIn().microsoft"
+                  (change)="setSignIn({ microsoft: checked($event) })"
+                  data-e2e="settings.signin.microsoft"
+                /><span></span>{{ i18n.t('settings.signin.microsoft') }}
+              </label>
+              <label class="sk-switch" data-e2e="settings.signin.google.switch">
+                <input
+                  type="checkbox"
+                  [checked]="signIn().google"
+                  (change)="setSignIn({ google: checked($event) })"
+                  data-e2e="settings.signin.google"
+                /><span></span>{{ i18n.t('settings.signin.google') }}
+              </label>
+            </fieldset>
+            <sk-field [label]="i18n.t('settings.signin.grade')" [help]="i18n.t('settings.signin.grade.help')">
+              <select skInput (change)="setSignIn({ grade: +value($event) })" data-e2e="settings.signin.grade">
+                @for (g of grades; track g) {
+                  <option [value]="g" [selected]="signIn().grade === g">{{ gradeLabel(g) }}</option>
+                }
+              </select>
+            </sk-field>
+            @if (serverError(); as e) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.signin.failed">{{ i18n.t(e.key, e.params) }}</p>
+            }
+            <div class="sk-actions">
+              <button skButton (click)="cancel()" data-e2e="settings.signin.cancel">
+                {{ i18n.t('settings.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.signin.save">
+                {{ i18n.t('settings.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <ul class="sk-st-list" [attr.aria-label]="i18n.t('settings.signin.methods')">
+            <li class="sk-sm sk-st-method" data-e2e="settings.signin.method">
+              <span class="sk-grow sk-st-method-name"
+                ><span class="sk-strong" data-e2e="settings.signin.method.name">{{
+                  i18n.t('settings.signin.link')
+                }}</span>
+                <span class="sk-xs sk-muted">{{ i18n.t('settings.signin.link.note') }}</span></span
+              >
+              <span skChip tone="ok" data-e2e="settings.signin.method.state"
+                ><sk-icon name="check" />{{ i18n.t('settings.signin.on') }}</span
+              >
+            </li>
+            @for (m of methods(); track m.key) {
+              <li class="sk-sm sk-st-method" data-e2e="settings.signin.method">
+                <span class="sk-grow sk-strong" data-e2e="settings.signin.method.name">{{ i18n.t(m.key) }}</span>
+                @if (m.on) {
+                  <span skChip tone="ok" data-e2e="settings.signin.method.state"
+                    ><sk-icon name="check" />{{ i18n.t('settings.signin.on') }}</span
+                  >
+                } @else {
+                  <span skChip data-e2e="settings.signin.method.state"
+                    ><sk-icon name="minus" />{{ i18n.t('settings.signin.off') }}</span
+                  >
+                }
+              </li>
+            }
+          </ul>
+          <dl class="sk-kv">
+            <dt>{{ i18n.t('settings.signin.grade') }}</dt>
+            <dd data-e2e="settings.signin.grade.value">{{ gradeLabel(s.signIn?.loginGrade || 9) }}</dd>
+          </dl>
+          <p class="sk-help sk-m0">{{ i18n.t('settings.signin.help') }}</p>
+        }
+        <div class="sk-xs sk-muted" role="status" data-e2e="settings.signin.saved">
+          @if (saved()?.section === 'signIn') {
+            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+}

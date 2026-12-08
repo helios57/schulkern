@@ -1,0 +1,409 @@
+package settingsrpc_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+type site struct {
+	t     *testing.T
+	pool  *pgxpool.Pool
+	clock *clocktest.FakeClock
+	svc   *settingsrpc.Service
+}
+
+func newSite(t *testing.T, domain notify.MailDomain) *site {
+	t.Helper()
+	pool := testfx.NewPool(t)
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	return &site{t: t, pool: pool, clock: clk, svc: settingsrpc.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)), domain)}
+}
+
+// as is the context of a call by a seeded persona.
+func (s *site) as(persona string) context.Context {
+	s.t.Helper()
+	p, _ := seed.ByPersona(persona)
+	var id string
+	if err := s.pool.QueryRow(context.Background(), `SELECT user_id::text FROM users WHERE email = $1`, p.Email).Scan(&id); err != nil {
+		s.t.Fatal(err)
+	}
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: "s-" + persona, Roles: p.Roles})
+}
+
+func (s *site) count(sql string, args ...any) int {
+	s.t.Helper()
+	var n int
+	if err := s.pool.QueryRow(context.Background(), sql, args...).Scan(&n); err != nil {
+		s.t.Fatalf("%s: %v", sql, err)
+	}
+	return n
+}
+
+func (s *site) audits() int {
+	return s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED'`)
+}
+
+func (s *site) get() *corev1.SchoolSettings {
+	s.t.Helper()
+	out, err := s.svc.GetSchoolSettings(s.as(seed.Karin.Persona), &corev1.GetSchoolSettingsRequest{})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return out.GetSettings()
+}
+
+var keys = func() func() string {
+	var mu sync.Mutex
+	n := 0
+	return func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		n++
+		return "00000000-0000-4000-8000-" + strings.Repeat("0", 12-len(itoa(n))) + itoa(n)
+	}
+}()
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	s := ""
+	for ; n > 0; n /= 10 {
+		s = string(rune('0'+n%10)) + s
+	}
+	return s
+}
+
+func d(y, m, day int) *commonv1.LocalDate {
+	return &commonv1.LocalDate{Year: int32(y), Month: int32(m), Day: int32(day)}
+}
+
+func school(name, short, privacy string) *corev1.SaveSchoolSettingsRequest {
+	return &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_School{
+		School: &corev1.SchoolIdentity{Name: name, ShortName: short, PrivacyUrl: privacy}}}
+}
+
+func code(err error) codes.Code { return status.Code(err) }
+
+// Every signed-in person reads the settings; nobody without a session.
+func TestGet_theSeededSettingsForEveryone(t *testing.T) {
+	s := newSite(t, "")
+	for _, persona := range []string{seed.Karin.Persona, seed.Mirjam.Persona, seed.Nora.Persona} {
+		out, err := s.svc.GetSchoolSettings(s.as(persona), &corev1.GetSchoolSettingsRequest{})
+		if err != nil {
+			t.Fatalf("%s: %v", persona, err)
+		}
+		got := out.GetSettings()
+		if got.GetSchool().GetShortName() != seed.SchoolShortName || got.GetSchool().GetPrivacyUrl() != "" ||
+			got.GetSignIn().GetLoginGrade() != 9 || got.GetSignIn().GetMicrosoft() || got.GetSignIn().GetGoogle() {
+			t.Fatalf("%s: %v", persona, got)
+		}
+		c := got.GetCalendar()
+		if !proto.Equal(c.GetFirstDay(), d(2026, 8, 17)) || !proto.Equal(c.GetLastDay(), d(2027, 7, 2)) || len(c.GetHolidays()) != 8 ||
+			c.GetHolidays()[6].GetName() != "Pfingstmontag" || !proto.Equal(c.GetHolidays()[6].GetLastDay(), d(2027, 5, 17)) {
+			t.Fatalf("calendar %v", c)
+		}
+	}
+	if _, err := s.svc.GetSchoolSettings(context.Background(), &corev1.GetSchoolSettingsRequest{}); code(err) != codes.Unauthenticated {
+		t.Fatalf("without a session: %v", err)
+	}
+	if _, err := s.svc.SaveSchoolSettings(context.Background(), school("A", "B", "")); code(err) != codes.Unauthenticated {
+		t.Fatalf("save without a session: %v", err)
+	}
+}
+
+// UJ-17.S19: saved, audited once with before and after, live to the whole school.
+func TestSaveSchool_auditedOnceAndLive(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	before := s.get().GetVersion()
+	req := school(" Freie Spiel-Schule ", "Spielschule", " https://www.example.ch/datenschutz ")
+	out, err := s.svc.SaveSchoolSettings(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := out.GetSettings()
+	if got.GetSchool().GetName() != "Freie Spiel-Schule" || got.GetSchool().GetShortName() != "Spielschule" ||
+		got.GetSchool().GetPrivacyUrl() != "https://www.example.ch/datenschutz" || got.GetVersion() != before+1 ||
+		!out.GetSavedAt().AsTime().Equal(testfx.FixtureStart()) {
+		t.Fatalf("saved %v at %v", got, out.GetSavedAt())
+	}
+	if school, err := settings.ReadSchool(context.Background(), s.pool); err != nil || school.ShortName != "Spielschule" || school.PrivacyURL == "" {
+		t.Fatalf("read %v %v", school, err)
+	}
+	var field, was, is, kind, subject string
+	var roles int32
+	if err := s.pool.QueryRow(context.Background(), `
+		SELECT field, before_value, after_value, subject_kind, subject_id::text, actor_roles FROM admin_audit_log WHERE action = $1`,
+		string(audit.SettingsChanged)).Scan(&field, &was, &is, &kind, &subject, &roles); err != nil {
+		t.Fatal(err)
+	}
+	if field != "school" || !strings.Contains(was, `"short_name":"Spiel-Schule"`) || !strings.Contains(is, `"short_name":"Spielschule"`) ||
+		kind != "SCHOOL" || subject != audit.SchoolID || roles != int32(authz.RoleSchoolAdmin) {
+		t.Fatalf("audit %s %s → %s, %s %s %d", field, was, is, kind, subject, roles)
+	}
+	var payload []byte
+	var scopes []string
+	if err := s.pool.QueryRow(context.Background(), `SELECT payload, scopes FROM domain_events WHERE type = $1`, settingsrpc.EventType).
+		Scan(&payload, &scopes); err != nil {
+		t.Fatal(err)
+	}
+	ev := &corev1.SchoolSettingsChanged{}
+	if err := proto.Unmarshal(payload, ev); err != nil || ev.GetSettings().GetSchool().GetShortName() != "Spielschule" ||
+		len(scopes) != 1 || scopes[0] != "school" {
+		t.Fatalf("event %v %v %v", ev, scopes, err)
+	}
+
+	// The same request again (a lost answer): the first answer, nothing twice.
+	again, err := s.svc.SaveSchoolSettings(ctx, req)
+	if err != nil || !proto.Equal(again, out) || s.audits() != 1 {
+		t.Fatalf("retry: %v %v, %d audit rows", again, err, s.audits())
+	}
+	// Saving the same values with a new form changes nothing: no row, no event, the same version.
+	same, err := s.svc.SaveSchoolSettings(ctx, school("Freie Spiel-Schule", "Spielschule", "https://www.example.ch/datenschutz"))
+	if err != nil || same.GetSettings().GetVersion() != before+1 || s.audits() != 1 ||
+		s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, settingsrpc.EventType) != 1 {
+		t.Fatalf("unchanged save: %v %v", same, err)
+	}
+	// Clearing the privacy notice is a change.
+	if out, err := s.svc.SaveSchoolSettings(ctx, school("Freie Spiel-Schule", "Spielschule", "")); err != nil || out.GetSettings().GetSchool().GetPrivacyUrl() != "" || s.audits() != 2 {
+		t.Fatalf("clearing: %v %v", out, err)
+	}
+	// A key of another command, or of another person, is refused.
+	if _, err := s.svc.SaveSchoolSettings(s.as(seed.Andrea.Persona), &corev1.SaveSchoolSettingsRequest{
+		IdempotencyKey: req.GetIdempotencyKey(), Section: req.GetSection()}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a key of another person: %v", err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `
+		INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
+		SELECT '00000000-0000-4000-9000-000000000001', user_id, 'CreateStudent', '\x'::bytea, $2 FROM users WHERE email = $1`,
+		seed.Karin.Email, testfx.FixtureStart()); err != nil {
+		t.Fatal(err)
+	}
+	other := school("A", "B", "")
+	other.IdempotencyKey = "00000000-0000-4000-9000-000000000001"
+	if _, err := s.svc.SaveSchoolSettings(ctx, other); code(err) != codes.InvalidArgument {
+		t.Fatalf("a key of another command: %v", err)
+	}
+}
+
+func TestSaveSchool_refusesBadInput(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	cases := map[string]*corev1.SaveSchoolSettingsRequest{
+		"name":        school("  ", "S", ""),
+		"short_name":  school("Schule", "", ""),
+		"privacy_url": school("Schule", "S", "http://www.example.ch/datenschutz"),
+	}
+	for _, bad := range []string{"https://", "https://www.example.ch/da tenschutz", "https://user@www.example.ch/", "ftp://www.example.ch",
+		"https://www.example.ch/" + strings.Repeat("a", 500), "https:///path"} {
+		cases["privacy_url "+bad] = school("Schule", "S", bad)
+	}
+	cases["name long"] = school(strings.Repeat("n", 101), "S", "")
+	cases["short_name long"] = school("Schule", strings.Repeat("s", 41), "")
+	cases["name control"] = school("Sch\x00ule", "S", "")
+	for what, req := range cases {
+		_, err := s.svc.SaveSchoolSettings(ctx, req)
+		want := strings.Fields(what)[0]
+		if code(err) != codes.InvalidArgument || status.Convert(err).Message() != want {
+			t.Errorf("%s: %v, want INVALID_ARGUMENT %s", what, err, want)
+		}
+	}
+	if _, err := s.svc.SaveSchoolSettings(ctx, &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys()}); code(err) != codes.InvalidArgument {
+		t.Errorf("no section: %v", err)
+	}
+	if _, err := s.svc.SaveSchoolSettings(ctx, &corev1.SaveSchoolSettingsRequest{IdempotencyKey: "nope", Section: school("A", "B", "").GetSection()}); code(err) != codes.InvalidArgument {
+		t.Errorf("a key that is no UUID: %v", err)
+	}
+	if s.audits() != 0 || s.get().GetSchool().GetShortName() != seed.SchoolShortName {
+		t.Fatal("a refused save changed something")
+	}
+}
+
+// On the public demo the privacy notice must be on the demo's own domain.
+func TestSaveSchool_demoKeepsItsLinksOnItsDomain(t *testing.T) {
+	s := newSite(t, "demo.example.ch")
+	ctx := s.as(seed.Karin.Persona)
+	if _, err := s.svc.SaveSchoolSettings(ctx, school("Schule", "S", "https://www.example.ch/datenschutz")); code(err) != codes.FailedPrecondition ||
+		status.Convert(err).Message() != "link_domain:demo.example.ch" {
+		t.Fatalf("a foreign link on the demo: %v", err)
+	}
+	for _, ok := range []string{"https://demo.example.ch/datenschutz", "https://www.DEMO.example.ch/x"} {
+		if _, err := s.svc.SaveSchoolSettings(ctx, school("Schule", "S", ok)); err != nil {
+			t.Fatalf("%s: %v", ok, err)
+		}
+	}
+}
+
+func calendar(first, last *commonv1.LocalDate, holidays ...*corev1.Holiday) *corev1.SaveSchoolSettingsRequest {
+	return &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_Calendar{
+		Calendar: &corev1.SchoolCalendar{FirstDay: first, LastDay: last, Holidays: holidays}}}
+}
+
+// UJ-17.S20: the list is sorted, a single day is one date, incomplete entries are left out.
+func TestSaveCalendar_sortedSingleDaysAndIncompleteEntries(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	var keep []*corev1.Holiday
+	for _, h := range s.get().GetCalendar().GetHolidays() {
+		if h.GetName() != "Pfingstmontag" {
+			keep = append(keep, h)
+		}
+	}
+	keep = append(keep,
+		&corev1.Holiday{Name: " Schulentwicklungstag ", FirstDay: d(2026, 11, 13)},
+		&corev1.Holiday{Name: "Ohne Datum"},
+		&corev1.Holiday{FirstDay: d(2026, 11, 20)},
+		&corev1.Holiday{Name: "Rückwärts", FirstDay: d(2027, 6, 4), LastDay: d(2027, 6, 1)},
+	)
+	out, err := s.svc.SaveSchoolSettings(ctx, calendar(d(2026, 8, 17), d(2027, 7, 2), keep...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, h := range out.GetSettings().GetCalendar().GetHolidays() {
+		names = append(names, h.GetName())
+		if h.GetName() == "Schulentwicklungstag" && !proto.Equal(h.GetLastDay(), d(2026, 11, 13)) ||
+			h.GetName() == "Rückwärts" && !proto.Equal(h.GetLastDay(), d(2027, 6, 4)) {
+			t.Errorf("%s: %v", h.GetName(), h)
+		}
+	}
+	want := "Herbstferien,Schulentwicklungstag,Weihnachtsferien,Sportferien,Karfreitag bis Ostermontag,Frühlingsferien,Auffahrt und Brückentag,Rückwärts,Sommerferien"
+	if strings.Join(names, ",") != want || s.audits() != 1 {
+		t.Fatalf("holidays %v, %d audit rows", names, s.audits())
+	}
+
+	// A year into the next one, a year of one day and an impossible holiday are refused.
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-01)')`); err != nil {
+		t.Fatal(err)
+	}
+	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
+		"first_day": calendar(d(2026, 8, 17), d(2027, 8, 20)),
+		"last_day":  calendar(d(2026, 8, 17), d(2026, 8, 17)),
+		"holiday":   calendar(d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: "X", FirstDay: d(2027, 2, 30)}),
+	} {
+		if _, err := s.svc.SaveSchoolSettings(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
+		"first_day": calendar(d(2026, 2, 30), d(2027, 7, 2)),
+		"last_day":  calendar(d(2026, 8, 17), d(0, 13, 1)),
+		"holiday":   calendar(d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: strings.Repeat("x", 101), FirstDay: d(2027, 2, 1)}),
+	} {
+		if _, err := s.svc.SaveSchoolSettings(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	if s.audits() != 1 {
+		t.Fatalf("a refused calendar was audited: %d", s.audits())
+	}
+}
+
+func signIn(ms, google bool, grade int32) *corev1.SaveSchoolSettingsRequest {
+	return &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_SignIn{
+		SignIn: &corev1.SignInSettings{Microsoft: ms, Google: google, LoginGrade: grade}}}
+}
+
+// UJ-17.S22: the login grade decides who will get a login.
+func TestSaveSignIn_theLoginGradeMovesTheSixthGraders(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	today := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	notInvited := func() int {
+		rows, _, err := people.List(context.Background(), s.pool, today, people.Filter{Kind: people.KindStudent, Status: people.StatusNotInvited, Limit: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range rows {
+			if r.Grade != 8 {
+				t.Errorf("%s %s (grade %d) has no login to come", r.FirstName, r.LastName, r.Grade)
+			}
+		}
+		return len(rows)
+	}
+	attention, err := people.CountAttention(context.Background(), s.pool, today)
+	if err != nil || notInvited() != 0 {
+		t.Fatal("before: students without a login to come", err)
+	}
+	out, err := s.svc.SaveSchoolSettings(ctx, signIn(true, true, 8))
+	if err != nil || !out.GetSettings().GetSignIn().GetMicrosoft() || !out.GetSettings().GetSignIn().GetGoogle() || out.GetSettings().GetSignIn().GetLoginGrade() != 8 {
+		t.Fatalf("%v %v", out, err)
+	}
+	after, err := people.CountAttention(context.Background(), s.pool, today)
+	if err != nil || notInvited() != 4 || after.NotInvited != attention.NotInvited+4 || s.audits() != 1 {
+		t.Fatalf("after: %d → %d not invited (%v), %d audit rows", attention.NotInvited, after.NotInvited, err, s.audits())
+	}
+	for _, grade := range []int32{0, 13} {
+		if _, err := s.svc.SaveSchoolSettings(ctx, signIn(false, false, grade)); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "login_grade" {
+			t.Errorf("grade %d: %v", grade, err)
+		}
+	}
+}
+
+// Two admins save at once: both changes count, one after the other.
+func TestSave_twoAtOnce(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	before := s.get().GetVersion()
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i, short := range []string{"Eins", "Zwei"} {
+		wg.Go(func() {
+			_, errs[i] = s.svc.SaveSchoolSettings(ctx, school("Spiel-Schule", short, ""))
+		})
+	}
+	wg.Wait()
+	if errs[0] != nil || errs[1] != nil {
+		t.Fatal(errs)
+	}
+	got := s.get()
+	if got.GetVersion() != before+2 || s.audits() != 2 || (got.GetSchool().GetShortName() != "Eins" && got.GetSchool().GetShortName() != "Zwei") {
+		t.Fatalf("version %d → %d, %d audit rows, %q", before, got.GetVersion(), s.audits(), got.GetSchool().GetShortName())
+	}
+}
+
+func TestSettings_notInitialisedAndDatabaseErrors(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := s.svc.GetSchoolSettings(cancelled, &corev1.GetSchoolSettingsRequest{}); code(err) != codes.Internal {
+		t.Errorf("get on a cancelled context: %v", err)
+	}
+	if _, err := s.svc.SaveSchoolSettings(cancelled, school("A", "B", "")); code(err) != codes.Internal {
+		t.Errorf("save on a cancelled context: %v", err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `DELETE FROM school_settings`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.GetSchoolSettings(ctx, &corev1.GetSchoolSettingsRequest{}); code(err) != codes.FailedPrecondition {
+		t.Errorf("get before init: %v", err)
+	}
+	if _, err := s.svc.SaveSchoolSettings(ctx, school("A", "B", "")); code(err) != codes.FailedPrecondition {
+		t.Errorf("save before init: %v", err)
+	}
+}

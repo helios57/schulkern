@@ -12,7 +12,7 @@ describe('LoginPage', () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('auth', authDictionary);
-    TestBed.inject(School).name.set('Spiel-Schule');
+    TestBed.inject(School).apply({ name: 'Freie Spiel-Schule', shortName: 'Spiel-Schule', privacyUrl: '' });
     const fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
@@ -31,7 +31,9 @@ describe('LoginPage', () => {
 
   it('shows the school, the form and its hint in the current language', async () => {
     const { fixture, el, i18n } = await render();
+    // The short name heads the page (UJ-17.S19); without a privacy notice there is no Datenschutz link.
     expect(el.querySelector('h1')!.textContent).toBe('Spiel-Schule');
+    expect(el.querySelector('[data-e2e="auth.login.privacy"]')).toBeNull();
     expect(el.querySelector('label')!.textContent).toBe('E-Mail');
     expect(el.querySelector('[data-e2e="auth.login.send"]')!.textContent!.trim()).toBe('Anmeldelink senden');
     expect(el.querySelector('[data-e2e="auth.login.hint"]')!.textContent).toBe(

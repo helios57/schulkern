@@ -32,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
@@ -238,6 +239,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	})
 	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
 	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
+	// The school settings (slice 1B.1).
+	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

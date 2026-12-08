@@ -250,6 +250,9 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 	if err != nil {
 		return err
 	}
+	if err := writeCalendar(ctx, db, today, from, to); err != nil {
+		return err
+	}
 	classes := map[string]string{}
 	for _, c := range Classes {
 		if classes[c.Name], err = people.AddClass(ctx, db, yearID, c.Name, teachers[c.ClassTeacher]); err != nil {

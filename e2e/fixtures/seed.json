@@ -3,6 +3,52 @@
     "name": "Spiel-Schule",
     "shortName": "Spiel-Schule"
   },
+  "calendar": {
+    "firstDay": "2026-08-17",
+    "lastDay": "2027-07-02",
+    "holidays": [
+      {
+        "name": "Herbstferien",
+        "firstDay": "2026-10-12",
+        "lastDay": "2026-10-23"
+      },
+      {
+        "name": "Weihnachtsferien",
+        "firstDay": "2026-12-21",
+        "lastDay": "2027-01-01"
+      },
+      {
+        "name": "Sportferien",
+        "firstDay": "2027-02-22",
+        "lastDay": "2027-02-26"
+      },
+      {
+        "name": "Karfreitag bis Ostermontag",
+        "firstDay": "2027-03-26",
+        "lastDay": "2027-03-29"
+      },
+      {
+        "name": "Frühlingsferien",
+        "firstDay": "2027-04-26",
+        "lastDay": "2027-04-30"
+      },
+      {
+        "name": "Auffahrt und Brückentag",
+        "firstDay": "2027-05-06",
+        "lastDay": "2027-05-07"
+      },
+      {
+        "name": "Pfingstmontag",
+        "firstDay": "2027-05-17",
+        "lastDay": "2027-05-17"
+      },
+      {
+        "name": "Sommerferien",
+        "firstDay": "2027-07-05",
+        "lastDay": "2027-08-13"
+      }
+    ]
+  },
   "people": {
     "mirjam": {
       "persona": "UP-01",

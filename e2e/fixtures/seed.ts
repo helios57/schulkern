@@ -66,6 +66,8 @@ export interface Addition {
 
 export interface Seed {
   school: { name: string; shortName: string };
+  /** The school year of the fixture instant with its holidays (seed v3, slice 1B.1); days as YYYY-MM-DD. */
+  calendar: { firstDay: string; lastDay: string; holidays: { name: string; firstDay: string; lastDay: string }[] };
   people: {
     mirjam: SeedPerson;
     nora: SeedPerson;

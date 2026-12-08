@@ -173,6 +173,17 @@ func Export() []byte {
 		Name      string `json:"name"`
 		ShortName string `json:"shortName"`
 	}
+	// The school year of the fixture instant with its holidays (seed v3, slice 1B.1), days as YYYY-MM-DD.
+	type holiday struct {
+		Name     string `json:"name"`
+		FirstDay string `json:"firstDay"`
+		LastDay  string `json:"lastDay"`
+	}
+	type calendar struct {
+		FirstDay string    `json:"firstDay"`
+		LastDay  string    `json:"lastDay"`
+		Holidays []holiday `json:"holidays"`
+	}
 	type people struct {
 		Mirjam  exportedPerson `json:"mirjam"`
 		Nora    exportedPerson `json:"nora"`
@@ -185,14 +196,21 @@ func Export() []byte {
 		Marc    exportedPerson `json:"marc"`
 		Andrea  exportedPerson `json:"andrea"`
 	}
+	from, to, _ := SchoolYear(FixtureStart())
+	cal := calendar{FirstDay: from.Format(time.DateOnly), LastDay: to.AddDate(0, 0, -1).Format(time.DateOnly), Holidays: []holiday{}}
+	for _, h := range Holidays(from, to) {
+		cal.Holidays = append(cal.Holidays, holiday{Name: h.Name, FirstDay: h.First.Format(time.DateOnly), LastDay: h.Last.Format(time.DateOnly)})
+	}
 	out, err := json.MarshalIndent(struct {
 		School       school         `json:"school"`
+		Calendar     calendar       `json:"calendar"`
 		People       people         `json:"people"`
 		UnknownEmail string         `json:"unknownEmail"`
 		Roster       exportedRoster `json:"roster"`
 	}{
-		Roster: exportRoster(),
-		School: school{Name: SchoolName, ShortName: SchoolShortName},
+		Roster:   exportRoster(),
+		School:   school{Name: SchoolName, ShortName: SchoolShortName},
+		Calendar: cal,
 		People: people{Mirjam: exported(Mirjam), Nora: exported(Nora), Lukas: exported(Lukas), Elena: exported(Elena), Beat: exported(Beat),
 			Claudia: exported(Claudia), Thomas: exported(Thomas), Karin: exported(Karin), Marc: exported(Marc), Andrea: exported(Andrea)},
 		UnknownEmail: UnknownEmail,

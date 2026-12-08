@@ -22,8 +22,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// LoginGrade is the HarmoS grade from which students have their own login: OS 7 (grade 9). It is the
-// default of the school setting of slice 1B.1 (UJ-17.S22), which replaces this constant.
+// LoginGrade is the default HarmoS grade from which students have their own login: OS 7 (grade 9).
+// The school's setting (school_settings.login_grade, slice 1B.1, UJ-17.S22) wins in every read.
 const LoginGrade = 9
 
 // The grades a student may have (owner, 2026-12-08): 0 the playgroup year, 1–11 HarmoS, 12 a
