@@ -743,3 +743,39 @@ func TestRoster_correctedRefusedAddressesStay(t *testing.T) {
 		t.Errorf("%d accounts after the sync, want %d", got, users+1)
 	}
 }
+
+// A student whose enrolment starts today and who is moved by a sync the same day: the enrolment is
+// changed in place, so the old class teacher is told through the sync's own list of facts.
+func TestRoster_sameDayMoveTellsTheOldClassTeacher(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	// The first sync settles the staff, so the second one changes nothing but Nora's class.
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	oldTeacher := s.str(`SELECT u.user_id::text FROM users u JOIN classes c ON c.class_teacher_user_id = u.user_id WHERE c.name = 'OS 8/9'`)
+	if _, err := s.pool.Exec(context.Background(), `
+		UPDATE student_enrollments SET active_period = daterange(DATE '2027-01-11', upper(active_period))
+		WHERE active_period @> DATE '2027-01-11' AND student_id = (SELECT student_id FROM students WHERE external_id = 'S-1042')`); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, l := range strings.Split(string(students), "\n") {
+		if strings.HasPrefix(l, "S-1042;") {
+			l = strings.Replace(l, "OS 8/9", "OS 7/8", 1)
+		}
+		lines = append(lines, l)
+	}
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = ids })
+	run := s.apply(ctx, s.dryRun(ctx, []byte(strings.Join(lines, "\n")), staff).GetId())
+	if run.GetChangedCount() != 1 {
+		t.Fatalf("%+v", countsOf(run))
+	}
+	if got := s.str(`SELECT c.name FROM students s JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> DATE '2027-01-11'
+		JOIN classes c USING (class_id) WHERE s.external_id = 'S-1042'`); got != "OS 7/8" {
+		t.Fatalf("Nora's class: %s", got)
+	}
+	if !slices.Contains(facts, oldTeacher) {
+		t.Errorf("the old class teacher %s is not in the facts %v", oldTeacher, facts)
+	}
+}

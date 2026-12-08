@@ -664,6 +664,11 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 			return err
 		}
 		if r.write {
+			// An enrolment that starts today is changed in place (people.SetEnrolment), so the old
+			// class teacher no longer shows up in the commit's facts query: name them here.
+			if old := r.snap.classes[st.className]; old != nil && old.teacherID != "" {
+				r.factUsers = append(r.factUsers, old.teacherID)
+			}
 			if err := people.SetEnrolment(r.ctx, r.tx, r.snap.today, st.id, in.grade, classID); err != nil {
 				return err
 			}
