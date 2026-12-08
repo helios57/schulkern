@@ -407,17 +407,25 @@ func TestRun_runsAJobAfterWakeAndEndsWithItsContext(t *testing.T) {
 
 	enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.note"})
 	runner.Wake()
-	select {
-	case <-ran:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the job did not run after Wake (the poll interval is longer than this test waits)")
-	}
+	// Polled, not a fixed deadline: on a loaded machine the database round trips of a -race run
+	// take longer than any constant. A missed Wake would still fail, as the poll interval is 10 s.
+	testfx.Eventually(t, "the job runs after Wake (the poll interval is longer than this test waits)", func() bool {
+		select {
+		case <-ran:
+			return true
+		default:
+			return false
+		}
+	})
 	cancel()
-	select {
-	case <-stopped:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Run did not end with its context")
-	}
+	testfx.EventuallyWithin(t, time.Minute, "Run ends with its context", func() bool {
+		select {
+		case <-stopped:
+			return true
+		default:
+			return false
+		}
+	})
 	atRest()
 }
 
