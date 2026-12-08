@@ -201,7 +201,25 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 		return Move{}, fmt.Errorf("people: reading the coach: %w", err)
 	}
 	day := today.Format(time.DateOnly)
+	// Lock the enrolments first, in one order, and read the coaches in a second statement: under
+	// READ COMMITTED a move that waited for another one re-checks only the locked rows, so a join in
+	// the locking statement would come back with the coach as it was before the other move.
 	rows, err := db.Query(ctx, `
+		SELECT student_id::text FROM student_enrollments
+		WHERE student_id = ANY($1::uuid[]) AND active_period @> $2::date
+		ORDER BY student_id
+		FOR UPDATE`, ids, day)
+	if err != nil {
+		return Move{}, fmt.Errorf("people: locking the coachees: %w", err)
+	}
+	locked, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return Move{}, fmt.Errorf("people: locking the coachees: %w", err)
+	}
+	if len(locked) != len(ids) {
+		return Move{}, ErrNotFound
+	}
+	rows, err = db.Query(ctx, `
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(s.user_id::text, ''),
 		       coalesce(e.coach_user_id::text, ''), coalesce(c.class_teacher_user_id::text, ''),
 		       coalesce(co.user_id::text, ''), coalesce(co.first_name || ' ' || co.last_name, '')
@@ -210,8 +228,7 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 		JOIN classes c ON c.class_id = e.class_id
 		LEFT JOIN users co ON co.user_id = coalesce(e.coach_user_id, c.class_teacher_user_id)
 		WHERE s.student_id = ANY($1::uuid[])
-		ORDER BY s.student_id
-		FOR UPDATE OF e`, ids, day)
+		ORDER BY s.student_id`, ids, day)
 	if err != nil {
 		return Move{}, fmt.Errorf("people: reading the coachees: %w", err)
 	}

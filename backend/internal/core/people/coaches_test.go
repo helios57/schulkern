@@ -494,3 +494,67 @@ func TestNotices_failTheChange(t *testing.T) {
 		t.Fatal("a change without its notices was kept")
 	}
 }
+
+// Two moves of the same student at once: the second waits for the first's lock and then reads the
+// coach the first one set, so its audit row names that coach as before and that coach is told; a
+// second move to the same coach is refused as same_coach.
+func TestMoveCoachees_concurrent(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	lara := s.student("Lara", "Wenger")
+	petra, simon := s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	karin := s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)
+	actor := people.Actor{UserID: karin}
+	now, day := s.clock.Now(), time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	move := func(target string) error {
+		t.Helper()
+		first, err := s.pool.Begin(bg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = first.Rollback(bg) }()
+		if _, err := people.MoveCoachees(bg, first, now, day, actor, []string{lara}, petra, "", notify.NewBatch(karin, now)); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() {
+			tx, err := s.pool.Begin(bg)
+			if err != nil {
+				done <- err
+				return
+			}
+			defer func() { _ = tx.Rollback(bg) }()
+			if _, err := people.MoveCoachees(bg, tx, now, day, actor, []string{lara}, target, "", notify.NewBatch(karin, now)); err != nil {
+				done <- err
+				return
+			}
+			done <- tx.Commit(bg)
+		}()
+		testfx.Eventually(t, "the second move waits for the lock", func() bool {
+			return s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+		})
+		if err := first.Commit(bg); err != nil {
+			t.Fatal(err)
+		}
+		return <-done
+	}
+	if err := move(simon); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_CHANGED' AND before_value = 'Petra Lang' AND after_value = 'Simon Hunziker'`); n != 1 {
+		t.Fatalf("%d audit rows Petra Lang → Simon Hunziker", n)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND kind = $2`, petra, notify.KindCoachChanged); n != 2 {
+		t.Fatalf("Petra Lang has %d notices, want one per move", n)
+	}
+	if p := s.person(lara); p.GetCoachUserId() != simon {
+		t.Fatalf("after both: %v", p)
+	}
+	// Back with Simon; two moves to Petra at once: the second is refused.
+	if err := move(petra); !errors.Is(err, people.ErrSameCoach) {
+		t.Fatalf("the second move to the same coach: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_CHANGED'`); n != 3 {
+		t.Fatalf("%d coach changes, want 3", n)
+	}
+}
