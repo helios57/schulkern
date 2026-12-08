@@ -1150,11 +1150,44 @@ pgit add .
 must_fail "privacy --staged: a new empty file with a denylisted path" 'privacy: \(a path in the patch #[0-9]+\):0: denylist pattern #1 in the path' privacy_staged "$privacy_list"
 pgit reset -q --hard
 rm -f "$PG/zebra${f}ink-geheim.txt"
-printf 'bin  %s 
-' "$term" > "$PG/blob.bin"
+printf 'bin\000 %s \n' "$term" > "$PG/blob.bin"
 pgit add .
 must_fail "privacy --staged: a denylisted term inside a binary file" 'privacy: blob\.bin:[0-9]+: denylist pattern #1$' privacy_staged "$privacy_list"
 pgit reset -q --hard
+# The pre-commit hook's Docker fallback pipes ci/staged-diff.sh into `--patch -`: the same diff as
+# --staged, so a binary and an umlaut path are judged there too and a path hit prints no path.
+uml=$(printf '\303\274')
+umlist="$privacy_list
+gr[$uml]n-geheim"
+privacy_patch() { (cd "$PG" && unset GIT_DIR GIT_WORK_TREE && sh "$T/ci/staged-diff.sh" | env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs" --patch -); }
+printf 'bin\000 %s \n' "$term" > "$PG/blob.bin"
+pgit add .
+must_fail "privacy fallback: a denylisted term inside a binary file" 'privacy: blob\.bin:[0-9]+: denylist pattern #1$' privacy_patch "$privacy_list"
+pgit reset -q --hard
+rm -f "$PG/blob.bin"
+echo 'harmless' > "$PG/gr${uml}n-geheim.txt"
+pgit add .
+must_fail "privacy fallback: a denylisted path with an umlaut" 'privacy: \(a path in the patch #[0-9]+\):0: denylist pattern #2 in the path' privacy_patch "$umlist"
+if grep -qi "geheim" "$TMP/out.txt"; then
+  echo "selftest: privacy --patch prints a denylisted path"
+  bad=1
+fi
+pgit reset -q --hard
+rm -f "$PG/gr${uml}n-geheim.txt"
+# Taking a denylisted path out of the repository is never blocked (a delete, a move to a clean name).
+echo 'harmless' > "$PG/zebra${f}ink-geheim.txt"
+echo 'harmless' > "$PG/zebra${f}ink-geheim-2.txt"
+pgit add . && pgit commit -q -m bad
+pgit rm -q "zebra${f}ink-geheim.txt"
+pgit mv "zebra${f}ink-geheim-2.txt" moved.txt
+must_pass "privacy --staged: deleting and moving away denylisted paths" privacy_staged "$privacy_list"
+must_pass "privacy fallback: deleting and moving away denylisted paths" privacy_patch "$privacy_list"
+pgit reset -q --hard
+# A line longer than a window is judged to its end, not cut.
+{ head -c 30000 /dev/zero | tr '\0' a; echo "$term"; } > "$T/docs/selftest-long.md"
+must_fail "privacy: a term after 30,000 characters of one line" 'privacy: docs/selftest-long\.md:1: denylist pattern #1$' privacy "$privacy_list"
+rm -f "$T/docs/selftest-long.md"
+must_fail "privacy --staged: a failing git call prints a fixed message" 'privacy: FAIL: a git call failed' sh -c "cd '$NOHOME' && env GIT_DIR='$NOHOME/none' HOME='$NOHOME' SCHULKERN_PRIVACY_DENYLIST='$privacy_list' node '$T/ci/check-privacy.mjs' --staged"
 echo 'harmless' > "$T/docs/zebra${f}ink-geheim.md"
 echo "$term" >> "$T/docs/zebra${f}ink-geheim.md"
 must_fail "privacy: a denylisted path does not print its name with the content hit" 'privacy: \(file #[0-9]+\):2: denylist pattern #1$' privacy "$privacy_list"

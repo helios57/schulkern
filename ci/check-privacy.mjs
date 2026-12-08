@@ -170,8 +170,25 @@ const inside = (allowList, line, start, end) =>
   });
 
 // judge <where> <line> [author]: every pattern and shape against one line.
+// A line longer than WINDOW (a minified bundle, the printable runs of a binary) is judged in
+// overlapping windows, so nothing past the first 20,000 characters escapes; a match longer than
+// OVERLAP characters that straddles a window edge is the one remaining gap.
+const WINDOW = 20000;
+const OVERLAP = 2000;
 function judgeLine(where, line, author = false) {
-  if (line.length > 20000) line = line.slice(0, 20000);
+  if (line.length <= WINDOW) return judgeWindow(where, line, author);
+  const before = hits.length;
+  for (let at = 0; ; at += WINDOW - OVERLAP) {
+    judgeWindow(where, line.slice(at, at + WINDOW), author);
+    if (at + WINDOW >= line.length) break;
+  }
+  // One hit per pattern and line, however many windows it showed up in.
+  const seen = new Set();
+  const fresh = hits.splice(before).filter((h) => !seen.has(h.what) && seen.add(h.what));
+  hits.push(...fresh);
+}
+
+function judgeWindow(where, line, author) {
   const allowList = author ? [...list.allow, ...list.allowAuthor] : list.allow;
   for (const { n, re } of list.deny) {
     re.lastIndex = 0;
@@ -208,7 +225,25 @@ function judgePath(path, index, label) {
   return hits.length > before;
 }
 
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 30 });
+// A failing git call prints a fixed message: the error of execFileSync can carry the output of git
+// (a diff with the very text this check keeps out of logs).
+const git = (...a) => {
+  try {
+    return execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    console.log('privacy: FAIL: a git call failed (the output of git is never printed)');
+    process.exit(1);
+  }
+};
+
+// The arguments of the staged diff live in one file that the pre-commit hook reads too (its Docker
+// fallback has no Node on the host): the same diff, whoever runs it. --no-renames: a rename is a
+// delete plus an add; --text: a binary file's bytes are judged as lines; --no-textconv and
+// --no-ext-diff: the diff is of the stored bytes; core.quotepath=false: paths stay readable.
+const stagedArgs = () =>
+  readFileSync(join(import.meta.dirname, 'staged-diff.args'), 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean);
 
 // A unified diff: only added lines count (everything ever in the history was added once). Lines
 // outside a file diff (commit headers and messages in `git log -p`) are judged as commit text.
@@ -219,7 +254,23 @@ function judgePatch(patch) {
   let inDiff = false;
   let paths = 0;
   let pathHit = false;
+  // The header of a file diff is judged when it is complete: a deleted file is not judged (taking
+  // a bad path out must never be blocked), anything else is judged by both paths in the header.
+  let header = null;
+  let deleted = false;
+  const flush = () => {
+    if (header === null) return;
+    if (deleted) {
+      pathHit = false;
+      file = '(file in the patch)';
+    } else {
+      pathHit = judgePath(header, ++paths, 'a path in the patch');
+      file = pathHit ? `(a path in the patch #${paths})` : '(file in the patch)';
+    }
+    header = null;
+  };
   for (const line of patch.split(/\r?\n/)) {
+    if (header !== null && /^(\+\+\+ |@@ |Binary files |GIT binary patch|diff --git |commit )/.test(line)) flush();
     const c = /^commit ([0-9a-f]{7,40})/.exec(line);
     if (c) {
       commit = c[1].slice(0, 12);
@@ -232,10 +283,11 @@ function judgePatch(patch) {
       inDiff = true;
       // The header names every file, also one without a `+++` line (a pure rename, a new empty
       // file, a binary). Both paths sit in it, so it is judged as one string.
-      pathHit = judgePath(line.slice(11), ++paths, 'a path in the patch');
-      file = pathHit ? `(a path in the patch #${paths})` : '(file in the patch)';
+      header = line.slice(11);
+      deleted = false;
       continue;
     }
+    if (header !== null && line.startsWith('deleted file mode')) deleted = true;
     if (inDiff && line.startsWith('+++ ')) {
       // git ends a path with a space by a tab and quotes one with special characters.
       const p = line
@@ -261,6 +313,7 @@ function judgePatch(patch) {
     const author = /^(Author|Commit):/.test(line);
     judgeLine({ file, line: lineNo }, line, author);
   }
+  flush();
 }
 
 function walk(dir, out = []) {
@@ -275,21 +328,7 @@ function walk(dir, out = []) {
 
 let scope;
 if (args.includes('--staged')) {
-  // --no-renames: a rename is a delete plus an add; --text: a binary file's bytes are judged as
-  // lines too (a pattern that spans no line break is found in them as in text).
-  judgePatch(
-    git(
-      '-c',
-      'core.quotepath=false',
-      'diff',
-      '--cached',
-      '--no-color',
-      '--no-ext-diff',
-      '--no-renames',
-      '--text',
-      '-U0',
-    ),
-  );
+  judgePatch(git(...stagedArgs()));
   scope = 'the staged diff';
 } else if (opt('--patch') !== undefined) {
   const f = opt('--patch');
