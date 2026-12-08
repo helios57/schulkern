@@ -9,6 +9,7 @@
   3. Nora's plan is a `DRAFT` with the 13 picks and *Lernzeit* of `UJ-02.S2` (`19 WS`; WS per offering in the fixture table of `UJ-02`); her free windows are Mon W5, Tue W3 and Thu W3.
   4. For `UJ-15.E20`: the released Epoch 3 offerings *Schulgarten* (Simon Hunziker, Thu W4 `13:30–14:30`, 1 WS, no maximum), *Holzwerkstatt III* (Lukas Meier, Thu `13:45–15:15`, own time) and *Zeichnen* (Ruth Ammann, Thu `14:30–15:00`, own time, subject *Gestalten*, `GST`); Nora's Epoch 3 plan holds *Schulgarten* only (a `CONFIRMED` enrolment: no warning and no maximum, so it is confirmed at once; the plan itself stays a `DRAFT`).
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
+  6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
 - **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S32, S33 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
@@ -32,8 +33,8 @@
 2. **Expected:** Wed W2 is free again (*Mi 1/2*); the enrolment is removed; the meter drops to `18 WS`; *Chor* has one participant fewer.
 
 ### `UJ-15.S5` — Search by Module, Subject or Teacher
-1. **Action:** In *Module suchen* (filters off) `UP-03` types *"holz"*, then *"musik"*, then *"meier"* (screens: `Browse`).
-2. **Expected:** *"holz"* → *Holzwerkstatt II*; *"musik"* → *Chor* (subject); *"meier"* → the offerings taught by Lukas Meier. Each card shows subject, kind, WS, time, teacher, places and exactly one action: *Einschreiben*, *Platz anfragen* or, when enrolled, the state with *Entfernen*. *Holzwerkstatt II* is marked orange (its subject *Werken*), *Mathematik: Prozentrechnen* blue and *Chor* neutral. Only released offerings are listed, all matches on one page without paging.
+1. **Action:** In *Module suchen* (filters off) `UP-03` types *"holz"*, then *"musik"*, then *"meier"*, then *"lese"* (screens: `Browse`).
+2. **Expected:** *"holz"* → *Holzwerkstatt II*; *"musik"* → *Chor* (subject); *"meier"* → the offerings taught by Lukas Meier. Each card shows subject, kind, WS, time, teacher, places and exactly one action: *Einschreiben*, *Platz anfragen* or, when enrolled, the state with *Entfernen*. *Holzwerkstatt II* is marked orange (its subject *Werken*), *Mathematik: Prozentrechnen* blue and *Chor* neutral; *"lese"* → *Lesecafé*, a module without a subject, neutral like a subject without a colour. Only released offerings are listed, all matches on one page without paging.
 
 ### `UJ-15.S6` — Filter by Subject, Weekday and Kind
 1. **Action:** With *Nur freie Zeitfenster* off, `UP-03` sets *Fach: Mathematik*, then *Tag: Mo*, then *Art: Treffpunkt mit Aufträgen*; then *Tag: Ohne feste Zeit* alone (screens: `Browse`).
