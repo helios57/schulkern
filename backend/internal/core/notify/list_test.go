@@ -106,12 +106,17 @@ func TestList(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Every write announced itself to the recipients' own scopes.
-	if got := count(t, pool, `SELECT count(*) FROM domain_events WHERE type = $1`, notify.EventChanged); got != 7 {
+	if got := count(t, pool, `SELECT count(*) FROM domain_events WHERE type = $1`, notify.EventChanged); got != 11 {
 		t.Fatalf("%d events", got)
 	}
 	if got := count(t, pool, `SELECT count(*) FROM domain_events WHERE type = $1 AND $2 = ANY(scopes)`,
 		notify.EventChanged, "user:"+lukasID); got != 2 {
 		t.Fatalf("%d events for Lukas", got)
+	}
+	// One event per recipient: her own scope alone, her own ID as the entity.
+	if got := count(t, pool, `SELECT count(*) FROM domain_events WHERE type = $1 AND scopes <> ARRAY['user:' || entity_id::text]`,
+		notify.EventChanged); got != 0 {
+		t.Fatalf("%d events name another recipient", got)
 	}
 
 	rd := notify.NewReader(notify.NewRegistry())

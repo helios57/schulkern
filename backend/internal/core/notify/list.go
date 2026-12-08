@@ -240,15 +240,14 @@ func (rd *Reader) MarkRead(ctx context.Context, tx pgx.Tx, reader authz.Subject,
 	return marked, unread, nil
 }
 
-// changed tells the open devices of the accounts that their list changed (their own scopes; no
-// content).
+// changed tells the open devices of each account that her list changed: one event per account, on
+// her own scope and with her own ID as the entity, so no event names another recipient.
 func changed(ctx context.Context, db outbox.DB, now time.Time, userIDs ...string) error {
-	if len(userIDs) == 0 {
-		return nil
+	for _, id := range userIDs {
+		if err := outbox.Append(ctx, db, now, outbox.New{Scopes: []string{outbox.UserScope(id)}, Type: EventChanged,
+			EntityID: id, RowVersion: 1, Payload: []byte{}}); err != nil {
+			return err
+		}
 	}
-	scopes := make([]string, len(userIDs))
-	for i, id := range userIDs {
-		scopes[i] = outbox.UserScope(id)
-	}
-	return outbox.Append(ctx, db, now, outbox.New{Scopes: scopes, Type: EventChanged, EntityID: userIDs[0], RowVersion: 1, Payload: []byte{}})
+	return nil
 }
