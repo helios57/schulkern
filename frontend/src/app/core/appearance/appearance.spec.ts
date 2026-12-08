@@ -204,17 +204,56 @@ describe('Appearance', () => {
     save.answer(3n);
     expect(await saved).toBe('saved');
     expect(appearance.prefs()).toEqual({ ...base, scheme: 'dark', contrast: 'normal' });
-
-    // An answer older than a change already held leaves that change.
-    const again = appearance.want({ text: '112' }, server.send);
-    const late = await server.next();
-    await appearance.adopt({ ...base, scheme: 'light', text: '112' }, 5n);
-    late.answer(4n);
-    expect(await again).toBe('saved');
-    expect(appearance.prefs()).toEqual({ ...base, scheme: 'light', text: '112' });
   });
 
-  it('reports a failed save and lets the stored choice apply again', async () => {
+  it('shows the newer change of another device when its own answer comes back late', async () => {
+    const appearance = TestBed.inject(Appearance);
+    const server = new Server();
+    const base = { scheme: 'dark', contrast: 'normal', text: '100', locale: 'de-CH' } as const;
+    await appearance.adopt(base, 3n);
+
+    // The phone saves Sehr gross (stored as v4); then the desktop saves Hell with Normal text (v5).
+    const saved = appearance.want({ text: '125' }, server.send);
+    const save = await server.next();
+    expect(save.prefs).toEqual({ ...base, text: '125' });
+    // Both events reach the phone before its answer.
+    await appearance.adopt({ ...base, text: '125' }, 4n);
+    await appearance.adopt({ ...base, scheme: 'light', text: '100' }, 5n);
+    save.answer(4n);
+    expect(await saved).toBe('saved');
+    // The server holds v5: Hell, Normal text; so does the phone.
+    expect(appearance.prefs()).toEqual({ ...base, scheme: 'light', text: '100' });
+    TestBed.tick();
+    expect(shown()).toEqual({ scheme: 'light', contrast: 'normal', text: '100' });
+    expect(server.pending()).toBe(0);
+  });
+
+  it('takes a stored language that failed to load again later, and never rejects (WhoAmI, events)', async () => {
+    const appearance = TestBed.inject(Appearance);
+    const i18n = TestBed.inject(I18n);
+    const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;
+    await appearance.adopt(base, 1n);
+    let online = false;
+    await i18n.register('offline', (locale) =>
+      locale === 'it-CH' && !online ? Promise.reject(new Error('chunk failed')) : Promise.resolve({}),
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    // Her Italian (v2) arrives while the chunk cannot load: nothing changes, nothing rejects.
+    await expect(appearance.adopt({ ...base, locale: 'it-CH', scheme: 'dark' }, 2n)).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+    expect(i18n.locale()).toBe('de-CH');
+    expect(appearance.prefs()).toEqual(base);
+
+    // The WhoAmI after the reconnect reports the same version: now it applies.
+    online = true;
+    await appearance.adopt({ ...base, locale: 'it-CH', scheme: 'dark' }, 2n);
+    expect(i18n.locale()).toBe('it-CH');
+    expect(appearance.prefs()).toEqual({ ...base, locale: 'it-CH', scheme: 'dark' });
+  });
+
+  it('reports a failed save and shows the stored choice again', async () => {
     const appearance = TestBed.inject(Appearance);
     const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;
     await appearance.adopt(base, 1n);
@@ -222,7 +261,7 @@ describe('Appearance', () => {
     expect(await appearance.want({ scheme: 'light' }, () => Promise.reject(new Error('offline')))).toBe('failed');
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
-    expect(appearance.prefs().scheme).toBe('light');
+    expect(appearance.prefs().scheme).toBe('device');
     await appearance.adopt({ ...base, scheme: 'dark' }, 2n);
     expect(appearance.prefs().scheme).toBe('dark');
   });

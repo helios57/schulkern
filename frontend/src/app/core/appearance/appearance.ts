@@ -76,12 +76,16 @@ export class Appearance {
   });
   private readonly systemDark = signal(false);
   private readonly systemMore = signal(false);
-  /** The version of the person's stored choice that this device holds (WhoAmI, AppearanceChanged). */
-  private version = -1n;
-  /** Choices of this device that no save has confirmed yet: they win over any stored choice. */
+  /**
+   * The newest stored choice of the person this device knows, with its version: from WhoAmI, the
+   * live changes and the answers to its own saves. Null before sign-in.
+   */
+  private stored: { prefs: Prefs; version: bigint } | null = null;
+  /** Choices of this device that no save has confirmed yet and whose language has loaded. */
   private pending: Partial<Prefs> = {};
   private saving = false;
-  private queue: Promise<void> = Promise.resolve();
+  /** Every change of stored, pending and the screen runs here, one after the other. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   /** The choices as the person made them. */
   readonly prefs = this.state.asReadonly();
@@ -112,89 +116,115 @@ export class Appearance {
     root.setAttribute('data-text', r.text);
   }
 
-  /** Changes the choice on this device at once; the language loads first, then everything switches. */
-  choose(change: Partial<Prefs>): Promise<void> {
-    return this.apply(() => ({ ...this.state(), ...change }));
-  }
-
-  /**
-   * Applies one change after the ones before it, so a slow language load never overwrites a later
-   * choice. The next state is computed when its turn comes; commit runs only once the language has
-   * loaded, right before the state changes.
-   */
-  private apply(next: () => Prefs, commit?: () => void): Promise<void> {
-    const run = this.queue.then(async () => {
-      const prefs = next();
-      if (prefs.locale !== this.i18n.locale()) await this.i18n.use(prefs.locale);
-      commit?.();
-      this.state.set(prefs);
-      this.paint();
-      writeMirror(this.storage, prefs);
-    });
+  /** Runs a task after the ones before it, so no two changes interleave. */
+  private serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task);
     this.queue = run.catch(() => undefined);
     return run;
   }
 
+  /** What the screen must show: the stored choice with the unsaved ones on top. */
+  private target(stored = this.stored, pending = this.pending): Prefs {
+    return { ...(stored?.prefs ?? this.state()), ...pending };
+  }
+
+  /** Shows prefs: the language loads first (it may fail; then nothing changes), then all switches. */
+  private async show(prefs: Prefs): Promise<void> {
+    if (prefs.locale !== this.i18n.locale()) await this.i18n.use(prefs.locale);
+    if (this.i18n.locale() !== prefs.locale) throw new Error('language switch superseded');
+    this.state.set(prefs);
+    this.paint();
+    writeMirror(this.storage, prefs);
+  }
+
+  /**
+   * Changes the choice on this device at once, before sign-in (the login page's language switch):
+   * the language loads first, then everything switches.
+   */
+  choose(change: Partial<Prefs>): Promise<void> {
+    return this.serial(() => this.show({ ...this.state(), ...change }));
+  }
+
   /**
    * Takes the person's stored choice (WhoAmI, a live change). A version that is not newer than the
-   * one held is dropped, so an old event never undoes a newer choice; choices of this device that
-   * are not saved yet stay on top of it and are saved next.
+   * one held is dropped, so an old event never undoes a newer choice. The version counts as held
+   * only once its language has loaded, so the same version is taken again later (a WhoAmI after a
+   * reconnect). Never rejects: a failed language load leaves the device as it was.
    */
-  async adopt(prefs: Prefs, version: bigint): Promise<void> {
-    if (version <= this.version) return;
-    this.version = version;
-    await this.apply(() => ({ ...prefs, ...this.pending }));
+  adopt(prefs: Prefs, version: bigint): Promise<void> {
+    return this.serial(async () => {
+      if (this.stored && version <= this.stored.version) return;
+      const stored = { prefs, version };
+      try {
+        await this.show(this.target(stored));
+        this.stored = stored;
+      } catch (error) {
+        console.warn('The stored appearance could not be applied', error);
+      }
+    });
   }
 
   /**
    * A choice of the person on the Appearance page: it applies at once and is then saved with her
-   * (send). A choice made while a save runs is sent when that save is done; the last one wins.
-   * Resolves 'queued' when a running save takes it over, 'failed' when the language did not load
-   * (nothing changed, nothing is saved) or the save failed.
+   * (send). A choice made while a save runs is sent when that save is done; the last one wins. The
+   * screen is always the stored choice with the unsaved ones on top. Resolves 'queued' when a running
+   * save takes it over, 'failed' when the language did not load (nothing changed, nothing is saved)
+   * or the save failed (the screen returns to the stored choice).
    */
   async want(change: Partial<Prefs>, send: SaveAppearance): Promise<'saved' | 'failed' | 'queued'> {
-    try {
-      // Pending only once it applies: a language that never loaded is never saved.
-      await this.apply(
-        () => ({ ...this.state(), ...change }),
-        () => (this.pending = { ...this.pending, ...change }),
-      );
-    } catch (error) {
-      console.warn('The appearance could not be applied', error);
-      return 'failed';
-    }
+    const applied = await this.serial(async () => {
+      const pending = { ...this.pending, ...change };
+      try {
+        await this.show(this.target(this.stored, pending));
+      } catch (error) {
+        console.warn('The appearance could not be applied', error);
+        return false;
+      }
+      this.pending = pending;
+      return true;
+    });
+    if (!applied) return 'failed';
     if (this.saving) return 'queued';
     this.saving = true;
     try {
       while (Object.keys(this.pending).length > 0) {
-        const sent = { ...this.state(), ...this.pending };
+        const sent = await this.serial(() => Promise.resolve(this.target()));
         const version = await send(sent);
-        // Only what was sent is saved; a newer choice made meanwhile stays pending.
-        for (const key of Object.keys(this.pending) as (keyof Prefs)[]) {
-          if (this.pending[key] === sent[key]) delete this.pending[key];
-        }
-        // The server stored all of sent at this version: show it (with the choices still unsaved on
-        // top), also over a change of another device that came in before the answer. A newer change
-        // already held stays.
-        if (version > this.version) {
-          this.version = version;
-          await this.apply(() => ({ ...sent, ...this.pending }));
-        }
+        await this.serial(async () => {
+          // The server stored all of sent at this version, unless a newer version is held already.
+          if (!this.stored || version > this.stored.version) this.stored = { prefs: sent, version };
+          // Only what was sent is saved; a newer choice made meanwhile stays pending.
+          for (const key of Object.keys(this.pending) as (keyof Prefs)[]) {
+            if (this.pending[key] === sent[key]) delete this.pending[key];
+          }
+          await this.rerender();
+        });
       }
       return 'saved';
     } catch (error) {
       console.warn('The appearance was not saved', error);
-      // The choice stays on this device; the person's stored choice applies again with its next change.
-      this.pending = {};
+      await this.serial(async () => {
+        this.pending = {};
+        await this.rerender();
+      });
       return 'failed';
     } finally {
       this.saving = false;
     }
   }
 
-  /** Forgets the person's version and unsaved choices (signed out); the choices stay on the device. */
+  /** Shows the stored choice with the unsaved ones on top; their languages loaded before. */
+  private async rerender(): Promise<void> {
+    try {
+      await this.show(this.target());
+    } catch (error) {
+      console.warn('The appearance could not be applied', error);
+    }
+  }
+
+  /** Forgets the person's stored choice and unsaved choices (signed out); the screen stays. */
   release(): void {
-    this.version = -1n;
+    this.stored = null;
     this.pending = {};
   }
 
