@@ -105,6 +105,9 @@ type Service struct {
 	onUndeliverable Accepted
 	// afterInvitedRead is set only by tests: it runs in an invitation job between the read and the write.
 	afterInvitedRead func()
+	// afterPresence runs after provePresence verified a password; only the test binary sets it
+	// (export_test.go), to lock the address between the check and the answer.
+	afterPresence func()
 }
 
 // Options are the parts of a Service.

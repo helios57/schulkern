@@ -307,22 +307,43 @@ func TestSecondFactor_anOlderSessionNeedsThePassword(t *testing.T) {
 	ctx := context.Background()
 	const choice, wrongChoice = "Waldweg-Sieben-14", "Waldweg-Acht-15"
 	mirjam, _ := f.identity(t, seed.Mirjam)
-	gone, goneTokens := f.identity(t, seed.Mirjam)
 	f.clock.Advance(auth.RecentSignIn + time.Minute)
 	// Without a password, an older session has nothing to prove it with: she signs in again.
 	if _, err := f.svc.BeginTOTP(ctx, mirjam, wrongChoice); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("an older session of an account without a password: %v", err)
 	}
-	if err := f.svc.SignOut(ctx, goneTokens.Session, goneTokens.Refresh); err != nil {
+	// Nor can it give itself a password to prove it with.
+	if err := f.svc.SetPassword(ctx, mirjam, choice, ""); !errors.Is(err, auth.ErrSignInAgain) {
+		t.Fatalf("a first password from an older session: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_passwords WHERE user_id = $1::uuid`, mirjam.UserID); n != 0 {
+		t.Fatal("the refused first password was stored")
+	}
+	// She sets it from a fresh session; a session opened after it may later use it.
+	fresh, freshTokens := f.identity(t, seed.Mirjam)
+	if err := f.svc.SetPassword(ctx, fresh, choice, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.BeginTOTP(ctx, gone, ""); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := f.runner.RunDue(ctx); err != nil { // the password notice
+		t.Fatal(err)
+	}
+	f.clock.Advance(time.Minute)
+	later, _ := f.identity(t, seed.Mirjam)
+	f.clock.Advance(auth.RecentSignIn + time.Minute)
+	// A password set after a session opened proves nothing for that session, right or not.
+	for name, old := range map[string]auth.Identity{"opened before it": mirjam, "that set it": fresh} {
+		if _, err := f.svc.BeginTOTP(ctx, old, choice); !errors.Is(err, auth.ErrWrongState) {
+			t.Fatalf("the session %s: %v", name, err)
+		}
+	}
+	if err := f.svc.SignOut(ctx, freshTokens.Session, freshTokens.Refresh); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.BeginTOTP(ctx, fresh, choice); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("an ended session: %v", err)
 	}
-	if err := f.svc.SetPassword(ctx, mirjam, choice, ""); err != nil {
-		t.Fatal(err)
-	}
 
+	mirjam = later
 	if _, err := f.svc.BeginTOTP(ctx, mirjam, ""); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("an 11 minutes old session without the password begins: %v", err)
 	}
@@ -364,6 +385,58 @@ func TestSecondFactor_anOlderSessionNeedsThePassword(t *testing.T) {
 	}
 	if notice == nil || !strings.Contains(notice.Text, "Hallo Mirjam") || strings.Contains(notice.Text, strings.ReplaceAll(setup.Secret, " ", "")) {
 		t.Fatalf("the factor notice: %+v", notice)
+	}
+}
+
+// UJ-11.S12 (Go): wrong guesses at the same time lock the address after a right password was
+// verified and before the set-up answers: the set-up is refused with the lock and hands out no
+// secret, and so is the activation.
+func TestSecondFactor_aLockBetweenThePasswordAndTheAnswerRefuses(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	const choice = "Waldweg-Sieben-14"
+	fresh, _ := f.identity(t, seed.Mirjam)
+	if err := f.svc.SetPassword(ctx, fresh, choice, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil { // the password notice
+		t.Fatal(err)
+	}
+	f.clock.Advance(time.Minute)
+	mirjam, _ := f.identity(t, seed.Mirjam)
+	f.clock.Advance(auth.RecentSignIn + time.Minute)
+	guesses := func() {
+		for range 5 {
+			if err := f.svc.RecordFailureStep(ctx, mirjam.Email, f.clock.Now()); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+
+	f.svc.AfterPresenceCheck(guesses)
+	setup, err := f.svc.BeginTOTP(ctx, mirjam, choice)
+	var locked *auth.LockedError
+	if !errors.As(err, &locked) || setup.Secret != "" {
+		t.Fatalf("the set-up after a lock in between: %v, secret %q", err, setup.Secret)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_totp WHERE user_id = $1::uuid`, mirjam.UserID); n != 0 {
+		t.Fatalf("%d secrets stored", n)
+	}
+
+	// After the lock, the set-up goes through; a lock before the activation answers refuses it.
+	f.svc.AfterPresenceCheck(nil)
+	f.clock.Advance(locked.Until.Sub(f.clock.Now()) + time.Second)
+	setup, err = f.svc.BeginTOTP(ctx, mirjam, choice)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.svc.AfterPresenceCheck(guesses)
+	codes, err := f.svc.ActivateTOTP(ctx, mirjam, f.code(t, setup.Secret), choice)
+	if !errors.As(err, &locked) || codes != nil {
+		t.Fatalf("the activation after a lock in between: %v, %d codes", err, len(codes))
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_totp WHERE user_id = $1::uuid AND confirmed_at IS NOT NULL`, mirjam.UserID); n != 0 {
+		t.Fatal("the refused activation left an active factor")
 	}
 }
 

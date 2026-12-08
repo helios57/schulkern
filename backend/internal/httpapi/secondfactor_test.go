@@ -196,3 +196,25 @@ func TestSecondFactor_attemptsAreLimitedPerAccount(t *testing.T) {
 		t.Fatalf("after the window: %d", res.StatusCode)
 	}
 }
+
+// UJ-11.S12: a password typed to set up a second factor from an older session is a guess like a
+// code: it counts against the account's attempts, and after CodeLimit the set-up is refused
+// before the password is checked. A set-up without a password counts nothing.
+func TestSecondFactor_aTypedPasswordCountsAsAnAttempt(t *testing.T) {
+	s := newSite(t)
+	cookies := s.signIn(seed.Mirjam)
+	for range CodeLimit + 2 {
+		if res := s.do("POST", "/auth/totp/setup", `{}`, cookies); res.StatusCode != http.StatusOK {
+			t.Fatalf("a fresh set-up: %d", res.StatusCode)
+		}
+	}
+	s.clock.Advance(auth.RecentSignIn + time.Minute)
+	for i := 1; i <= CodeLimit; i++ {
+		if res := s.do("POST", "/auth/totp/setup", `{"current":"Waldweg-Acht-15"}`, cookies); res.StatusCode != http.StatusConflict {
+			t.Fatalf("guess %d: %d", i, res.StatusCode)
+		}
+	}
+	if res := s.do("POST", "/auth/totp/setup", `{"current":"Waldweg-Acht-15"}`, cookies); res.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("guess %d: %d", CodeLimit+1, res.StatusCode)
+	}
+}

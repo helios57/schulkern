@@ -44,7 +44,8 @@ func answerLocked(w http.ResponseWriter, locked *auth.LockedError) {
 }
 
 // setPassword is POST /auth/password: 204 when it is set; 422 too_short or too_long (nothing is
-// saved); 403 current_required when an existing password is replaced from a session older than
+// saved); 403 sign_in_again for a first password from a full session older than auth.RecentSignIn;
+// 403 current_required when an existing password is replaced from a session older than
 // auth.RecentSignIn without the current one, 401 invalid_credentials for a wrong current one and
 // 429 while the address is locked out; 409 for a session that has to enter its second factor
 // first; 403 demo for a demo session; 503 busy.
@@ -71,6 +72,8 @@ func (a *authAPI) setPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnprocessableEntity, passwordProblem{Error: "too_long", Min: auth.PasswordMinLength, Max: auth.PasswordMaxLength})
 	case errors.Is(err, auth.ErrCurrentPasswordRequired):
 		writeJSON(w, http.StatusForbidden, problem{Error: "current_required"})
+	case errors.Is(err, auth.ErrSignInAgain):
+		writeJSON(w, http.StatusForbidden, problem{Error: "sign_in_again"})
 	case errors.Is(err, auth.ErrPasswordInvalid):
 		writeJSON(w, http.StatusUnauthorized, problem{Error: "invalid_credentials"})
 	case errors.As(err, &locked):

@@ -54,6 +54,7 @@
   "signin.failed": "That did not work. Please try again.",
   "signin.password.current": "Current password",
   "signin.password.current.help": "Not needed if you signed in within the last 10 minutes.",
+  "signin.password.signInAgain": "Sign in again to set a password.",
   "signin.password.current.required": "Enter your current password.",
   "signin.password.current.wrong": "The current password is wrong.",
   "signin.password.current.locked": "Too many failed attempts. Try again from {time}.",

@@ -274,7 +274,9 @@ func TestGetSignInMethods_listsThePasswordOnceSet(t *testing.T) {
 		t.Fatalf("before: %v %v", res, err)
 	}
 	f.clock.Advance(time.Hour)
-	if err := f.auth.SetPassword(context.Background(), id, "Sonnenblume-2027", ""); err != nil {
+	// A first password needs a fresh sign-in (AUTH-AND-SECURITY §1): she signs in again on another tab.
+	_, fresh := f.signIn(t, seed.Mirjam)
+	if err := f.auth.SetPassword(context.Background(), fresh, "Sonnenblume-2027", ""); err != nil {
 		t.Fatal(err)
 	}
 	res, err = f.svc.GetSignInMethods(ctx, &accountv1.GetSignInMethodsRequest{})

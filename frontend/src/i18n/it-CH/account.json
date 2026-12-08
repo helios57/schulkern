@@ -54,6 +54,7 @@
   "signin.failed": "Non ha funzionato. Riprova, per favore.",
   "signin.password.current": "Password attuale",
   "signin.password.current.help": "Non serve se hai effettuato l’accesso negli ultimi 10 minuti.",
+  "signin.password.signInAgain": "Accedi di nuovo per impostare una password.",
   "signin.password.current.required": "Inserisci la tua password attuale.",
   "signin.password.current.wrong": "La password attuale non è corretta.",
   "signin.password.current.locked": "Troppi tentativi falliti. Riprova dalle {time}.",

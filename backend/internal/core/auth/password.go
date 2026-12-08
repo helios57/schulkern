@@ -90,7 +90,8 @@ const RecentSignIn = 10 * time.Minute
 // Replacing an existing password needs proof that the person is at the keyboard: the current
 // password (checked like a sign-in, counted in the same lockout), or a session opened within
 // RecentSignIn; else ErrCurrentPasswordRequired. A stolen older session cannot take the account
-// over. After a change, every other session of the account ends (its tickets go with it, and
+// over. A first password from a full session needs a session opened within RecentSignIn, else
+// ErrSignInAgain. After a change, every other session of the account ends (its tickets go with it, and
 // OnSessionEnd closes its sockets with 1008).
 func (s *Service) SetPassword(ctx context.Context, id Identity, password, current string) error {
 	if id.State != StateFull && id.State != StateSetupRequired {
@@ -118,15 +119,18 @@ func (s *Service) SetPassword(ctx context.Context, id Identity, password, curren
 	if err != nil {
 		return err
 	}
-	if existing != "" {
-		switch {
-		case current != "":
-			if err := s.checkCurrent(ctx, id.Email, existing, current, now); err != nil {
-				return err
-			}
-		case opened.Before(now.Add(-RecentSignIn)):
-			return ErrCurrentPasswordRequired
+	switch {
+	case existing != "" && current != "":
+		if err := s.checkCurrent(ctx, id.Email, existing, current, now); err != nil {
+			return err
 		}
+	case existing != "" && opened.Before(now.Add(-RecentSignIn)):
+		return ErrCurrentPasswordRequired
+	case existing == "" && id.State == StateFull && opened.Before(now.Add(-RecentSignIn)):
+		// A first password from an older full session: a stolen one would gain a password, and
+		// with it the proof that sets up a second factor (provePresence). A set-up session is
+		// exempt: it can do nothing else.
+		return ErrSignInAgain
 	}
 	hash, err := passwords.Hash(ctx, password, passwords.DefaultParams)
 	if err != nil {
@@ -212,6 +216,10 @@ var errLockedMeanwhile = errors.New("auth: the address was locked out meanwhile"
 // ErrCurrentPasswordRequired means an existing password may only be replaced with the current one
 // typed, or from a session opened within RecentSignIn.
 var ErrCurrentPasswordRequired = errors.New("auth: the current password is required")
+
+// ErrSignInAgain means a first password may only be set from a session opened within
+// RecentSignIn (or a staff session that sets up its sign-in): she signs in again first.
+var ErrSignInAgain = errors.New("auth: sign in again to set a password")
 
 // checkCurrent verifies the current password typed to replace it, as a sign-in does: refused at
 // once while the address is locked out, and a wrong one counts as a failure of the address.

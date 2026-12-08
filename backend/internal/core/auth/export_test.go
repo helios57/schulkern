@@ -37,3 +37,7 @@ func (s *Service) StoreInvitationStep(ctx context.Context, userID, invitedBy str
 // AfterInvitedRead sets a function that runs inside sendInvitation between the read of the account
 // and the write of the token (nil removes it).
 func (s *Service) AfterInvitedRead(fn func()) { s.afterInvitedRead = fn }
+
+// AfterPresenceCheck runs f after provePresence verified a password, before the set-up answers:
+// the test that locks the address in between (account_test.go).
+func (s *Service) AfterPresenceCheck(f func()) { s.afterPresence = f }

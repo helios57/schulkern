@@ -52,7 +52,7 @@ const BROWSERS: Readonly<Record<string, I18nKey>> = {
 /** Roles for which the second factor is optional (AUTH-AND-SECURITY §1). */
 const GUARDIAN_OR_STUDENT = [Role.ROLE_GUARDIAN, Role.ROLE_STUDENT_OS];
 
-type Problem = 'too_short' | 'too_long' | 'current_required' | 'wrong_current' | 'limited' | 'failed';
+type Problem = 'too_short' | 'too_long' | 'current_required' | 'sign_in_again' | 'wrong_current' | 'limited' | 'failed';
 
 /**
  * Konto (board Account; slices 1C.1 and 1C.3): the profile, the sign-in methods and the devices. The sign-in link is
@@ -120,6 +120,8 @@ export class AccountPage {
         return this.i18n.t('account.signin.password.tooShort', { min: this.min });
       case 'too_long':
         return this.i18n.t('account.signin.password.tooLong', { max: this.max });
+      case 'sign_in_again':
+        return this.i18n.t('account.signin.password.signInAgain');
       default:
         return undefined;
     }

@@ -101,6 +101,10 @@ func (a *authAPI) totpSetup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, problem{Error: "bad_request"})
 		return
 	}
+	// A typed password is a guess like a code: it counts against the account's attempts.
+	if req.Current != "" && !a.take(w, id) {
+		return
+	}
 	setup, err := a.auth.BeginTOTP(r.Context(), id, req.Current)
 	if err != nil {
 		a.answerSecondFactor(w, r, err, "totp-setup")
@@ -146,15 +150,19 @@ func (a *authAPI) attempt(w http.ResponseWriter, r *http.Request, id auth.Identi
 	if !readJSON(w, r, &req) {
 		return codeRequest{}, false
 	}
-	now := a.clock.Now()
-	if d := a.codes.Take("second-factor:"+id.UserID, CodeLimit, CodeWindow, now); !d.Allowed {
+	return req, a.take(w, id)
+}
+
+// take counts one second-factor attempt of the account; over the limit it answers 429 itself.
+func (a *authAPI) take(w http.ResponseWriter, id auth.Identity) bool {
+	if d := a.codes.Take("second-factor:"+id.UserID, CodeLimit, CodeWindow, a.clock.Now()); !d.Allowed {
 		writeJSON(w, http.StatusTooManyRequests, struct {
 			Error  string `json:"error"`
 			NextAt string `json:"next_at"`
 		}{"too_many", d.FreeAt.Format(time.RFC3339)})
-		return codeRequest{}, false
+		return false
 	}
-	return req, true
+	return true
 }
 
 // totpActivate is POST /auth/totp/activate {"code"}: the first code of the set-up. The answer

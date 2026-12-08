@@ -56,7 +56,7 @@
 
 ### `UJ-11.S12` — Optional Second Factor for a Guardian
 1. **Action:** `UP-01` clicks *Einrichten* next to *Zweiter Faktor (Authenticator-App)*, activates TOTP and signs in again; then she clicks *Überall abmelden* (screens: `Account`, `Totp`).
-2. **Expected:** 10 recovery codes are shown once; the account page reads *Aktiv*, and an email *Neue Anmeldemethode: zweiter Faktor* tells her about it (without the secret). Her next sign-in asks for the code, and *Überall abmelden* now asks for it first (step-up). Guardians and students without a second factor are never asked. A session opened more than 10 minutes ago sets up a factor only with the current password, else she signs in again: a stolen older session cannot lock her out.
+2. **Expected:** 10 recovery codes are shown once; the account page reads *Aktiv*, and an email *Neue Anmeldemethode: zweiter Faktor* tells her about it (without the secret). Her next sign-in asks for the code, and *Überall abmelden* now asks for it first (step-up). Guardians and students without a second factor are never asked. A session opened more than 10 minutes ago sets up a factor only with a current password set before it opened, else she signs in again: a stolen older session cannot lock her out, nor give itself a first password to do it.
 
 ### `UJ-11.S13` — Language Follows the User
 1. **Action:** `UP-01` switches the language to *IT* under *Darstellung* (screens: `Appearance`, `Account`).

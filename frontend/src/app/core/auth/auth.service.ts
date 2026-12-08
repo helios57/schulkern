@@ -79,6 +79,8 @@ export type SetPasswordAnswer =
   | 'too_long'
   /** An existing password is replaced from a session older than 10 minutes: type the current one. */
   | 'current_required'
+  /** A first password from a session older than 10 minutes: sign in again first. */
+  | 'sign_in_again'
   | 'wrong_current'
   /** Too many wrong current passwords: locked out until a time (RFC 3339). */
   | { limited: string };
@@ -275,6 +277,7 @@ export class AuthService {
     const body = (await response.json().catch(() => ({}))) as { error?: string; next_at?: string };
     if (response.status === 422) return body.error === 'too_long' ? 'too_long' : 'too_short';
     if (response.status === 403 && body.error === 'current_required') return 'current_required';
+    if (response.status === 403 && body.error === 'sign_in_again') return 'sign_in_again';
     if (response.status === 401 && body.error === 'invalid_credentials') return 'wrong_current';
     if (response.status === 429) return { limited: body.next_at ?? '' };
     throw new AuthError('UNAVAILABLE', `The server answered ${response.status}`);

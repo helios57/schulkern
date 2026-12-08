@@ -54,6 +54,7 @@
   "signin.failed": "Cela n’a pas fonctionné. Réessaie, s’il te plaît.",
   "signin.password.current": "Mot de passe actuel",
   "signin.password.current.help": "Pas nécessaire si tu t’es connecté·e ces 10 dernières minutes.",
+  "signin.password.signInAgain": "Reconnecte-toi pour définir un mot de passe.",
   "signin.password.current.required": "Saisis ton mot de passe actuel.",
   "signin.password.current.wrong": "Le mot de passe actuel est incorrect.",
   "signin.password.current.locked": "Trop d’essais manqués. Réessaie dès {time}.",

@@ -70,35 +70,60 @@ func canSetUp(id Identity) bool {
 // opened within RecentSignIn, or the current password (checked like a sign-in, counted in the same
 // lockout), as for replacing a password (AUTH-AND-SECURITY §1). Without it a stolen older session
 // could add a factor and lock the person out of her own account. An older session without a
-// password (or without one typed) gets ErrWrongState: she signs in again. A staff session in
-// MFA_SETUP_REQUIRED needs no proof: it can do nothing else.
-func (s *Service) provePresence(ctx context.Context, id Identity, current string) error {
+// password (or without one typed) gets ErrWrongState: she signs in again. A password counts only
+// when it was set before the session opened: one the session set itself proves nothing. A staff
+// session in MFA_SETUP_REQUIRED needs no proof: it can do nothing else.
+//
+// checked reports that the proof was the password: the caller then reads the lock of the address
+// again, under FOR UPDATE, in the transaction that answers (lockedMeanwhile), so guesses that ran
+// at the same time and locked it make a right password count for nothing.
+func (s *Service) provePresence(ctx context.Context, id Identity, current string) (checked bool, err error) {
 	if id.State != StateFull {
-		return nil
+		return false, nil
 	}
 	var opened time.Time
-	err := s.pool.QueryRow(ctx, `SELECT created_at FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID).Scan(&opened)
+	err = s.pool.QueryRow(ctx, `SELECT created_at FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID).Scan(&opened)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNoSession
+		return false, ErrNoSession
 	}
 	if err != nil {
-		return fmt.Errorf("auth: reading the session: %w", err)
+		return false, fmt.Errorf("auth: reading the session: %w", err)
 	}
 	now := s.clock.Now()
 	if !opened.Before(now.Add(-RecentSignIn)) {
-		return nil
+		return false, nil
 	}
 	if current == "" {
-		return ErrWrongState
+		return false, ErrWrongState
 	}
-	existing, _, err := storedPassword(ctx, s.pool, id.UserID)
+	existing, setAt, err := storedPassword(ctx, s.pool, id.UserID)
 	if err != nil {
-		return err
+		return false, err
 	}
-	if existing == "" {
-		return ErrWrongState
+	if existing == "" || !setAt.Before(opened) {
+		return false, ErrWrongState
 	}
-	return s.checkCurrent(ctx, id.Email, existing, current, now)
+	if err := s.checkCurrent(ctx, id.Email, existing, current, now); err != nil {
+		return false, err
+	}
+	if s.afterPresence != nil {
+		s.afterPresence()
+	}
+	return true, nil
+}
+
+// lockedMeanwhile reads the lock of an address in tx, under FOR UPDATE: the lock that attempts at
+// the same time set after its password was verified, or nil.
+func lockedMeanwhile(ctx context.Context, tx dbtx, email string, now time.Time) (*LockedError, error) {
+	var until *time.Time
+	err := tx.QueryRow(ctx, `SELECT locked_until FROM auth_password_attempts WHERE email = $1 FOR UPDATE`, email).Scan(&until)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	if until != nil && until.After(now) {
+		return &LockedError{Until: *until}, nil
+	}
+	return nil, nil
 }
 
 // canEnterCode reports whether a session may enter its code: at sign-in (MFA_REQUIRED), or as the
@@ -161,18 +186,37 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity, current string) (S
 	if s.keys == nil {
 		return Setup{}, ErrNoFieldKeys
 	}
-	if err := s.provePresence(ctx, id, current); err != nil {
-		return Setup{}, err
-	}
-	aad := crypto.AAD(id.UserID, totpField)
-	sealed, err := s.keys.Seal(newTOTPSecret(), aad)
+	checked, err := s.provePresence(ctx, id, current)
 	if err != nil {
 		return Setup{}, err
 	}
-	// Of two first calls at once, one inserts; both read the row that won.
-	if _, err := s.pool.Exec(ctx, `
-		INSERT INTO auth_totp (user_id, secret, created_at) VALUES ($1::uuid, $2, $3)
-		ON CONFLICT (user_id) DO NOTHING`, id.UserID, sealed, s.clock.Now()); err != nil {
+	now := s.clock.Now()
+	var locked *LockedError
+	err = s.withTx(ctx, func(tx dbtx) error {
+		if checked {
+			l, err := lockedMeanwhile(ctx, tx, id.Email, now)
+			if err != nil {
+				return err
+			}
+			if l != nil {
+				locked = l
+				return errLockedMeanwhile
+			}
+		}
+		sealed, err := s.keys.Seal(newTOTPSecret(), crypto.AAD(id.UserID, totpField))
+		if err != nil {
+			return err
+		}
+		// Of two first calls at once, one inserts; both read the row that won.
+		_, err = tx.Exec(ctx, `
+			INSERT INTO auth_totp (user_id, secret, created_at) VALUES ($1::uuid, $2, $3)
+			ON CONFLICT (user_id) DO NOTHING`, id.UserID, sealed, now)
+		return err
+	})
+	if errors.Is(err, errLockedMeanwhile) {
+		return Setup{}, locked
+	}
+	if err != nil {
 		return Setup{}, fmt.Errorf("auth: storing the TOTP secret: %w", err)
 	}
 	return s.pendingSetup(ctx, id)
@@ -187,7 +231,7 @@ func (s *Service) PendingSetup(ctx context.Context, id Identity) (Setup, error) 
 	if s.keys == nil {
 		return Setup{}, ErrNoFieldKeys
 	}
-	if err := s.provePresence(ctx, id, ""); err != nil {
+	if _, err := s.provePresence(ctx, id, ""); err != nil {
 		return Setup{}, err
 	}
 	return s.pendingSetup(ctx, id)
@@ -237,7 +281,8 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 	if s.keys == nil {
 		return nil, ErrNoFieldKeys
 	}
-	if err := s.provePresence(ctx, id, current); err != nil {
+	checked, err := s.provePresence(ctx, id, current)
+	if err != nil {
 		return nil, err
 	}
 	secret, _, err := s.readSecret(ctx, s.pool, id.UserID, false)
@@ -256,7 +301,18 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 	if err != nil {
 		return nil, err
 	}
+	var locked *LockedError
 	err = s.withTx(ctx, func(tx dbtx) error {
+		if checked {
+			l, err := lockedMeanwhile(ctx, tx, id.Email, now)
+			if err != nil {
+				return err
+			}
+			if l != nil {
+				locked = l
+				return errLockedMeanwhile
+			}
+		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE auth_totp SET confirmed_at = $2, last_used_totp_step = $3
 			WHERE user_id = $1::uuid AND confirmed_at IS NULL`, id.UserID, now, step)
@@ -283,6 +339,9 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 		}
 		return passSession(ctx, tx, id.SessionID, now)
 	})
+	if errors.Is(err, errLockedMeanwhile) {
+		return nil, locked
+	}
 	if err != nil {
 		return nil, err
 	}
