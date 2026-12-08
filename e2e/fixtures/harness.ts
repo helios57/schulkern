@@ -7,7 +7,11 @@ import { type TestInfo, test as base, expect } from '@playwright/test';
 import { PROFILE_DIR, recordIdleRss } from './profile';
 
 export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const BINARY = join(REPO, 'e2e', '.bin', 'schulkern-e2e');
+/**
+ * The test build. ci/profile.sh names a path of its own (SCHULKERN_E2E_BINARY): its build has no
+ * race detector and must never be the binary a gate run next to it tests.
+ */
+export const BINARY = process.env['SCHULKERN_E2E_BINARY'] || join(REPO, 'e2e', '.bin', 'schulkern-e2e');
 
 /** Per-project options (playwright.config.ts). */
 export interface HarnessOptions {

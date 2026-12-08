@@ -174,14 +174,16 @@ for (const file of walk(backend)) {
     const clockPackage = name.startsWith('backend/internal/clock/');
     const { code, strings } = splitGo(source);
     const imports = goImports(source);
-    // In a synctest bubble time is fake and time.Sleep moves it (AGENTS.md §6.5).
+    // In a synctest bubble time is fake and time.Sleep moves it (AGENTS.md §6.5). The allowance is
+    // per file, not per bubble: a test file that imports testing/synctest must hold no database
+    // tests (a bubble cannot see goroutines blocked on the network), or a sleep in one would pass.
     const bubble = test && imports.some((entry) => entry.path === 'testing/synctest');
     code.forEach((line, i) => {
       const wait = GO_SLEEP.test(line) && !bubble ? 'time.Sleep' : test && GO_WAIT.test(line) ? 'clock.Wait' : null;
       if (wait)
         problems.push(
           test
-            ? `${name}:${i + 1}: a fixed wait (${wait}) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or move the fake clock; a timing test of in-memory parts runs in a testing/synctest bubble, and a test file that imports testing/synctest may move its fake time with time.Sleep`
+            ? `${name}:${i + 1}: a fixed wait (${wait}) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or move the fake clock; a timing test of in-memory parts runs in a testing/synctest bubble, and a test file that imports testing/synctest may move its fake time with time.Sleep and must hold no database tests`
             : `${name}:${i + 1}: a fixed wait (time.Sleep); wait for the event, or pause a poll or backoff loop with clock.Wait(ctx, d), which ends with its context`,
         );
       if (test) return;

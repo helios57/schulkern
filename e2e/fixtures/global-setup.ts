@@ -12,7 +12,8 @@ import { BINARY, REPO } from './harness';
  *    without this they pile up until PostgreSQL runs out of connections or disk.
  * 2. Builds the test build (the frontend must be built and embedded first). It is built with the
  *    race detector (AGENTS.md §10): a race in the server fails the test that provoked it. Only
- *    ci/profile.sh switches the detector off (SCHULKERN_E2E_RACE=0), because it distorts profiles.
+ *    ci/profile.sh switches the detector off (SCHULKERN_E2E_RACE=0), because it distorts profiles,
+ *    and builds to a path of its own (SCHULKERN_E2E_BINARY, fixtures/harness.ts).
  */
 export default function globalSetup(): void {
   if (!existsSync(join(REPO, 'backend', 'web', 'dist', 'index.html'))) {

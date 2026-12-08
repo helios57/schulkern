@@ -212,6 +212,8 @@ const NAMES = new Set([
 ]);
 const TWO_WORDS = /(?<![\p{L}\p{N}_\-./:@#$'"])\p{L}{2,}[,;:!?]?\s+\p{L}{2,}(?![\p{L}\p{N}_\-(./=:'"])/u;
 const CAPITALISED = /(?:^|[\s(])\p{Lu}\p{Ll}{3,}(?=$|[\s.,;:!?…)])/u;
+// A media query: (feature), (feature: value), joined by "and" or "or".
+const MEDIA_QUERY = /^\(\s*[a-z-]+\s*(:[^()]*)?\)(\s+(and|or)\s+\([^()]*\))*$/;
 const NOT_TEXT_AFTER = [/\b(?:import|from)\s*$/, /\bimport\(\s*$/, /\b(?:selector|template|templateUrl|class)\s*:\s*$/];
 // A call whose arguments are not text, by the name in front of its "(".
 const NOT_TEXT_IN =
@@ -337,8 +339,8 @@ function judgeTypeScript(source) {
   for (const { index, value, before, previous } of literals(source)) {
     const text = value.trim();
     if (NAMES.has(text)) continue;
-    // A media query: matchMedia('(pointer: coarse)').
-    if (text.startsWith('(') && text.endsWith(')')) continue;
+    // A media query: matchMedia('(pointer: coarse)'). Only that shape: '(Entwurf)' is a text.
+    if (MEDIA_QUERY.test(text)) continue;
     if (!TWO_WORDS.test(text) && !CAPITALISED.test(text)) continue;
     if (NOT_TEXT_AFTER.some((pattern) => pattern.test(before))) continue;
     if (NOT_TEXT_IN.test(openCall(before))) continue;

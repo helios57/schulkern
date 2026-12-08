@@ -23,12 +23,14 @@ node ci/bundle-size.mjs > "$OUT/bundle.txt"
 echo "profile: running the journey tests with profiling on (one worker, no race detector)"
 (cd backend && go run ./tools/sqlprofile reset)
 status=0
-(cd e2e && SCHULKERN_PROFILE_DIR="$OUT" SCHULKERN_E2E_RACE=0 PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" \
+# A binary of its own: the gates in the same working copy build theirs, with the race detector, at
+# e2e/.bin/schulkern-e2e.
+binary="$ROOT/e2e/.bin/schulkern-e2e-profile"
+(cd e2e && SCHULKERN_PROFILE_DIR="$OUT" SCHULKERN_E2E_RACE=0 SCHULKERN_E2E_BINARY="$binary" PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" \
   npx playwright test --project=core-only --workers=1 --reporter=list,json "$@") || status=$?
 
 (cd backend && go run ./tools/sqlprofile report > "$OUT/sql.txt")
 
-binary="$ROOT/e2e/.bin/schulkern-e2e"
 go tool pprof -proto "$OUT"/pprof/*.cpu.pprof > "$OUT/cpu.pprof" 2>/dev/null
 go tool pprof -top -nodecount=30 "$binary" "$OUT/cpu.pprof" > "$OUT/cpu.txt" 2>/dev/null
 go tool pprof -proto -sample_index=alloc_space "$OUT"/pprof/*.allocs.pprof > "$OUT/allocs.pprof" 2>/dev/null

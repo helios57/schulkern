@@ -401,6 +401,8 @@ for planted in "export function refuse(): never { throw new RpcError('UNAVAILABL
   "export const ROWS = 'table > tbody tr.sk-row';" \
   "export const coarse = matchMedia('(pointer: coarse)').matches;" \
   "export const wide = window.matchMedia('(min-width: 720px) and (pointer: fine)');" \
+  "export const dark = '(prefers-color-scheme: dark)';" \
+  "export const tablet = '(min-width: 700px) and (max-width: 1023px)';" \
   "export const tab = open(location.href, '_blank', 'noopener noreferrer');" \
   "export const help = window.open('/hilfe', '_blank', 'noopener noreferrer');"; do
   echo "$planted" >> "$T/$TS_FILE"
@@ -409,8 +411,9 @@ for planted in "export function refuse(): never { throw new RpcError('UNAVAILABL
 done
 # The same shapes with a text for a person: a function that shows an error, an object in the
 # arguments of an error, words with a comma, an open(…) of something else than the window, a text
-# that only starts with a bracket.
-for planted in "showError('Speichern fehlgeschlagen');" "export const shown = handleError(1, 'Bitte erneut versuchen');" \
+# that only starts with a bracket, a text wholly in brackets (alone and joined to a name).
+for planted in "export const draft = '(Entwurf)';" "export const unsent = '(Noch nicht gesendet)';" \
+  "export const required = (name: string) => name + ' (Pflichtfeld)';" \ "showError('Speichern fehlgeschlagen');" "export const shown = handleError(1, 'Bitte erneut versuchen');" \
   "export const failed = new RpcError('INTERNAL', { title: 'Speichern fehlgeschlagen' });" \
   "export const greeting = 'Guten Tag, willkommen';" "export const choice = 'button, bitte';" \
   "export const shown = dialog.open('Bitte erneut versuchen');" "export const note = '(noch nicht bereit) bitte warten';"; do

@@ -88,6 +88,8 @@ build_toolchain() {
 # node_modules, Angular cache) stay for the next run, and ci/clean.sh removes them. A second run in
 # the same working copy (ci/dev.sh or ci/profile.sh next to the gates) uses the same services:
 # while one of its toolchain containers is up, they stay up. Another working copy has its own.
+# That is all the two runs are kept apart in: ci/profile.sh builds its test build to a path of its
+# own (no race detector; ci/profile-inner.sh), but both build the frontend into backend/web/dist.
 #
 # A run is a container of `compose run` (the label oneoff): the toolchain image carries the labels
 # of the project that built it last, so a plain `docker run schulkern-toolchain:local` looks like
@@ -96,23 +98,69 @@ build_toolchain() {
 # Starting and stopping exclude each other: a run that starts while another one stops would lose
 # PostgreSQL between the look and the `down`. So a run records itself (start_run, a file named by
 # its process ID) before it starts its container, and stop_services looks and removes under the
-# same lock. The lock is a directory, held for seconds; one that is older was left by a killed
-# run and is taken over. Where no lock can be made, the scripts go on without one.
+# same lock. The lock is a directory, held for seconds, with the process ID of its holder in the
+# file "pid". A holder that ends while it holds the lock releases it (the trap); the lock of one
+# that was killed outright names a dead process and is taken over at once. Taking over does not
+# remove the directory (a second waiter could then remove the lock of the first): the waiter that
+# makes the directory "takeover" in it, and still finds the dead holder named, writes its own
+# process ID. A lock that names nobody for some seconds (its holder was killed before it wrote the
+# file) is taken over the same way, and one that is still there after two minutes is removed.
+# Where no lock can be made, the scripts go on without one.
 run_dir="${TMPDIR:-/tmp}/$project.runs"
+lock_held=""
 lock_services() {
   waited=0
+  unnamed=0
+  told=""
   until mkdir "$run_dir.lock" 2> /dev/null; do
-    [ -d "$run_dir.lock" ] || return 0
+    if [ ! -d "$run_dir.lock" ]; then
+      # Released between the two looks, or no lock can be made here: a second try tells which.
+      if mkdir "$run_dir.lock" 2> /dev/null; then break; fi
+      [ -d "$run_dir.lock" ] || return 0
+    fi
+    holder=$(cat "$run_dir.lock/pid" 2> /dev/null || true)
+    if [ -n "$holder" ]; then unnamed=0; else unnamed=$((unnamed + 1)); fi
+    if { [ -n "$holder" ] && ! kill -0 "$holder" 2> /dev/null; } || [ "$unnamed" -gt 5 ]; then
+      if mkdir "$run_dir.lock/takeover" 2> /dev/null; then
+        if [ "$(cat "$run_dir.lock/pid" 2> /dev/null || true)" = "$holder" ]; then
+          echo "$$" > "$run_dir.lock/pid"
+          rmdir "$run_dir.lock/takeover"
+          hold_services
+          return 0
+        fi
+        rmdir "$run_dir.lock/takeover" 2> /dev/null || true
+      fi
+    fi
+    if [ -z "$told" ]; then
+      echo "ci: waiting for the lock of the compose project $project ($run_dir.lock, held by process ${holder:-unknown})" >&2
+      told=1
+    fi
     if [ "$waited" -ge 120 ]; then
-      rmdir "$run_dir.lock" 2> /dev/null || true
+      rm -rf "$run_dir.lock"
       waited=0
     else
       sleep 1
       waited=$((waited + 1))
     fi
   done
+  echo "$$" > "$run_dir.lock/pid"
+  hold_services
 }
-unlock_services() { rmdir "$run_dir.lock" 2> /dev/null || true; }
+# The lock is held: a run that ends or is interrupted now releases it on its way out.
+hold_services() {
+  lock_held=1
+  trap 'unlock_services' EXIT
+  trap 'unlock_services; exit 130' INT
+  trap 'unlock_services; exit 143' TERM
+}
+unlock_services() {
+  [ -n "$lock_held" ] || return 0
+  lock_held=""
+  trap - EXIT INT TERM
+  rm -f "$run_dir.lock/pid"
+  # A waiter that is just looking whether to take over holds the directory for a moment.
+  rmdir "$run_dir.lock" 2> /dev/null || { sleep 1; rmdir "$run_dir.lock" 2> /dev/null || true; }
+}
 # Prints the runs that have recorded themselves and still live; the record of a dead one is removed.
 recorded_runs() {
   for run in "$run_dir"/*; do
