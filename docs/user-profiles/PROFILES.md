@@ -149,7 +149,7 @@ Every change, decision, cancellation or override that affects other people write
 | A student assigned to or removed from a chore | Family; the class teacher when the school admin did it (a check is live only) |
 | A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
 | A school doctor or dentist round planned or its date changed | Families of the classes (kind and date only; no child, no class, no state) |
-| A check entry marked *erfolgt* by the office, *entschuldigt* by a guardian, or removed or added by a class change | Live only (the office's and the guardian's views follow; nobody is told, no email, no push; only the state and the date are stored) |
+| A check entry marked *erfolgt* by the office, *entschuldigt* by a guardian, or removed by a class change; added by a class change: the joining family gets the round's notice (kind and date only) | Marked, removed or added: live (the office's and the guardian's views follow); removed: nobody is told; no email, no push except the joining family's round notice; only the state and the date are stored |
 | A serial letter sent | Each recipient (notice and neutral email); the sender gets none |
 | *Nicht da* mark set or removed; a goal (*Mein Ziel*) saved; a subject colour changed | Live only (staff and family views follow; nobody is told; families do not see the marks) |
 | **`epochs`** | |

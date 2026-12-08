@@ -297,7 +297,7 @@ schulkern/
 │       │                   safety · comm · finance · payroll · admissions · m365  (each switchable)
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
-├── e2e/                Playwright journeys (UJ-01…UJ-18), incl. offline & restart tests
+├── e2e/                Playwright journeys (UJ-01…UJ-19), incl. offline & restart tests
 ├── deploy/             container image, Docker Compose for a school's server, Kubernetes manifests (kustomize)
 ├── design/             design system: tokens, components, theme, screens
 └── docs/               architecture · requirements · personas · journeys · plan
