@@ -16,7 +16,7 @@ import (
 )
 
 // The locked-out sole admin (REQ-CUST-GOV-012, REQ-TECH-SEC-011; AUTH-AND-SECURITY §4; UJ-11.S16):
-// the operator runs `schulkern recover-admin --email …`. Her sessions, password and second factor are revoked,
+// the operator runs `schulkern recover-admin --email …`. Her sessions, password, connected Google and Microsoft accounts and second factor are revoked,
 // a single-use recovery link (RecoveryTTL) goes to her email, the DPO is told by email, and one
 // admin_audit_log row names the operator as the actor. The link signs her in like a sign-in link;
 // her session is MFA_SETUP_REQUIRED, so nothing works until she has set up a new second factor and
@@ -84,6 +84,9 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 		// MFA_SETUP_REQUIRED session could set up a factor of its own (AUTH-AND-SECURITY §4).
 		`DELETE FROM auth_passwords WHERE user_id = $1::uuid`,
 		`DELETE FROM auth_recovery_codes WHERE user_id = $1::uuid`,
+		// A connected Google or Microsoft account signs in without any email: it goes too, else it would
+		// open a session before she opens the link (slice 1C.4).
+		`DELETE FROM auth_oauth_links WHERE user_id = $1::uuid`,
 		`DELETE FROM auth_email_tokens WHERE user_id = $1::uuid`,
 		`DELETE FROM invitations WHERE user_id = $1::uuid`,
 	} {

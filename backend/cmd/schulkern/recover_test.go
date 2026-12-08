@@ -71,6 +71,11 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 	if socket.Status != http.StatusSwitchingProtocols {
 		t.Fatalf("upgrade: %d", socket.Status)
 	}
+	// A connected Google account: it is a credential too, so the recovery revokes it.
+	if _, err := pool.Exec(t.Context(), `INSERT INTO auth_oauth_links (provider, subject, user_id, linked_at)
+		SELECT 'GOOGLE', 'google-admin-' || user_id::text, user_id, $2 FROM users WHERE email = $1`, admin, testfx.FixtureStart()); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := pool.Exec(t.Context(), `UPDATE users SET status = 'LOCKED' WHERE email = $1`, admin); err != nil {
 		t.Fatal(err)
 	}
@@ -113,6 +118,7 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 		`SELECT count(*) FROM auth_totp t JOIN users u USING (user_id) WHERE u.email = $1`:           0,
 		`SELECT count(*) FROM auth_recovery_codes c JOIN users u USING (user_id) WHERE u.email = $1`: 0,
 		`SELECT count(*) FROM auth_passwords p JOIN users u USING (user_id) WHERE u.email = $1`:      0,
+		`SELECT count(*) FROM auth_oauth_links l JOIN users u USING (user_id) WHERE u.email = $1`:    0,
 		`SELECT count(*) FROM users WHERE email = $1 AND status = 'ACTIVE'`:                          1,
 		`SELECT count(*) FROM admin_audit_log a JOIN users u ON u.user_id = a.subject_id
 		   WHERE u.email = $1 AND a.action = 'ADMIN_RECOVERED' AND a.actor_user_id IS NULL AND a.actor_roles = 0`: 1,

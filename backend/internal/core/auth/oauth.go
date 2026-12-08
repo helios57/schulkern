@@ -297,8 +297,8 @@ func (s *Service) signInWithProvider(ctx context.Context, name string, who oidc.
 }
 
 // The payload of JobProviderNotice in Protobuf wire format:
-// message ProviderNoticeJob { string user_id = 1; string provider = 2; }.
-const providerJobName protowire.Number = 2
+// message ProviderNoticeJob { string user_id = 1; string provider = 3; } (2 is the ended sessions of UserJob).
+const providerJobName protowire.Number = 3
 
 func encodeProviderJob(userID, provider string) []byte {
 	b := encodeUserJob(userID)
@@ -306,7 +306,7 @@ func encodeProviderJob(userID, provider string) []byte {
 }
 
 func decodeProviderJob(payload []byte) (userID, provider string, err error) {
-	userID, err = decodeUserJob(payload)
+	userID, _, err = decodeUserJob(payload)
 	if err != nil {
 		return "", "", err
 	}

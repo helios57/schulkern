@@ -398,3 +398,28 @@ func TestOAuth_noticePayload(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// UJ-11.S12 with a provider sign-in: the session a Google sign-in opens counts for the presence rule
+// (created_at, whatever the method), so within RecentSignIn she sets up a second factor without a
+// password; later the proof is missing, and she has no password to give.
+func TestOAuth_signInCountsAsRecentForTheSecondFactor(t *testing.T) {
+	o := setupOAuth(t)
+	ctx := context.Background()
+	me := o.session(t, seed.Mirjam)
+	o.idp.SetIdentity(oidc.Google, oidctest.Identity{Subject: "google-mirjam", Email: seed.Mirjam.Email, EmailVerified: oidctest.Verified(true)})
+	if _, err := o.complete(oidc.Google, o.run(t, oidc.Google, &me)); err != nil {
+		t.Fatal(err)
+	}
+	o.clock.Advance(24 * time.Hour)
+	res, err := o.complete(oidc.Google, o.run(t, oidc.Google, nil))
+	if err != nil || res.Tokens == nil {
+		t.Fatalf("sign-in: %+v %v", res, err)
+	}
+	if _, err := o.svc.BeginTOTP(ctx, res.Identity, ""); err != nil {
+		t.Fatalf("a set-up right after the Google sign-in: %v", err)
+	}
+	o.clock.Advance(auth.RecentSignIn + time.Minute)
+	if _, err := o.svc.BeginTOTP(ctx, res.Identity, ""); !errors.Is(err, auth.ErrWrongState) {
+		t.Fatalf("a set-up from a Google session older than %s without a password: %v", auth.RecentSignIn, err)
+	}
+}
