@@ -44,12 +44,17 @@ export interface HarnessOptions {
   demo: boolean;
   /** SCHULKERN_DEMO_VIDEOS_URL of a demo instance; '' for none. */
   videosUrl: string;
+  /**
+   * SCHULKERN_DEMO_MAIL_DOMAIN of the public demo (UJ-13.S12): every persona has its role address
+   * there, and an address of another domain is refused; '' for none.
+   */
+  mailDomain: string;
 }
 
 /** What a test asks of its server besides the features. */
-export type ServerOptions = Pick<HarnessOptions, 'env' | 'demo' | 'videosUrl'>;
+export type ServerOptions = Pick<HarnessOptions, 'env' | 'demo' | 'videosUrl' | 'mailDomain'>;
 
-const NO_OPTIONS: ServerOptions = { env: '', demo: false, videosUrl: '' };
+const NO_OPTIONS: ServerOptions = { env: '', demo: false, videosUrl: '', mailDomain: '' };
 
 /** What GET /stats of the control listener returns. */
 export interface Stats {
@@ -142,6 +147,7 @@ async function start(
       SCHULKERN_E2E_ENV: options.env,
       SCHULKERN_DEMO: options.demo ? '1' : '',
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
+      SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
       ...(PROFILE_DIR ? { SCHULKERN_E2E_PROFILE_DIR: PROFILE_DIR + '/pprof' } : {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -295,9 +301,10 @@ export const test = base.extend<
   env: ['', { option: true }],
   demo: [false, { option: true }],
   videosUrl: ['', { option: true }],
+  mailDomain: ['', { option: true }],
 
-  server: async ({ features, env, demo, videosUrl }, use, testInfo) => {
-    const { server, close } = await launchServer(features, testInfo, { env, demo, videosUrl });
+  server: async ({ features, env, demo, videosUrl, mailDomain }, use, testInfo) => {
+    const { server, close } = await launchServer(features, testInfo, { env, demo, videosUrl, mailDomain });
     try {
       await use(server);
     } finally {
@@ -307,11 +314,11 @@ export const test = base.extend<
 
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
-  launch: async ({ features, env, demo, videosUrl }, use, testInfo) => {
+  launch: async ({ features, env, demo, videosUrl, mailDomain }, use, testInfo) => {
     const extra: { close(): Promise<void> }[] = [];
     try {
       await use(async (options?: Partial<ServerOptions>) => {
-        const started = await launchServer(features, testInfo, { env, demo, videosUrl, ...options });
+        const started = await launchServer(features, testInfo, { env, demo, videosUrl, mailDomain, ...options });
         extra.push(started);
         return started.server;
       });

@@ -11,7 +11,8 @@
       "lastName": "Keller",
       "name": "Mirjam Keller",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "eltern"
     },
     "nora": {
       "persona": "UP-03",
@@ -20,7 +21,8 @@
       "lastName": "Keller",
       "name": "Nora Keller",
       "status": "INVITED",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "schueler"
     },
     "lukas": {
       "persona": "UP-04",
@@ -29,7 +31,8 @@
       "lastName": "Meier",
       "name": "Lukas Meier",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "lehrperson"
     },
     "elena": {
       "persona": "UP-05",
@@ -38,7 +41,8 @@
       "lastName": "Rossi",
       "name": "Elena Rossi",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "kueche"
     },
     "beat": {
       "persona": "UP-06",
@@ -47,7 +51,8 @@
       "lastName": "Zimmermann",
       "name": "Beat Zimmermann",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "bus"
     },
     "claudia": {
       "persona": "UP-07",
@@ -56,7 +61,8 @@
       "lastName": "Schmid",
       "name": "Claudia Schmid",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "betreuung"
     },
     "thomas": {
       "persona": "UP-08",
@@ -65,7 +71,8 @@
       "lastName": "Frei",
       "name": "Thomas Frei",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "finanzen"
     },
     "karin": {
       "persona": "UP-09",
@@ -74,7 +81,8 @@
       "lastName": "Tobler",
       "name": "Karin Tobler",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "schulleitung"
     },
     "marc": {
       "persona": "UP-10",
@@ -83,7 +91,8 @@
       "lastName": "Bühler",
       "name": "Marc Bühler",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "datenschutz"
     },
     "andrea": {
       "persona": "UP-12",
@@ -92,7 +101,8 @@
       "lastName": "Brunner",
       "name": "Andrea Brunner",
       "status": "ACTIVE",
-      "locale": "de-CH"
+      "locale": "de-CH",
+      "demoMailbox": "sekretariat"
     }
   },
   "unknownEmail": "niemand@example.ch",

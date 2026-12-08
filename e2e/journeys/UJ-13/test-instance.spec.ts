@@ -183,6 +183,65 @@ test.describe('UJ-13 demo instance', () => {
   });
 });
 
+/** The public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN) in UJ-13.S12. */
+const DEMO_DOMAIN = 'demo.schulkern.test';
+
+test.describe('UJ-13 public demo with its mail domain', () => {
+  test.use({ demo: true, mailDomain: DEMO_DOMAIN });
+
+  test('the public demo knows only its own mail domain @UJ-13.S12', async ({ page, shot }) => {
+    const karin = seed.people.karin;
+    const { milan, jana } = seed.roster.additions;
+    const counts = `${seed.roster.students.length} Schülerinnen und Schüler · ${seed.roster.guardians.length} Eltern · ${seed.roster.staff.length} Mitarbeitende`;
+    await page.goto('/demo');
+    await shot('UJ-13.S12', 'Demo');
+    await page.getByTestId('auth.demo.pick-UP-09').click();
+    await expect(page.getByTestId('shell.start.title')).toHaveText(`Hallo ${karin.name}`);
+
+    // Her own person page shows her role address on the demo's domain, not her seed address.
+    await page.getByTestId('shell.nav.people').click();
+    await expect(page.getByTestId('people.list.counts')).toHaveText(counts);
+    await page.getByTestId('people.list.group.staff').click();
+    await page.getByTestId('people.list.search').fill(karin.name);
+    await expect(page.getByTestId('people.list.row')).toHaveCount(1);
+    await shot('UJ-13.S12', 'People');
+    await page.getByTestId('people.list.name').click();
+    await expect(page.getByTestId('people.person.name')).toHaveText(karin.name);
+    await expect(page.getByTestId('people.person.email')).toHaveText(`${karin.demoMailbox}@${DEMO_DOMAIN}`);
+    await expect(page.getByTestId('people.person.email')).not.toHaveText(karin.email);
+    await shot('UJ-13.S12', 'PersonDetail');
+
+    // A guardian @example.ch: refused with the demo's domain, nothing stored.
+    await page.getByTestId('shell.nav.people').click();
+    await page.getByTestId('people.list.add').click();
+    await expect(page).toHaveURL('/people/new');
+    await page.getByTestId('people.new.firstName').fill(milan.firstName);
+    await page.getByTestId('people.new.lastName').fill(milan.lastName);
+    await page.getByTestId('people.new.grade').selectOption({ label: `OS ${milan.grade! - 2}` });
+    await page.getByTestId('people.new.class').selectOption({ label: milan.class! });
+    await page.getByTestId('people.new.gFirst').fill(jana.firstName);
+    await page.getByTestId('people.new.gLast').fill(jana.lastName);
+    await page.getByTestId('people.new.gEmail').fill(jana.email!);
+    await page.getByTestId('people.new.gAdd').click();
+    await page.getByTestId('people.new.save').click();
+    await expect(page.getByTestId('people.new.status')).toHaveText(
+      `In der Demo sind nur Adressen @${DEMO_DOMAIN} erlaubt.`,
+    );
+    await expect(page).toHaveURL('/people/new');
+    await expect(page.getByTestId('people.new.firstName')).toHaveValue(milan.firstName);
+    await expect(page.getByTestId('people.new.guardian.name')).toHaveText([jana.name]);
+    await shot('UJ-13.S12', 'PersonEdit');
+
+    await page.getByTestId('shell.nav.people').click();
+    await expect(page.getByTestId('people.list.counts')).toHaveText(counts);
+    await page.getByTestId('people.list.search').fill(milan.name);
+    await expect(page.getByTestId('people.list.row')).toHaveCount(0);
+    await page.getByTestId('people.list.group.guardians').click();
+    await page.getByTestId('people.list.search').fill(jana.name);
+    await expect(page.getByTestId('people.list.row')).toHaveCount(0);
+  });
+});
+
 test.describe('UJ-13 demo instance without videos', () => {
   test.use({ demo: true, videosUrl: '' });
 

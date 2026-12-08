@@ -3802,7 +3802,8 @@ export const MasterDataServiceDefinition = {
     /**
      * Adds a student by hand, with guardians: a guardian whose email is known is linked, never
      * duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
-     * email; ALREADY_EXISTS when the student's email belongs to someone else.
+     * email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
+     * (a student's email may be shared with others: it is a contact address).
      */
     createStudent: {
       name: "CreateStudent",

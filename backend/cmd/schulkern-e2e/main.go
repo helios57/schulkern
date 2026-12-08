@@ -16,7 +16,8 @@
 // SCHULKERN_ENV=development, optional SCHULKERN_E2E_NOW (RFC 3339 start time
 // of the clock; default: testfx.FixtureStart; it stands still), optional
 // SCHULKERN_E2E_ENV (production or test: the wiring of that environment, UJ-13.E4), optional
-// SCHULKERN_DEMO=1 (a demo instance: the clone is reset to the demo seed first), optional
+// SCHULKERN_DEMO=1 (a demo instance: the clone is reset to the demo seed first, with the role
+// addresses on SCHULKERN_DEMO_MAIL_DOMAIN when that is set), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
 // shared Mailpit as host:port; without it sending mail fails). The mail
@@ -70,8 +71,9 @@ func main() {
 	}
 }
 
-// demoReset marks the clone as a demo instance's database and restores the demo seed in it.
-func demoReset(ctx context.Context, db *pgx.ConnConfig, blobDir string, c *clocktest.FakeClock) error {
+// demoReset marks the clone as a demo instance's database and restores the demo seed in it, with the
+// public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN, "" for none) as `schulkern demo-reset` takes it.
+func demoReset(ctx context.Context, db *pgx.ConnConfig, blobDir string, domain notify.MailDomain, c *clocktest.FakeClock) error {
 	blobs, err := blob.Open(blobDir)
 	if err != nil {
 		return err
@@ -85,7 +87,7 @@ func demoReset(ctx context.Context, db *pgx.ConnConfig, blobDir string, c *clock
 	if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, c.Now()); err != nil {
 		return err
 	}
-	return seed.Reset(ctx, conn, blobs, c.Now(), nil, "")
+	return seed.Reset(ctx, conn, blobs, c.Now(), nil, domain)
 }
 
 // testSender is the sender address of every mail of the test build.
@@ -206,7 +208,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	// A demo instance is seeded by `schulkern demo-reset` (REQ-TECH-QA-012): the clone of the fixture
 	// template, which holds the same school and personas, is marked as demo-seeded and reset once.
 	if cfg.Demo {
-		if err := demoReset(ctx, db, cfg.BlobDir, fake); err != nil {
+		if err := demoReset(ctx, db, cfg.BlobDir, cfg.DemoMailDomain, fake); err != nil {
 			listener.Close()
 			return err
 		}

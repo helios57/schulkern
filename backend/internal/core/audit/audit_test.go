@@ -83,6 +83,36 @@ func TestAppendOnly(t *testing.T) {
 	}
 }
 
+// TRUNCATE fires no row trigger, so a statement trigger refuses it (migration 0029): a school's
+// database keeps its trail; only a demo instance's own database (a row in demo_seed) may empty it,
+// which `schulkern demo-reset` does.
+func TestAppendOnly_truncateOnlyOnADemoDatabase(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	if err := audit.Append(ctx, pool, testfx.FixtureStart(), audit.Entry{Action: audit.PersonCreated, SubjectKind: audit.KindStudent,
+		SubjectID: "00000000-0000-7000-8000-000000000002"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `TRUNCATE admin_audit_log`); err == nil || !strings.Contains(err.Error(), "append-only") {
+		t.Fatalf("TRUNCATE on a school's database: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `TRUNCATE admin_audit_log CASCADE`); err == nil || !strings.Contains(err.Error(), "append-only") {
+		t.Fatalf("TRUNCATE … CASCADE on a school's database: %v", err)
+	}
+	if rows, err := audit.Recent(ctx, pool, 5); err != nil || len(rows) != 1 {
+		t.Fatalf("the trail after a refused TRUNCATE: %d rows, %v", len(rows), err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1)`, testfx.FixtureStart()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `TRUNCATE admin_audit_log`); err != nil {
+		t.Fatalf("TRUNCATE on a demo instance's database: %v", err)
+	}
+	if rows, err := audit.Recent(ctx, pool, 5); err != nil || len(rows) != 0 {
+		t.Fatalf("the trail after the demo's TRUNCATE: %d rows, %v", len(rows), err)
+	}
+}
+
 // Without its database the trail reports an error.
 func TestRecent_databaseDown(t *testing.T) {
 	pool := testfx.NewPool(t)

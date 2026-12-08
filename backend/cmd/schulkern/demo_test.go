@@ -178,10 +178,20 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 		}
 	}
 
+	// The visitor's and the tester's sign-ins are recorded on the personas' accounts.
+	if n := count(t, pool, `SELECT count(*) FROM users u JOIN demo_personas d USING (user_id)
+		WHERE d.persona IN ($1, $2) AND u.last_sign_in_at IS NOT NULL`, seed.Mirjam.Persona, seed.Karin.Persona); n != 2 {
+		t.Fatalf("%d of the two personas signed in have a last sign-in", n)
+	}
+
 	// The nightly reset, while the installation runs.
 	night := schulkern(t, bin, resetEnv(db, testers, blobs), "demo-reset")
 	if night.code != 0 {
 		t.Fatalf("demo-reset: %d\n%s", night.code, night.output())
+	}
+	// Every account starts without a last sign-in again (the person page shows "noch nie").
+	if n := count(t, pool, `SELECT count(*) FROM users WHERE last_sign_in_at IS NOT NULL`); n != 0 {
+		t.Fatalf("%d accounts keep a last sign-in after the reset", n)
 	}
 	snapshot := func() string {
 		var out string

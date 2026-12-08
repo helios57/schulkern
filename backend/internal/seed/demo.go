@@ -95,6 +95,13 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if school && !seeded {
 			return ErrNotDemo
 		}
+		// Marked as a demo instance's database first: the audit trail refuses TRUNCATE on any other
+		// (migration 0029), also on the first run on an empty database.
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO demo_seed (seeded_at) VALUES ($1)
+			ON CONFLICT (id) DO UPDATE SET seeded_at = EXCLUDED.seeded_at`, now); err != nil {
+			return err
+		}
 		if err := settings.SetSchool(ctx, tx, now, settings.School{Name: SchoolName, ShortName: SchoolShortName}); err != nil {
 			return err
 		}
@@ -151,7 +158,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 				return err
 			}
 		}
-		// The audit trail refuses every row change (append-only); the demo starts it afresh.
+		// The audit trail refuses every row change (append-only) and TRUNCATE outside a demo instance's
+		// database; the demo starts it afresh.
 		if _, err := tx.Exec(ctx, `TRUNCATE admin_audit_log`); err != nil {
 			return err
 		}
@@ -199,10 +207,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `
-			INSERT INTO demo_seed (seeded_at) VALUES ($1)
-			ON CONFLICT (id) DO UPDATE SET seeded_at = EXCLUDED.seeded_at`, now)
-		return err
+		return nil
 	})
 	if errors.Is(err, ErrNotDemo) {
 		return err

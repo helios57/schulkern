@@ -50,7 +50,8 @@ type MasterDataServiceClient interface {
 	ListClasses(ctx context.Context, in *ListClassesRequest, opts ...grpc.CallOption) (*ListClassesResponse, error)
 	// Adds a student by hand, with guardians: a guardian whose email is known is linked, never
 	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
-	// email; ALREADY_EXISTS when the student's email belongs to someone else.
+	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
+	// (a student's email may be shared with others: it is a contact address).
 	CreateStudent(ctx context.Context, in *CreateStudentRequest, opts ...grpc.CallOption) (*CreateStudentResponse, error)
 	// Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email.
 	CreateStaff(ctx context.Context, in *CreateStaffRequest, opts ...grpc.CallOption) (*CreateStaffResponse, error)
@@ -144,7 +145,8 @@ type MasterDataServiceServer interface {
 	ListClasses(context.Context, *ListClassesRequest) (*ListClassesResponse, error)
 	// Adds a student by hand, with guardians: a guardian whose email is known is linked, never
 	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
-	// email; ALREADY_EXISTS when the student's email belongs to someone else.
+	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
+	// (a student's email may be shared with others: it is a contact address).
 	CreateStudent(context.Context, *CreateStudentRequest) (*CreateStudentResponse, error)
 	// Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email.
 	CreateStaff(context.Context, *CreateStaffRequest) (*CreateStaffResponse, error)

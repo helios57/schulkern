@@ -156,10 +156,13 @@ type exportedPerson struct {
 	Name      string `json:"name"`
 	Status    string `json:"status"`
 	Locale    string `json:"locale"`
+	// DemoMailbox is the local part of the persona's role address on the public demo (roleMailboxes).
+	DemoMailbox string `json:"demoMailbox"`
 }
 
 func exported(p Person) exportedPerson {
-	return exportedPerson{Persona: p.Persona, Email: p.Email, FirstName: p.FirstName, LastName: p.LastName, Name: p.Name(), Status: string(p.Status), Locale: string(p.Locale)}
+	return exportedPerson{Persona: p.Persona, Email: p.Email, FirstName: p.FirstName, LastName: p.LastName, Name: p.Name(), Status: string(p.Status), Locale: string(p.Locale),
+		DemoMailbox: roleMailboxes[p.Persona]}
 }
 
 // Export returns the seed's values as the JSON file e2e/fixtures/seed.json

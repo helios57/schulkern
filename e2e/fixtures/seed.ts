@@ -21,6 +21,8 @@ export interface SeedPerson {
   name: string;
   status: 'INVITED' | 'ACTIVE' | 'LOCKED';
   locale: string;
+  /** The local part of the persona's role address on the public demo ("schulleitung"). */
+  demoMailbox: string;
 }
 
 /** A student of the roster (seed v2, slice 1A.1). */

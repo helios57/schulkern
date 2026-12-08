@@ -81,6 +81,34 @@ func TestApply_runsInOrderOnceAndRecords(t *testing.T) {
 	}
 }
 
+// A file with a lower number than one already applied (0029 after 0030, two slices built at once)
+// is applied on the next start: the runner applies every file it has not recorded.
+func TestApply_appliesALowerFileThatArrivesLater(t *testing.T) {
+	pool := testfx.NewEmpty(t)
+	first := files(map[string]string{
+		"0001_infra_base.sql": base,
+		"0030_test_later.sql": "INSERT INTO things VALUES (30, 'from 0030');",
+	})
+	if n, err := apply(t, pool, first); err != nil || n != 2 {
+		t.Fatalf("first run applied %d, %v; want 2", n, err)
+	}
+	both := files(map[string]string{
+		"0001_infra_base.sql":   base,
+		"0029_test_between.sql": "INSERT INTO things VALUES (29, 'from 0029');",
+		"0030_test_later.sql":   "INSERT INTO things VALUES (30, 'from 0030');",
+	})
+	if n, err := apply(t, pool, both); err != nil || n != 1 {
+		t.Fatalf("second run applied %d, %v; want 1", n, err)
+	}
+	var labels string
+	if err := pool.QueryRow(context.Background(), "SELECT string_agg(label, ',' ORDER BY id) FROM things").Scan(&labels); err != nil {
+		t.Fatal(err)
+	}
+	if labels != "from 0029,from 0030" {
+		t.Fatalf("things: %q", labels)
+	}
+}
+
 func TestApply_refusesAChangedFile(t *testing.T) {
 	pool := testfx.NewEmpty(t)
 	if _, err := apply(t, pool, files(map[string]string{"0001_infra_base.sql": base})); err != nil {

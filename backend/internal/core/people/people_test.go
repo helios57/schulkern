@@ -585,6 +585,46 @@ func TestRelations(t *testing.T) {
 	}
 }
 
+// A teacher's account that goes (the demo reset deletes accounts outside its seed, an offboarding
+// later) leaves her class without a class teacher and hands her coachees back to their class
+// teachers; the classes, students and enrolments stay (ON DELETE SET NULL, migration 0020).
+func TestDeletedTeacher_leavesClassAndCoacheesWithoutHer(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	lukas := s.id(`SELECT user_id::text FROM users WHERE email = $1`, seed.Lukas.Email)
+	nora := s.id(`SELECT student_id::text FROM students WHERE external_id = 'S-1042'`)
+	anna := s.id(`SELECT student_id::text FROM students WHERE external_id = 'S-1013'`)
+	// Before: Lukas is the class teacher of Anna's class and Nora's own coach.
+	class := s.id(`SELECT e.class_id::text FROM student_enrollments e JOIN classes c USING (class_id)
+		WHERE e.student_id = $1::uuid AND c.class_teacher_user_id = $2::uuid`, anna, lukas)
+	s.id(`SELECT student_id::text FROM student_enrollments WHERE student_id = $1::uuid AND coach_user_id = $2::uuid`, nora, lukas)
+	count := func(sql string, args ...any) int {
+		t.Helper()
+		var n int
+		if err := s.pool.QueryRow(ctx, sql, args...).Scan(&n); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		return n
+	}
+	students, enrolments := count(`SELECT count(*) FROM students`), count(`SELECT count(*) FROM student_enrollments`)
+
+	if _, err := s.pool.Exec(ctx, `DELETE FROM users WHERE user_id = $1::uuid`, lukas); err != nil {
+		t.Fatalf("deleting the teacher's account: %v", err)
+	}
+	if n := count(`SELECT count(*) FROM classes WHERE class_id = $1::uuid AND class_teacher_user_id IS NULL`, class); n != 1 {
+		t.Fatal("the class still has a class teacher, or is gone")
+	}
+	if n := count(`SELECT count(*) FROM student_enrollments WHERE student_id = $1::uuid AND coach_user_id IS NULL`, nora); n == 0 {
+		t.Fatal("Nora's coach is not cleared")
+	}
+	if n := count(`SELECT count(*) FROM student_enrollments WHERE coach_user_id = $1::uuid`, lukas); n != 0 {
+		t.Fatalf("%d enrolments still name the deleted coach", n)
+	}
+	if count(`SELECT count(*) FROM students`) != students || count(`SELECT count(*) FROM student_enrollments`) != enrolments {
+		t.Fatal("students or enrolments went with the teacher's account")
+	}
+}
+
 // The school year, classes and an imported persona, as the roster writes them: a second year that
 // overlaps and a class name twice are refused by the database.
 func TestYearsClassesAndImports(t *testing.T) {
