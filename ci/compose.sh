@@ -9,6 +9,8 @@
 #                       -v "$git_common:/gitcommon" -e "GIT_DIR=/gitcommon/worktrees/$git_worktree" -e GIT_WORK_TREE=/work
 #                     Without that every git command in the container fails, and a gate that reads
 #                     git (generated code, migrations, the secret scan of the history) has nothing to judge.
+#   start_run         records this run, just before `$compose run`, so that a stop_services of
+#                     another run in the same working copy leaves the services up
 #   stop_services     removes the containers and the network of the project (PostgreSQL, Mailpit),
 #                     unless another run of the project still needs them; the volumes stay.
 #                     ci/clean.sh removes the volumes too, and the projects of working copies
@@ -86,11 +88,54 @@ build_toolchain() {
 # node_modules, Angular cache) stay for the next run, and ci/clean.sh removes them. A second run in
 # the same working copy (ci/dev.sh or ci/profile.sh next to the gates) uses the same services:
 # while one of its toolchain containers is up, they stay up. Another working copy has its own.
+#
+# A run is a container of `compose run` (the label oneoff): the toolchain image carries the labels
+# of the project that built it last, so a plain `docker run schulkern-toolchain:local` looks like
+# the service "dev" of that project and is no run.
+#
+# Starting and stopping exclude each other: a run that starts while another one stops would lose
+# PostgreSQL between the look and the `down`. So a run records itself (start_run, a file named by
+# its process ID) before it starts its container, and stop_services looks and removes under the
+# same lock. The lock is a directory, held for seconds; one that is older was left by a killed
+# run and is taken over. Where no lock can be made, the scripts go on without one.
+run_dir="${TMPDIR:-/tmp}/$project.runs"
+lock_services() {
+  waited=0
+  until mkdir "$run_dir.lock" 2> /dev/null; do
+    [ -d "$run_dir.lock" ] || return 0
+    if [ "$waited" -ge 120 ]; then
+      rmdir "$run_dir.lock" 2> /dev/null || true
+      waited=0
+    else
+      sleep 1
+      waited=$((waited + 1))
+    fi
+  done
+}
+unlock_services() { rmdir "$run_dir.lock" 2> /dev/null || true; }
+# Prints the runs that have recorded themselves and still live; the record of a dead one is removed.
+recorded_runs() {
+  for run in "$run_dir"/*; do
+    [ -e "$run" ] || continue
+    if kill -0 "${run##*/}" 2> /dev/null; then echo "$run"; else rm -f "$run"; fi
+  done
+}
+# Call it just before `$compose run`.
+start_run() {
+  lock_services
+  recorded_runs > /dev/null
+  { mkdir -p "$run_dir" && : > "$run_dir/$$"; } 2> /dev/null || true
+  unlock_services
+}
 stop_services() {
-  others=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=dev" 2>/dev/null || true)
+  lock_services
+  rm -f "$run_dir/$$"
+  others=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=dev" --filter "label=com.docker.compose.oneoff=True" 2>/dev/null || true)
+  others="$others$(recorded_runs)"
   if [ -n "$others" ]; then
     echo "ci: another run of the compose project $project is under way; PostgreSQL and Mailpit stay up for it"
-    return 0
+  else
+    $compose down --remove-orphans > /dev/null 2>&1 || true
   fi
-  $compose down --remove-orphans > /dev/null 2>&1 || true
+  unlock_services
 }

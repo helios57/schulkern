@@ -16,7 +16,8 @@
 //     the one reader of the system clock, and clock.Wait, the one timer). Tests may use the clock
 //     and timers for deadlines (select { case <-done: case <-time.After(…): t.Fatal }), but never
 //     time.Sleep or clock.Wait: a fixed wait is slow when it is long enough and flaky when it is
-//     not (AGENTS.md §6.1). A test of a loop that waits runs under testing/synctest;
+//     not (AGENTS.md §6.1). A test of a loop that waits runs under testing/synctest, where time
+//     is fake: a test file that imports testing/synctest may move it with time.Sleep (§6.5);
 //   - the package "time" is imported under its own name outside internal/clock: with an alias
 //     (import t "time") or a dot import the names above would read t.Now() or Now() and pass.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -66,8 +67,36 @@ const SYSTEM_CLOCK =
 const TIMER =
   'a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is ' +
   'context.WithTimeout(ctx, d). What neither serves needs an entry in ALLOWED of ci/check-now.mjs with its reason';
-// `t "time"`, `. "time"`, `_ "time"` in an import declaration (with or without the keyword).
-const GO_TIME_ALIAS = /^\s*(?:import\s+)?(?:\(\s*)?([\p{L}_.][\p{L}\p{N}_]*)\s+"time"/u;
+// One import: `"time"`, `t "time"`, `. "time"`, `_ "time"`.
+const GO_IMPORT_SPEC = /^\s*(?:([\p{L}_.][\p{L}\p{N}_]*)\s+)?"([^"]*)"\s*$/u;
+
+// The imports of a Go file, [{ line, alias, path }], read from its import declarations only
+// (`import x "p"` and the lines of `import ( … )`): elsewhere `case "time":` is no import.
+function goImports(source) {
+  const found = [];
+  let block = false;
+  source.split('\n').forEach((raw, line) => {
+    let text = raw.replace(/\/\/.*$/, '');
+    if (!block) {
+      const declaration = text.match(/^\s*import\b(.*)$/);
+      if (!declaration) return;
+      text = declaration[1];
+      if (/^\s*\(/.test(text)) {
+        block = true;
+        text = text.replace(/^\s*\(/, '');
+      }
+    }
+    if (block && text.includes(')')) {
+      block = false;
+      text = text.slice(0, text.indexOf(')'));
+    }
+    for (const spec of text.split(';')) {
+      const parts = spec.match(GO_IMPORT_SPEC);
+      if (parts) found.push({ line, alias: parts[1], path: parts[2] });
+    }
+  });
+  return found;
+}
 
 // Splits Go source into what is code and what is the content of string literals, line by line
 // (line numbers are kept): comments vanish, a string's content moves to `strings`. In code,
@@ -144,12 +173,15 @@ for (const file of walk(backend)) {
     else goFiles++;
     const clockPackage = name.startsWith('backend/internal/clock/');
     const { code, strings } = splitGo(source);
+    const imports = goImports(source);
+    // In a synctest bubble time is fake and time.Sleep moves it (AGENTS.md §6.5).
+    const bubble = test && imports.some((entry) => entry.path === 'testing/synctest');
     code.forEach((line, i) => {
-      const wait = GO_SLEEP.test(line) ? 'time.Sleep' : test && GO_WAIT.test(line) ? 'clock.Wait' : null;
+      const wait = GO_SLEEP.test(line) && !bubble ? 'time.Sleep' : test && GO_WAIT.test(line) ? 'clock.Wait' : null;
       if (wait)
         problems.push(
           test
-            ? `${name}:${i + 1}: a fixed wait (${wait}) in a test; wait for the event (a channel, a deadline, testing/synctest) or move the fake clock`
+            ? `${name}:${i + 1}: a fixed wait (${wait}) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or move the fake clock; a timing test of in-memory parts runs in a testing/synctest bubble, and a test file that imports testing/synctest may move its fake time with time.Sleep`
             : `${name}:${i + 1}: a fixed wait (time.Sleep); wait for the event, or pause a poll or backoff loop with clock.Wait(ctx, d), which ends with its context`,
         );
       if (test) return;
@@ -163,14 +195,12 @@ for (const file of walk(backend)) {
       }
     });
     if (!clockPackage) {
-      // The raw lines: in `code` the import path is an emptied string literal.
-      source.split('\n').forEach((line, i) => {
-        const alias = line.replace(/\/\/.*$/, '').match(GO_TIME_ALIAS);
-        if (alias && alias[1] !== 'import')
+      for (const { line, alias, path } of imports) {
+        if (path === 'time' && alias)
           problems.push(
-            `${name}:${i + 1}: the package "time" is imported as "${alias[1]}"; import it under its own name, so that the system clock is found`,
+            `${name}:${line + 1}: the package "time" is imported as "${alias}"; import it under its own name, so that the system clock is found`,
           );
-      });
+      }
     }
   }
 }

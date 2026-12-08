@@ -18,6 +18,7 @@ cd "$(dirname "$0")/.."
 build_toolchain
 
 status=0
+start_run
 $compose run --rm -T dev sh ci/profile-inner.sh "$@" || status=$?
 stop_services
 exit $status

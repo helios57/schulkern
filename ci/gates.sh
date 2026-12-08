@@ -19,6 +19,7 @@ else
   set --
 fi
 status=0
+start_run
 $compose run --rm -T "$@" dev sh ci/gates-inner.sh || status=$?
 stop_services
 exit $status

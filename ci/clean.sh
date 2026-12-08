@@ -37,7 +37,9 @@ remove_project() {
       return 1
       ;;
   esac
-  containers=$(docker ps -aq --filter "label=com.docker.compose.project=$1")
+  # Only what compose made (it labels its containers with the working copy): the toolchain image
+  # carries the project label too, and with it every plain `docker run` of that image.
+  containers=$(docker ps -aq --filter "label=com.docker.compose.project=$1" --filter "label=com.docker.compose.project.working_dir")
   # shellcheck disable=SC2086 # a list of IDs
   [ -z "$containers" ] || docker rm -f -v $containers > /dev/null
   networks=$(docker network ls -q --filter "label=com.docker.compose.project=$1")
@@ -56,6 +58,8 @@ remove_project() {
     esac
     docker volume rm "$volume" > /dev/null
   done
+  # The records of its runs (ci/compose.sh, start_run).
+  rm -rf "${TMPDIR:-/tmp}/$1.runs"
 }
 
 # is_there <path as its host wrote it>: 0 it exists, 1 it is gone, 2 this shell cannot tell.
@@ -88,7 +92,7 @@ is_there() {
 }
 
 if [ "${1:-}" != "--stale" ]; then
-  others=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=dev")
+  others=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=dev" --filter "label=com.docker.compose.oneoff=True")
   if [ -n "$others" ]; then
     echo "ci/clean.sh: a run of the compose project $project is under way; nothing removed" >&2
     exit 1
@@ -156,7 +160,7 @@ for name in $names; do
     there) echo "ci/clean.sh: $name: its working copy exists ($kept); left alone" ;;
     unknown) echo "ci/clean.sh: $name: this shell cannot tell whether $kept exists (its drive or root directory is not there, or it is a path of another system); left alone ($by_hand)" ;;
     gone)
-      running=$(docker ps -q --filter "label=com.docker.compose.project=$name" --filter "label=com.docker.compose.service=dev")
+      running=$(docker ps -q --filter "label=com.docker.compose.project=$name" --filter "label=com.docker.compose.service=dev" --filter "label=com.docker.compose.oneoff=True")
       if [ -n "$running" ]; then
         echo "ci/clean.sh: $name: a run is under way; left alone"
         continue

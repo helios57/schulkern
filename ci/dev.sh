@@ -10,4 +10,6 @@ if [ -n "$git_common" ]; then
 else
   set -- dev "$@"
 fi
+# The record is this process, and `exec` keeps its ID: it lives as long as the command runs.
+start_run
 exec $compose run --rm -T -w "${DEV_WORKDIR:-/work}" "$@"

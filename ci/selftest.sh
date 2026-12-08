@@ -120,6 +120,10 @@ done
 printf 'package app\n\nimport (\n\t"time"\n)\n\nvar _ = time.Second\n' > "$T/$PLANTED_GO"
 must_pass "no-now with a plain import of time" node "$T/ci/check-now.mjs"
 restore "$PLANTED_GO"
+# Only an import declaration imports: `case "time":` and `return "time"` are a word and a string.
+printf 'package app\n\nfunc plantedKind(s string) string {\n\tswitch s {\n\tcase "time":\n\t\treturn "time"\n\t}\n\treturn ""\n}\n' > "$T/$PLANTED_GO"
+must_pass "no-now with the string \"time\" after a word outside an import declaration" node "$T/ci/check-now.mjs"
+restore "$PLANTED_GO"
 # Fixed waits (AGENTS.md §6.1): time.Sleep in the release code and in tests; a test may wait on a
 # deadline. The allowance of internal/clock/clock.go is time.Now and nothing else.
 echo 'func plantedWait() { time.Sleep(time.Second) }' >> "$T/$GO_FILE"
@@ -128,7 +132,7 @@ restore "$GO_FILE"
 GO_TEST_FILE=backend/internal/app/config_test.go
 for planted in 'func plantedWait() { time.Sleep(50 * time.Millisecond) }' 'var plantedWait = time.Sleep'; do
   echo "$planted" >> "$T/$GO_TEST_FILE"
-  must_fail "a fixed wait in a Go test: $planted" 'config_test\.go:[0-9]+: a fixed wait \(time\.Sleep\) in a test' node "$T/ci/check-now.mjs"
+  must_fail "a fixed wait in a Go test: $planted" 'config_test\.go:[0-9]+: a fixed wait \(time\.Sleep\) in a test; .*testfx\.Eventually.*testing/synctest' node "$T/ci/check-now.mjs"
   restore "$GO_TEST_FILE"
 done
 PLANTED_GO_TEST=backend/internal/app/selftest_planted_test.go
@@ -136,6 +140,13 @@ printf 'package app\n\nimport pause "time"\n\nfunc plantedWait() { pause.Sleep(p
 must_fail "a fixed wait in a Go test behind an alias of time" 'selftest_planted_test\.go:[0-9]+: the package "time" is imported as "pause"' node "$T/ci/check-now.mjs"
 printf 'package app\n\nimport (\n\t"testing"\n\t"time"\n)\n\nfunc plantedDeadline(t *testing.T, done chan struct{}) {\n\tstart := time.Now()\n\tselect {\n\tcase <-done:\n\tcase <-time.After(10 * time.Second):\n\t\tt.Fatal(time.Since(start)) // not time.Sleep(…): a comment\n\t}\n}\n' > "$T/$PLANTED_GO_TEST"
 must_pass "no-now with a deadline in a Go test (time.After, time.Now)" node "$T/ci/check-now.mjs"
+# In a testing/synctest bubble time is fake: time.Sleep moves it and synctest.Wait() lets the
+# goroutines settle (AGENTS.md §6.5). A test file that imports testing/synctest may sleep; one that
+# only names it may not.
+printf 'package app\n\nimport (\n\t"testing"\n\t"testing/synctest"\n\t"time"\n)\n\nfunc TestPlantedBackoff(t *testing.T) {\n\tsynctest.Test(t, func(t *testing.T) {\n\t\ttime.Sleep(time.Minute)\n\t\tsynctest.Wait()\n\t})\n}\n' > "$T/$PLANTED_GO_TEST"
+must_pass "no-now with time.Sleep and synctest.Wait() in a test file that imports testing/synctest" node "$T/ci/check-now.mjs"
+printf 'package app\n\nimport (\n\t"testing"\n\t"time"\n)\n\n// Not an import of testing/synctest.\nconst plantedName = "testing/synctest"\n\nfunc TestPlantedWait(t *testing.T) { time.Sleep(time.Second) }\n' > "$T/$PLANTED_GO_TEST"
+must_fail "a fixed wait in a Go test that names testing/synctest without importing it" 'selftest_planted_test\.go:[0-9]+: a fixed wait \(time\.Sleep\) in a test; .*testfx\.Eventually.*testing/synctest' node "$T/ci/check-now.mjs"
 restore "$PLANTED_GO_TEST"
 CLOCK_GO=backend/internal/clock/clock.go
 for planted in 'var plantedTimer = time.After' 'func plantedWait() { time.Sleep(time.Second) }' 'var plantedTicker = time.NewTicker(time.Second)'; do
@@ -380,22 +391,29 @@ EOF
 must_pass "template-text with class lists, selectors, key names, paths, bindings, an Error and a comment in TypeScript" node "$T/ci/check-template-text.mjs"
 restore "$TS_FILE"
 # Not text, one control each: the message of an error class of one's own (any argument, also
-# without `new`) and a list of CSS selectors held in a constant.
+# without `new`), a list of CSS selectors held in a constant, a media query and the arguments of
+# the window's open(…).
 for planted in "export function refuse(): never { throw new RpcError('UNAVAILABLE', 'The server did not answer'); }" \
   'export const refused = (status: number) => new RpcError("INTERNAL", `The server answered ${status} with nothing`);' \
   "export const expired = SessionExpiredError('No session: sign in again');" \
   "export const FOCUSABLE = 'a[href], button, input';" \
   "export const FIELDS = 'input:not([disabled]), select, textarea, [tabindex]:not([tabindex=\"-1\"])';" \
-  "export const ROWS = 'table > tbody tr.sk-row';"; do
+  "export const ROWS = 'table > tbody tr.sk-row';" \
+  "export const coarse = matchMedia('(pointer: coarse)').matches;" \
+  "export const wide = window.matchMedia('(min-width: 720px) and (pointer: fine)');" \
+  "export const tab = open(location.href, '_blank', 'noopener noreferrer');" \
+  "export const help = window.open('/hilfe', '_blank', 'noopener noreferrer');"; do
   echo "$planted" >> "$T/$TS_FILE"
   must_pass "template-text with $planted" node "$T/ci/check-template-text.mjs"
   restore "$TS_FILE"
 done
 # The same shapes with a text for a person: a function that shows an error, an object in the
-# arguments of an error, words with a comma.
+# arguments of an error, words with a comma, an open(…) of something else than the window, a text
+# that only starts with a bracket.
 for planted in "showError('Speichern fehlgeschlagen');" "export const shown = handleError(1, 'Bitte erneut versuchen');" \
   "export const failed = new RpcError('INTERNAL', { title: 'Speichern fehlgeschlagen' });" \
-  "export const greeting = 'Guten Tag, willkommen';" "export const choice = 'button, bitte';"; do
+  "export const greeting = 'Guten Tag, willkommen';" "export const choice = 'button, bitte';" \
+  "export const shown = dialog.open('Bitte erneut versuchen');" "export const note = '(noch nicht bereit) bitte warten';"; do
   echo "$planted" >> "$T/$TS_FILE"
   must_fail "hard-coded text in TypeScript: $planted" 'chip\.ts:[0-9]+: hard-coded text ".*" in TypeScript' node "$T/ci/check-template-text.mjs"
   restore "$TS_FILE"

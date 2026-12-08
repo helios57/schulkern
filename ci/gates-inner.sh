@@ -195,7 +195,11 @@ generated() {
   git tag --list 'v[0-9]*' --sort=-v:refname > "$OUT/tags.txt"
   tag=$(head -n 1 "$OUT/tags.txt")
   if [ -n "$tag" ]; then
-    (cd proto && ../node_modules/.bin/buf breaking --against "../.git#tag=$tag,subdir=proto")
+    # The git directory as git names it: /work/.git in a checkout, the mounted common directory in
+    # a git worktree, where .git is a file (ci/compose.sh) that buf cannot read. format=git,
+    # because buf knows a git directory by the ending ".git", which the mounted one does not have.
+    git_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+    (cd proto && ../node_modules/.bin/buf breaking --against "$git_dir#format=git,tag=$tag,subdir=proto")
   else
     echo "generated: buf breaking skipped, no production tag exists yet"
   fi

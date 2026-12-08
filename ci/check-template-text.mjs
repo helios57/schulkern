@@ -199,7 +199,9 @@ function judge(template) {
 // templates (judged above), `selector:`, the values of host bindings and listeners
 // ('[class.x]': "…", '(click)': "…") and of `class:`, the arguments of an Error (Error(…),
 // new RpcError(code, '…'): any constructor named …Error; its message is for the log) and of a
-// console call, the selector of querySelector and friends, a list of CSS selectors wherever it
+// console call, of the window's open(…) (a target, 'noopener noreferrer'), a literal in brackets
+// from end to end (a media query: '(pointer: coarse)'), the selector of querySelector and
+// friends, a list of CSS selectors wherever it
 // stands (const FOCUSABLE = 'a[href], button, input'), the dictionaries' own code (core/i18n,
 // *.i18n.ts) and specs.
 const NAMES = new Set([
@@ -213,7 +215,7 @@ const CAPITALISED = /(?:^|[\s(])\p{Lu}\p{Ll}{3,}(?=$|[\s.,;:!?…)])/u;
 const NOT_TEXT_AFTER = [/\b(?:import|from)\s*$/, /\bimport\(\s*$/, /\b(?:selector|template|templateUrl|class)\s*:\s*$/];
 // A call whose arguments are not text, by the name in front of its "(".
 const NOT_TEXT_IN =
-  /(?:\b(?:[A-Z]\w*)?Error|\bquerySelector|\bquerySelectorAll|\bclosest|\bmatches|\bconsole\.\w+)\s*$/;
+  /(?:\b(?:[A-Z]\w*)?Error|\bquerySelector|\bquerySelectorAll|\bclosest|\bmatches|\bconsole\.\w+|(?<![.\w])open|\bwindow\.open)\s*$/;
 
 // What stands in front of the "(" of the call whose argument list is open at the end of `code`:
 // for `throw new RpcError("", ` that is `throw new RpcError`. Empty when the end of `code` is not
@@ -335,6 +337,8 @@ function judgeTypeScript(source) {
   for (const { index, value, before, previous } of literals(source)) {
     const text = value.trim();
     if (NAMES.has(text)) continue;
+    // A media query: matchMedia('(pointer: coarse)').
+    if (text.startsWith('(') && text.endsWith(')')) continue;
     if (!TWO_WORDS.test(text) && !CAPITALISED.test(text)) continue;
     if (NOT_TEXT_AFTER.some((pattern) => pattern.test(before))) continue;
     if (NOT_TEXT_IN.test(openCall(before))) continue;
