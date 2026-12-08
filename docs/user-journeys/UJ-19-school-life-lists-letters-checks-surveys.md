@@ -78,7 +78,7 @@
 
 ### `UJ-19.S14` — The School Admin Opens the Offering Survey
 1. **Action:** On `2026-12-14` `UP-09` opens the offering survey of Epoch 2 from `2026-12-14` to `2026-12-18` (new boards: SurveyAdmin).
-2. **Expected:** The survey is open. The 52 students with a confirmed enrolment get a notice and the to-do entry *"Befragung Angebote"*: the 27 with a login themselves, and for the 25 children without a login their guardians' 36 accounts (Chloé Favre has none, so nobody is told for her); 63 notices, nobody else. The admin sees *"0 von 52 haben geantwortet"*; on `2026-12-16` her reminder reaches only those who have not answered.
+2. **Expected:** The survey is open. The 52 students with a confirmed enrolment get a notice and the to-do entry *"Befragung Angebote"*: the 27 with a login themselves, and for the 25 children without a login their guardians' 36 accounts (Chloé Favre has none, so nobody is told for her); 63 notices (one notice per account, also for a guardian with two surveyed children), nobody else. The admin sees *"0 von 52 haben geantwortet"*; on `2026-12-16` her reminder reaches only those who have not answered.
 
 ### `UJ-19.S15` — A Student Answers
 1. **Action:** Nora rates *Holzwerkstatt II* 5 with the comment *"Mehr Zeit an der Drechselbank wäre gut."*, *Theater* 4, *Geografie: Alpen* 3, leaves the other 10 of her 13 offerings unrated (a rating per offering is optional, `REQ-CUST-ACAD-032`), writes the comment *"Die Zimmer sind im Winter zu kalt."* on the surroundings (*Umgebung*) and sends (new boards: SurveyAnswer).
@@ -90,7 +90,7 @@
 
 ### `UJ-19.S17` — The Coach Survey
 1. **Action:** On `2026-12-14` `UP-09` edits the five seeded statements (the second becomes *"Mein Coach nimmt sich Zeit für mich."*) and opens the coach survey for Epoch 2 until `2026-12-18`; Nora rates each statement 4 or 5 and comments *"Gute Gespräche."* (new boards: SurveyAdmin, SurveyAnswer).
-2. **Expected:** The 27 students with a login and the 40 accounts of the guardians of the 28 children without a login (the 36 of S14 and the accounts of Daniela Aeschlimann, Sabine Bachmann, Monika and Urs Christen; Marco Aeschlimann is info-only) get the notice, 67 in all; Nora's answer is accepted once. The admin edits the texts in the four locales.
+2. **Expected:** The 27 students with a login and the 40 accounts of the guardians of the 28 children without a login (the 36 of S14 and the accounts of Daniela Aeschlimann, Sabine Bachmann, Monika and Urs Christen; Marco Aeschlimann is info-only) get the notice, 67 in all (one notice per account, also for a guardian with two surveyed children); Nora's answer is accepted once. The admin edits the texts in the four locales.
 
 ### `UJ-19.S18` — The Coach Sees the Result
 1. **Action:** On `2026-12-19` (8 of Lukas's 10 coachees answered, 4 of Petra Lang's 11) the coach survey has closed; Lukas, Petra Lang and `UP-09` open the coach results (new boards: SurveyResults).
@@ -100,7 +100,7 @@
 
 | ID | Trigger | Expected |
 | :--- | :--- | :--- |
-| `UJ-19.E1` | Daniel Ryser (class teacher of *5./6. Klasse*) assigns a chore in *3./4. Klasse* and checks one; `UP-04` assigns Simon Eggenberger of *5./6. Klasse* to *Tafel putzen*; `UP-09` assigns in both classes. | Daniel: `PERMISSION_DENIED`; `UP-04`: `FAILED_PRECONDITION` (*"Der Schüler gehört nicht zur Klasse."*); `UP-09` may; nothing is saved for the first two (new boards: ChoreList). |
+| `UJ-19.E1` | Daniel Ryser (class teacher of *5./6. Klasse*) assigns a chore in *3./4. Klasse* and checks one; `UP-04` assigns Simon Eggenberger of *5./6. Klasse* to *Tafel putzen*; `UP-09` assigns in both classes. | Daniel: `PERMISSION_DENIED`; `UP-04`: `FAILED_PRECONDITION` (*"Der Schüler gehört nicht zur Klasse."*); `UP-09` may, and her assignment tells the family and the class teacher (Lukas, Daniel Ryser); nothing is saved for the first two (new boards: ChoreList). |
 | `UJ-19.E2` | `UP-04` assigns Leo *Tafel putzen* again for the weeks `2026-09-28` to `2026-10-05`, which overlaps his first assignment (week 40). | Warning *OVERLAP*; saved only with a reason, which is stored and audited; without it nothing is saved (new boards: ChoreList). |
 | `UJ-19.E3` | `UP-12` enters a pass valid from `2026-11-01` until `2026-10-31`. | Refused: *"Das Enddatum liegt vor dem Beginn."*; nothing saved (new boards: PassList). |
 | `UJ-19.E4` | Sandra (`UP-02`) enters a pass for Nora; Daniel Graf (info-only) enters one for Lina; Elena (`UP-05`) opens the pass list of a class. | `PERMISSION_DENIED` for all three; the list holds no data of the denied (new boards: PassList). |
