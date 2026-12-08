@@ -73,10 +73,17 @@ must_fail() {
 # --- no-now (ci/check-now.mjs) ------------------------------------------------------------------
 must_pass "no-now" node "$T/ci/check-now.mjs"
 GO_FILE=backend/internal/app/config.go
-for planted in 'var a = time.Now()' 'var b = time.Since(t)' 'var c = time.After' 'var d = time.AfterFunc(d, f)' \
-  'var e = time.Tick(d)' 'var f = time.NewTimer(d)' 'var g = time.NewTicker(d)' 'var h = time.Until(t)'; do
+# The message says what to do instead: business time is the injected clock, a time limit is a
+# context, real-time waiting is clock.Wait.
+for planted in 'var a = time.Now()' 'var b = time.Since(t)' 'var h = time.Until(t)' 'var n = time.Now' \
+  'func plantedDeadline(conn net.Conn) { _ = conn.SetDeadline(time.Now().Add(time.Minute)) }'; do
   echo "$planted" >> "$T/$GO_FILE"
-  must_fail "system clock in Go: $planted" 'config\.go:[0-9]+: the system clock' node "$T/ci/check-now.mjs"
+  must_fail "system clock in Go: $planted" 'config\.go:[0-9]+: the system clock; business time is the injected clock\.Clock .*context\.WithTimeout' node "$T/ci/check-now.mjs"
+  restore "$GO_FILE"
+done
+for planted in 'var c = time.After' 'var d = time.AfterFunc(d, f)' 'var e = time.Tick(d)' 'var f = time.NewTimer(d)' 'var g = time.NewTicker(d)'; do
+  echo "$planted" >> "$T/$GO_FILE"
+  must_fail "timer in Go: $planted" 'config\.go:[0-9]+: a timer; real-time waiting .* is clock\.Wait\(ctx, d\)' node "$T/ci/check-now.mjs"
   restore "$GO_FILE"
 done
 for planted in 'const q = "SELECT now()"' 'const q = "SELECT localtime"' 'const q = "SELECT CURRENT_TIME"' \
@@ -133,9 +140,71 @@ restore "$PLANTED_GO_TEST"
 CLOCK_GO=backend/internal/clock/clock.go
 for planted in 'var plantedTimer = time.After' 'func plantedWait() { time.Sleep(time.Second) }' 'var plantedTicker = time.NewTicker(time.Second)'; do
   echo "$planted" >> "$T/$CLOCK_GO"
-  must_fail "a timer in internal/clock/clock.go, which may only read time.Now: $planted" 'clock\.go:[0-9]+: (the system clock|a fixed wait)' node "$T/ci/check-now.mjs"
+  must_fail "a timer in internal/clock/clock.go, which may only read time.Now: $planted" 'clock\.go:[0-9]+: (a timer|a fixed wait)' node "$T/ci/check-now.mjs"
   restore "$CLOCK_GO"
 done
+# Real-time waiting (a poll interval, a backoff) is clock.Wait, whose file may hold the one timer
+# and nothing else; in a test clock.Wait is a fixed wait like time.Sleep.
+WAIT_GO=backend/internal/clock/wait.go
+echo 'var plantedNow = time.Now()' >> "$T/$WAIT_GO"
+must_fail "the system clock in internal/clock/wait.go, which may only hold the timer" 'wait\.go:[0-9]+: the system clock' node "$T/ci/check-now.mjs"
+restore "$WAIT_GO"
+for planted in 'var plantedTimer = time.After' 'var plantedTicker = time.NewTicker(time.Second)' 'func plantedWait() { time.Sleep(time.Second) }'; do
+  echo "$planted" >> "$T/$WAIT_GO"
+  must_fail "another timer in internal/clock/wait.go: $planted" 'wait\.go:[0-9]+: (a timer|a fixed wait)' node "$T/ci/check-now.mjs"
+  restore "$WAIT_GO"
+done
+for planted in 'func plantedWait(ctx context.Context) { _ = clock.Wait(ctx, time.Second) }' 'var plantedWait = clock.Wait'; do
+  echo "$planted" >> "$T/$GO_TEST_FILE"
+  must_fail "a fixed wait in a Go test: $planted" 'config_test\.go:[0-9]+: a fixed wait \(clock\.Wait\) in a test' node "$T/ci/check-now.mjs"
+  restore "$GO_TEST_FILE"
+done
+# What slice K2 writes: a poll loop, a backoff and a mail sender with a time limit. None of it
+# reads the system clock or holds a timer of its own.
+cat > "$T/$PLANTED_GO" <<'EOF'
+package app
+
+import (
+	"context"
+	"net"
+	"time"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+)
+
+// The job runner: what is due is decided by the injected clock, the pause between two looks is real time.
+func plantedRunner(ctx context.Context, c clock.Clock, runDue func(context.Context, time.Time) error) {
+	backoff := time.Second
+	for {
+		if err := runDue(ctx, c.Now()); err != nil {
+			backoff = min(2*backoff, time.Minute) // the database is down: look again later
+		} else {
+			backoff = time.Second
+		}
+		if clock.Wait(ctx, backoff) != nil {
+			return
+		}
+	}
+}
+
+// The mail sender: one time limit for the whole delivery, as a context and as the connection's deadline.
+func plantedSend(ctx context.Context, addr string) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	var dialer net.Dialer
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(deadline)
+	}
+	return nil
+}
+EOF
+must_pass "no-now with a poll loop and a backoff on clock.Wait and an I/O deadline from a context" node "$T/ci/check-now.mjs"
+restore "$PLANTED_GO"
 SQL_FILE=backend/migrations/9999_selftest_planted.sql
 for planted in 'created_at timestamptz DEFAULT now()' 'created_at timestamptz DEFAULT "now"()' 'created_at timestamptz DEFAULT pg_catalog."now" ()' \
   'd date DEFAULT CURRENT_DATE' 't time DEFAULT current_time' \
@@ -251,6 +320,37 @@ printf '%s\n' '<p>{{ i18n.t("shell.start.title") }} – {{ count() }} / {{ total
   "<p [attr.aria-label]=\"i18n.t('shell.start.check')\">{{ i18n.t('shell.start.lead', { name: 'Nora' }) }}</p>" >> "$T/$HTML_FILE"
 must_pass "template-text with punctuation, symbols, bindings, blocks and a comment" node "$T/ci/check-template-text.mjs"
 restore "$HTML_FILE"
+# A bound text attribute is judged like an interpolation: its string literals are text.
+for planted in "<sk-field [label]=\"'E-Mail'\"></sk-field>" \
+  "<sk-field [label]=\"i18n.t('shell.start.title')\" [help]=\"ok() ? 'Wir senden einen Link' : ''\"></sk-field>" \
+  "<sk-field [label]=\"i18n.t('shell.start.title')\" [error]=\"failed() ? i18n.t('shell.start.lead') : 'Ungültig'\"></sk-field>" \
+  "<button [attr.aria-label]=\"'Schliessen'\"></button>" "<button [aria-label]=\"'Schliessen'\"></button>" \
+  "<a [title]=\"'Abmelden'\"></a>" "<a [attr.title]='\"Abmelden\"'></a>" "<input [placeholder]=\"'name@example.ch'\" />" \
+  "<img [alt]=\"state() === 'ready' ? 'Bereit' : ''\" />" "<p [title]=\"('Bereit' | uppercase) + count()\"></p>"; do
+  echo "$planted" >> "$T/$HTML_FILE"
+  must_fail "hard-coded text in a bound text attribute: $planted" 'start\.page\.html:[0-9]+: hard-coded text ".*" in the bound attribute' node "$T/ci/check-template-text.mjs"
+  restore "$HTML_FILE"
+done
+# What is not text in an expression must not hide the text next to it.
+for planted in "<p>{{ state() === 'sending' ? 'Wird gesendet' : i18n.t('shell.start.lead') }}</p>" \
+  "<p>{{ 'Bereit' | uppercase }}</p>" "<p>{{ (when() | date: 'HH:mm') + ' Uhr' }}</p>" \
+  "<p>{{ ready() ? (when() | date: 'HH:mm') : 'Noch nicht' }}</p>"; do
+  echo "$planted" >> "$T/$HTML_FILE"
+  must_fail "hard-coded text next to a comparison or a pipe: $planted" 'start\.page\.html:[0-9]+: hard-coded text ".*" in \{\{' node "$T/ci/check-template-text.mjs"
+  restore "$HTML_FILE"
+done
+# Not text, one control each: the operand of a comparison (a state name) and the argument of a
+# pipe (a format), in an interpolation and in a bound text attribute.
+for planted in "<p>{{ state() === 'sending' ? i18n.t('shell.start.lead') : i18n.t('shell.start.title') }}</p>" \
+  "<p>{{ 'ready' !== state() && kind() == 'draft' ? i18n.t('shell.start.lead') : '' }}</p>" \
+  "<sk-field [label]=\"i18n.t('shell.start.title')\" [help]=\"state() === 'idle' ? i18n.t('shell.start.lead') : ''\"></sk-field>" \
+  "<p>{{ when() | date: 'HH:mm' }} · {{ when() | date: 'EEEE, d. MMMM' : 'Europe/Zurich' }}</p>" \
+  "<p [title]=\"when() | date: 'EEEE, d. MMMM y'\">{{ (count() | number: '1.0-0') + ' / ' + total() }}</p>" \
+  "<button [attr.aria-label]=\"i18n.t('shell.start.check')\" [attr.aria-busy]=\"state() === 'sending' ? 'true' : null\"></button>"; do
+  echo "$planted" >> "$T/$HTML_FILE"
+  must_pass "template-text with $planted" node "$T/ci/check-template-text.mjs"
+  restore "$HTML_FILE"
+done
 # A text in TypeScript that a template only passes on: {{ label }}.
 for planted in "export const label = 'Speichern';" 'export const hint = "Wir senden einen Link.";' \
   'export const count = `${3} Module`;' "export const state = { text: 'noch nicht bereit' };" \
@@ -279,6 +379,40 @@ export const pattern = /it's a "pattern" with words/;
 EOF
 must_pass "template-text with class lists, selectors, key names, paths, bindings, an Error and a comment in TypeScript" node "$T/ci/check-template-text.mjs"
 restore "$TS_FILE"
+# Not text, one control each: the message of an error class of one's own (any argument, also
+# without `new`) and a list of CSS selectors held in a constant.
+for planted in "export function refuse(): never { throw new RpcError('UNAVAILABLE', 'The server did not answer'); }" \
+  'export const refused = (status: number) => new RpcError("INTERNAL", `The server answered ${status} with nothing`);' \
+  "export const expired = SessionExpiredError('No session: sign in again');" \
+  "export const FOCUSABLE = 'a[href], button, input';" \
+  "export const FIELDS = 'input:not([disabled]), select, textarea, [tabindex]:not([tabindex=\"-1\"])';" \
+  "export const ROWS = 'table > tbody tr.sk-row';"; do
+  echo "$planted" >> "$T/$TS_FILE"
+  must_pass "template-text with $planted" node "$T/ci/check-template-text.mjs"
+  restore "$TS_FILE"
+done
+# The same shapes with a text for a person: a function that shows an error, an object in the
+# arguments of an error, words with a comma.
+for planted in "showError('Speichern fehlgeschlagen');" "export const shown = handleError(1, 'Bitte erneut versuchen');" \
+  "export const failed = new RpcError('INTERNAL', { title: 'Speichern fehlgeschlagen' });" \
+  "export const greeting = 'Guten Tag, willkommen';" "export const choice = 'button, bitte';"; do
+  echo "$planted" >> "$T/$TS_FILE"
+  must_fail "hard-coded text in TypeScript: $planted" 'chip\.ts:[0-9]+: hard-coded text ".*" in TypeScript' node "$T/ci/check-template-text.mjs"
+  restore "$TS_FILE"
+done
+# What slice K2 writes, untouched: a login page (component and template) and the service behind
+# it (ci/selftest-fixtures/k2). The text gate and the colour gate pass on them here; ESLint with
+# the frontend's rules and Prettier further down.
+K2_FIXTURES=ci/selftest-fixtures/k2
+K2_PLANTED=frontend/src/app/selftest-planted
+mkdir -p "$T/$K2_PLANTED"
+cp "$T/$K2_FIXTURES"/* "$T/$K2_PLANTED/"
+must_pass "template-text with the login page and the RPC service of slice K2 ($K2_FIXTURES)" node "$T/ci/check-template-text.mjs"
+must_pass "colour-literals with the login page and the RPC service of slice K2 ($K2_FIXTURES)" node "$T/ci/check-styles.mjs"
+# The gate does judge these files: one text in the planted template fails it.
+echo '<p>Anmelden</p>' >> "$T/$K2_PLANTED/login.page.html"
+must_fail "hard-coded text in the planted login page" 'selftest-planted/login\.page\.html:[0-9]+: hard-coded text "Anmelden"' node "$T/ci/check-template-text.mjs"
+restore "$K2_PLANTED"
 I18N_TS=frontend/src/app/core/shell/shell.i18n.ts
 echo "export const fallback = 'Text im Code eines Wörterbuchs';" >> "$T/$I18N_TS"
 must_pass "template-text with a text in a dictionary's own code (*.i18n.ts)" node "$T/ci/check-template-text.mjs"
@@ -730,12 +864,15 @@ cat > "$PLANTED_SPEC" <<'EOF'
 // Written by ci/selftest.sh and removed again; nothing here is a violation.
 import { expect, test } from './fixtures';
 
-test('a', async ({ page, newPage, shot }) => {
+test('a', async ({ page, newPage, newTab, shot }) => {
   const other = await newPage();
   await other.goto('/');
   await expect(other.locator('p')).toHaveText('x');
   await expect.poll(() => page.url()).toBe(other.url());
   await shot('UJ-01.S6', 'Login', other);
+  const tab = await newTab();
+  await tab.goto('/');
+  await shot('UJ-01.S6', 'Login', tab);
 });
 EOF
 lint_planted > "$TMP/eslint-pass.txt" 2>&1
@@ -760,7 +897,7 @@ if [ "$lint_rc" -eq 0 ] || [ "$own" -ne 7 ] || [ "$raw" -ne 5 ]; then
   cat "$TMP/eslint.txt"
   bad=1
 elif [ "$pass_rc" -ne 0 ]; then
-  echo "selftest: BROKEN: e2e lint reports the fixtures' own way (newPage(), expect.poll without options, shot on another page):"
+  echo "selftest: BROKEN: e2e lint reports the fixtures' own way (newPage(), newTab(), expect.poll without options, shot on another page):"
   cat "$TMP/eslint-pass.txt"
   bad=1
 elif [ "$config_rc" -eq 0 ] || ! grep -q 'No waiting time of its own' "$TMP/eslint-config.txt" ||
@@ -774,7 +911,7 @@ elif [ "$config_pass_rc" -ne 0 ]; then
   bad=1
 else
   caught=$((caught + 14))
-  echo "selftest: caught: e2e lint: timeout and intervals on a matcher, expect.poll, toPass and goto, setDefaultTimeout, setDefaultNavigationTimeout, browser.newContext, context.newPage (also computed and destructured), an assertion timeout other than LIVE_MS and intervals in playwright.config.ts; newPage() and shot(step, board, page) are allowed"
+  echo "selftest: caught: e2e lint: timeout and intervals on a matcher, expect.poll, toPass and goto, setDefaultTimeout, setDefaultNavigationTimeout, browser.newContext, context.newPage (also computed and destructured), an assertion timeout other than LIVE_MS and intervals in playwright.config.ts; newPage(), newTab() and shot(step, board, page) are allowed"
 fi
 
 # --- frontend lint rules, against planted files in frontend/src/app (ESLint needs the real project) --
@@ -849,6 +986,20 @@ else
   caught=$((caught + 23))
   echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template, setTimeout and setInterval in a spec (also through globalThis and window), new Date(), Date.now(), Date(), an alias of Date and a reference to Date.now outside specs"
 fi
+
+# The same rules pass what slice K2 writes, untouched: the login page and the RPC service of
+# ci/selftest-fixtures/k2, linted where they would live (frontend/src/app) and formatted as they are.
+mkdir -p "$PLANTED_FRONTEND"
+cp "$ROOT/$K2_FIXTURES"/* "$PLANTED_FRONTEND/"
+(cd "$ROOT/frontend" && npx eslint --no-warn-ignored --max-warnings 0 src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
+lint_rc=$?
+rm -rf "$PLANTED_FRONTEND"
+if [ "$lint_rc" -ne 0 ]; then
+  echo "selftest: BROKEN: frontend lint fails on the login page and the RPC service of slice K2 ($K2_FIXTURES):"
+  cat "$TMP/eslint.txt"
+  bad=1
+fi
+must_pass "prettier with the login page and the RPC service of slice K2 ($K2_FIXTURES)" npx prettier --check "$ROOT/$K2_FIXTURES"
 
 if [ "$bad" -ne 0 ]; then
   echo "selftest: FAILED: a gate does not catch its violation (see above)"

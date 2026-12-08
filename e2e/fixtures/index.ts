@@ -15,16 +15,20 @@ export type NewPageOptions = Pick<BrowserContextOptions, 'storageState'>;
  *   launch   launch(): a further server for the same test (isolation, restarts)
  *   page     the test's page. Its browser context is watched: a CSP violation or an uncaught error
  *            on any of its pages fails the test
+ *   newTab   newTab(): a further page in the test's own browser context (the same person in a second
+ *            tab: the same cookies and storage), watched like `page`
  *   newPage  newPage(): a page in a further browser context of its own (a second person, for the
- *            "live" steps), watched in the same way. The only way to a further context or page:
+ *            "live" steps), watched in the same way. newTab() and newPage() are the only ways to a
+ *            further page or context:
  *            browser.newContext() and context.newPage() are not allowed in a spec (eslint.config.mjs)
  *   watch    what the watched pages reported; only a test of the policy or the watcher needs it
  *   shot     shot(step, board): overflow check at 320 px, axe-core, gallery screenshot of `page`;
- *            shot(step, board, other) for a page that newPage() returned
+ *            shot(step, board, other) for a page that newTab() or newPage() returned
  *   mail     the test's own recipient addresses and their mail in the shared Mailpit
  */
 export const test = harness.extend<{
   watch: Watch;
+  newTab: () => Promise<Page>;
   newPage: (options?: NewPageOptions) => Promise<Page>;
   shot: (step: string, board: string, on?: Page) => Promise<void>;
   mail: Mail;
@@ -46,6 +50,12 @@ export const test = harness.extend<{
     const stopProfile = await profilePage(page, testInfo);
     await use(page);
     await stopProfile();
+  },
+
+  // A further page of the test's own context, which is watched: the watcher takes every page a
+  // context opens (csp.ts), and the context closes its pages when the test ends.
+  newTab: async ({ context }, use) => {
+    await use(() => context.newPage());
   },
 
   // It depends on baseURL and so on the server: the contexts are closed before the server's leak check.

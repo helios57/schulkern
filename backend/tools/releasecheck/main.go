@@ -24,12 +24,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -135,7 +135,8 @@ func check(binary string) (summary string, err error) {
 		case <-ctx.Done():
 			return fail("/readyz did not answer 200 in time (last status %d)", status("/readyz"))
 		default:
-			runtime.Gosched()
+			// Asks again after a short pause in real time; it does not spin while the binary starts.
+			_ = clock.Wait(ctx, 10*time.Millisecond)
 		}
 	}
 	if code := status("/healthz"); code != http.StatusOK {

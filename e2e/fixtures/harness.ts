@@ -129,6 +129,10 @@ export async function launchServer(
       method,
       headers: { Authorization: `Bearer ${ready.token}` },
       body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch((error: unknown) => {
+      // fetch says only "fetch failed"; why (connection refused, reset, closed) is in its cause.
+      const cause = error instanceof Error && error.cause instanceof Error ? `: ${error.cause.message}` : '';
+      throw new Error(`control ${method} ${path}: ${error instanceof Error ? error.message : String(error)}${cause}`);
     });
     if (!response.ok) throw new Error(`control ${method} ${path}: ${response.status} ${await response.text()}`);
     return response;
@@ -138,10 +142,9 @@ export async function launchServer(
 
   let baseline: Stats;
   try {
-    // Taken before the test touches the server; the leak check compares against it. The first call
-    // only opens the control connection (a kept-alive connection holds one goroutine more than a
-    // new one), the second one measures.
-    await stats();
+    // Taken before the test touches the server; the leak check compares against it. The control
+    // listener leaves its own goroutines out of the count and keeps no connection open
+    // (cmd/schulkern-e2e/goroutines.go), so calls at once and calls in a row measure the same.
     baseline = await stats();
   } catch (error) {
     if (running(child)) child.kill('SIGKILL');

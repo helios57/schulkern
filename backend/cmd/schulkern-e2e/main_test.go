@@ -13,7 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
+	"runtime/pprof"
 	"slices"
 	"strings"
 	"sync"
@@ -353,7 +353,7 @@ func TestMail_everyRecipientCarriesTheDatabase(t *testing.T) {
 	}
 	for h, subject := range map[*harness]string{first: "Für die erste Schule", second: "Für die zweite Schule"} {
 		var got []detail
-		eventually(t, "the mail has arrived", func() bool { got = received(h); return len(got) > 0 })
+		testfx.Eventually(t, "the mail has arrived", func() bool { got = received(h); return len(got) > 0 })
 		if len(got) != 1 || got[0].Subject != subject || !strings.Contains(got[0].Text, "Grüezi") {
 			t.Fatalf("mail of %s: %+v; want only %q", h.ready.Database, got, subject)
 		}
@@ -405,18 +405,6 @@ func getJSON(t *testing.T, target string, into any) {
 	}
 }
 
-func eventually(t *testing.T, what string, cond func() bool) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	for !cond() {
-		if ctx.Err() != nil {
-			t.Fatalf("never happened: %s", what)
-		}
-		runtime.Gosched()
-	}
-}
-
 // Without SCHULKERN_E2E_NOW the clock starts at the fixtures' instant, never at the real time: a
 // test that forgets to set the clock sees the same day on every run.
 func TestRun_startsAtTheFixtureInstant(t *testing.T) {
@@ -436,5 +424,106 @@ func TestRun_startsAtTheFixtureInstant(t *testing.T) {
 	// It stands still.
 	if code, body := h.call("GET", "/clock", ""); code != 200 || body != `{"now":"`+want+`"}` {
 		t.Fatalf("GET /clock again: %d %s", code, body)
+	}
+}
+
+// GET /stats leaves out the control listener's own goroutines: they carry a label, which a
+// goroutine hands on to the ones it starts. What a handler calls in the server under test runs
+// as the server's work again, so a goroutine leaked there is counted.
+func TestCountGoroutines_leavesOutTheControlListener(t *testing.T) {
+	_, before := countGoroutines()
+	stop := make(chan struct{})
+	defer close(stop)
+	var started sync.WaitGroup
+	block := func() { started.Done(); <-stop }
+
+	ctx := controlContext()
+	started.Add(6)
+	for range 3 { // the listener: an accept loop, a connection, a handler
+		go func() {
+			pprof.SetGoroutineLabels(ctx)
+			go block() // started by the listener: its own as well
+			started.Done()
+			<-stop
+		}()
+	}
+	started.Wait()
+	if _, control := countGoroutines(); control != before+6 {
+		t.Fatalf("6 goroutines of the listener run, counted as its own: %d", control-before)
+	}
+
+	// A handler calls into the server under test, which starts a goroutine: not the listener's.
+	started.Add(3)
+	go func() {
+		pprof.SetGoroutineLabels(ctx)
+		asApp(ctx, func(context.Context) { go block() })
+		go block() // after the call the handler is the listener's again
+		started.Done()
+		<-stop
+	}()
+	started.Wait()
+	if _, control := countGoroutines(); control != before+8 {
+		t.Fatalf("8 goroutines of the listener and 1 of the server run, counted as the listener's: %d", control-before)
+	}
+}
+
+// One connection per control call: none stays open behind it, whatever the client asks for, so
+// no goroutine of the listener outlives a call.
+func TestControl_keepsNoConnectionOpen(t *testing.T) {
+	h := startHarness(t, nil)
+	defer func() { h.call("POST", "/shutdown", ""); <-h.done }()
+
+	for _, path := range []string{"/stats", "/clock"} {
+		req, _ := http.NewRequest("GET", h.ready.Control+path, nil)
+		req.Header.Set("Authorization", "Bearer "+h.ready.Token)
+		req.Header.Set("Connection", "keep-alive")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != 200 || !res.Close {
+			t.Fatalf("GET %s: status %d, the server closes the connection: %v", path, res.StatusCode, res.Close)
+		}
+	}
+}
+
+// A shutdown lets the control calls that are under way finish, its own answer included: the
+// listener is closed gracefully, not cut. (Cut, the harness read "fetch failed" for POST /shutdown
+// on a busy machine, whenever the server was faster to stop than the answer was to leave.)
+func TestControl_shutdownAnswersTheCallsUnderWay(t *testing.T) {
+	h := startHarness(t, nil)
+	_, idle := countGoroutines()
+
+	type answer struct {
+		code int
+		err  error
+	}
+	slow := make(chan answer, 1)
+	go func() {
+		req, _ := http.NewRequest("GET", h.ready.Control+"/debug/pprof/trace?seconds=0.3", nil)
+		req.Header.Set("Authorization", "Bearer "+h.ready.Token)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			slow <- answer{err: err}
+			return
+		}
+		defer res.Body.Close()
+		_, err = io.Copy(io.Discard, res.Body)
+		slow <- answer{code: res.StatusCode, err: err}
+	}()
+	testfx.Eventually(t, "the slow control call is under way", func() bool {
+		_, busy := countGoroutines()
+		return busy > idle
+	})
+
+	if code, body := h.call("POST", "/shutdown", ""); code != http.StatusAccepted {
+		t.Fatalf("POST /shutdown: %d %s", code, body)
+	}
+	if got := <-slow; got.err != nil || got.code != http.StatusOK {
+		t.Fatalf("the control call under way at the shutdown: status %d, error %v; want its whole answer", got.code, got.err)
+	}
+	if err := <-h.done; err != nil {
+		t.Fatalf("run: %v", err)
 	}
 }

@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -75,7 +74,7 @@ func TestStart_servesProbesAndShutsDown(t *testing.T) {
 	}
 	http.DefaultClient.CloseIdleConnections()
 	// The server marks a connection idle just after it has written the answer the client already holds.
-	eventually(t, "the stats are back at rest", func() bool { return a.Stats() == Stats{} })
+	testfx.Eventually(t, "the stats are back at rest", func() bool { return a.Stats() == Stats{} })
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -96,19 +95,6 @@ func TestStart_servesProbesAndShutsDown(t *testing.T) {
 	}
 	http.DefaultClient.CloseIdleConnections()
 	atRest()
-}
-
-// eventually waits until cond holds and fails the test if it never does.
-func eventually(t *testing.T, what string, cond func() bool) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	for !cond() {
-		if ctx.Err() != nil {
-			t.Fatalf("never happened: %s", what)
-		}
-		runtime.Gosched()
-	}
 }
 
 // returns runs f and fails the test if it does not come back.
@@ -183,7 +169,7 @@ func TestShutdown_cutsConnectionsWhenTheContextExpires(t *testing.T) {
 		}
 		answered <- err
 	}()
-	eventually(t, "the request is in flight", func() bool { return a.Stats().Connections == 1 })
+	testfx.Eventually(t, "the request is in flight", func() bool { return a.Stats().Connections == 1 })
 
 	grace, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
 	defer cancel()

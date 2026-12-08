@@ -121,6 +121,36 @@ test.describe('@smoke empty shell', () => {
     expect(watch.seen()).toEqual([]);
   });
 
+  // A step with two tabs of one person (signed out in one tab, the other follows): newTab() opens
+  // a further page in the test's own browser context. It shares the storage of the first, is
+  // watched like it and can be handed to shot().
+  test('a second tab shares the storage of the first, is watched and can be shot', async ({
+    page,
+    newTab,
+    shot,
+    watch,
+  }) => {
+    await page.goto('/');
+    await page.evaluate(() => sessionStorage.setItem('smoke', 'only this tab'));
+    await page.evaluate(() => localStorage.setItem('smoke', 'every tab of this person'));
+
+    const tab = await newTab();
+    expect(tab).not.toBe(page);
+    expect(tab.context()).toBe(page.context());
+    await tab.goto('/');
+    await expect(tab.getByTestId('shell.start.status')).toHaveAttribute('data-state', 'ready');
+    expect(await tab.evaluate(() => localStorage.getItem('smoke'))).toBe('every tab of this person');
+    expect(await tab.evaluate(() => sessionStorage.getItem('smoke'))).toBeNull();
+    await shot('K1-smoke-tab', 'Start', tab);
+    expect(watch.seen()).toEqual([]);
+
+    expect(await socketElsewhere(tab)).toMatch(/^connect-src blocked wss:\/\/elsewhere\.example\.test/);
+    await expect.poll(() => watch.seen().map((problem) => problem.kind)).toContain('csp');
+    expect(() => watch.check()).toThrow(ELSEWHERE);
+    watch.provoke(ELSEWHERE);
+    expect(() => watch.check()).not.toThrow();
+  });
+
   test('client-side routes fall back to the app, missing assets do not', async ({ page, request }) => {
     await page.goto('/irgendeine/seite');
     await expect(page.getByTestId('shell.start.title')).toHaveText('Schulkern');
@@ -215,6 +245,19 @@ test.describe('@smoke harness', () => {
     expect(stats.streams).toBe(0);
     expect(stats.subscribers).toBe(0);
   });
+
+  // The control listener is not part of what it measures: however many calls a test makes at once,
+  // GET /stats counts the same goroutines, and the leak check that ends the test finds the server at rest.
+  for (const calls of [2, 4]) {
+    test(`${calls} control calls at once do not count as a leak`, async ({ server }) => {
+      const before = await server.stats();
+      const answers = await Promise.all(
+        Array.from({ length: calls }, (_, i) => (i % 2 === 0 ? server.stats() : server.clock.now())),
+      );
+      expect(answers).toHaveLength(calls);
+      await expect.poll(async () => (await server.stats()).goroutines).toBe(before.goroutines);
+    });
+  }
 
   test('two servers never share a database or a clock', async ({ server, launch, request }) => {
     const second = await launch();

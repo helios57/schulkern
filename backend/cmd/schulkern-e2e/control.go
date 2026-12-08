@@ -3,15 +3,15 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
-	"encoding/hex"
 	"encoding/json"
 	"net"
 	"net/http"
-	"net/http/pprof"
+	httppprof "net/http/pprof"
 	"os"
-	"runtime"
+	"runtime/pprof"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,23 +38,24 @@ type stats struct {
 }
 
 func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*control, error) {
+	// Listening is the only step that can fail (rand.Text never does), so no path leaves the
+	// listener open behind an error.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
-	var raw [16]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		return nil, err
-	}
 	c := &control{
 		url:      "http://" + listener.Addr().String(),
-		token:    hex.EncodeToString(raw[:]),
+		token:    rand.Text(),
 		shutdown: make(chan struct{}),
 	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /stats", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, stats{Stats: a.Stats(), Goroutines: runtime.NumGoroutine(), RSSBytes: rssBytes()})
+		// Without the listener's own goroutines (goroutines.go): the number does not depend on how
+		// many control calls are under way.
+		goroutines, _ := countGoroutines()
+		writeJSON(w, stats{Stats: a.Stats(), Goroutines: goroutines, RSSBytes: rssBytes()})
 	})
 	mux.HandleFunc("POST /clock", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -90,7 +91,9 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*
 		writeJSON(w, map[string]string{"now": fake.Now().Format(time.RFC3339)})
 	})
 	mux.HandleFunc("POST /quiesce", func(w http.ResponseWriter, r *http.Request) {
-		if err := a.Quiesce(r.Context()); err != nil {
+		var err error
+		asApp(r.Context(), func(ctx context.Context) { err = a.Quiesce(ctx) })
+		if err != nil {
 			http.Error(w, "quiesce failed", http.StatusInternalServerError)
 			return
 		}
@@ -102,24 +105,28 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*
 			http.Error(w, "body must be JSON", http.StatusBadRequest)
 			return
 		}
-		if err := mailer.send(msg, fake.Now()); err != nil {
+		var err error
+		asApp(r.Context(), func(context.Context) { err = mailer.send(msg, fake.Now()) })
+		if err != nil {
 			http.Error(w, "mail: "+err.Error(), http.StatusBadGateway)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// Profiling exists only here, in the test build (AGENTS.md §10): the standard pprof endpoints.
-	mux.HandleFunc("GET /debug/pprof/", pprof.Index)
-	mux.HandleFunc("GET /debug/pprof/profile", pprof.Profile)
-	mux.HandleFunc("GET /debug/pprof/trace", pprof.Trace)
+	mux.HandleFunc("GET /debug/pprof/", httppprof.Index)
+	mux.HandleFunc("GET /debug/pprof/profile", httppprof.Profile)
+	mux.HandleFunc("GET /debug/pprof/trace", httppprof.Trace)
 	mux.HandleFunc("POST /shutdown", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusAccepted)
 		c.once.Do(func() { close(c.shutdown) })
 	})
 
 	// A page in a browser must not be able to drive the control listener: every call needs the token.
+	ctx := controlContext()
 	c.server = &http.Server{
 		ReadHeaderTimeout: 5 * time.Second,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			got := r.Header.Get("Authorization")
 			if subtle.ConstantTimeCompare([]byte(got), []byte("Bearer "+c.token)) != 1 {
@@ -129,11 +136,24 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*
 			mux.ServeHTTP(w, r)
 		}),
 	}
-	go func() { _ = c.server.Serve(listener) }()
+	// One connection per call: no idle connection, and with it no goroutine, stays behind a call.
+	c.server.SetKeepAlivesEnabled(false)
+	go func() {
+		// The accept loop and every goroutine it starts belong to the listener (goroutines.go).
+		pprof.SetGoroutineLabels(ctx)
+		_ = c.server.Serve(listener)
+	}()
 	return c, nil
 }
 
-func (c *control) close() { _ = c.server.Close() }
+// close stops the listener and lets the calls under way finish, the POST /shutdown that started
+// it included: a listener that is cut (Server.Close) drops an answer that has not left yet, and
+// the test reads a failed request. Only when ctx ends first are the connections cut.
+func (c *control) close(ctx context.Context) {
+	if err := c.server.Shutdown(ctx); err != nil {
+		_ = c.server.Close()
+	}
+}
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")

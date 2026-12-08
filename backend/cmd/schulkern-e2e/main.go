@@ -21,7 +21,7 @@
 //
 // Control listener (bearer token from the ready line):
 //
-//	GET  /stats      connections, streams, subscribers, goroutines
+//	GET  /stats      connections, streams, subscribers, goroutines (without the control listener's own)
 //	POST /clock      {"set":"2026-08-17T08:00:00+02:00"} or {"advance":"36h"}
 //	POST /quiesce    returns when due jobs have run and the outbox is drained
 //	POST /mail       {"from":"…","to":["…"],"subject":"…","text":"…"} sends through the test build's
@@ -145,6 +145,6 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	err = a.Shutdown(shutdownCtx)
-	ctl.close()
+	ctl.close(shutdownCtx)
 	return err
 }

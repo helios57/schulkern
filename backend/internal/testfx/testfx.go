@@ -456,25 +456,63 @@ func goroutineBaseline(t testing.TB, patience time.Duration) func() {
 	before := goroutines()
 	return func() {
 		t.Helper()
-		ctx, cancel := context.WithTimeout(context.Background(), patience)
-		defer cancel()
-		for {
-			var leaked []string
-			for id, stack := range goroutines() {
-				if _, ran := before[id]; !ran {
-					leaked = append(leaked, stack)
-				}
+		if leaked, _ := leakedGoroutines(before, patience); len(leaked) > 0 {
+			t.Fatalf("testfx: %d goroutines run after the shutdown that did not run before the start:\n\n%s",
+				len(leaked), strings.Join(leaked, "\n\n"))
+		}
+	}
+}
+
+// pollPause is the time between two looks of a check that polls: the
+// goroutine check and Eventually.
+const pollPause = 2 * time.Millisecond
+
+// leakedGoroutines looks until no goroutine runs that is not in before, at
+// most for patience. It returns the stacks of the goroutines that stay, and
+// how often it looked.
+//
+// The patience is counted in pauses, not taken from a context with a deadline:
+// such a context ends on a goroutine of its own (time.AfterFunc), which the
+// last look would find and report as leaked. The timer of clock.Wait has no
+// goroutine.
+func leakedGoroutines(before map[string]string, patience time.Duration) (leaked []string, looks int) {
+	pauses := int(patience / pollPause)
+	for {
+		looks++
+		leaked = leaked[:0]
+		for id, stack := range goroutines() {
+			if _, ran := before[id]; !ran {
+				leaked = append(leaked, stack)
 			}
-			if len(leaked) == 0 {
-				return
-			}
-			if ctx.Err() != nil {
-				sort.Strings(leaked)
-				t.Fatalf("testfx: %d goroutines run after the shutdown that did not run before the start:\n\n%s",
-					len(leaked), strings.Join(leaked, "\n\n"))
-				return
-			}
-			runtime.Gosched()
+		}
+		if len(leaked) == 0 {
+			return nil, looks
+		}
+		if looks > pauses {
+			sort.Strings(leaked)
+			return leaked, looks
+		}
+		// A goroutine that unwinds signals nobody, so the check looks again after a
+		// pause in real time. It must not spin: a loop on runtime.Gosched() holds a
+		// core that the goroutines it waits for need.
+		_ = clock.Wait(context.Background(), pollPause)
+	}
+}
+
+// Eventually waits until cond holds, looking again after a short pause in
+// real time, and fails the test if it does not hold within ten seconds. For
+// what a test cannot wait on with a channel: a session that PostgreSQL has
+// closed, a request that has reached the server. It is the one polling loop of
+// the tests (a test never waits by itself, AGENTS.md §6.1), and it does not
+// spin on a core.
+func Eventually(t testing.TB, what string, cond func() bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for !cond() {
+		if clock.Wait(ctx, pollPause) != nil {
+			t.Fatalf("never happened: %s", what)
+			return
 		}
 	}
 }

@@ -5,11 +5,18 @@
 //   - the one stated exception is `PRIMARY KEY DEFAULT uuidv7()`: an ID is not business time, even
 //     though a UUIDv7 embeds the instant of its creation. Exactly that form is allowed;
 //   - no reference to the system clock or to a timer in Go code: time.Now, Since, Until, Sleep,
-//     After, AfterFunc, Tick, NewTimer, NewTicker, called or passed as a value. A timer of the
-//     release binary comes through the injected clock, or stands in ALLOWED below with its reason
-//     (today: SystemClock, the one reader of the system clock). Tests may use the clock and timers
-//     for deadlines (select { case <-done: case <-time.After(…): t.Fatal }), but never time.Sleep:
-//     a fixed wait is slow when it is long enough and flaky when it is not (AGENTS.md §6.1);
+//     After, AfterFunc, Tick, NewTimer, NewTicker, called or passed as a value. The rule has three
+//     parts, and the message names the one that applies:
+//       business time (a date, a deadline, "is it due") is the injected clock.Clock: c.Now();
+//       a time limit for I/O is a context: context.WithTimeout(ctx, d), and for a connection
+//         conn.SetDeadline of that context's Deadline(). No clock is read for it;
+//       real-time waiting (the poll interval of a loop, a backoff) is clock.Wait(ctx, d), the one
+//         timer of the release binary. It ends with its context.
+//     What none of the three serves stands in ALLOWED below with its reason (today: SystemClock,
+//     the one reader of the system clock, and clock.Wait, the one timer). Tests may use the clock
+//     and timers for deadlines (select { case <-done: case <-time.After(…): t.Fatal }), but never
+//     time.Sleep or clock.Wait: a fixed wait is slow when it is long enough and flaky when it is
+//     not (AGENTS.md §6.1). A test of a loop that waits runs under testing/synctest;
 //   - the package "time" is imported under its own name outside internal/clock: with an alias
 //     (import t "time") or a dot import the names above would read t.Now() or Now() and pass.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -38,13 +45,27 @@ const SQL_CLOCK = new RegExp(
 );
 const ALLOWED_ID_DEFAULT = /\bPRIMARY\s+KEY\s+DEFAULT\s+uuidv7\s*\(\s*\)/gi;
 const GO_CLOCK = /\btime\.(Now|Since|Until|After|AfterFunc|Tick|NewTimer|NewTicker)\b/g;
+const GO_READS = new Set(['Now', 'Since', 'Until']); // the others are timers
 const GO_SLEEP = /\btime\.Sleep\b/;
+// clock.Wait is the sanctioned wait of the release binary; in a test it is a fixed wait.
+const GO_WAIT = /\bclock\.Wait\b/;
 // The uses of the system clock and of timers that the release binary may hold: file, name, reason.
-// A new entry needs a reason that the injected clock cannot serve.
+// A new entry needs a reason that neither the injected clock, a context nor clock.Wait can serve.
 const ALLOWED = [
   { file: 'backend/internal/clock/clock.go', call: 'Now', reason: 'SystemClock: the one reader of the system clock' },
+  {
+    file: 'backend/internal/clock/wait.go',
+    call: 'NewTimer',
+    reason: 'clock.Wait: the one timer, for real-time waiting',
+  },
 ];
 const allowed = (file, call) => ALLOWED.some((entry) => entry.file === file && entry.call === call);
+const SYSTEM_CLOCK =
+  'the system clock; business time is the injected clock.Clock (c.Now()), and a time limit for I/O is a context: ' +
+  'context.WithTimeout(ctx, d), for a connection conn.SetDeadline of its ctx.Deadline()';
+const TIMER =
+  'a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is ' +
+  'context.WithTimeout(ctx, d). What neither serves needs an entry in ALLOWED of ci/check-now.mjs with its reason';
 // `t "time"`, `. "time"`, `_ "time"` in an import declaration (with or without the keyword).
 const GO_TIME_ALIAS = /^\s*(?:import\s+)?(?:\(\s*)?([\p{L}_.][\p{L}\p{N}_]*)\s+"time"/u;
 
@@ -124,18 +145,19 @@ for (const file of walk(backend)) {
     const clockPackage = name.startsWith('backend/internal/clock/');
     const { code, strings } = splitGo(source);
     code.forEach((line, i) => {
-      if (GO_SLEEP.test(line))
+      const wait = GO_SLEEP.test(line) ? 'time.Sleep' : test && GO_WAIT.test(line) ? 'clock.Wait' : null;
+      if (wait)
         problems.push(
           test
-            ? `${name}:${i + 1}: a fixed wait (time.Sleep) in a test; wait for the event (a channel, a deadline, testing/synctest) or move the fake clock`
-            : `${name}:${i + 1}: a fixed wait (time.Sleep); wait for the event, or take the time from the injected clock.Clock`,
+            ? `${name}:${i + 1}: a fixed wait (${wait}) in a test; wait for the event (a channel, a deadline, testing/synctest) or move the fake clock`
+            : `${name}:${i + 1}: a fixed wait (time.Sleep); wait for the event, or pause a poll or backoff loop with clock.Wait(ctx, d), which ends with its context`,
         );
       if (test) return;
       if (SQL_CLOCK.test(strings[i].replace(ALLOWED_ID_DEFAULT, '')))
         problems.push(`${name}:${i + 1}: the database clock in a query; pass the instant as a parameter`);
       for (const [, call] of line.matchAll(GO_CLOCK)) {
         if (!allowed(name, call)) {
-          problems.push(`${name}:${i + 1}: the system clock; use the injected clock.Clock`);
+          problems.push(`${name}:${i + 1}: ${GO_READS.has(call) ? SYSTEM_CLOCK : TIMER}`);
           break;
         }
       }

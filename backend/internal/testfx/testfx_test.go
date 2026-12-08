@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -258,7 +259,7 @@ func TestSweep_dropsOldLeftoversWithoutASession(t *testing.T) {
 
 	// Once its session is gone, the clone is a leftover like the others.
 	session.Close(ctx)
-	eventually(t, "the session has ended", func() bool {
+	Eventually(t, "the session has ended", func() bool {
 		var sessions int
 		if err := conn.QueryRow(ctx, "SELECT count(*) FROM pg_stat_activity WHERE datname = $1", inUse).Scan(&sessions); err != nil {
 			t.Fatal(err)
@@ -267,18 +268,6 @@ func TestSweep_dropsOldLeftoversWithoutASession(t *testing.T) {
 	})
 	if last, err := sweep(ctx, admin, clones, templates, keep, old); err != nil || !slices.Equal(last, []string{inUse}) {
 		t.Fatalf("sweep after the session ended: %v, %v; want %s", last, err, inUse)
-	}
-}
-
-func eventually(t *testing.T, what string, cond func() bool) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	for !cond() {
-		if ctx.Err() != nil {
-			t.Fatalf("never happened: %s", what)
-		}
-		runtime.Gosched()
 	}
 }
 
@@ -306,7 +295,7 @@ func TestCreateClone_holdsTheTemplateLockAgainstASweep(t *testing.T) {
 		name, _, err := CreateClone(ctx, admin)
 		made <- clone{name, err}
 	}()
-	eventually(t, "CreateClone waits for the lock", func() bool {
+	Eventually(t, "CreateClone waits for the lock", func() bool {
 		var waiting int
 		if err := holder.QueryRow(ctx,
 			"SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND objid = $1", templateLockKey&0xffffffff).Scan(&waiting); err != nil {
@@ -407,7 +396,7 @@ func TestGoroutineBaseline_failsOnALeakAndWaitsForUnwinding(t *testing.T) {
 	go func() { <-stay }()
 	close(old)
 	<-oldDone
-	eventually(t, "as many goroutines run as before", func() bool { return runtime.NumGoroutine() <= countBefore })
+	Eventually(t, "as many goroutines run as before", func() bool { return runtime.NumGoroutine() <= countBefore })
 	runIsolated(check)
 	if !rec.failed {
 		t.Fatal("a leaked goroutine was hidden by another one that ended")
@@ -445,4 +434,46 @@ func TestFixtureStart_isAMondayMorningInZurichAndTheTemplateIsBuiltThen(t *testi
 	if !strings.HasPrefix(name, templatePrefix) || len(name) != len(templatePrefix)+16 || other == name {
 		t.Fatalf("template names: %q for FixtureStart, %q an hour later; want two different names", name, other)
 	}
+}
+
+// The check pauses between two looks; it does not spin on a core while goroutines unwind. And it
+// reports the goroutine that stays, nothing of its own: its patience is counted in pauses, not
+// kept by a context with a deadline, whose timer would end on a goroutine that the last look finds.
+func TestLeakedGoroutines_pausesBetweenLooksAndAddsNoGoroutine(t *testing.T) {
+	before := goroutines()
+	block := make(chan struct{})
+	defer close(block)
+	go func() { <-block }()
+
+	const patience = 50 * time.Millisecond
+	leaked, looks := leakedGoroutines(before, patience)
+	if len(leaked) != 1 || !strings.Contains(leaked[0], "TestLeakedGoroutines_pausesBetweenLooksAndAddsNoGoroutine.func") {
+		t.Fatalf("leaked = %d goroutines, want the one that blocks:\n\n%s", len(leaked), strings.Join(leaked, "\n\n"))
+	}
+	// One look at the start and one after every pause.
+	if want := int(patience/pollPause) + 1; looks != want {
+		t.Fatalf("looked %d times in %v; want %d (a pause of %v between two looks)", looks, patience, want, pollPause)
+	}
+}
+
+// Eventually looks again after a pause until the condition holds, and fails the test when it never does.
+func TestEventually(t *testing.T) {
+	looks := 0
+	Eventually(t, "the third look", func() bool { looks++; return looks == 3 })
+	if looks != 3 {
+		t.Fatalf("looked %d times, want 3", looks)
+	}
+
+	synctest.Test(t, func(t *testing.T) {
+		rec := &recorder{TB: t}
+		looks := 0
+		runIsolated(func() { Eventually(rec, "what never happens", func() bool { looks++; return false }) })
+		if !rec.failed || rec.message != "never happened: what never happens" {
+			t.Fatalf("failed = %v, message %q; want a failure that names what never happened", rec.failed, rec.message)
+		}
+		// Ten seconds of patience, a look every pause: it did not spin.
+		if most := int(10*time.Second/pollPause) + 1; looks < 2 || looks > most {
+			t.Fatalf("looked %d times in ten seconds; want at most %d", looks, most)
+		}
+	})
 }

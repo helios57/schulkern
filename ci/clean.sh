@@ -4,15 +4,18 @@
 #   ci/clean.sh           this working copy: the containers, the network and the volumes of its
 #                         compose project (database, node_modules, Angular cache). The next
 #                         ci/gates.sh starts from nothing (and installs the dependencies again).
-#   ci/clean.sh --stale   the same for every compose project "schulkern-…" whose working copy no
-#                         longer exists: a deleted checkout or git worktree. Where a project comes
-#                         from is read from its containers (the compose label
-#                         com.docker.compose.project.working_dir) and from the volume
-#                         <project>_working_copy that ci/compose.sh labels with the path.
+#   ci/clean.sh --stale   the same for every compose project of ci/compose.sh whose working copy
+#                         no longer exists: a deleted checkout or git worktree. A project is one of
+#                         ci/compose.sh when it has the volume <project>_working_copy that
+#                         ci/compose.sh makes and labels with the project and its path; the path is
+#                         read from that label and from the project's containers (the compose label
+#                         com.docker.compose.project.working_dir).
 #
 # Never touched: the two caches all working copies share (schulkern_go_mod, schulkern_cache), the
-# toolchain image, a project that is not named "schulkern-…", a project whose working copy exists
-# or cannot be judged from this shell (a path of another system, no record of the path).
+# toolchain image, a compose project that ci/compose.sh did not make (whatever its name: another
+# project may be called "schulkern-…" too), a project whose working copy exists or cannot be
+# judged from this shell (a path of another system, a path on a drive or under a root directory
+# that is not there now, no record of the path).
 set -eu
 cd "$(dirname "$0")/.."
 . ci/compose.sh
@@ -46,8 +49,9 @@ remove_project() {
   )
   for volume in $volumes; do
     case "$volume" in
-      # The shared caches belong to no project (compose never labels an external volume); named
-      # here so that no change of that can ever remove them.
+      # The shared caches carry the label of the project "schulkern" (the name in
+      # deploy/compose.yaml), which is no "schulkern-…" project and so never comes this far.
+      # Skipped by name as well, so that no change of that can ever remove them.
       schulkern_go_mod | schulkern_cache) continue ;;
     esac
     docker volume rm "$volume" > /dev/null
@@ -55,25 +59,31 @@ remove_project() {
 }
 
 # is_there <path as its host wrote it>: 0 it exists, 1 it is gone, 2 this shell cannot tell.
+# "Gone" needs the place it was in: the drive of a Windows path, the first directory of any other
+# (/home, /mnt, /media). Without it (a drive that is not connected, a path of another system)
+# nothing can be said about the working copy.
 is_there() {
   path=$1
   case "$path" in
     [A-Za-z]:[\\/]*)
       # A Windows path: Git Bash knows it; WSL sees the drive under /mnt.
+      drive=$(printf '%s' "$path" | cut -c1)
       if command -v cygpath > /dev/null 2>&1; then
+        place=$(cygpath -u "$drive:/")
         path=$(cygpath -u "$path")
       else
-        drive=$(printf '%s' "$path" | cut -c1 | tr '[:upper:]' '[:lower:]')
-        [ -d "/mnt/$drive" ] || return 2
-        path="/mnt/$drive/$(printf '%s' "$path" | cut -c4- | tr '\\' '/')"
+        place="/mnt/$(printf '%s' "$drive" | tr '[:upper:]' '[:lower:]')"
+        path="$place/$(printf '%s' "$path" | cut -c4- | tr '\\' '/')"
       fi
       ;;
     /*)
       # A path of Linux or WSL means nothing to Git Bash.
       case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) return 2 ;; esac
+      place="/$(printf '%s' "$path" | cut -d/ -f2)"
       ;;
     *) return 2 ;;
   esac
+  [ -d "$place" ] || return 2
   [ -d "$path" ]
 }
 
@@ -98,14 +108,15 @@ if [ "${1:-}" != "--stale" ]; then
   exit 0
 fi
 
-# compose.sh has just recorded this working copy; it is not stale.
+# The candidates: the projects ci/compose.sh made, known by its marker, the volume
+# <project>_working_copy with the label schulkern.project=<project>. The name "schulkern-…" alone
+# says nothing: another compose project on this machine may be called so, and its data is not ours
+# to remove. (compose.sh has just recorded this working copy; it is skipped below.)
 names=$(
-  {
-    docker ps -a --filter "label=com.docker.compose.project" --format '{{.Label "com.docker.compose.project"}}'
-    docker network ls --filter "label=com.docker.compose.project" --format '{{.Label "com.docker.compose.project"}}'
-    docker volume ls --filter "label=com.docker.compose.project" --format '{{.Label "com.docker.compose.project"}}'
-    docker volume ls --filter "label=schulkern.project" --format '{{.Label "schulkern.project"}}'
-  } | sort -u
+  docker volume ls --filter "label=schulkern.project" --format '{{.Name}} {{.Label "schulkern.project"}}' |
+    while read -r volume name; do
+      if [ "$volume" = "${name}_working_copy" ]; then echo "$name"; fi
+    done | sort -u
 )
 removed=0
 for name in $names; do
@@ -121,8 +132,9 @@ for name in $names; do
       docker volume ls --filter "label=schulkern.project=$name" --format '{{.Label "schulkern.working_dir"}}'
     } | sort -u | sed '/^$/d'
   )
+  by_hand="to remove it: COMPOSE_PROJECT_NAME=$name sh ci/clean.sh"
   if [ -z "$dirs" ]; then
-    echo "ci/clean.sh: $name: nothing records its working copy; left alone (to remove it: COMPOSE_PROJECT_NAME=$name sh ci/clean.sh)"
+    echo "ci/clean.sh: $name: nothing records its working copy; left alone ($by_hand)"
     continue
   fi
   verdict=gone
@@ -135,13 +147,14 @@ for name in $names; do
     is_there "$dir" || rc=$?
     case "$rc" in
       0) verdict=there kept=$dir ;;
-      2) [ "$verdict" = there ] || { verdict=unknown kept=$dir; } ;;
+      1) ;;
+      *) [ "$verdict" = there ] || { verdict=unknown kept=$dir; } ;;
     esac
   done
   IFS=$old_ifs
   case "$verdict" in
     there) echo "ci/clean.sh: $name: its working copy exists ($kept); left alone" ;;
-    unknown) echo "ci/clean.sh: $name: this shell cannot tell whether $kept exists; left alone" ;;
+    unknown) echo "ci/clean.sh: $name: this shell cannot tell whether $kept exists (its drive or root directory is not there, or it is a path of another system); left alone ($by_hand)" ;;
     gone)
       running=$(docker ps -q --filter "label=com.docker.compose.project=$name" --filter "label=com.docker.compose.service=dev")
       if [ -n "$running" ]; then

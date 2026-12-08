@@ -17,7 +17,8 @@ const NO_TIMEOUT =
   'an assertion that needs longer points at something slow.';
 
 const NO_RAW_CONTEXT =
-  'Only watched pages: use the fixtures `page` and `newPage()` (a page in a further browser context). ' +
+  'Only watched pages: use the fixtures `page`, `newTab()` (a further page of the same person) and `newPage()` ' +
+  '(a page in a further browser context, a second person). ' +
   'A context or page opened by hand is not watched for CSP violations and uncaught errors.';
 
 // AGENTS.md §6.1: no fixed waits, no focused, skipped or expected-to-fail tests. The step gate
