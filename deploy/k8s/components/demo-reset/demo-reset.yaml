@@ -35,6 +35,25 @@ spec:
             fsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
+          # On a fresh pod the first connections to PostgreSQL can be refused: wait until it accepts
+          # them. pg_isready only asks the server and needs no password (-U names the role in the
+          # startup packet; uid 65532 has no passwd entry, so it must be given).
+          initContainers:
+            - name: wait-for-db
+              image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+              command: [sh, -c, "until pg_isready -h postgres -p 5432 -U postgres -d schulkern; do sleep 2; done"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
           containers:
             - name: demo-reset
               image: schulkern

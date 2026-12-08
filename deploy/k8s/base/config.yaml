@@ -15,11 +15,15 @@ data:
   GOMEMLIMIT: 225MiB
 ---
 # The blob store (content-addressed files) and the backup volume. ReadWriteOnce on local storage:
-# the backup and restore-test pods mount them next to the app on the same node.
+# the backup and restore-test pods mount them next to the app on the same node. Wave 2, with the
+# app: on WaitForFirstConsumer storage (local-path) a claim stays Pending until a pod uses it, and in
+# wave 0 it would hold back the bootstrap Job of wave 1 forever.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: schulkern-blobs
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   accessModes: [ReadWriteOnce]
   resources:
@@ -30,6 +34,8 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: schulkern-backups
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   accessModes: [ReadWriteOnce]
   resources:

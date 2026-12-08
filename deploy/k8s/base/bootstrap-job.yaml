@@ -1,6 +1,6 @@
 # `schulkern bootstrap` as the superuser (REQ-TECH-OPS-001, OPERATIONS-AND-DEPLOYMENT §4.4): the
 # roles and the versioned superuser DDL; idempotent. ArgoCD runs it in every sync as a Sync hook in
-# wave 1 (replaced each time): after wave 0 (config, Secrets, volumes, network policies,
+# wave 1 (replaced each time): after wave 0 (config, Secrets, network policies,
 # PostgreSQL), which exists on the very first sync, and before the app Deployment in wave 2. So it
 # runs again before every upgrade. A PreSync hook would deadlock the first sync into an empty
 # namespace, because PostgreSQL would not exist yet. Plain `kubectl apply -k` ignores the
