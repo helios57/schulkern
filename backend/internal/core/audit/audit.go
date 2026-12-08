@@ -3,7 +3,7 @@
 // the change's own transaction (who in which role, when, what, before and after, the reason). Rows
 // are only ever inserted; a trigger refuses every change but the retention purge of the values. The trail stores IDs, field names and values; the names it shows are read when it is
 // listed. The dashboard lists the newest rows (UJ-17.S1); the full trail with filters and the CSV
-// export is slice 1B.3.
+// export are slice 1B.3 (List, Actors; the RPC is package auditrpc).
 package audit
 
 import (
@@ -140,9 +140,14 @@ type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// Recent returns the newest limit entries, newest first.
-func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {
-	rows, err := db.Query(ctx, `
+// Reader is what List needs: a transaction, so the count and the page are one snapshot.
+type Reader interface {
+	Querier
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// named is the select list and the joins that read the names of an entry now; the entries are a.
+const named = `
 		SELECT a.entry_id::text, a.at, coalesce(actor.first_name || ' ' || actor.last_name, ''), a.actor_roles, a.action, a.subject_kind,
 		       coalesce(CASE a.subject_kind
 		           WHEN 'STUDENT' THEN st.first_name || ' ' || st.last_name
@@ -156,12 +161,123 @@ func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {
 		LEFT JOIN guardians g ON a.subject_kind = 'GUARDIAN' AND g.guardian_id = a.subject_id
 		LEFT JOIN users gu ON gu.user_id = g.user_id
 		LEFT JOIN users su ON a.subject_kind = 'STAFF' AND su.user_id = a.subject_id
-		LEFT JOIN students rel ON rel.student_id = a.related_id
+		LEFT JOIN students rel ON rel.student_id = a.related_id`
+
+// Recent returns the newest limit entries, newest first.
+func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {
+	rows, err := db.Query(ctx, named+`
 		ORDER BY a.at DESC, a.entry_id DESC
 		LIMIT $1`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("audit: listing: %w", err)
 	}
+	return collect(rows)
+}
+
+// Cursor is the position after the last entry of a page: the trail is ordered by (at, entry_id),
+// newest first, so a page that follows starts behind it whatever was appended meanwhile.
+type Cursor struct {
+	At time.Time
+	ID string
+}
+
+// Filter selects entries for the full trail (UJ-17.S25). Zero values do not filter.
+type Filter struct {
+	// From and To bound the instant: From <= at < To.
+	From, To time.Time
+	// ActorUserID is the person who acted.
+	ActorUserID string
+	// Actions are the actions to show; empty for all.
+	Actions []Action
+	// OverridesOnly keeps the entries of an override (a rule set aside with a reason).
+	OverridesOnly bool
+	// After continues behind the last entry of the page before; nil for the first page.
+	After *Cursor
+}
+
+// where returns the conditions of a filter (without the cursor) and their arguments, from $1.
+func (f Filter) where() (string, []any) {
+	conds := []string{"true"}
+	var args []any
+	add := func(cond string, arg any) {
+		args = append(args, arg)
+		conds = append(conds, fmt.Sprintf(cond, len(args)))
+	}
+	if !f.From.IsZero() {
+		add("a.at >= $%d", f.From)
+	}
+	if !f.To.IsZero() {
+		add("a.at < $%d", f.To)
+	}
+	if f.ActorUserID != "" {
+		add("a.actor_user_id = $%d::uuid", f.ActorUserID)
+	}
+	if len(f.Actions) > 0 {
+		names := make([]string, len(f.Actions))
+		for i, a := range f.Actions {
+			names[i] = string(a)
+		}
+		add("a.action = ANY($%d::text[])", names)
+	}
+	if f.OverridesOnly {
+		conds = append(conds, "a.override")
+	}
+	out := conds[0]
+	for _, c := range conds[1:] {
+		out += " AND " + c
+	}
+	return out, args
+}
+
+// List returns up to limit entries of the filter, newest first, behind f.After, and how many
+// entries the filter matches in all. Both are read in one snapshot.
+func List(ctx context.Context, db Reader, f Filter, limit int) (rows []Row, total int, err error) {
+	where, args := f.where()
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM admin_audit_log a WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("audit: counting: %w", err)
+	}
+	page := where
+	if f.After != nil {
+		args = append(args, f.After.At, f.After.ID)
+		page += fmt.Sprintf(" AND (a.at, a.entry_id) < ($%d, $%d::uuid)", len(args)-1, len(args))
+	}
+	args = append(args, limit)
+	q, err := db.Query(ctx, named+`
+		WHERE `+page+`
+		ORDER BY a.at DESC, a.entry_id DESC
+		LIMIT $`+fmt.Sprint(len(args)), args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("audit: listing: %w", err)
+	}
+	rows, err = collect(q)
+	return rows, total, err
+}
+
+// Actor is a person who has acted in the trail, with the name read now.
+type Actor struct {
+	UserID string
+	Name   string
+}
+
+// Actors lists the people with at least one entry, by name (the person filter of the trail). An
+// entry of the operator or an import has no actor; a person whose account is gone is left out.
+func Actors(ctx context.Context, db Querier) ([]Actor, error) {
+	rows, err := db.Query(ctx, `
+		SELECT u.user_id::text, u.first_name || ' ' || u.last_name
+		FROM users u
+		WHERE EXISTS (SELECT 1 FROM admin_audit_log a WHERE a.actor_user_id = u.user_id)
+		ORDER BY u.first_name, u.last_name, u.user_id`)
+	if err != nil {
+		return nil, fmt.Errorf("audit: listing the actors: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Actor])
+	if err != nil {
+		return nil, fmt.Errorf("audit: listing the actors: %w", err)
+	}
+	return out, nil
+}
+
+func collect(rows pgx.Rows) ([]Row, error) {
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
 		var r Row
 		var action, kind string

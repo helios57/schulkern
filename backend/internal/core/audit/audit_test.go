@@ -121,3 +121,45 @@ func TestRecent_databaseDown(t *testing.T) {
 		t.Fatal("Recent without a database")
 	}
 }
+
+// List combines its filters and continues behind a cursor; Actors names the people who acted.
+func TestListAndActors(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	var karin string
+	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`).Scan(&karin); err != nil {
+		t.Fatal(err)
+	}
+	at := testfx.FixtureStart()
+	for i, e := range []audit.Entry{
+		{ActorUserID: karin, Action: audit.FieldCorrected, Reason: "r0", Override: true},
+		{ActorUserID: karin, Action: audit.RolesChanged},
+		{Action: audit.FieldCorrected, Reason: "r2", Override: true},
+	} {
+		e.SubjectKind, e.SubjectID = audit.KindStaff, karin
+		if err := audit.Append(ctx, pool, at.Add(time.Duration(i)*time.Hour), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := audit.Filter{From: at, To: at.Add(3 * time.Hour), ActorUserID: karin, Actions: []audit.Action{audit.FieldCorrected, audit.RolesChanged}}
+	rows, total, err := audit.List(ctx, pool, f, 1)
+	if err != nil || total != 2 || len(rows) != 1 || rows[0].Action != audit.RolesChanged {
+		t.Fatalf("first page: %+v, %d, %v", rows, total, err)
+	}
+	f.After = &audit.Cursor{At: rows[0].At, ID: rows[0].ID}
+	f.OverridesOnly = true
+	if rows, total, err = audit.List(ctx, pool, f, 5); err != nil || total != 1 || len(rows) != 1 || rows[0].Reason != "r0" {
+		t.Fatalf("behind the cursor, overrides: %+v, %d, %v", rows, total, err)
+	}
+	actors, err := audit.Actors(ctx, pool)
+	if err != nil || len(actors) != 1 || actors[0].UserID != karin || actors[0].Name != "Karin Tobler" {
+		t.Fatalf("actors: %+v, %v", actors, err)
+	}
+	pool.Close()
+	if _, _, err := audit.List(ctx, pool, audit.Filter{}, 1); err == nil {
+		t.Fatal("List without a database")
+	}
+	if _, err := audit.Actors(ctx, pool); err == nil {
+		t.Fatal("Actors without a database")
+	}
+}

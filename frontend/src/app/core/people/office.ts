@@ -17,3 +17,18 @@ export const officeOnly: CanMatchFn = async () => {
   if (session.me() === null) await session.start();
   return officeView(session.view());
 };
+
+/** The view that reads the audit trail (slice 1B.3): the school admin's or the DPO's (PROFILES §3). */
+export function auditView(role: Role): boolean {
+  return role === Role.ROLE_SCHOOL_ADMIN || role === Role.ROLE_DPO_AUDITOR;
+}
+
+/**
+ * A match guard for the audit trail (/audit): the chosen view reads it. Everyone else's address
+ * matches nothing and ends on the start page (UJ-17.E6, E7).
+ */
+export const auditOnly: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return auditView(session.view());
+};

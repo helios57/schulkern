@@ -75,7 +75,12 @@
 
 @if (data()?.auditVisible) {
   <section class="sk-vstack" aria-labelledby="db-audit" data-e2e="people.dashboard.audit">
-    <h2 class="sk-h3 sk-m0" id="db-audit">{{ i18n.t('people.dashboard.audit') }}</h2>
+    <div class="sk-pagehead">
+      <h2 class="sk-h3 sk-m0" id="db-audit">{{ i18n.t('people.dashboard.audit') }}</h2>
+      <a skButton variant="ghost" routerLink="/audit" data-e2e="people.dashboard.audit.all"
+        >{{ i18n.t('people.dashboard.auditAll') }}<sk-icon name="chevron"
+      /></a>
+    </div>
     @if (data()!.recentAudit.length === 0) {
       <p class="sk-sm sk-muted sk-m0" data-e2e="people.dashboard.audit.empty">
         {{ i18n.t('people.dashboard.auditEmpty') }}

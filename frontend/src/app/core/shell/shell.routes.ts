@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { officeOnly } from '../people/office';
+import { auditOnly, officeOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
 import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
@@ -54,6 +54,12 @@ export const shellRoutes: Routes = [
         path: 'settings',
         canMatch: [adminOnly],
         loadChildren: () => import('../settings/settings.routes').then((m) => m.settingsRoutes),
+      },
+      // The audit trail (slice 1B.3): only for the school admin's and the DPO's view.
+      {
+        path: 'audit',
+        canMatch: [auditOnly],
+        loadChildren: () => import('../people/people.routes').then((m) => m.auditRoutes),
       },
       // The own account (slice 1C.2: /account/appearance).
       { path: 'account', loadChildren: () => import('../account/account.routes').then((m) => m.accountRoutes) },

@@ -43,5 +43,6 @@
   "start.childrenHint": "Something wrong? The school office corrects the details.",
   "start.noClass": "no class",
   "start.nobody": "nobody yet",
-  "start.noChildren": "No child is linked to your account at the moment."
+  "start.noChildren": "No child is linked to your account at the moment.",
+  "nav.audit": "Audit trail"
 }

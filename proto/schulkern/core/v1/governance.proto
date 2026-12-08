@@ -1,0 +1,53 @@
+// GovernanceService: the administrative audit trail (PROTO-CONTRACTS §3 and §5, core.v1).
+// REQ-CUST-GOV-015, REQ-TECH-DB-010; slice 1B.3, UJ-17.S25, E12. The DPO's tools (consents,
+// documents, DSAR, retention, the health-data access log) join with their slices.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/people.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, row "Administrative audit trail"): the school admin and the DPO read
+// it (R); everyone else gets PERMISSION_DENIED. The trail is append-only: no RPC changes or deletes
+// an entry, and the app's database role has INSERT only on it (migration 0033).
+service GovernanceService {
+  // A page of the trail, newest first, with the filters combined, and the number of entries the
+  // filters match in all. The pages are stable while entries are appended: a page continues behind
+  // the last entry of the one before (page_token). The CSV export reads every page of the same
+  // filters. INVALID_ARGUMENT names the field: from, to, actor_user_id, page_token.
+  rpc ListAuditEntries(ListAuditEntriesRequest) returns (ListAuditEntriesResponse);
+}
+
+message ListAuditEntriesRequest {
+  // The first and the last day of the period, in Zurich; absent: open.
+  schulkern.common.v1.LocalDate from = 1;
+  schulkern.common.v1.LocalDate to = 2;
+  // The person who acted; "" for everyone.
+  string actor_user_id = 3;
+  // The actions (PERSON_CREATED, ROLES_CHANGED, …); empty for all.
+  repeated string actions = 4;
+  // Only the entries of an override (a rule set aside with a reason).
+  bool overrides_only = 5;
+  // "" for the first page; else the next_page_token of the page before, with the same filters.
+  string page_token = 6;
+  // At most this many entries (1–50, 0 means 50); fewer when the page would grow too large for one frame.
+  int32 limit = 7;
+}
+
+message ListAuditEntriesResponse {
+  repeated AuditEntry entries = 1;
+  // How many entries the filters match in all.
+  int32 total = 2;
+  // "" on the last page.
+  string next_page_token = 3;
+  // The people with at least one entry, by name, for the person filter (first page only).
+  repeated AuditActor actors = 4;
+}
+
+message AuditActor {
+  string user_id = 1;
+  string name = 2;
+}

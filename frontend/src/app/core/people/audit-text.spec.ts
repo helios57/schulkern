@@ -1,0 +1,97 @@
+import { AuditEntry, PersonKind } from '../../../gen/schulkern/core/v1/people';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { ACTION_GROUPS, AuditText, BOM, auditCsv } from './audit-text';
+
+/** The key and its parameters, so a test sees which text an entry gets. */
+const keys = {
+  t: (key: string, params?: Readonly<Record<string, string | number>>) =>
+    params ? `${key}${JSON.stringify(params)}` : key,
+};
+
+const entry = (extra: Partial<AuditEntry>): AuditEntry => ({
+  id: 'e1',
+  at: new Date('2026-10-26T14:12:00Z'),
+  actorName: 'Karin Tobler',
+  actorRoles: [Role.ROLE_SCHOOL_ADMIN],
+  action: 'FIELD_CORRECTED',
+  subjectKind: PersonKind.PERSON_KIND_STUDENT,
+  subjectName: 'Elin Bucher',
+  relatedName: '',
+  field: 'last_name',
+  before: 'Bucher',
+  after: 'Bucher-Frei',
+  reason: 'Heirat',
+  override: true,
+  ...extra,
+});
+
+describe('the texts of the audit trail', () => {
+  const text = new AuditText(keys);
+
+  it('shows an override as Ausnahme with before and after', () => {
+    const e = entry({});
+    expect(text.action(e)).toBe('people.audit.override');
+    expect(text.when(e)).toBe('26.10.2026, 15:12');
+    expect(text.roles(e)).toBe('shell.role.SCHOOL_ADMIN');
+    expect(text.change(e)).toBe(
+      'people.trail.change.field{"field":"people.field.lastName","before":"Bucher","after":"Bucher-Frei"}',
+    );
+    expect(text.reason(e)).toBe('Heirat');
+  });
+
+  it('says when no reason was needed, who acted without an account and what the school settings are', () => {
+    const e = entry({
+      override: false,
+      reason: '',
+      action: 'SETTINGS_CHANGED',
+      subjectKind: PersonKind.PERSON_KIND_UNSPECIFIED,
+      subjectName: '',
+      actorName: '',
+      actorRoles: [],
+      field: 'room',
+      before: '',
+      after: 'Atelier',
+    });
+    expect(text.reason(e)).toBe('people.trail.noReason');
+    expect(text.actor(e)).toBe('people.trail.system');
+    expect(text.subject(e)).toBe('people.trail.school');
+    expect(text.action(e)).toBe('people.trail.action.SETTINGS_CHANGED');
+    expect(text.change(e)).toBe('people.audit.room.added{"name":"Atelier"}');
+    expect(text.actor(entry({ actorName: '' }))).toBe('people.audit.gone');
+  });
+
+  it('names roles, rights and the other kinds of change', () => {
+    expect(text.change(entry({ action: 'ROLES_CHANGED', before: 'TEACHER', after: 'TEACHER,SECRETARY' }))).toBe(
+      'people.trail.change.roles{"before":"shell.role.TEACHER","after":"shell.role.TEACHER, shell.role.SECRETARY"}',
+    );
+    expect(
+      text.change(entry({ action: 'GUARDIAN_FLAGS_CHANGED', relatedName: 'Nora', before: 'custody', after: '' })),
+    ).toBe('people.trail.change.flags{"child":"Nora","before":"people.flag.custody","after":"people.none"}');
+    expect(text.change(entry({ action: 'GUARDIAN_UNLINKED', relatedName: '' }))).toBe(
+      'people.trail.change.unlinked{"child":"people.audit.gone"}',
+    );
+    expect(text.change(entry({ action: 'PERSON_CREATED', after: '' }))).toBe('people.trail.change.created');
+    const invited = entry({ action: 'INVITATION_SENT', override: false, field: 'status', after: 'INVITED' });
+    expect(text.change(invited)).toBe('people.trail.change.invited');
+    expect(text.action(invited)).toBe('people.trail.action.INVITATION_SENT');
+    expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
+  });
+
+  it('groups the actions of the filter and has the overrides first', () => {
+    expect(ACTION_GROUPS[0]).toMatchObject({ id: 'override', overrides: true, actions: [] });
+    const all = ACTION_GROUPS.flatMap((g) => g.actions);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('writes the CSV quoted, with the formula characters of a cell neutralised', () => {
+    const csv = auditCsv(text, keys, [entry({ reason: '=HYPERLINK("x")' })]);
+    expect(csv.startsWith(BOM)).toBe(true);
+    const lines = csv.slice(BOM.length).split('\r\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe(
+      '"people.trail.col.time";"people.trail.col.person";"people.trail.col.role";"people.trail.col.action";"people.trail.col.subject";"people.trail.col.change";"people.trail.col.reason"',
+    );
+    expect(lines[1]).toContain('"\'=HYPERLINK(""x"")"');
+    expect(lines[2]).toBe('');
+  });
+});

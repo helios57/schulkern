@@ -2,59 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { SyncRun } from '../../../gen/schulkern/core/v1/adapters';
 import { AuditEntry, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
-import { roleFromJSON } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
-import { I18n, I18nKey } from '../i18n/i18n';
+import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
-import { ROLE_KEYS } from '../shell/shell';
-import { FIELD_KEYS, Text, flagKeys, zurichDateTime, zurichDay } from './labels';
+import { AuditText } from './audit-text';
+import { Text, zurichDay } from './labels';
 import { PeopleApi } from './people.api';
 import { RosterApi, problemKey } from './roster.api';
-
-/** The sections of the school settings as an audit entry names them (slice 1B.1). */
-const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
-  school: 'people.audit.settings.school',
-  calendar: 'people.audit.settings.calendar',
-  sign_in: 'people.audit.settings.sign_in',
-  time_windows: 'people.audit.settings.time_windows',
-};
-
-/** The lists of the settings (slice 1B.2): an entry added, renamed or removed. */
-const LIST_ENTRIES: Readonly<Record<string, { added: I18nKey; renamed: I18nKey; removed: I18nKey }>> = {
-  room: {
-    added: 'people.audit.room.added',
-    renamed: 'people.audit.room.renamed',
-    removed: 'people.audit.room.removed',
-  },
-  subject: {
-    added: 'people.audit.subject.added',
-    renamed: 'people.audit.subject.renamed',
-    removed: 'people.audit.subject.removed',
-  },
-  site: {
-    added: 'people.audit.site.added',
-    renamed: 'people.audit.site.renamed',
-    removed: 'people.audit.site.removed',
-  },
-};
-
-/** A class or a room moved to another site: its name and the site before or after. */
-const MOVED: Readonly<Record<string, I18nKey>> = {
-  class_site: 'people.audit.classSite',
-  room_site: 'people.audit.roomSite',
-};
-
-function placed(value: string): { name: string; site: string } {
-  try {
-    const parsed = JSON.parse(value) as { name?: unknown; site?: unknown };
-    return { name: String(parsed.name ?? ''), site: String(parsed.site ?? '') };
-  } catch {
-    return { name: '', site: value };
-  }
-}
 
 /**
  * The office's dashboard (board Dashboard, UJ-17.S1): what needs attention (open invitations, people
@@ -140,55 +97,26 @@ export class DashboardPage {
     });
   }
 
-  /** The rights of an entry's value: the flags by their server names, "custody,academic_view". */
-  private rights(names: string): string {
-    const set = new Set(names.split(','));
-    const granted = flagKeys({
-      custody: set.has('custody'),
-      academicView: set.has('academic_view'),
-      billing: set.has('billing'),
-      pickup: set.has('pickup'),
-      consentAuthority: set.has('consent_authority'),
-      infoOnly: set.has('info_only'),
-    }).granted.map((key) => this.i18n.t(key));
-    return granted.length > 0 ? granted.join(', ') : this.i18n.t('people.none');
-  }
-
-  /** Roles by their server names ("TEACHER,SECRETARY") in the reader's language. */
-  private roleNames(names: string): string {
-    return names
-      .split(',')
-      .map((name) => ROLE_KEYS[roleFromJSON('ROLE_' + name)])
-      .filter((key) => key !== undefined)
-      .map((key) => this.i18n.t(key))
-      .join(', ');
-  }
-
-  /** A field's value as the trail shows it: a date as dd.MM.yyyy, nothing as "keine". */
-  private shown(field: string, text: string): string {
-    if (!text) return this.i18n.t('people.none');
-    return field === 'birth_date' ? text.split('-').reverse().join('.') : text;
-  }
+  private readonly text = new AuditText(this.i18n);
 
   /** What an audit entry says, in the reader's language. */
   protected what(entry: AuditEntry): string {
-    const name = this.named(entry.subjectName);
-    const child = this.named(entry.relatedName);
-    const fieldKey = FIELD_KEYS[entry.field];
-    const field = fieldKey ? this.i18n.t(fieldKey) : entry.field;
+    const name = this.text.named(entry.subjectName);
+    const child = this.text.named(entry.relatedName);
+    const field = this.text.field(entry);
     switch (entry.action) {
       case 'GUARDIAN_LINKED':
-        return this.i18n.t('people.audit.guardianLinked', { name, child, rights: this.rights(entry.after) });
+        return this.i18n.t('people.audit.guardianLinked', { name, child, rights: this.text.rights(entry.after) });
       case 'GUARDIAN_FLAGS_CHANGED':
-        return this.i18n.t('people.audit.flagsChanged', { name, child, rights: this.rights(entry.after) });
+        return this.i18n.t('people.audit.flagsChanged', { name, child, rights: this.text.rights(entry.after) });
       case 'GUARDIAN_UNLINKED':
         return this.i18n.t('people.audit.unlinked', { name, child });
       case 'FIELD_CORRECTED':
         return this.i18n.t('people.audit.fieldCorrected', {
           name,
           field,
-          before: this.shown(entry.field, entry.before),
-          after: this.shown(entry.field, entry.after),
+          before: this.text.shown(entry.field, entry.before),
+          after: this.text.shown(entry.field, entry.after),
         });
       case 'CORRECTION_REMOVED':
         return this.i18n.t('people.audit.correctionRemoved', { name, field });
@@ -203,26 +131,11 @@ export class DashboardPage {
       case 'ROLES_CHANGED':
         return this.i18n.t('people.audit.rolesChanged', {
           name,
-          before: this.roleNames(entry.before),
-          after: this.roleNames(entry.after),
+          before: this.text.roleNames(entry.before),
+          after: this.text.roleNames(entry.after),
         });
-    }
-    if (entry.action === 'SETTINGS_CHANGED') {
-      const list = LIST_ENTRIES[entry.field];
-      if (list) {
-        if (!entry.before) return this.i18n.t(list.added, { name: entry.after });
-        if (!entry.after) return this.i18n.t(list.removed, { name: entry.before });
-        return this.i18n.t(list.renamed, { before: entry.before, after: entry.after });
-      }
-      const moved = MOVED[entry.field];
-      if (moved) {
-        const was = placed(entry.before);
-        const is = placed(entry.after);
-        return this.i18n.t(moved, { name: is.name || was.name, before: was.site, after: is.site });
-      }
-      // field is the section saved (slice 1B.1): school, calendar or sign_in; time_windows (1B.2).
-      const section = SETTINGS_SECTIONS[entry.field];
-      return this.i18n.t('people.audit.settings', { section: section ? this.i18n.t(section) : entry.field });
+      case 'SETTINGS_CHANGED':
+        return this.text.settings(entry);
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =
@@ -231,16 +144,12 @@ export class DashboardPage {
           : entry.subjectKind === PersonKind.PERSON_KIND_GUARDIAN
             ? 'people.audit.guardianCreated'
             : 'people.audit.studentCreated';
-      return this.i18n.t(key, { name: this.named(entry.subjectName) });
+      return this.i18n.t(key, { name });
     }
     return entry.action;
   }
 
   protected when(entry: AuditEntry): string {
-    return zurichDateTime(entry.at);
-  }
-
-  private named(name: string): string {
-    return name || this.i18n.t('people.audit.gone');
+    return this.text.when(entry);
   }
 }

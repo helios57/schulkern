@@ -43,5 +43,6 @@
   "start.childrenHint": "Qualcosa non va? La segreteria corregge i dati.",
   "start.noClass": "senza classe",
   "start.nobody": "ancora nessuno",
-  "start.noChildren": "Al momento nessun figlio è collegato al tuo account."
+  "start.noChildren": "Al momento nessun figlio è collegato al tuo account.",
+  "nav.audit": "Registro"
 }

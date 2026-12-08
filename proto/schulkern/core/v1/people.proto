@@ -130,6 +130,8 @@ message AuditEntry {
   // Empty when none was needed.
   string reason = 11;
   bool override = 12;
+  // The roles the actor's session held (none for the operator's CLI and an import), slice 1B.3.
+  repeated Role actor_roles = 13;
 }
 
 message ListPeopleRequest {

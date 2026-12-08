@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from './people.i18n';
+import { AuditApi } from './audit.api';
 import { PeopleApi } from './people.api';
 import { RosterApi } from './roster.api';
 
@@ -37,5 +38,15 @@ export const peopleRoutes: Routes = [
         loadComponent: () => import('./guardian-rights.page').then((m) => m.GuardianRightsPage),
       },
     ],
+  },
+];
+
+/** The audit trail (board AuditTrail, slice 1B.3): the school admin's and the DPO's view (auditOnly). */
+export const auditRoutes: Routes = [
+  {
+    path: '',
+    providers: [AuditApi],
+    resolve: texts,
+    loadComponent: () => import('./audit.page').then((m) => m.AuditPage),
   },
 ];

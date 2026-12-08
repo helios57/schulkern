@@ -23,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/account"
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
+	"github.com/helios57/schulkern/backend/internal/core/audit/auditrpc"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -248,6 +249,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
 	// The school settings (slice 1B.1).
 	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))
+	// The audit trail (slice 1B.3): the school admin and the DPO read it; nothing changes an entry.
+	corev1.RegisterGovernanceServiceServer(a.rpc, auditrpc.NewService(a.pool, a.log))
 	// The roster sync (slice 1A.4): dry run, commit and report of the two roster files.
 	// A commit that changes classes or guardian links revises the live streams concerned.
 	corev1.RegisterAdapterServiceServer(a.rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).OnFactsChanged(func(userIDs []string) {

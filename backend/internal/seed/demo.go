@@ -161,7 +161,11 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			}
 		}
 		// The audit trail refuses every row change (append-only) and TRUNCATE outside a demo instance's
-		// database; the demo starts it afresh.
+		// database; the demo starts it afresh. The app role, the table's owner, gave up TRUNCATE on a
+		// database that was no demo yet when migration 0033 ran (an empty one): it takes it back here.
+		if _, err := tx.Exec(ctx, `GRANT TRUNCATE ON admin_audit_log TO CURRENT_USER`); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `TRUNCATE admin_audit_log`); err != nil {
 			return err
 		}

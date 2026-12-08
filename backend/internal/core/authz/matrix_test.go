@@ -98,6 +98,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  everyone,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": schoolAdmin,
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows":    schoolAdmin,
+	// Administrative audit trail (slice 1B.3): R school admin and DPO, – everyone else.
+	"/schulkern.core.v1.GovernanceService/ListAuditEntries": auditReaders,
 }
 
 // office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).
@@ -110,6 +112,12 @@ var office = map[string]bool{
 var schoolAdmin = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// auditReaders is the row "Administrative audit trail": UP-09 (school admin) and UP-10 (DPO) read it.
+var auditReaders = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": true, "UP-12": false,
 }
 
 func subjects() map[string]authz.Subject {

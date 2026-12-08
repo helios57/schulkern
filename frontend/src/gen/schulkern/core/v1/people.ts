@@ -166,6 +166,8 @@ export interface AuditEntry {
   /** Empty when none was needed. */
   reason: string;
   override: boolean;
+  /** The roles the actor's session held (none for the operator's CLI and an import), slice 1B.3. */
+  actorRoles: Role[];
 }
 
 export interface ListPeopleRequest {
@@ -901,6 +903,7 @@ function createBaseAuditEntry(): AuditEntry {
     after: "",
     reason: "",
     override: false,
+    actorRoles: [],
   };
 }
 
@@ -941,6 +944,13 @@ export const AuditEntry: MessageFns<AuditEntry> = {
     }
     if (message.override !== false) {
       writer.uint32(96).bool(message.override);
+    }
+    if (message.actorRoles.length !== 0) {
+      writer.uint32(106).fork();
+      for (const v of message.actorRoles) {
+        writer.int32(v);
+      }
+      writer.join();
     }
     return writer;
   },
@@ -1054,6 +1064,24 @@ export const AuditEntry: MessageFns<AuditEntry> = {
             message.override = reader.bool();
             continue;
           }
+          case 13: {
+            if (tag === 104) {
+              message.actorRoles.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 106) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.actorRoles.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1096,6 +1124,11 @@ export const AuditEntry: MessageFns<AuditEntry> = {
       after: isSet(object.after) ? globalThis.String(object.after) : "",
       reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
       override: isSet(object.override) ? globalThis.Boolean(object.override) : false,
+      actorRoles: globalThis.Array.isArray(object?.actorRoles)
+        ? object.actorRoles.map((e: any) => roleFromJSON(e))
+        : globalThis.Array.isArray(object?.actor_roles)
+        ? object.actor_roles.map((e: any) => roleFromJSON(e))
+        : [],
     };
   },
 
@@ -1137,6 +1170,9 @@ export const AuditEntry: MessageFns<AuditEntry> = {
     if (message.override !== false) {
       obj.override = message.override;
     }
+    if (message.actorRoles?.length) {
+      obj.actorRoles = message.actorRoles.map((e) => roleToJSON(e));
+    }
     return obj;
   },
 
@@ -1157,6 +1193,7 @@ export const AuditEntry: MessageFns<AuditEntry> = {
     message.after = object.after ?? "";
     message.reason = object.reason ?? "";
     message.override = object.override ?? false;
+    message.actorRoles = object.actorRoles?.map((e) => e) || [];
     return message;
   },
 };

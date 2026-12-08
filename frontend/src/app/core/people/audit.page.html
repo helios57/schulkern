@@ -1,0 +1,139 @@
+<header class="sk-pagehead">
+  <div>
+    @if (fromSettings()) {
+      <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings" data-e2e="audit.back"
+        ><sk-icon name="back" /><span class="sk-only-desk">{{ i18n.t('people.trail.back') }}</span
+        ><span class="sk-only-phone">{{ i18n.t('people.trail.backShort') }}</span></a
+      >
+    }
+    <h1 class="sk-h1">{{ i18n.t('people.trail.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.trail.lead') }}</p>
+  </div>
+  <div class="sk-actions">
+    <button skButton [disabled]="busy()" (click)="exportCsv()" data-e2e="audit.export">
+      <sk-icon name="download" />{{ i18n.t('people.trail.export') }}
+    </button>
+  </div>
+</header>
+
+<section class="sk-card" role="search" [attr.aria-label]="i18n.t('people.trail.filter')" data-e2e="audit.filters">
+  <div class="sk-at-filters">
+    <sk-field [label]="i18n.t('people.trail.from')" [error]="from().wrong ? i18n.t('people.trail.dateWrong') : ''">
+      <input
+        skInput
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="i18n.t('people.trail.datePlaceholder')"
+        [value]="from().text"
+        (change)="setFrom(value($event))"
+        data-e2e="audit.from"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('people.trail.to')" [error]="to().wrong ? i18n.t('people.trail.dateWrong') : ''">
+      <input
+        skInput
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="i18n.t('people.trail.datePlaceholder')"
+        [value]="to().text"
+        (change)="setTo(value($event))"
+        data-e2e="audit.to"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('people.trail.person')">
+      <select skInput (change)="setActor(value($event))" data-e2e="audit.person">
+        <option value="" [selected]="actor() === ''">{{ i18n.t('people.trail.allPeople') }}</option>
+        @for (a of actors(); track a.userId) {
+          <option [value]="a.userId" [selected]="actor() === a.userId">{{ a.name }}</option>
+        }
+      </select>
+    </sk-field>
+    <sk-field [label]="i18n.t('people.trail.action')">
+      <select skInput (change)="setGroup(value($event))" data-e2e="audit.action">
+        <option value="" [selected]="group() === ''">{{ i18n.t('people.trail.allActions') }}</option>
+        @for (g of groups; track g.id) {
+          <option [value]="g.id" [selected]="group() === g.id">{{ i18n.t(g.key) }}</option>
+        }
+      </select>
+    </sk-field>
+  </div>
+</section>
+
+<div class="sk-cluster">
+  @if (total() !== null) {
+    <span class="sk-sm sk-strong sk-num" role="status" data-e2e="audit.count">{{ countText() }}</span>
+  }
+  <span class="sk-sm sk-muted" role="status" data-e2e="audit.note">{{ note() }}</span>
+</div>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="audit.failed">{{ i18n.t('people.loadFailed') }}</p>
+}
+
+@if (total() !== null) {
+  @if (entries().length > 0) {
+    <table class="sk-table sk-table--cards" data-e2e="audit.table">
+      <thead>
+        <tr>
+          <th scope="col">{{ i18n.t('people.trail.col.time') }}</th>
+          <th scope="col">{{ i18n.t('people.trail.col.person') }}</th>
+          <th scope="col">{{ i18n.t('people.trail.col.action') }}</th>
+          <th scope="col">{{ i18n.t('people.trail.col.subject') }}</th>
+          <th scope="col">{{ i18n.t('people.trail.col.change') }}</th>
+          <th scope="col">{{ i18n.t('people.trail.col.reason') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of entries(); track e.id) {
+          <tr data-e2e="audit.row">
+            <td class="sk-num sk-nowrap" [attr.data-label]="i18n.t('people.trail.col.time')" data-e2e="audit.time">
+              {{ text.when(e) }}
+            </td>
+            <td [attr.data-label]="i18n.t('people.trail.col.person')">
+              <span
+                ><span data-e2e="audit.actor">{{ text.actor(e) }}</span>
+                <span class="sk-xs sk-muted sk-nowrap" data-e2e="audit.role">{{ text.roles(e) }}</span></span
+              >
+            </td>
+            <td [attr.data-label]="i18n.t('people.trail.col.action')">
+              @if (e.override) {
+                <span skChip tone="warn" data-e2e="audit.action.chip"
+                  ><sk-icon name="alert" />{{ text.action(e) }}</span
+                >
+              } @else {
+                <span skChip data-e2e="audit.action.chip">{{ text.action(e) }}</span>
+              }
+            </td>
+            <td [attr.data-label]="i18n.t('people.trail.col.subject')" data-e2e="audit.subject">
+              {{ text.subject(e) }}
+            </td>
+            <td class="sk-wrap-anywhere" [attr.data-label]="i18n.t('people.trail.col.change')" data-e2e="audit.change">
+              {{ text.change(e) }}
+            </td>
+            <td [attr.data-label]="i18n.t('people.trail.col.reason')" data-e2e="audit.reason">
+              @if (e.reason) {
+                {{ e.reason }}
+              } @else {
+                <span class="sk-muted">{{ text.reason(e) }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (next()) {
+      <div>
+        <button skButton [disabled]="busy()" (click)="more()" data-e2e="audit.more">
+          {{ i18n.t('people.trail.more') }}
+        </button>
+      </div>
+    }
+  } @else {
+    <div class="sk-card sk-empty" data-e2e="audit.empty">
+      <span data-e2e="audit.empty.text">{{ i18n.t('people.trail.empty') }}</span>
+      <button skButton (click)="reset()" data-e2e="audit.reset">{{ i18n.t('people.trail.reset') }}</button>
+    </div>
+  }
+}

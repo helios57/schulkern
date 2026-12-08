@@ -149,5 +149,7 @@
   "sites.single": "The school has one site: lists show no sites.",
   "sites.help": "From two sites on, every class and room belongs to one; the people and class lists filter by site. New classes and rooms go to the first site.",
   "sites.duplicate": "This site exists already.",
-  "sites.inUse": "This site still has classes or rooms."
+  "sites.inUse": "This site still has classes or rooms.",
+  "audit.title": "Audit trail",
+  "audit.hint": "Who changed what and when"
 }

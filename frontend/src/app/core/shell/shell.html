@@ -70,6 +70,11 @@
         ><span class="sk-only-phone">{{ i18n.t('shell.nav.settings.short') }}</span>
       </a>
     }
+    @if (dpo()) {
+      <a routerLink="/audit" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.audit">
+        <sk-icon name="file" />{{ i18n.t('shell.nav.audit') }}
+      </a>
+    }
   </nav>
   <div class="sk-me" aria-hidden="true">
     <span class="sk-avatar">{{ initials() }}</span>

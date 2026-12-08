@@ -149,5 +149,7 @@
   "sites.single": "La scuola ha una sola sede: gli elenchi non mostrano sedi.",
   "sites.help": "Da due sedi, ogni classe e ogni aula appartiene a una sede; gli elenchi di persone e classi filtrano per sede. Nuove classi e aule vanno alla prima sede.",
   "sites.duplicate": "Questa sede esiste già.",
-  "sites.inUse": "Questa sede ha ancora classi o aule."
+  "sites.inUse": "Questa sede ha ancora classi o aule.",
+  "audit.title": "Registro",
+  "audit.hint": "Chi ha modificato cosa e quando"
 }

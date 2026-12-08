@@ -70,6 +70,8 @@ export class Shell {
   protected readonly office = computed(() => officeView(this.session.view()));
   /** The school admin's view has the settings (slice 1B.1). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
+  protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** The socket is down and being restored: the system banner says so (live region). */
   protected readonly lost = computed(() => this.session.connection.state() === ConnectionState.Reconnecting);
   /** Outside production every page has the Feedback button (ADR-25); production has no feedback. */

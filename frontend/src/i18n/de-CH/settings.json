@@ -149,5 +149,7 @@
   "sites.single": "Die Schule hat einen Standort: Listen zeigen keine Standorte.",
   "sites.help": "Ab zwei Standorten gehört jede Klasse und jeder Raum zu einem; die Personen- und Klassenlisten filtern danach. Neue Klassen und Räume kommen zum ersten Standort.",
   "sites.duplicate": "Diesen Standort gibt es schon.",
-  "sites.inUse": "Dieser Standort hat noch Klassen oder Räume."
+  "sites.inUse": "Dieser Standort hat noch Klassen oder Räume.",
+  "audit.title": "Protokoll",
+  "audit.hint": "Wer hat was wann geändert"
 }

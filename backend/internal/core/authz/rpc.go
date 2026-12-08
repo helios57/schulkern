@@ -42,6 +42,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,
 	// The weekly grid (slice 1B.2): the school admin, like the other settings.
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows": ActionSettings,
+	// The audit trail (slice 1B.3): the school admin and the DPO read it; no RPC writes it.
+	"/schulkern.core.v1.GovernanceService/ListAuditEntries": ActionAuditRead,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

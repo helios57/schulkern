@@ -43,5 +43,6 @@
   "start.childrenHint": "Quelque chose ne va pas ? Le secrétariat corrige les données.",
   "start.noClass": "sans classe",
   "start.nobody": "personne pour l'instant",
-  "start.noChildren": "Aucun enfant n'est lié à ton compte pour le moment."
+  "start.noChildren": "Aucun enfant n'est lié à ton compte pour le moment.",
+  "nav.audit": "Journal"
 }

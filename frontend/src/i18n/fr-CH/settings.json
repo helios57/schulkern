@@ -149,5 +149,7 @@
   "sites.single": "L'école a un seul site : les listes n'affichent pas de site.",
   "sites.help": "Dès deux sites, chaque classe et chaque salle appartient à un site ; les listes de personnes et de classes filtrent par site. Les nouvelles classes et salles vont au premier site.",
   "sites.duplicate": "Ce site existe déjà.",
-  "sites.inUse": "Ce site a encore des classes ou des salles."
+  "sites.inUse": "Ce site a encore des classes ou des salles.",
+  "audit.title": "Journal",
+  "audit.hint": "Qui a modifié quoi et quand"
 }

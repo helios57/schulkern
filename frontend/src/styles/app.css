@@ -998,3 +998,14 @@ sk-icon {
   min-width: 44px;
   justify-content: center;
 }
+
+/* The audit trail (board AuditTrail, slice 1B.3): four filters in a grid that wraps. */
+.sk-at-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.sk-nowrap {
+  white-space: nowrap;
+}
