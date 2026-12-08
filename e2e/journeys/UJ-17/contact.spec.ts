@@ -380,6 +380,22 @@ test.describe('UJ-17 the office: contact and statistics data', () => {
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.toString('latin1')).toMatch(/\/MediaBox \[0 0 59[45]\.\d+ 84[12]\.\d+\]/);
+    // In the dark scheme a printout is light too: the print values of the tokens win.
+    const colours = () =>
+      page.evaluate(() => ({
+        scheme: document.documentElement.getAttribute('data-scheme'),
+        page: getComputedStyle(document.body).backgroundColor,
+        text: getComputedStyle(document.querySelector('[data-e2e="people.list.table"] td')!).color,
+        head: getComputedStyle(document.querySelector('[data-e2e="shell.print.head"]')!).color,
+      }));
+    const light = await colours();
+    expect(light.scheme).toBe('light');
+    await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', 'dark');
+    expect({ ...(await colours()), scheme: 'light' }).toEqual(light);
     await page.emulateMedia({ media: 'screen' });
+    // On screen the dark scheme is dark again.
+    expect((await colours()).page).not.toBe(light.page);
+    await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
   });
 });

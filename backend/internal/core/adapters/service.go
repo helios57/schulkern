@@ -16,6 +16,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -38,19 +39,53 @@ type Service struct {
 	// factsChanged tells the live streams of these accounts that their authorization facts changed
 	// (AuthzFactsChanged), after a commit (OnFactsChanged).
 	factsChanged func(userIDs []string)
+	// wake starts the job runner after a dry run queued the expiry of its files (Attach).
+	wake func()
 	// keys seal the AHV numbers of the optional column (SCHULKERN_FIELD_KEYS; WithFieldKeys).
 	keys *crypto.Keys
 }
 
-// WithFieldKeys gives the service the field keys that seal the AHV numbers a file brings.
+// WithFieldKeys gives the service the field keys that seal the stored files of a dry run and the
+// AHV numbers a file brings. Without them no dry run can be stored (FAILED_PRECONDITION).
 func (s *Service) WithFieldKeys(keys *crypto.Keys) *Service {
 	s.keys = keys
 	return s
 }
 
+// JobExpireFiles removes the stored files of a dry run nobody committed, a day after it ran.
+const JobExpireFiles = "adapters.expire_files"
+
+// FilesKept is how long a dry run keeps its files for the commit (the AHV numbers and addresses of
+// the families must not rest longer than needed, slice 1A.10).
+const FilesKept = 24 * time.Hour
+
+// fieldFiles is the field name of the stored files in the AAD of their seal.
+const fieldFiles = "roster_file"
+
+// Attach registers the job that removes the files of an uncommitted dry run after FilesKept; wake
+// starts the job runner after a commit. Call it before the first request.
+func (s *Service) Attach(runner *jobs.Runner) *Service {
+	s.wake = runner.Wake
+	runner.Register(JobExpireFiles, s.expireFiles)
+	return s
+}
+
+// expireFiles empties the files of a dry run that was not committed: it can no longer be
+// committed, the office uploads the files again.
+func (s *Service) expireFiles(ctx context.Context, job jobs.Job) error {
+	var req corev1.GetSyncRunRequest
+	if err := proto.Unmarshal(job.Payload, &req); err != nil {
+		return jobs.Classify("payload", err)
+	}
+	_, err := s.pool.Exec(ctx, `
+		UPDATE sync_runs SET files = NULL, committable = false WHERE run_id = $1::uuid AND status = 'DRY_RUN' AND files IS NOT NULL`,
+		req.GetRunId())
+	return jobs.Classify("database", err)
+}
+
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain, factsChanged: func([]string) {}}
+	return &Service{pool: pool, clock: c, log: log, domain: domain, factsChanged: func([]string) {}, wake: func() {}}
 }
 
 // OnFactsChanged sets what runs after a commit changed classes, class teachers or guardian links:
@@ -104,9 +139,13 @@ func (s *Service) DryRunRoster(ctx context.Context, req *corev1.DryRunRosterRequ
 		id, err = dryRun(ctx, tx, req, files, Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
 		return err
 	})
+	if errors.Is(err, people.ErrNoFieldKeys) {
+		return nil, status.Error(codes.FailedPrecondition, "no_field_keys")
+	}
 	if err != nil {
 		return nil, s.internal("a dry run")
 	}
+	s.wake()
 	run, err := s.load(ctx, s.pool, id)
 	if err != nil {
 		return nil, s.internal("reading a run")
@@ -190,7 +229,7 @@ func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, fil
 	if _, err := tx.Exec(ctx, `DELETE FROM sync_runs WHERE kind = $1 AND status = 'DRY_RUN' AND created_by = $2::uuid`, KindRoster, actor.UserID); err != nil {
 		return "", err
 	}
-	return storeRun(ctx, tx, run.report, run.issues, files, actor.UserID, now)
+	return storeRun(ctx, tx, run.report, run.issues, files, keys, actor.UserID, now)
 }
 
 // applyRun commits a dry run in the transaction: compared again with the people as they are now
@@ -215,9 +254,17 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 	case !committable:
 		return nil, errNotCommittable
 	}
-	// The files are what the dry run read; the same files give the same readable result.
+	// The files are what the dry run read; the same files give the same readable result. They are
+	// sealed to their run (an expired run has none and is not committable).
+	if keys == nil {
+		return nil, people.ErrNoFieldKeys
+	}
+	plain, err := keys.Open(files, crypto.AAD(id, fieldFiles))
+	if err != nil {
+		return nil, err
+	}
 	var in corev1.DryRunRosterRequest
-	if err := proto.Unmarshal(files, &in); err != nil {
+	if err := proto.Unmarshal(plain, &in); err != nil {
 		return nil, err
 	}
 	snap, err := readSnapshot(ctx, tx, today, true)
@@ -270,17 +317,38 @@ var (
 	errNotCommittable = errors.New("adapters: the run cannot be committed")
 )
 
-// storeRun stores a dry run with its files, report and problems and returns its ID.
-func storeRun(ctx context.Context, tx pgx.Tx, report *corev1.SyncRun, issues []issue, files []byte, by string, now time.Time) (string, error) {
+// storeRun stores a dry run with its files, report and problems and returns its ID. The files hold
+// the families' addresses and the AHV numbers, so they never rest in clear text: they are sealed
+// with the field keys to their run (AAD = run_id ":" "roster_file"), and a job removes them after
+// FilesKept unless the run is committed first (which empties them).
+func storeRun(ctx context.Context, tx pgx.Tx, report *corev1.SyncRun, issues []issue, files []byte, keys *crypto.Keys, by string, now time.Time) (string, error) {
+	if keys == nil {
+		return "", people.ErrNoFieldKeys
+	}
 	data, err := proto.Marshal(reportOnly(report))
 	if err != nil {
 		return "", err
 	}
 	var id string
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO sync_runs (kind, status, files, report, committable, created_by, created_at)
-		VALUES ($1, 'DRY_RUN', $2, $3, $4, $5::uuid, $6) RETURNING run_id::text`,
-		KindRoster, files, data, report.GetCommittable(), by, now).Scan(&id); err != nil {
+		INSERT INTO sync_runs (kind, status, report, committable, created_by, created_at)
+		VALUES ($1, 'DRY_RUN', $2, $3, $4::uuid, $5) RETURNING run_id::text`,
+		KindRoster, data, report.GetCommittable(), by, now).Scan(&id); err != nil {
+		return "", err
+	}
+	sealed, err := keys.Seal(files, crypto.AAD(id, fieldFiles))
+	if err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE sync_runs SET files = $2 WHERE run_id = $1::uuid`, id, sealed); err != nil {
+		return "", err
+	}
+	payload, err := proto.Marshal(&corev1.GetSyncRunRequest{RunId: id})
+	if err != nil {
+		return "", err
+	}
+	if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobExpireFiles, Payload: payload,
+		RunAt: now.Add(FilesKept), IdempotencyKey: JobExpireFiles + ":" + id}); err != nil {
 		return "", err
 	}
 	return id, storeIssues(ctx, tx, id, issues)

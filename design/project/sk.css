@@ -89,6 +89,35 @@
   --sk-ok:oklch(.9 .1 155); --sk-warn:oklch(.92 .1 85); --sk-danger:oklch(.88 .09 27);
 }
 
+/* print (REQ-TECH-RPC-013): a printout is always light, whatever the personal scheme */
+@media print{
+  .sk[data-scheme="dark"],.sk[data-scheme="dark"][data-contrast="normal"],.sk[data-scheme="dark"][data-contrast="high"]{
+  color-scheme:light;
+    --sk-bg:oklch(.975 .006 var(--sk-h));
+    --sk-surface:oklch(1 0 0);
+    --sk-sunken:oklch(.955 .009 var(--sk-h));
+    --sk-border:oklch(.885 .012 var(--sk-h));
+    --sk-border-strong:oklch(.6 .02 var(--sk-h));
+    --sk-text:oklch(.25 .025 var(--sk-h));
+    --sk-muted:oklch(.46 .025 var(--sk-h));
+    --sk-primary:oklch(.5 var(--sk-c) var(--sk-h));
+    --sk-primary-hover:oklch(.44 var(--sk-c) var(--sk-h));
+    --sk-on-primary:oklch(.99 0 0);
+    --sk-primary-soft:oklch(.94 calc(var(--sk-c)*.35) var(--sk-h));
+    --sk-primary-text:oklch(.42 var(--sk-c) var(--sk-h));
+    --sk-accent:oklch(.8 .14 var(--sk-ah));
+    --sk-on-accent:oklch(.26 .05 var(--sk-ah));
+    --sk-accent-soft:oklch(.95 .05 var(--sk-ah));
+    --sk-accent-text:oklch(.4 .09 var(--sk-ah));
+    --sk-ok:oklch(.46 .11 155);      --sk-ok-soft:oklch(.95 .04 155);
+    --sk-warn:oklch(.47 .1 65);      --sk-warn-soft:oklch(.95 .06 85);
+    --sk-danger:oklch(.5 .17 27);    --sk-danger-soft:oklch(.95 .03 27);
+    --sk-focus:oklch(.58 .17 var(--sk-h));
+    --sk-shadow-1:0 1px 2px oklch(.2 .02 var(--sk-h)/.1);
+    --sk-shadow-2:0 2px 6px oklch(.2 .02 var(--sk-h)/.1),0 12px 32px oklch(.2 .02 var(--sk-h)/.12);
+  }
+}
+
 /* type */
 .sk-h1{margin:0;font-size:calc(24px*var(--sk-scale));font-weight:700;line-height:1.15;letter-spacing:-.02em}
 .sk-h2{margin:0;font-size:var(--sk-fs-xl);font-weight:650;line-height:1.2;letter-spacing:-.01em}

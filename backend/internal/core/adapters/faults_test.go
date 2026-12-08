@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"google.golang.org/protobuf/proto"
 
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -104,6 +105,10 @@ func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 	pool := testfx.NewPool(t)
 	ctx := context.Background()
 	now := testfx.FixtureStart()
+	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
+	if err != nil {
+		t.Fatal(err)
+	}
 	today := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
 	for _, sql := range []string{
 		`INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_at)
@@ -140,23 +145,23 @@ func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 	files := mustMarshal(t, req)
 
 	everyStatementFails(t, "dry run", pool, func(tx pgx.Tx) error {
-		_, err := dryRun(ctx, tx, req, files, actor, "", nil, now, today)
+		_, err := dryRun(ctx, tx, req, files, actor, "", keys, now, today)
 		return err
 	})
 	var id string
 	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		var err error
-		id, err = dryRun(ctx, tx, req, files, actor, "", nil, now, today)
+		id, err = dryRun(ctx, tx, req, files, actor, "", keys, now, today)
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	everyStatementFails(t, "commit", pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", nil, now, today); return err })
+	everyStatementFails(t, "commit", pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, now, today); return err })
 	s := &Service{}
 	everyStatementFails(t, "read", pool, func(tx pgx.Tx) error { _, err := s.load(ctx, tx, id); return err })
 
 	// The run commits once nothing fails, and what it wrote is there.
-	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", nil, now, today); return err }); err != nil {
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, now, today); return err }); err != nil {
 		t.Fatal(err)
 	}
 	run, err := s.load(ctx, pool, id)

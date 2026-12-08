@@ -2,13 +2,21 @@ package adapters_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // The optional columns of students.csv (slice 1A.10; DATA-MODEL, Roster files): the statistics and
@@ -17,11 +25,7 @@ import (
 // sealed and never in the report.
 func TestRoster_optionalColumns(t *testing.T) {
 	s := newSite(t)
-	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.svc.WithFieldKeys(keys)
+	keys := s.keys
 	ctx := s.as("UP-09")
 	bg := context.Background()
 	// Nora's nationality was entered by the office: the file does not change it.
@@ -127,5 +131,82 @@ func TestRoster_optionalColumns(t *testing.T) {
 	// A sync writes no audit rows (DATA-MODEL, Roster files).
 	if n := s.num(`SELECT count(*) FROM admin_audit_log`); n != 0 {
 		t.Fatalf("%d audit rows", n)
+	}
+}
+
+// The stored files of a dry run never rest in clear text (slice 1A.10): they are sealed to their
+// run, hold no AHV number, a file copied to another run does not open, and a day after an
+// uncommitted dry run the files are gone and the run can no longer be committed.
+func TestRoster_storedFilesSealedAndExpired(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	students, staff := seed.RosterFiles()
+	cols := strings.Join(append(append([]string{}, adapters.StudentColumns...), adapters.StudentOptionalColumns...), ";")
+	values := make([]string, len(adapters.StudentColumns)+len(adapters.StudentOptionalColumns))
+	copy(values, strings.Split("S-1042;Norah;Keller;2012-03-14;10;OS 7/8;nora.keller@example.ch;;;mirjam@example.ch;;;", ";"))
+	values[len(adapters.StudentColumns)+4] = "756.1234.5678.97"
+	values[len(adapters.StudentColumns)+5+2] = "044 000 33 44" // guardian1_phone_work
+	file := []byte(cols + "\n" + strings.Join(values, ";") + "\n")
+
+	first := s.dryRun(ctx, file, staff)
+	var stored []byte
+	if err := s.pool.QueryRow(bg, `SELECT files FROM sync_runs WHERE run_id = $1::uuid`, first.GetId()).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	for _, plain := range []string{"7561234567897", "756.1234.5678.97", "1234", "Seefeld", "S-1042", "mirjam", "044 000"} {
+		if strings.Contains(string(stored), plain) {
+			t.Fatalf("the stored files hold %q in clear text", plain)
+		}
+	}
+	if _, err := s.keys.Open(stored, crypto.AAD(first.GetId(), "roster_file")); err != nil {
+		t.Fatalf("the files do not open for their run: %v", err)
+	}
+	// Another person's dry run (the secretary's, so the admin's stays): its sealed files copied onto
+	// the admin's run do not open, and the commit fails instead of applying them.
+	second := s.dryRun(s.as("UP-12"), students, staff)
+	if _, err := s.pool.Exec(bg, `UPDATE sync_runs SET files = (SELECT files FROM sync_runs WHERE run_id = $2::uuid) WHERE run_id = $1::uuid`,
+		first.GetId(), second.GetId()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: first.GetId()}); status.Code(err) != codes.Internal {
+		t.Fatalf("a transplanted file: %v", err)
+	}
+	// After a day the uncommitted run has no files and cannot be committed; nothing was applied.
+	s.clock.Set(testfx.FixtureStart().Add(adapters.FilesKept - time.Minute))
+	if _, err := s.runner.RunDue(bg); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.num(`SELECT count(*) FROM sync_runs WHERE files IS NOT NULL`); n != 2 {
+		t.Fatalf("%d runs with files before a day passed", n)
+	}
+	s.clock.Set(testfx.FixtureStart().Add(adapters.FilesKept))
+	if n, err := s.runner.RunDue(bg); err != nil || n != 2 {
+		t.Fatalf("ran %d jobs: %v", n, err)
+	}
+	if n := s.num(`SELECT count(*) FROM sync_runs WHERE files IS NOT NULL OR committable`); n != 0 {
+		t.Fatalf("%d runs still hold files", n)
+	}
+	if _, err := s.svc.ApplyRoster(s.as("UP-12"), &corev1.ApplyRosterRequest{RunId: second.GetId()}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("an expired run: %v", err)
+	}
+	if n := s.num(`SELECT count(*) FROM students WHERE ahv_number_sealed IS NOT NULL`); n != 0 {
+		t.Fatal("an AHV number was applied")
+	}
+	// A committed run keeps no files; its expiry job changes nothing.
+	run := s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	if n := s.num(`SELECT count(*) FROM sync_runs WHERE run_id = $1::uuid AND files IS NULL AND status = 'APPLIED'`, run.GetId()); n != 1 {
+		t.Fatal("the committed run kept its files")
+	}
+	s.clock.Set(testfx.FixtureStart().Add(2 * adapters.FilesKept))
+	if _, err := s.runner.RunDue(bg); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.num(`SELECT count(*) FROM sync_runs WHERE run_id = $1::uuid AND committable`, run.GetId()); n != 1 {
+		t.Fatal("the expiry touched a committed run")
+	}
+	// Without field keys no dry run is stored.
+	bare := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "")
+	if _, err := bare.DryRunRoster(ctx, &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("without field keys: %v", err)
 	}
 }

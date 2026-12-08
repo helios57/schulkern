@@ -18,8 +18,10 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -31,13 +33,23 @@ type site struct {
 	pool  *pgxpool.Pool
 	clock *clocktest.FakeClock
 	svc   *adapters.Service
+	// keys seal the stored files of a dry run; runner runs the job that expires them.
+	keys   *crypto.Keys
+	runner *jobs.Runner
 }
 
 func newSite(t *testing.T) *site {
 	t.Helper()
 	pool := testfx.NewPool(t)
 	clk := clocktest.NewFakeClock(testfx.FixtureStart())
-	return &site{t: t, pool: pool, clock: clk, svc: adapters.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)), "")}
+	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	runner := jobs.NewRunner(pool, clk, log)
+	svc := adapters.NewService(pool, clk, log, "").WithFieldKeys(keys).Attach(runner)
+	return &site{t: t, pool: pool, clock: clk, svc: svc, keys: keys, runner: runner}
 }
 
 func (s *site) as(persona string) context.Context {
@@ -222,8 +234,9 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 	if n := s.num(`SELECT count(*) FROM students WHERE external_id = 'S-1056'`); n != 0 {
 		t.Errorf("the row with the error was imported")
 	}
-	// A sync tells nobody: no email and no notice leaves.
-	if n := s.num(`SELECT count(*) FROM background_jobs`); n != jobs {
+	// A sync tells nobody: no email and no notice leaves (the one job is the expiry of a dry run's
+	// files, slice 1A.10).
+	if n := s.num(`SELECT count(*) FROM background_jobs WHERE kind <> $1`, adapters.JobExpireFiles); n != jobs {
 		t.Errorf("%d jobs were queued", n-jobs)
 	}
 	if n := s.num(`SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.PeopleChanged'`); n == 0 {
@@ -566,7 +579,7 @@ func TestRoster_concurrentCommits(t *testing.T) {
 // On the public demo every address of the files must be on the demo's mail domain.
 func TestRoster_demoMailDomain(t *testing.T) {
 	s := newSite(t)
-	svc := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "demo.example.org")
+	svc := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "demo.example.org").WithFieldKeys(s.keys)
 	students, staff := seed.RosterFiles()
 	got, err := svc.DryRunRoster(s.as("UP-09"), &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff})
 	if err != nil {
