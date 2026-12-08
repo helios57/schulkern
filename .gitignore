@@ -37,5 +37,5 @@ coverage.out
 /ci/.videos-build.log
 /.logs/
 
-# Output of local gate runs (sh ci/gates.sh > gates-<name>.log)
-gates-*.log
+# Logs of local runs (gates, rebases) never belong in the repository.
+*.log

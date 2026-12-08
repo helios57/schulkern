@@ -598,7 +598,10 @@ must_fail "no Vitest report" 'not measured' node "$T/ci/vitest-report.mjs" "$TMP
 # so the real tests of slices K2 (e2e/journeys/UJ-01) and K3 (cmd/schulkern-e2e/socket_test.go)
 # are set aside in the copy for its length:
 # with them every planted tag would be a second test of its step.
-must_pass "steps (sources, untouched)" node "$T/ci/steps.mjs" check --root="$T"
+# The copy is no git checkout and has no base, so the gate runs here as on a developer machine
+# without main (CI and SCHULKERN_STEPS_BASE unset); the plants of the growth check set them.
+steps_node() { env -u CI -u SCHULKERN_STEPS_BASE node "$@"; }
+must_pass "steps (sources, untouched)" steps_node "$T/ci/steps.mjs" check --root="$T"
 REAL_K2=e2e/journeys/UJ-01
 if ! grep -rq '@UJ-01\.S6' "$T/$REAL_K2"; then
   echo "selftest: BROKEN: $REAL_K2 no longer holds the test of UJ-01.S6; the step-gate section sets the wrong directory aside"
@@ -612,13 +615,18 @@ if ! grep -q '^// @UJ-01\.E2$' "$T/$REAL_K3"; then
   bad=1
 fi
 rm -f "${T:?}/$REAL_K3"
-# Whatever slice PLAN names (K<n>, 1A.<n>, …), the copy pretends K4 is next.
-sed 's/^| \*\*Next slice\*\* | [^ |]*/| **Next slice** | K4/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
-if ! grep -q '^| \*\*Next slice\*\* | K4 ' "$T/docs/PLAN.md"; then
-  echo "selftest: BROKEN: the Status table of docs/PLAN.md has no row \"Next slice\""
+# Whatever slices PLAN lists as finished, the copy pretends K1–K3 are.
+# finished_slices <cell> [<milestone>]: the copy's Finished slices and Milestone (default 0).
+finished_slices() {
+  sed -e "s/^| \*\*Finished slices\*\* | [^|]*|/| **Finished slices** | $1 |/" \
+    -e "s/^| \*\*Milestone\*\* | [^|]*|/| **Milestone** | ${2:-0} |/" "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+}
+finished_slices 'K1–K3'
+if ! grep -q '^| \*\*Finished slices\*\* | K1–K3 |' "$T/docs/PLAN.md"; then
+  echo "selftest: BROKEN: the Status table of docs/PLAN.md has no row \"Finished slices\""
   bad=1
 fi
-must_fail "finished steps without tests" 'UJ-01\.S6 \(finished slice K2\) has no playwright test' node "$T/ci/steps.mjs" check --root="$T"
+must_fail "finished steps without tests" 'UJ-01\.S6 \(finished slice K2\) has no playwright test' steps_node "$T/ci/steps.mjs" check --root="$T"
 SPEC=e2e/journeys/planted.spec.ts
 GOTEST=backend/internal/planted/planted_test.go
 plant_tests() {
@@ -688,12 +696,12 @@ go_report() {
     echo "{\"Action\":\"pass\",\"Package\":\"$MODULE/internal/planted\"}"
   } > "$TMP/go-test.json"
 }
-steps_results() { node "$T/ci/steps.mjs" check --root="$T" --playwright="$TMP/playwright.json" --go="$TMP/go-test.json"; }
+steps_results() { steps_node "$T/ci/steps.mjs" check --root="$T" --playwright="$TMP/playwright.json" --go="$TMP/go-test.json"; }
 
 plant_tests
 playwright_report expected passed passed core-only
 go_report pass
-must_pass "steps (sources, six tagged tests)" node "$T/ci/steps.mjs" check --root="$T"
+must_pass "steps (sources, six tagged tests)" steps_node "$T/ci/steps.mjs" check --root="$T"
 must_pass "steps (results, all six passed)" steps_results
 
 playwright_report skipped passed skipped core-only
@@ -720,7 +728,7 @@ playwright_report expected passed passed core-only extra-flaky-passed-passed
 must_fail "an untagged test that passed only on a retry" '"the shell is served" did not pass .*status flaky' steps_results
 playwright_report expected passed passed core-only extra-expected-passed-
 must_fail "an untagged test without a result" '"the shell is served" did not pass .*results none' steps_results
-# The one skipped test that is allowed: test.fixme with the tag of an open step of the current milestone.
+# The one skipped test that is allowed: a tagged test.fixme of a slice that is not finished.
 # UJ-13.E4 is built (slice K10); without its spec in the copy it is an open step of milestone 0 again.
 rm -f "$T/e2e/journeys/UJ-13/test-instance.spec.ts"
 echo "test.fixme('not built yet @UJ-13.E4', async () => {});" >> "$T/$SPEC"
@@ -752,34 +760,126 @@ must_fail "finished Go steps without a report" 'UJ-01\.E2 .*not measured: no go 
 go_report pass
 
 sed 's|^test(.a person signs in|// test(\x27a person signs in|' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
-must_fail "tagged test commented out (sources)" 'planted\.spec\.ts:2: @UJ-01\.S6: the tag sits in a comment' node "$T/ci/steps.mjs" check --root="$T"
+must_fail "tagged test commented out (sources)" 'planted\.spec\.ts:2: @UJ-01\.S6: the tag sits in a comment' steps_node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
 sed 's|^test(.a used link|test.fixme(\x27a used link|' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
-must_fail "test.fixme on a step of a finished slice" 'UJ-01\.E6 belongs to the finished slice K2 and may not be test\.fixme' node "$T/ci/steps.mjs" check --root="$T"
+must_fail "test.fixme on a step of a finished slice" 'UJ-01\.E6 belongs to the finished slice K2 and may not be test\.fixme' steps_node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
 echo "test('a tag without a step @UJ-99.S1', async ({ shot }) => { await shot('UJ-99.S1', 'Login'); });" >> "$T/$SPEC"
-must_fail "a tag that no step of e2e/steps.tsv has" '@UJ-99\.S1 is not a step' node "$T/ci/steps.mjs" check --root="$T"
+must_fail "a tag that no step of e2e/steps.tsv has" '@UJ-99\.S1 is not a step' steps_node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
 echo "test('the same step again @UJ-01.S6 @phone', async ({ shot }) => { await shot('UJ-01.S6', 'Login'); });" >> "$T/$SPEC"
-must_fail "two tests for one step" '@UJ-01\.S6 already has a test' node "$T/ci/steps.mjs" check --root="$T"
+must_fail "two tests for one step" '@UJ-01\.S6 already has a test' steps_node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
 sed 's| @phone||' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
-must_fail "a Phone step whose test lacks @phone" 'UJ-01\.S6 is listed under Phone in its journey; the title must carry @phone' node "$T/ci/steps.mjs" check --root="$T"
+must_fail "a Phone step whose test lacks @phone" 'UJ-01\.S6 is listed under Phone in its journey; the title must carry @phone' steps_node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
 sed 's|refused @UJ-01.E6|refused @UJ-01.E6 @phone|' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
-must_fail "@phone on a step the journey does not list under Phone" 'carries @phone, but the journey does not list UJ-01\.E6' node "$T/ci/steps.mjs" check --root="$T"
+must_fail "@phone on a step the journey does not list under Phone" 'carries @phone, but the journey does not list UJ-01\.E6' steps_node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
 sed "s|  await shot('UJ-01.E7', 'Login');|  // await shot('UJ-01.E7', 'Login');|" "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
-must_fail "a tagged test whose shot() is commented out" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" node "$T/ci/steps.mjs" check --root="$T"
+must_fail "a tagged test whose shot() is commented out" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" steps_node "$T/ci/steps.mjs" check --root="$T"
 plant_tests
 sed "s|  await shot('UJ-01.E7', 'Login');|  await shot('UJ-01.E6', 'Login');|" "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
-must_fail "a tagged test that calls shot() for another step" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" node "$T/ci/steps.mjs" check --root="$T"
+must_fail "a tagged test that calls shot() for another step" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" steps_node "$T/ci/steps.mjs" check --root="$T"
+# The finished slices are an explicit set, not "everything before the next slice": with K3 alone
+# finished, its Go steps need tests while K2's steps need none.
+rm -f "$T/$SPEC" "$T/$GOTEST"
+finished_slices 'K3'
+must_fail "a finished slice listed out of order" 'UJ-01\.E2 \(finished slice K3\) has no go test' steps_node "$T/ci/steps.mjs" check --root="$T"
+if grep -q 'finished slice K2' "$TMP/out.txt"; then
+  echo "selftest: NOT CAUGHT: with only K3 finished the step gate still treats K2 as finished (a prefix, not a set)"
+  bad=1
+fi
+finished_slices 'K1–K3, 1A.1–1B.3'
+must_fail "a finished range across two milestones" 'the range 1A\.1–1B\.3 spans two milestones' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices '' 1A
+must_fail "an empty Finished slices cell while milestone 1A is built" 'Finished slices lacks K1, a slice of milestone 0' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices 'K1–K10, 1A.1–1A.4, 1A.6–1A.10' 1B
+must_fail "a hole in the finished slices before the current milestone" 'Finished slices lacks 1A\.5' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices '' 0
+must_fail "an empty Finished slices cell at milestone 0" 'Finished slices is empty' steps_node "$T/ci/steps.mjs" check --root="$T"
+# The growth check against a base: --base-root is a directory with the base's PLAN and step gate.
+BASE="$TMP/base"
+mkdir -p "$BASE/docs" "$BASE/ci"
+cp "$T/ci/steps.mjs" "$BASE/ci/steps.mjs"
+finished_slices 'K1–K3'
+cp "$T/docs/PLAN.md" "$BASE/docs/PLAN.md"
+finished_slices 'K1–K2'
+must_fail "a slice removed from Finished slices" 'Finished slices drops K3' steps_node "$T/ci/steps.mjs" check --root="$T" --base-root="$BASE"
+# A finished slice hollowed out: UJ-01.S6 moves from the finished K2 into the unfinished 1A.1.
+mkdir -p "$BASE/e2e"
+cp "$ORIG/e2e/steps.tsv" "$BASE/e2e/steps.tsv"
+finished_slices 'K1–K3'
+cp "$T/docs/PLAN.md" "$BASE/docs/PLAN.md"
+sed -e 's/^| K2 | UJ-01\.S6, /| K2 | /' -e 's/^| 1A\.1 | /| 1A.1 | UJ-01.S6, /' "$BASE/docs/PLAN.md" > "$T/docs/PLAN.md"
+must_fail "a step moved out of a finished slice" 'UJ-01\.S6 belonged to the finished slice K2 in .*, now to the unfinished slice 1A\.1' steps_node "$T/ci/steps.mjs" check --root="$T" --base-root="$BASE"
+rm -rf "$BASE/e2e"
+finished_slices 'K1–K10, 1A.1–1A.10' 1B
+cp "$T/docs/PLAN.md" "$BASE/docs/PLAN.md"
+finished_slices 'K1–K10, 1A.1–1A.10' 1A
+must_fail "the earliest milestone moved back" 'Milestone 1A moves before 1B' steps_node "$T/ci/steps.mjs" check --root="$T" --base-root="$BASE"
+grep -v '^| \*\*Finished slices\*\* |' "$T/docs/PLAN.md" > "$BASE/docs/PLAN.md"
+finished_slices 'K1'
+must_fail "a base whose gate reads Finished slices but whose PLAN lacks the row" 'its PLAN Status lacks the row' steps_node "$T/ci/steps.mjs" check --root="$T" --base-root="$BASE"
+echo '// the step gate before the explicit set' > "$BASE/ci/steps.mjs"
+if ! steps_node "$T/ci/steps.mjs" check --root="$T" --base-root="$BASE" > "$TMP/out.txt" 2>&1 || ! grep -q 'one-time allowance' "$TMP/out.txt"; then
+  echo "selftest: BROKEN: the one-time allowance for a base before Finished slices does not pass:"
+  cat "$TMP/out.txt"
+  bad=1
+else
+  echo "selftest: passes: a base whose gate predates Finished slices (one-time allowance)"
+fi
+# In CI the base comes from SCHULKERN_STEPS_BASE (gates.yml); locally from main and origin/main. A
+# small git repository with two commits of PLAN: C1 lists K1–K3, C2 (HEAD, on a lane branch) K1–K2.
+SREPO="$TMP/steps-repo"
+mkdir -p "$SREPO/docs"
+finished_slices 'K1–K3' && cp "$T/docs/PLAN.md" "$SREPO/docs/PLAN.md"
+g() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$SREPO" -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false "$@"; }
+g init -q -b main && g add -A && g commit -q -m c1
+C1=$(g rev-parse HEAD)
+g checkout -q -b lane
+finished_slices 'K1–K2' && cp "$T/docs/PLAN.md" "$SREPO/docs/PLAN.md"
+g commit -q -am c2
+C2=$(g rev-parse HEAD)
+must_fail "CI without SCHULKERN_STEPS_BASE" 'needs SCHULKERN_STEPS_BASE' env -u SCHULKERN_STEPS_BASE CI=true node "$T/ci/steps.mjs" check --root="$SREPO"
+must_fail "CI with the all-zero base of a new branch" 'all zeros' env CI=true SCHULKERN_STEPS_BASE=0000000000000000000000000000000000000000 node "$T/ci/steps.mjs" check --root="$SREPO"
+must_fail "CI with a base that is not a commit" 'is not a commit' env CI=true SCHULKERN_STEPS_BASE=feedfacefeedfacefeedfacefeedfacefeedface node "$T/ci/steps.mjs" check --root="$SREPO"
+must_fail "CI with the base equal to HEAD" 'is HEAD itself' env CI=true SCHULKERN_STEPS_BASE="$C2" node "$T/ci/steps.mjs" check --root="$SREPO"
+must_fail "CI: a slice dropped against the pushed-over commit" "drops K3, which $C1 lists" env CI=true SCHULKERN_STEPS_BASE="$C1" node "$T/ci/steps.mjs" check --root="$SREPO"
+must_fail "locally: a slice dropped against the merge base with main" 'drops K3, which merge base with main' steps_node "$T/ci/steps.mjs" check --root="$SREPO"
+must_fail "locally: SCHULKERN_STEPS_BASE equal to HEAD" 'is HEAD itself' env -u CI SCHULKERN_STEPS_BASE="$C2" node "$T/ci/steps.mjs" check --root="$SREPO"
+# A shrinking push that was cancelled or red (C2) is judged by the next push (C3, base C2): every
+# first-parent commit that changed the row is a base too, so C1 still counts.
+echo '<!-- another change -->' >> "$SREPO/docs/PLAN.md"
+g commit -q -am c3
+must_fail "CI: a shrink in an earlier push that was never judged" "drops K3, which first-parent commit ${C1%"${C1#????????????}"}" env CI=true SCHULKERN_STEPS_BASE="$C2" node "$T/ci/steps.mjs" check --root="$SREPO"
+rm -rf "$SREPO" "$BASE"
+finished_slices 'K1–K3' '0 1A'
+must_fail "a Milestone list without commas" 'Milestone must be a list' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices 'K1–K3' '0, 9Z'
+must_fail "a Milestone without slices in PLAN §7" 'Milestone 9Z has no slice' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices 'K1–K3, 9Z.1'
+must_fail "a finished slice that PLAN §7 does not list" 'Finished slices names 9Z\.1' steps_node "$T/ci/steps.mjs" check --root="$T"
+grep -v '^| \*\*Finished slices\*\* |' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+must_fail "PLAN Status without the row Finished slices" 'Finished slices is missing' steps_node "$T/ci/steps.mjs" check --root="$T"
+# Boards and Needs (PLAN §1a): a Needs cycle, a board built by a slice the step does not need, and
+# a board no slice builds.
+finished_slices 'K1–K3'
+sed 's/^\(| \*\*2A\.1\*\* .*\)| 1B\.2 |$/\1| 1B.2, 2A.4 |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
+must_fail "a cycle in the Needs graph" 'the Needs graph has a cycle: .*2A\.1 -> 2A\.4' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices 'K1–K3'
+sed -e 's/^| 2B\.1 | `Planner` |$/| 2B.1 | |/' -e 's/^| 2B\.2 | `Browse` |$/| 2B.2 | `Browse`, `Planner` |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
+must_fail "a step naming a board that a later slice builds" 'UJ-15\.S1 \(slice 2B\.1\) names the board Planner, built in 2B\.2, which 2B\.1 does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices 'K1–K3'
+sed 's/^| 2B\.1 | `Planner` |$/| 2B.1 | |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
+must_fail "a step naming a board that no slice builds" 'names the board Planner, which no slice builds' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore "$SPEC" "$GOTEST" docs/PLAN.md
 rm -rf "$T/backend/internal/planted"
 cp -R "$ORIG/$REAL_K2" "$T/$REAL_K2"
 cp "$ORIG/$REAL_K3" "$T/$REAL_K3"
 cp "$ORIG/e2e/journeys/UJ-13/test-instance.spec.ts" "$T/e2e/journeys/UJ-13/test-instance.spec.ts"
-must_pass "steps (sources, the real tests of slices K2 and K3 back in place)" node "$T/ci/steps.mjs" check --root="$T"
+must_pass "steps (sources, the real tests of slices K2 and K3 back in place)" steps_node "$T/ci/steps.mjs" check --root="$T"
 
 # --- skipguard, once against a planted tree (its rules have Go tests) ------------------------------
 mkdir -p "$TMP/skip/pkg"

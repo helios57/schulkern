@@ -7,21 +7,26 @@
 //        has two tests; a Playwright test carries @phone exactly when its journey lists the step
 //        under "Phone", and a Playwright test that is not test.fixme calls shot('<its step>', …);
 //     3. steps of finished slices have exactly one test that is not test.fixme;
-//     4. the other steps of the current milestone may be missing or test.fixme and are listed.
+//     4. the other steps of the milestones in Status (a list) may be missing or test.fixme and are listed.
 //   node ci/steps.mjs check --playwright=<report.json> --go=<go-test.json>   also the gate on the results:
 //     5. the test of every step of a finished slice has run and passed: a Playwright step in the
 //        project core-only of the JSON report (a "Phone" step also in the project phone), a Go
 //        step as a "pass" event of `go test -json`;
 //     6. every test of the Playwright report, tagged or not, in every project, ran and passed.
-//        The one exception is a tagged test.fixme of the current milestone (listed as open).
+//        The one exception is a tagged test.fixme of a slice that is not finished.
 //        The source text cannot show that: a test inside test.describe.fixme, with test.fixme() in
 //        its body, commented out, or in a Go file behind an unused build tag reads like a test.
 //   --root=<dir> judges another tree (ci/selftest.sh plants violations in a copy).
 //
 // A Playwright step is tagged in the title: test('… @UJ-01.S6', …) or test.fixme('… @UJ-01.S6', …).
 // A Go step is tagged in a comment line directly above its test function: // @UJ-12.E1
-// The current milestone and the next slice come from the Status table of docs/PLAN.md; the slices
-// before the next one (in the order of PLAN §7) are finished.
+// The milestones being built (Milestone, a comma list) and the finished slices (Finished slices, an
+// explicit set) come from the Status table of docs/PLAN.md. Every slice of a milestone before the
+// earliest one under Milestone must be finished. Against every base of growthBases (the commit before
+// the push in CI, the merge bases with main locally, and every first-parent commit that changed the
+// row) the set only grows, every step of a slice finished there stays in a finished slice, and the
+// earliest milestone never moves back. Without any base the output says NOT CHECKED, never a silent pass.
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,11 +86,276 @@ function parsePlan() {
     }
   }
 
-  const status = (label) => plan.match(new RegExp(`^\\| \\*\\*${label}\\*\\* \\| ([0-9A-Z.]+)`, 'm'))?.[1];
-  const currentMilestone = status('Milestone');
-  const nextSlice = status('Next slice');
-  if (!currentMilestone || !nextSlice) throw new Error('PLAN Status: Milestone or Next slice is missing');
-  return { rows, currentMilestone, nextSlice };
+  // The milestones in §7 order (K1 has no steps but belongs to milestone 0).
+  const sliceMilestone = new Map([['K1', '0'], ...rows.map((r) => [r.slice, r.milestone])]);
+  const milestoneOrder = [...new Set(['0', ...rows.map((r) => r.milestone)])];
+
+  // Milestone: exactly a comma-separated list of the milestones being built ("1C, 1D"); each must
+  // have rows in §7.
+  const milestoneText = plan.match(/^\| \*\*Milestone\*\* \| ([^|]*?) \|/m)?.[1];
+  if (milestoneText === undefined) throw new Error('PLAN Status: Milestone is missing');
+  if (!/^[0-9][A-Z]?(, [0-9][A-Z]?)*$/.test(milestoneText))
+    throw new Error(`PLAN Status: Milestone must be a list like "1C, 1D", not "${milestoneText}"`);
+  const milestones = new Set(milestoneText.split(', '));
+  for (const m of milestones)
+    if (!milestoneOrder.includes(m)) throw new Error(`PLAN Status: Milestone ${m} has no slice in PLAN §7`);
+  const currentMilestone = [...milestones].join(', ');
+
+  // Finished slices: an explicit list, e.g. "K1–K10, 1A.1–1A.10, 1C.1, 1C.2" (a range is
+  // <first>–<last> of one milestone, en dash or hyphen). Slices run in parallel lanes, so the
+  // order of §7 says nothing about which are done.
+  const finishedText = plan.match(/^\| \*\*Finished slices\*\* \| ([^|]*?) \|/m)?.[1];
+  if (finishedText === undefined) throw new Error('PLAN Status: Finished slices is missing');
+  const finished = parseFinished(finishedText, sliceMilestone, 'PLAN Status');
+
+  // (a) Every slice of every milestone before the earliest one under Milestone is finished, so the
+  // set cannot be emptied or hollowed out.
+  const earliest = Math.min(...[...milestones].map((m) => milestoneOrder.indexOf(m)));
+  for (const [slice, m] of sliceMilestone)
+    if (milestoneOrder.indexOf(m) < earliest && !finished.has(slice))
+      throw new Error(
+        `PLAN Status: Finished slices lacks ${slice}, a slice of milestone ${m}, which comes before ${currentMilestone}`,
+      );
+
+  if (finished.size === 0) throw new Error('PLAN Status: Finished slices is empty; K1 at least is finished');
+
+  // (b) The set only grows, no finished slice is hollowed out and the earliest milestone never
+  // moves back, compared with each base (see the header and growthBases).
+  const bases = growthBases();
+  if (bases.length === 0)
+    console.log(
+      'steps: NOT CHECKED: no merge base with main or origin/main and no SCHULKERN_STEPS_BASE, so "Finished slices only grows" was skipped',
+    );
+  const headSlice = new Map(rows.map((r) => [r.step, r.slice]));
+  let journeySteps = null;
+  for (const base of bases) {
+    const basePlan = base.read('docs/PLAN.md');
+    if (basePlan === null) throw new Error(`step gate: the base ${base.name} has no docs/PLAN.md`);
+    const baseText = basePlan.match(/^\| \*\*Finished slices\*\* \| ([^|]*?) \|/m)?.[1];
+    if (baseText === undefined) {
+      // One-time allowance: a base whose step gate does not read the row yet, i.e. the one change
+      // that brings this gate to main. Every later base has the gate and the row, so it ends there.
+      if ((base.read('ci/steps.mjs') ?? '').includes('Finished slices'))
+        throw new Error(`step gate: the base ${base.name} reads Finished slices but its PLAN Status lacks the row`);
+      console.log(`steps: the base ${base.name} predates Finished slices: growth not compared (one-time allowance)`);
+      continue;
+    }
+    const baseFinished = parseFinished(baseText, null, base.name);
+    for (const slice of baseFinished)
+      if (!finished.has(slice))
+        throw new Error(`PLAN Status: Finished slices drops ${slice}, which ${base.name} lists`);
+    // Every step of a slice finished in the base is still in a finished slice, unless no journey
+    // holds the step any more: moving steps out of a finished slice would hollow it out.
+    for (const line of (base.read('e2e/steps.tsv') ?? '').split('\n').slice(1)) {
+      const [step, , , slice] = line.split('\t');
+      if (!step || !baseFinished.has(slice)) continue;
+      const now = headSlice.get(step);
+      if (now !== undefined && finished.has(now)) continue;
+      journeySteps ??= stepsInJourneys();
+      if (!journeySteps.has(step)) continue;
+      throw new Error(
+        `PLAN §7: ${step} belonged to the finished slice ${slice} in ${base.name}, now ${now ? `to the unfinished slice ${now}` : 'to no slice'}`,
+      );
+    }
+    // An older base wrote prose after the milestone ("0 for the step gate (…)"): its leading token counts.
+    const baseMilestones = (basePlan.match(/^\| \*\*Milestone\*\* \| ([^|]*?) \|/m)?.[1] ?? '')
+      .split(', ')
+      .map((m) => m.match(/^[0-9][A-Z]?(?![^ ])/)?.[0])
+      .filter((m) => m && milestoneOrder.includes(m));
+    const baseEarliest = Math.min(...baseMilestones.map((m) => milestoneOrder.indexOf(m)));
+    if (baseMilestones.length > 0 && earliest < baseEarliest)
+      throw new Error(
+        `PLAN Status: Milestone ${currentMilestone} moves before ${baseMilestones.join(', ')} of ${base.name}`,
+      );
+  }
+  return { rows, milestones, currentMilestone, finished };
+}
+
+// The Needs graph and the building slice of every board (see the call in check).
+function checkBoards(rows, finished) {
+  const plan = read('docs/PLAN.md');
+  const needs = new Map();
+  for (const line of plan.split('\n')) {
+    const m = line.match(/^\| \*\*((?:K\d+)|(?:\d[A-H]\.\d+))\*\*/);
+    if (!m) continue;
+    const cells = line.split(' | ');
+    const last = cells[cells.length - 1].replace(/ \|$/, '');
+    needs.set(
+      m[1],
+      [...last.matchAll(/\b(K\d+|\d[A-H]\.\d+)\b/g)].map((x) => x[1]),
+    );
+  }
+  for (const [slice, list] of needs)
+    for (const d of list) if (!needs.has(d)) fail(`PLAN: ${slice} needs ${d}, which has no slice row`);
+  const state = new Map();
+  const visit = (s, path) => {
+    if (state.get(s) === 1) return fail(`PLAN: the Needs graph has a cycle: ${[...path, s].join(' -> ')}`);
+    if (state.get(s) === 2) return;
+    state.set(s, 1);
+    for (const d of needs.get(s) ?? []) visit(d, [...path, s]);
+    state.set(s, 2);
+  };
+  for (const s of needs.keys()) visit(s, []);
+
+  const section = plan.slice(plan.indexOf('\n### Boards and their building slices'));
+  if (!plan.includes('\n### Boards and their building slices'))
+    return fail('PLAN §1a: the table "Boards and their building slices" is missing');
+  const builder = new Map();
+  // The section starts with its own heading line; the next heading ends it.
+  for (const line of section.split('\n').slice(2)) {
+    if (line.startsWith('#')) break;
+    const m = line.match(/^\| (K\d+|\d[A-H]\.\d+) \| (.*) \|$/);
+    if (!m) continue;
+    for (const b of m[2].matchAll(/`([A-Za-z]+)`/g)) {
+      if (builder.has(b[1])) fail(`PLAN §1a: the board ${b[1]} has two building slices`);
+      builder.set(b[1], m[1]);
+    }
+  }
+  const text = new Map();
+  for (const name of readdirSync(join(root, 'docs', 'user-journeys'))) {
+    if (!/^UJ-.*\.md$/.test(name)) continue;
+    let current = null;
+    for (const line of read(`docs/user-journeys/${name}`).split('\n')) {
+      const head = line.match(/^(?:### `|\| `)(UJ-\d{2}\.[SE]\d+)/);
+      if (head) current = head[1];
+      else if (line.startsWith('#')) current = null;
+      if (current) text.set(current, (text.get(current) ?? '') + line + '\n');
+    }
+  }
+  const closure = (s, seen = new Set()) => {
+    for (const d of needs.get(s) ?? [])
+      if (!seen.has(d)) {
+        seen.add(d);
+        closure(d, seen);
+      }
+    return seen;
+  };
+  // The board rule holds from milestone 1D on (PLAN §1a); the milestones before it were planned
+  // and built before the table existed and are finished.
+  const milestoneOrder = [...new Set(rows.map((r) => r.milestone))];
+  const from = milestoneOrder.indexOf('1D');
+  for (const r of rows) {
+    if (finished.has(r.slice) || milestoneOrder.indexOf(r.milestone) < from) continue;
+    const reach = closure(r.slice);
+    for (const m of (text.get(r.step) ?? '').matchAll(/\((?:screens|new boards): ([^)]*)\)/g))
+      for (const b of m[1].matchAll(/`?([A-Z][A-Za-z]+)`?/g)) {
+        const by = builder.get(b[1]);
+        if (!by) fail(`${r.step} (slice ${r.slice}) names the board ${b[1]}, which no slice builds (PLAN §1a)`);
+        else if (by !== r.slice && !reach.has(by))
+          fail(
+            `${r.step} (slice ${r.slice}) names the board ${b[1]}, built in ${by}, which ${r.slice} does not need (PLAN §1a)`,
+          );
+      }
+  }
+}
+
+// The step IDs that the journeys hold.
+function stepsInJourneys() {
+  const steps = new Set();
+  for (const name of readdirSync(join(root, 'docs', 'user-journeys'))) {
+    if (!name.endsWith('.md')) continue;
+    for (const m of read(`docs/user-journeys/${name}`).matchAll(/^(?:### `|\| `)(UJ-\d{2}\.[SE]\d+)/gm))
+      steps.add(m[1]);
+  }
+  return steps;
+}
+
+// The bases the Finished slices set is compared with:
+// - --base-root=<dir>: one directory with the base's docs/PLAN.md, e2e/steps.tsv and ci/steps.mjs
+//   (the selftest);
+// - every first-parent commit of HEAD that changed the row (git log -G), so a shrinking push that
+//   was cancelled, red or force-pushed over is judged by the next one;
+// - CI=true: also SCHULKERN_STEPS_BASE, the commit before the push or the pull request's base
+//   (gates.yml); missing, all zeros (a new branch) or not a commit fails;
+// - locally: also SCHULKERN_STEPS_BASE if set, else the merge bases of HEAD with main and origin/main.
+// SCHULKERN_STEPS_BASE equal to HEAD always fails: the check would compare HEAD with itself.
+function growthBases() {
+  // With --root (another tree, e.g. a selftest copy) the GIT_DIR and GIT_WORK_TREE that ci/gates.sh
+  // sets for the real checkout must not leak in, or git would answer for the checkout instead.
+  const gitEnv = { ...process.env };
+  if (option('root')) for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete gitEnv[name];
+  const git = (...args) => {
+    const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', env: gitEnv });
+    return r.status === 0 ? r.stdout : null;
+  };
+  const fromRev = (rev, name = rev) => ({
+    name,
+    read: (path) => git('show', `${rev}:${path}`)?.replace(/\r\n/g, '\n') ?? null,
+  });
+  const dir = option('base-root');
+  if (dir)
+    return [
+      {
+        name: dir,
+        read: (path) =>
+          existsSync(join(dir, path)) ? readFileSync(join(dir, path), 'utf8').replace(/\r\n/g, '\n') : null,
+      },
+    ];
+  const env = (process.env.SCHULKERN_STEPS_BASE ?? '').trim();
+  const commit = (rev) => git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`)?.trim() || null;
+  const head = commit('HEAD');
+  const bases = new Map();
+  if (process.env.CI === 'true') {
+    if (env === '')
+      throw new Error(
+        'step gate: CI=true needs SCHULKERN_STEPS_BASE (the commit before the push, or the pull request base)',
+      );
+    if (/^0+$/.test(env))
+      throw new Error(
+        'step gate: no usable base: SCHULKERN_STEPS_BASE is all zeros (a new branch); the gates run on pushes to main and on pull requests',
+      );
+  }
+  if (env !== '' && !/^0+$/.test(env)) {
+    const base = commit(env);
+    if (!base) throw new Error(`step gate: no usable base: ${env} is not a commit in this checkout`);
+    if (base === head)
+      throw new Error(`step gate: the base ${env} is HEAD itself, so the growth check would compare HEAD with HEAD`);
+    bases.set(base, env);
+  } else {
+    for (const ref of ['main', 'origin/main']) {
+      if (!commit(ref)) continue;
+      const base = git('merge-base', 'HEAD', ref)?.trim();
+      if (base && base !== head) bases.set(base, `merge base with ${ref} (${base.slice(0, 12)})`);
+    }
+  }
+  if (head) {
+    const changed = git(
+      'log',
+      '--first-parent',
+      '--format=%H',
+      '-G',
+      '\\*\\*Finished slices\\*\\*',
+      'HEAD',
+      '--',
+      'docs/PLAN.md',
+    );
+    for (const sha of (changed ?? '').split('\n').map((s) => s.trim()))
+      if (sha && sha !== head && !bases.has(sha)) bases.set(sha, `first-parent commit ${sha.slice(0, 12)}`);
+  }
+  return [...bases].map(([rev, name]) => fromRev(rev, name));
+}
+
+// The slices of a Finished slices cell; with known (slice → milestone) every slice must exist in §7.
+function parseFinished(finishedText, known, where) {
+  const finished = new Set();
+  for (const token of finishedText.split(',').map((t) => t.trim().replace(/`/g, ''))) {
+    if (token === '') continue;
+    const range = token.match(/^(K|[0-9][A-Z]\.)(\d+)\s*[–-]\s*(K|[0-9][A-Z]\.)?(\d+)$/);
+    if (range && range[3] !== undefined && range[3] !== range[1])
+      throw new Error(
+        `${where}: Finished slices: the range ${token} spans two milestones; list each milestone on its own`,
+      );
+    const ids = range
+      ? Array.from({ length: Number(range[4]) - Number(range[2]) + 1 }, (_, i) => `${range[1]}${Number(range[2]) + i}`)
+      : [token];
+    if (ids.length === 0) throw new Error(`${where}: Finished slices: empty range ${token}`);
+    for (const id of ids) {
+      if (known && !known.has(id))
+        throw new Error(`${where}: Finished slices names ${id}, which PLAN §7 does not list`);
+      finished.add(id);
+    }
+  }
+  return finished;
 }
 
 const HEADER = 'step\tphase\tmilestone\tslice\tkind';
@@ -268,7 +538,7 @@ function loadResults(phone) {
 
 // ---- commands -----------------------------------------------------------------------------------
 
-const { rows, currentMilestone, nextSlice } = parsePlan();
+const { rows, milestones, currentMilestone, finished } = parsePlan();
 const command = process.argv[2];
 
 if (command === 'write') {
@@ -299,6 +569,11 @@ if (command === 'write') {
   for (const r of rows)
     if (!inJourneys.has(r.step)) fail(`${r.step} (slice ${r.slice}) does not exist in docs/user-journeys`);
 
+  // 1b. boards and needs: the Needs graph of the slice tables (§4–§6) has no cycle, and every
+  // board a step of an unfinished slice names is built (PLAN §1a "Boards and their building
+  // slices") by its own slice or by a slice it needs, transitively.
+  checkBoards(rows, finished);
+
   // 2. tags
   const byStep = new Map(rows.map((r) => [r.step, r]));
   const phone = phoneSteps();
@@ -324,11 +599,6 @@ if (command === 'write') {
   }
 
   // 3. and 4. finished slices need their test; the rest of the current milestone is listed
-  const slices = [...new Set(rows.map((r) => r.slice))];
-  const sliceOrder = ['K1', ...slices.filter((s) => s !== 'K1')];
-  const nextIndex = sliceOrder.indexOf(nextSlice);
-  if (nextIndex < 0) fail(`PLAN Status names the next slice ${nextSlice}, which PLAN §7 does not list`);
-  const finished = new Set(sliceOrder.slice(0, Math.max(nextIndex, 0)));
 
   // 5. the results, when the reports are given
   const results = loadResults(phone);
@@ -348,7 +618,7 @@ if (command === 'write') {
         if (verdict) fail(`${t.where}: ${r.step} (finished slice ${r.slice}): ${verdict}`);
         else green++;
       } else green++;
-    } else if (r.milestone === currentMilestone) {
+    } else if (milestones.has(r.milestone)) {
       if (!t) open.push(`${r.step} (${r.slice}, ${r.kind}): no test yet`);
       else if (t.fixme) open.push(`${r.step} (${r.slice}, ${r.kind}): test.fixme at ${t.where}`);
     }
@@ -362,9 +632,8 @@ if (command === 'write') {
     for (const spec of results.specs) {
       const step = spec.title.match(new RegExp(`@(${STEP.source})\\b`))?.[1];
       const row = step && byStep.get(step);
-      // The one test that may be skipped: test.fixme('… @UJ-xx.Sy') of a slice of the current milestone that is not finished.
-      const openFixme =
-        row && row.milestone === currentMilestone && !finished.has(row.slice) && tests.get(step)?.fixme === true;
+      // Lanes build in two milestones at once, so a tagged test.fixme of any unfinished slice may be skipped.
+      const openFixme = row && !finished.has(row.slice) && tests.get(step)?.fixme === true;
       for (const run of spec.tests ?? []) {
         ran++;
         counted++;
@@ -381,9 +650,9 @@ if (command === 'write') {
   }
 
   for (const line of open) console.log(`steps: open in milestone ${currentMilestone}: ${line}`);
-  const inMilestone = rows.filter((r) => r.milestone === currentMilestone).length;
+  const inMilestone = rows.filter((r) => milestones.has(r.milestone)).length;
   console.log(
-    `steps: ${rows.length} steps in phases 0-2; finished slices before ${nextSlice}: ${green} of ${required} required tests ` +
+    `steps: ${rows.length} steps in phases 0-2; finished slices (${finished.size}): ${green} of ${required} required tests ` +
       `${results ? 'passed (judged by the Playwright and go test reports)' : 'present (sources only, results not judged)'}; ` +
       `milestone ${currentMilestone}: ${inMilestone - open.length} of ${inMilestone} steps tested, ${open.length} open` +
       (results?.specs

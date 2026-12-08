@@ -45,7 +45,7 @@ export SCHULKERN_PRIVACY_DENYLIST="${SCHULKERN_PRIVACY_DENYLIST:-}"
 status=0
 if [ -n "$inner" ]; then
   start_run
-  $compose run --rm -T -e SCHULKERN_PRIVACY_DENYLIST -e CI "$@" dev sh ci/gates-inner.sh || status=$?
+  $compose run --rm -T -e SCHULKERN_PRIVACY_DENYLIST -e CI -e SCHULKERN_STEPS_BASE "$@" dev sh ci/gates-inner.sh || status=$?
   stop_services
 fi
 

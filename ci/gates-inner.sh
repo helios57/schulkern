@@ -313,8 +313,8 @@ journeys() {
   PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" npx playwright test
   cd ..
   echo "journeys: ran against schulkern-e2e built with the race detector; no data race reported"
-  # The step gate on the results: every test of the report passed (only a tagged test.fixme of the
-  # current milestone may be skipped), and every step of a finished slice has a test that ran and passed.
+  # The step gate on the results: every test of the report passed (only a tagged test.fixme of a
+  # slice that is not finished may be skipped), and every step of a finished slice has a test that ran and passed.
   rc=0
   node ci/steps.mjs check --playwright="$OUT/playwright.json" --go="$OUT/go-test.json" > "$OUT/steps.txt" 2>&1 || rc=$?
   if [ "$rc" -ne 0 ]; then
