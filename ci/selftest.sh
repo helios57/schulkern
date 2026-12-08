@@ -413,7 +413,7 @@ done
 # arguments of an error, words with a comma, an open(…) of something else than the window, a text
 # that only starts with a bracket, a text wholly in brackets (alone and joined to a name).
 for planted in "export const draft = '(Entwurf)';" "export const unsent = '(Noch nicht gesendet)';" \
-  "export const required = (name: string) => name + ' (Pflichtfeld)';" \ "showError('Speichern fehlgeschlagen');" "export const shown = handleError(1, 'Bitte erneut versuchen');" \
+  "export const required = (name: string) => name + ' (Pflichtfeld)';" "showError('Speichern fehlgeschlagen');" "export const shown = handleError(1, 'Bitte erneut versuchen');" \
   "export const failed = new RpcError('INTERNAL', { title: 'Speichern fehlgeschlagen' });" \
   "export const greeting = 'Guten Tag, willkommen';" "export const choice = 'button, bitte';" \
   "export const shown = dialog.open('Bitte erneut versuchen');" "export const note = '(noch nicht bereit) bitte warten';"; do

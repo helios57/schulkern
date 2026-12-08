@@ -124,7 +124,7 @@ lock_services() {
       if mkdir "$run_dir.lock/takeover" 2> /dev/null; then
         if [ "$(cat "$run_dir.lock/pid" 2> /dev/null || true)" = "$holder" ]; then
           echo "$$" > "$run_dir.lock/pid"
-          rmdir "$run_dir.lock/takeover"
+          rmdir "$run_dir.lock/takeover" 2> /dev/null || true
           hold_services
           return 0
         fi
