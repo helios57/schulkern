@@ -49,12 +49,15 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / decide | ◐ propose (children without login) | – | ◐ propose own | ◐ decide (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
 | Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit also when released and enrolled, release, copy; cancel without enrolments); R others | – | R | – | – | – | – | ✓ all | – | – | – |
-| Move, add to the waitlist, cancel an offering with enrolments, import the catalog (the draw is a job, nobody runs it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Move, add to the waitlist, enrol several students at once, cancel an offering with enrolments, import the catalog (the draw is a job, nobody runs it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Enrolment overview; reminder | – | – | – | – | – | R overview | – | – | – | – | ✓ | – | – | – |
-| Participant lists (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
+| Participant lists and control sheet (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Module completion: record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self-reflection: fill in / view | ◐ fill in (children without login); R others | – | ◐ own | R own offerings and own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login); R others | – | ◐ own | R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| *My week* and the week plan PDF | ◐ | ◐ | ◐ own | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (statistics, remark, group PDFs) | – | – | – | – | – | – | ✓ | – | – | – |
+| School statistics (whole school, per subject, grade filter); a teacher's students of the year | – | – | – | ◐ own students of the year | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
 | Full health profile & support plans | ◐ consent | – | ◐ own (OS) | ◐ consented, assigned | ◐ window | – | – | – | – | – | ◐ need-to-know | – | – | – |
@@ -135,14 +138,14 @@ Every change, decision, cancellation or override that affects other people write
 | Offering released; topic, pass mark, places, module texts or rules changed; draft changed | Live only |
 | Plan submitted; enrolment waiting for a decision (also a trial); self-module proposal; removal request after the window | The deciders (coach, the offering's teachers): to-do list live and a notice |
 | Pending enrolment accepted or rejected | Family; the coach when someone else decided |
-| Enrolment added, removed or moved by staff (on behalf, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned |
+| Enrolment added, removed or moved by staff (on behalf, several at once, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned (several at once: the teachers one notice per run) |
 | The student's or guardian's own changes while the window is open (enrol, remove, undo, withdraw a pending enrolment, trial to regular) | Live only (the coach's and the teachers' lists follow) |
 | A student's or guardian's change returns a submitted or confirmed plan to a draft | The coach |
 | Draw at window close; promotion from the waitlist | Family (result); the coach for a student left without a place and for a promotion |
 | Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
 | Self module approved or sent back for revision | Family |
 | Completion recorded or changed (also a second attempt or a late recording); coach's remark on a report saved | Family; the coach when a teacher recorded it |
-| Self-reflection saved | Live only (the teachers and the coach see it) |
+| Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
 | **Later features** | |
 | Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
 | Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason; staff views live |

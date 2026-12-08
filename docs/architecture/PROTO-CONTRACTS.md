@@ -5,7 +5,7 @@ Rationale: [ADR-05, ADR-09, ADR-23, ADR-24](../DECISIONS.md). `proto/` is the si
 ## 1. Where Protobuf Is Used
 
 - **Browser ↔ server:** all application traffic over NgGoRPC v2. No ad-hoc JSON endpoints, except the steps before a socket exists: sign-in link, refresh, WebSocket ticket, and the second-factor set-up and verification (`/auth/*`, [AUTH §1](AUTH-AND-SECURITY.md)).
-- **Stored payloads:** `domain_events.payload`, `background_jobs.payload`, `override_requests.payload`, `school_settings.theme`, `users.appearance`, `module_completions.goal_ratings`, `self_reflections.payload`, policy configs and encrypted health messages are Protobuf `BYTEA`; queried values live in typed columns.
+- **Stored payloads:** `domain_events.payload`, `background_jobs.payload`, `override_requests.payload`, `school_settings.theme`, `users.appearance`, `module_completions.goal_ratings`, `self_reflections.payload`, `plan_reflections.payload`, policy configs and encrypted health messages are Protobuf `BYTEA`; queried values live in typed columns.
 - **External formats only in adapters:** OAuth/Graph JSON, camt/pain XML, CSV, PDF, iCal, DSAR ZIP.
 - **Not Protobuf:** the Go interfaces between core and features (`Presence`, `FeePreview`, `CalendarSource`, `Lifecycle`, fact handlers; [OVERVIEW](OVERVIEW.md)) are in-process only.
 

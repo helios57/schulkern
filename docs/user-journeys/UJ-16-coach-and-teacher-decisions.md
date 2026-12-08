@@ -1,7 +1,7 @@
 # User Journey `UJ-16`: Coach and Teacher Decide, Confirm, Record Completions and Report
 
 - **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-09` (School Admin), teachers Simon Hunziker and Petra Lang (synthetic colleagues)
-- **Requirements:** `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-009`
+- **Requirements:** `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-023`, `REQ-CUST-ACAD-026`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). The student's side of each decision is in `UJ-15`; the cycle from plan to report is `UJ-02`.
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02` and `UJ-15`; today is `2026-10-06` (`clock.Clock`) unless a step sets another date.
@@ -113,6 +113,14 @@
 1. **Action:** `UP-04` enrols his coachee Luca Bianchi (OS 8) in *Berufswahl* (rule *"Ab OS 9"*) on Luca's behalf (screens: `CoachPlans`, `Planner`).
 2. **Expected:** The rule warning is shown before saving and a comment is offered. Because he may decide for his coachee, the enrolment is saved as accepted in one step (`CONFIRMED`, badge with the warning, decider and comment), never `PENDING`. Luca and his guardians are told who enrolled him; Petra Lang, the offering's teacher, sees him on her list live and gets a notice.
 
+### `UJ-16.S26` — The Control Sheet of an Offering
+1. **Action:** On `2026-10-26`, the first day of Epoch 2, `UP-04` opens *Teilnehmende* of *Holzwerkstatt II* and clicks *Kontrollblatt als PDF*; secretary `UP-12` downloads the same under *Teilnehmerlisten* in *Exporte* (screens: `TeacherModule`, `Exports`).
+2. **Expected:** A server PDF, A4 portrait, two pages, school logo and theme colour, in his language: offering, group, epoch, time, room and teacher; the 11 participants as rows, repeated on page 2; per week of Epoch 2 a column group headed by its dates (page 1: `26.–30.10.` to `16.–20.11.`, page 2: `23.–27.11.` to `14.–18.12.`) with four empty boxes *Anwesend*, *Rechtzeitig*, *Aufträge erledigt*, *Einsatz*; all columns complete (PNG check). The secretary's file has the same content. Nothing about the sheet is stored or sent.
+
+### `UJ-16.S27` — A Teacher's Students of the School Year
+1. **Action:** On `2027-06-28` (`clock.Clock`, closing week of Epoch 5) `UP-04` opens *Meine Schülerinnen und Schüler im Schuljahr* in *Meine Module* and clicks *Liste als CSV*; then `UP-09` opens the same list for Petra Lang (screens: `Modules`).
+2. **Expected:** One row per student with at least one enrolment in one of his offerings in 2026/27 (trials not counted), sorted by class and name, with class and coach and per epoch his modules with their status (*Abgeschlossen*, *Nicht abgeschlossen*, *Abgebrochen*, *Offen*); Nora's row lists *Holzwerkstatt II* in Epoch 2 as *Abgeschlossen*. The count reads *"n Schülerinnen und Schüler"*. The CSV has the same rows (student `external_id`, name, class, coach, epoch, module code, status); UTF-8. `UP-09` sees Petra Lang's students in the same form.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -129,3 +137,5 @@
 | `UJ-16.E10` | `UP-04` confirms Nora's plan while her enrolment in *Mathematik: Gleichungen* is still `PENDING` (screens: `CoachPlans`, `MyWeek`). | Allowed: the plan is `CONFIRMED`; the pending enrolment stays listed for him and Simon Hunziker and shows in *Meine Woche* as *wartet auf Entscheid*. |
 | `UJ-16.E11` | `UP-04` enters a second attempt dated `10.12.2026`, before the assessment of `15.12.2026`; then a second-attempt percent without a date (screens: `TeacherModule`). | Field errors (*"Der zweite Versuch liegt vor der Lernkontrolle."*, *"Datum des zweiten Versuchs fehlt."*); the other rows are saved, this one not. |
 | `UJ-16.E12` | After `UJ-16.S23` `UP-04` rewords the second learning goal of *Holzwerkstatt II* and deletes the third (screens: `ModuleEdit`, `TeacherModule`, `Completions`). | Nora's saved sheet keeps the three goals as they were rated, with their ratings; sheets not yet recorded show the new goals. |
+| `UJ-16.E13` | Petra Lang (not a teacher of it) requests the control sheet of *Holzwerkstatt II*; she and Jonas Flury request Nora's week-plan PDF of `UJ-15.S31`. | `PERMISSION_DENIED` for each; no PDF is produced. |
+| `UJ-16.E14` | `UP-04` requests the school statistics of `UJ-17.S56` and Petra Lang's students of the year; secretary `UP-12` requests the school statistics. | `PERMISSION_DENIED` for each: the school statistics are for the school admin, a teacher sees only the own students of the year. |

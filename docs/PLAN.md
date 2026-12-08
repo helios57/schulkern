@@ -10,7 +10,7 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 | **Milestone** | 0 (walking skeleton, slices K1–K10) |
 | **Accepted build** | none |
 | **Next slice** | 1A.1 (people and dashboard); the journey videos (V1) may run in parallel |
-| **Steps green** | 33 of 280 in phases 0–2 (K2: `UJ-01.S6`, `E6`, `E7`; K3: `UJ-01.E2`, `E3`, `E4`; K4: `UJ-13.S9`, `E6`, `S5`, `E5`; K5: `UJ-01.S3`, `S8`, `S9`, `S10`, `E5`, `E9`; K6: `UJ-12.E1`, `E7`; K7: `UJ-13.E3`; K8: `UJ-12.S1`, `S4`, `E2`, `E5`, `E6`; K9: `UJ-12.S2`, `S3`; K10: `UJ-13.S4`, `S6`, `S7`, `E4`, `S11`, `E7`, `E8`) |
+| **Steps green** | 33 of 292 in phases 0–2 (K2: `UJ-01.S6`, `E6`, `E7`; K3: `UJ-01.E2`, `E3`, `E4`; K4: `UJ-13.S9`, `E6`, `S5`, `E5`; K5: `UJ-01.S3`, `S8`, `S9`, `S10`, `E5`, `E9`; K6: `UJ-12.E1`, `E7`; K7: `UJ-13.E3`; K8: `UJ-12.S1`, `S4`, `E2`, `E5`, `E6`; K9: `UJ-12.S2`, `S3`; K10: `UJ-13.S4`, `S6`, `S7`, `E4`, `S11`, `E7`, `E8`) |
 | **Last green commit** | `8d63731` (local gates by the orchestrator; pushed). Milestone 0 accepted (2026-12-08): K10 review (2 findings, fixed in `7c3eec6`), milestone-0 security review (5 findings, fixed in `e3f80e0`), confirmation review (3 findings: demo feedback instance cap and image removal, atomic limits, per-package coverage gate; fixed in `8d63731`), second confirmation review clean (nit: the blob lock has no interleaving test). Repository public since 2026-12-08, history rewritten once (`0fbbbdd`). |
 | **Build on the test instance** | none |
 | **Order of phases 3–9** | default (as listed below) |
@@ -24,6 +24,7 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 8. Second factor: 10 attempts per account per 15 minutes (TOTP or recovery code, right or wrong), and the recovery-code list as its own view after activation, to be drawn on the `Totp` board (asked 2026-12-08; the plan assumes yes).
 9. Operations: the field keys are also required on the test instance (testers need the second factor); every run of `schulkern bootstrap` sets the app role's password from the Secret (rotation = Secret change + sync); the first admin's default name is "Schul Admin" until she changes it (asked 2026-12-08; the plan assumes yes).
 10. Features: a feature's HTTP routes sit under one prefix `/api/v1/<feature>/…`, checked from the first feature on; the registration point for maintenance hooks (retention, DSAR, key rotation) comes with the first feature that stores personal data, `epochs` (asked 2026-12-08; the plan assumes yes).
+11. From the screenshots of the current module system (2026-12-08; `REQ-CUST-ACAD-023`–`027` added as `SHOULD`, planned in slices 2D.5, 2E.5, 2F.4, 2G.6); until answered, the plan assumes yes: (a) the five new items are part of the first test version (Phase 2); (b) the control sheet stays a printout filled in by hand; (c) only the school admin enrols several students at once, not the offering's teacher; (d) removing all enrolments of a student at once is needed only when the student leaves and is covered by the withdrawal (Phase 8); (e) an offering spans at most two consecutive time windows; (f) teachers get guardians' addresses with `comm` (Phase 6), until then the office has them. Not specified until answered: a module flag "not counted in the statistics" (proposal: listed in plan and report, left out of the WS and completion sums like study time) and deleting an own module that was never offered.
 
 **Answered**
 - Review decisions (2026-12-07, recorded in [ADR-27](DECISIONS.md) and [DATA-MODEL §4](architecture/DATA-MODEL.md)): a change by the student or a guardian returns a submitted or confirmed plan to a draft and tells the coach (`UJ-15.S30`); a removal after the window is decided by the coach in the coachee's plan, a place over the maximum by the offering's teacher in the participant list, and the school admin sees all requests (`UJ-15.E2`, `UJ-16.S24`); the draw runs by itself at window close, without preview or manual run; the catalog import is one-time; the school theme studio, switching languages or sign-in providers off and the office's handling of other people's calendar links are Phase 3.
@@ -49,7 +50,7 @@ Update this section in the last commit of every session ([CLAUDE.md](../CLAUDE.m
 | :---: | :--- | :--- | :--- |
 | 0 | Walking skeleton, sessions, staff MFA, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S3, S6, S8–S10, E2–E7, E9; UJ-12.S1–S4, E1, E2, E5–E7; UJ-13.S4–S7, S9, E3–E6 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`; `TECH-OPS-001`–`004`, `-005` (backup-age alert), `-010`; `SEC-003` (TOTP) |
 | 1 | Minimal core: people, classes and coaches, roster upload, invitations, notifications, settings (time windows, rooms, subjects), audit trail, further logins, account, personal appearance | UJ-01.S1, S2, S4, S5, S7, S11, S12, E1, E8, E10; UJ-11.S1, S2, S8, S9, S12, S13, S16, S17, E9, E12–E15; UJ-13.S1, E1; UJ-17.S1–S20, S22, S24, S25, S49–S51, E1–E8, E10–E12 | `ACAD-001`; `GOV-001`, `-009`, `-012` (sessions, second factor), `-015`, `-021`, `-023`–`-025`; `COMM-005`, `-010`; `SEC-001`–`004`, `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012` |
-| **2** | **`epochs` feature → first test version** | UJ-01.S13; UJ-02.S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E9–E13, E15; UJ-11.S10, S11, E10; UJ-13.S2, S3, S8, S10, E2; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S23, S26–S32, S34–S42, S45–S48, S52–S55, E13–E19, E21, E23–E28 | `ACAD-006`–`010`, `-012`, `-018`–`-022`; `COMM-009`, `-011` (core part); `SYS-009` |
+| **2** | **`epochs` feature → first test version** | UJ-01.S13; UJ-02.S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E9–E13, E15; UJ-11.S10, S11, E10; UJ-13.S2, S3, S8, S10, E2; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S23, S26–S32, S34–S42, S45–S48, S52–S57, E13–E19, E21, E23–E29 | `ACAD-006`–`010`, `-012`, `-018`–`-027`; `COMM-009`, `-011` (core part); `SYS-009` |
 | 3 | School theme studio; `schedules`; passkeys, password, account self-service; scheduled roster fetch | UJ-01.E11; UJ-02.S1, S4, S13, S14, E1, E2, E5, E14; UJ-11.S3–S5, S7, S14, S15, E1–E5, E7, E8, E11, E16, E17; UJ-17.S21, S44, E9, E22 | `ACAD-002`–`005`, `-013`; `GOV-012` (recovery), `-013`, `-022` |
 | 4 | `health`, `learning`, `absences`, `meals`, `bus`, `care`, device pairing | UJ-06.S1, E1, E2, E4, E5, E7; UJ-02.S6, E8; UJ-03 (all except S9); UJ-07.S2, E2, E4; UJ-11.S6, E6; UJ-12.S5, E4 | `GOV-003`, `-004`, `-020`; `ACAD-014`–`016`; `CUST-OPS-*`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
 | 5 | `safety` | UJ-09 (all) | `SAFE-*`, `RPC-010` |
@@ -66,7 +67,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C"] --> P2["2 epochs<br/>2A–2G<br/>first test version"] --> P39["3–9 features<br/>in the owner's order"] --> P10["10 v1.0"]
 ```
 
-Phases 0–2 hold 277 steps (30 · 62 · 185) in 62 slices. They are planned in full below; phases 3–10 get their slice plan when Phase 2 is accepted.
+Phases 0–2 hold 292 steps (33 · 62 · 197) in 66 slices. They are planned in full below; phases 3–10 get their slice plan when Phase 2 is accepted.
 
 ## 1. How We Build
 
@@ -193,7 +194,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 
 **Exit of Phase 1 (milestone 1C):** all 62 steps green in `core-only`; authorization matrix covers every core RPC; phase review done. **Owner can test:** sign in with Google or the school account (once registered), switch language and dark mode, sign out another device.
 
-## 6. Phase 2: Epoch Modules (185 Steps)
+## 6. Phase 2: Epoch Modules (197 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0149`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -239,7 +240,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
 
-### Milestone 2D: Self Modules, Changes, Cancellations, Requests (18 Steps)
+### Milestone 2D: Self Modules, Changes, Cancellations, Requests (20 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -247,10 +248,11 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.2** Change a released offering | A teacher or the admin changes an offering with enrolments; all are told | `UJ-14.E12`, `E13`, `UJ-17.S47`, `S55` | `UpdateOffering` in any state with notices (old → new, message), clash warnings in plans, maximum below confirmed (`CAPACITY` with reason), window change of an epoch | Effect line in `OfferingEdit`, `Epochs`; clash state in `Planner`, `CoachPlans` | Go test: three groups notified once each | 2C.2 · 2D.1, 2D.3 |
 | **2D.3** Cancel and move | Offerings are cancelled and students moved, with notices | `UJ-14.E4`, `UJ-17.S40`, `E18`, `S37` | `CancelOffering` with enrolments (`OFFERING_CANCELLED`, `EPOCH_STARTED` warning), `MoveEnrolment` (`MOVED`) | Cancel and move panels in `OfferingDetail`, `Enrolments` | — | 2B.6 · 2D.2 |
 | **2D.4** Requests to the rule owner | Removal after the window and places over the maximum are decided by their owner | `UJ-15.E2`, `UJ-16.S24`, `UJ-17.S45`, `S46`, `E21` | `core/override`: `override_requests`, replay with `override_reason`; owners: coach (removal), offering's teacher (capacity), admin (all); `0121_override_requests` | *Anfragen* panels in `CoachPlans`, `TeacherModule`; `/requests` (`Requests`) | Matrix rows for `OverrideService` | 2C.2 · 2D.1 |
+| **2D.5** Several students at once | The school admin enrols several students in one offering in one step | `UJ-17.S57`, `E29` | `EnrolStudents` (one transaction: per-student warnings, enrolled students skipped, one `override_reason` for the run, accepted on behalf, one audit row per enrolment, one notice per teacher per run) | Add panel with a multi-select person picker in `OfferingDetail` | Matrix rows: school admin only | 2C.3, 2D.4 · 2D.2 |
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student and decide it as coach.
 
-### Milestone 2E: Lists, Calendar, Notification Choice, Import (17 Steps)
+### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts (20 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -258,20 +260,22 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2E.2** Calendar | Week plans as `.ics` file and subscription | `UJ-15.S18`, `S19`, `E9` (`go`), `UJ-16.S14`, `UJ-11.S11` | Own iCal writer, `ical_feeds` (hashed token, renew), `GET /ical/v1/{file}`, per student, family and teacher; only confirmed enrolments; `0130_ical` | *Kalender exportieren* in `MyWeek`, `TeacherWeek`, `Account` | iCal validity test | 2C.4 · 2E.1 |
 | **2E.3** Notification choice; feature off | People choose how they are told; a disabled feature answers `UNIMPLEMENTED` | `UJ-11.S10`, `E10`, `UJ-13.S10`, `UJ-13.E2` (`go`) | `notification_preferences` per topic (immediately, daily, off), daily digest job; `0131_notification_prefs` | Notification section of `Account` | Clock-driven digest test | 1A.9 · 2E.1 |
 | **2E.4** Catalog import | The existing modules and offerings come in once from CSV | `UJ-17.S48`, `E23`, `E24` | Import kind `catalog` on the adapter runner (`modules.csv`, `offerings.csv`, existing `external_id` skipped and listed, offerings as `DRAFT`) | `/modules/import` (`ModuleImport`) | CSV fixtures | 2A.7 · 2E.1 |
+| **2E.5** Printouts | The control sheet of an offering and a student's week plan as A4 PDF | `UJ-16.S26`, `UJ-15.S31`, `UJ-16.E13` (`go`) | Two layouts on `internal/pdf`: control sheet (four weeks per page, names repeated), week plan (week grid, totals, completion status) | *Kontrollblatt als PDF* in `TeacherModule` and `Exports`; *Wochenplan als PDF* in `MyWeek` and `CoachPlans` | PDF golden files (PNG check of every column) | 2E.1, 2C.4 · 2E.2–2E.4 |
 
 **Exit of 2E:** **Owner can test:** print a participant list, subscribe to the family calendar on the phone, choose a daily summary, import a sample catalog.
 
-### Milestone 2F: Completions and Self-Reflection (17 Steps)
+### Milestone 2F: Completions, Self-Reflection, Weekly Reflection, Time Log (21 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2F.1** Record completions | The teacher records who completed a module | `UJ-02.S7`, `E9`, `UJ-16.S11`, `S12`, `E6`, `E7` | `module_completions`, `RecordCompletions` (`CLOSING_WEEK_PASSED` with reason), notices per completion; `0140_completions` | *Abschluss* tab in `TeacherModule` (compact rows, pinned save bar with effect line) | — | 2C.2 · 2F.3 |
 | **2F.2** Completion sheet | Assessment, second attempt, goal ratings; self modules | `UJ-16.S21`, `S22`, `S23`, `S13`, `E11`, `E12` | `assessed_on`, `required_percent`, `retake_on`, `retake_percent`, `goal_ratings` (goal text copied), coach records self modules, `GetCompletionSheet` | *Abschlussblatt* in `TeacherModule`, completion block in `SelfModuleReview` | — | 2F.1 · 2F.3 |
 | **2F.3** Completions and self-reflection for the student | The student sees completions and reflects before and after the assessment | `UJ-15.S20`, `S27`, `E12`, `E15`, `E16` (`go`) | `self_reflections` (one payload per enrolment), `SaveSelfReflection`, `GetSelfReflection`, read-only once the completion is recorded; `0141_self_reflections` | `/start/completions` (`Completions`), `/start/reflection/:enrolment` (`SelfReflection`, autosave) | Matrix: student, guardian with `academic_view`, coach, offering's teachers | 2F.1 (2F.2 for the teacher's side-by-side view) · 2F.2 |
+| **2F.4** Weekly and epoch reflection; time log | The student reflects per week and per epoch and logs time for a self module | `UJ-15.S32`, `UJ-15.E17` (`go`), `UJ-15.S33`, `UJ-15.E18` | `plan_reflections` (per week, `NULL` week = epoch), `self_module_time_entries`, save and get RPCs, read-only after the epoch or the completion; migration number from the orchestrator (`0142_…`) | *Wochen* and *Epoche* in `SelfReflection` (autosave), time log in `SelfModule` and `SelfModuleReview`, week count in `CoachPlans` | Matrix: student, guardian with `academic_view`, coach, admin; other teachers denied | 2F.3, 2D.1 · 2F.2 |
 
 **Exit of 2F:** security review of completions. **Owner can test:** as teacher fill a completion sheet with a second attempt; as student rate the learning goals and see the completion appear live.
 
-### Milestone 2G: Reports and Real-Size Seed (16 Steps)
+### Milestone 2G: Reports, School Statistics and Real-Size Seed (19 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs · parallel |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -280,12 +284,13 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2G.3** Coach statistics | The coach sees the group and writes remarks | `UJ-16.S15`, `S16`, `S19`, `S20`, `E9` | Coach statistics per epoch and year, `coach_remark` (≤ 500), admin opens any coach | `/coachees/reports` (`CoachReports`) | — | 2G.1 · 2G.2 |
 | **2G.4** Coach PDFs | Group overview and all reports in one file | `UJ-16.S17`, `S18` | Group overview PDF, merged reports PDF | Export actions in `CoachReports` | PDF golden files | 2G.2, 2G.3 · 2G.5 |
 | **2G.5** Real-size seed | The demo school has the size of a real one | `UJ-13.S8` | `demo-seed` with about 50 pupils, 60–80 offerings per epoch, 12–14 enrolments per pupil, written through the domain services | Planner and search checked at that size (`UJ-13.S8`) | — | 2B.2 · 2G.4 |
+| **2G.6** School statistics and a teacher's year list | The admin sees the whole school per student and per subject; a teacher lists the own students of the year | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14` (`go`) | School statistics per epoch or year (grade filter, per student and per subject, no trials or study time), PDF; a teacher's students of the year with CSV | School scope and *Pro Fach* in `CoachReports`; year list in `Modules` | PDF golden files; Go tests for the subject sums of the `UJ-02` fixture | 2G.3, 2G.4 · 2G.5 |
 
-**Exit of Phase 2:** all 185 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves the production tag bump; the school imports its real roster.
+**Exit of Phase 2:** all 197 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves the production tag bump; the school imports its real roster.
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`; `UJ-16.E1`, `E8`.
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`, `E17`; `UJ-16.E1`, `E8`, `E13`, `E14`.
 
 | Slice | Steps |
 | :--- | :--- |
@@ -339,18 +344,22 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2D.2 | UJ-14.E12, UJ-14.E13, UJ-17.S47, UJ-17.S55 |
 | 2D.3 | UJ-14.E4, UJ-17.S40, UJ-17.E18, UJ-17.S37 |
 | 2D.4 | UJ-15.E2, UJ-16.S24, UJ-17.S45, UJ-17.S46, UJ-17.E21 |
+| 2D.5 | UJ-17.S57, UJ-17.E29 |
 | 2E.1 | UJ-16.S9, UJ-16.S10, UJ-17.S42, UJ-17.E19, UJ-13.S3 |
 | 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-16.S14, UJ-11.S11 |
 | 2E.3 | UJ-11.S10, UJ-11.E10, UJ-13.S10, UJ-13.E2 |
 | 2E.4 | UJ-17.S48, UJ-17.E23, UJ-17.E24 |
+| 2E.5 | UJ-16.S26, UJ-15.S31, UJ-16.E13 |
 | 2F.1 | UJ-02.S7, UJ-02.E9, UJ-16.S11, UJ-16.S12, UJ-16.E6, UJ-16.E7 |
 | 2F.2 | UJ-16.S21, UJ-16.S22, UJ-16.S23, UJ-16.S13, UJ-16.E11, UJ-16.E12 |
 | 2F.3 | UJ-15.S20, UJ-15.S27, UJ-15.E12, UJ-15.E15, UJ-15.E16 |
+| 2F.4 | UJ-15.S32, UJ-15.E17, UJ-15.S33, UJ-15.E18 |
 | 2G.1 | UJ-02.S8, UJ-02.E10, UJ-02.E12, UJ-02.E13, UJ-02.E15, UJ-15.E11 |
 | 2G.2 | UJ-02.S11, UJ-02.S12 |
 | 2G.3 | UJ-16.S15, UJ-16.S16, UJ-16.S19, UJ-16.S20, UJ-16.E9 |
 | 2G.4 | UJ-16.S17, UJ-16.S18 |
 | 2G.5 | UJ-13.S8 |
+| 2G.6 | UJ-17.S56, UJ-16.S27, UJ-16.E14 |
 
 Self-check (run after every change to this table or to the phase rows; must print nothing): the step IDs of this table equal the non-`COULD` steps of phases 0–2 in the *Phases* table, each exactly once.
 

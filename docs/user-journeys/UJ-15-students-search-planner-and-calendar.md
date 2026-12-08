@@ -1,13 +1,13 @@
 # User Journey `UJ-15`: Students and Guardians Search, Plan the Week, Enrol and Export the Calendar
 
 - **Actors:** `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Info-only father Daniel), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin)
-- **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`–`REQ-CUST-ACAD-021`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
+- **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`–`REQ-CUST-ACAD-021`, `REQ-CUST-ACAD-023`–`REQ-CUST-ACAD-025`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
 - **Features:** core + `epochs` for every step (Phase 2). Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02`; today is `2026-10-06` (`clock.Clock`), the enrolment window is open until `2026-10-09 18:00`.
   2. Further released Epoch 2 offerings: *Kochen* (Mon W2, 1 WS, max 8, 5 requests), *Sport: Ballspiele* (Mon W4–W5, 2 WS), *Bewegung und Entspannung* (Mon W5, 1 WS), *Mathematik: Gleichungen* (Mon W5, 1.5 WS, rule *"Nur nach Absprache"*, Simon Hunziker), *Berufswahl* (Tue W1, 1 WS, rule *"ab OS 9"*, Petra Lang), *Freies Schreiben* (Tue W2, 1 WS), *Handarbeit* (Tue W3, 1 WS, max 10, 8 requests), *Englisch B1* (Wed W1, 1.5 WS, rule *"Englisch A2 besucht"*), *Schulgarten* (Thu W4, 1 WS), *Werken* (Thu W4, 1 WS, grades 3–6, `UP-04`), *Lesetagebuch* (no fixed time, 1 WS). *Holzwerkstatt II* has the topic *Vogelhaus*, completion criteria, three learning goals and the pass mark `60 %` (`UJ-14.S20`, `UJ-14.S21`).
   3. Nora's plan is a `DRAFT` with the 13 picks and *Lernzeit* of `UJ-02.S2` (`19 WS`; WS per offering in the fixture table of `UJ-02`); her free windows are Mon W5, Tue W3 and Thu W3.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S32, S33 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -133,6 +133,18 @@
 1. **Action:** On `2026-10-08`, with the window still open, `UP-03`'s plan is already `CONFIRMED` by `UP-04`. She picks *Schulgarten* (Thu W4) instead of *Theater* (screens: `Planner`, `CoachPlans`).
 2. **Expected:** Before the tap the planner says *"Dein Plan ist bestätigt. Mit einer Änderung geht er zurück an deinen Coach."* The change is saved at once and the plan returns to `DRAFT` (*Entwurf*); `UP-04`'s list shows it live and he gets a notice with the change. She submits again and he confirms again. A change by her coach or the office (`UJ-16.S5`, `UJ-17.S36`) and an accepted pending enrolment leave a confirmed plan `CONFIRMED`.
 
+### `UJ-15.S31` — The Week Plan as a PDF
+1. **Action:** On Tue `2026-12-08 09:00` (`clock.Clock`) `UP-03` clicks *Wochenplan als PDF* in *Meine Woche*; her coach `UP-04` clicks the same action in Nora's plan under *Coachees*; on `2026-12-19` `UP-03` downloads it again (screens: `MyWeek`, `CoachPlans`).
+2. **Expected:** A server PDF, A4 portrait, one page, school logo and theme colour, in her language: the week grid by time window with each module (subject, kind, WS, room, teacher), *Holzwerkstatt II* over two rows, *Handarbeit* marked *wartet auf Entscheid*, the fixed block *Coaching* on Wed and Fri, the self module under *Ohne feste Zeit*, and *"14 Module · 20,5 WS · Ziel 22–24"*; all columns complete (PNG check). The coach's file has the same content. On `2026-12-19` each module also shows its completion status (*Abgeschlossen*, *Nicht abgeschlossen* or *Offen*).
+
+### `UJ-15.S32` — Weekly and Epoch Reflection
+1. **Action:** On Fri `2026-11-13` (`clock.Clock`) `UP-03` opens *Selbstreflexion*, switches to *Wochen* and answers the three questions for the week `09.–13.11.`; on `2026-12-18` she answers the three questions under *Epoche 2*; on `2027-01-04` she opens both again (screens: `SelfReflection`, `CoachPlans`).
+2. **Expected:** Every answer is saved as she types (*Gespeichert*). The week list shows the eight weeks of Epoch 2, each *ausgefüllt* or *leer*; an earlier empty week can still be filled in. `UP-04` sees her entries read-only and live in Nora's plan under *Coachees* with *"1 von 8 Wochen"*, and `UP-01` sees them read-only; nobody gets a notice. On `2027-01-04`, after the epoch ended, both entries are read-only for her.
+
+### `UJ-15.S33` — Log Time for a Self Module
+1. **Action:** Nora's self module *Solar-Wetterstation* (`1.5` WS, no fixed time) is approved. On `2026-11-13` `UP-03` opens it and logs three entries: `10.11.2026`, `45` minutes, *"Sensor gelötet"*; `11.11.2026`, `60` minutes, *"Gehäuse gebaut"*; `13.11.2026`, `30` minutes, *"Messwerte notiert"*; then she changes the second to `50` minutes (screens: `SelfModule`, `SelfModuleReview`).
+2. **Expected:** The log lists the entries newest first with *"Diese Woche 2 h 5 min · insgesamt 2 h 5 min · geplant 1,5 WS"*. `UP-04` sees the log live in the review of Nora's self module; nobody gets a notice and no minimum is checked. After `UP-04` records the completion (`UJ-16.S13`) the entries are read-only for her.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -153,3 +165,5 @@
 | `UJ-15.E14` | Nora holds *Holzwerkstatt II* and the accepted *Robotik-Labor* in Tue W4 (`UJ-15.E1`). She picks *Töpfern* in the same window (screens: `Planner`). | Tue W4 shows both enrolments, each marked *Zeitfenster doppelt belegt*. The new pick replaces neither: *Töpfern* is added as `PENDING` (`CLASH`) after the warning and waits for a decision. An approved self module with a time window (`UJ-15.S21`) occupies its window in the same way. |
 | `UJ-15.E15` | After `UP-04` recorded her completion of *Holzwerkstatt II*, `UP-03` tries to change her ratings (screens: `SelfReflection`). | The ratings and answers are read-only (*"Der erste Teil lässt sich nicht mehr ändern …"*); only the review is open. A raw `SaveSelfReflection` for the first part is rejected (integrity). |
 | `UJ-15.E16` | Jonas Flury and Petra Lang (neither Nora's coach nor a teacher of the module) request her self-reflection for *Holzwerkstatt II* by ID. | `PERMISSION_DENIED` for both: only the student, the guardians with `custody` or `academic_view`, the coach and the offering's teachers see it. |
+| `UJ-15.E17` | Petra Lang (teacher of Nora's *Deutsch: Rechtschreibung*, not her coach) and Jonas Flury request Nora's weekly and epoch reflections of `UJ-15.S32` by ID; info-only father `UP-14` requests Lina's. | `PERMISSION_DENIED` for each: only the student, the guardians with `custody` or `academic_view`, the coach and the school admin see them; a teacher sees only the reflection on the own module (`UJ-15.S27`). |
+| `UJ-15.E18` | In the time log of *Solar-Wetterstation* on `2026-11-13` `UP-03` saves an entry with `0` minutes, then `700` minutes, then the date `20.11.2026`, then a note of 201 characters (screens: `SelfModule`). | Field errors (*"Zwischen 5 und 600 Minuten."*, *"Das Datum liegt in der Zukunft."*, the note's limit of 200); nothing is saved and the other input is kept. |
