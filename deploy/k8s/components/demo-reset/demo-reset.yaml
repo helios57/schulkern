@@ -1,5 +1,7 @@
 # `schulkern demo-reset` as a CronJob of the release image (OPERATIONS-AND-DEPLOYMENT §6).
-# Environment: SCHULKERN_ENV from the ConfigMap (test), SCHULKERN_DB_URL and the optional
+# Environment: SCHULKERN_ENV and SCHULKERN_BLOB_DIR from the ConfigMap (test; the blob volume is
+# mounted next to the app on the same node, like the backup's, so the images of the demo visitors'
+# deleted feedback go too), SCHULKERN_DB_URL and the optional
 # SCHULKERN_TESTERS (email:UP-xx,… — real mailboxes, only in the secret store) from the Secret.
 apiVersion: batch/v1
 kind: CronJob
@@ -30,6 +32,7 @@ spec:
             runAsNonRoot: true
             runAsUser: 65532
             runAsGroup: 65532
+            fsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
           containers:
@@ -63,3 +66,10 @@ spec:
                 readOnlyRootFilesystem: true
                 capabilities:
                   drop: [ALL]
+              volumeMounts:
+                - name: blobs
+                  mountPath: /data/blobs
+          volumes:
+            - name: blobs
+              persistentVolumeClaim:
+                claimName: schulkern-blobs

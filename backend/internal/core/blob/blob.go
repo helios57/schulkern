@@ -67,7 +67,7 @@ func (s *Store) Put(data []byte) (string, error) {
 	sum := sha256.Sum256(data)
 	key := hex.EncodeToString(sum[:])
 	dir, name := path(key)
-	if _, err := s.root.Stat(name); err == nil {
+	if fi, err := s.root.Stat(name); err == nil && fi.Mode().IsRegular() {
 		return key, nil
 	}
 	if free, err := s.free(); err != nil {
@@ -108,6 +108,19 @@ func (s *Store) Get(key string) ([]byte, error) {
 		return nil, ErrCorrupt
 	}
 	return data, nil
+}
+
+// Remove deletes a file; a file that is not there is no error. The caller makes sure no row refers
+// to it any more and that no writer can refer to it while it goes (feedback.RemoveImages).
+func (s *Store) Remove(key string) error {
+	if !keyPattern.MatchString(key) {
+		return ErrBadKey
+	}
+	_, name := path(key)
+	if err := s.root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("blob: %w", err)
+	}
+	return nil
 }
 
 // Writable reports whether a file can be created in the directory (the /readyz check).

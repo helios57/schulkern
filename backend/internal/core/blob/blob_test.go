@@ -61,3 +61,8 @@ func TestStore_contentAddressedAndVerifiedOnRead(t *testing.T) {
 		t.Fatal("Open without a directory")
 	}
 }
+
+func keyOf(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}

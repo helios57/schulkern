@@ -53,6 +53,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -70,7 +71,12 @@ func main() {
 }
 
 // demoReset marks the clone as a demo instance's database and restores the demo seed in it.
-func demoReset(ctx context.Context, db *pgx.ConnConfig, c *clocktest.FakeClock) error {
+func demoReset(ctx context.Context, db *pgx.ConnConfig, blobDir string, c *clocktest.FakeClock) error {
+	blobs, err := blob.Open(blobDir)
+	if err != nil {
+		return err
+	}
+	defer blobs.Close()
 	conn, err := pgx.ConnectConfig(ctx, db)
 	if err != nil {
 		return err
@@ -79,7 +85,7 @@ func demoReset(ctx context.Context, db *pgx.ConnConfig, c *clocktest.FakeClock) 
 	if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, c.Now()); err != nil {
 		return err
 	}
-	return seed.Reset(ctx, conn, c.Now(), nil)
+	return seed.Reset(ctx, conn, blobs, c.Now(), nil)
 }
 
 // testSender is the sender address of every mail of the test build.
@@ -200,7 +206,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	// A demo instance is seeded by `schulkern demo-reset` (REQ-TECH-QA-012): the clone of the fixture
 	// template, which holds the same school and personas, is marked as demo-seeded and reset once.
 	if cfg.Demo {
-		if err := demoReset(ctx, db, fake); err != nil {
+		if err := demoReset(ctx, db, cfg.BlobDir, fake); err != nil {
 			listener.Close()
 			return err
 		}

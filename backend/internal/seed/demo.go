@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
@@ -69,11 +70,14 @@ func cut(entry string) (string, string, bool) {
 // Reset restores the demo seed in one transaction (UJ-13.S6): the school's settings and theme, every
 // persona of the seed active with its seed values (a persona bound to a tester takes the tester's
 // address), no other account, and no session, sign-in link or second factor except the testers'.
-// Kept: feedback_items with their images, except the demo visitors' older than 7 days (their senders are personas, whose accounts stay: a
+// Kept: feedback_items with their images (their senders are personas, whose accounts stay: a
 // persona's account is the one demo_personas names, also after its tester left or changed her
-// address) and the testers' sessions and second factors. A second run changes nothing more. It refuses a
-// database that `schulkern init` initialised (ErrNotDemo). now is the instant of the clock.
-func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) error {
+// address) and the testers' sessions and second factors. The demo visitors' items older than 7 days
+// go, and after the commit their image files in blobs too, unless a kept item shows the same file.
+// A second run changes nothing more. It refuses a database that `schulkern init` initialised
+// (ErrNotDemo). now is the instant of the clock.
+func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time, testers Testers) error {
+	var images []string
 	err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(demoLock)); err != nil {
 			return err
@@ -163,7 +167,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) 
 			}
 		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
-		if _, err := feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
+		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
 			return err
 		}
 		// Everyone but the testers starts signed out and without a second factor.
@@ -181,6 +185,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) 
 		return err
 	}
 	if err != nil {
+		return fmt.Errorf("demo-reset: %w", err)
+	}
+	// Their images go once the deletion has committed, unless another item still shows the same file.
+	if _, err := feedback.RemoveImages(ctx, conn, blobs, images); err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
 	return nil

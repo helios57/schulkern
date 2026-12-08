@@ -3,6 +3,8 @@ package feedback_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"log/slog"
 	"net/http"
@@ -423,4 +425,9 @@ func TestSend_limitsTheItemsPerHour(t *testing.T) {
 	s.clock.Advance(feedback.LimitWindow)
 	s.send(visitor, "Eine Stunde später", nil)
 	s.send(karin, "Eine Stunde später", nil)
+}
+
+func sha256Hex(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
 }

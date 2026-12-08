@@ -2,7 +2,9 @@ package blob
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -29,5 +31,23 @@ func TestPut_refusesANewFileWhenTheVolumeHas20PercentOrLessFree(t *testing.T) {
 	}
 	if _, err := s.Get(kept); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A volume whose free space cannot be measured takes no new file: the error says why, and it is not
+// ErrFull (the volume may have room; an operator must look).
+func TestPut_refusesANewFileWhenTheFreeSpaceCannotBeMeasured(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "blobs")
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	s.free = func() (float64, error) { return 0, errors.New("statfs: input/output error") }
+	if _, err := s.Put([]byte("ein Bildschirmfoto")); err == nil || errors.Is(err, ErrFull) || !strings.Contains(err.Error(), "measuring the free space") {
+		t.Fatalf("Put: %v", err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Fatalf("files written: %v", entries)
 	}
 }

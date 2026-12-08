@@ -18,16 +18,17 @@ const subscribe = "/schulkern.events.v1.EventService/Subscribe"
 // The stream over the real transport (NgGoRPC frames into wsgrpc with the options and the authz
 // interceptor of the installation), on a database clone with a running relay.
 type streamSite struct {
-	t     *testing.T
-	pool  *pgxpool.Pool
-	relay *events.Relay
-	srv   *wsgrpc.Server
+	t        *testing.T
+	pool     *pgxpool.Pool
+	relay    *events.Relay
+	relayHub *events.Hub
+	srv      *wsgrpc.Server
 }
 
 func newStreamSite(t *testing.T) *streamSite {
 	pool := testfx.NewPool(t)
 	hub := events.NewHub()
-	s := &streamSite{t: t, pool: pool, relay: startRelay(t, pool, hub), srv: httpapi.NewRPCServer(nil, nil, nil)}
+	s := &streamSite{t: t, pool: pool, relay: startRelay(t, pool, hub), relayHub: hub, srv: httpapi.NewRPCServer(nil, nil, nil)}
 	eventsv1.RegisterEventServiceServer(s.srv, events.NewService(pool, hub))
 	return s
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/migrate"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -54,7 +55,8 @@ func gallery(cfg Config, build string) *httpapi.Gallery {
 // UJ-13.S6), the nightly CronJob of deploy/k8s/components/demo and the first seeding of a test
 // instance: it applies the migrations, then restores the demo seed in one transaction
 // (internal/seed.Reset), binding SCHULKERN_TESTERS. It needs SCHULKERN_ENV (test or development,
-// never production) and SCHULKERN_DB_URL, and refuses a database that `schulkern init` initialised.
+// never production), SCHULKERN_DB_URL and SCHULKERN_BLOB_DIR (the images of
+// the demo visitors' deleted feedback go), and refuses a database that `schulkern init` initialised.
 // The output names no person and no address.
 func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
 	if len(args) > 0 {
@@ -69,6 +71,15 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
+	// The images of the demo visitors' deleted items are removed from the blob directory.
+	if getenv("SCHULKERN_BLOB_DIR") == "" {
+		return errors.New("demo-reset: SCHULKERN_BLOB_DIR is required; nothing was changed")
+	}
+	blobs, err := blob.Open(getenv("SCHULKERN_BLOB_DIR"))
+	if err != nil {
+		return errors.New("demo-reset: SCHULKERN_BLOB_DIR cannot be opened as the blob directory; nothing was changed")
+	}
+	defer blobs.Close()
 	cfg, err := pgx.ParseConfig(getenv("SCHULKERN_DB_URL"))
 	if err != nil || getenv("SCHULKERN_DB_URL") == "" {
 		// pgx repeats the DSN in its error; it may hold a password.
@@ -83,7 +94,7 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, now); err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
-	if err := seed.Reset(ctx, conn, now, testers); err != nil {
+	if err := seed.Reset(ctx, conn, blobs, now, testers); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintf(out, "schulkern demo-reset: the demo seed is restored (%d personas, %d bound to testers); feedback is kept.\n",

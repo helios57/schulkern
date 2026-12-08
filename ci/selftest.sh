@@ -545,6 +545,10 @@ for scope in internal/core/auth internal/domain/epochs internal/qr internal/qrbi
 done
 printf 'mode: atomic\n%s/internal/core/auth/x.go:1.1,2.2 9 1\n%s/internal/core/auth/x.go:3.1,4.2 1 0\n' "$MODULE" "$MODULE" > "$TMP/cover.out"
 must_pass "coverage at 90 %" node "$T/ci/check-coverage.mjs" "$TMP/cover.out"
+# Every package on its own: a weak package fails although its tree's total is 95 %.
+printf 'mode: atomic\n%s/internal/core/auth/x.go:1.1,2.2 100 1\n%s/internal/core/feedback/x.go:1.1,2.2 4 1\n%s/internal/core/feedback/x.go:3.1,4.2 1 0\n' \
+  "$MODULE" "$MODULE" "$MODULE" > "$TMP/cover.out"
+must_fail "an under-covered package in a well-covered tree" 'internal/core/feedback 80\.0 % .*below 90 %' node "$T/ci/check-coverage.mjs" "$TMP/cover.out"
 printf '%s\n' \
   "{\"Action\":\"output\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\",\"Output\":\"--- FAIL: TestA (0.00s)\\n\"}" \
   "{\"Action\":\"fail\",\"Package\":\"$MODULE/internal/x\",\"Test\":\"TestA\"}" \

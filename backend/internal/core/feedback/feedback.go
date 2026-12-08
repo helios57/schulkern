@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,6 +21,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -36,6 +38,9 @@ const (
 	DemoLimit   = 5
 	UserLimit   = 30
 	LimitWindow = time.Hour
+	// DemoInstanceLimit is the most items all demo visitors together send within the window: every
+	// demo sign-in is a new session, so the per-session limit alone does not bound a script.
+	DemoInstanceLimit = 50
 	// DemoRetention is how long demo-reset keeps a demo visitor's item.
 	DemoRetention = 7 * 24 * time.Hour
 )
@@ -177,55 +182,173 @@ func event(it Item) (events.New, error) {
 	}, nil
 }
 
-// Insert stores a checked draft whose image (if any) is already in the blob store.
-func (s *Store) insert(ctx context.Context, now time.Time, d Draft, imageSHA, imageType string) (Item, error) {
+var (
+	// errLimit means the sender, or all demo visitors together, reached the limit of the window.
+	errLimit = errors.New("feedback: the limit of the window is reached")
+	// errImage marks a failure of the blob store while an item is stored.
+	errImage = errors.New("feedback: the image")
+)
+
+// The advisory locks of the limits and the blob store. A limit is counted and the item inserted
+// under the sender's lock (her DEMO session, else her account), a demo visitor's also under the
+// instance's demo lock, always in that order. A new image is written under the blob lock in shared
+// mode; RemoveImages holds it exclusively while it checks and deletes.
+const (
+	lockKey      = `SELECT pg_advisory_xact_lock(hashtext('feedback:' || $1::text))`
+	demoKey      = "demo-instance"
+	blobLockRead = `SELECT pg_advisory_xact_lock_shared(hashtext('feedback:blobs'))`
+	blobLock     = `SELECT pg_advisory_xact_lock(hashtext('feedback:blobs'))`
+)
+
+// insert stores a checked draft in one transaction: it takes the locks of the limits, counts the
+// items of the window, writes the image (if any) into the blob store, inserts the item and appends
+// its event. Over a limit it returns errLimit and writes nothing; a full volume is blob.ErrFull.
+func (s *Store) insert(ctx context.Context, now time.Time, d Draft, imageType string, blobs *blob.Store) (Item, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Item{}, fmt.Errorf("feedback: %w", err)
+	}
+	defer tx.Rollback(context.WithoutCancel(ctx))
+	if err := withinLimits(ctx, tx, d, now.Add(-LimitWindow)); err != nil {
+		return Item{}, err
+	}
 	var sha, kind, demo *string
-	if imageSHA != "" {
-		sha, kind = &imageSHA, &imageType
+	if d.Image != nil {
+		if _, err := tx.Exec(ctx, blobLockRead); err != nil {
+			return Item{}, fmt.Errorf("feedback: %w", err)
+		}
+		key, err := blobs.Put(d.Image)
+		if err != nil {
+			return Item{}, fmt.Errorf("%w: %w", errImage, err)
+		}
+		sha, kind = &key, &imageType
 	}
 	if d.DemoSession != "" {
 		demo = &d.DemoSession
 	}
-	return s.write(ctx, now, `
+	it, err := writeIn(ctx, tx, now, `
 		INSERT INTO feedback_items (user_id, note, route, build, locale, viewport, image_sha256, image_type, created_at,
 		                            from_demo, demo_session_id)
 		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid IS NOT NULL, $10::uuid)
 		RETURNING `+columns,
 		d.UserID, d.Note, d.Route, d.Build, d.Locale, d.Viewport, sha, kind, now, demo)
+	if err != nil {
+		return Item{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Item{}, fmt.Errorf("feedback: %w", err)
+	}
+	return it, nil
+}
+
+// withinLimits locks and counts the items sent since the instant: by the DEMO session and by all
+// demo visitors when the draft is a demo visitor's, else by the account.
+func withinLimits(ctx context.Context, tx pgx.Tx, d Draft, since time.Time) error {
+	type check struct {
+		key   string
+		limit int
+		count string
+		args  []any
+	}
+	checks := []check{{d.UserID, UserLimit, `SELECT count(*) FROM feedback_items WHERE user_id = $1::uuid AND created_at > $2`, []any{d.UserID, since}}}
+	if d.DemoSession != "" {
+		checks = []check{
+			{d.DemoSession, DemoLimit, `SELECT count(*) FROM feedback_items WHERE demo_session_id = $1::uuid AND created_at > $2`, []any{d.DemoSession, since}},
+			{demoKey, DemoInstanceLimit, `SELECT count(*) FROM feedback_items WHERE from_demo AND created_at > $1`, []any{since}},
+		}
+	}
+	for _, c := range checks {
+		if _, err := tx.Exec(ctx, lockKey, c.key); err != nil {
+			return fmt.Errorf("feedback: %w", err)
+		}
+		var n int
+		if err := tx.QueryRow(ctx, c.count, c.args...).Scan(&n); err != nil {
+			return fmt.Errorf("feedback: %w", err)
+		}
+		if n >= c.limit {
+			return errLimit
+		}
+	}
+	return nil
 }
 
 // demoSession returns the session's ID when it is a DEMO session (an anonymous demo visitor),
-// else "".
+// else "". A session ID is a UUID; anything else is no DEMO session.
 func (s *Store) demoSession(ctx context.Context, sessionID string) (string, error) {
+	if !uuidPattern.MatchString(sessionID) {
+		return "", nil
+	}
 	var demo bool
 	err := s.pool.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id::text = $1 AND method = 'DEMO')`, sessionID).Scan(&demo)
+		SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id = $1::uuid AND method = 'DEMO')`, sessionID).Scan(&demo)
 	if err != nil || !demo {
 		return "", err
 	}
 	return sessionID, nil
 }
 
-// sentSince counts the items sent since the instant: by the DEMO session when demoSession is
-// set, else by the account.
-func (s *Store) sentSince(ctx context.Context, userID, demoSession string, since time.Time) (int, error) {
-	var n int
-	var err error
-	if demoSession != "" {
-		err = s.pool.QueryRow(ctx, `SELECT count(*) FROM feedback_items WHERE demo_session_id = $1::uuid AND created_at > $2`,
-			demoSession, since).Scan(&n)
-	} else {
-		err = s.pool.QueryRow(ctx, `SELECT count(*) FROM feedback_items WHERE user_id = $1::uuid AND created_at > $2`,
-			userID, since).Scan(&n)
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// DeleteOldDemoItems deletes the demo visitors' items sent before the instant (demo-reset) and
+// returns the SHA-256 of their images, each once. The files stay until RemoveImages, after the
+// transaction has committed, deletes those that no item refers to any more.
+func DeleteOldDemoItems(ctx context.Context, tx pgx.Tx, before time.Time) (int64, []string, error) {
+	rows, err := tx.Query(ctx, `DELETE FROM feedback_items WHERE from_demo AND created_at < $1 RETURNING coalesce(image_sha256, '')`, before)
+	if err != nil {
+		return 0, nil, fmt.Errorf("feedback: %w", err)
 	}
-	return n, err
+	shas, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return 0, nil, fmt.Errorf("feedback: %w", err)
+	}
+	var images []string
+	for _, sha := range shas {
+		if sha != "" && !slices.Contains(images, sha) {
+			images = append(images, sha)
+		}
+	}
+	return int64(len(shas)), images, nil
 }
 
-// DeleteOldDemoItems deletes the demo visitors' items sent before the instant (demo-reset). Their
-// images are left to the blob store's sweep of unreferenced files.
-func DeleteOldDemoItems(ctx context.Context, tx pgx.Tx, before time.Time) (int64, error) {
-	tag, err := tx.Exec(ctx, `DELETE FROM feedback_items WHERE from_demo AND created_at < $1`, before)
-	return tag.RowsAffected(), err
+// Beginner starts a transaction: a *pgx.Conn or a *pgxpool.Pool.
+type Beginner interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
+// RemoveImages deletes the image files among shas that no feedback item refers to (feedback items
+// are the blob store's only users). It holds the blob lock exclusively, so no Send writes one of
+// them and refers to it meanwhile; it returns how many files it removed.
+func RemoveImages(ctx context.Context, db Beginner, blobs *blob.Store, shas []string) (int, error) {
+	if len(shas) == 0 {
+		return 0, nil
+	}
+	removed := 0
+	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, blobLock); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT sha FROM unnest($1::text[]) AS sha
+			WHERE NOT EXISTS (SELECT 1 FROM feedback_items WHERE image_sha256 = sha)`, shas)
+		if err != nil {
+			return err
+		}
+		unused, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		for _, sha := range unused {
+			if err := blobs.Remove(sha); err != nil {
+				return err
+			}
+			removed++
+		}
+		return nil
+	})
+	if err != nil {
+		return removed, fmt.Errorf("feedback: removing images: %w", err)
+	}
+	return removed, nil
 }
 
 // write runs one statement that returns an item and appends its event, in one transaction.
@@ -235,6 +358,18 @@ func (s *Store) write(ctx context.Context, now time.Time, sql string, args ...an
 		return Item{}, fmt.Errorf("feedback: %w", err)
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
+	it, err := writeIn(ctx, tx, now, sql, args...)
+	if err != nil {
+		return Item{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Item{}, fmt.Errorf("feedback: %w", err)
+	}
+	return it, nil
+}
+
+// writeIn runs one statement that returns an item and appends its event, inside tx.
+func writeIn(ctx context.Context, tx pgx.Tx, now time.Time, sql string, args ...any) (Item, error) {
 	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return Item{}, fmt.Errorf("feedback: %w", err)
@@ -252,9 +387,6 @@ func (s *Store) write(ctx context.Context, now time.Time, sql string, args ...an
 	}
 	if err := events.Append(ctx, tx, now, e); err != nil {
 		return Item{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return Item{}, fmt.Errorf("feedback: %w", err)
 	}
 	return it, nil
 }
