@@ -109,7 +109,8 @@ func collect[T any](ctx context.Context, db Querier, what, sql string) ([]T, err
 func readLists(ctx context.Context, db Querier, a *All) (err error) {
 	if a.Sites, err = collect[Site](ctx, db, "sites", `
 		SELECT s.site_id::text, s.name,
-		       EXISTS (SELECT 1 FROM classes c WHERE c.site_id = s.site_id) OR EXISTS (SELECT 1 FROM rooms r WHERE r.site_id = s.site_id)
+		       EXISTS (SELECT 1 FROM classes c WHERE coalesce(c.site_id, `+defaultSite+`) = s.site_id)
+		    OR EXISTS (SELECT 1 FROM rooms r WHERE coalesce(r.site_id, `+defaultSite+`) = s.site_id)
 		FROM sites s ORDER BY s.name COLLATE "und-x-icu", s.site_id`); err != nil {
 		return err
 	}
@@ -479,9 +480,11 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 		if keep[id] {
 			continue
 		}
+		// A class or room without a site belongs to the first site, so it uses that one too.
 		var used bool
 		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM classes WHERE site_id = $1::uuid) OR EXISTS (SELECT 1 FROM rooms WHERE site_id = $1::uuid)`,
+			SELECT EXISTS (SELECT 1 FROM classes WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)
+			    OR EXISTS (SELECT 1 FROM rooms WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)`,
 			id).Scan(&used); err != nil {
 			return nil, fmt.Errorf("settings: checking a site: %w", err)
 		}
@@ -555,9 +558,15 @@ func CleanWindows(windows []TimeWindow) ([]TimeWindow, error) {
 			continue
 		}
 		sort.SliceStable(ws, func(i, j int) bool { return ws[i].Start < ws[j].Start })
+		// A window overlaps when it starts before the latest end so far, not only the previous one's:
+		// 08:00–12:00 holds 09:00–09:30 and 10:00–11:00.
+		latest := ""
 		for i := range ws {
-			if i > 0 && ws[i].Start < ws[i-1].End {
+			if i > 0 && ws[i].Start < latest {
 				bad[day] = true
+			}
+			if ws[i].End > latest {
+				latest = ws[i].End
 			}
 			ws[i].Position = i + 1
 		}

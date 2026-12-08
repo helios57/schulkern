@@ -335,3 +335,49 @@ func TestLists_databaseErrors(t *testing.T) {
 		}
 	}
 }
+
+// A window inside a long one overlaps it, even when the window before it ends earlier:
+// 08:00–12:00 holds 09:00–09:30 and 10:00–11:00.
+func TestWindows_nestedWindowOverlaps(t *testing.T) {
+	nested := []settings.TimeWindow{
+		{Weekday: 2, Start: "08:00", End: "12:00", Kind: settings.WindowModule},
+		{Weekday: 2, Start: "09:00", End: "09:30", Kind: settings.WindowModule},
+		{Weekday: 2, Start: "10:00", End: "11:00", Kind: settings.WindowModule},
+	}
+	if _, err := settings.CleanWindows(nested); !invalidAs(err, "time_windows:2") {
+		t.Fatalf("nested: %v", err)
+	}
+	pool := testfx.NewPool(t)
+	if err := in(t, pool, func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(context.Background(), tx, nested); return err }); !invalidAs(err, "time_windows:2") {
+		t.Fatalf("saved nested: %v", err)
+	}
+}
+
+// Classes and rooms without a site belong to the first site: it is in use and cannot be removed.
+func TestSites_firstSiteUsedByClassesWithoutOne(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	// Sites written past the package (as an older binary or an import leaves them): no class has one.
+	var first, second string
+	if err := pool.QueryRow(ctx, `INSERT INTO sites (name) VALUES ('Nord') RETURNING site_id::text`).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO sites (name) VALUES ('Ost') RETURNING site_id::text`).Scan(&second); err != nil {
+		t.Fatal(err)
+	}
+	a := read(t, pool)
+	if len(a.Sites) != 2 || !a.Sites[0].InUse || a.Sites[1].InUse {
+		t.Fatalf("sites %+v: the first is used by the classes without a site", a.Sites)
+	}
+	err := in(t, pool, func(tx pgx.Tx) error {
+		_, err := settings.SaveSites(ctx, tx, []settings.Site{{ID: second, Name: "Ost"}}, nil, nil)
+		return err
+	})
+	if !invalidAs(err, "site_in_use:Nord") {
+		t.Fatalf("removing the first site: %v", err)
+	}
+	var unplaced int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM classes WHERE site_id IS NULL`).Scan(&unplaced); err != nil || unplaced == 0 {
+		t.Fatalf("the refused save changed the classes: %d, %v", unplaced, err)
+	}
+}
