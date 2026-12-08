@@ -175,6 +175,17 @@ func TestOAuth_microsoftKeepsTheSecondFactor(t *testing.T) {
 	if _, err := o.complete(oidc.Microsoft, o.run(t, oidc.Microsoft, &lukas)); err != nil {
 		t.Fatal(err)
 	}
+	// The notice names the school account in the person's language.
+	if _, err := o.runner.RunDue(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	noticed := false
+	for _, m := range o.box.To(t, seed.Lukas.Email) {
+		noticed = noticed || strings.Contains(m.Subject, "Schulkonto (Microsoft)")
+	}
+	if !noticed {
+		t.Fatal("no notice about the school account")
+	}
 	res, err := o.complete(oidc.Microsoft, o.run(t, oidc.Microsoft, nil))
 	if err != nil || res.Identity.State != auth.StateSetupRequired || res.Tokens == nil {
 		t.Fatalf("sign-in: %+v %v", res, err)
@@ -450,5 +461,21 @@ func TestOAuth_noSettingsNoProvider(t *testing.T) {
 	on, err := o.svc.ProvidersOn(ctx)
 	if err != nil || len(on) != 0 {
 		t.Fatalf("%v %v", on, err)
+	}
+}
+
+// A provider that cannot be reached when the browser comes back: the generic failure, nothing connected.
+func TestOAuth_providerUnreachable(t *testing.T) {
+	o := setupOAuth(t)
+	me := o.session(t, seed.Mirjam)
+	a := o.run(t, oidc.Google, &me)
+	if err := o.idp.Close(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.complete(oidc.Google, a); !errors.Is(err, auth.ErrOAuthFailed) {
+		t.Fatalf("an unreachable provider: %v", err)
+	}
+	if o.links(t) != 0 {
+		t.Fatal("connected")
 	}
 }
