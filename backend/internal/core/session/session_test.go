@@ -76,9 +76,10 @@ func TestWhoAmI_answersFromTheSessionWithTodayOfTheServer(t *testing.T) {
 	if a := got.Appearance; a.Scheme != corev1.Scheme_SCHEME_DEVICE || a.Contrast != corev1.Contrast_CONTRAST_NORMAL || a.TextSize != 100 {
 		t.Fatalf("appearance = %v", a)
 	}
-	withFeatures := session.New(svc, clk, func() []string { return []string{"epochs"} })
-	if got, err := withFeatures.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || !slices.Equal(got.Features, []string{"epochs"}) {
-		t.Fatalf("features: %v, %v", got, err)
+	withFeatures := session.New(svc, clk, func() []string { return []string{"epochs"} }).Installation("test", "3f2a91c")
+	if got, err := withFeatures.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || !slices.Equal(got.Features, []string{"epochs"}) ||
+		got.Env != "test" || got.Build != "3f2a91c" {
+		t.Fatalf("features, env and build: %v, %v", got, err)
 	}
 
 	// A database that fails is INTERNAL, not a signed-out session.

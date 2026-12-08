@@ -34,7 +34,7 @@ func startOn(t *testing.T, pool *pgxpool.Pool) (*App, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := Config{Env: EnvDevelopment, ListenAddr: ln.Addr().String()}
+	cfg := Config{Env: EnvDevelopment, ListenAddr: ln.Addr().String(), BlobDir: t.TempDir()}
 	a, err := Start(context.Background(), cfg, Options{
 		Clock:    clocktest.NewFakeClock(time.Date(2026, 8, 17, 8, 0, 0, 0, clock.Zurich)),
 		Listener: ln,
@@ -389,7 +389,7 @@ func TestStart_signInLinkThroughTheWholeWiring(t *testing.T) {
 	}
 	base := "http://" + ln.Addr().String()
 	origin, _ := url.Parse(base)
-	a, err := Start(context.Background(), Config{Env: EnvDevelopment, BaseURL: origin}, Options{
+	a, err := Start(context.Background(), Config{Env: EnvDevelopment, BaseURL: origin, BlobDir: t.TempDir()}, Options{
 		Clock: fake, Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(), Mailer: box,
 	})
 	if err != nil {
@@ -455,7 +455,7 @@ func TestStart_theRunnerSendsWithoutBeingAsked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := Start(context.Background(), Config{Env: EnvDevelopment}, Options{
+	a, err := Start(context.Background(), Config{Env: EnvDevelopment, BlobDir: t.TempDir()}, Options{
 		Clock: fake, Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(), Mailer: box,
 	})
 	if err != nil {
@@ -496,7 +496,7 @@ func TestStart_defaultMailerIsTheConfiguredSMTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := Config{Env: EnvDevelopment, SMTP: SMTP{Host: "127.0.0.1", Port: "1", From: "schule@demo.schulkern.test"}}
+	cfg := Config{Env: EnvDevelopment, SMTP: SMTP{Host: "127.0.0.1", Port: "1", From: "schule@demo.schulkern.test"}, BlobDir: t.TempDir()}
 	a, err := Start(context.Background(), cfg, Options{
 		Clock: clocktest.NewFakeClock(testfx.FixtureStart()), Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(),
 	})

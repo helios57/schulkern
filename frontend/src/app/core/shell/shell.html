@@ -1,4 +1,4 @@
-<div class="sk-app" data-e2e="shell.app">
+<div class="sk-app" data-e2e="shell.app" [attr.inert]="sheet() !== null ? '' : null">
   <header class="sk-brand">
     <div class="sk-logo"><sk-icon name="logo" /></div>
     <span data-e2e="shell.brand.school">{{ school.name() }}</span>
@@ -69,3 +69,9 @@
     <router-outlet />
   </main>
 </div>
+<ng-container #sheetHost />
+@if (feedback() && sheet() === null) {
+  <button skButton class="sk-fb-open" (click)="openFeedback()" data-e2e="shell.feedback.open">
+    <sk-icon name="message" />{{ i18n.t('shell.feedback.open') }}
+  </button>
+}

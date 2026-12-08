@@ -20,6 +20,8 @@ const mirjam: WhoAmIResponse = {
   today: { year: 2027, month: 1, day: 11 },
   appearance: undefined,
   locale: 'de-CH',
+  env: 'development',
+  build: 'dev',
 };
 
 describe('Shell', () => {
@@ -53,6 +55,14 @@ describe('Shell', () => {
     // One role: no role switcher; the connection is not being restored: no banner.
     expect(at('shell.account.view')).toBeNull();
     expect(at('shell.connection.lost')).toBeNull();
+  });
+
+  it('shows the Feedback button outside production only', async () => {
+    const { at, fixture, store } = await render([Role.ROLE_GUARDIAN]);
+    expect(at('shell.feedback.open')!.textContent!.trim()).toBe('Feedback');
+    store.me.set({ ...mirjam, env: 'production' });
+    await fixture.whenStable();
+    expect(at('shell.feedback.open')).toBeNull();
   });
 
   it('lets a person with several roles switch the view', async () => {

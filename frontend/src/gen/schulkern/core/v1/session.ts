@@ -206,6 +206,13 @@ export interface WhoAmIResponse {
     | undefined;
   /** de-CH, fr-CH, it-CH or en. */
   locale: string;
+  /**
+   * SCHULKERN_ENV of the installation: production, test or development. The Feedback button
+   * shows only outside production (ADR-25).
+   */
+  env: string;
+  /** The build the server runs: the short commit SHA, "dev" for a build without one. */
+  build: string;
 }
 
 /**
@@ -282,6 +289,8 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     today: undefined,
     appearance: undefined,
     locale: "",
+    env: "",
+    build: "",
   };
 }
 
@@ -317,6 +326,12 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     if (message.locale !== "") {
       writer.uint32(74).string(message.locale);
+    }
+    if (message.env !== "") {
+      writer.uint32(82).string(message.env);
+    }
+    if (message.build !== "") {
+      writer.uint32(90).string(message.build);
     }
     return writer;
   },
@@ -416,6 +431,22 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.locale = reader.string();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.env = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.build = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -451,6 +482,8 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
       today: isSet(object.today) ? LocalDate.fromJSON(object.today) : undefined,
       appearance: isSet(object.appearance) ? Appearance.fromJSON(object.appearance) : undefined,
       locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
+      env: isSet(object.env) ? globalThis.String(object.env) : "",
+      build: isSet(object.build) ? globalThis.String(object.build) : "",
     };
   },
 
@@ -483,6 +516,12 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.locale !== "") {
       obj.locale = message.locale;
     }
+    if (message.env !== "") {
+      obj.env = message.env;
+    }
+    if (message.build !== "") {
+      obj.build = message.build;
+    }
     return obj;
   },
 
@@ -504,6 +543,8 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
       ? Appearance.fromPartial(object.appearance)
       : undefined;
     message.locale = object.locale ?? "";
+    message.env = object.env ?? "";
+    message.build = object.build ?? "";
     return message;
   },
 };

@@ -1,0 +1,71 @@
+// FeedbackService: feedback on a test build (PROTO-CONTRACTS §3, ADR-25). REQ-TECH-QA-011.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Registered only on a test instance (and on a developer machine); production answers
+// UNIMPLEMENTED. Authorization row: "Feedback on the test instance" (PROFILES §3): every signed-in
+// person, for the own items only.
+service FeedbackService {
+  // Stores one item with at most one image. INVALID_ARGUMENT for an empty note, an image that is not
+  // PNG, JPEG or WebP, or an image over 200 KiB.
+  rpc Send(FeedbackServiceSendRequest) returns (FeedbackServiceSendResponse);
+  // The caller's own items, newest first. Changes arrive live as FeedbackItem events.
+  rpc ListMine(FeedbackServiceListMineRequest) returns (FeedbackServiceListMineResponse);
+}
+
+message FeedbackServiceSendRequest {
+  string note = 1;
+  // The route of the page the person was on, e.g. "/epochs/2/enrolments".
+  string route = 2;
+  // de-CH, fr-CH, it-CH or en.
+  string locale = 3;
+  // "1280 × 800".
+  string viewport = 4;
+  FeedbackImage image = 5;
+}
+
+message FeedbackImage {
+  bytes data = 1;
+  // The file name the person picked; shown only to the person.
+  string name = 2;
+}
+
+message FeedbackServiceSendResponse {
+  FeedbackItem item = 1;
+}
+
+message FeedbackServiceListMineRequest {}
+
+message FeedbackServiceListMineResponse {
+  repeated FeedbackItem items = 1;
+}
+
+// One item as its sender sees it; also the payload of its live event (scope user:<sender>).
+message FeedbackItem {
+  string id = 1;
+  // The number shown to the person ("Feedback Nr. 27") and used by the export and the close route.
+  int64 number = 2;
+  string note = 3;
+  string route = 4;
+  string build = 5;
+  string locale = 6;
+  string viewport = 7;
+  bool has_image = 8;
+  google.protobuf.Timestamp created_at = 9;
+  FeedbackStatus status = 10;
+  // The commit that settled the item (set when closed).
+  string closed_ref = 11;
+  google.protobuf.Timestamp closed_at = 12;
+  int64 row_version = 13;
+}
+
+enum FeedbackStatus {
+  FEEDBACK_STATUS_UNSPECIFIED = 0;
+  FEEDBACK_STATUS_OPEN = 1;
+  FEEDBACK_STATUS_CLOSED = 2;
+}

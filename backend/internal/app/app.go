@@ -22,11 +22,15 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/migrate"
 	"github.com/helios57/schulkern/backend/migrations"
@@ -63,7 +67,15 @@ type App struct {
 	serveErr   error               // why it stopped, nil after a Shutdown; read only after served is closed
 	busyMu     sync.Mutex
 	busy       map[net.Conn]struct{} // HTTP connections with a request in flight
+	blobs      *blob.Store
+	hub        *events.Hub
+	relay      *events.Relay
+	stopRelay  context.CancelFunc
+	relayDone  chan struct{} // closed when the relay has stopped
 }
+
+// minFreeDisk is the share of the blob volume that must be free for /readyz (OPERATIONS §3.8).
+const minFreeDisk = 0.10
 
 // Stats are the figures the leak check reads after every test (AGENTS.md §6.6).
 type Stats struct {
@@ -80,7 +92,8 @@ type Stats struct {
 // owns an injected listener from the first line on: when Start fails, the
 // listener is closed.
 func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
-	a := &App{clock: opts.Clock, log: opts.Log, listener: opts.Listener, served: make(chan struct{}), busy: map[net.Conn]struct{}{}, jobsDone: make(chan struct{})}
+	a := &App{clock: opts.Clock, log: opts.Log, listener: opts.Listener, served: make(chan struct{}), busy: map[net.Conn]struct{}{},
+		jobsDone: make(chan struct{}), relayDone: make(chan struct{})}
 	defer func() {
 		if err == nil {
 			return
@@ -92,8 +105,15 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			a.stopJobs()
 			<-a.jobsDone
 		}
+		if a.stopRelay != nil {
+			a.stopRelay()
+			<-a.relayDone
+		}
 		if a.pool != nil {
 			a.pool.Close()
+		}
+		if a.blobs != nil {
+			_ = a.blobs.Close()
 		}
 	}()
 	if a.clock == nil {
@@ -127,6 +147,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if err := a.pool.Ping(ctx); err != nil {
 		return nil, errors.New("app: the database pool cannot connect")
 	}
+	if a.blobs, err = blob.Open(cfg.BlobDir); err != nil {
+		return nil, errors.New("app: SCHULKERN_BLOB_DIR cannot be opened as the blob directory")
+	}
 
 	// The job runner, the mailer and the session engine (slice K2).
 	mailer := opts.Mailer
@@ -148,9 +171,40 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
 	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets())
-	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, nil))
+	build := Build()
+	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, nil).Installation(string(cfg.Env), build))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
+
+	// The live chain (slice K4): the relay stamps the outbox and feeds the hub, the hub the streams.
+	// The relay's first attempt to lead is awaited, so the installation serves with it settled.
+	a.hub = events.NewHub()
+	a.relay = events.NewRelay(a.pool, nil, a.hub, a.log)
+	var runRelay context.Context
+	runRelay, a.stopRelay = context.WithCancel(context.WithoutCancel(ctx))
+	relayReady := make(chan struct{})
+	go func() {
+		a.relay.Run(runRelay, relayReady)
+		close(a.relayDone)
+	}()
+	select {
+	case <-relayReady:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	eventsv1.RegisterEventServiceServer(a.rpc, events.NewService(a.pool, a.hub))
+
+	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
+	feedbackStore := feedback.NewStore(a.pool)
+	routes := feedback.Disabled
+	if cfg.Feedback() {
+		corev1.RegisterFeedbackServiceServer(a.rpc, feedback.NewService(feedbackStore, a.blobs, a.clock, build, a.log))
+		api := &feedback.HTTP{Store: feedbackStore, Blobs: a.blobs, Clock: a.clock, Log: a.log, Token: cfg.FeedbackToken}
+		if cfg.BaseURL != nil {
+			api.Base = cfg.BaseURL.String()
+		}
+		routes = api.Register
+	}
 
 	if a.listener == nil {
 		// The one place under internal/ that opens a listening socket (gate in ci/gates-inner.sh).
@@ -161,7 +215,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.http = &http.Server{
 		Handler: httpapi.NewHandler(httpapi.Options{
 			Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL,
-			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc,
+			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, Routes: routes,
 			School: httpapi.SchoolSource{
 				School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
 				ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
@@ -223,7 +277,8 @@ func (a *App) Addr() net.Addr { return a.listener.Addr() }
 // itself when its listener failed. Shutdown then returns why.
 func (a *App) Done() <-chan struct{} { return a.served }
 
-// Ready is the /readyz check: the database answers and the schema is current.
+// Ready is the /readyz check: the database answers, the schema is current, the blob directory is
+// writable and its volume more than 10 % free.
 func (a *App) Ready(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
@@ -236,17 +291,27 @@ func (a *App) Ready(ctx context.Context) error {
 		a.log.Warn("not ready", "check", "migrations", "pending", pending)
 		return fmt.Errorf("app: %d migrations pending", pending)
 	}
+	if err := a.blobs.Writable(); err != nil {
+		a.log.Warn("not ready", "check", "blob_dir")
+		return err
+	}
+	if free, err := a.blobs.FreeFraction(); err != nil || free < minFreeDisk {
+		a.log.Warn("not ready", "check", "disk")
+		return errors.New("app: the blob volume is nearly full")
+	}
 	return nil
 }
 
 // Quiesce returns when the installation has nothing left to do at the current
 // clock time: every due job has run, also one the runner had already started,
-// and (from slice K4) the outbox is drained. It runs the due work itself and
-// does not wait for the runner's next look. The test build calls it after
-// moving the clock.
+// and the outbox is drained: every committed event is stamped and handed to
+// the streams. It runs the due work itself and does not wait for the runner's
+// or the relay's next look. The test build calls it after moving the clock.
 func (a *App) Quiesce(ctx context.Context) error {
-	_, err := a.jobs.RunDue(ctx)
-	return err
+	if _, err := a.jobs.RunDue(ctx); err != nil {
+		return err
+	}
+	return a.relay.Drain(ctx)
 }
 
 // Stats returns the live counters.
@@ -255,10 +320,14 @@ func (a *App) Stats() Stats {
 	if a.rpc != nil {
 		rpc = a.rpc.Stats()
 	}
+	var subscribers int64
+	if a.hub != nil {
+		subscribers = int64(a.hub.Count())
+	}
 	a.busyMu.Lock()
 	defer a.busyMu.Unlock()
 	return Stats{
-		Connections: int64(len(a.busy)) + rpc.ActiveConnections, Streams: rpc.ActiveStreams,
+		Connections: int64(len(a.busy)) + rpc.ActiveConnections, Streams: rpc.ActiveStreams, Subscribers: subscribers,
 		AuthRejected: rpc.AuthRejected, ConnectionsRejected: rpc.ConnectionsRejected,
 	}
 }
@@ -295,6 +364,15 @@ func (a *App) Shutdown(ctx context.Context) error {
 			err = ctx.Err()
 		}
 	}
+	a.stopRelay()
+	select {
+	case <-a.relayDone:
+	case <-ctx.Done():
+		if err == nil {
+			err = ctx.Err()
+		}
+	}
+	defer a.blobs.Close()
 	// pool.Close waits until every borrowed connection is back.
 	closed := make(chan struct{})
 	go func() {

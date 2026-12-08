@@ -1,0 +1,86 @@
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { Observable, Subject, Subscription, filter } from 'rxjs';
+import { Event, SubscribeResponse, EventServiceDefinition } from '../../../gen/schulkern/events/v1/events';
+
+/**
+ * The live stream of the signed-in person (EventService.Subscribe, REALTIME-AND-TRANSPORT §2): one
+ * resilient stream per shell, resumed after a reconnect from the last published_seq it applied, so
+ * nothing is lost and nothing comes twice. The envelope is all the shell knows: a feature's lazy
+ * store takes the events of its type (`of(type)`) and decodes the payload itself; on `snapshots`
+ * it reloads through its unary RPCs (more missed than the server replays, or a restored server).
+ */
+@Injectable()
+export class EventStream {
+  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly events = new Subject<Event>();
+  private readonly snapshot = new Subject<void>();
+  private subscription: Subscription | null = null;
+  private readonly cursor = new EventCursor();
+
+  /** Emits when the stores must reload. */
+  readonly snapshots: Observable<void> = this.snapshot.asObservable();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop());
+  }
+
+  /** The events of one type, in published order. */
+  of(type: string): Observable<Event> {
+    return this.events.pipe(filter((event) => event.type === type));
+  }
+
+  /** Opens the stream; a second call does nothing. */
+  start(): void {
+    if (this.subscription) return;
+    this.subscription = this.transport
+      .resilientStream(
+        EventServiceDefinition,
+        EventServiceDefinition.methods.subscribe,
+        () => ({ lastSeenPubSeq: this.cursor.lastSeen }),
+        // A stream the server reset for falling behind resumes like one cut by a reconnect.
+        { retryOn: [GrpcStatus.UNAVAILABLE, GrpcStatus.RESOURCE_EXHAUSTED] },
+      )
+      .subscribe({
+        next: (batch) => this.apply(batch),
+        error: (error: unknown) => console.warn('the event stream ended', error),
+      });
+  }
+
+  /** Closes the stream (sign-out, leaving the shell). */
+  stop(): void {
+    this.subscription?.unsubscribe();
+    this.subscription = null;
+  }
+
+  private apply(batch: SubscribeResponse): void {
+    const fresh = this.cursor.take(batch);
+    if (fresh === null) this.snapshot.next();
+    else for (const event of fresh) this.events.next(event);
+  }
+}
+
+/**
+ * Where a browser stands in the stream: the published_seq up to which it has everything. It drops
+ * what it has already applied (a replay after a resume can repeat an event) and moves to the head of
+ * every batch, so the next resume starts there.
+ */
+export class EventCursor {
+  lastSeen = 0n;
+
+  /** The events of a batch that are new, in order; null when the stores must reload instead. */
+  take(batch: SubscribeResponse): Event[] | null {
+    if (batch.snapshotRequired) {
+      this.lastSeen = batch.head;
+      return null;
+    }
+    const fresh: Event[] = [];
+    for (const event of batch.events) {
+      if (event.publishedSeq <= this.lastSeen) continue;
+      this.lastSeen = event.publishedSeq;
+      fresh.push(event);
+    }
+    if (batch.head > this.lastSeen) this.lastSeen = batch.head;
+    return fresh;
+  }
+}

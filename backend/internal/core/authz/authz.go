@@ -114,6 +114,11 @@ type Action string
 // POST /auth/ws-ticket, SessionService.WhoAmI): the PROFILES §3 row "Own account and notifications".
 const ActionOwnSession Action = "auth.session.own"
 
+// ActionOwnFeedback is sending feedback on a test build and reading one's own items
+// (FeedbackService): the PROFILES §3 row "Feedback on the test instance", ◐ own for every role.
+// Where feedback is off (production) the service is not registered and answers UNIMPLEMENTED.
+const ActionOwnFeedback Action = "feedback.own"
+
 // Allow decides. Everything that no rule below allows is denied: an unknown
 // action, nobody, a subject without a valid role.
 func Allow(s Subject, action Action) bool {
@@ -121,8 +126,8 @@ func Allow(s Subject, action Action) bool {
 		return false
 	}
 	switch action {
-	case ActionOwnSession:
-		return true // every signed-in person, whatever the role
+	case ActionOwnSession, ActionOwnFeedback:
+		return true // every signed-in person, whatever the role; the data is the caller's own
 	}
 	return false
 }

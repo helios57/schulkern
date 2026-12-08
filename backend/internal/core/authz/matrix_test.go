@@ -1,6 +1,8 @@
 package authz_test
 
 import (
+	"io/fs"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -10,10 +12,32 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	// Every generated package registers its services; a new package is added here.
+	// Every generated package registers its services; a new package is added here, and
+	// TestMatrix_seesEveryProtoFile fails until it is.
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
+
+// Every .proto file under proto/ is registered by an import above, so no service escapes the matrix.
+func TestMatrix_seesEveryProtoFile(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..", "proto")
+	found := 0
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".proto") {
+			return err
+		}
+		found++
+		rel, _ := filepath.Rel(root, path)
+		if _, err := protoregistry.GlobalFiles.FindFileByPath(filepath.ToSlash(rel)); err != nil {
+			t.Errorf("%s is not registered: add a blank import of its generated package to matrix_test.go", rel)
+		}
+		return nil
+	})
+	if err != nil || found == 0 {
+		t.Fatalf("no .proto file found under %s: %v", root, err)
+	}
+}
 
 // The authorization matrix (REQ-TECH-QA-008, AGENTS.md §6.7): every RPC × persona, with the
 // expected decision, from PROFILES §3 by way of PROTO-CONTRACTS §5. An RPC of the generated code
@@ -24,6 +48,11 @@ import (
 var matrix = map[string]map[string]bool{
 	// Own account and notifications: every signed-in person.
 	"/schulkern.core.v1.SessionService/WhoAmI": {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
+	// The live stream of the own scopes: every signed-in person.
+	"/schulkern.events.v1.EventService/Subscribe": {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
+	// Feedback on the test instance: ◐ own for every role.
+	"/schulkern.core.v1.FeedbackService/Send":     {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
+	"/schulkern.core.v1.FeedbackService/ListMine": {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
 }
 
 func subjects() map[string]authz.Subject {

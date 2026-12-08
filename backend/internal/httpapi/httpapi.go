@@ -38,6 +38,9 @@ type Options struct {
 	School SchoolSource
 	// RPC is the NgGoRPC server (NewRPCServer); with it the socket upgrades at RPCPath.
 	RPC *wsgrpc.Server
+	// Routes registers the routes of core packages that serve plain HTTP of their own (the feedback
+	// routes of internal/core/feedback); nil registers none.
+	Routes func(mux *http.ServeMux)
 }
 
 // NewHandler returns the handler for the whole surface.
@@ -68,6 +71,9 @@ func NewHandler(opts Options) http.Handler {
 	}
 	if opts.School.School != nil && opts.School.ThemeCSS != nil {
 		opts.School.register(mux)
+	}
+	if opts.Routes != nil {
+		opts.Routes(mux)
 	}
 	mux.Handle("GET /", spa(opts.Web))
 	return securityHeaders(contentSecurityPolicy(opts.BaseURL), mux)

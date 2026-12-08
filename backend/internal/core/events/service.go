@@ -1,0 +1,167 @@
+package events
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+)
+
+const (
+	// Heartbeat is the pause between two empty batches on a quiet stream: wsgrpc ends a stream
+	// that is silent for its IdleTimeout (5 min), and the client re-issues a stream only on
+	// UNAVAILABLE (REALTIME-AND-TRANSPORT §2.6).
+	Heartbeat = 60 * time.Second
+	// MaxReplay is how many missed events a resuming client gets; beyond that it reloads
+	// (REQ-TECH-RPC-005).
+	MaxReplay = 500
+	// maxBatch is the most events one batch carries.
+	maxBatch = 64
+)
+
+// Service implements EventService.
+type Service struct {
+	eventsv1.UnimplementedEventServiceServer
+	pool *pgxpool.Pool
+	hub  *Hub
+	// Heartbeat is the pause between two empty batches; Heartbeat by default.
+	Heartbeat time.Duration
+}
+
+// NewService returns the service.
+func NewService(pool *pgxpool.Pool, hub *Hub) *Service {
+	return &Service{pool: pool, hub: hub, Heartbeat: Heartbeat}
+}
+
+// Scopes are the scopes a principal's stream receives, decided by the server: the person's own
+// data and what goes to the whole school. Role and relationship scopes arrive with their slices.
+func Scopes(p session.Principal) []string {
+	return []string{UserScope(p.UserID), ScopeSchool}
+}
+
+// Subscribe registers with the hub first, then replays what the client missed up to the head of
+// that moment, then forwards live events; so no event falls between the replay and the live part.
+func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerStreamingServer[eventsv1.SubscribeResponse]) error {
+	ctx := stream.Context()
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return status.Error(codes.Unauthenticated, "no session")
+	}
+	scopes := Scopes(p)
+	sub, head := s.hub.Subscribe(scopes)
+	defer s.hub.Unsubscribe(sub)
+
+	first := &eventsv1.SubscribeResponse{Head: head}
+	last := req.GetLastSeenPubSeq()
+	switch {
+	case last > head || last < 0:
+		// The client knows more than the server (a restored database, the nightly reset): reload.
+		first.SnapshotRequired = &eventsv1.SnapshotRequired{}
+	case last > 0 && last < head:
+		missed, err := s.replay(ctx, last, head, scopes)
+		if err != nil {
+			return status.Error(codes.Unavailable, "replay failed")
+		}
+		if len(missed) > MaxReplay {
+			first.SnapshotRequired = &eventsv1.SnapshotRequired{}
+		} else {
+			first.Events = missed
+		}
+	}
+	if err := stream.Send(first); err != nil {
+		return err
+	}
+	sent := head
+
+	ctx, cancel := context.WithCancel(ctx)
+	beats := make(chan struct{})
+	beating := make(chan struct{})
+	go func() {
+		defer close(beating)
+		for clock.Wait(ctx, s.Heartbeat) == nil {
+			select {
+			case beats <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	defer func() {
+		cancel()
+		<-beating
+	}()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-beats:
+			if err := stream.Send(&eventsv1.SubscribeResponse{Head: sent}); err != nil {
+				return err
+			}
+		case e, open := <-sub.Events():
+			if !open {
+				return status.Error(codes.ResourceExhausted, "the stream fell behind; resume")
+			}
+			batch := &eventsv1.SubscribeResponse{}
+			add := func(e Event) {
+				if e.Seq > sent {
+					batch.Events = append(batch.Events, wire(e))
+					sent = e.Seq
+				}
+			}
+			add(e)
+		more:
+			for len(batch.Events) < maxBatch {
+				select {
+				case e, open := <-sub.Events():
+					if !open {
+						break more
+					}
+					add(e)
+				default:
+					break more
+				}
+			}
+			if len(batch.Events) == 0 {
+				continue
+			}
+			batch.Head = sent
+			if err := stream.Send(batch); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+// replay reads the events after last up to head that the scopes may see; one more than
+// MaxReplay tells that there are too many.
+func (s *Service) replay(ctx context.Context, last, head int64, scopes []string) ([]*eventsv1.Event, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT published_seq, type, entity_id::text, row_version, payload
+		FROM domain_events
+		WHERE published_seq > $1 AND published_seq <= $2 AND scopes && $3::text[]
+		ORDER BY published_seq
+		LIMIT $4`, last, head, scopes, MaxReplay+1)
+	if err != nil {
+		return nil, fmt.Errorf("events: replay: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*eventsv1.Event, error) {
+		e := &eventsv1.Event{}
+		err := row.Scan(&e.PublishedSeq, &e.Type, &e.EntityId, &e.RowVersion, &e.Payload)
+		return e, err
+	})
+}
+
+func wire(e Event) *eventsv1.Event {
+	return &eventsv1.Event{PublishedSeq: e.Seq, Type: e.Type, EntityId: e.EntityID, RowVersion: e.RowVersion, Payload: e.Payload}
+}

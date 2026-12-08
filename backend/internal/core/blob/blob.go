@@ -1,0 +1,105 @@
+// Package blob is the file store (REQ-TECH-DB-006): content-addressed files under one directory
+// (SCHULKERN_BLOB_DIR), opened as an os.Root so no name can leave it. A file is named by the
+// SHA-256 of its content and verified against it on every read.
+package blob
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"regexp"
+)
+
+var (
+	// ErrNotFound means no file has that name.
+	ErrNotFound = errors.New("blob: not found")
+	// ErrCorrupt means the file's content no longer matches its name.
+	ErrCorrupt = errors.New("blob: the content does not match its SHA-256")
+	// ErrBadKey means the text is not a SHA-256 in lower-case hex.
+	ErrBadKey = errors.New("blob: not a SHA-256 name")
+)
+
+var keyPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// Store is the blob directory.
+type Store struct {
+	root *os.Root
+}
+
+// Open opens (and creates, if missing) the directory.
+func Open(dir string) (*Store, error) {
+	if dir == "" {
+		return nil, errors.New("blob: no directory")
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, fmt.Errorf("blob: creating the directory: %w", err)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, fmt.Errorf("blob: opening the directory: %w", err)
+	}
+	return &Store{root: root}, nil
+}
+
+// Close releases the directory.
+func (s *Store) Close() error { return s.root.Close() }
+
+// path spreads the files over 256 subdirectories by the first two hex digits.
+func path(key string) (dir, name string) { return key[:2], key[:2] + "/" + key }
+
+// Put stores data and returns its name, the SHA-256 in hex. Storing the same content twice is one file.
+// The file is written under a temporary name and renamed, so a reader never sees half of it.
+func (s *Store) Put(data []byte) (string, error) {
+	sum := sha256.Sum256(data)
+	key := hex.EncodeToString(sum[:])
+	dir, name := path(key)
+	if _, err := s.root.Stat(name); err == nil {
+		return key, nil
+	}
+	if err := s.root.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("blob: %w", err)
+	}
+	tmp := dir + "/.tmp-" + rand.Text()
+	if err := s.root.WriteFile(tmp, data, 0o600); err != nil {
+		_ = s.root.Remove(tmp)
+		return "", fmt.Errorf("blob: %w", err)
+	}
+	if err := s.root.Rename(tmp, name); err != nil {
+		_ = s.root.Remove(tmp)
+		return "", fmt.Errorf("blob: %w", err)
+	}
+	return key, nil
+}
+
+// Get reads a file and checks it against its name.
+func (s *Store) Get(key string) ([]byte, error) {
+	if !keyPattern.MatchString(key) {
+		return nil, ErrBadKey
+	}
+	_, name := path(key)
+	data, err := s.root.ReadFile(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("blob: %w", err)
+	}
+	sum := sha256.Sum256(data)
+	if hex.EncodeToString(sum[:]) != key {
+		return nil, ErrCorrupt
+	}
+	return data, nil
+}
+
+// Writable reports whether a file can be created in the directory (the /readyz check).
+func (s *Store) Writable() error {
+	tmp := ".ready-" + rand.Text()
+	if err := s.root.WriteFile(tmp, nil, 0o600); err != nil {
+		return fmt.Errorf("blob: the directory is not writable: %w", err)
+	}
+	return s.root.Remove(tmp)
+}

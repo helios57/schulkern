@@ -5,6 +5,10 @@ package authz
 // the matrix test (matrix_test.go) fails on every RPC of the generated code without a row.
 var rpcRules = map[string]Action{
 	"/schulkern.core.v1.SessionService/WhoAmI": ActionOwnSession,
+	// The live stream: the person's own scopes only, which the server derives (internal/core/events).
+	"/schulkern.events.v1.EventService/Subscribe": ActionOwnSession,
+	"/schulkern.core.v1.FeedbackService/Send":     ActionOwnFeedback,
+	"/schulkern.core.v1.FeedbackService/ListMine": ActionOwnFeedback,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

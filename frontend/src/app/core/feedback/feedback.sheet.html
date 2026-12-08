@@ -1,0 +1,163 @@
+<section class="sk-fb-dialog" role="dialog" aria-modal="true" aria-labelledby="sk-fb-title" data-e2e="feedback.sheet">
+  <header class="sk-topbar">
+    <h2 class="sk-h3 sk-grow" id="sk-fb-title">{{ i18n.t('feedback.title') }}</h2>
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon sk-fb-x"
+      [attr.aria-label]="i18n.t('feedback.close')"
+      (click)="closed.emit()"
+      data-e2e="feedback.close"
+    >
+      <sk-icon name="close" />
+    </button>
+  </header>
+
+  @if (view() === 'form') {
+    <form class="sk-form sk-fb-body" novalidate (submit)="send($event)" data-e2e="feedback.form">
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('feedback.lead') }}</p>
+
+      <sk-field
+        [label]="i18n.t('feedback.note')"
+        [help]="i18n.t('feedback.note.help')"
+        [error]="problem() === 'note' ? i18n.t('feedback.note.missing') : undefined"
+      >
+        <textarea
+          #note
+          skInput
+          name="note"
+          rows="4"
+          [value]="text()"
+          (input)="text.set(note.value)"
+          data-e2e="feedback.note"
+        ></textarea>
+      </sk-field>
+
+      <div class="sk-field">
+        <div class="sk-label" id="sk-fb-image">
+          {{ i18n.t('feedback.image') }}
+          <span class="sk-muted sk-fw-normal">{{ i18n.t('feedback.image.optional') }}</span>
+        </div>
+        <input
+          #file
+          type="file"
+          class="sk-vh"
+          tabindex="-1"
+          aria-hidden="true"
+          accept="image/png,image/jpeg,image/webp,image/*"
+          (change)="pick(file)"
+          data-e2e="feedback.image.input"
+        />
+        @if (image(); as picked) {
+          <div class="sk-row sk-fb-picked" data-e2e="feedback.image.picked">
+            <sk-icon name="image" />
+            <span class="sk-grow sk-min0">
+              <span class="sk-strong sk-block sk-wrap-anywhere" data-e2e="feedback.image.name">{{ picked.name }}</span>
+              <span class="sk-xs sk-muted sk-num" data-e2e="feedback.image.size">{{ size(picked.size) }}</span>
+            </span>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('feedback.image.remove')"
+              (click)="detach()"
+              data-e2e="feedback.image.remove"
+            >
+              <sk-icon name="close" />
+            </button>
+          </div>
+        } @else {
+          <button type="button" class="sk-drop sk-fb-drop" (click)="file.click()" data-e2e="feedback.image.add">
+            <sk-icon name="image" />
+            <span class="sk-strong sk-fb-drop-title" id="sk-fb-image-add">{{ i18n.t('feedback.image.add') }}</span>
+            <span class="sk-xs">{{ i18n.t('feedback.image.hint') }}</span>
+          </button>
+        }
+        @if (problem() === 'image') {
+          <span class="sk-error" role="alert" data-e2e="feedback.image.unusable">{{
+            i18n.t('feedback.image.unusable')
+          }}</span>
+        }
+      </div>
+
+      <section class="sk-fb-context" aria-labelledby="sk-fb-context">
+        <h3 class="sk-over sk-m0" id="sk-fb-context">{{ i18n.t('feedback.context') }}</h3>
+        <dl class="sk-kv">
+          <dt class="sk-mt0">{{ i18n.t('feedback.context.page') }}</dt>
+          <dd class="sk-wrap-anywhere" data-e2e="feedback.context.page">{{ route() }}</dd>
+          <dt>{{ i18n.t('feedback.context.build') }}</dt>
+          <dd class="sk-num" data-e2e="feedback.context.build">{{ build() }}</dd>
+          <dt>{{ i18n.t('feedback.context.locale') }}</dt>
+          <dd data-e2e="feedback.context.locale">{{ i18n.locale() }}</dd>
+          <dt>{{ i18n.t('feedback.context.viewport') }}</dt>
+          <dd class="sk-num" data-e2e="feedback.context.viewport">{{ viewport() }}</dd>
+        </dl>
+      </section>
+
+      @if (problem() === 'server') {
+        <p class="sk-error sk-m0" role="alert" data-e2e="feedback.failed">
+          <sk-icon name="alert" /> {{ i18n.t('feedback.failed') }}
+        </p>
+      }
+      <div class="sk-actions sk-fb-actions">
+        <button skButton (click)="closed.emit()" data-e2e="feedback.cancel">{{ i18n.t('feedback.cancel') }}</button>
+        <button
+          skButton
+          variant="primary"
+          type="submit"
+          [disabled]="sending()"
+          [attr.aria-busy]="sending() ? 'true' : null"
+          data-e2e="feedback.send"
+        >
+          {{ i18n.t('feedback.send') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="sk-fb-sent" role="status" data-e2e="feedback.sent">
+      <div class="sk-badge-icon sk-badge-icon--ok" aria-hidden="true"><sk-icon name="check" /></div>
+      <h3 class="sk-h2 sk-m0" data-e2e="feedback.sent.title">{{ i18n.t('feedback.sent.title') }}</h3>
+      <p class="sk-m0 sk-fb-sent-text" data-e2e="feedback.sent.text">
+        {{ sentWithImage() ? i18n.t('feedback.sent.textImage') : i18n.t('feedback.sent.text') }}
+      </p>
+      <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="feedback.sent.meta">{{ sentMeta() }}</p>
+      <div class="sk-actions sk-fb-sent-actions">
+        <button skButton (click)="again()" data-e2e="feedback.again">{{ i18n.t('feedback.again') }}</button>
+        <button skButton variant="primary" (click)="closed.emit()" data-e2e="feedback.back">
+          {{ i18n.t('feedback.back') }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <section class="sk-fb-mine" aria-labelledby="sk-fb-mine" data-e2e="feedback.mine">
+    <div class="sk-cluster">
+      <h3 class="sk-h3 sk-grow" id="sk-fb-mine">{{ i18n.t('feedback.mine.title') }}</h3>
+      <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('feedback.mine.live') }}</span>
+    </div>
+    @if (store.items().length > 0) {
+      <ul class="sk-list" data-e2e="feedback.mine.list">
+        @for (item of store.items(); track item.id) {
+          <li data-e2e="feedback.mine.item" [attr.data-number]="item.number">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="feedback.mine.note">{{ item.note }}</span>
+              <span class="sk-list-meta sk-num" data-e2e="feedback.mine.meta">{{ meta(item) }}</span>
+            </span>
+            @if (item.status === Closed) {
+              <span skChip tone="ok" data-e2e="feedback.mine.status"
+                ><sk-icon name="check" />{{ i18n.t('feedback.mine.closed') }}</span
+              >
+            } @else {
+              <span skChip tone="accent" data-e2e="feedback.mine.status"
+                ><sk-icon name="clock" />{{ i18n.t('feedback.mine.open') }}</span
+              >
+            }
+          </li>
+        }
+      </ul>
+    } @else if (store.loaded()) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="feedback.mine.empty">{{ i18n.t('feedback.mine.empty') }}</p>
+    }
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('feedback.mine.hint') }}</p>
+  </section>
+</section>

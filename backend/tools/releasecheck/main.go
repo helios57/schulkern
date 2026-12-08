@@ -73,6 +73,13 @@ func check(binary string) (summary string, err error) {
 		}
 	}()
 
+	// The blob directory of the installation, removed afterwards.
+	blobDir, err := os.MkdirTemp("", "schulkern-blobs-")
+	if err != nil {
+		return "", notMeasured{err}
+	}
+	defer os.RemoveAll(blobDir)
+
 	// A free port: taken and given back; the binary opens it itself.
 	probe, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -104,6 +111,7 @@ func check(binary string) (summary string, err error) {
 		"SMTP_HOST=127.0.0.1",
 		"SMTP_PORT=1",
 		"SMTP_FROM=schule@demo.schulkern.test",
+		"SCHULKERN_BLOB_DIR=" + blobDir,
 	}
 	cmd.Stdout, cmd.Stderr = &log, &log
 	if err := cmd.Start(); err != nil {

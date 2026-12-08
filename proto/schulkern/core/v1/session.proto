@@ -31,6 +31,11 @@ message WhoAmIResponse {
   Appearance appearance = 8;
   // de-CH, fr-CH, it-CH or en.
   string locale = 9;
+  // SCHULKERN_ENV of the installation: production, test or development. The Feedback button
+  // shows only outside production (ADR-25).
+  string env = 10;
+  // The build the server runs: the short commit SHA, "dev" for a build without one.
+  string build = 11;
 }
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).

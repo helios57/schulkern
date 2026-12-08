@@ -716,11 +716,11 @@ must_fail "an untagged test that passed only on a retry" '"the shell is served" 
 playwright_report expected passed passed core-only extra-expected-passed-
 must_fail "an untagged test without a result" '"the shell is served" did not pass .*results none' steps_results
 # The one skipped test that is allowed: test.fixme with the tag of an open step of the current milestone.
-echo "test.fixme('not built yet @UJ-13.E6', async () => {});" >> "$T/$SPEC"
-playwright_report expected passed passed core-only fixme-UJ-13.E6
+echo "test.fixme('not built yet @UJ-13.E4', async () => {});" >> "$T/$SPEC"
+playwright_report expected passed passed core-only fixme-UJ-13.E4
 must_pass "steps (results, with a tagged test.fixme of an open slice)" steps_results
 plant_tests
-must_fail "a skipped test with the tag of an open step that is not test.fixme in the sources" '"not built yet @UJ-13\.E6" did not pass' steps_results
+must_fail "a skipped test with the tag of an open step that is not test.fixme in the sources" '"not built yet @UJ-13\.E4" did not pass' steps_results
 playwright_report expected passed passed core-only fixme-UJ-01.E6
 must_fail "a second, skipped test with the tag of a finished step" 'UJ-01\.E6 .*holds 2 tests with this tag' steps_results
 echo '{"suites":[]}' > "$TMP/playwright.json"
@@ -770,7 +770,8 @@ must_fail "a tagged test that calls shot() for another step" "the test of UJ-01\
 restore "$SPEC" "$GOTEST" docs/PLAN.md
 rm -rf "$T/backend/internal/planted"
 cp -R "$ORIG/$REAL_K2" "$T/$REAL_K2"
-must_pass "steps (sources, the real tests of slice K2 back in place)" node "$T/ci/steps.mjs" check --root="$T"
+cp "$ORIG/$REAL_K3" "$T/$REAL_K3"
+must_pass "steps (sources, the real tests of slices K2 and K3 back in place)" node "$T/ci/steps.mjs" check --root="$T"
 
 # --- skipguard, once against a planted tree (its rules have Go tests) ------------------------------
 mkdir -p "$TMP/skip/pkg"

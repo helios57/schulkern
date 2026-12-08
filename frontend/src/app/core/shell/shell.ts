@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ComponentRef,
+  ElementRef,
+  ViewContainerRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ConnectionState } from 'nggorpc';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { AuthService } from '../auth/auth.service';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -34,7 +45,7 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
  */
 @Component({
   selector: 'sk-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -54,6 +65,35 @@ export class Shell {
   protected readonly roleLabel = computed(() => this.label(this.session.view()));
   /** The socket is down and being restored: the system banner says so (live region). */
   protected readonly lost = computed(() => this.session.connection.state() === ConnectionState.Reconnecting);
+  /** Outside production every page has the Feedback button (ADR-25); production has no feedback. */
+  protected readonly feedback = computed(() => {
+    const env = this.session.me()?.env;
+    return !!env && env !== 'production';
+  });
+  /** The route the open feedback sheet was opened on; null while it is closed. */
+  protected readonly sheet = signal<string | null>(null);
+
+  private readonly sheetHost = viewChild('sheetHost', { read: ViewContainerRef });
+  private sheetRef: ComponentRef<unknown> | null = null;
+
+  /** Opens the sheet: its code, store and texts load only now (a lazy chunk). */
+  protected async openFeedback(): Promise<void> {
+    const route = this.router.url;
+    this.sheet.set(route);
+    const { FeedbackSheet } = await import('../feedback/feedback.sheet');
+    const host = this.sheetHost();
+    if (!host || this.sheet() !== route || this.sheetRef) return;
+    const ref = host.createComponent(FeedbackSheet);
+    ref.setInput('route', route);
+    ref.instance.closed.subscribe(() => this.closeFeedback());
+    this.sheetRef = ref;
+  }
+
+  protected closeFeedback(): void {
+    this.sheetRef?.destroy();
+    this.sheetRef = null;
+    this.sheet.set(null);
+  }
 
   protected label(role: Role): string {
     const key = ROLE_KEYS[role];

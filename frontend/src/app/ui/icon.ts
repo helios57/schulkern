@@ -11,6 +11,9 @@ const ICONS = {
   mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
   clock: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM12 8v4l3 2',
   phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
+  message: 'M4 5h16v11H9l-5 4z',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 7.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3z',
+  close: 'M6 6l12 12M18 6L6 18',
 } as const;
 
 export type IconName = keyof typeof ICONS;

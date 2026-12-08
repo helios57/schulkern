@@ -18,6 +18,7 @@ func TestLoadConfig(t *testing.T) {
 		"SMTP_USER":          "schule",
 		"SMTP_PASSWORD":      "hunter2",
 		"SMTP_FROM":          "schule@example.ch",
+		"SCHULKERN_BLOB_DIR": "/data/blobs",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -38,9 +39,27 @@ func TestLoadConfig(t *testing.T) {
 		"SMTP_HOST":             "mailpit",
 		"SMTP_PORT":             "1025",
 		"SMTP_FROM":             "schule@demo.schulkern.test",
+		"SCHULKERN_BLOB_DIR":    "/tmp/blobs",
 	}))
 	if err != nil || cfg.ListenAddr != ":8080" || cfg.BaseURL.Scheme != "http" || cfg.SMTP.Addr() != "mailpit:1025" || cfg.SMTP.User != "" {
 		t.Fatalf("development: %+v, %v", cfg, err)
+	}
+	if !cfg.Feedback() || cfg.FeedbackToken != "" || cfg.BlobDir != "/tmp/blobs" {
+		t.Fatalf("development takes feedback, without a token the routes refuse: %+v", cfg)
+	}
+
+	// The test instance takes feedback with its token; production has none and ignores a token.
+	token := strings.Repeat("t", 32)
+	vars := map[string]string{
+		"SCHULKERN_ENV": "test", "SCHULKERN_BASE_URL": "https://test.example.ch", "SCHULKERN_DB_URL": "postgres://x@postgres/schulkern",
+		"SMTP_HOST": "smtp.example.ch", "SMTP_FROM": "schule@example.ch", "SCHULKERN_BLOB_DIR": "/data/blobs", "SCHULKERN_FEEDBACK_TOKEN": token,
+	}
+	if cfg, err := LoadConfig(env(vars)); err != nil || !cfg.Feedback() || cfg.FeedbackToken != token {
+		t.Fatalf("test: %+v, %v", cfg, err)
+	}
+	vars["SCHULKERN_ENV"] = "production"
+	if cfg, err := LoadConfig(env(vars)); err != nil || cfg.Feedback() || cfg.FeedbackToken != "" {
+		t.Fatalf("production: %+v, %v", cfg, err)
 	}
 }
 
@@ -51,6 +70,7 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 		"SCHULKERN_DB_URL":   "postgres://schulkern_app:hunter2@postgres:5432/schulkern",
 		"SMTP_HOST":          "smtp.example.ch",
 		"SMTP_FROM":          "schule@example.ch",
+		"SCHULKERN_BLOB_DIR": "/data/blobs",
 	}
 	cases := []struct {
 		name, key, value, want string
@@ -70,6 +90,9 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 		{"a port out of range", "SMTP_PORT", "70000", "SMTP_PORT must be a port number"},
 		{"a user without a password", "SMTP_USER", "schule", "SMTP_USER and SMTP_PASSWORD must be set together"},
 		{"a password without a user", "SMTP_PASSWORD", "hunter2", "SMTP_USER and SMTP_PASSWORD must be set together"},
+		{"no blob directory", "SCHULKERN_BLOB_DIR", "", "SCHULKERN_BLOB_DIR is required"},
+		{"no feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "", "SCHULKERN_FEEDBACK_TOKEN is required on the test instance"},
+		{"a short feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "hunter2", "SCHULKERN_FEEDBACK_TOKEN must have at least 32 characters"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -78,7 +101,7 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 				vars[k] = v
 			}
 			vars[tc.key] = tc.value
-			if tc.name == "http in test" {
+			if tc.name == "http in test" || strings.Contains(tc.name, "in test") {
 				vars["SCHULKERN_ENV"] = "test"
 			}
 			_, err := LoadConfig(env(vars))
@@ -92,7 +115,7 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 	}
 
 	_, err := LoadConfig(env(nil))
-	for _, want := range []string{"SCHULKERN_ENV", "SCHULKERN_BASE_URL", "SCHULKERN_DB_URL", "SMTP_HOST", "SMTP_FROM"} {
+	for _, want := range []string{"SCHULKERN_ENV", "SCHULKERN_BASE_URL", "SCHULKERN_DB_URL", "SMTP_HOST", "SMTP_FROM", "SCHULKERN_BLOB_DIR"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("err = %v; want every missing variable named, also %s", err, want)
 		}

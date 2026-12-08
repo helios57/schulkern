@@ -15,6 +15,8 @@ const mirjam: WhoAmIResponse = {
   today: { year: 2027, month: 1, day: 11 },
   appearance: undefined,
   locale: 'de-CH',
+  env: 'development',
+  build: 'dev',
 };
 
 describe('SessionStore', () => {

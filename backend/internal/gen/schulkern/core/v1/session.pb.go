@@ -250,7 +250,12 @@ type WhoAmIResponse struct {
 	Today      *v1.LocalDate `protobuf:"bytes,7,opt,name=today,proto3" json:"today,omitempty"`
 	Appearance *Appearance   `protobuf:"bytes,8,opt,name=appearance,proto3" json:"appearance,omitempty"`
 	// de-CH, fr-CH, it-CH or en.
-	Locale        string `protobuf:"bytes,9,opt,name=locale,proto3" json:"locale,omitempty"`
+	Locale string `protobuf:"bytes,9,opt,name=locale,proto3" json:"locale,omitempty"`
+	// SCHULKERN_ENV of the installation: production, test or development. The Feedback button
+	// shows only outside production (ADR-25).
+	Env string `protobuf:"bytes,10,opt,name=env,proto3" json:"env,omitempty"`
+	// The build the server runs: the short commit SHA, "dev" for a build without one.
+	Build         string `protobuf:"bytes,11,opt,name=build,proto3" json:"build,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -348,6 +353,20 @@ func (x *WhoAmIResponse) GetLocale() string {
 	return ""
 }
 
+func (x *WhoAmIResponse) GetEnv() string {
+	if x != nil {
+		return x.Env
+	}
+	return ""
+}
+
+func (x *WhoAmIResponse) GetBuild() string {
+	if x != nil {
+		return x.Build
+	}
+	return ""
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
 // Stored per person from slice 1C.2; until then every person has the defaults.
 type Appearance struct {
@@ -416,7 +435,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\xd3\x02\n" +
+	"\rWhoAmIRequest\"\xfb\x02\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -429,7 +448,10 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"appearance\x18\b \x01(\v2\x1d.schulkern.core.v1.AppearanceR\n" +
 	"appearance\x12\x16\n" +
-	"\x06locale\x18\t \x01(\tR\x06locale\"\x95\x01\n" +
+	"\x06locale\x18\t \x01(\tR\x06locale\x12\x10\n" +
+	"\x03env\x18\n" +
+	" \x01(\tR\x03env\x12\x14\n" +
+	"\x05build\x18\v \x01(\tR\x05build\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +

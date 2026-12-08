@@ -3,6 +3,7 @@
   "start.lead": "Tu es connecté·e à {school}.",
   "nav.label": "Navigation principale",
   "nav.start": "Accueil",
+  "feedback.open": "Feedback",
   "account.label": "Compte de {name}",
   "account.view": "Vue",
   "account.signout": "Se déconnecter",

@@ -1,0 +1,44 @@
+// EventService: the live stream of the outbox (PROTO-CONTRACTS §3, REALTIME-AND-TRANSPORT §2).
+// REQ-TECH-RPC-001, REQ-TECH-RPC-002, REQ-TECH-RPC-005, REQ-TECH-DB-003. Imports no feature message:
+// the payload is decoded by the lazy store of the feature that owns the event type.
+syntax = "proto3";
+
+package schulkern.events.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1;eventsv1";
+
+// The events a signed-in person may see, in published order. Authorization row: "Own account and
+// notifications" (PROFILES §3); which events reach the stream is decided by the scopes the server
+// derives from the session, never by the request.
+service EventService {
+  // Replays the missed events after last_seen_pub_seq (at most 500), then streams new ones. An
+  // empty batch every 60 s keeps the stream alive. When the client is too far behind, the batch
+  // carries snapshot_required and the stores reload through their unary RPCs.
+  rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
+}
+
+message SubscribeRequest {
+  // The published_seq of the last event the client applied; 0 for a fresh start.
+  int64 last_seen_pub_seq = 1;
+}
+
+message SubscribeResponse {
+  repeated Event events = 1;
+  // Set when the missed events cannot be replayed: reload, then continue from head.
+  SnapshotRequired snapshot_required = 2;
+  // The latest published_seq the server had when it sent this batch; a client resumes from it.
+  int64 head = 3;
+}
+
+message SnapshotRequired {}
+
+// The envelope of every live update (REQ-TECH-RPC-001).
+message Event {
+  int64 published_seq = 1;
+  // The full name of the payload message, e.g. "schulkern.core.v1.FeedbackItem".
+  string type = 2;
+  string entity_id = 3;
+  // A store drops an event whose row_version is not newer than the one it holds.
+  int64 row_version = 4;
+  bytes payload = 5;
+}

@@ -45,6 +45,14 @@ type Service struct {
 	auth     *auth.Service
 	clock    clock.Clock
 	features func() []string
+	env      string
+	build    string
+}
+
+// Installation sets what WhoAmI reports about the installation: SCHULKERN_ENV and the build ID.
+func (s *Service) Installation(env, build string) *Service {
+	s.env, s.build = env, build
+	return s
 }
 
 // New returns the service. features lists the enabled features (slice K7); nil means none.
@@ -81,6 +89,8 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 		// Stored per person from slice 1C.2 (users.appearance); until then the defaults.
 		Appearance: &corev1.Appearance{Scheme: corev1.Scheme_SCHEME_DEVICE, Contrast: corev1.Contrast_CONTRAST_NORMAL, TextSize: 100},
 		Locale:     id.Locale,
+		Env:        s.env,
+		Build:      s.build,
 	}, nil
 }
 

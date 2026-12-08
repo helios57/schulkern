@@ -2,10 +2,12 @@
 // nothing of this file reaches the bundle), so `ng build` fails on a key no dictionary holds.
 // One line per dictionary; ci/check-locales.mjs fails when a dictionary of src/i18n/de-CH is missing.
 import type auth from '../../../i18n/de-CH/auth.json';
+import type feedback from '../../../i18n/de-CH/feedback.json';
 import type shell from '../../../i18n/de-CH/shell.json';
 
 interface Dictionaries {
   auth: typeof auth;
+  feedback: typeof feedback;
   shell: typeof shell;
 }
 

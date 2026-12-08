@@ -3,6 +3,7 @@
   "start.lead": "Hai effettuato l’accesso a {school}.",
   "nav.label": "Navigazione principale",
   "nav.start": "Inizio",
+  "feedback.open": "Feedback",
   "account.label": "Account di {name}",
   "account.view": "Vista",
   "account.signout": "Esci",

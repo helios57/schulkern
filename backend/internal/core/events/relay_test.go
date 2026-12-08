@@ -1,0 +1,195 @@
+package events_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
+
+var at = time.Date(2027, 1, 11, 8, 0, 0, 0, time.UTC)
+
+// startRelay runs a relay on the pool until the test ends and returns once it leads (or not).
+func startRelay(t *testing.T, pool *pgxpool.Pool, hub *events.Hub) *events.Relay {
+	t.Helper()
+	r := events.NewRelay(pool, nil, hub, quiet())
+	ctx, cancel := context.WithCancel(context.Background())
+	ready, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		r.Run(ctx, ready)
+		close(done)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+	<-ready
+	return r
+}
+
+// appendEvent writes one event in a transaction of its own, as a change does.
+func appendEvent(t *testing.T, pool *pgxpool.Pool, scope, entity string, createdAt time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Error(err)
+		return
+	}
+	defer tx.Rollback(ctx)
+	if err := events.Append(ctx, tx, createdAt, events.New{Scopes: []string{scope}, Type: "test.Thing", EntityID: entity, RowVersion: 1, Payload: []byte{1}}); err != nil {
+		t.Error(err)
+		return
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Error(err)
+	}
+}
+
+func uuidN(n int) string {
+	const hex = "0123456789abcdef"
+	b := []byte("0190a000-0000-7000-8000-000000000000")
+	for i := len(b) - 1; n > 0; i-- {
+		b[i] = hex[n%16]
+		n /= 16
+	}
+	return string(b)
+}
+
+// REQ-TECH-DB-003: 50 writers commit at once while the relay stamps; every event gets a
+// published_seq, the numbers have no gap and no double, and a subscriber sees them in order.
+func TestRelay_fiftyConcurrentWritersLeaveNoGapInPublishedSeq(t *testing.T) {
+	pool := testfx.NewPool(t)
+	hub := events.NewHub()
+	r := startRelay(t, pool, hub)
+	if !r.Leading() {
+		t.Fatal("the only relay is not the leader")
+	}
+	sub, _ := hub.Subscribe([]string{"user:all"})
+	defer hub.Unsubscribe(sub)
+
+	const writers = 50
+	var wg sync.WaitGroup
+	for i := range writers {
+		wg.Go(func() {
+			// Instants that do not follow the commit order: the relay numbers what has committed.
+			appendEvent(t, pool, "user:all", uuidN(i+1), at.Add(time.Duration(writers-i)*time.Millisecond))
+		})
+		if i%10 == 0 {
+			wg.Go(func() {
+				if err := r.Drain(context.Background()); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+	}
+	wg.Wait()
+	if err := r.Drain(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := pool.Query(context.Background(), `SELECT published_seq FROM domain_events ORDER BY published_seq NULLS FIRST`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seqs []*int64
+	for rows.Next() {
+		var s *int64
+		if err := rows.Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		seqs = append(seqs, s)
+	}
+	if len(seqs) != writers {
+		t.Fatalf("%d events stored, want %d", len(seqs), writers)
+	}
+	for i, s := range seqs {
+		if s == nil || *s != int64(i+1) {
+			t.Fatalf("published_seq #%d = %v, want %d (no gap, none left unstamped)", i, s, i+1)
+		}
+	}
+	var cursor int64
+	if err := pool.QueryRow(context.Background(), `SELECT last_seq FROM outbox_cursor`).Scan(&cursor); err != nil || cursor != writers {
+		t.Fatalf("outbox_cursor.last_seq = %d (%v), want %d", cursor, err, writers)
+	}
+
+	seen := map[string]bool{}
+	var last int64
+	for range writers {
+		e := <-sub.Events()
+		if e.Seq != last+1 || seen[e.EntityID] {
+			t.Fatalf("event %d after %d (entity %s twice: %v)", e.Seq, last, e.EntityID, seen[e.EntityID])
+		}
+		seen[e.EntityID], last = true, e.Seq
+	}
+	if hub.Head() != writers {
+		t.Fatalf("hub head %d, want %d", hub.Head(), writers)
+	}
+}
+
+// One relay per database: a second instance does not lead and does not stamp.
+func TestRelay_aSecondInstanceIsNotTheLeader(t *testing.T) {
+	pool := testfx.NewPool(t)
+	first := startRelay(t, pool, events.NewHub())
+	otherHub := events.NewHub()
+	second := startRelay(t, pool, otherHub)
+	if !first.Leading() || second.Leading() {
+		t.Fatalf("leading: first %v, second %v; want exactly the first", first.Leading(), second.Leading())
+	}
+	sub, _ := otherHub.Subscribe([]string{"school"})
+	defer otherHub.Unsubscribe(sub)
+	appendEvent(t, pool, "school", uuidN(1), at)
+	if err := second.Drain(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.Drain(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	// The first relay may have stamped it already on its notification; the second never does.
+	select {
+	case e := <-sub.Events():
+		t.Fatalf("the second relay published %+v", e)
+	default:
+	}
+}
+
+// The relay's connection is cut (the database restarted, a network failure): it reconnects after
+// its backoff, leads again, and what was committed meanwhile reaches the subscribers.
+func TestRelay_reconnectsAfterItsConnectionIsCut(t *testing.T) {
+	pool := testfx.NewPool(t)
+	hub := events.NewHub()
+	r := startRelay(t, pool, hub)
+	sub, _ := hub.Subscribe([]string{"school"})
+	defer hub.Unsubscribe(sub)
+
+	var killed int
+	if err := pool.QueryRow(context.Background(), `
+		SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity
+		WHERE datname = current_database() AND application_name = 'schulkern-relay'`).Scan(&killed); err != nil || killed != 1 {
+		t.Fatalf("terminated %d relay connections (%v), want 1", killed, err)
+	}
+	testfx.Eventually(t, "the relay noticed the cut", func() bool { return !r.Leading() })
+	appendEvent(t, pool, "school", uuidN(7), at)
+
+	testfx.Eventually(t, "the relay leads again", r.Leading)
+	if err := r.Drain(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case e := <-sub.Events():
+		if e.EntityID != uuidN(7) || e.Seq != 1 {
+			t.Fatalf("after the reconnect: %+v", e)
+		}
+	default:
+		t.Fatal("the event committed while the relay was away was not published")
+	}
+}

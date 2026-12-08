@@ -28,7 +28,19 @@ type Config struct {
 	ListenAddr string
 	DBURL      string
 	SMTP       SMTP
+	// BlobDir is the file store's directory (SCHULKERN_BLOB_DIR, REQ-TECH-DB-006).
+	BlobDir string
+	// FeedbackToken is the bearer token of the feedback export (SCHULKERN_FEEDBACK_TOKEN): required on
+	// the test instance, optional in development (without it the routes refuse every call), unused in
+	// production, which has no feedback.
+	FeedbackToken string
 }
+
+// minFeedbackToken is the shortest bearer token the feedback routes accept.
+const minFeedbackToken = 32
+
+// Feedback reports whether the installation takes feedback: everywhere but in production (ADR-25).
+func (c Config) Feedback() bool { return c.Env != EnvProduction }
 
 // SMTP is the outgoing mail server (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM).
 type SMTP struct {
@@ -93,6 +105,21 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 	}
 	if (cfg.SMTP.User == "") != (cfg.SMTP.Password == "") {
 		problems = append(problems, "SMTP_USER and SMTP_PASSWORD must be set together")
+	}
+
+	cfg.BlobDir = getenv("SCHULKERN_BLOB_DIR")
+	if cfg.BlobDir == "" {
+		problems = append(problems, "SCHULKERN_BLOB_DIR is required")
+	}
+
+	if cfg.Env != EnvProduction {
+		cfg.FeedbackToken = getenv("SCHULKERN_FEEDBACK_TOKEN")
+		switch {
+		case cfg.FeedbackToken == "" && cfg.Env == EnvTest:
+			problems = append(problems, "SCHULKERN_FEEDBACK_TOKEN is required on the test instance")
+		case cfg.FeedbackToken != "" && len(cfg.FeedbackToken) < minFeedbackToken:
+			problems = append(problems, fmt.Sprintf("SCHULKERN_FEEDBACK_TOKEN must have at least %d characters", minFeedbackToken))
+		}
 	}
 
 	if len(problems) > 0 {

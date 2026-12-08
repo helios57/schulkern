@@ -54,6 +54,11 @@ export interface Server {
   quiesce(): Promise<void>;
   stats(): Promise<Stats>;
   /**
+   * The bearer token of the feedback routes of this server (GET /feedback/export, POST
+   * /feedback/{number}/close), as an AI session has it (SCHULKERN_FEEDBACK_TOKEN).
+   */
+  readonly feedbackToken: string;
+  /**
    * Hands a message to the mail transport of the test build, the one the app's mailer uses from
    * slice K2 on. It tags every recipient with this server's database (fixtures/mail.ts). For tests
    * of the mail fixture itself; a journey lets the app send its mail.
@@ -68,6 +73,7 @@ interface Ready {
   database: string;
   /** RFC 3339: the instant the server's clock stands at. */
   start: string;
+  feedback_token: string;
 }
 
 /** How long a server may take to exit after POST /shutdown before it is killed. */
@@ -167,6 +173,7 @@ export async function launchServer(
     },
     quiesce: async () => void (await control('POST', '/quiesce')),
     stats,
+    feedbackToken: ready.feedback_token,
     sendMail: async (message) =>
       void (await control('POST', '/mail', { from: 'schule@demo.schulkern.test', ...message })),
   };

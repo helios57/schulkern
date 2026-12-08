@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
+import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
 import { Shell } from './shell';
@@ -8,15 +9,23 @@ import { StartPage } from './start.page';
 /**
  * The signed-in area (slice K3), loaded only after the session check (app.routes.ts). It brings
  * the RPC client: one socket per browser, a ticket per connection. The shell renders once WhoAmI
- * has answered over the socket; without an answer the login page opens.
+ * has answered over the socket; without an answer the login page opens. Then the live stream of
+ * the person's events opens (slice K4); the features' stores take their events from it.
  */
 export const shellRoutes: Routes = [
   {
     path: '',
     component: Shell,
-    providers: [provideRpc(), SessionStore],
+    providers: [provideRpc(), SessionStore, EventStream],
     resolve: {
-      me: async () => (await inject(SessionStore).start()) || inject(Router).createUrlTree(['/login']),
+      me: async () => {
+        const session = inject(SessionStore);
+        const stream = inject(EventStream);
+        const router = inject(Router);
+        if (!(await session.start())) return router.createUrlTree(['/login']);
+        stream.start();
+        return true;
+      },
     },
     children: [{ path: '', component: StartPage, pathMatch: 'full' }],
   },

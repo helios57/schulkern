@@ -10,7 +10,7 @@
 // database, listens on free loopback ports, prints one JSON line when it is
 // ready and drops its database when it is told to shut down:
 //
-//	{"url":"http://127.0.0.1:41873","control":"http://127.0.0.1:38211","token":"…","database":"schulkern_t_…","start":"2027-01-11T08:00:00+01:00"}
+//	{"url":"http://127.0.0.1:41873","control":"http://127.0.0.1:38211","token":"…","database":"schulkern_t_…","start":"2027-01-11T08:00:00+01:00","feedback_token":"…"}
 //
 // Environment: SCHULKERN_TEST_DB_URL (superuser DSN, see internal/testfx),
 // SCHULKERN_ENV=development, optional SCHULKERN_E2E_NOW (RFC 3339 start time
@@ -34,6 +34,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -71,6 +72,9 @@ type ready struct {
 	Database string `json:"database"`
 	// Start is the instant the clock stands at (RFC 3339, Europe/Zurich).
 	Start string `json:"start"`
+	// FeedbackToken is the bearer token of the feedback routes (GET /feedback/export, POST
+	// /feedback/{number}/close): a fresh one per process.
+	FeedbackToken string `json:"feedback_token"`
 }
 
 func run(ctx context.Context, getenv func(string) string, stdout io.Writer) error {
@@ -111,6 +115,14 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		}
 	}()
 
+	// The blob directory of this process, removed however it ends, short of a kill.
+	blobDir, err := os.MkdirTemp("", "schulkern-e2e-blobs-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(blobDir)
+	feedbackToken := rand.Text() + rand.Text()
+
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -136,6 +148,10 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			return smtpPort
 		case "SMTP_FROM":
 			return testSender
+		case "SCHULKERN_BLOB_DIR":
+			return blobDir
+		case "SCHULKERN_FEEDBACK_TOKEN":
+			return feedbackToken
 		case "SMTP_USER", "SMTP_PASSWORD":
 			return ""
 		}
@@ -162,7 +178,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		_ = a.Shutdown(context.Background())
 		return err
 	}
-	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database, Start: fake.Now().Format(time.RFC3339)})
+	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database, Start: fake.Now().Format(time.RFC3339), FeedbackToken: feedbackToken})
 	fmt.Fprintln(stdout, string(line))
 
 	select {
