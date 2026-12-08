@@ -3,8 +3,9 @@
 # ArgoCD runs it in every sync as a Sync hook in wave 3 (replaced each time), after the bootstrap
 # (wave 1), the app Deployment (wave 2) and PostgreSQL (wave 0). `--if-unseeded` makes it a no-op on
 # a database that already has the demo personas, so a sync (a new image) never wipes the visitors'
-# data; only the nightly CronJob resets. It refuses production like every demo-reset. Plain
-# `kubectl apply -k` ignores the annotations: run the CronJob once by hand then (demo-reset.yaml).
+# data; only the nightly CronJob resets. It refuses production like every demo-reset. Without
+# ArgoCD, `kubectl apply -k` creates the Job once on the first apply (it retries until the bootstrap
+# made the role); delete it before re-applying with a new image, or run the CronJob by hand.
 apiVersion: batch/v1
 kind: Job
 metadata:
