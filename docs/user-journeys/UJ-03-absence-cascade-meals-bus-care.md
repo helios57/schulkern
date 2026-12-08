@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-06` (Bus Driver Beat), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-12` (Secretary Andrea)
 - **Requirements:** `REQ-CUST-OPS-001`–`REQ-CUST-OPS-011`, `REQ-CUST-OPS-013`–`REQ-CUST-OPS-017`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-021`, `REQ-CUST-SAFE-012`, `REQ-TECH-SYS-009`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-003`, `REQ-TECH-SEC-007`, `REQ-TECH-QA-004`
-- **Features:** all four on here. `absences`: S1, S2, E1, E2, E4, E6, E8. `meals`: S2, S5, S9 (`COULD`, in no phase). `bus`: S3, S6, E5, E7. `care`: S4, S8, S10, E3, E9. S7 and E10 print each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`).
+- **Features:** all four on here, except S11 and E11, which run with core + `meals` only (Phase 3; the meals work without `absences` and without `finance`). `meals`: S5, S11, E11, S9 (`COULD`, in no phase). `absences` (Phase 5): S1, S2, E1, E2, E4, E6, E8; S2 cancels a meal through the cascade, so it needs `meals` too. `bus`: S3, S6, E5, E7. `care`: S4, S8, S10, E3, E9 (Phase 5). S7 and E10 print each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`); without `absences`, `meals` simply never receives the fact `StudentAbsenceChanged` ([ADR-24](../DECISIONS.md)).
 - **Preconditions:**
   1. Leo, Tuesday: `AM + PM`, vegetarian meal, consented peanut-anaphylaxis tag, AM/PM ride *Route Nord* (*Dorfplatz*), *Hort* `15:30–17:30`. Free meal cancellation until `08:00`.
   2. Mael (`UP-02`) boards at *Hofmatt Abzweigung* (Reto) Mon–Tue, *Thun Bahnhof* (Sandra) Wed–Fri.
@@ -52,6 +52,10 @@
 1. **Action:** `11:00`, `UP-01` books an extra *Hort* afternoon today (lead time `2 h`, 1 place left) and 3 days of the autumn holiday care week.
 2. **Expected:** Both succeed; `UP-07`'s roster updates live. The holiday days appear in Leo's bookings and as billable lines.
 
+### `UJ-03.S11` — Meals Alone: Subscription, Single-Day Cancellation, *Kulanz*
+1. **Action:** With only core + `meals` on, `UP-01` subscribes Leo to lunch on Tuesday and Thursday (vegetarian) from `2026-11-03`. On Tuesday `2026-11-10` at `07:40` she cancels that day's meal; on Thursday `2026-11-12` at `08:30` she cancels again; later `UP-08` waives the Thursday meal (*Kulanz*) with the reason *"Kind krank, Mutter hat angerufen"*.
+2. **Expected:** Tuesday: before the cutoff, Leo leaves the kitchen count live (vegetarian −1) and nothing is billable. Thursday: after the cutoff, the kitchen count drops live, the meal stays billable (a row in `billable_lines`) and `UP-01`'s preview shows it, until the waiver turns it not billable; the waiver is audited and the guardians with `billing` are told. Neither cancellation needs an absence: no absence menu exists in this run.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -66,3 +70,4 @@
 | `UJ-03.E8` | `UP-01` reports an absence for a past date. | Warning *"date in the past"*; becomes a request to `UP-12`, who confirms with a reason (audited) or declines. |
 | `UJ-03.E9` | `13:00`, a family asks for a *Hort* place today on a full afternoon (12 of 12) and inside the `2 h` lead time. | Warnings *capacity* and *lead time*; the request goes to `UP-07`, who adds the child with a reason (*13 / 12*, badge, audit row) or declines with a reason; the family sees the outcome live. |
 | `UJ-03.E10` | The paired kitchen tablet requests the emergency-cards PDF and a class roster. | `PERMISSION_DENIED` for both; the kitchen list prints. Each print is in the audit trail. |
+| `UJ-03.E11` | With only core + `meals` on (no `finance`), `UP-08` exports November's meal lines as the `BillingSink` CSV, then exports again. | The first file holds one line per billable meal of November (not Leo's waived Thursday), with the `external_id` of the student and of the guardian with `billing`; the lines are marked exported (`consumed_at`). The second export holds no line again (*"0 neue Positionen"*). The export is in the audit trail. |

@@ -48,7 +48,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Confirm an epoch plan, send it back, set the target band | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / decide | ◐ propose (children without login) | – | ◐ propose own | ◐ decide (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
-| Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit also when released and enrolled, release, copy; cancel without enrolments); R others | – | R | – | – | – | – | ✓ all | – | – | – |
+| Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit also when released and enrolled, release, copy; cancel without enrolments; mark *zählt nicht*; delete if never offered, else archive); R others | – | R | – | – | – | – | ✓ all | – | – | – |
 | Move, add to the waitlist, enrol several students at once, cancel an offering with enrolments, import the catalog (the draw is a job, nobody runs it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Enrolment overview; reminder | – | – | – | – | – | R overview | – | – | – | – | ✓ | – | – | – |
 | Participant lists and control sheet (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
@@ -135,7 +135,7 @@ Every change, decision, cancellation or override that affects other people write
 | A time window that offerings use changed; time, room or teachers of a released offering changed | Families of the enrolled students, their coaches, the offering's teachers (old and new) |
 | Offering cancelled | Families of the enrolled students, their coaches, the offering's teachers |
 | Personal offering released | That student's family and coach |
-| Offering released; topic, pass mark, places, module texts or rules changed; draft changed | Live only |
+| Offering released; topic, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |
 | Plan submitted; enrolment waiting for a decision (also a trial); self-module proposal; removal request after the window | The deciders (coach, the offering's teachers): to-do list live and a notice |
 | Pending enrolment accepted or rejected | Family; the coach when someone else decided |
 | Enrolment added, removed or moved by staff (on behalf, several at once, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned (several at once: the teachers one notice per run) |
@@ -150,6 +150,7 @@ Every change, decision, cancellation or override that affects other people write
 | Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
 | Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason; staff views live |
 | Meal, bus or care booking changed by staff; waitlist promotion; overbooking; *Kulanz* | The guardians of that booking (the waiver: guardians with `billing`) |
+| A guardian's own meal subscription or single-day meal change | Live only (the kitchen count and the other guardians' views follow) |
 | Substitution set or ended | The substitute and the person replaced |
 | Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
 | Event changed or cancelled | The registered families |

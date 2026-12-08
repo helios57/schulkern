@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-09` (School Admin), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-03` (OS Student Nora), `UP-04` (Teacher Lukas)
 - **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-GOV-001`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-008`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`
-- **Features:** core only. Phase 0: S3, S6, S8–S10, E2–E7, E9 (sign-in link, session, socket, staff second factor; the first admin invitation is `UJ-12.S1`). Phase 1: S1, S2, S4, S5, S7, S11, S12, E1, E8, E10. Phase 2: S13 (start pages with `epochs`). Phase 3: E11 (switching a sign-in provider off); passkey and password are added to the method list of S5 (`UJ-11.S14`).
+- **Features:** core only. Phase 0: S3, S6, S8–S10, E2–E7, E9 (sign-in link, session, socket, staff second factor; the first admin invitation is `UJ-12.S1`). Phase 1: S1, S2, S4, S5, S7, S11, S12, E1, E8, E10. Phase 2: S13 (start pages with `epochs`). Phase 4: E11 (switching a sign-in provider off). The password is added to the method list of S5 in Phase 1 (`UJ-11.S14`), the passkey in Phase 4 (`UJ-11.S18`).
 - **Preconditions:** *Spiel-Schule*, `AllowedOrigins = ["https://app.schulkern.test"]`; `UP-09` signed in (sign-in link + TOTP); Mailpit and a local OAuth2/JWKS test IdP (Google, Microsoft; school tenant `tid-school`). Sign-in settings: Microsoft and Google on, own login from grade 7 (`UJ-17.S22`). The invited people exist from the demo seed (Phase 0) and from the roster (`UJ-13.S1`, Phase 1).
 - **Phone (390 px):** S5, S6, S8, S9 also run in the phone project (boards `Invite`, `LoginSent`, `Login`, `Totp`).
 

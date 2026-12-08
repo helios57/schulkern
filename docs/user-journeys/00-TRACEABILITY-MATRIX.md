@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**192 requirements (150 MUST · 36 SHOULD · 6 COULD) · 17 journeys · 470 steps · 15 personas**
+**194 requirements (150 MUST · 38 SHOULD · 6 COULD) · 17 journeys · 477 steps · 15 personas**
 
 ## Journeys
 
@@ -57,11 +57,13 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-025` | SHOULD | Time log for self modules (*Zeiterfassung*) | `UP-03`, `UP-04` | `UJ-15.S33`, `UJ-15.E18` |
 | `REQ-CUST-ACAD-026` | SHOULD | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14` |
 | `REQ-CUST-ACAD-027` | SHOULD | Enrol several students at once | `UP-09`, `UP-12` | `UJ-17.S57`, `UJ-17.E29` |
+| `REQ-CUST-ACAD-028` | SHOULD | Module not counted in the evaluation | `UP-04`, `UP-03` | `UJ-14.S22`, `UJ-14.E15` |
+| `REQ-CUST-ACAD-029` | SHOULD | Delete or archive a module | `UP-04`, `UP-09` | `UJ-14.S23`, `UJ-14.E14` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
-| `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.E6` |
-| `REQ-CUST-OPS-004` | MUST | Cutoff vs. billing | `UP-01`, `UP-05`, `UP-08` | `UJ-03.S2`, `UJ-03.E6` |
-| `REQ-CUST-OPS-005` | MUST | Kitchen view | `UP-05` | `UJ-03.S1`, `UJ-03.E1`, `UJ-06.S1` |
+| `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.E6` |
+| `REQ-CUST-OPS-004` | MUST | Cutoff vs. billing | `UP-01`, `UP-05`, `UP-08` | `UJ-03.S2`, `UJ-03.S11`, `UJ-03.E6`, `UJ-03.E11` |
+| `REQ-CUST-OPS-005` | MUST | Kitchen view | `UP-05` | `UJ-03.S1`, `UJ-03.S11`, `UJ-03.E1`, `UJ-06.S1` |
 | `REQ-CUST-OPS-006` | MUST | Routes & stops | `UP-02`, `UP-06`, `UP-09` | `UJ-03.S3`, `UJ-03.E5` |
 | `REQ-CUST-OPS-007` | MUST | Ride exceptions | `UP-01`, `UP-06`, `UP-12` | `UJ-09.S2`, `UJ-03.E5` |
 | `REQ-CUST-OPS-008` | MUST | Driver manifest | `UP-06` | `UJ-03.S3`, `UJ-03.E7` |
@@ -108,7 +110,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-FIN-016` | SHOULD | Childcare cost certificate | `UP-01` | `UJ-05.S7` |
 | `REQ-CUST-FIN-017` | COULD | Debt collection dossier | `UP-08` | `UJ-05.S10` |
 | `REQ-CUST-FIN-018` | COULD | eBill | `UP-08` | `UJ-05.E9` |
-| `REQ-CUST-GOV-001` | MUST | Invitation-only, five login methods | `UP-01`..`UP-10` | `UJ-01.S1`, `UJ-01.S2`, `UJ-01.S3`, `UJ-01.S5`, `UJ-01.S6`, `UJ-01.S7`, `UJ-01.S8`, `UJ-01.S9`, `UJ-01.S10`, `UJ-01.S12`, `UJ-11.S12`, `UJ-11.S14`, `UJ-01.E1`, `UJ-01.E6`, `UJ-01.E7`, `UJ-01.E8`, `UJ-01.E9`, `UJ-01.E10`, `UJ-01.E11`, `UJ-11.E11` |
+| `REQ-CUST-GOV-001` | MUST | Invitation-only, five login methods | `UP-01`..`UP-10` | `UJ-01.S1`, `UJ-01.S2`, `UJ-01.S3`, `UJ-01.S5`, `UJ-01.S6`, `UJ-01.S7`, `UJ-01.S8`, `UJ-01.S9`, `UJ-01.S10`, `UJ-01.S12`, `UJ-11.S12`, `UJ-11.S14`, `UJ-11.S18`, `UJ-01.E1`, `UJ-01.E6`, `UJ-01.E7`, `UJ-01.E8`, `UJ-01.E9`, `UJ-01.E10`, `UJ-01.E11`, `UJ-11.E11` |
 | `REQ-CUST-GOV-002` | MUST | Document repository | `UP-04`, `UP-01`, `UP-09` | `UJ-06.S3`, `UJ-06.E8` |
 | `REQ-CUST-GOV-003` | MUST | Emergency contacts | `UP-01`, `UP-04`, `UP-06`, `UP-12` | `UJ-06.S1`, `UJ-09.S1`, `UJ-03.S3`, `UJ-07.E4` |
 | `REQ-CUST-GOV-004` | MUST | Health data with separate consent | `UP-01`, `UP-03` | `UJ-06.S1`, `UJ-06.S2`, `UJ-06.E4`, `UJ-06.E5` |
@@ -192,7 +194,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-DB-008` | MUST | Retention job | `UJ-08.E3`, `UJ-10.S5`, `UJ-06.S4` |
 | `REQ-TECH-DB-009` | MUST | Compatible migrations | `UJ-12.S2`, `UJ-12.S3` |
 | `REQ-TECH-DB-010` | MUST | Admin audit table | `UJ-17.S25`, `UJ-10.S1`, `UJ-11.S3`, `UJ-17.E12`, `UJ-02.S9` |
-| `REQ-TECH-SEC-001` | MUST | In-house auth (lernja port) | `UJ-01.S1`, `UJ-01.S2`, `UJ-01.S6`, `UJ-01.S8`, `UJ-01.S10`, `UJ-01.E6`, `UJ-01.E7`, `UJ-11.E1`, `UJ-11.E3` |
+| `REQ-TECH-SEC-001` | MUST | In-house auth (lernja port) | `UJ-01.S1`, `UJ-01.S2`, `UJ-01.S6`, `UJ-01.S8`, `UJ-01.S10`, `UJ-01.E6`, `UJ-01.E7`, `UJ-11.E1`, `UJ-11.E3`, `UJ-11.S18` |
 | `REQ-TECH-SEC-002` | MUST | No takeover, staff MFA | `UJ-01.S2`, `UJ-01.S3`, `UJ-01.S7`, `UJ-01.S9`, `UJ-01.E1`, `UJ-01.E5`, `UJ-01.E9`, `UJ-01.E10`, `UJ-11.S6`, `UJ-11.E5` |
 | `REQ-TECH-SEC-003` | MUST | WebSocket auth & revocation | `UJ-01.S4`, `UJ-01.S11`, `UJ-11.S9`, `UJ-01.E2`, `UJ-01.E3`, `UJ-10.E3`, `UJ-11.E4` |
 | `REQ-TECH-SEC-004` | MUST | CSRF & iCal tokens | `UJ-01.E4`, `UJ-04.E2`, `UJ-15.S19`, `UJ-15.E9`, `UJ-11.S11` |

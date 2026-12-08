@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-192 requirements (150 MUST · 36 SHOULD · 6 COULD) · 15 personas · 17 journeys with 470 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
+194 requirements (150 MUST · 38 SHOULD · 6 COULD) · 15 personas · 17 journeys with 477 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 

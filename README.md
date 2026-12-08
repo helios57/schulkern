@@ -162,7 +162,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **192** requirements · **17** journeys · **470** tested steps · **15** personas · **27** ADRs | Traceability matrix |
+| 🗂️ Specification | **194** requirements · **17** journeys · **477** tested steps · **15** personas · **27** ADRs | Traceability matrix |
 
 ---
 
@@ -276,8 +276,8 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 27 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 192 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 17 journeys with 470 tested steps (every screen action, also at phone width), traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 194 requirements in 13 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 17 journeys with 477 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
@@ -310,9 +310,10 @@ schulkern/
 
 | Phase | Delivers |
 | :---: | :--- |
-| **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: logins, permissions, people, roster import, settings, notifications, personal appearance |
+| **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: sign-in link and password, then Microsoft and Google, permissions, people, roster import, settings, notifications, personal appearance |
 | **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview, epoch and year reports as PDF → first test version** |
-| **3–9** | Schedules & accounts · health, learning & daily operations · safety · communication · finance · admissions · privacy & M365, in the school's order |
+| **3** | School fees and meals: tuition with QR-bills and bank reconciliation, lunch subscriptions and meal money, kitchen view, so the school can retire its old databases |
+| **4–9** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
 | **10** | Full import, rollover, incident response, benchmark → **v1.0** |
 
 Slices, milestones and exit checks: [`docs/PLAN.md`](docs/PLAN.md).
