@@ -24,6 +24,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -49,6 +50,9 @@ type Options struct {
 	// Mailer sends the emails; default: SMTP as configured (Config.SMTP). The test build passes one
 	// that tags every recipient with its database (cmd/schulkern-e2e).
 	Mailer notify.Mailer
+	// Features is the catalog of features the installation knows; nil: the build's (Catalog).
+	// Config.Features picks the enabled ones from it.
+	Features []feature.Feature
 }
 
 // App is a running installation.
@@ -72,6 +76,7 @@ type App struct {
 	relay      *events.Relay
 	stopRelay  context.CancelFunc
 	relayDone  chan struct{} // closed when the relay has stopped
+	features   *feature.Registry
 }
 
 // minFreeDisk is the share of the blob volume that must be free for /readyz (OPERATIONS §3.8).
@@ -122,6 +127,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if a.log == nil {
 		a.log = slog.Default()
 	}
+	// The feature switch first: a name the build does not know refuses the start (ADR-24).
+	catalog := opts.Features
+	if catalog == nil {
+		catalog = Catalog()
+	}
+	if a.features, err = feature.New(catalog, cfg.Features); err != nil {
+		return nil, fmt.Errorf("app: %w", err)
+	}
 
 	poolCfg, err := pgxpool.ParseConfig(cfg.DBURL)
 	if err != nil {
@@ -170,9 +183,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	sessions.Register(a.jobs)
 
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
-	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets())
+	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented)
 	build := Build()
-	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, nil).Installation(string(cfg.Env), build))
+	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
 
@@ -204,6 +217,16 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			api.Base = cfg.BaseURL.String()
 		}
 		routes = api.Register
+	}
+
+	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log}, a.rpc, a.jobs); err != nil {
+		return nil, fmt.Errorf("app: %w", err)
+	}
+	coreRoutes := routes
+	routes = func(mux *http.ServeMux) {
+		coreRoutes(mux)
+		a.features.Routes(mux)
 	}
 
 	if a.listener == nil {

@@ -53,7 +53,7 @@ func newSite(t *testing.T) *site {
 	sessions.Register(s.runner)
 	s.sessions = sessions
 	base, _ := url.Parse("https://schule.example.ch")
-	s.rpc = NewRPCServer(base, sessions.Tickets())
+	s.rpc = NewRPCServer(base, sessions.Tickets(), nil)
 	sessions.OnSessionEnd(func(id string) { CloseSession(s.rpc, id) })
 	s.handler = NewHandler(Options{
 		Web: build, Auth: sessions, Clock: s.clock, Log: log, RPC: s.rpc,

@@ -27,7 +27,7 @@ type streamSite struct {
 func newStreamSite(t *testing.T) *streamSite {
 	pool := testfx.NewPool(t)
 	hub := events.NewHub()
-	s := &streamSite{t: t, pool: pool, relay: startRelay(t, pool, hub), srv: httpapi.NewRPCServer(nil, nil)}
+	s := &streamSite{t: t, pool: pool, relay: startRelay(t, pool, hub), srv: httpapi.NewRPCServer(nil, nil, nil)}
 	eventsv1.RegisterEventServiceServer(s.srv, events.NewService(pool, hub))
 	return s
 }

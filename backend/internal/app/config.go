@@ -39,6 +39,9 @@ type Config struct {
 	// the first encrypts, all decrypt). Required in production (UJ-12.E1); elsewhere, without it no
 	// second factor can be set up.
 	FieldKeys *crypto.Keys
+	// Features are the enabled features (SCHULKERN_FEATURES, a comma list; empty: core only). A name
+	// the build does not know refuses the start (internal/core/feature, ADR-24).
+	Features []string
 }
 
 // minFeedbackToken is the shortest bearer token the feedback routes accept.
@@ -137,6 +140,17 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 			problems = append(problems, "SCHULKERN_FIELD_KEYS: "+strings.TrimPrefix(err.Error(), "crypto: "))
 		} else {
 			cfg.FieldKeys = keys
+		}
+	}
+
+	if raw := strings.TrimSpace(getenv("SCHULKERN_FEATURES")); raw != "" {
+		for name := range strings.SplitSeq(raw, ",") {
+			if name = strings.TrimSpace(name); name == "" {
+				problems = append(problems, "SCHULKERN_FEATURES must be a comma list of feature names without empty entries")
+				cfg.Features = nil
+				break
+			}
+			cfg.Features = append(cfg.Features, name)
 		}
 	}
 

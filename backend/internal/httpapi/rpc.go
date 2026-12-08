@@ -33,11 +33,29 @@ const (
 
 // NewRPCServer returns the NgGoRPC server with the full option list of AGENTS.md §5. base is the
 // installation's origin: the only one whose pages may open a socket (nil: the request's own host).
-// Every call passes the authorization of internal/core/authz first (deny by default).
-func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore) *wsgrpc.Server {
+// Every call passes the authorization of internal/core/authz first (deny by default). Only a
+// call that off reports (a method of a disabled feature, feature.Registry.Unimplemented) is
+// answered UNIMPLEMENTED before that, for everyone, as if the service did not exist (ADR-24);
+// off may be nil.
+func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod string) bool) *wsgrpc.Server {
 	var origins []string
 	if base != nil && base.Host != "" {
 		origins = []string{base.Scheme + "://" + base.Host}
+	}
+	if off == nil {
+		off = func(string) bool { return false }
+	}
+	unaryOff := func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		if off(info.FullMethod) {
+			return nil, status.Error(codes.Unimplemented, "the feature is not enabled")
+		}
+		return handler(ctx, req)
+	}
+	streamOff := func(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+		if off(info.FullMethod) {
+			return status.Error(codes.Unimplemented, "the feature is not enabled")
+		}
+		return handler(srv, ss)
 	}
 	return wsgrpc.NewServer(wsgrpc.ServerOption{
 		AllowedOrigins:       origins,
@@ -51,8 +69,8 @@ func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore) *wsgrpc.Server {
 		WriteTimeout:         30 * time.Second,
 		SlowConsumerPolicy:   wsgrpc.SlowConsumerResetStream,
 		EnableCompression:    false,
-		UnaryInterceptors:    []grpc.UnaryServerInterceptor{authorizeUnary},
-		StreamInterceptors:   []grpc.StreamServerInterceptor{authorizeStream},
+		UnaryInterceptors:    []grpc.UnaryServerInterceptor{unaryOff, authorizeUnary},
+		StreamInterceptors:   []grpc.StreamServerInterceptor{streamOff, authorizeStream},
 	})
 }
 

@@ -820,6 +820,31 @@ if grep -q 'cmd/schulkern-e2e/main_test\.go' "$TMP/out.txt"; then
   bad=1
 fi
 
+# --- import-graph (backend/tools/importgraph, ADR-24), on the copy of the backend ----------------
+import_graph_planted() { (cd "$ROOT/backend" && go run ./tools/importgraph "$T/backend"); }
+must_pass "import-graph" import_graph_planted
+MOD=github.com/helios57/schulkern/backend
+mkdir -p "$T/backend/internal/domain/planteda" "$T/backend/internal/domain/plantedb"
+printf 'package plantedb\n\nimport _ "%s/internal/core/authz"\n' "$MOD" > "$T/backend/internal/domain/plantedb/b.go"
+printf 'package planteda\n\nimport _ "%s/internal/core/authz"\n' "$MOD" > "$T/backend/internal/domain/planteda/a.go"
+must_pass "import-graph with two independent planted features" import_graph_planted
+printf 'package planteda\n\nimport _ "%s/internal/domain/plantedb"\n' "$MOD" > "$T/backend/internal/domain/planteda/a_test.go"
+must_fail "import-graph: a feature (its test) imports another feature" 'planteda/a_test\.go:3: the feature "planteda" imports the feature "plantedb"' import_graph_planted
+restore backend/internal/domain/planteda/a_test.go
+printf 'package planteda\n\nimport _ "%s/internal/app"\n' "$MOD" > "$T/backend/internal/domain/planteda/root.go"
+must_fail "import-graph: a feature imports the composition root" 'planteda/root\.go:3: the feature "planteda" imports internal/app, which is neither' import_graph_planted
+restore backend/internal/domain/planteda/root.go
+printf 'package authz\n\nimport _ "%s/internal/domain/plantedb"\n' "$MOD" > "$T/backend/internal/core/authz/selftest_planted.go"
+must_fail "import-graph: core imports a feature" 'authz/selftest_planted\.go:3: internal/core/authz imports the feature "plantedb"' import_graph_planted
+restore backend/internal/core/authz/selftest_planted.go backend/internal/domain/planteda backend/internal/domain/plantedb
+# The gate itself runs the check on the tree it is given (and not only the tool's own tests).
+must_fail "import-graph gate: a feature imports another feature" 'the feature "planteda" imports the feature "plantedb"' \
+  sh -c 'mkdir -p "$1/backend/internal/domain/planteda" "$1/backend/internal/domain/plantedb" &&
+    printf "package plantedb\n" > "$1/backend/internal/domain/plantedb/b.go" &&
+    printf "package planteda\n\nimport _ \"%s/internal/domain/plantedb\"\n" "$2" > "$1/backend/internal/domain/planteda/a.go" &&
+    GATES_ONLY=import-graph sh "$1/ci/gates-inner.sh"' _ "$T" "$MOD"
+restore backend/internal/domain/planteda backend/internal/domain/plantedb
+
 # --- e2e lint rules, against one planted file in e2e/ (ESLint needs the real project) -------------
 cat > "$PLANTED_SPEC" <<'EOF'
 // Written by ci/selftest.sh and removed again; every statement but the last is a violation.

@@ -204,6 +204,17 @@ func TestRun_refusesOtherEnvironments(t *testing.T) {
 	}
 }
 
+// The build knows no feature yet (slice K7): any name in SCHULKERN_FEATURES refuses the start (the
+// clone of the refused start is dropped; the gate's leftover check would find it).
+func TestRun_refusesAnUnknownFeature(t *testing.T) {
+	err := run(context.Background(), func(k string) string {
+		return map[string]string{"SCHULKERN_ENV": "development", "SCHULKERN_FEATURES": "epochs"}[k]
+	}, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), `SCHULKERN_FEATURES names the unknown feature "epochs" (known: none)`) {
+		t.Fatalf("SCHULKERN_FEATURES=epochs: %v", err)
+	}
+}
+
 func TestProfiles_areWrittenAndServedOnlyWithTheToken(t *testing.T) {
 	dir := t.TempDir()
 	h := startHarness(t, map[string]string{"SCHULKERN_E2E_PROFILE_DIR": dir})

@@ -26,6 +26,8 @@ export class SessionStore {
   private readonly chosen = signal<Role | null>(null);
 
   readonly roles = computed(() => this.me()?.roles ?? []);
+  /** The features enabled on the server (SCHULKERN_FEATURES); their routes load lazily (features.ts). */
+  readonly features = computed(() => this.me()?.features ?? []);
   readonly view = computed(() => {
     const chosen = this.chosen();
     return chosen !== null && this.roles().includes(chosen) ? chosen : (this.roles()[0] ?? Role.ROLE_UNSPECIFIED);

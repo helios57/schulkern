@@ -1,0 +1,87 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideNgGoRpc } from 'nggorpc';
+import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../rpc/session.store';
+import { featureCatalog, featureRoutes } from './features';
+
+/** WhoAmI as the server answers it for Mirjam (seed UP-01), with the given features. */
+const whoAmI = (features: string[]): WhoAmIResponse => ({
+  userId: '0198',
+  firstName: 'Mirjam',
+  lastName: 'Keller',
+  email: 'mirjam@example.ch',
+  roles: [Role.ROLE_GUARDIAN],
+  features,
+  today: { year: 2027, month: 1, day: 11 },
+  appearance: undefined,
+  locale: 'de-CH',
+  env: 'development',
+  build: 'dev',
+});
+
+@Component({ template: '<p data-e2e="fixture.page"></p>' })
+class FixturePage {}
+
+@Component({ template: '<p data-e2e="fallback.page"></p>' })
+class FallbackPage {}
+
+describe('feature routes', () => {
+  /** A router with the fixture feature in the catalog; WhoAmI (start) answers with `enabled`. */
+  async function setUp(enabled: string[]) {
+    let loads = 0;
+    let asked = 0;
+    TestBed.configureTestingModule({
+      providers: [
+        provideNgGoRpc(),
+        SessionStore,
+        provideRouter([
+          ...featureRoutes({
+            fixture: () => {
+              loads++;
+              return Promise.resolve([{ path: '', component: FixturePage }]);
+            },
+          }),
+          { path: '**', component: FallbackPage },
+        ]),
+      ],
+    });
+    const store = TestBed.inject(SessionStore);
+    store.start = () => {
+      asked++;
+      store.me.set(whoAmI(enabled));
+      return Promise.resolve(true);
+    };
+    const harness = await RouterTestingHarness.create();
+    return { harness, store, loads: () => loads, asked: () => asked };
+  }
+
+  it('knows no feature yet: the shell gets no feature route', () => {
+    expect(Object.keys(featureCatalog)).toEqual([]);
+    expect(featureRoutes()).toEqual([]);
+  });
+
+  it('loads an enabled feature lazily, asking WhoAmI first on a deep link', async () => {
+    const { harness, store, loads, asked } = await setUp(['fixture']);
+    expect(loads()).toBe(0);
+    await harness.navigateByUrl('/fixture');
+    expect(harness.routeNativeElement?.querySelector('[data-e2e="fixture.page"]')).not.toBeNull();
+    expect(loads()).toBe(1);
+    expect(asked()).toBe(1);
+    expect(store.features()).toEqual(['fixture']);
+    // With an answer at hand the guard does not ask again.
+    await harness.navigateByUrl('/');
+    await harness.navigateByUrl('/fixture');
+    expect(asked()).toBe(1);
+  });
+
+  it('never matches, and never downloads, a feature WhoAmI does not list', async () => {
+    const { harness, loads } = await setUp([]);
+    await harness.navigateByUrl('/fixture');
+    expect(harness.routeNativeElement?.querySelector('[data-e2e="fallback.page"]')).not.toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/fixture');
+    expect(loads()).toBe(0);
+  });
+});

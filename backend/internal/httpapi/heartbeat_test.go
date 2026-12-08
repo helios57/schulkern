@@ -19,7 +19,7 @@ import (
 const subscribe = "/schulkern.events.v1.EventService/Subscribe"
 
 func eventServer(heartbeat time.Duration) (*wsgrpc.Server, *events.Hub) {
-	srv := NewRPCServer(nil, nil)
+	srv := NewRPCServer(nil, nil, nil)
 	hub := events.NewHub()
 	svc := events.NewService(nil, hub)
 	svc.Heartbeat = heartbeat

@@ -3,6 +3,7 @@ import { Router, Routes } from '@angular/router';
 import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
+import { featureRoutes } from './features';
 import { Shell } from './shell';
 import { StartPage } from './start.page';
 
@@ -10,7 +11,8 @@ import { StartPage } from './start.page';
  * The signed-in area (slice K3), loaded only after the session check (app.routes.ts). It brings
  * the RPC client: one socket per browser, a ticket per connection. The shell renders once WhoAmI
  * has answered over the socket; without an answer the login page opens. Then the live stream of
- * the person's events opens (slice K4); the features' stores take their events from it.
+ * the person's events opens (slice K4); the features' stores take their events from it. The enabled
+ * features' routes load lazily under /<name> (features.ts, slice K7).
  */
 export const shellRoutes: Routes = [
   {
@@ -27,6 +29,6 @@ export const shellRoutes: Routes = [
         return true;
       },
     },
-    children: [{ path: '', component: StartPage, pathMatch: 'full' }],
+    children: [{ path: '', component: StartPage, pathMatch: 'full' }, ...featureRoutes()],
   },
 ];

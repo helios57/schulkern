@@ -18,7 +18,7 @@ mkdir -p "$OUT"
 rm -f "$OUT/go-test.json" "$OUT/playwright.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
 
 # Every gate, in the order they run. GATES_ONLY may name only these.
-GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard generated migrations frontend-build go-test vitest release-binary journeys gitleaks govulncheck npm-audit"
+GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys gitleaks govulncheck npm-audit"
 for name in ${GATES_ONLY:-}; do
   case " $GATES " in
     *" $name "*) ;;
@@ -170,6 +170,13 @@ locales() {
 skipguard() {
   cd backend
   go run ./tools/skipguard .
+}
+
+# ADR-24: a feature (internal/domain/<feature>) imports only core and the shared libraries, never
+# another feature; core never imports a feature (backend/tools/importgraph).
+import_graph() {
+  cd backend
+  go run ./tools/importgraph .
 }
 
 generated() {
@@ -358,6 +365,7 @@ gate no-now clock_gate
 gate colour-literals styles
 gate locale-parity locales
 gate skipguard skipguard
+gate import-graph import_graph
 gate generated generated
 gate migrations migrations
 gate frontend-build frontend_build
@@ -370,7 +378,7 @@ gate govulncheck govulncheck
 gate npm-audit npm_audit
 
 printf '\n=== summary ===\n%s' "$summary"
-echo "not yet in this script: import-graph (slice K7), log scanner and image check (slice K8)"
+echo "not yet in this script: log scanner and image check (slice K8)"
 [ -f "$OUT/bundle.txt" ] && cat "$OUT/bundle.txt"
 [ -f "$OUT/binary.txt" ] && cat "$OUT/binary.txt"
 echo "total $(($(date +%s) - started))s"
