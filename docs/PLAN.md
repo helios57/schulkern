@@ -221,7 +221,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 
 ### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List (30 Steps)
 
-Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, no board exists yet (the boards listed in [design/README §6](../design/README.md), *Boards to draw*, are drawn before the slice starts, so until then each step is a Go test). Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
+Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, no board exists yet (the boards listed in [design/README §6](../design/README.md), *Boards to draw*, are drawn before the slice starts, so until then each step is a Go test), except `UJ-17.S67`, a Playwright step on the existing *People* board. Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs · parallel |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -331,7 +331,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2G.5** Real-size seed | The demo school has the size of a real one | `UJ-13.S8` | `demo-seed` with about 50 pupils, 60–80 offerings per epoch, 12–14 enrolments per pupil, written through the domain services | Planner and search checked at that size (`UJ-13.S8`) | — | 2B.2 · 2G.4 |
 | **2G.6** School statistics, a teacher's year list, modules that do not count | The admin sees the whole school per student and per subject; a teacher lists the own students of the year; a module marked *zählt nicht* leaves every sum | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14` (`go`), `UJ-14.S22`, `UJ-14.E15` | School statistics per epoch or year (grade filter, per student and per subject, no trials or study time), PDF; a teacher's students of the year with CSV; `modules.excluded_from_evaluation` set by `UpdateModule` and left out of the plan meter, the reports and both statistics like study time | School scope and *Pro Fach* in `CoachReports`; year list in `Modules`; *Zählt nicht in der Auswertung* in `ModuleEdit`, chip *Zählt nicht* in `Planner`, `OfferingInfo`, `Reports` | PDF golden files; Go tests for the subject sums of the `UJ-02` fixture | 2G.3, 2G.4 · 2G.5 |
 
-**Exit of 2G:** security review of the statistics and PDFs (class and coach scope). **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview.
+**Exit of 2G:** security review of the statistics and PDFs (coach, teacher's year list and admin scope). **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview.
 
 ### Milestone 2H: Surveys (10 Steps)
 
@@ -348,7 +348,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`, `E17`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`; all of `UJ-19` until its boards exist (then the steps with a screen become `playwright`); `UJ-17.S64`, `S65`, `E31`, `E32`, `E33` (all five until the boards `DaySheet` and `DaySheetPdf` exist).
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`, `E17`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`; all of `UJ-19` until its boards exist (then the steps with a screen become `playwright`); `UJ-17.S64`, `S65`, `E32`, `E33` (until the boards `DaySheet` and `DaySheetPdf` exist) and `UJ-17.E31` (the subject-colour step calls the RPC directly, no board needed).
 
 | Slice | Steps |
 | :--- | :--- |
