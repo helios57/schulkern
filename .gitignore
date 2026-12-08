@@ -29,3 +29,8 @@ coverage.out
 
 # Git worktrees of parallel slices live inside the repository (AGENTS.md §9).
 .worktrees/
+
+# journey videos (ci/videos.sh)
+/e2e/video-results/
+/videos/
+/ci/.videos-build.log

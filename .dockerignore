@@ -13,3 +13,4 @@ backend/web/dist/*
 **/*.test
 **/*_test.go
 .worktrees
+videos

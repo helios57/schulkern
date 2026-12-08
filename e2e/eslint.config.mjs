@@ -91,7 +91,7 @@ const WATCHED_PAGES_ONLY = [
 ];
 
 export default tseslint.config(
-  { ignores: ['node_modules/', 'test-results/', 'playwright-report/', 'gallery/', '.bin/'] },
+  { ignores: ['node_modules/', 'test-results/', 'video-results/', 'playwright-report/', 'gallery/', '.bin/'] },
   {
     files: ['**/*.ts'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
@@ -113,6 +113,19 @@ export default tseslint.config(
     // The fixtures open the contexts and pages they watch.
     files: ['fixtures/**/*.ts'],
     rules: { 'no-restricted-syntax': ['error', ...HONEST_TESTS, ...NO_OWN_TIMEOUTS] },
+  },
+  {
+    // The pacing of the how-to videos (PLAN V1): the one fixed wait of e2e/, page.waitForTimeout in
+    // Recorder.shot(), which runs only in the project `video` (no gate). Every other rule stays:
+    // no timers, no own timeouts, no skipped tests. Nowhere else may wait.
+    files: ['fixtures/video.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...HONEST_TESTS.filter((rule) => !rule.selector.includes("'waitForTimeout'")),
+        ...NO_OWN_TIMEOUTS,
+      ],
+    },
   },
   {
     // The one file that sets waiting times: the time a test may take, an action, a navigation.

@@ -24,7 +24,7 @@ copy_tree() {
   mkdir -p "$1"
   tar -cf - \
     --exclude=node_modules --exclude=dist --exclude=.angular --exclude=.bin --exclude=.out \
-    --exclude=test-results --exclude=playwright-report --exclude=gallery \
+    --exclude=test-results --exclude=video-results --exclude=playwright-report --exclude=gallery \
     ci backend frontend e2e docs/PLAN.md docs/user-journeys design/project/sk.css | tar -xf - -C "$1"
 }
 copy_tree "$T"

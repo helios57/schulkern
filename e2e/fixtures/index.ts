@@ -1,9 +1,10 @@
 import type { BrowserContext, BrowserContextOptions, Page } from '@playwright/test';
 import { Watch, watchContext } from './csp';
-import { test as harness, expect } from './harness';
+import { test as harness, expect as hardExpect } from './harness';
 import { type Mail, mailFor } from './mail';
 import { profilePage } from './profile';
 import { shot } from './shot';
+import { Recorder, SOFT_TEXTS } from './video';
 
 /** What a further browser context may differ in: who is signed in. */
 export type NewPageOptions = Pick<BrowserContextOptions, 'storageState'>;
@@ -25,14 +26,24 @@ export type NewPageOptions = Pick<BrowserContextOptions, 'storageState'>;
  *   shot     shot(step, board): overflow check at 320 px, axe-core, gallery screenshot of `page`;
  *            shot(step, board, other) for a page that newTab() or newPage() returned
  *   mail     the test's own recipient addresses and their mail in the shared Mailpit
+ *   recorder in the project `video` only: notes pages, focus and shots for the journey videos (video.ts)
  */
 export const test = harness.extend<{
+  recorder: Recorder;
   watch: Watch;
   newTab: () => Promise<Page>;
   newPage: (options?: NewPageOptions) => Promise<Page>;
   shot: (step: string, board: string, on?: Page) => Promise<void>;
   mail: Mail;
 }>({
+  // Set up before the contexts and written after they are closed, when every page video is complete.
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a fixture needs from this pattern
+  recorder: async ({}, use, testInfo) => {
+    const recorder = new Recorder(testInfo);
+    await use(recorder);
+    await recorder.write();
+  },
+
   // Set up before the contexts and judged after they are closed.
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a fixture needs from this pattern
   watch: async ({}, use) => {
@@ -41,7 +52,8 @@ export const test = harness.extend<{
     watch.check();
   },
 
-  context: async ({ context, watch }, use) => {
+  context: async ({ context, watch, recorder }, use) => {
+    recorder.watch(context);
     await watchContext(context, watch);
     await use(context);
   },
@@ -60,7 +72,20 @@ export const test = harness.extend<{
 
   // It depends on baseURL and so on the server: the contexts are closed before the server's leak check.
   newPage: async (
-    { browser, baseURL, locale, timezoneId, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, watch },
+    {
+      browser,
+      baseURL,
+      locale,
+      timezoneId,
+      viewport,
+      userAgent,
+      deviceScaleFactor,
+      isMobile,
+      hasTouch,
+      contextOptions,
+      watch,
+      recorder,
+    },
     use,
   ) => {
     const contexts: BrowserContext[] = [];
@@ -76,9 +101,12 @@ export const test = harness.extend<{
           deviceScaleFactor,
           isMobile,
           hasTouch,
+          // The project `video` records every context (playwright.config.ts); no other project does.
+          ...(contextOptions.recordVideo ? { recordVideo: contextOptions.recordVideo } : {}),
           ...options,
         });
         contexts.push(context);
+        recorder.watch(context);
         await watchContext(context, watch);
         return context.newPage();
       });
@@ -87,8 +115,11 @@ export const test = harness.extend<{
     }
   },
 
-  shot: async ({ page, gallery }, use) => {
-    await use((step, board, on = page) => shot(on, step, board, gallery));
+  shot: async ({ page, gallery, recorder }, use) => {
+    await use(async (step, board, on = page) => {
+      await shot(on, step, board, gallery);
+      await recorder.shot(on, step, board);
+    });
   },
 
   mail: async ({ server }, use) => {
@@ -96,4 +127,5 @@ export const test = harness.extend<{
   },
 });
 
-export { expect };
+// Hard everywhere but in a video run of another locale than de-CH (video.ts, SOFT_TEXTS).
+export const expect = SOFT_TEXTS ? hardExpect.configure({ soft: true }) : hardExpect;

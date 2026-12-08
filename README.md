@@ -263,7 +263,7 @@ $compose up -d
 
 ## 🎬 Demo and Videos
 
-Every GitHub release comes with how-to videos of the user journeys, recorded from the journey tests themselves, one per journey and language, and with the making-of video. Find them on the [releases page](../../releases), and try the public demo at [schulkern.ch](https://schulkern.ch). How the project was built, prompt by prompt: [`docs/making-of/`](docs/making-of/README.md).
+Every GitHub release comes with how-to videos of the user journeys, recorded from the journey tests themselves, one per journey and language, and with the making-of video. Find them on the [releases page](../../releases), and try the public demo at [schulkern.ch](https://schulkern.ch). Each release lists the journey videos as assets named `UJ-xx-<journey>.<locale>.webm` (for example `UJ-01-onboarding-and-auth.de-CH.webm`), each with a `.vtt` subtitle file of the same name that names the step and the screen. How the project was built, prompt by prompt: [`docs/making-of/`](docs/making-of/README.md).
 
 ---
 

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import type { HarnessOptions } from './fixtures/harness';
 import { LIVE_MS } from './fixtures/live';
+import { VIDEO_LOCALE, VIDEO_OUTPUT_DIR, VIDEO_PROJECT, VIDEO_SIZE, VIDEO_SLOW_MO_MS } from './fixtures/video';
 
 /**
  * Journey and smoke tests (AGENTS.md §6). Every test gets its own database clone and its own
@@ -51,5 +52,31 @@ export default defineConfig<HarnessOptions>({
       grep: /@phone\b/,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, features: '', gallery: false },
     },
+    // The how-to videos (PLAN V1): only while ci/videos.sh sets SCHULKERN_VIDEO_LOCALE, so no gate
+    // ever runs it. The tagged journey tests on the desktop, in that locale, at a readable pace
+    // (fixtures/video.ts), every browser context recorded.
+    ...(VIDEO_LOCALE
+      ? [
+          {
+            name: VIDEO_PROJECT,
+            testMatch: 'journeys/**/*.spec.ts',
+            grep: /@UJ-\d{2}\.[SE]\d+\b/,
+            outputDir: VIDEO_OUTPUT_DIR,
+            // The pace makes a test longer: slowMo on every action and the hold after each shot().
+            timeout: 180_000,
+            use: {
+              ...devices['Desktop Chrome'],
+              viewport: VIDEO_SIZE,
+              locale: VIDEO_LOCALE,
+              features: '',
+              gallery: false,
+              trace: 'off' as const,
+              screenshot: 'off' as const,
+              launchOptions: { slowMo: VIDEO_SLOW_MO_MS },
+              contextOptions: { recordVideo: { dir: `${VIDEO_OUTPUT_DIR}/raw`, size: VIDEO_SIZE } },
+            },
+          },
+        ]
+      : []),
   ],
 });
