@@ -30,7 +30,7 @@ flowchart LR
 
 | Need | Mechanism in core | Default when the owning feature is off |
 | :--- | :--- | :--- |
-| Read another feature's answer | Go interfaces `Presence` (half-days attended), `FeePreview`, `CalendarSource` | all half-days attended; no fee line; no entries |
+| Read another feature's answer | Go interfaces `Presence` (half-days attended), `FeePreview`, `CalendarSource`, `CompletionComments` (completion comments of a student's offerings for a school year) | all half-days attended; no fee line; no entries; no comments |
 | Take part in a core operation (withdrawal, rollover, import, acceptance) | `Lifecycle{Preview,Apply}(tx)` | not called |
 | React atomically to a fact (absence → meals, bus, care) | fact handlers `func(ctx, tx, ev)` run in the source transaction ([REALTIME §2](REALTIME-AND-TRANSPORT.md)) | not called |
 | Hand over money or a request | core tables `billable_lines`, `override_requests` | lines go to the `BillingSink` CSV |

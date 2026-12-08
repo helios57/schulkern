@@ -118,7 +118,7 @@ Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profi
 | Lukas Meier (`UP-04`) | Class teacher 3./4. Klasse; coach of 10 (eight OS students, Leo, Mael) | *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen*, *Geometrie*, *Holzwerkstatt I–III*, *Werken*, *Werkstatt: Velo flicken*, *Klassenrat* |
 | Petra Lang | Class teacher OS 7/8; coach of 11 | *Deutsch*, *Geschichte*, *Geografie*, *Berufswahl* |
 | Simon Hunziker | Class teacher OS 8/9; coach of 9 | *Robotik-Labor*, *Fotografie*, *Mathematik: Gleichungen*, *Bruchrechnen*, *Naturlehre*, *Schulgarten* (Epoch 2; Epoch 3: Thu W4 `13:30–14:30`, 1 WS, no maximum) |
-| Ruth Ammann | No own class; coach of 7 (3./4. Klasse) | *Töpfern*, *Handarbeit*, *Kochen*, *Bildnerisches Gestalten*, *Zeichnen* (Epoch 2: Wed W1, 1 WS, no maximum, subject *Bildnerisches Gestalten*, prefix `BIL`; Epoch 3: Thu `14:30–15:00`, own time) |
+| Ruth Ammann | No own class; coach of 7 (3./4. Klasse) | *Töpfern*, *Handarbeit*, *Kochen*, *Bildnerisches Gestalten*, *Zeichnen* (Epoch 2: Wed W1, 1 WS, no maximum, subject *Gestalten*, prefix `GST`; Epoch 3: Thu `14:30–15:00`, own time) |
 | Daniel Ryser | Class teacher 5./6. Klasse; coach of 8 | *Englisch*, *Französisch*, *Sport*, *Bewegung und Entspannung*, *Theater* |
 | Miriam Hofer | Class teacher Basisstufe; coach of 10 | *Chor*, *Schulband*, *Lernzeit* (other windows) |
 
