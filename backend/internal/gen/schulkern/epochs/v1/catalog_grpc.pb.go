@@ -24,16 +24,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CatalogService_ListEpochs_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListEpochs"
-	CatalogService_SaveEpoch_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
+	CatalogService_ListEpochs_FullMethodName      = "/schulkern.epochs.v1.CatalogService/ListEpochs"
+	CatalogService_SaveEpoch_FullMethodName       = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
+	CatalogService_ListMyOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
+	CatalogService_GetOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/GetOffering"
+	CatalogService_CreateOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/CreateOffering"
+	CatalogService_UpdateOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
+	CatalogService_ReleaseOffering_FullMethodName = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Authorization (PROTO-CONTRACTS §5): the row "School settings, rooms, subjects, time windows, epochs
-// of the year" of PROFILES §3, the school admin alone.
+// Authorization (PROTO-CONTRACTS §5): ListEpochs and SaveEpoch are the row "School settings, rooms,
+// subjects, time windows, epochs of the year" of PROFILES §3, the school admin alone; the offering
+// RPCs are the row "Epochs: catalog and offerings" (GetOffering also for students and guardians).
 type CatalogServiceClient interface {
 	// The epochs of the school year that holds today, else of the next one, by number.
 	ListEpochs(ctx context.Context, in *ListEpochsRequest, opts ...grpc.CallOption) (*ListEpochsResponse, error)
@@ -47,6 +53,28 @@ type CatalogServiceClient interface {
 	// saved and the answer names the overlap; with one the epoch is saved, marked as an override and
 	// audited.
 	SaveEpoch(ctx context.Context, in *SaveEpochRequest, opts ...grpc.CallOption) (*SaveEpochResponse, error)
+	// The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
+	// teacher offers any module of the catalog with herself as its teacher and changes and releases her
+	// own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
+	// offering is released (PROFILES §3, "live only"); the live event is OfferingChanged.
+	//
+	// The caller's own offerings (she teaches them) and the epochs of the school year to offer in.
+	ListMyOfferings(ctx context.Context, in *ListMyOfferingsRequest, opts ...grpc.CallOption) (*ListMyOfferingsResponse, error)
+	// One offering. A draft exists only for its teachers, the office and the school admin: NOT_FOUND for
+	// everyone else, as for no such offering.
+	GetOffering(ctx context.Context, in *GetOfferingRequest, opts ...grpc.CallOption) (*GetOfferingResponse, error)
+	// Creates a DRAFT of a module with the caller as its teacher and the module's weekly hours.
+	// INVALID_ARGUMENT names the field: "module_id", "epoch" (no such epoch), "time" (neither windows nor
+	// *Ohne feste Zeit*, or windows that are not module windows of that weekday), "room" (no such room),
+	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module.
+	CreateOffering(ctx context.Context, in *CreateOfferingRequest, opts ...grpc.CallOption) (*CreateOfferingResponse, error)
+	// Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
+	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one;
+	// PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
+	UpdateOffering(ctx context.Context, in *UpdateOfferingRequest, opts ...grpc.CallOption) (*UpdateOfferingResponse, error)
+	// Releases a draft: students and guardians see it from now on. A released one stays as it is;
+	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering.
+	ReleaseOffering(ctx context.Context, in *ReleaseOfferingRequest, opts ...grpc.CallOption) (*ReleaseOfferingResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -77,12 +105,63 @@ func (c *catalogServiceClient) SaveEpoch(ctx context.Context, in *SaveEpochReque
 	return out, nil
 }
 
+func (c *catalogServiceClient) ListMyOfferings(ctx context.Context, in *ListMyOfferingsRequest, opts ...grpc.CallOption) (*ListMyOfferingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMyOfferingsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListMyOfferings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) GetOffering(ctx context.Context, in *GetOfferingRequest, opts ...grpc.CallOption) (*GetOfferingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOfferingResponse)
+	err := c.cc.Invoke(ctx, CatalogService_GetOffering_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) CreateOffering(ctx context.Context, in *CreateOfferingRequest, opts ...grpc.CallOption) (*CreateOfferingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateOfferingResponse)
+	err := c.cc.Invoke(ctx, CatalogService_CreateOffering_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) UpdateOffering(ctx context.Context, in *UpdateOfferingRequest, opts ...grpc.CallOption) (*UpdateOfferingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateOfferingResponse)
+	err := c.cc.Invoke(ctx, CatalogService_UpdateOffering_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) ReleaseOffering(ctx context.Context, in *ReleaseOfferingRequest, opts ...grpc.CallOption) (*ReleaseOfferingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReleaseOfferingResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ReleaseOffering_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
 //
-// Authorization (PROTO-CONTRACTS §5): the row "School settings, rooms, subjects, time windows, epochs
-// of the year" of PROFILES §3, the school admin alone.
+// Authorization (PROTO-CONTRACTS §5): ListEpochs and SaveEpoch are the row "School settings, rooms,
+// subjects, time windows, epochs of the year" of PROFILES §3, the school admin alone; the offering
+// RPCs are the row "Epochs: catalog and offerings" (GetOffering also for students and guardians).
 type CatalogServiceServer interface {
 	// The epochs of the school year that holds today, else of the next one, by number.
 	ListEpochs(context.Context, *ListEpochsRequest) (*ListEpochsResponse, error)
@@ -96,6 +175,28 @@ type CatalogServiceServer interface {
 	// saved and the answer names the overlap; with one the epoch is saved, marked as an override and
 	// audited.
 	SaveEpoch(context.Context, *SaveEpochRequest) (*SaveEpochResponse, error)
+	// The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
+	// teacher offers any module of the catalog with herself as its teacher and changes and releases her
+	// own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
+	// offering is released (PROFILES §3, "live only"); the live event is OfferingChanged.
+	//
+	// The caller's own offerings (she teaches them) and the epochs of the school year to offer in.
+	ListMyOfferings(context.Context, *ListMyOfferingsRequest) (*ListMyOfferingsResponse, error)
+	// One offering. A draft exists only for its teachers, the office and the school admin: NOT_FOUND for
+	// everyone else, as for no such offering.
+	GetOffering(context.Context, *GetOfferingRequest) (*GetOfferingResponse, error)
+	// Creates a DRAFT of a module with the caller as its teacher and the module's weekly hours.
+	// INVALID_ARGUMENT names the field: "module_id", "epoch" (no such epoch), "time" (neither windows nor
+	// *Ohne feste Zeit*, or windows that are not module windows of that weekday), "room" (no such room),
+	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module.
+	CreateOffering(context.Context, *CreateOfferingRequest) (*CreateOfferingResponse, error)
+	// Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
+	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one;
+	// PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
+	UpdateOffering(context.Context, *UpdateOfferingRequest) (*UpdateOfferingResponse, error)
+	// Releases a draft: students and guardians see it from now on. A released one stays as it is;
+	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering.
+	ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -111,6 +212,21 @@ func (UnimplementedCatalogServiceServer) ListEpochs(context.Context, *ListEpochs
 }
 func (UnimplementedCatalogServiceServer) SaveEpoch(context.Context, *SaveEpochRequest) (*SaveEpochResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveEpoch not implemented")
+}
+func (UnimplementedCatalogServiceServer) ListMyOfferings(context.Context, *ListMyOfferingsRequest) (*ListMyOfferingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMyOfferings not implemented")
+}
+func (UnimplementedCatalogServiceServer) GetOffering(context.Context, *GetOfferingRequest) (*GetOfferingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) CreateOffering(context.Context, *CreateOfferingRequest) (*CreateOfferingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) UpdateOffering(context.Context, *UpdateOfferingRequest) (*UpdateOfferingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReleaseOffering not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -169,6 +285,96 @@ func _CatalogService_SaveEpoch_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_ListMyOfferings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMyOfferingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListMyOfferings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListMyOfferings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListMyOfferings(ctx, req.(*ListMyOfferingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_GetOffering_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOfferingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).GetOffering(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_GetOffering_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).GetOffering(ctx, req.(*GetOfferingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_CreateOffering_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateOfferingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).CreateOffering(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_CreateOffering_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).CreateOffering(ctx, req.(*CreateOfferingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_UpdateOffering_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateOfferingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).UpdateOffering(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_UpdateOffering_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).UpdateOffering(ctx, req.(*UpdateOfferingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_ReleaseOffering_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReleaseOfferingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ReleaseOffering(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ReleaseOffering_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ReleaseOffering(ctx, req.(*ReleaseOfferingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -183,6 +389,26 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveEpoch",
 			Handler:    _CatalogService_SaveEpoch_Handler,
+		},
+		{
+			MethodName: "ListMyOfferings",
+			Handler:    _CatalogService_ListMyOfferings_Handler,
+		},
+		{
+			MethodName: "GetOffering",
+			Handler:    _CatalogService_GetOffering_Handler,
+		},
+		{
+			MethodName: "CreateOffering",
+			Handler:    _CatalogService_CreateOffering_Handler,
+		},
+		{
+			MethodName: "UpdateOffering",
+			Handler:    _CatalogService_UpdateOffering_Handler,
+		},
+		{
+			MethodName: "ReleaseOffering",
+			Handler:    _CatalogService_ReleaseOffering_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

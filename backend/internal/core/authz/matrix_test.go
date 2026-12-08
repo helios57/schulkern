@@ -143,6 +143,21 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.ModuleService/GetModule":      moduleReaders,
 	"/schulkern.epochs.v1.ModuleService/CreateModule":   moduleWriters,
 	"/schulkern.epochs.v1.ModuleService/UpdateModule":   moduleWriters,
+	// The offerings (slice 2A.4), the same row: the teacher's own offerings and the epochs to offer in;
+	// one offering also for the families (R released; a draft is NOT_FOUND for them, the service
+	// decides); a teacher creates, changes and releases her own, the school admin all.
+	"/schulkern.epochs.v1.CatalogService/ListMyOfferings": moduleReaders,
+	"/schulkern.epochs.v1.CatalogService/GetOffering":     offeringReaders,
+	"/schulkern.epochs.v1.CatalogService/CreateOffering":  moduleWriters,
+	"/schulkern.epochs.v1.CatalogService/UpdateOffering":  moduleWriters,
+	"/schulkern.epochs.v1.CatalogService/ReleaseOffering": moduleWriters,
+}
+
+// offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read
+// released ones, UP-04 (teacher), UP-12 (secretary) and UP-09 (school admin) also drafts.
+var offeringReaders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // choreReaders is the row of the chore lists' reads: UP-01 (guardian), UP-03 (student), UP-04

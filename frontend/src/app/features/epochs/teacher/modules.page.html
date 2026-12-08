@@ -43,12 +43,55 @@
                 ><sk-icon name="edit" />{{ i18n.t('modules.edit') }}</a
               >
             </div>
-            <div class="sk-md-block">
-              <span skChip class="sk-self-start" data-e2e="modules.card.state"
-                ><sk-icon name="minus" />{{ i18n.t('modules.state.none') }}</span
-              >
-              <div class="sk-sm sk-strong">{{ i18n.t('modules.state.none.line') }}</div>
-            </div>
+            @if (offeringOf(m); as o) {
+              <div class="sk-md-block" data-e2e="modules.card.offering">
+                <div class="sk-cluster">
+                  <span class="sk-over sk-md-grow">{{ i18n.t('modules.offer.epochName', { n: o.epochNumber }) }}</span>
+                  @if (o.status === draft) {
+                    <span skChip tone="primary" data-e2e="modules.card.state"
+                      ><sk-icon name="edit" />{{ i18n.t('modules.state.draft') }}</span
+                    >
+                  } @else {
+                    <span skChip tone="ok" data-e2e="modules.card.state"
+                      ><sk-icon name="check" />{{ i18n.t('modules.state.released') }}</span
+                    >
+                  }
+                </div>
+                <div class="sk-sm sk-strong sk-num" data-e2e="modules.card.time">{{ slotText(o) }}</div>
+                <div class="sk-xs sk-muted sk-num" data-e2e="modules.card.place">{{ placeText(o) }}</div>
+              </div>
+              <div class="sk-md-actions">
+                <a
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--block"
+                  [routerLink]="['/modules', m.id, 'offer']"
+                  [queryParams]="{ offering: o.id }"
+                  data-e2e="modules.card.change"
+                  >{{ o.status === draft ? i18n.t('modules.offer.changeDraft') : i18n.t('modules.offer.reopen') }}</a
+                >
+              </div>
+            } @else {
+              <div class="sk-md-block">
+                <span skChip class="sk-self-start" data-e2e="modules.card.state"
+                  ><sk-icon name="minus" />{{ i18n.t('modules.state.none') }}</span
+                >
+                <div class="sk-sm sk-strong">{{ i18n.t('modules.state.none.line') }}</div>
+              </div>
+              @if (next(); as e) {
+                <div class="sk-md-actions">
+                  <a
+                    skButton
+                    variant="soft"
+                    class="sk-btn--block"
+                    [routerLink]="['/modules', m.id, 'offer']"
+                    [attr.aria-label]="i18n.t('modules.offer.forEpochLabel', { title: m.title, n: e.number })"
+                    data-e2e="modules.card.offer"
+                    >{{ i18n.t('modules.offer.forEpoch', { n: e.number }) }}</a
+                  >
+                </div>
+              }
+            }
           </article>
         }
       </section>

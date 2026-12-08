@@ -1,0 +1,233 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/modules" data-e2e="offeringEdit.back"
+      ><sk-icon name="back" />{{ i18n.t('modules.mine') }}</a
+    >
+    <div class="sk-over" data-e2e="offeringEdit.over">{{ overLine() }}</div>
+    <h1 class="sk-h1 sk-m0">
+      {{ released() ? i18n.t('modules.offer.changeTitle') : i18n.t('modules.offer.title') }}
+    </h1>
+  </div>
+</header>
+
+@if (failed()) {
+  <div class="sk-error" role="alert">{{ i18n.t('modules.offer.loadFailed') }}</div>
+}
+
+@if (showReleased() && offering(); as o) {
+  <section class="sk-card sk-oe-done" role="status" aria-labelledby="oe-done-title" data-e2e="offeringEdit.released">
+    <div class="sk-oe-done-head">
+      <span class="sk-oe-done-icon"><sk-icon name="check" /></span>
+      <div class="sk-md-grow">
+        <h2 class="sk-h2 sk-m0" id="oe-done-title">{{ i18n.t('modules.offer.released') }}</h2>
+        <div>{{ i18n.t('modules.offer.released.line') }}</div>
+      </div>
+    </div>
+    <dl class="sk-kv">
+      <dt>{{ i18n.t('modules.offer.kv.offering') }}</dt>
+      <dd data-e2e="offeringEdit.released.offering">
+        {{ i18n.t('modules.offer.kv.offering.value', { title: o.moduleTitle, n: o.epochNumber }) }}
+      </dd>
+      <dt>{{ i18n.t('modules.offer.kv.time') }}</dt>
+      <dd class="sk-num" data-e2e="offeringEdit.released.time">{{ slotText(o) }}</dd>
+      <dt>{{ i18n.t('modules.offer.kv.room') }}</dt>
+      <dd data-e2e="offeringEdit.released.room">{{ roomText(o) }}</dd>
+      <dt>{{ i18n.t('modules.offer.kv.seats') }}</dt>
+      <dd class="sk-num" data-e2e="offeringEdit.released.seats">{{ seatsText(o) }}</dd>
+      <dt>{{ i18n.t('modules.offer.kv.window') }}</dt>
+      <dd class="sk-num" data-e2e="offeringEdit.released.window">{{ windowText() }}</dd>
+    </dl>
+    <div class="sk-actions">
+      <a skButton variant="primary" routerLink="/modules" data-e2e="offeringEdit.toModules">{{
+        i18n.t('modules.offer.toModules')
+      }}</a>
+    </div>
+    <button
+      skButton
+      variant="ghost"
+      type="button"
+      class="sk-btn--flush sk-self-start"
+      (click)="showReleased.set(false)"
+      data-e2e="offeringEdit.reopen"
+    >
+      {{ i18n.t('modules.offer.reopen') }}
+    </button>
+  </section>
+} @else if (module()) {
+  <form
+    class="sk-form"
+    [attr.aria-label]="released() ? i18n.t('modules.offer.changeTitle') : i18n.t('modules.offer.title')"
+    (submit)="$event.preventDefault(); save()"
+    novalidate
+  >
+    <sk-field
+      [label]="i18n.t('modules.offer.epoch')"
+      [help]="i18n.t('modules.offer.epoch.help', { window: windowText() })"
+    >
+      <select
+        skInput
+        [disabled]="released()"
+        (change)="epochId.set(value($event)); status.set(null)"
+        data-e2e="offeringEdit.epoch"
+      >
+        @for (e of openEpochs(); track e.id) {
+          <option [value]="e.id" [selected]="epochId() === e.id">{{ epochLabel(e) }}</option>
+        }
+      </select>
+    </sk-field>
+
+    <fieldset class="sk-oe-set">
+      <legend class="sk-label">{{ i18n.t('modules.offer.when') }}</legend>
+      <div class="sk-vstack sk-vstack--tight">
+        @if (!noFixedTime()) {
+          <div class="sk-sm sk-muted">{{ i18n.t('modules.offer.grid.help') }}</div>
+          <div
+            class="sk-oe-grid"
+            role="group"
+            [attr.aria-label]="i18n.t('modules.offer.grid')"
+            data-e2e="offeringEdit.grid"
+          >
+            <span class="sk-oe-corner"></span>
+            @for (d of days; track d) {
+              <span class="sk-xs sk-muted sk-oe-day" [style.grid-column]="$index + 2">{{ i18n.t(d) }}</span>
+            }
+            @for (c of cells(); track c.key) {
+              @switch (c.kind) {
+                @case ('time') {
+                  <span
+                    class="sk-xs sk-muted sk-num sk-oe-time"
+                    [style.grid-column]="c.column"
+                    [style.grid-row]="c.row"
+                    >{{ c.label }}</span
+                  >
+                }
+                @case ('blank') {
+                  <span [style.grid-column]="c.column" [style.grid-row]="c.row"></span>
+                }
+                @case ('fixed') {
+                  <span
+                    class="sk-slot sk-slot--study sk-oe-fixed"
+                    [title]="c.aria"
+                    [style.grid-column]="c.column"
+                    [style.grid-row]="c.row"
+                    >{{ c.label }}</span
+                  >
+                }
+                @case ('selected') {
+                  <div
+                    class="sk-slot sk-oe-cell sk-oe-selected"
+                    [attr.aria-label]="c.aria"
+                    [style.grid-column]="c.column"
+                    [style.grid-row]="c.row"
+                    data-e2e="offeringEdit.cell.selected"
+                  >
+                    <sk-icon name="check" />{{ c.label }}
+                  </div>
+                }
+                @default {
+                  <button
+                    type="button"
+                    class="sk-slot sk-oe-cell"
+                    [class.sk-slot--free]="c.kind === 'free'"
+                    [class.sk-slot--study]="c.kind === 'busy'"
+                    [attr.aria-label]="c.aria"
+                    [title]="c.aria"
+                    [style.grid-column]="c.column"
+                    [style.grid-row]="c.row"
+                    (click)="pick(c)"
+                    [attr.data-e2e]="`offeringEdit.cell.${c.weekday}.${c.position}`"
+                  >
+                    <span class="sk-num">{{ c.label }}</span>
+                  </button>
+                }
+              }
+            }
+          </div>
+          <div class="sk-xs sk-muted">{{ i18n.t('modules.offer.grid.legend') }}</div>
+        }
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="noFixedTime()"
+            (change)="setNoFixedTime(!noFixedTime())"
+            data-e2e="offeringEdit.noFixedTime"
+          />{{ i18n.t('modules.offer.noFixedTime') }}</label
+        >
+        <div class="sk-sm" role="status" data-e2e="offeringEdit.slot">
+          <span class="sk-strong">{{ slot() }}</span>
+          @if (noFixedTime()) {
+            {{ i18n.t('modules.offer.noFixedTime.hint') }}
+          }
+        </div>
+        @if (tried() && errors().time; as e) {
+          <div class="sk-error" role="alert" data-e2e="offeringEdit.timeError">
+            <sk-icon name="error" />{{ i18n.t(e) }}
+          </div>
+        }
+      </div>
+    </fieldset>
+
+    <sk-field [label]="i18n.t('modules.offer.room')">
+      <select skInput (change)="roomId.set(value($event)); status.set(null)" data-e2e="offeringEdit.room">
+        @for (r of rooms(); track r.id) {
+          <option [value]="r.id" [selected]="roomId() === r.id">{{ r.name }}</option>
+        }
+        <option value="" [selected]="roomId() === ''">{{ i18n.t('modules.offer.room.noneOption') }}</option>
+      </select>
+    </sk-field>
+
+    <sk-field
+      class="sk-oe-max"
+      [label]="i18n.t('modules.offer.max')"
+      [help]="max().trim() ? i18n.t('modules.offer.max.help', { n: max().trim() }) : i18n.t('modules.offer.max.none')"
+      [error]="tried() && errors().max ? i18n.t(errors().max!) : undefined"
+    >
+      <input
+        skInput
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="999"
+        placeholder="–"
+        [value]="max()"
+        (input)="max.set(value($event)); status.set(null)"
+        data-e2e="offeringEdit.max"
+      />
+    </sk-field>
+
+    <div class="sk-vstack sk-vstack--tight">
+      <div class="sk-actions">
+        @if (released()) {
+          <a skButton routerLink="/modules" data-e2e="offeringEdit.cancel">{{ i18n.t('modules.offer.cancel') }}</a>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="offeringEdit.saveChange">
+            <sk-icon name="check" />{{ i18n.t('modules.offer.saveChange') }}
+          </button>
+        } @else {
+          <button skButton type="submit" [disabled]="saving()" data-e2e="offeringEdit.saveDraft">
+            {{ i18n.t('modules.offer.saveDraft') }}
+          </button>
+          <button
+            skButton
+            variant="primary"
+            type="button"
+            [disabled]="saving()"
+            (click)="release()"
+            data-e2e="offeringEdit.release"
+          >
+            <sk-icon name="check" />{{ i18n.t('modules.offer.release') }}
+          </button>
+        }
+      </div>
+      <div class="sk-xs sk-muted" role="status" data-e2e="offeringEdit.status">
+        @if (status(); as s) {
+          {{ i18n.t(s) }}
+        } @else {
+          {{ released() ? i18n.t('modules.offer.hint.change') : i18n.t('modules.offer.hint.release') }}
+        }
+      </div>
+      @if (failedSave()) {
+        <div class="sk-error" role="alert" data-e2e="offeringEdit.failed">{{ i18n.t('modules.form.saveFailed') }}</div>
+      }
+    </div>
+  </form>
+}

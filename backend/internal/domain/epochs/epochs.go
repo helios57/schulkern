@@ -9,11 +9,22 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // Name is the feature's name in SCHULKERN_FEATURES.
 const Name = "epochs"
+
+// offeringRPCs names the embedded offerings service in catalogServer.
+type offeringRPCs = offerings.Service
+
+// catalogServer is the feature's CatalogService: the epochs of the year (package catalog) and the
+// offerings (package offerings), one service as PROTO-CONTRACTS §3 lists it.
+type catalogServer struct {
+	*catalog.Service
+	*offeringRPCs
+}
 
 // Feature is the epochs feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
@@ -21,7 +32,9 @@ func Feature() feature.Feature {
 		Name:     Name,
 		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
-			r.Service(&epochsv1.CatalogService_ServiceDesc, catalog.NewService(r.Pool, r.Clock, r.Log))
+			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{
+				catalog.NewService(r.Pool, r.Clock, r.Log), offerings.NewService(r.Pool, r.Clock, r.Log),
+			})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
 			return nil
 		},

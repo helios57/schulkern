@@ -1,0 +1,298 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Room, TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Module } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Offering, OfferingFields, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { value } from '../../../core/people/labels';
+import { Button } from '../../../ui/button';
+import { Field, Input } from '../../../ui/field';
+import { Icon } from '../../../ui/icon';
+import { meta } from './labels';
+import { ModulesApi } from './modules.api';
+import { DAYS, epochLabel, nextEpoch, roomText, seatsText, slotText, windowText } from './offering-labels';
+
+/** A cell of the week grid's pick variant, placed by weekday (column) and window position (row). */
+interface Cell {
+  key: string;
+  column: number;
+  row: number;
+  kind: 'time' | 'blank' | 'fixed' | 'free' | 'busy' | 'selected';
+  label: string;
+  aria: string;
+  weekday: number;
+  position: number;
+}
+
+/**
+ * Offer a module for an epoch (board OfferingEdit; slice 2A.4, UJ-14.S15, E5): the epoch, one time
+ * window picked on the week grid or *Ohne feste Zeit*, the room and the maximum; saved as a draft or
+ * released. /modules/:id/offer starts a new offering; with ?offering=<id> it changes one. A released
+ * offering shows the released card; *Angebot noch einmal ändern* opens the same form. Two windows,
+ * groups, a second teacher, the minimum and the topic follow in slice 2A.5.
+ */
+@Component({
+  selector: 'sk-offering-edit-page',
+  imports: [RouterLink, Button, Field, Input, Icon],
+  templateUrl: './offering-edit.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OfferingEditPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(ModulesApi);
+  private readonly router = inject(Router);
+  private readonly activated = inject(ActivatedRoute);
+  private readonly route = this.activated.snapshot;
+
+  protected readonly moduleId: string = this.route.paramMap.get('id') ?? '';
+  protected readonly value = value;
+  protected readonly epochLabel = (e: Epoch) => epochLabel(this.i18n, e);
+
+  protected readonly module = signal<Module | null>(null);
+  protected readonly epochs = signal<readonly Epoch[]>([]);
+  protected readonly own = signal<readonly Offering[]>([]);
+  protected readonly rooms = signal<readonly Room[]>([]);
+  protected readonly windows = signal<readonly TimeWindow[]>([]);
+  /** The offering as saved; null while new. */
+  protected readonly offering = signal<Offering | null>(null);
+  protected readonly failed = signal(false);
+
+  protected readonly epochId = signal('');
+  protected readonly noFixedTime = signal(false);
+  protected readonly weekday = signal(0);
+  protected readonly position = signal(0);
+  protected readonly roomId = signal('');
+  protected readonly max = signal('');
+
+  protected readonly tried = signal(false);
+  protected readonly saving = signal(false);
+  /** The released card instead of the form. */
+  protected readonly showReleased = signal(false);
+  protected readonly status = signal<I18nKey | null>(null);
+  protected readonly failedSave = signal(false);
+  /** One key per save: a repeated click or a retry after a lost answer saves once. */
+  private key = crypto.randomUUID();
+
+  /** The epochs one can offer in: those that have not ended. */
+  protected readonly openEpochs = computed(() =>
+    this.epochs().filter((e) => e.state !== EpochState.EPOCH_STATE_DONE || e.id === this.epochId()),
+  );
+  protected readonly epoch = computed(() => this.epochs().find((e) => e.id === this.epochId()));
+  protected readonly released = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED);
+  protected readonly overLine = computed(() => {
+    const m = this.module();
+    return m ? `${m.title} · ${meta(this.i18n, m)}` : '';
+  });
+
+  /** The chosen window, if any. */
+  private readonly chosen = computed(() =>
+    this.windows().find((w) => w.weekday === this.weekday() && w.position === this.position()),
+  );
+  protected readonly hasSlot = computed(() => !this.noFixedTime() && !!this.chosen());
+  protected readonly slot = computed(() => {
+    if (this.noFixedTime()) return this.i18n.t('modules.offer.noFixedTime');
+    const w = this.chosen();
+    return w ? `${this.i18n.t(DAYS[w.weekday - 1])} ${w.startsAt}–${w.endsAt}` : this.i18n.t('modules.offer.slot.none');
+  });
+
+  protected readonly errors = computed(() => {
+    const e: { time?: I18nKey; max?: I18nKey } = {};
+    if (!this.noFixedTime() && !this.chosen()) e.time = 'modules.offer.time.error';
+    const max = this.max().trim();
+    if (max && !/^[1-9][0-9]{0,2}$/.test(max)) e.max = 'modules.offer.max.error';
+    return e;
+  });
+
+  /** The week grid: one column per weekday, one row per window position; the caller's other offerings of the epoch in grey. */
+  protected readonly cells = computed(() => {
+    const ws = this.windows();
+    const rows = Math.max(0, ...ws.map((w) => w.position));
+    const busy = this.own().filter(
+      (o) => o.id !== this.offering()?.id && o.fields?.epochId === this.epochId() && !o.fields.noFixedTime,
+    );
+    const out: Cell[] = [];
+    for (let row = 1; row <= rows; row++) {
+      out.push({
+        key: `t${row}`,
+        column: 1,
+        row: row + 1,
+        kind: 'time',
+        label: String(row),
+        aria: '',
+        weekday: 0,
+        position: row,
+      });
+      for (let day = 1; day <= 5; day++) {
+        const base = { key: `${day}-${row}`, column: day + 1, row: row + 1, weekday: day, position: row };
+        const w = ws.find((x) => x.weekday === day && x.position === row);
+        const span = w ? `${this.i18n.t(DAYS[day - 1])} ${w.startsAt}–${w.endsAt}` : '';
+        if (!w) {
+          out.push({ ...base, kind: 'blank', label: '', aria: '' });
+        } else if (w.kind === TimeWindowKind.TIME_WINDOW_KIND_FIXED) {
+          out.push({ ...base, kind: 'fixed', label: w.label, aria: `${span}, ${w.label}` });
+        } else if (!this.noFixedTime() && this.weekday() === day && this.position() === row) {
+          out.push({
+            ...base,
+            kind: 'selected',
+            label: this.module()?.code ?? '',
+            aria: this.i18n.t('modules.offer.cell.chosen', { slot: span }),
+          });
+        } else {
+          const taken = busy.find(
+            (o) => o.fields!.weekday === day && o.fields!.firstWindow <= row && row <= o.fields!.lastWindow,
+          );
+          out.push(
+            taken
+              ? {
+                  ...base,
+                  kind: 'busy',
+                  label: taken.moduleCode,
+                  aria: this.i18n.t('modules.offer.cell.busy', { slot: span, title: taken.moduleTitle }),
+                }
+              : {
+                  ...base,
+                  kind: 'free',
+                  label: w.startsAt,
+                  aria: this.i18n.t('modules.offer.cell.free', { slot: span }),
+                },
+          );
+        }
+      }
+    }
+    return out;
+  });
+
+  protected readonly days = DAYS;
+  protected readonly roomText = (o: Offering) => roomText(this.i18n, o);
+  protected readonly seatsText = (o: Offering) => seatsText(this.i18n, o);
+  protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
+  protected readonly windowText = computed(() => windowText(this.i18n, this.epoch()));
+
+  constructor() {
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const offeringId = this.route.queryParamMap.get('offering');
+      const [module, mine, settings, offering] = await Promise.all([
+        this.api.get(this.moduleId),
+        this.api.myOfferings(),
+        this.api.schoolSettings(),
+        offeringId ? this.api.offering(offeringId) : Promise.resolve(undefined),
+      ]);
+      this.module.set(module ?? null);
+      this.epochs.set(mine.epochs);
+      this.own.set(mine.offerings);
+      this.rooms.set(settings?.rooms ?? []);
+      this.windows.set(settings?.timeWindows ?? []);
+      if (offering) {
+        this.take(offering);
+        this.showReleased.set(offering.status === OfferingStatus.OFFERING_STATUS_RELEASED);
+      } else {
+        this.epochId.set(nextEpoch(mine.epochs)?.id ?? '');
+      }
+    } catch (error) {
+      console.warn('the offering form did not load', error);
+      this.failed.set(true);
+    }
+  }
+
+  private take(o: Offering): void {
+    const f = o.fields!;
+    this.offering.set(o);
+    this.epochId.set(f.epochId);
+    this.noFixedTime.set(f.noFixedTime);
+    this.weekday.set(f.weekday);
+    this.position.set(f.firstWindow);
+    this.roomId.set(f.roomId);
+    this.max.set(f.maxParticipants ? String(f.maxParticipants) : '');
+  }
+
+  protected pick(c: Cell): void {
+    this.weekday.set(c.weekday);
+    this.position.set(c.position);
+    this.noFixedTime.set(false);
+    this.status.set(null);
+  }
+
+  protected setNoFixedTime(on: boolean): void {
+    this.noFixedTime.set(on);
+    this.status.set(null);
+  }
+
+  private fields(): OfferingFields {
+    const none = this.noFixedTime();
+    return {
+      epochId: this.epochId(),
+      noFixedTime: none,
+      weekday: none ? 0 : this.weekday(),
+      firstWindow: none ? 0 : this.position(),
+      lastWindow: none ? 0 : this.position(),
+      roomId: this.roomId(),
+      maxParticipants: this.max().trim() ? Number(this.max().trim()) : 0,
+    };
+  }
+
+  /** Saves the form (creates the draft or changes the offering); false when it was not saved. */
+  private async write(): Promise<Offering | null> {
+    this.tried.set(true);
+    this.status.set(null);
+    this.failedSave.set(false);
+    if (Object.keys(this.errors()).length > 0) return null;
+    const current = this.offering();
+    const saved = current
+      ? await this.api.updateOffering(this.key, current.id, this.fields())
+      : await this.api.createOffering(this.key, this.moduleId, this.fields());
+    this.key = crypto.randomUUID();
+    if (!saved) return null;
+    this.take(saved);
+    if (!current)
+      await this.router.navigate([], {
+        queryParams: { offering: saved.id },
+        replaceUrl: true,
+        relativeTo: this.activated,
+      });
+    return saved;
+  }
+
+  protected async save(): Promise<void> {
+    await this.run(async () => {
+      const saved = await this.write();
+      if (saved)
+        this.status.set(
+          saved.status === OfferingStatus.OFFERING_STATUS_DRAFT
+            ? 'modules.offer.savedDraft'
+            : 'modules.offer.savedChange',
+        );
+    });
+  }
+
+  protected async release(): Promise<void> {
+    await this.run(async () => {
+      const saved = await this.write();
+      if (!saved) return;
+      const released = await this.api.releaseOffering(this.key, saved.id);
+      this.key = crypto.randomUUID();
+      if (released) {
+        this.take(released);
+        this.showReleased.set(true);
+      }
+    });
+  }
+
+  private async run(action: () => Promise<void>): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    try {
+      await action();
+    } catch (error) {
+      console.warn('saving the offering failed', error);
+      this.failedSave.set(true);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

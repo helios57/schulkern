@@ -107,7 +107,7 @@ type Module struct {
 	OwnerName string `protobuf:"bytes,9,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
 	// The caller may change it: her own, or every one for the school admin.
 	Editable bool `protobuf:"varint,10,opt,name=editable,proto3" json:"editable,omitempty"`
-	// The number of epochs it was offered in (offerings arrive in slice 2A.4).
+	// The number of epochs it has a released offering in.
 	TimesOffered  int32 `protobuf:"varint,11,opt,name=times_offered,json=timesOffered,proto3" json:"times_offered,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

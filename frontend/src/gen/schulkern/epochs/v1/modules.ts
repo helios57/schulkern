@@ -99,7 +99,7 @@ export interface Module {
   ownerName: string;
   /** The caller may change it: her own, or every one for the school admin. */
   editable: boolean;
-  /** The number of epochs it was offered in (offerings arrive in slice 2A.4). */
+  /** The number of epochs it has a released offering in. */
   timesOffered: number;
 }
 

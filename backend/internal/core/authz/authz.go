@@ -224,6 +224,11 @@ const ActionModulesRead Action = "epochs.modules.read"
 // checks the module's owner) and ✓ the school admin.
 const ActionModulesWrite Action = "epochs.modules.write"
 
+// ActionOfferingsRead is reading one offering (slice 2A.4): the same row, R released for guardians and
+// students, R for teachers and the secretary, ✓ the school admin. The service answers NOT_FOUND for a
+// draft to everyone but its teachers and the office.
+const ActionOfferingsRead Action = "epochs.offerings.read"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -250,6 +255,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionModulesWrite:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
+	case ActionOfferingsRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	}
 	return false
 }

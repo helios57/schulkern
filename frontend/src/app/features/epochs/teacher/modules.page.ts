@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
@@ -9,6 +11,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
 import { ModulesApi } from './modules.api';
+import { nextEpoch, roomText, seatsText, slotText } from './offering-labels';
 
 type View = 'mine' | 'all';
 
@@ -17,7 +20,8 @@ const NO_SUBJECT = '-';
 
 /**
  * The teacher's modules (board Modules; slice 2A.2, UJ-14.S1, S14, E21): *Meine Module* as cards with
- * their offering state (none yet: offerings arrive in slice 2A.4), and *Alle Module der Schule* to look
+ * the state of their offering in the next epoch (slice 2A.4: draft or released, with time, room and
+ * places and the action to offer or change it), and *Alle Module der Schule* to look
  * up, searched by title or code and filtered by subject and kind. Only the author (and the school
  * admin) has the edit action.
  */
@@ -69,8 +73,39 @@ export class ModulesPage {
 
   protected readonly hasFilter = computed(() => !!(this.query() || this.subject() || this.kind()));
 
+  /** The caller's offerings and the epochs of the year (slice 2A.4). */
+  protected readonly offerings = signal<readonly Offering[]>([]);
+  protected readonly epochs = signal<readonly Epoch[]>([]);
+  /** The epoch the cards show and offer in next. */
+  protected readonly next = computed(() => nextEpoch(this.epochs()));
+  protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
+  protected readonly placeText = (o: Offering) => `${roomText(this.i18n, o)} · ${seatsText(this.i18n, o)}`;
+  protected readonly draft = OfferingStatus.OFFERING_STATUS_DRAFT;
+
+  /** A module's offering in the next epoch, if the caller teaches one. */
+  protected offeringOf(m: Module): Offering | undefined {
+    const epoch = this.next()?.id;
+    return this.offerings().find((o) => o.moduleId === m.id && o.fields?.epochId === epoch);
+  }
+
   constructor() {
     void this.load();
+    // The offerings load again with every OfferingChanged event (live).
+    effect(() => {
+      this.api.changes();
+      void this.loadOfferings();
+    });
+  }
+
+  private async loadOfferings(): Promise<void> {
+    try {
+      const answer = await this.api.myOfferings();
+      this.offerings.set(answer.offerings);
+      this.epochs.set(answer.epochs);
+    } catch (error) {
+      console.warn('the offerings did not load', error);
+      this.failed.set(true);
+    }
   }
 
   private async load(): Promise<void> {

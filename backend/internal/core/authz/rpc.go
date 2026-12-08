@@ -87,6 +87,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.ModuleService/GetModule":      ActionModulesRead,
 	"/schulkern.epochs.v1.ModuleService/CreateModule":   ActionModulesWrite,
 	"/schulkern.epochs.v1.ModuleService/UpdateModule":   ActionModulesWrite,
+	// The offerings (slice 2A.4): a teacher's own offerings and one offering (also for the families,
+	// who see only released ones: the service answers NOT_FOUND for a draft); a teacher creates,
+	// changes and releases the offerings she teaches, the school admin all (the service decides).
+	"/schulkern.epochs.v1.CatalogService/ListMyOfferings": ActionModulesRead,
+	"/schulkern.epochs.v1.CatalogService/GetOffering":     ActionOfferingsRead,
+	"/schulkern.epochs.v1.CatalogService/CreateOffering":  ActionModulesWrite,
+	"/schulkern.epochs.v1.CatalogService/UpdateOffering":  ActionModulesWrite,
+	"/schulkern.epochs.v1.CatalogService/ReleaseOffering": ActionModulesWrite,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

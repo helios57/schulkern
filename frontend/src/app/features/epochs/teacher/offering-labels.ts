@@ -1,0 +1,74 @@
+import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import type { I18n, I18nKey } from '../../../core/i18n/i18n';
+
+/** The short names of the weekdays 1–5 (Mo … Fr). */
+export const DAYS: readonly I18nKey[] = [
+  'modules.day.1',
+  'modules.day.2',
+  'modules.day.3',
+  'modules.day.4',
+  'modules.day.5',
+];
+
+/** "26.10." or "26.10.2026". */
+export function date(d: LocalDate | undefined, withYear: boolean): string {
+  if (!d) return '';
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.day)}.${two(d.month)}.` + (withYear ? String(d.year) : '');
+}
+
+/** "Epoche 2 · 26.10.–18.12.2026". */
+export function epochLabel(i18n: I18n, e: Epoch): string {
+  return i18n.t('modules.offer.epochOption', {
+    n: e.number,
+    from: date(e.dates?.firstDay, false),
+    to: date(e.dates?.lastDay, true),
+  });
+}
+
+/** The enrolment window of an epoch as the released card says it: "offen bis 09.10.2026, 18:00", "ab 30.11.2026". */
+export function windowText(i18n: I18n, e: Epoch | undefined): string {
+  if (!e) return '';
+  if (e.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN)
+    return i18n.t('modules.offer.window.open', {
+      day: date(e.dates?.enrolmentLastDay, true),
+      time: e.dates?.enrolmentClosesAt ?? '',
+    });
+  if (e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed)
+    return i18n.t('modules.offer.window.from', { day: date(e.dates?.enrolmentFirstDay, true) });
+  return i18n.t('modules.offer.window.closed');
+}
+
+/**
+ * The epoch a teacher offers in next: the first whose enrolment window is open or still to come, else
+ * the first that has not ended.
+ */
+export function nextEpoch(epochs: readonly Epoch[]): Epoch | undefined {
+  return (
+    epochs.find(
+      (e) =>
+        e.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN ||
+        (e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed),
+    ) ?? epochs.find((e) => e.state !== EpochState.EPOCH_STATE_DONE)
+  );
+}
+
+/** "Do 14:45–15:45", or "Ohne feste Zeit". */
+export function slotText(i18n: I18n, o: Offering): string {
+  const f = o.fields;
+  if (!f || f.noFixedTime || f.weekday < 1) return i18n.t('modules.offer.noFixedTime');
+  return `${i18n.t(DAYS[f.weekday - 1])} ${o.startsAt}–${o.endsAt}`;
+}
+
+/** "höchstens 6", or "offen" without a maximum. */
+export function seatsText(i18n: I18n, o: Offering): string {
+  const max = o.fields?.maxParticipants ?? 0;
+  return max > 0 ? i18n.t('modules.offer.seats.max', { n: max }) : i18n.t('modules.offer.seats.open');
+}
+
+/** The room, or "kein Raum". */
+export function roomText(i18n: I18n, o: Offering): string {
+  return o.roomName || i18n.t('modules.offer.room.none');
+}

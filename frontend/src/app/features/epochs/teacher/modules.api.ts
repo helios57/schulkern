@@ -1,18 +1,39 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import { SettingsServiceDefinition, Subject } from '../../../../gen/schulkern/core/v1/settings';
+import { SchoolSettings, SettingsServiceDefinition, Subject } from '../../../../gen/schulkern/core/v1/settings';
+import { CatalogServiceDefinition, ListMyOfferingsResponse } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleFields, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Offering, OfferingFields } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { EventStream } from '../../../core/rpc/events';
+
+/** The type of the live event of an offering (scope: its teachers and the office, or school once released). */
+export const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 
 /**
- * The module catalog (ModuleService, slice 2A.2) for the pages Modules and ModuleEdit, and the school's
- * subjects from the settings that every signed-in person reads (the form's choice of subject).
+ * The module catalog (ModuleService, slice 2A.2) and the own offerings (CatalogService, slice 2A.4) for
+ * the pages Modules, ModuleEdit and OfferingEdit, and the school's settings that every signed-in person
+ * reads (subjects, rooms, time windows). `changes` moves with every OfferingChanged event and every
+ * reload the stream asks for, so a page that shows offerings loads them again ("live").
  */
 @Injectable()
 export class ModulesApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = ModuleServiceDefinition;
+  private readonly catalog = CatalogServiceDefinition;
   private readonly settings = SettingsServiceDefinition;
+  /** Moves when an offering changed (an event) or the stores must reload (a snapshot). */
+  readonly changes = signal(0);
+
+  constructor() {
+    const events = inject(EventStream, { optional: true });
+    const live = events?.of(OFFERING_EVENT).subscribe(() => this.changes.update((n) => n + 1));
+    const snapshots = events?.snapshots.subscribe(() => this.changes.update((n) => n + 1));
+    inject(DestroyRef).onDestroy(() => {
+      live?.unsubscribe();
+      snapshots?.unsubscribe();
+    });
+  }
 
   async mine(): Promise<Module[]> {
     const answer = await firstValueFrom(this.transport.request(this.service, this.service.methods.listMyModules, {}));
@@ -31,12 +52,17 @@ export class ModulesApi {
     return answer.module;
   }
 
-  /** The school's subjects, in the settings' order. */
-  async subjects(): Promise<Subject[]> {
+  /** The school's settings: subjects, rooms and the weekly grid. */
+  async schoolSettings(): Promise<SchoolSettings | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.settings, this.settings.methods.getSchoolSettings, {}),
     );
-    return answer.settings?.subjects ?? [];
+    return answer.settings;
+  }
+
+  /** The school's subjects, in the settings' order. */
+  async subjects(): Promise<Subject[]> {
+    return (await this.schoolSettings())?.subjects ?? [];
   }
 
   async create(idempotencyKey: string, fields: ModuleFields): Promise<Module | undefined> {
@@ -51,5 +77,46 @@ export class ModulesApi {
       this.transport.request(this.service, this.service.methods.updateModule, { idempotencyKey, moduleId, fields }),
     );
     return answer.module;
+  }
+
+  /** The offerings the caller teaches and the epochs of the school year. */
+  myOfferings(): Promise<ListMyOfferingsResponse> {
+    return firstValueFrom(this.transport.request(this.catalog, this.catalog.methods.listMyOfferings, {}));
+  }
+
+  async offering(offeringId: string): Promise<Offering | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.getOffering, { offeringId }),
+    );
+    return answer.offering;
+  }
+
+  async createOffering(
+    idempotencyKey: string,
+    moduleId: string,
+    fields: OfferingFields,
+  ): Promise<Offering | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.createOffering, { idempotencyKey, moduleId, fields }),
+    );
+    return answer.offering;
+  }
+
+  async updateOffering(
+    idempotencyKey: string,
+    offeringId: string,
+    fields: OfferingFields,
+  ): Promise<Offering | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.updateOffering, { idempotencyKey, offeringId, fields }),
+    );
+    return answer.offering;
+  }
+
+  async releaseOffering(idempotencyKey: string, offeringId: string): Promise<Offering | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.releaseOffering, { idempotencyKey, offeringId }),
+    );
+    return answer.offering;
   }
 }

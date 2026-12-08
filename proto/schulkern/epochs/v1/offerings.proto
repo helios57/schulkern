@@ -1,0 +1,69 @@
+// The messages of an offering (PROTO-CONTRACTS §3, epochs.v1): a module offered for an epoch, as a
+// DRAFT its teachers and the office see, RELEASED for everyone (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012;
+// slice 2A.4, UJ-14.S15, E5, E7; DATA-MODEL §4). The offering RPCs belong to CatalogService
+// (catalog.proto). Group, topic, own times, a second teacher, the minimum, the pass mark and personal
+// offerings follow with their slices.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The state of an offering: DRAFT → RELEASED → CANCELLED.
+enum OfferingStatus {
+  OFFERING_STATUS_UNSPECIFIED = 0;
+  // *Entwurf*: only its teachers, the office and the school admin see it.
+  OFFERING_STATUS_DRAFT = 1;
+  // *Freigegeben*: visible to students and guardians.
+  OFFERING_STATUS_RELEASED = 2;
+  // *Abgesagt* (slice 2A.6).
+  OFFERING_STATUS_CANCELLED = 3;
+}
+
+// When and where an offering takes place, and its places, as the form edits them.
+message OfferingFields {
+  string epoch_id = 1;
+  // *Ohne feste Zeit*: weekday and windows stay 0.
+  bool no_fixed_time = 2;
+  // 1 Monday … 5 Friday.
+  int32 weekday = 3;
+  // The positions of the time windows of that weekday it takes, first to last (both the same for one).
+  int32 first_window = 4;
+  int32 last_window = 5;
+  // Empty for *Kein Raum*.
+  string room_id = 6;
+  // *Höchstens*: 0 for no maximum, else 1–999.
+  int32 max_participants = 7;
+}
+
+// An offering as its teachers, the office and (when released) everyone see it.
+message Offering {
+  string id = 1;
+  string module_id = 2;
+  string module_title = 3;
+  string module_code = 4;
+  OfferingFields fields = 5;
+  // The epoch's number in its school year.
+  int32 epoch_number = 6;
+  // "HH:MM" from the start of the first to the end of the last window; empty without a fixed time.
+  string starts_at = 7;
+  string ends_at = 8;
+  // Empty for *Kein Raum*.
+  string room_name = 9;
+  OfferingStatus status = 10;
+  // Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME.
+  int32 workload_tenths = 11;
+  // "Lukas Meier".
+  repeated string teacher_names = 12;
+  // The caller may change and release it: one of its teachers, or the school admin.
+  bool editable = 13;
+  int64 row_version = 14;
+}
+
+// The live event of an offering that was created, changed or released: IDs only. A draft reaches its
+// teachers and the office, a released offering every signed-in person (scope school).
+message OfferingChanged {
+  string offering_id = 1;
+  string module_id = 2;
+  string epoch_id = 3;
+}

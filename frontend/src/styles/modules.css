@@ -78,3 +78,99 @@
 .sk-md-line {
   display: block;
 }
+
+/* Offer a module for an epoch (slice 2A.4, board OfferingEdit). */
+.sk-oe-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.sk-oe-set > legend {
+  padding: 0;
+}
+
+/* The week grid, pick variant: the window numbers, then one column per weekday; the cells are placed
+   by [style.grid-column] and [style.grid-row] (the CSSOM keeps the strict CSP). */
+.sk-oe-grid {
+  display: grid;
+  grid-template-columns: 18px repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+
+.sk-oe-corner {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.sk-oe-day {
+  grid-row: 1;
+  text-align: center;
+}
+
+.sk-oe-time {
+  align-self: center;
+}
+
+.sk-oe-cell {
+  align-items: center;
+  padding: 4px 2px;
+  font-size: var(--sk-fs-xs);
+  cursor: pointer;
+}
+
+.sk-oe-selected {
+  flex-direction: row;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid var(--sk-primary);
+  cursor: default;
+}
+
+.sk-oe-fixed {
+  align-items: center;
+  padding: 4px 3px;
+  font-weight: 500;
+  font-size: var(--sk-fs-xs);
+}
+
+.sk-oe-max {
+  max-width: 160px;
+}
+
+/* The released card. */
+.sk-oe-done {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-color: var(--sk-ok);
+  background: var(--sk-ok-soft);
+}
+
+.sk-oe-done-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sk-oe-done-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sk-ok);
+  color: var(--sk-surface);
+}
+
+/* An offering of a module card: its action under the state. */
+.sk-md-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

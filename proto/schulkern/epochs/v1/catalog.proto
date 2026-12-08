@@ -8,11 +8,13 @@ package schulkern.epochs.v1;
 
 import "google/protobuf/timestamp.proto";
 import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/offerings.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
-// Authorization (PROTO-CONTRACTS §5): the row "School settings, rooms, subjects, time windows, epochs
-// of the year" of PROFILES §3, the school admin alone.
+// Authorization (PROTO-CONTRACTS §5): ListEpochs and SaveEpoch are the row "School settings, rooms,
+// subjects, time windows, epochs of the year" of PROFILES §3, the school admin alone; the offering
+// RPCs are the row "Epochs: catalog and offerings" (GetOffering also for students and guardians).
 service CatalogService {
   // The epochs of the school year that holds today, else of the next one, by number.
   rpc ListEpochs(ListEpochsRequest) returns (ListEpochsResponse);
@@ -26,6 +28,76 @@ service CatalogService {
   // saved and the answer names the overlap; with one the epoch is saved, marked as an override and
   // audited.
   rpc SaveEpoch(SaveEpochRequest) returns (SaveEpochResponse);
+
+  // The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
+  // teacher offers any module of the catalog with herself as its teacher and changes and releases her
+  // own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
+  // offering is released (PROFILES §3, "live only"); the live event is OfferingChanged.
+  //
+  // The caller's own offerings (she teaches them) and the epochs of the school year to offer in.
+  rpc ListMyOfferings(ListMyOfferingsRequest) returns (ListMyOfferingsResponse);
+  // One offering. A draft exists only for its teachers, the office and the school admin: NOT_FOUND for
+  // everyone else, as for no such offering.
+  rpc GetOffering(GetOfferingRequest) returns (GetOfferingResponse);
+  // Creates a DRAFT of a module with the caller as its teacher and the module's weekly hours.
+  // INVALID_ARGUMENT names the field: "module_id", "epoch" (no such epoch), "time" (neither windows nor
+  // *Ohne feste Zeit*, or windows that are not module windows of that weekday), "room" (no such room),
+  // "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module.
+  rpc CreateOffering(CreateOfferingRequest) returns (CreateOfferingResponse);
+  // Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
+  // FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one;
+  // PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
+  rpc UpdateOffering(UpdateOfferingRequest) returns (UpdateOfferingResponse);
+  // Releases a draft: students and guardians see it from now on. A released one stays as it is;
+  // FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering.
+  rpc ReleaseOffering(ReleaseOfferingRequest) returns (ReleaseOfferingResponse);
+}
+
+message ListMyOfferingsRequest {}
+
+message ListMyOfferingsResponse {
+  // The offerings the caller teaches, every state, by epoch and module title.
+  repeated Offering offerings = 1;
+  // The epochs of the school year that holds today, else of the next one, by number.
+  repeated Epoch epochs = 2;
+}
+
+message GetOfferingRequest {
+  string offering_id = 1;
+}
+
+message GetOfferingResponse {
+  Offering offering = 1;
+}
+
+message CreateOfferingRequest {
+  // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  string module_id = 2;
+  OfferingFields fields = 3;
+}
+
+message CreateOfferingResponse {
+  Offering offering = 1;
+}
+
+message UpdateOfferingRequest {
+  string idempotency_key = 1;
+  string offering_id = 2;
+  OfferingFields fields = 3;
+}
+
+message UpdateOfferingResponse {
+  Offering offering = 1;
+}
+
+message ReleaseOfferingRequest {
+  string idempotency_key = 1;
+  string offering_id = 2;
+}
+
+message ReleaseOfferingResponse {
+  Offering offering = 1;
 }
 
 // The state of an epoch: it follows from the dates and the server's clock alone.

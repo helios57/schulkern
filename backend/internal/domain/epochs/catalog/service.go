@@ -276,6 +276,9 @@ var states = map[State]epochsv1.EpochState{
 	Running: epochsv1.EpochState_EPOCH_STATE_RUNNING, Done: epochsv1.EpochState_EPOCH_STATE_DONE,
 }
 
+// EpochProto is the wire form of an epoch with its state at now (the offerings' list of epochs).
+func EpochProto(e Epoch, now time.Time) *epochsv1.Epoch { return epochProto(e, now) }
+
 // epochProto is the wire form of an epoch with its state at now.
 func epochProto(e Epoch, now time.Time) *epochsv1.Epoch {
 	st := e.StatusAt(now)

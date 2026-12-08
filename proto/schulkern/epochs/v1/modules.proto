@@ -58,7 +58,7 @@ message Module {
   string owner_name = 9;
   // The caller may change it: her own, or every one for the school admin.
   bool editable = 10;
-  // The number of epochs it was offered in (offerings arrive in slice 2A.4).
+  // The number of epochs it has a released offering in.
   int32 times_offered = 11;
 }
 

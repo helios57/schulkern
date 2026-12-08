@@ -16,8 +16,9 @@ const adminToEpochs: CanActivateFn = () =>
 /**
  * The epochs feature under /modules (ADR-24), loaded only when WhoAmI lists it: the module catalog of
  * slice 2A.2 (board Modules: the own modules and all modules of the school; board ModuleEdit: create
- * and edit; a school admin reaches the form at /modules/new and /modules/:id) and the school admin's
- * epochs of the year of slice 2A.1 (board Epochs).
+ * and edit; a school admin reaches the form at /modules/new and /modules/:id), the offering form of
+ * slice 2A.4 at /modules/:id/offer (board OfferingEdit) and the school admin's epochs of the year of
+ * slice 2A.1 (board Epochs).
  */
 export const epochsRoutes: Routes = [
   {
@@ -41,6 +42,10 @@ export const epochsRoutes: Routes = [
         loadComponent: () => import('./office/epochs.page').then((m) => m.EpochsPage),
       },
       { path: 'new', loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage) },
+      {
+        path: ':id/offer',
+        loadComponent: () => import('./teacher/offering-edit.page').then((m) => m.OfferingEditPage),
+      },
       { path: ':id', loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage) },
     ],
   },

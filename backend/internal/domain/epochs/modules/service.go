@@ -178,7 +178,8 @@ type Querier interface {
 const selectModules = `
 	SELECT m.module_id::text, m.code, m.title, coalesce(m.subject_id::text, ''), coalesce(s.name, ''), m.kind,
 	       coalesce((m.workload_ws * 10)::integer, 0), m.description, coalesce(u.first_name || ' ' || u.last_name, ''),
-	       coalesce(m.owner_user_id::text, '')
+	       coalesce(m.owner_user_id::text, ''),
+	       (SELECT count(DISTINCT o.epoch_id) FROM module_offerings o WHERE o.module_id = m.module_id AND o.status = 'RELEASED')::integer
 	FROM modules m
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	LEFT JOIN users u ON u.user_id = m.owner_user_id`
@@ -193,7 +194,7 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 		var m epochsv1.Module
 		var kind, owner string
 		var tenths int32
-		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner); err != nil {
+		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner, &m.TimesOffered); err != nil {
 			return nil, err
 		}
 		m.Kind, m.WorkloadTenths = kindOf(kind), tenths
