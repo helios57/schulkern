@@ -304,3 +304,40 @@ func TestGetSignInMethods_listsThePasswordOnceSet(t *testing.T) {
 		t.Fatalf("no principal: %v", err)
 	}
 }
+
+// SetAppearance takes the account's row before it reads or updates its session (the lock order of the
+// auth tables, auth.lockAccount): while the account's row is held, it waits there and has locked no
+// session row yet (the holder's NOWAIT probe of the session succeeds).
+func TestSetAppearance_locksTheAccountBeforeTheSession(t *testing.T) {
+	f := setup(t)
+	ctx, id := f.signIn(t, seed.Mirjam)
+	bg := context.Background()
+	tx, err := f.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(bg, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, id.UserID); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := f.svc.SetAppearance(ctx, &accountv1.SetAppearanceRequest{Appearance: dark(), Locale: "en"})
+		done <- err
+	}()
+	testfx.Eventually(t, "SetAppearance waits for the account's row", func() bool {
+		var waiting int
+		if err := f.pool.QueryRow(bg, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		return waiting > 0
+	})
+	if _, err := tx.Exec(bg, `SELECT 1 FROM auth_sessions WHERE session_id = $1::uuid FOR UPDATE NOWAIT`, id.SessionID); err != nil {
+		t.Fatalf("SetAppearance locked its session before the account's row: %v", err)
+	}
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}

@@ -92,11 +92,16 @@ func (s *Service) SetAppearance(ctx context.Context, req *accountv1.SetAppearanc
 	now := s.clock.Now()
 	var saved *accountv1.AppearanceChanged
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// The account's row first, then the session (the lock order of the auth tables, auth.lockAccount):
+		// the commands that end sessions or change roles take them in this order too.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, p.UserID); err != nil {
+			return err
+		}
 		var demo bool
 		err := tx.QueryRow(ctx, `
 			SELECT method = 'DEMO' FROM auth_sessions
 			WHERE session_id = $1::uuid AND user_id = $2::uuid AND refresh_expires_at > $3
-			FOR UPDATE`, p.SessionID, p.UserID, now).Scan(&demo)
+			FOR NO KEY UPDATE`, p.SessionID, p.UserID, now).Scan(&demo)
 		if err != nil {
 			return err
 		}

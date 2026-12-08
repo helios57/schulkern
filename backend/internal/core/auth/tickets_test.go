@@ -706,10 +706,8 @@ func TestLockOrder_signOutIssueAndActivation(t *testing.T) {
 		if _, err := f.pool.Exec(ctx, `INSERT INTO auth_recovery_codes (user_id, code_hash, created_at) VALUES ($1::uuid, $2, $3)`, id.UserID, codeHash, f.clock.Now()); err != nil {
 			t.Fatal(err)
 		}
-		if c.name != "Issue" {
-			if _, err := f.svc.IssueTicket(ctx, id); err != nil {
-				t.Fatal(err)
-			}
+		if _, err := f.svc.IssueTicket(ctx, id); err != nil {
+			t.Fatal(err)
 		}
 		tx, err := f.pool.Begin(ctx)
 		if err != nil {
@@ -781,9 +779,20 @@ func TestStepUpHeld_theSessionLastsUntilTheCommit(t *testing.T) {
 	if err := del(); !errors.As(err, &pgErr) || pgErr.Code != "55P03" {
 		t.Fatalf("a deletion of the session while a command depends on it: %v", err)
 	}
-	// A plain read does not hold it.
-	if err := auth.StepUp(ctx, tx, id.SessionID, f.clock.Now()); err != nil {
+	// A plain read does not hold a session: another one, read with StepUp in the same transaction, can
+	// be deleted at once.
+	plain, _ := f.signInOn(t, seed.Mirjam, iPadUA)
+	if err := auth.StepUp(ctx, tx, plain.SessionID, f.clock.Now()); err != nil {
 		t.Fatal(err)
+	}
+	if err := pgx.BeginFunc(ctx, f.pool, func(other pgx.Tx) error {
+		if _, err := other.Exec(ctx, `SET LOCAL lock_timeout = '300ms'`); err != nil {
+			return err
+		}
+		_, err := other.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, plain.SessionID)
+		return err
+	}); err != nil {
+		t.Fatalf("a deletion of a session that was only read: %v", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		t.Fatal(err)

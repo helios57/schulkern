@@ -224,13 +224,19 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	}); err != nil {
 		return nil, fmt.Errorf("adapters: reading corrected addresses: %w", err)
 	}
-	lockStaff := ""
 	if lock {
-		lockStaff = " FOR UPDATE"
+		// The accounts a commit changes, staff and guardians, in one statement in key order (the lock order of
+		// the auth tables): an invitation wave locks its invitees the same way, so the two cannot each hold one
+		// account and want another.
+		if _, err := db.Exec(ctx, `
+			SELECT 1 FROM users WHERE external_source = $1 OR user_id IN (SELECT user_id FROM guardians WHERE user_id IS NOT NULL)
+			ORDER BY user_id FOR NO KEY UPDATE`, people.SourceRoster); err != nil {
+			return nil, fmt.Errorf("adapters: locking the accounts: %w", err)
+		}
 	}
 	rows, err = db.Query(ctx, `
 		SELECT user_id::text, external_id, first_name, last_name, missing_since IS NOT NULL FROM users
-		WHERE external_source = $1 ORDER BY user_id`+lockStaff, people.SourceRoster)
+		WHERE external_source = $1 ORDER BY user_id`, people.SourceRoster)
 	if err != nil {
 		return nil, fmt.Errorf("adapters: reading staff: %w", err)
 	}
