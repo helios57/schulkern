@@ -10,12 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -483,5 +485,44 @@ func TestInvitation_aTemporaryRefusalIsRetried(t *testing.T) {
 	}
 	if got := f.count(t, `SELECT count(*) FROM background_jobs WHERE status = 'QUEUED' AND attempts = 1 AND last_error = $1`, notify.ClassRejected); got != 1 {
 		t.Errorf("%d queued jobs, want the retry", got)
+	}
+}
+
+// A lock that commits between the job's read of the invited account and its write of the token
+// leaves no invitation behind (deterministic: the two steps of the job with the lock between them).
+func TestInvitation_aLockBetweenReadAndWriteStoresNothing(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	nora := f.userID(t, seed.Nora.Email)
+	if found, err := f.svc.ReadInvitedStep(ctx, nora); err != nil || !found {
+		t.Fatalf("read step: %t, %v", found, err)
+	}
+	var student string
+	if err := f.pool.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, nora).Scan(&student); err != nil {
+		t.Fatal(err)
+	}
+	karin := people.Actor{UserID: f.userID(t, seed.Karin.Email), Roles: seed.Karin.Roles}
+	if err := pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+		_, _, err := people.Lock(ctx, tx, f.clock.Now(), karin, student)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := f.svc.StoreInvitationStep(ctx, nora, karin.UserID, []byte("hash"), f.clock.Now())
+	if err != nil || stored {
+		t.Fatalf("write step after the lock: stored %t, %v", stored, err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM invitations WHERE user_id = $1::uuid`, nora); n != 0 {
+		t.Fatalf("%d invitations of a locked account", n)
+	}
+	// The job itself, started after the lock, mails nothing either.
+	if err := auth.EnqueueInvitation(ctx, f.pool, f.clock.Now(), nora, karin.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(f.box.To(t, seed.Nora.Email)); got != 0 {
+		t.Errorf("%d mails to a locked account", got)
 	}
 }

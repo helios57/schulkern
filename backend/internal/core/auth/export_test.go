@@ -18,3 +18,17 @@ func (s *Service) StorePasswordStep(ctx context.Context, id Identity, hash, exis
 func (s *Service) RecordFailureStep(ctx context.Context, email string, now time.Time) error {
 	return s.withTx(ctx, func(tx dbtx) error { _, err := recordFailure(ctx, tx, email, now); return err })
 }
+
+// The steps of an invitation job, for the test that puts a lock between the read of the account
+// and the write of the token (invite_test.go).
+
+// ReadInvitedStep is readInvited.
+func (s *Service) ReadInvitedStep(ctx context.Context, userID string) (bool, error) {
+	_, _, _, found, err := s.readInvited(ctx, userID)
+	return found, err
+}
+
+// StoreInvitationStep is storeInvitation.
+func (s *Service) StoreInvitationStep(ctx context.Context, userID, invitedBy string, hash []byte, now time.Time) (bool, error) {
+	return s.storeInvitation(ctx, userID, invitedBy, hash, now)
+}
