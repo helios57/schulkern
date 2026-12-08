@@ -76,7 +76,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters; a class teacher also every letter sent to the own class | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | – | – | – |
 | Chore lists (*Ämtli*): keep chores, assign, check | R own children | – | R own | ◐ own class | – | R | – | – | – | – | ✓ | – | – | – |
 | Transport pass lists: enter and view | ◐ own children (`custody`) | – | ◐ own | R own classes and coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | R own | R own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | – | R own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | 1:1 threads | ◐ | – | ◐ (OS) | ◐ | ◐ delegated | ◐ admin topics | – | ◐ on duty | ◐ on duty | ◐ finance topics | ✓ | – | – | – |
 | Conference booking | ◐ | – | – | ◐ publish | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |

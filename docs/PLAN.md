@@ -219,7 +219,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 
 **Exit of 1C:** 72 of 100 steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
 
-### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List (27 Steps)
+### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List (28 Steps)
 
 Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, no board exists yet (the boards listed in [design/README §6](../design/README.md), *Boards to draw*, are drawn before the slice starts, so until then each step is a Go test). Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
 
@@ -333,7 +333,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of Phase 2:** all 230 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
 
-### Milestone 2H: Surveys (9 Steps)
+### Milestone 2H: Surveys (10 Steps)
 
 Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`SurveyService`); no minimum number of answers (owner, 2026-12-08: results are visible whatever the count); boards `SurveyAdmin`, `SurveyAnswer`, `SurveyResults` are drawn before the slice starts. Anonymity rules: `REQ-CUST-ACAD-032`; tables: [DATA-MODEL §4](architecture/DATA-MODEL.md).
 
