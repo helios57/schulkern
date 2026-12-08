@@ -887,3 +887,54 @@ func TestRoster_applyLocksTheAccountsOfTheFilesInKeyOrder(t *testing.T) {
 		t.Fatal("the teacher was not linked as a guardian")
 	}
 }
+
+// A corrected address that appears while the commit waits for its accounts names an account it did not
+// lock: the commit answers ABORTED (a conflict), writes nothing, and the same run goes through when
+// it is sent again.
+func TestRoster_applyRefusesAnAliasThatAppearedWhileItLocked(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	ctx := s.as("UP-09")
+	email := s.str(`SELECT email::text FROM users WHERE email = $1`, seed.Elena.Email)
+	students := "external_id,first_name,last_name,birth_date,grade,class,guardian1_first_name,guardian1_last_name,guardian1_email," +
+		"guardian2_first_name,guardian2_last_name,guardian2_email,password\n" +
+		"S-9002,Neu,Kind,2015-04-01,6,Neue Klasse,Elena,Rossi," + email + ",,,,\n"
+	run := s.dryRun(ctx, []byte(students), []byte("external_id,first_name,last_name,email,roles,class\n"))
+	if !run.GetCommittable() {
+		t.Fatalf("the dry run is not committable: %v", run.GetIssues())
+	}
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(bg, `SELECT 1 FROM users WHERE email = $1 FOR NO KEY UPDATE`, email); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()})
+		done <- err
+	}()
+	testfx.Eventually(t, "the commit waits for the account's row", func() bool {
+		return s.num(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) > 0
+	})
+	// The office corrects a guardian's refused address meanwhile.
+	if _, err := tx.Exec(bg, `
+		INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_at)
+		SELECT 'GUARDIAN', g.guardian_id, 'email', 'alt@example.ch', 'Adresse korrigiert', $2
+		FROM guardians g JOIN users u USING (user_id) WHERE u.email = $1`, seed.Mirjam.Email, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; status.Code(err) != codes.Aborted {
+		t.Fatalf("the commit after a new alias: %v", err)
+	}
+	if got := s.str(`SELECT status FROM sync_runs WHERE run_id = $1::uuid`, run.GetId()); got == "APPLIED" {
+		t.Fatal("the run was applied")
+	}
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}); err != nil {
+		t.Fatalf("the same run again: %v", err)
+	}
+}

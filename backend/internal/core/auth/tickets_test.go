@@ -804,3 +804,90 @@ func TestStepUpHeld_theSessionLastsUntilTheCommit(t *testing.T) {
 		t.Fatalf("StepUpHeld on a deleted session: %v", err)
 	}
 }
+
+// While another transaction holds the account's row, every command that takes it first gives up when its
+// context ends and answers an error, writing nothing: the first lock of the order is the one that fails.
+func TestLockOrder_aCommandThatCannotGetTheAccountGivesUp(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.setPassword(t, seed.Mirjam, "Erste-Passphrase-2027")
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	staff := f.fullStaff(t, seed.Mirjam) // a second factor and recovery codes
+	var first string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords WHERE user_id = $1::uuid`, staff.id.UserID).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	second, err := passwords.Hash(ctx, "Zweite-Passphrase-2027", passwords.DefaultParams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil { // the notices of the factor and the password leave
+		t.Fatal(err)
+	}
+	link := f.link(t, seed.Mirjam)
+	required, requiredTokens := f.identity(t, seed.Mirjam) // MFA_REQUIRED: she has a factor now
+	if required.State != auth.StateRequired {
+		t.Fatalf("her next session: %s", required.State)
+	}
+	cases := map[string]func(c context.Context) error{
+		"SignOut": func(c context.Context) error { return f.svc.SignOut(c, requiredTokens.Session, requiredTokens.Refresh) },
+		"EndSession": func(c context.Context) error {
+			return f.svc.EndSession(c, staff.id.UserID, staff.id.SessionID, "00000000-0000-7000-8000-0000000000a1", required.SessionID)
+		},
+		"EndAllSessions": func(c context.Context) error {
+			return f.svc.EndAllSessions(c, staff.id.UserID, staff.id.SessionID, "00000000-0000-7000-8000-0000000000a2")
+		},
+		"VerifyTOTP":      func(c context.Context) error { return f.svc.VerifyTOTP(c, required, f.code(t, staff.secret)) },
+		"UseRecoveryCode": func(c context.Context) error { return f.svc.UseRecoveryCode(c, required, staff.codes[0]) },
+		"password change": func(c context.Context) error {
+			return f.svc.StorePasswordStep(c, staff.id, second, first, false, f.clock.Now())
+		},
+		"sign-in with the password": func(c context.Context) error {
+			_, _, err := f.svc.SignInWithPassword(c, seed.Mirjam.Email, "Erste-Passphrase-2027")
+			return err
+		},
+		"sign-in with a link": func(c context.Context) error { _, _, err := f.svc.ConfirmLink(c, link); return err },
+		"a ticket": func(c context.Context) error {
+			_, err := f.svc.Tickets().Issue(c, wsgrpc.TicketClaims{SessionID: staff.id.SessionID, Roles: []string{"GUARDIAN"}}, 0)
+			return err
+		},
+		"the recovery link": func(c context.Context) error {
+			return f.svc.SendRecoveryLinkStep(c, auth.EncodeUserJob(staff.id.UserID))
+		},
+		"a demo sign-in": func(c context.Context) error {
+			_, _, err := f.demo().DemoSignIn(c, seed.Mirjam.Email)
+			return err
+		},
+		"the sign-in link job": func(c context.Context) error {
+			if err := f.svc.RequestLink(ctx, seed.Mirjam.Email); err != nil {
+				return err
+			}
+			_, err := f.runner.RunDue(c)
+			return err
+		},
+	}
+	sessionsBefore := f.count(t, `SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, staff.id.UserID)
+	tx, err := f.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, fmt.Sprintf(`SELECT 1 FROM users WHERE user_id = '%s'::uuid FOR NO KEY UPDATE`, staff.id.UserID)); err != nil {
+		t.Fatal(err)
+	}
+	for name, run := range cases {
+		c, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+		err := run(c)
+		cancel()
+		if err == nil {
+			t.Errorf("%s went through while the account's row was held", name)
+		}
+	}
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, staff.id.UserID); n != sessionsBefore {
+		t.Fatalf("%d sessions, before %d: a command that gave up wrote something", n, sessionsBefore)
+	}
+}

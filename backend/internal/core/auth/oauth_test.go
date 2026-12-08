@@ -510,3 +510,29 @@ func TestOAuth_noticeJobOfSlice1C4StillSends(t *testing.T) {
 		t.Fatalf("the encoder writes %x, slice 1C.4 wrote %x", got, payload)
 	}
 }
+
+// A connection holds its session's row before anything else is written (the lock order): while another
+// transaction holds that row, the start gives up when its context ends and stores no state.
+func TestOAuth_startGivesUpWhileTheSessionIsHeld(t *testing.T) {
+	o := setupOAuth(t)
+	bg := context.Background()
+	me := o.session(t, seed.Mirjam)
+	tx, err := o.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(bg, `SELECT 1 FROM auth_sessions WHERE session_id = $1::uuid FOR UPDATE`, me.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	c, cancel := context.WithTimeout(bg, 300*time.Millisecond)
+	defer cancel()
+	if _, err := o.svc.StartOAuth(c, oidc.Google, &me); err == nil || errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("a start while the session is held: %v", err)
+	}
+	if err := tx.Rollback(bg); err != nil {
+		t.Fatal(err)
+	}
+	if n := o.count(t, `SELECT count(*) FROM auth_oauth_states`); n != 0 {
+		t.Fatalf("%d states stored", n)
+	}
+}

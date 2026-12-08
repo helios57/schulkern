@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { AdapterServiceDefinition, SyncRun } from '../../../gen/schulkern/core/v1/adapters';
 import { StepUp } from '../auth/step-up';
@@ -53,12 +53,20 @@ export class RosterApi {
   /**
    * Commits a dry run; the run's ID makes a repeated request harmless. New staff get the roles of the
    * file, so the commit asks for the second factor when it is due (UJ-11.S2); the retry sends the same run.
+   * A commit that met a change of the corrected addresses while it locked its accounts answers ABORTED
+   * (nothing was written): it is sent once more, with the same run.
    */
   async apply(runId: string): Promise<SyncRun> {
-    const answer = await this.stepUp.run(
-      () => firstValueFrom(this.transport.request(this.service, this.service.methods.applyRoster, { runId })),
-      'shell.stepUp.action.roster',
-    );
+    const send = () =>
+      firstValueFrom(this.transport.request(this.service, this.service.methods.applyRoster, { runId }));
+    const answer = await this.stepUp.run(async () => {
+      try {
+        return await send();
+      } catch (error: unknown) {
+        if (!(error instanceof GrpcError) || error.code !== GrpcStatus.ABORTED) throw error;
+        return send();
+      }
+    }, 'shell.stepUp.action.roster');
     return answer.run!;
   }
 

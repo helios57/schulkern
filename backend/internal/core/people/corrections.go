@@ -99,7 +99,7 @@ func UpdateStudent(ctx context.Context, db TxDB, now time.Time, actor Actor, id 
 	var imported bool
 	err := db.QueryRow(ctx, `
 		SELECT first_name, last_name, coalesce(birth_date::text, ''), coalesce(email::text, ''), preferred_locale, external_id IS NOT NULL
-		FROM students WHERE student_id = $1::uuid FOR UPDATE`, id).Scan(&first, &last, &birth, &email, &locale, &imported)
+		FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, id).Scan(&first, &last, &birth, &email, &locale, &imported)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, ErrNotFound
 	}
@@ -183,7 +183,7 @@ func RemoveCorrection(ctx context.Context, db TxDB, now time.Time, actor Actor, 
 	// The student first, then her corrections: the order of every change here (UpdateStudent,
 	// WriteFromSource), so two of them never wait for each other.
 	var local string
-	err := db.QueryRow(ctx, `SELECT coalesce(`+field+`::text, '') FROM students WHERE student_id = $1::uuid FOR UPDATE`, id).Scan(&local)
+	err := db.QueryRow(ctx, `SELECT coalesce(`+field+`::text, '') FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, id).Scan(&local)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -222,7 +222,7 @@ func WriteFromSource(ctx context.Context, db DB, id, field, value string) (kept 
 		return false, invalid("field")
 	}
 	// The student first, then her corrections (the order of UpdateStudent and RemoveCorrection).
-	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR UPDATE`, id); err != nil {
+	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, id); err != nil {
 		return false, fmt.Errorf("people: writing a source value: %w", err)
 	}
 	tag, err := db.Exec(ctx, `
