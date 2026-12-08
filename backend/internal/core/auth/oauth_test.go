@@ -423,3 +423,44 @@ func TestOAuth_signInCountsAsRecentForTheSecondFactor(t *testing.T) {
 		t.Fatalf("a set-up from a Google session older than %s without a password: %v", auth.RecentSignIn, err)
 	}
 }
+
+// A connection needs a session that still exists: an ended one starts nothing.
+func TestOAuth_endedSessionStartsNothing(t *testing.T) {
+	o := setupOAuth(t)
+	ctx := context.Background()
+	me := o.session(t, seed.Mirjam)
+	if _, err := o.pool.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, me.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.svc.StartOAuth(ctx, oidc.Google, &me); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("an ended session: %v", err)
+	}
+	if n := o.count(t, `SELECT count(*) FROM auth_oauth_states`); n != 0 {
+		t.Fatalf("%d states", n)
+	}
+}
+
+// Without the school's settings row no provider is on.
+func TestOAuth_noSettingsNoProvider(t *testing.T) {
+	o := setupOAuth(t)
+	ctx := context.Background()
+	if _, err := o.pool.Exec(ctx, `DELETE FROM school_settings`); err != nil {
+		t.Fatal(err)
+	}
+	on, err := o.svc.ProvidersOn(ctx)
+	if err != nil || len(on) != 0 {
+		t.Fatalf("%v %v", on, err)
+	}
+}
+
+// A provider notice whose provider field has the wrong wire type names no provider.
+func TestOAuth_noticePayloadWrongWireType(t *testing.T) {
+	o := setupOAuth(t)
+	payload := append(auth.EncodeProviderJob("u", oidc.Google), 0x18, 0x05) // field 3 again, as a varint
+	if err := o.svc.SendProviderNoticeStep(context.Background(), payload[:len(payload)-0]); err != nil {
+		t.Fatal(err)
+	}
+	if err := o.svc.SendProviderNoticeStep(context.Background(), []byte{0x18, 0x05}); err != nil {
+		t.Fatal(err)
+	}
+}

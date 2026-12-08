@@ -175,8 +175,8 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
 			"{school}\n",
-		MethodGoogle:    "Google-Konto",
-		MethodMicrosoft: "Schulkonto (Microsoft)",
+		MethodGoogle:           "Google-Konto",
+		MethodMicrosoft:        "Schulkonto (Microsoft)",
 		MailFactorAddedSubject: "Neue Anmeldemethode: zweiter Faktor",
 		MailFactorAddedBody: "Hallo {first_name}\n\n" +
 			"Für dein Konto bei {school} ist jetzt ein zweiter Faktor (Authenticator-App) eingerichtet. Ab sofort fragt die Anmeldung nach dem Code:\n\n" +
@@ -248,8 +248,8 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Ce n’était pas toi ? Signale-le tout de suite au secrétariat.\n\n" +
 			"{school}\n",
-		MethodGoogle:    "compte Google",
-		MethodMicrosoft: "compte de l’école (Microsoft)",
+		MethodGoogle:           "compte Google",
+		MethodMicrosoft:        "compte de l’école (Microsoft)",
 		MailFactorAddedSubject: "Nouvelle méthode de connexion : deuxième facteur",
 		MailFactorAddedBody: "Bonjour {first_name}\n\n" +
 			"Un deuxième facteur (application d’authentification) est maintenant configuré pour ton compte chez {school}. Dès maintenant, la connexion demande le code :\n\n" +
@@ -321,8 +321,8 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Non sei stata o stato tu? Segnalalo subito alla segreteria.\n\n" +
 			"{school}\n",
-		MethodGoogle:    "account Google",
-		MethodMicrosoft: "account della scuola (Microsoft)",
+		MethodGoogle:           "account Google",
+		MethodMicrosoft:        "account della scuola (Microsoft)",
 		MailFactorAddedSubject: "Nuovo metodo di accesso: secondo fattore",
 		MailFactorAddedBody: "Ciao {first_name}\n\n" +
 			"Per il tuo account presso {school} ora è configurato un secondo fattore (app di autenticazione). D’ora in poi l’accesso chiede il codice:\n\n" +
@@ -394,8 +394,8 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Wasn't this you? Tell the school office at once.\n\n" +
 			"{school}\n",
-		MethodGoogle:    "Google account",
-		MethodMicrosoft: "school account (Microsoft)",
+		MethodGoogle:           "Google account",
+		MethodMicrosoft:        "school account (Microsoft)",
 		MailFactorAddedSubject: "New sign-in method: second factor",
 		MailFactorAddedBody: "Hello {first_name}\n\n" +
 			"A second factor (authenticator app) is now set up for your account at {school}. From now on, signing in asks for the code:\n\n" +
