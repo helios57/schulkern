@@ -37,6 +37,17 @@
           </div>
           <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('account.signin.active') }}</span>
         </li>
+        @for (provider of m.providers; track provider) {
+          <li class="sk-method" [attr.data-e2e]="`account.signin.${provider.toLowerCase()}`">
+            <div class="sk-method-text">
+              <div class="sk-sm sk-strong" data-e2e="account.signin.provider.name">
+                {{ i18n.t(provider === 'MICROSOFT' ? 'account.signin.microsoft' : 'account.signin.google') }}
+              </div>
+              <div class="sk-xs sk-muted">{{ i18n.t('account.signin.provider.meta') }}</div>
+            </div>
+            <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('account.signin.active') }}</span>
+          </li>
+        }
         <li class="sk-method" data-e2e="account.signin.password">
           <div class="sk-method-text">
             <div class="sk-sm sk-strong">{{ i18n.t('account.signin.password') }}</div>

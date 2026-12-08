@@ -177,7 +177,8 @@ func (s *Service) Preferences(ctx context.Context, userID, sessionID string) (*c
 }
 
 // GetSignInMethods returns the caller's sign-in methods (board Account, "Anmeldung"; UJ-11.S14):
-// the address of the sign-in link and whether a password is set. A demo session cannot set one.
+// the address of the sign-in link, whether a password is set and the connected provider accounts
+// (UJ-01.S7). A demo session cannot set a password.
 func (s *Service) GetSignInMethods(ctx context.Context, _ *accountv1.GetSignInMethodsRequest) (*accountv1.GetSignInMethodsResponse, error) {
 	p, ok := session.PrincipalFrom(ctx)
 	if !ok {
@@ -199,7 +200,19 @@ func (s *Service) GetSignInMethods(ctx context.Context, _ *accountv1.GetSignInMe
 		s.log.Error("account: reading the sign-in methods failed", "class", "database")
 		return nil, status.Error(codes.Internal, "internal")
 	}
-	res := &accountv1.GetSignInMethodsResponse{Email: email, Password: setAt != nil, CanSetPassword: !demo}
+	// The connected provider accounts (slice 1C.4), the school account first.
+	rows, err := s.pool.Query(ctx, `
+		SELECT provider FROM auth_oauth_links WHERE user_id = $1::uuid
+		ORDER BY CASE provider WHEN 'MICROSOFT' THEN 0 ELSE 1 END`, p.UserID)
+	var providers []string
+	if err == nil {
+		providers, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	}
+	if err != nil {
+		s.log.Error("account: reading the sign-in methods failed", "class", "database")
+		return nil, status.Error(codes.Internal, "internal")
+	}
+	res := &accountv1.GetSignInMethodsResponse{Email: email, Password: setAt != nil, CanSetPassword: !demo, Providers: providers}
 	if setAt != nil {
 		res.PasswordSetAt = timestamppb.New(*setAt)
 	}

@@ -195,8 +195,9 @@ export class InvitePage {
       this.state.set('password');
       return;
     }
-    // A provider is connected on its own page (slice 1C.4).
-    this.document.defaultView?.location.assign(`/auth/oauth/${method.toLowerCase()}/start`);
+    // The provider is connected to the account this page just signed in (slice 1C.4): the browser goes
+    // to Google or Microsoft and comes back to the start page.
+    this.document.defaultView?.location.assign(`/auth/oauth/${method.toLowerCase()}/link`);
   }
 
   /** The last step of *Passwort*: sets it, then opens the start page (or the second factor's set-up for staff). */

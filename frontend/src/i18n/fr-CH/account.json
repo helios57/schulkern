@@ -56,5 +56,8 @@
   "signin.password.current.help": "Pas nécessaire si tu t’es connecté·e ces 10 dernières minutes.",
   "signin.password.current.required": "Saisis ton mot de passe actuel.",
   "signin.password.current.wrong": "Le mot de passe actuel est incorrect.",
-  "signin.password.current.locked": "Trop d’essais manqués. Réessaie dès {time}."
+  "signin.password.current.locked": "Trop d’essais manqués. Réessaie dès {time}.",
+  "signin.microsoft": "Compte de l’école (Microsoft)",
+  "signin.google": "Compte Google",
+  "signin.provider.meta": "Connecté"
 }

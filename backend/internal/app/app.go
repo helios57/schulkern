@@ -25,6 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/audit/auditrpc"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
@@ -59,6 +60,9 @@ type Options struct {
 	// Features is the catalog of features the installation knows; nil: the build's (Catalog).
 	// Config.Features picks the enabled ones from it.
 	Features []feature.Feature
+	// OAuth are the sign-in providers (Google, Microsoft); nil: the ones configured (Config.Google,
+	// Config.Microsoft) at their real endpoints. The test build passes its local providers.
+	OAuth []oidc.Provider
 }
 
 // App is a running installation.
@@ -197,7 +201,15 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 	// The demo sign-in exists only on a demo instance (SCHULKERN_DEMO=1, never in production).
 	demo := cfg.Demo && cfg.Env != EnvProduction
-	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys, Demo: demo})
+	// Google and Microsoft (slice 1C.4), never on a demo instance: its personas are shared.
+	providers := opts.OAuth
+	if providers == nil {
+		providers = cfg.OAuthProviders()
+	}
+	if demo {
+		providers = nil
+	}
+	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys, Demo: demo, OAuth: providers})
 	sessions.Register(a.jobs)
 	// The neutral emails of notices (slice 1A.8): written by the changes, mailed by the job runner.
 	notify.NewSender(a.pool, mailer, baseURL, a.log).Register(a.jobs)
@@ -295,9 +307,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL,
 			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, Routes: routes,
 			School: httpapi.SchoolSource{
-				School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
-				ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
-				Testing:  testBuild(cfg, build, demo),
+				School:    func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
+				ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
+				Testing:   testBuild(cfg, build, demo),
+				Providers: sessions.ProvidersOn,
 			},
 			Demo:    demoRoutes(demo, cfg.DemoMailDomain),
 			Gallery: gallery(cfg, build),

@@ -12,9 +12,14 @@ export function inviteLinkIn(message: Message): string {
   return link![0];
 }
 
-/** The office sends one guardian her invitation from the people list: search, choose, send. */
-export async function sendInvitation(page: Page, name: string, status: string): Promise<void> {
-  await page.goto('/people?kind=guardians');
+/** The office sends one person her invitation from the people list (guardians unless said): search, choose, send. */
+export async function sendInvitation(
+  page: Page,
+  name: string,
+  status: string,
+  kind: 'guardians' | 'students' = 'guardians',
+): Promise<void> {
+  await page.goto(`/people?kind=${kind}`);
   await page.getByTestId('people.list.search').fill(name);
   const row = page.getByTestId('people.list.row');
   await expect(row).toHaveCount(1);
@@ -39,4 +44,24 @@ export async function newestInvitation(
   const mails = await mail.to(email);
   expect(mails, `${count} invitation mail(s) to ${email}`).toHaveLength(count);
   return mails[0]!;
+}
+
+/**
+ * The school admin switches the sign-in with Microsoft and Google on (board SettingsSchool, as in
+ * UJ-17.S22): the precondition of UJ-01 (slice 1C.4). The page must hold her session.
+ */
+export async function switchProvidersOn(page: Page): Promise<void> {
+  await page.goto('/settings');
+  const card = page.getByTestId('settings.signin');
+  await card.getByTestId('settings.signin.edit').click();
+  await card.getByTestId('settings.signin.microsoft.switch').click();
+  await card.getByTestId('settings.signin.google.switch').click();
+  await expect(card.getByTestId('settings.signin.microsoft')).toBeChecked();
+  await expect(card.getByTestId('settings.signin.google')).toBeChecked();
+  await card.getByTestId('settings.signin.save').click();
+  await expect(card.getByTestId('settings.signin.method').getByTestId('settings.signin.method.state')).toHaveText([
+    'Aktiv',
+    'Aktiv',
+    'Aktiv',
+  ]);
 }

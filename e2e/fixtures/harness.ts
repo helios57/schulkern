@@ -150,6 +150,24 @@ export interface Server {
    * of the mail fixture itself; a journey lets the app send its mail.
    */
   sendMail(message: { to: string[]; subject: string; text: string; from?: string }): Promise<void>;
+  /**
+   * The local Google and Microsoft of this server (slice 1C.4, internal/testfx/oidctest): who signs in
+   * there from now on. Microsoft has the school's tenant tid-school and a foreign one, tid-other.
+   */
+  readonly oauth: {
+    identity(provider: 'GOOGLE' | 'MICROSOFT', who: OAuthIdentity): Promise<void>;
+  };
+}
+
+/** An account at a local provider. */
+export interface OAuthIdentity {
+  /** The provider's stable ID of the account. */
+  sub: string;
+  email: string;
+  /** Google's claim; left out when undefined. */
+  email_verified?: boolean;
+  /** The Microsoft tenant (default tid-school). */
+  tenant?: string;
 }
 
 interface Ready {
@@ -284,6 +302,9 @@ export async function launchServer(
     feedbackToken: ready.feedback_token,
     sendMail: async (message) =>
       void (await control('POST', '/mail', { from: 'schule@demo.schulkern.test', ...message })),
+    oauth: {
+      identity: async (provider, who) => void (await control('POST', '/oauth/identity', { provider, ...who })),
+    },
   };
 
   // Asks the server to stop and returns what went wrong, if anything. Whatever it is (a server

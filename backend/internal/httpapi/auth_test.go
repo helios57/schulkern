@@ -584,7 +584,9 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 		t.Fatalf("GET /school.json: %d", res.StatusCode)
 	}
 	nameTag := res.Header.Get("ETag")
-	if got := decode[map[string]string](t, res); got["name"] != seed.SchoolName || got["short_name"] != seed.SchoolShortName || len(got) != 2 {
+	// No sign-in provider without a configured one (slice 1C.4): an empty list.
+	if got := decode[map[string]any](t, res); got["name"] != seed.SchoolName || got["short_name"] != seed.SchoolShortName ||
+		got["providers"] == nil || len(got["providers"].([]any)) != 0 || len(got) != 3 {
 		t.Fatalf("school: %v", got)
 	}
 	// A renamed school shows at the next load: the ETag follows the content.
@@ -592,7 +594,7 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 		t.Fatal(err)
 	}
 	res = s.do("GET", "/school.json", "", nil, "If-None-Match", nameTag)
-	if res.StatusCode != 200 || decode[map[string]string](t, res)["name"] != "Schule am See" {
+	if res.StatusCode != 200 || decode[map[string]any](t, res)["name"] != "Schule am See" {
 		t.Fatalf("after the rename: %d", res.StatusCode)
 	}
 	// The privacy notice the login page links (slice 1B.1), once the school has one.
@@ -600,7 +602,7 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 		t.Fatal(err)
 	}
 	res = s.do("GET", "/school.json", "", nil)
-	if got := decode[map[string]string](t, res); got["privacy_url"] != "https://www.example.ch/datenschutz" || got["short_name"] != "See" {
+	if got := decode[map[string]any](t, res); got["privacy_url"] != "https://www.example.ch/datenschutz" || got["short_name"] != "See" {
 		t.Fatalf("with a privacy notice: %v", got)
 	}
 

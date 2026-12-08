@@ -7,6 +7,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -15,11 +16,6 @@ import (
 // invitation (check); only the click "Einladung annehmen", a same-origin POST, redeems it (accept)
 // and sets the session's cookies on the device that clicked. Both answer 410 alike for every link
 // that does not work, and say nothing about the account then.
-
-// OAuthRoutes says whether the routes /auth/oauth/{google,microsoft}/start exist. Slice 1C.4 sets it
-// when it registers them; until then step 2 offers no provider, even one the school switched on,
-// since connecting it would end on a page that does not exist.
-const OAuthRoutes = false
 
 // invitationView is the answer of POST /auth/invite/check.
 type invitationView struct {
@@ -47,7 +43,9 @@ type invitedChild struct {
 	Grade int    `json:"grade"`
 }
 
-func viewOf(inv auth.Invitation) invitationView {
+// viewOf is the answer for an invitation. providers are the providers whose routes exist (oauth.go):
+// step 2 offers one only when it is configured, its routes are registered and the school has it on.
+func viewOf(inv auth.Invitation, providers map[string]bool) invitationView {
 	v := invitationView{
 		FirstName: inv.FirstName, LastName: inv.LastName, Email: inv.Email, Roles: inv.Roles.Names(), Locale: inv.Locale,
 		InviterName: inv.InviterName, InviterRoles: inv.InviterRoles.Names(),
@@ -61,11 +59,11 @@ func viewOf(inv auth.Invitation) invitationView {
 		v.Children = append(v.Children, invitedChild{Name: c.Name, Grade: c.Grade})
 	}
 	student := inv.Roles.Has(authz.RoleStudentOS)
-	if student && inv.Microsoft && OAuthRoutes {
+	if student && inv.Microsoft && providers[oidc.Microsoft] {
 		v.Methods = append(v.Methods, "MICROSOFT")
 	}
 	v.Methods = append(v.Methods, "LINK")
-	if !student && inv.Google && OAuthRoutes {
+	if !student && inv.Google && providers[oidc.Google] {
 		v.Methods = append(v.Methods, "GOOGLE")
 	}
 	// The password comes last (board Invite), for everyone (slice 1C.1).
@@ -87,7 +85,7 @@ func (a *authAPI) checkInvitation(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.internalError(w, r, "invitation")
 	default:
-		writeJSON(w, http.StatusOK, viewOf(inv))
+		writeJSON(w, http.StatusOK, viewOf(inv, a.oauthRoutes))
 	}
 }
 

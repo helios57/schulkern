@@ -17,6 +17,9 @@ type SchoolSource struct {
 	// Testing is what the pages before sign-in show of a test build (the Testversion chip, the demo
 	// start page); nil in production, whose /school.json names neither.
 	Testing *Testing
+	// Providers returns the sign-in providers the login page offers (configured and switched on by
+	// the school: "MICROSOFT", "GOOGLE"); nil offers none (a demo instance, slice 1C.4).
+	Providers func(ctx context.Context) ([]string, error)
 }
 
 // Testing describes a test build in /school.json.
@@ -47,13 +50,24 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 			writeText(w, http.StatusServiceUnavailable, "not ready")
 			return
 		}
+		providers := []string{}
+		if s.Providers != nil {
+			on, err := s.Providers(r.Context())
+			if err != nil {
+				writeText(w, http.StatusServiceUnavailable, "not ready")
+				return
+			}
+			providers = append(providers, on...)
+		}
 		body, _ := json.Marshal(struct {
 			Name      string `json:"name"`
 			ShortName string `json:"short_name"`
 			// The privacy notice the login page links (slice 1B.1); absent without one.
 			PrivacyURL string   `json:"privacy_url,omitempty"`
 			Testing    *Testing `json:"testing,omitempty"`
-		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing})
+			// The sign-in providers of the login page, the school account first (slice 1C.4).
+			Providers []string `json:"providers"`
+		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing, providers})
 		revalidated(w, r, "application/json; charset=utf-8", append(body, '\n'))
 	})
 }

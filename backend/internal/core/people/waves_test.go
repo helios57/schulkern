@@ -65,7 +65,7 @@ func TestInvitationWaves(t *testing.T) {
 		t.Fatalf("waves: next %d, %v", out.GetNextWave(), out.GetWaves())
 	}
 	first := waveByNumber(out, 1)
-	if first.GetSent() != 117 || first.GetAccepted() != 100 || first.GetOpen() != 15 || first.GetUndeliverable() != 2 || first.GetResent() {
+	if first.GetSent() != 117 || first.GetAccepted() != 99 || first.GetOpen() != 16 || first.GetUndeliverable() != 2 || first.GetResent() {
 		t.Errorf("wave 1: %v", first)
 	}
 	if g := first.GetGroups(); len(g) != 3 || g[0] != corev1.InvitationGroup_INVITATION_GROUP_STUDENTS {
@@ -187,13 +187,13 @@ func TestResendInvitations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.GetSent() != 15 || out.GetUndeliverable() != 2 {
+	if out.GetSent() != 16 || out.GetUndeliverable() != 2 {
 		t.Fatalf("resent: %v", out)
 	}
-	if w := waveByNumber(s.invitations(), 1); !w.GetResent() || w.GetOpen() != 15 || w.GetAccepted() != 100 {
+	if w := waveByNumber(s.invitations(), 1); !w.GetResent() || w.GetOpen() != 16 || w.GetAccepted() != 99 {
 		t.Errorf("wave 1 after the resend: %v", w)
 	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'INVITATION_SENT' AND before_value = 'INVITED'`); n != 15 {
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'INVITATION_SENT' AND before_value = 'INVITED'`); n != 16 {
 		t.Errorf("%d audit rows", n)
 	}
 	if _, err := runner.RunDue(bg); err != nil {
@@ -298,7 +298,7 @@ func TestUndeliverableAddress(t *testing.T) {
 	if got := dashboard(); got != 3 {
 		t.Errorf("dashboard: %d undeliverable", got)
 	}
-	if w := waveByNumber(s.invitations(), 1); w.GetUndeliverable() != 3 || w.GetOpen() != 14 {
+	if w := waveByNumber(s.invitations(), 1); w.GetUndeliverable() != 3 || w.GetOpen() != 15 {
 		t.Errorf("wave 1: %v", w)
 	}
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = $2::uuid`, people.EventType, besimUser) - events; n != 2 {

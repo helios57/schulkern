@@ -17,6 +17,9 @@
 #   SCHULKERN_FIELD_KEYS       v1:<64 hex> (generated once; keep an offline copy)
 #   SMTP_HOST SMTP_PORT SMTP_FROM [SMTP_USER SMTP_PASSWORD]
 #   SCHULKERN_OPERATOR_EMAIL   alerts and restore-test results
+#   [GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET]   sign-in with Google (optional, together)
+#   [MICROSOFT_OAUTH_CLIENT_ID MICROSOFT_OAUTH_CLIENT_SECRET MICROSOFT_OAUTH_TENANT_ID]
+#                              sign-in with the school's Microsoft tenant (optional, together)
 #
 # Networks: PostgreSQL is only on the internal network "db" (no route out, no port on the host),
 # so only the app and the jobs reach it.
@@ -100,6 +103,11 @@ services:
       SMTP_FROM: ${SMTP_FROM:?}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      MICROSOFT_OAUTH_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+      MICROSOFT_OAUTH_CLIENT_SECRET: ${MICROSOFT_OAUTH_CLIENT_SECRET:-}
+      MICROSOFT_OAUTH_TENANT_ID: ${MICROSOFT_OAUTH_TENANT_ID:-}
       GOMEMLIMIT: 225MiB
     ports:
       - ${SCHULKERN_PUBLISH:-127.0.0.1:8080}:8080

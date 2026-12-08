@@ -289,7 +289,7 @@ func TestCreateStudent(t *testing.T) {
 	ctx := s.as("UP-09")
 	ctxBG := context.Background()
 	before, err := s.svc.GetDashboard(ctx, &corev1.GetDashboardRequest{})
-	if err != nil || before.GetInvitationsOpen() != 17 || before.GetNotInvited() != 1 || !before.GetAuditVisible() || len(before.GetRecentAudit()) != 0 {
+	if err != nil || before.GetInvitationsOpen() != 18 || before.GetNotInvited() != 1 || !before.GetAuditVisible() || len(before.GetRecentAudit()) != 0 {
 		t.Fatalf("dashboard before: %v, %v", before, err)
 	}
 	req := &corev1.CreateStudentRequest{

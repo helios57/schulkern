@@ -34,6 +34,8 @@ type authAPI struct {
 	tickets Limiter  // WebSocket tickets per session (rpc.go)
 	sockets *sockets // the open sockets of the NgGoRPC server; nil without one
 	refresh shardedMutex
+	// oauthRoutes are the providers whose routes are registered (oauth.go); nil for none.
+	oauthRoutes map[string]bool
 }
 
 // register adds the endpoints to mux. Every one that changes something is a
@@ -55,6 +57,10 @@ func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	post("/auth/invite/accept", a.acceptInvitation)
 	a.registerSecondFactor(mux, post)
 	a.registerPassword(post)
+	// No provider on a demo instance: its personas are shared by every visitor (oauth.go).
+	if demo == nil {
+		a.registerOAuth(mux)
+	}
 	mux.Handle("GET /auth/session", noStore(a.session))
 	if demo != nil {
 		(&demoAPI{authAPI: a, personas: demo.Personas}).register(mux, post)

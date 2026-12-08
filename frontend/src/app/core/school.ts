@@ -10,6 +10,9 @@ export interface TestBuild {
   videosUrl: string;
 }
 
+/** A sign-in provider of the login page (slice 1C.4). */
+export type Provider = 'MICROSOFT' | 'GOOGLE';
+
 /** The school's name, short name and privacy notice as a live settings change carries them (slice 1B.1). */
 export interface SchoolNames {
   name: string;
@@ -32,6 +35,8 @@ export class School {
   readonly privacyUrl = signal('');
   /** The test build, or null in production (and until load() has answered). */
   readonly testing = signal<TestBuild | null>(null);
+  /** The sign-in providers the login page offers (configured and switched on), the school account first. */
+  readonly providers = signal<readonly Provider[]>([]);
 
   /** Loads the name before the first render. A server that does not answer leaves it empty. */
   async load(): Promise<void> {
@@ -43,10 +48,13 @@ export class School {
         short_name?: unknown;
         privacy_url?: unknown;
         testing?: { build?: unknown; demo?: unknown; videos_url?: unknown };
+        providers?: unknown;
       };
       if (typeof school.name === 'string') this.name.set(school.name);
       this.shortName.set(typeof school.short_name === 'string' ? school.short_name : this.name());
       this.privacyUrl.set(https(school.privacy_url));
+      const providers = Array.isArray(school.providers) ? (school.providers as unknown[]) : [];
+      this.providers.set((['MICROSOFT', 'GOOGLE'] as const).filter((p) => providers.includes(p)));
       const testing = school.testing;
       if (testing && typeof testing.build === 'string') {
         const videos = typeof testing.videos_url === 'string' ? testing.videos_url : '';

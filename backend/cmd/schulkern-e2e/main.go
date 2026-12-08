@@ -42,6 +42,8 @@
 //	POST /quiesce    returns when due jobs have run and the outbox is drained
 //	POST /mail       {"from":"…","to":["…"],"subject":"…","text":"…"} sends through the test build's
 //	                 mail transport, which tags every recipient with the database name (mail.go)
+//	POST /oauth/identity  {"provider":"GOOGLE","sub":"…","email":"…","email_verified":true,"tenant":"tid-other"}
+//	                 sets who signs in at the local Google or Microsoft from now on (oidctest)
 //	POST /shutdown   stops the server and drops the database
 //	GET  /debug/pprof/…  the standard pprof endpoints (only in this build)
 package main
@@ -63,11 +65,13 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
+	"github.com/helios57/schulkern/backend/internal/testfx/oidctest"
 )
 
 func main() {
@@ -257,12 +261,20 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	if smtpAddr != "" {
 		mailer.next = &notify.SMTP{Addr: cfg.SMTP.Addr(), From: cfg.SMTP.From, Clock: fake, Log: slog.Default(), DeliverReserved: true}
 	}
-	a, err := app.Start(ctx, cfg, app.Options{Clock: fake, Listener: listener, DB: db, Mailer: mailer})
+	// The local Google and Microsoft (two tenants) of this process (slice 1C.4): the app signs in
+	// against them as against the real ones. Their goroutines count as the control listener's.
+	idp, err := oidctest.Start(controlContext(), fake)
+	if err != nil {
+		listener.Close()
+		return err
+	}
+	defer func() { _ = idp.Close(context.Background()) }()
+	a, err := app.Start(ctx, cfg, app.Options{Clock: fake, Listener: listener, DB: db, Mailer: mailer, OAuth: []oidc.Provider{idp.Microsoft(), idp.Google()}})
 	if err != nil {
 		return err
 	}
 
-	ctl, err := startControl(a, fake, mailer)
+	ctl, err := startControl(a, fake, mailer, idp)
 	if err != nil {
 		_ = a.Shutdown(context.Background())
 		return err

@@ -94,6 +94,22 @@
   <div class="sk-auth-or" role="separator">
     <span class="sk-sm sk-muted">{{ i18n.t('auth.login.or') }}</span>
   </div>
+  @if (oauthProblem(); as answer) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="auth.login.oauth.problem">
+      <sk-icon name="alert" />
+      {{ i18n.t(answer === 'not_invited' ? 'auth.login.oauth.notInvited' : 'auth.failed') }}
+    </p>
+  }
+  @for (provider of school.providers(); track provider) {
+    <a
+      skButton
+      block
+      [type]="null"
+      [href]="`/auth/oauth/${provider.toLowerCase()}/start`"
+      [attr.data-e2e]="`auth.login.${provider.toLowerCase()}`"
+      >{{ i18n.t(provider === 'MICROSOFT' ? 'auth.login.microsoft' : 'auth.login.google') }}</a
+    >
+  }
   @if (withPassword()) {
     <button skButton variant="ghost" type="button" block (click)="usePassword(false)" data-e2e="auth.login.useLink">
       {{ i18n.t('auth.login.useLink') }}

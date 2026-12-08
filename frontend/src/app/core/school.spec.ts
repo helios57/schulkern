@@ -9,6 +9,7 @@ describe('School', () => {
     expect(school.name()).toBe('');
     expect(school.testing()).toBeNull();
     expect(school.privacyUrl()).toBe('');
+    expect(school.providers()).toEqual([]);
   });
 
   it('applies a live change of the names and links only an https privacy notice', () => {

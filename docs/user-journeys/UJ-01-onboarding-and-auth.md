@@ -38,7 +38,7 @@
 
 ### `UJ-01.S7` — Microsoft School Account (`UP-03`)
 1. **Action:** Invited student Nora (`nora.keller@example.ch`) accepts her invitation and chooses *Schulkonto (Microsoft)* → *Mit Microsoft verbinden*. The next day she clicks *Mit Schulkonto anmelden (Microsoft)* on the login page (screens: `Invite`, `Login`, `Account`).
-2. **Expected:** Issuer and `tid` equal the configured school tenant (no `email_verified` claim is relied on); `(microsoft, sub)` is linked to Nora's invited user; she lands on her start page (in core: her account page, which lists *Schulkonto (Microsoft)* as her sign-in method). The second sign-in needs no email.
+2. **Expected:** Issuer and `tid` equal the configured school tenant (no `email_verified` claim is relied on); `(microsoft, sub)` is linked to Nora's invited user; she lands on her start page, and her account page lists *Schulkonto (Microsoft)* as her sign-in method. The second sign-in needs no email.
 
 ### `UJ-01.S8` — Second Factor Set Up with Recovery Codes (`UP-04`)
 1. **Action:** In state `MFA_SETUP_REQUIRED` (`UJ-01.S3`) `UP-04` sees the QR code and reads the same secret under *Oder den Schlüssel von Hand eingeben*, enters the current 6-digit code and clicks *Code prüfen und aktivieren* (screens: `Totp`).

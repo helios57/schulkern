@@ -32,6 +32,11 @@ export interface GetSignInMethodsResponse {
     | undefined;
   /** False for a demo session: its persona is shared by every visitor, so it cannot set a password. */
   canSetPassword: boolean;
+  /**
+   * The provider accounts connected to the account (slice 1C.4): "MICROSOFT", "GOOGLE", the school
+   * account first.
+   */
+  providers: string[];
 }
 
 export interface SetAppearanceRequest {
@@ -169,7 +174,7 @@ export const GetSignInMethodsRequest: MessageFns<GetSignInMethodsRequest> = {
 };
 
 function createBaseGetSignInMethodsResponse(): GetSignInMethodsResponse {
-  return { email: "", password: false, passwordSetAt: undefined, canSetPassword: false };
+  return { email: "", password: false, passwordSetAt: undefined, canSetPassword: false, providers: [] };
 }
 
 export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
@@ -185,6 +190,9 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
     }
     if (message.canSetPassword !== false) {
       writer.uint32(32).bool(message.canSetPassword);
+    }
+    for (const v of message.providers) {
+      writer.uint32(42).string(v!);
     }
     return writer;
   },
@@ -234,6 +242,14 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
             message.canSetPassword = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.providers.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -260,6 +276,9 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
         : isSet(object.can_set_password)
         ? globalThis.Boolean(object.can_set_password)
         : false,
+      providers: globalThis.Array.isArray(object?.providers)
+        ? object.providers.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -277,6 +296,9 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
     if (message.canSetPassword !== false) {
       obj.canSetPassword = message.canSetPassword;
     }
+    if (message.providers?.length) {
+      obj.providers = message.providers;
+    }
     return obj;
   },
 
@@ -289,6 +311,7 @@ export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
     message.password = object.password ?? false;
     message.passwordSetAt = object.passwordSetAt ?? undefined;
     message.canSetPassword = object.canSetPassword ?? false;
+    message.providers = object.providers?.map((e) => e) || [];
     return message;
   },
 };

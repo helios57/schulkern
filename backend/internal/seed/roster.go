@@ -104,7 +104,8 @@ var Pupils = []Pupil{
 	{FirstName: "Ella", LastName: "Mathys", Grade: 2, Class: "Basisstufe", Coach: "Hofer", ExternalID: "S-1010", Parents: []Parent{p("Jacqueline", active)}},
 	{FirstName: "Leo", LastName: "Keller", Grade: 5, Class: "3./4. Klasse", Coach: "Meier", ExternalID: "S-1011", Parents: []Parent{{Persona: "UP-01"}}},
 	{FirstName: "Mael", LastName: "Wyss", Grade: 6, Class: "3./4. Klasse", Coach: "Meier", ExternalID: "S-1012",
-		Parents: []Parent{{FirstName: "Reto", Email: "reto@example.ch", Status: active}, {FirstName: "Sandra", Email: "sandra@example.ch", Status: active}}},
+		// Reto is invited: he accepts and connects his Google account (UJ-01.S2, slice 1C.4).
+		Parents: []Parent{{FirstName: "Reto", Email: "reto@example.ch", Status: invited}, {FirstName: "Sandra", Email: "sandra@example.ch", Status: active}}},
 	{FirstName: "Anna", LastName: "Nussbaum", Grade: 5, Class: "3./4. Klasse", Coach: "Ammann", ExternalID: "S-1013", Parents: []Parent{p("Esther", active), p("Bruno", active)}},
 	{FirstName: "Rafael", LastName: "Oberli", Grade: 6, Class: "3./4. Klasse", Coach: "Ammann", ExternalID: "S-1014", Parents: []Parent{p("Heidi", active)}},
 	{FirstName: "Lea", LastName: "Pfister", Grade: 5, Class: "3./4. Klasse", Coach: "Ammann", ExternalID: "S-1015", Parents: []Parent{p("Irene", active), p("Michael", active)}},

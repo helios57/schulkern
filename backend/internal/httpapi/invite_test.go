@@ -8,23 +8,38 @@ import (
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
 
-// Until the OAuth routes exist (slice 1C.4), step 2 of an invitation offers the sign-in link and the
-// password only (slice 1C.1),
-// also when the school switched Google and Microsoft on: a provider's button would end on a 404.
+// Step 2 of an invitation offers a provider only when its routes exist (it is configured) and the
+// school switched it on: a student's school account first, a guardian's Google account after the
+// sign-in link (staff alike), the password last.
 func TestViewOf_offersOnlyMethodsThatWork(t *testing.T) {
-	if OAuthRoutes {
-		t.Fatal("OAuthRoutes is on: extend this test with the providers' order (a student's school account first)")
+	both := map[string]bool{oidc.Google: true, oidc.Microsoft: true}
+	cases := []struct {
+		roles     authz.Role
+		on        bool
+		providers map[string]bool
+		want      []string
+	}{
+		{authz.RoleGuardian, true, both, []string{"LINK", "GOOGLE", "PASSWORD"}},
+		{authz.RoleStudentOS, true, both, []string{"MICROSOFT", "LINK", "PASSWORD"}},
+		{authz.RoleTeacher, true, both, []string{"LINK", "GOOGLE", "PASSWORD"}},
+		// Switched on but not configured: no button that ends on a 404.
+		{authz.RoleGuardian, true, nil, []string{"LINK", "PASSWORD"}},
+		{authz.RoleStudentOS, true, map[string]bool{oidc.Google: true}, []string{"LINK", "PASSWORD"}},
+		// Configured but switched off by the school.
+		{authz.RoleGuardian, false, both, []string{"LINK", "PASSWORD"}},
+		{authz.RoleStudentOS, false, both, []string{"LINK", "PASSWORD"}},
 	}
-	for _, roles := range []authz.Role{authz.RoleGuardian, authz.RoleStudentOS, authz.RoleTeacher} {
-		v := viewOf(auth.Invitation{Roles: roles, Google: true, Microsoft: true})
-		if !slices.Equal(v.Methods, []string{"LINK", "PASSWORD"}) {
-			t.Errorf("%v: methods %v, want LINK and PASSWORD", roles, v.Methods)
+	for _, c := range cases {
+		v := viewOf(auth.Invitation{Roles: c.roles, Google: c.on, Microsoft: c.on}, c.providers)
+		if !slices.Equal(v.Methods, c.want) {
+			t.Errorf("%v on=%v %v: methods %v, want %v", c.roles, c.on, c.providers, v.Methods, c.want)
 		}
 		if v.Children == nil || v.InviterRoles == nil {
-			t.Errorf("%v: nil lists are encoded as null", roles)
+			t.Errorf("%v: nil lists are encoded as null", c.roles)
 		}
 	}
 }

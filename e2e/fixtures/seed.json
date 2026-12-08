@@ -1210,7 +1210,7 @@
         "name": "Reto Wyss",
         "email": "reto@example.ch",
         "children": "Mael Wyss",
-        "status": "ACTIVE",
+        "status": "INVITED",
         "imported": true
       },
       {
@@ -1750,7 +1750,7 @@
         "imported": false
       }
     ],
-    "invitationsOpen": 17,
+    "invitationsOpen": 18,
     "notInvited": 1,
     "additions": {
       "anna": {
@@ -1855,8 +1855,8 @@
         "number": 1,
         "sentAt": "15.09.2026, 10:30",
         "sent": 117,
-        "accepted": 100,
-        "open": 15,
+        "accepted": 99,
+        "open": 16,
         "undeliverable": 2
       }
     ]

@@ -55,6 +55,13 @@ const (
 	// (the login page): a password was set for the account (UJ-11.S14), never the password itself.
 	MailPasswordSetSubject Key = "mail.password_set.subject"
 	MailPasswordSetBody    Key = "mail.password_set.body"
+	// MailProviderLinkedSubject takes {method}; MailProviderLinkedBody {first_name}, {school},
+	// {method} and {link}: a Google or Microsoft account now signs the person in (UJ-01.S2, S7).
+	MailProviderLinkedSubject Key = "mail.provider_linked.subject"
+	MailProviderLinkedBody    Key = "mail.provider_linked.body"
+	// MethodGoogle and MethodMicrosoft are the names of the two providers as sign-in methods.
+	MethodGoogle    Key = "method.google"
+	MethodMicrosoft Key = "method.microsoft"
 )
 
 // FlagKey is the key of a guardian right's name ("flag.custody"), as the person page shows it.
@@ -158,6 +165,14 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Warst du das nicht? Melde dich mit dem Anmeldelink an, lege unter «Konto» ein neues Passwort fest und melde es dem Schulbüro.\n\n" +
 			"{school}\n",
+		MailProviderLinkedSubject: "Neue Anmeldemethode: {method}",
+		MailProviderLinkedBody: "Hallo {first_name}\n\n" +
+			"Dein Konto bei {school} ist jetzt mit deinem {method} verbunden. Damit meldest du dich auf der Anmeldeseite an:\n\n" +
+			"{link}\n\n" +
+			"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
+			"{school}\n",
+		MethodGoogle:    "Google-Konto",
+		MethodMicrosoft: "Schulkonto (Microsoft)",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -217,6 +232,14 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Ce n’était pas toi ? Connecte-toi avec le lien de connexion, définis un nouveau mot de passe sous « Compte » et signale-le au secrétariat.\n\n" +
 			"{school}\n",
+		MailProviderLinkedSubject: "Nouvelle méthode de connexion : {method}",
+		MailProviderLinkedBody: "Bonjour {first_name}\n\n" +
+			"Ton compte chez {school} est maintenant relié à ton {method}. Tu l’utilises sur la page de connexion :\n\n" +
+			"{link}\n\n" +
+			"Ce n’était pas toi ? Signale-le tout de suite au secrétariat.\n\n" +
+			"{school}\n",
+		MethodGoogle:    "compte Google",
+		MethodMicrosoft: "compte de l’école (Microsoft)",
 	},
 	ItCH: {
 		MailMagicLinkSubject: "Il tuo link di accesso per {school}",
@@ -276,6 +299,14 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Non sei stata o stato tu? Accedi con il link di accesso, imposta una nuova password sotto «Account» e segnalalo alla segreteria.\n\n" +
 			"{school}\n",
+		MailProviderLinkedSubject: "Nuovo metodo di accesso: {method}",
+		MailProviderLinkedBody: "Ciao {first_name}\n\n" +
+			"Il tuo account presso {school} è ora collegato al tuo {method}. Lo usi nella pagina di accesso:\n\n" +
+			"{link}\n\n" +
+			"Non sei stata o stato tu? Segnalalo subito alla segreteria.\n\n" +
+			"{school}\n",
+		MethodGoogle:    "account Google",
+		MethodMicrosoft: "account della scuola (Microsoft)",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -335,5 +366,13 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Wasn't this you? Sign in with the sign-in link, set a new password under \"Account\" and tell the school office.\n\n" +
 			"{school}\n",
+		MailProviderLinkedSubject: "New sign-in method: {method}",
+		MailProviderLinkedBody: "Hello {first_name}\n\n" +
+			"Your account at {school} is now connected to your {method}. You use it on the sign-in page:\n\n" +
+			"{link}\n\n" +
+			"Wasn't this you? Tell the school office at once.\n\n" +
+			"{school}\n",
+		MethodGoogle:    "Google account",
+		MethodMicrosoft: "school account (Microsoft)",
 	},
 }

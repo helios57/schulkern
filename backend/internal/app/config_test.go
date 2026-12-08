@@ -185,3 +185,49 @@ func TestLoadConfig_demo(t *testing.T) {
 		t.Fatalf("Start: %v", err)
 	}
 }
+
+// The OAuth clients (slice 1C.4): only complete ones, Microsoft bound to one tenant; without them
+// no provider exists.
+func TestLoadConfig_oauthClients(t *testing.T) {
+	base := map[string]string{
+		"SCHULKERN_ENV": "development", "SCHULKERN_BASE_URL": "http://127.0.0.1:8080", "SCHULKERN_DB_URL": "postgres://x@postgres/schulkern",
+		"SMTP_HOST": "mailpit", "SMTP_FROM": "schule@demo.schulkern.test", "SCHULKERN_BLOB_DIR": "/tmp/blobs",
+	}
+	with := func(extra map[string]string) map[string]string {
+		m := map[string]string{}
+		for k, v := range base {
+			m[k] = v
+		}
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+	cfg, err := LoadConfig(env(base))
+	if err != nil || cfg.Google != nil || cfg.Microsoft != nil || len(cfg.OAuthProviders()) != 0 {
+		t.Fatalf("none: %+v %v", cfg, err)
+	}
+	cfg, err = LoadConfig(env(with(map[string]string{
+		"GOOGLE_OAUTH_CLIENT_ID": "g-id", "GOOGLE_OAUTH_CLIENT_SECRET": "g-secret",
+		"MICROSOFT_OAUTH_CLIENT_ID": "m-id", "MICROSOFT_OAUTH_CLIENT_SECRET": "m-secret",
+		"MICROSOFT_OAUTH_TENANT_ID": "00000000-0000-0000-0000-000000000000",
+	})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	providers := cfg.OAuthProviders()
+	if len(providers) != 2 || providers[0].Name != "MICROSOFT" || providers[0].Tenant != "00000000-0000-0000-0000-000000000000" ||
+		providers[1].Name != "GOOGLE" || providers[1].ClientID != "g-id" {
+		t.Fatalf("providers %+v", providers)
+	}
+	for name, extra := range map[string]map[string]string{
+		"google without secret":    {"GOOGLE_OAUTH_CLIENT_ID": "g-id"},
+		"microsoft without tenant": {"MICROSOFT_OAUTH_CLIENT_ID": "m-id", "MICROSOFT_OAUTH_CLIENT_SECRET": "s"},
+		"microsoft common":         {"MICROSOFT_OAUTH_CLIENT_ID": "m-id", "MICROSOFT_OAUTH_CLIENT_SECRET": "s", "MICROSOFT_OAUTH_TENANT_ID": "common"},
+	} {
+		_, err := LoadConfig(env(with(extra)))
+		if err == nil || strings.Contains(err.Error(), "s\"") || strings.Contains(err.Error(), "g-id") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

@@ -56,5 +56,8 @@
   "signin.password.current.help": "Nicht nötig, wenn du dich in den letzten 10 Minuten angemeldet hast.",
   "signin.password.current.required": "Gib dein aktuelles Passwort ein.",
   "signin.password.current.wrong": "Das aktuelle Passwort stimmt nicht.",
-  "signin.password.current.locked": "Zu viele Fehlversuche. Versuche es ab {time} wieder."
+  "signin.password.current.locked": "Zu viele Fehlversuche. Versuche es ab {time} wieder.",
+  "signin.microsoft": "Schulkonto (Microsoft)",
+  "signin.google": "Google-Konto",
+  "signin.provider.meta": "Verbunden"
 }

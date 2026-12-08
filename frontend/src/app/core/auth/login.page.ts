@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Appearance } from '../appearance/appearance';
 import { LanguageSwitch } from '../appearance/language-switch';
 import { zurichTime } from '../format/zurich-time';
@@ -20,7 +20,9 @@ const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * The login page (board Login): a person asks for a single-use sign-in link by email (UJ-01.S6). The
  * language switch changes every text at once and is kept on this device (UJ-01.S12); once signed in,
  * the person's own language applies. *Mit Passwort anmelden* switches the form to the address and a
- * password (UJ-11.S14); a staff member is then asked for her second factor, as after a link.
+ * password (UJ-11.S14); a staff member is then asked for her second factor, as after a link. The
+ * buttons of the providers the school offers lead to Google or Microsoft (UJ-01.S2, S7); an account
+ * the school has not connected comes back with one generic answer (UJ-01.E1, E10).
  */
 @Component({
   selector: 'sk-login-page',
@@ -44,6 +46,12 @@ export class LoginPage {
   protected readonly password = signal('');
   /** When a locked-out address may try a password again (HH:MM). */
   protected readonly freeAt = signal('');
+  /**
+   * The answer of a sign-in with Google or Microsoft that did not go through (the server sends the
+   * browser back to /login?oauth=…, slice 1C.4): "not_invited" (one answer for every account the
+   * school has not connected) or "failed".
+   */
+  protected readonly oauthProblem = signal<'not_invited' | 'failed' | null>(oauthAnswer(inject(ActivatedRoute)));
 
   protected language(locale: Locale): Promise<void> {
     return this.appearance.choose({ locale });
@@ -88,4 +96,11 @@ export class LoginPage {
     if (answer.problem === 'limited') this.freeAt.set(answer.nextAt ? zurichTime(answer.nextAt) : '');
     this.problem.set(answer.problem);
   }
+}
+
+/** The ?oauth= answer of the address the page was opened with. */
+function oauthAnswer(route: ActivatedRoute): 'not_invited' | 'failed' | null {
+  const answer = route.snapshot.queryParamMap.get('oauth');
+  if (answer === 'not_invited' || answer === 'failed') return answer;
+  return null;
 }

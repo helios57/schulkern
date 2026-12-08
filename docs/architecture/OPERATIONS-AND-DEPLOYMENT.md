@@ -59,7 +59,7 @@ The daily export makes tampering detectable twice: by the chain and by compariso
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | Yes | Outgoing mail (Mailpit in tests). In `test` and `production`, mail to `@example.ch` and `@demo.schulkern.test` is recorded but never sent (`REQ-TECH-DB-007`). |
 | `SCHULKERN_OPERATOR_EMAIL` | Yes | Recipient of alerts (§5). |
 | `SCHULKERN_ROSTER_URL` / `_ROSTER_TOKEN` | Opt | Scheduled HTTPS fetch of the roster CSVs (`RosterSource`, nightly); upload works without it. |
-| `GOOGLE_OAUTH_*`, `MICROSOFT_OAUTH_*` | Opt | Client ID/secret (Microsoft also the tenant ID); shows *Continue with Google/Microsoft*. |
+| `GOOGLE_OAUTH_CLIENT_ID` / `_CLIENT_SECRET`, `MICROSOFT_OAUTH_CLIENT_ID` / `_CLIENT_SECRET` / `_TENANT_ID` | Opt | The school's OAuth clients (set together; the Microsoft tenant ID is the tenant's GUID, never `common`, `organizations` or `consumers`); redirect URIs `<SCHULKERN_BASE_URL>/auth/oauth/google/callback` and `…/microsoft/callback`. A configured provider is offered on the login page and the invitation once the school switches it on (`UJ-17.S22`); never on the demo instance. |
 | `M365_TENANT_ID` / `_CLIENT_ID` / `_SECRET` | Opt | Graph access for the `m365` feature (ADR-17). |
 | `SCHULKERN_VAPID_PRIVATE_KEY` | Opt | Web Push (`REQ-TECH-RPC-009`). |
 | `SCHULKERN_TESTERS` / `_FEEDBACK_TOKEN` | Test only | `email:persona,…` binding of real mailboxes to demo personas (one address per persona; a tester who plays several roles uses plus-addresses of one mailbox), and the bearer token for the feedback endpoints (§6; at least 32 characters, required when `SCHULKERN_ENV=test`). |

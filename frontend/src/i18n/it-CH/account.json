@@ -56,5 +56,8 @@
   "signin.password.current.help": "Non serve se hai effettuato l’accesso negli ultimi 10 minuti.",
   "signin.password.current.required": "Inserisci la tua password attuale.",
   "signin.password.current.wrong": "La password attuale non è corretta.",
-  "signin.password.current.locked": "Troppi tentativi falliti. Riprova dalle {time}."
+  "signin.password.current.locked": "Troppi tentativi falliti. Riprova dalle {time}.",
+  "signin.microsoft": "Account della scuola (Microsoft)",
+  "signin.google": "Account Google",
+  "signin.provider.meta": "Collegato"
 }

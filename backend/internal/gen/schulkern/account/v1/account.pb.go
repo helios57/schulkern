@@ -72,8 +72,11 @@ type GetSignInMethodsResponse struct {
 	PasswordSetAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=password_set_at,json=passwordSetAt,proto3" json:"password_set_at,omitempty"`
 	// False for a demo session: its persona is shared by every visitor, so it cannot set a password.
 	CanSetPassword bool `protobuf:"varint,4,opt,name=can_set_password,json=canSetPassword,proto3" json:"can_set_password,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The provider accounts connected to the account (slice 1C.4): "MICROSOFT", "GOOGLE", the school
+	// account first.
+	Providers     []string `protobuf:"bytes,5,rep,name=providers,proto3" json:"providers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetSignInMethodsResponse) Reset() {
@@ -132,6 +135,13 @@ func (x *GetSignInMethodsResponse) GetCanSetPassword() bool {
 		return x.CanSetPassword
 	}
 	return false
+}
+
+func (x *GetSignInMethodsResponse) GetProviders() []string {
+	if x != nil {
+		return x.Providers
+	}
+	return nil
 }
 
 type SetAppearanceRequest struct {
@@ -669,12 +679,13 @@ var File_schulkern_account_v1_account_proto protoreflect.FileDescriptor
 const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\n" +
 	"\"schulkern/account/v1/account.proto\x12\x14schulkern.account.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/core/v1/session.proto\"\x19\n" +
-	"\x17GetSignInMethodsRequest\"\xba\x01\n" +
+	"\x17GetSignInMethodsRequest\"\xd8\x01\n" +
 	"\x18GetSignInMethodsResponse\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\bR\bpassword\x12B\n" +
 	"\x0fpassword_set_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\rpasswordSetAt\x12(\n" +
-	"\x10can_set_password\x18\x04 \x01(\bR\x0ecanSetPassword\"m\n" +
+	"\x10can_set_password\x18\x04 \x01(\bR\x0ecanSetPassword\x12\x1c\n" +
+	"\tproviders\x18\x05 \x03(\tR\tproviders\"m\n" +
 	"\x14SetAppearanceRequest\x12=\n" +
 	"\n" +
 	"appearance\x18\x01 \x01(\v2\x1d.schulkern.core.v1.AppearanceR\n" +

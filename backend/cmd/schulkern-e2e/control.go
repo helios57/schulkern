@@ -19,7 +19,9 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/testfx/oidctest"
 )
 
 // control is the loopback listener a test drives its server with.
@@ -38,7 +40,7 @@ type stats struct {
 	RSSBytes   int64 `json:"rss_bytes"` // resident memory of this process (0 where /proc is missing)
 }
 
-func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*control, error) {
+func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer, idp *oidctest.IdP) (*control, error) {
 	// Listening is the only step that can fail (rand.Text never does), so no path leaves the
 	// listener open behind an error.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -123,6 +125,22 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer) (*
 			http.Error(w, "mail: "+err.Error(), http.StatusBadGateway)
 			return
 		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("POST /oauth/identity", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Provider string `json:"provider"`
+			oidctest.Identity
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&req); err != nil {
+			http.Error(w, "body must be JSON", http.StatusBadRequest)
+			return
+		}
+		if req.Provider != oidc.Google && req.Provider != oidc.Microsoft {
+			http.Error(w, "provider must be GOOGLE or MICROSOFT", http.StatusBadRequest)
+			return
+		}
+		idp.SetIdentity(req.Provider, req.Identity)
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// Profiling exists only here, in the test build (AGENTS.md §10): the standard pprof endpoints.

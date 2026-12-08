@@ -9,6 +9,9 @@
 #   SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USER, SMTP_PASSWORD (the last two optional, together)
 #   SCHULKERN_OPERATOR_EMAIL  the operator's address (alerts, restore-test results)
 #   SCHULKERN_FEEDBACK_TOKEN, SCHULKERN_TESTERS   test instance only
+#   GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET; MICROSOFT_OAUTH_CLIENT_ID,
+#   MICROSOFT_OAUTH_CLIENT_SECRET, MICROSOFT_OAUTH_TENANT_ID   optional: sign-in with Google and the
+#     school's Microsoft tenant (each group together; never on the demo instance)
 # Secret "schulkern-db-admin" (PostgreSQL, the bootstrap Job and the restore test; never the app):
 #   POSTGRES_PASSWORD            the superuser's password
 #   SCHULKERN_BOOTSTRAP_DB_URL   postgres://postgres:<password>@postgres:5432/schulkern?sslmode=disable

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 )
@@ -59,6 +60,31 @@ type Config struct {
 	// GalleryDir holds the journey screenshots of the test image (SCHULKERN_GALLERY_DIR); outside
 	// production they are served at /gallery/<sha>/. Empty: no gallery.
 	GalleryDir string
+	// Google and Microsoft are the school's OAuth clients (GOOGLE_OAUTH_CLIENT_ID and _SECRET;
+	// MICROSOFT_OAUTH_CLIENT_ID, _SECRET and _TENANT_ID, the tenant's GUID); nil without. Only a
+	// configured provider is offered, and only once the school switches it on (slice 1C.4).
+	Google    *OAuthClient
+	Microsoft *OAuthClient
+}
+
+// OAuthClient is a client registered at a provider: its redirect URI is
+// <SCHULKERN_BASE_URL>/auth/oauth/<google|microsoft>/callback.
+type OAuthClient struct {
+	ID     string
+	Secret string
+	Tenant string // Microsoft only
+}
+
+// OAuthProviders returns the configured providers at their real endpoints.
+func (c Config) OAuthProviders() []oidc.Provider {
+	var out []oidc.Provider
+	if c.Microsoft != nil {
+		out = append(out, oidc.MicrosoftProvider(c.Microsoft.ID, c.Microsoft.Secret, c.Microsoft.Tenant))
+	}
+	if c.Google != nil {
+		out = append(out, oidc.GoogleProvider(c.Google.ID, c.Google.Secret))
+	}
+	return out
 }
 
 // minFeedbackToken is the shortest bearer token the feedback routes accept.
@@ -204,6 +230,25 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 				break
 			}
 			cfg.Features = append(cfg.Features, name)
+		}
+	}
+
+	// The OAuth clients (slice 1C.4): ID and secret together, Microsoft also its tenant.
+	if id, secret := getenv("GOOGLE_OAUTH_CLIENT_ID"), getenv("GOOGLE_OAUTH_CLIENT_SECRET"); id != "" || secret != "" {
+		if id == "" || secret == "" {
+			problems = append(problems, "GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET must be set together")
+		} else {
+			cfg.Google = &OAuthClient{ID: id, Secret: secret}
+		}
+	}
+	if id, secret, tenant := getenv("MICROSOFT_OAUTH_CLIENT_ID"), getenv("MICROSOFT_OAUTH_CLIENT_SECRET"), getenv("MICROSOFT_OAUTH_TENANT_ID"); id != "" || secret != "" || tenant != "" {
+		switch {
+		case id == "" || secret == "" || tenant == "":
+			problems = append(problems, "MICROSOFT_OAUTH_CLIENT_ID, MICROSOFT_OAUTH_CLIENT_SECRET and MICROSOFT_OAUTH_TENANT_ID must be set together")
+		case !oidc.ValidTenant(tenant):
+			problems = append(problems, "MICROSOFT_OAUTH_TENANT_ID must be the school's tenant ID (not common, organizations or consumers)")
+		default:
+			cfg.Microsoft = &OAuthClient{ID: id, Secret: secret, Tenant: tenant}
 		}
 	}
 

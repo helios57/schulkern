@@ -94,4 +94,18 @@ describe('LoginPage', () => {
     expect(el.querySelector('.sk-error[role="alert"]')).not.toBeNull();
     await expect.poll(() => el.querySelector<HTMLButtonElement>('[data-e2e="auth.login.send"]')!.disabled).toBe(false);
   });
+
+  it('offers the providers the school offers, the school account first (slice 1C.4)', async () => {
+    const { fixture, el } = await render();
+    expect(el.querySelector('[data-e2e="auth.login.google"]')).toBeNull();
+    TestBed.inject(School).providers.set(['MICROSOFT', 'GOOGLE']);
+    await fixture.whenStable();
+    const links = [
+      ...el.querySelectorAll<HTMLAnchorElement>('a[data-e2e^="auth.login.m"], a[data-e2e="auth.login.google"]'),
+    ];
+    expect(links.map((a) => [a.textContent!.trim(), a.getAttribute('href')])).toEqual([
+      ['Mit Schulkonto anmelden (Microsoft)', '/auth/oauth/microsoft/start'],
+      ['Mit Google anmelden', '/auth/oauth/google/start'],
+    ]);
+  });
 });

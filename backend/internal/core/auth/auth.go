@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -89,6 +90,8 @@ type Service struct {
 	wake    func()
 	keys    *crypto.Keys
 	demo    bool
+	// oauth are the configured sign-in providers by name (oauth.go); empty without any.
+	oauth map[string]*oidc.Client
 
 	endMu      sync.Mutex
 	onEnd      func(sessionID string)
@@ -114,6 +117,9 @@ type Options struct {
 	FieldKeys *crypto.Keys
 	// Demo turns the demo sign-in on (SCHULKERN_DEMO=1, demo.go); false refuses it.
 	Demo bool
+	// OAuth are the configured sign-in providers (Google, Microsoft; oauth.go). Without one, no
+	// provider is offered anywhere.
+	OAuth []oidc.Provider
 }
 
 // New returns the session engine. Call Register with the job runner before the first request.
@@ -122,7 +128,12 @@ func New(o Options) *Service {
 	if wake == nil {
 		wake = func() {}
 	}
-	return &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake, keys: o.FieldKeys, demo: o.Demo}
+	s := &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake, keys: o.FieldKeys, demo: o.Demo,
+		oauth: map[string]*oidc.Client{}}
+	for _, p := range o.OAuth {
+		s.oauth[p.Name] = oidc.NewClient(p, nil, o.Clock)
+	}
+	return s
 }
 
 // OnSessionEnd sets what runs after a session ended (sign-out): internal/httpapi closes the
@@ -147,6 +158,7 @@ func (s *Service) Register(r *jobs.Runner) {
 	r.Register(JobMagicLink, s.sendLink)
 	r.Register(JobInvitation, s.sendInvitation)
 	r.Register(JobPasswordNotice, s.sendPasswordNotice)
+	r.Register(JobProviderNotice, s.sendProviderNotice)
 }
 
 // newToken returns a new 256-bit secret as URL-safe text.

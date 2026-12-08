@@ -44,6 +44,9 @@ message GetSignInMethodsResponse {
   google.protobuf.Timestamp password_set_at = 3;
   // False for a demo session: its persona is shared by every visitor, so it cannot set a password.
   bool can_set_password = 4;
+  // The provider accounts connected to the account (slice 1C.4): "MICROSOFT", "GOOGLE", the school
+  // account first.
+  repeated string providers = 5;
 }
 
 message SetAppearanceRequest {
