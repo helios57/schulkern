@@ -79,9 +79,10 @@ type exportedRoster struct {
 	Sync exportedSync `json:"sync"`
 }
 
-// Cast names the roster students the journeys act on: Elin Bucher (her guardians, UJ-17.S8, S49)
-// and Robin Portmann (his account is locked, UJ-17.S10).
-var Cast = map[string]string{"elin": "S-1032", "robin": "S-1053"}
+// Cast names the roster students the journeys act on: Elin Bucher (her guardians, UJ-17.S8, S49),
+// Robin Portmann (his account is locked, UJ-17.S10), and Lara Wenger and Tim Aebi (moved to another
+// coach, UJ-17.S18).
+var Cast = map[string]string{"elin": "S-1032", "robin": "S-1053", "lara": "S-1034", "tim": "S-1036"}
 
 // Additions are the people the journeys add by hand.
 var Additions = map[string]exportedAddition{

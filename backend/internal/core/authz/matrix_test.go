@@ -67,6 +67,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/ListPeople":    office,
 	"/schulkern.core.v1.MasterDataService/GetPerson":     office,
 	"/schulkern.core.v1.MasterDataService/ListClasses":   office,
+	"/schulkern.core.v1.MasterDataService/GetCoaching":   office,
+	"/schulkern.core.v1.MasterDataService/MoveCoachees":  office,
 	"/schulkern.core.v1.MasterDataService/CreateStudent": office,
 	// Roles, staff lifecycle, guardian links and flags, account locks: ✓ school admin; the
 	// secretary's ◐ (contact changes) does not cover adding staff with roles.

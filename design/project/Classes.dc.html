@@ -49,6 +49,13 @@ a{color:inherit}
       <a class="sk-btn sk-btn--ghost" href="RosterImport.dc.html">Import</a>
     </nav>
 
+    <sc-if value="{{twoSites}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-field" style="max-width: 260px">
+        <label class="sk-label" for="cl-site">Standort</label>
+        <select class="sk-input" id="cl-site"><option>Alle Standorte</option><option>Hauptgebäude</option><option>Pavillon</option></select>
+      </div>
+    </sc-if>
+
     <section aria-labelledby="cl-classes" style="display: flex; flex-direction: column; gap: 8px">
       <h2 class="sk-h2" id="cl-classes">Klassen</h2>
       <table class="sk-table sk-table--cards">
@@ -169,7 +176,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"twoSites":{"editor":"boolean","default":false,"section":"State"},"$preview":{"width":1280,"height":1440}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -246,6 +253,8 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
+      // From two sites on (UJ-17.S62) the page offers the filter Standort (UJ-17.S17).
+      twoSites: !!this.props.twoSites,
       classes: classDefs.map((c) => ({ name: c[0], grades: c[1], teacher: c[2], count: students.filter((p) => p.cls === c[0]).length })),
       coaches: coachDefs.map((c) => {
         const n = students.filter((p) => p.coach === c[0]).length;

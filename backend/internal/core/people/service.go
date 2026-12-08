@@ -441,6 +441,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "last_admin")
 	case errors.Is(err, errLinked):
 		return status.Error(codes.AlreadyExists, "linked")
+	case errors.Is(err, ErrSameCoach):
+		return status.Error(codes.FailedPrecondition, "same_coach")
 	}
 	return s.internal(what)
 }
@@ -531,6 +533,7 @@ func personProto(p Person) *corev1.Person {
 		},
 		Children: childrenProto(p.Children), Roles: session.Roles(p.Roles), Coachees: int32(p.Coachees),
 		ClassTeacherOf: p.ClassTeacherOf, Imported: p.Imported, SignInEmail: p.SignInEmail, MissingSince: timeProto(p.MissingSince),
+		CoachUserId: p.CoachUserID,
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{

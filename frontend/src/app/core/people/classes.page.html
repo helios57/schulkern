@@ -1,0 +1,259 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('people.classes.title') }}</h1>
+    @if (counts(); as c) {
+      <div class="sk-sm sk-muted sk-num" data-e2e="people.classes.counts">{{ c }}</div>
+    }
+  </div>
+</header>
+
+<nav class="sk-tabs" [attr.aria-label]="i18n.t('people.tabs')">
+  <a class="sk-btn sk-btn--ghost" routerLink="/people" data-e2e="people.tab.list">{{ i18n.t('people.tab.list') }}</a>
+  <a class="sk-btn sk-btn--ghost" routerLink="/people/classes" aria-current="page" data-e2e="people.tab.classes">{{
+    i18n.t('people.tab.classes')
+  }}</a>
+  <a class="sk-btn sk-btn--ghost" routerLink="/people/import" data-e2e="people.tab.import">{{
+    i18n.t('people.tab.import')
+  }}</a>
+</nav>
+
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('people.loadFailed') }}</p>
+}
+
+@if (data(); as d) {
+  @if (d.sites.length >= 2) {
+    <div role="search" [attr.aria-label]="i18n.t('people.filter.label')" class="sk-cols sk-pp-filters">
+      <div class="sk-field sk-pp-select">
+        <label class="sk-label" for="cl-site">{{ i18n.t('people.filter.site') }}</label>
+        <select class="sk-input" id="cl-site" (change)="chooseSite(value($event))" data-e2e="people.classes.site">
+          <option value="" [selected]="siteId() === ''">{{ i18n.t('people.filter.allSites') }}</option>
+          @for (x of d.sites; track x.id) {
+            <option [value]="x.id" [selected]="siteId() === x.id">{{ x.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  }
+
+  <section class="sk-cl-section" aria-labelledby="cl-classes">
+    <h2 class="sk-h2 sk-m0" id="cl-classes">{{ i18n.t('people.classes.classes') }}</h2>
+    <table class="sk-table sk-table--cards" data-e2e="people.classes.table">
+      <thead>
+        <tr>
+          <th scope="col">{{ i18n.t('people.classes.col.class') }}</th>
+          <th scope="col">{{ i18n.t('people.classes.col.grades') }}</th>
+          <th scope="col">{{ i18n.t('people.classes.col.teacher') }}</th>
+          <th scope="col">{{ i18n.t('people.classes.col.students') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of d.classes; track c.id) {
+          <tr data-e2e="people.classes.class">
+            <td data-e2e="people.classes.class.name">{{ c.name }}</td>
+            <td [attr.data-label]="i18n.t('people.classes.col.grades')" data-e2e="people.classes.class.grades">
+              {{ grades(c) }}
+            </td>
+            <td [attr.data-label]="i18n.t('people.classes.col.teacher')" data-e2e="people.classes.class.teacher">
+              {{ c.classTeacherName || i18n.t('people.none') }}
+            </td>
+            <td
+              [attr.data-label]="i18n.t('people.classes.col.students')"
+              class="sk-num"
+              data-e2e="people.classes.class.size"
+            >
+              {{ c.students }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('people.classes.fromImport') }}</p>
+  </section>
+
+  <section class="sk-cl-section sk-cl-section--wide" aria-labelledby="cl-coach">
+    <div class="sk-vstack sk-vstack--tight">
+      <h2 class="sk-h2 sk-m0" id="cl-coach">{{ i18n.t('people.classes.assign') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.classes.assignLead') }}</p>
+    </div>
+
+    <div class="sk-cols">
+      <div class="sk-cl-coaches" role="group" [attr.aria-label]="i18n.t('people.classes.pickCoach')">
+        @for (c of d.coaches; track c.userId) {
+          <button
+            type="button"
+            class="sk-row sk-cl-coach"
+            [attr.aria-pressed]="c.userId === coachId()"
+            (click)="pickCoach(c)"
+            data-e2e="people.classes.coach"
+          >
+            <span class="sk-avatar" aria-hidden="true">{{ initials(c) }}</span>
+            <span class="sk-cl-coach-text">
+              <span class="sk-strong sk-cl-block" data-e2e="people.classes.coach.name">{{ c.name }}</span>
+              <span class="sk-xs sk-muted sk-cl-block" data-e2e="people.classes.coach.sub">{{ coachSub(c) }}</span>
+            </span>
+            <span skChip class="sk-num" data-e2e="people.classes.coach.count">{{ countText(c.coachees) }}</span>
+          </button>
+        }
+      </div>
+
+      <section skCard class="sk-cl-card" aria-labelledby="cl-list" data-e2e="people.classes.coachees">
+        @if (coach(); as from) {
+          <div class="sk-cl-head">
+            <h3 class="sk-h3 sk-m0" id="cl-list" data-e2e="people.classes.coachees.title">
+              {{ i18n.t('people.classes.coacheesOf', { name: from.name }) }}
+            </h3>
+            <span class="sk-sm sk-muted sk-num" data-e2e="people.classes.coachees.count">{{
+              countText(coachees().length)
+            }}</span>
+          </div>
+
+          @if (coachees().length > 0) {
+            <label class="sk-check"
+              ><input
+                type="checkbox"
+                [checked]="allPicked()"
+                (change)="toggleAll()"
+                data-e2e="people.classes.selectAll"
+              />{{ i18n.t('people.select.all') }}</label
+            >
+            <ul class="sk-cl-list">
+              @for (c of coachees(); track c.studentId) {
+                <li data-e2e="people.classes.coachee">
+                  <label class="sk-check">
+                    <input
+                      type="checkbox"
+                      [checked]="picked().has(c.studentId)"
+                      (change)="toggle(c)"
+                      data-e2e="people.classes.coachee.select"
+                    />
+                    <span class="sk-cl-coach-text">
+                      <span class="sk-strong sk-cl-block" data-e2e="people.classes.coachee.name"
+                        >{{ c.firstName }} {{ c.lastName }}</span
+                      >
+                      <span class="sk-xs sk-muted sk-cl-block" data-e2e="people.classes.coachee.sub">{{
+                        coacheeSub(c)
+                      }}</span>
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="sk-empty" data-e2e="people.classes.coachees.empty">
+              <sk-icon name="people" />
+              <div>{{ i18n.t('people.classes.empty', { name: from.name }) }}</div>
+            </div>
+          }
+
+          <div class="sk-cl-form">
+            <div class="sk-field sk-cl-target">
+              <label class="sk-label" for="cl-target">{{
+                chosen().length > 0
+                  ? i18n.t('people.classes.moveTo.n', { n: chosen().length })
+                  : i18n.t('people.classes.moveTo')
+              }}</label>
+              <select
+                class="sk-input"
+                id="cl-target"
+                (change)="chooseTarget(value($event))"
+                data-e2e="people.classes.target"
+              >
+                <option value="" [selected]="target() === ''">{{ i18n.t('people.classes.chooseCoach') }}</option>
+                @for (c of d.coaches; track c.userId) {
+                  <option [value]="c.userId" [selected]="target() === c.userId">{{ c.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="sk-field sk-cl-full">
+              <label class="sk-label" for="cl-msg"
+                >{{ i18n.t('people.classes.message') }}
+                <span class="sk-muted sk-cl-optional">{{ i18n.t('people.classes.optional') }}</span></label
+              >
+              <input
+                class="sk-input"
+                id="cl-msg"
+                type="text"
+                autocomplete="off"
+                [attr.maxlength]="maxMessage"
+                [placeholder]="i18n.t('people.classes.messageHint')"
+                [value]="message()"
+                (input)="message.set(value($event))"
+                data-e2e="people.classes.message"
+              />
+            </div>
+            <div class="sk-cl-full">
+              <sk-effect-line data-e2e="people.classes.effect">{{ tellLine() }}</sk-effect-line>
+            </div>
+            <div class="sk-actions">
+              <button
+                skButton
+                variant="primary"
+                [disabled]="moving()"
+                [attr.aria-busy]="moving() ? 'true' : null"
+                (click)="move()"
+                data-e2e="people.classes.move"
+              >
+                {{
+                  chosen().length > 0
+                    ? i18n.t('people.classes.move.n', { n: chosen().length })
+                    : i18n.t('people.classes.move')
+                }}
+              </button>
+            </div>
+          </div>
+          <div
+            class="sk-sm sk-cl-outcome"
+            [class.sk-cl-outcome--ok]="outcome()?.ok === true"
+            [class.sk-cl-outcome--error]="outcome()?.ok === false"
+            role="status"
+            data-e2e="people.classes.outcome"
+          >
+            {{ outcome()?.text ?? '' }}
+          </div>
+        }
+      </section>
+    </div>
+  </section>
+
+  <section class="sk-cl-section" aria-labelledby="cl-log" data-e2e="people.classes.log">
+    <div class="sk-cl-loghead">
+      <h2 class="sk-h3 sk-m0 sk-grow" id="cl-log">{{ i18n.t('people.classes.log') }}</h2>
+      <a skButton variant="ghost" class="sk-btn--flush" routerLink="/audit" data-e2e="people.classes.log.all">{{
+        i18n.t('people.classes.logAll')
+      }}</a>
+    </div>
+    @if (d.recent.length > 0) {
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('people.audit.what') }}</th>
+            <th scope="col">{{ i18n.t('people.audit.who') }}</th>
+            <th scope="col">{{ i18n.t('people.audit.when') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of d.recent; track $index) {
+            <tr data-e2e="people.classes.log.row">
+              <td data-e2e="people.classes.log.what">
+                {{
+                  i18n.t('people.audit.coachChanged', {
+                    name: r.studentName || i18n.t('people.audit.gone'),
+                    before: r.before,
+                    after: r.after,
+                  })
+                }}
+              </td>
+              <td [attr.data-label]="i18n.t('people.audit.who')" data-e2e="people.classes.log.who">
+                {{ r.actorName || i18n.t('people.audit.gone') }}
+              </td>
+              <td [attr.data-label]="i18n.t('people.audit.when')" class="sk-num">{{ when(r.at) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="people.classes.log.empty">{{ i18n.t('people.classes.logEmpty') }}</p>
+    }
+  </section>
+}

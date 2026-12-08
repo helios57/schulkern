@@ -284,9 +284,11 @@ type Person struct {
 	BirthDate           *time.Time
 	ClassTeacherName    string
 	CoachIsClassTeacher bool
-	Locale              string
-	ExternalID          string
-	LastSyncedAt        *time.Time
+	// CoachUserID is the coach's account (students).
+	CoachUserID  string
+	Locale       string
+	ExternalID   string
+	LastSyncedAt *time.Time
 	// MissingSince is set while the committed roster syncs do not find the record (slice 1A.4).
 	MissingSince  *time.Time
 	CreatedByName string
@@ -347,7 +349,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		SELECT s.first_name, s.last_name, s.birth_date, s.email::text, coalesce(u.email::text, ''), s.preferred_locale,
 		       coalesce(s.external_id, ''), s.external_synced_at, s.missing_since, coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
 		       coalesce(e.grade, -1), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
-		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL,
+		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL, coalesce(co.user_id::text, ''),
 		       `+studentStatus+`, u.user_id IS NOT NULL, u.last_sign_in_at,
 		       EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
 		FROM students s
@@ -359,7 +361,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		`+coachJoin+`
 		WHERE s.student_id = $3::uuid`, today.Format(time.DateOnly), LoginGrade, id).Scan(
 		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.SignInEmail, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.MissingSince, &p.CreatedByName, &p.CreatedAt,
-		&p.Grade, &p.ClassName, &p.ClassTeacherName, &p.CoachName, &p.CoachIsClassTeacher, &status, &p.HasAccount, &lastSignIn,
+		&p.Grade, &p.ClassName, &p.ClassTeacherName, &p.CoachName, &p.CoachIsClassTeacher, &p.CoachUserID, &status, &p.HasAccount, &lastSignIn,
 		&p.SecondFactor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Person{}, ErrNotFound

@@ -4,9 +4,9 @@ import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-17: corrections, guardians, locks (slice 1A.2). The school admin signs in for real; the guardians
-// and the student who follow live sign in for real too. The notices of S8 and S49 in the
-// notification list arrive with the list itself (slice 1A.8); here the open pages follow live and
-// nobody else gets mail.
+// and the student who follow live sign in for real too. The notices of S8 and S49 are rows of the
+// notification list since slice 1A.8 (Go tests: TestGuardianAndRoleNotices); the list's page is
+// slice 1A.9. Here the open pages follow live and the child's other guardians get no mail.
 
 const roster = seed.roster;
 const karin = seed.people.karin;

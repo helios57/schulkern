@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -178,6 +179,12 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 		}
 		out.GuardianId = guardianID
 		linkedUser = userID
+		// She alone is told, about her own access; an account not yet invited is not.
+		if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianLinked, userID, req.GetStudentId(), notify.Params{
+			After: strings.Join(flags.Names(), ","),
+		}); err != nil {
+			return err
+		}
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
@@ -187,6 +194,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 		return nil, s.commandError(err, "linking a guardian")
 	}
 	s.facts(linkedUser)
+	s.wake()
 	return out, nil
 }
 
@@ -202,11 +210,19 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 	var affected string
 	out := &corev1.SetGuardianFlagsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetGuardianFlags", out, func(tx pgx.Tx, now time.Time) error {
-		userID, done, err := SetFlags(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId(), flagsOf(req.GetFlags()))
-		if err != nil || !done {
+		after := flagsOf(req.GetFlags())
+		userID, before, err := setFlags(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId(), after)
+		if err != nil || before == nil {
 			return err
 		}
 		affected = userID
+		// UJ-17.S8: the guardian alone is told, with her rights before and after; the child's other
+		// guardians are not.
+		if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianFlags, userID, req.GetStudentId(), notify.Params{
+			Before: strings.Join(before.Names(), ","), After: strings.Join(after.Names(), ","),
+		}); err != nil {
+			return err
+		}
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
@@ -216,6 +232,7 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 		return nil, s.commandError(err, "changing a guardian's rights")
 	}
 	s.facts(affected)
+	s.wake()
 	return out, nil
 }
 
@@ -231,11 +248,17 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 	var unlinked string
 	out := &corev1.UnlinkGuardianResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UnlinkGuardian", out, func(tx pgx.Tx, now time.Time) error {
-		userID, err := Unlink(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId())
+		userID, before, err := unlink(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId())
 		if err != nil {
 			return err
 		}
 		unlinked = userID
+		// UJ-17.S49: she is told the link was removed; the child's other guardians are not.
+		if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianUnlinked, userID, req.GetStudentId(), notify.Params{
+			Before: strings.Join(before.Names(), ","),
+		}); err != nil {
+			return err
+		}
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
@@ -245,6 +268,7 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 		return nil, s.commandError(err, "removing a guardian link")
 	}
 	s.facts(unlinked)
+	s.wake()
 	return out, nil
 }
 
@@ -326,6 +350,13 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 			return err
 		}
 		change = c
+		// UJ-01.S11: a notice besides the email of the role change, which she gets in any case.
+		batch := notify.NewBatch(p.UserID, now)
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindRolesChanged, SubjectKind: notify.SubjectAccount, SubjectID: c.UserID,
+			Params: notify.Params{Before: strings.Join(c.Before.Names(), ","), After: strings.Join(c.After.Names(), ",")}, Quiet: true},
+			c.UserID); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, req.GetId())
 	})
 	if err != nil {
@@ -337,6 +368,18 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 		s.wake()
 	}
 	return out, nil
+}
+
+// tellGuardian writes the notice of a change to a guardian's own link to a child, for her alone,
+// and queues its neutral email (PROFILES §3: also an info-only guardian is told, it is her access).
+func (s *Service) tellGuardian(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, kind, userID, studentID string,
+	params notify.Params) error {
+	batch := notify.NewBatch(p.UserID, now)
+	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: userID, RelatedID: studentID,
+		Params: params}, userID); err != nil {
+		return err
+	}
+	return batch.Close(ctx, tx)
 }
 
 // facts tells the live streams of the accounts that their authorization facts changed (after a

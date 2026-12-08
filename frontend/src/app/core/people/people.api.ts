@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CreateStaffRequest,
   CreateStudentRequest,
+  GetCoachingResponse,
   GetDashboardResponse,
   InvitePeopleResponse,
   LinkGuardianRequest,
@@ -58,6 +59,24 @@ export class PeopleApi {
 
   classes(): Promise<ListClassesResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.listClasses, {}));
+  }
+
+  /** Klassen und Coaches (slice 1A.8): the classes, the coaches and their coachees, of one site or all (''). */
+  coaching(siteId: string): Promise<GetCoachingResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.getCoaching, { siteId }));
+  }
+
+  /** Verschieben: the students get the coach; everyone concerned is told, with the optional message. */
+  async moveCoachees(studentIds: readonly string[], coachUserId: string, message: string): Promise<number> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.moveCoachees, {
+        idempotencyKey: crypto.randomUUID(),
+        studentIds: [...studentIds],
+        coachUserId,
+        message,
+      }),
+    );
+    return answer.moved;
   }
 
   async createStudent(request: CreateStudentRequest): Promise<string> {

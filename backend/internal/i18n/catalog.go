@@ -21,6 +21,16 @@ const (
 	// {until} (the last day the link works, dd.mm.yyyy): the invitation (UJ-01.S1, S5, E8).
 	MailInvitationSubject Key = "mail.invitation.subject"
 	MailInvitationBody    Key = "mail.invitation.body"
+	// MailNoticeSubject takes {school}; MailNoticeBody {first_name}, {school}, {topic} and {link}: the
+	// neutral email of a notice (slice 1A.8, PROFILES §3): a topic and a link, never a child's name,
+	// a coach or another detail.
+	MailNoticeSubject Key = "mail.notice.subject"
+	MailNoticeBody    Key = "mail.notice.body"
+	// The topics of the neutral email, one per group of notice kinds.
+	NoticeTopicCoach    Key = "notice.topic.coach"
+	NoticeTopicGuardian Key = "notice.topic.guardian"
+	NoticeTopicRoles    Key = "notice.topic.roles"
+	NoticeTopicOther    Key = "notice.topic.other"
 )
 
 // RoleKey is the key of a role's name ("role.TEACHER"), as the role switcher shows it.
@@ -79,6 +89,16 @@ var catalogs = map[Locale]map[Key]string{
 			"Der Link ist bis am {until} gültig und funktioniert einmal. Beim Annehmen wählst du deine Sprache und wie du dich künftig anmeldest.\n\n" +
 			"Ist die Einladung nicht für dich? Dann lösche diese E-Mail und melde es der Schule.\n\n" +
 			"{school}\n",
+		MailNoticeSubject: "Neue Mitteilung von {school}",
+		MailNoticeBody: "Hallo {first_name}\n\n" +
+			"Bei {school} gibt es eine neue Mitteilung für dich: {topic}.\n\n" +
+			"Du liest sie nach der Anmeldung hier:\n\n" +
+			"{link}\n\n" +
+			"{school}\n",
+		NoticeTopicCoach:    "Coach-Wechsel",
+		NoticeTopicGuardian: "Verknüpfung und Rechte als Elternteil",
+		NoticeTopicRoles:    "Rollen",
+		NoticeTopicOther:    "Änderung",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -112,6 +132,16 @@ var catalogs = map[Locale]map[Key]string{
 			"Le lien est valable jusqu’au {until} et ne fonctionne qu’une fois. En l’acceptant, tu choisis ta langue et ta façon de te connecter.\n\n" +
 			"Cette invitation ne t’est pas destinée ? Supprime cet e-mail et signale-le à l’école.\n\n" +
 			"{school}\n",
+		MailNoticeSubject: "Nouveau message de {school}",
+		MailNoticeBody: "Bonjour {first_name}\n\n" +
+			"{school} a un nouveau message pour toi : {topic}.\n\n" +
+			"Tu le lis après la connexion ici :\n\n" +
+			"{link}\n\n" +
+			"{school}\n",
+		NoticeTopicCoach:    "Changement de coach",
+		NoticeTopicGuardian: "Lien et droits de parent",
+		NoticeTopicRoles:    "Rôles",
+		NoticeTopicOther:    "Modification",
 	},
 	ItCH: {
 		MailMagicLinkSubject: "Il tuo link di accesso per {school}",
@@ -145,6 +175,16 @@ var catalogs = map[Locale]map[Key]string{
 			"Il link è valido fino al {until} e funziona una sola volta. Accettando scegli la tua lingua e come accedere in futuro.\n\n" +
 			"L’invito non è per te? Elimina questa e-mail e segnalalo alla scuola.\n\n" +
 			"{school}\n",
+		MailNoticeSubject: "Nuovo messaggio da {school}",
+		MailNoticeBody: "Ciao {first_name}\n\n" +
+			"{school} ha un nuovo messaggio per te: {topic}.\n\n" +
+			"Lo leggi dopo l’accesso qui:\n\n" +
+			"{link}\n\n" +
+			"{school}\n",
+		NoticeTopicCoach:    "Cambio di coach",
+		NoticeTopicGuardian: "Collegamento e diritti di genitore",
+		NoticeTopicRoles:    "Ruoli",
+		NoticeTopicOther:    "Modifica",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -178,5 +218,15 @@ var catalogs = map[Locale]map[Key]string{
 			"The link is valid until {until} and works once. When you accept, you choose your language and how you sign in from then on.\n\n" +
 			"Is this invitation not for you? Delete this email and tell the school.\n\n" +
 			"{school}\n",
+		MailNoticeSubject: "New message from {school}",
+		MailNoticeBody: "Hello {first_name}\n\n" +
+			"{school} has a new message for you: {topic}.\n\n" +
+			"You can read it after signing in here:\n\n" +
+			"{link}\n\n" +
+			"{school}\n",
+		NoticeTopicCoach:    "Coach change",
+		NoticeTopicGuardian: "Link and rights as a parent",
+		NoticeTopicRoles:    "Roles",
+		NoticeTopicOther:    "Change",
 	},
 }

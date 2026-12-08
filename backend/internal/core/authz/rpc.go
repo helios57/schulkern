@@ -11,10 +11,13 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.FeedbackService/ListMine": ActionOwnFeedback,
 	// The office's people (slice 1A.1). Linking guardians inside CreateStudent is checked again by
 	// the service (ActionStaffAndLinks), and the dashboard's audit entries by ActionAuditRead.
-	"/schulkern.core.v1.MasterDataService/GetDashboard":  ActionPeople,
-	"/schulkern.core.v1.MasterDataService/ListPeople":    ActionPeople,
-	"/schulkern.core.v1.MasterDataService/GetPerson":     ActionPeople,
-	"/schulkern.core.v1.MasterDataService/ListClasses":   ActionPeople,
+	"/schulkern.core.v1.MasterDataService/GetDashboard": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/ListPeople":   ActionPeople,
+	"/schulkern.core.v1.MasterDataService/GetPerson":    ActionPeople,
+	"/schulkern.core.v1.MasterDataService/ListClasses":  ActionPeople,
+	// Klassen und Coaches (slice 1A.8): "coach assignment" belongs to the office.
+	"/schulkern.core.v1.MasterDataService/GetCoaching":   ActionPeople,
+	"/schulkern.core.v1.MasterDataService/MoveCoachees":  ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CreateStudent": ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CreateStaff":   ActionStaffAndLinks,
 	// Corrections, guardian links and rights, account locks (slice 1A.2).

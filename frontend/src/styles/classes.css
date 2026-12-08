@@ -1,0 +1,110 @@
+/* Klassen und Coaches (slice 1A.8, board Classes): what the board expresses with inline styles.
+   Semantic tokens only, no colour literals. */
+
+.sk-cl-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-cl-section--wide {
+  gap: 12px;
+}
+
+/* The coaches as a column of pressable rows; the chosen coach's card beside it from about 660 px. */
+.sk-cl-coaches {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-cl-coach {
+  padding: 8px 12px;
+}
+
+.sk-cl-coach-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sk-cl-block {
+  display: block;
+}
+
+.sk-cl-card {
+  flex: 2 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-cl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.sk-cl-head > h3 {
+  flex: 1 1 200px;
+}
+
+.sk-cl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0 12px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-cl-list > li {
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.sk-cl-list .sk-check {
+  padding: 4px 0;
+}
+
+.sk-cl-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.sk-cl-target {
+  flex: 1 1 200px;
+}
+
+.sk-cl-full {
+  flex: 1 1 100%;
+}
+
+.sk-cl-optional {
+  font-weight: 400;
+}
+
+.sk-cl-outcome {
+  min-height: 20px;
+}
+
+.sk-cl-outcome--ok {
+  color: var(--sk-ok);
+}
+
+.sk-cl-outcome--error {
+  color: var(--sk-danger);
+}
+
+.sk-cl-loghead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

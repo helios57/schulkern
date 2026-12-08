@@ -76,6 +76,12 @@ const (
 	// InvitationSent: a person's invitation sent (field "status", before NOT_INVITED or INVITED, after
 	// INVITED; before is empty for a student whose account the invitation created).
 	InvitationSent Action = "INVITATION_SENT"
+
+	// The actions of slice 1A.8.
+
+	// CoachChanged: a student's coach (field "coach", before and after the coaches' names as they
+	// were then).
+	CoachChanged Action = "COACH_CHANGED"
 )
 
 // Entry is one row to append.

@@ -16,7 +16,8 @@ export const protobufFileName = "schulkern/core/v1/people.proto";
 
 /**
  * MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
- * REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-TECH-SYS-011; UJ-17.S1–S10, S49, E1.
+ * REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011; UJ-17.S1–S10, S17, S18,
+ * S49, E1, E8.
  */
 
 /** The three groups of the people list. */
@@ -288,7 +289,11 @@ export interface Person {
    * Students and staff from the roster: since when the committed syncs have not found the record in
    * the files (Fehlt im Import, slice 1A.4); unset while the source has it. Nothing is deleted.
    */
-  missingSince: Date | undefined;
+  missingSince:
+    | Date
+    | undefined;
+  /** Students: the coach's account (Coach wechseln opens the class list on her, slice 1A.8). */
+  coachUserId: string;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -358,6 +363,78 @@ export interface SiteRef {
 export interface StaffRef {
   id: string;
   name: string;
+}
+
+export interface GetCoachingRequest {
+  /** A site; empty for all. */
+  siteId: string;
+}
+
+export interface GetCoachingResponse {
+  /** By name. */
+  classes: ClassSummary[];
+  /** Every teacher who can coach (and anyone else who coaches today), by last name. */
+  coaches: CoachSummary[];
+  /** The students enrolled today, by last name, with their coach. */
+  coachees: Coachee[];
+  /** The newest coach changes, newest first. */
+  recent: CoachChange[];
+  /** The school's sites, by name: the filter Standort from two on. */
+  sites: SiteRef[];
+  /** How many students (of the site) are enrolled today. */
+  students: number;
+}
+
+export interface ClassSummary {
+  id: string;
+  name: string;
+  classTeacherName: string;
+  /** The grades of its students, ascending, each once. */
+  grades: number[];
+  students: number;
+  siteId: string;
+}
+
+export interface CoachSummary {
+  userId: string;
+  name: string;
+  /** The classes she teaches as class teacher (none: "ohne eigene Klasse"). */
+  classTeacherOf: string[];
+  /** Her coachees (of the site): her own assignments and, without one, the students of her class. */
+  coachees: number;
+}
+
+export interface Coachee {
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  grade: number;
+  className: string;
+  /** The coach in effect: the own assignment, else the class teacher. */
+  coachUserId: string;
+}
+
+/** A coach change of the audit trail. */
+export interface CoachChange {
+  at: Date | undefined;
+  studentName: string;
+  before: string;
+  after: string;
+  actorName: string;
+}
+
+export interface MoveCoacheesRequest {
+  idempotencyKey: string;
+  studentIds: string[];
+  /** The new coach: a teacher. */
+  coachUserId: string;
+  /** Optional, at most 200 characters: it goes with the notices. */
+  message: string;
+}
+
+export interface MoveCoacheesResponse {
+  /** How many students got the new coach (one that had her already is left as it is). */
+  moved: number;
 }
 
 export interface CreateStudentRequest {
@@ -2126,6 +2203,7 @@ function createBasePerson(): Person {
     corrections: [],
     signInEmail: "",
     missingSince: undefined,
+    coachUserId: "",
   };
 }
 
@@ -2212,6 +2290,9 @@ export const Person: MessageFns<Person> = {
     }
     if (message.missingSince !== undefined) {
       Timestamp.encode(toTimestamp(message.missingSince), writer.uint32(210).fork()).join();
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(218).string(message.coachUserId);
     }
     return writer;
   },
@@ -2447,6 +2528,14 @@ export const Person: MessageFns<Person> = {
             message.missingSince = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 27: {
+            if (tag !== 218) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2551,6 +2640,11 @@ export const Person: MessageFns<Person> = {
         : isSet(object.missing_since)
         ? fromJsonTimestamp(object.missing_since)
         : undefined,
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
     };
   },
 
@@ -2634,6 +2728,9 @@ export const Person: MessageFns<Person> = {
     if (message.missingSince !== undefined) {
       obj.missingSince = message.missingSince.toISOString();
     }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
     return obj;
   },
 
@@ -2672,6 +2769,7 @@ export const Person: MessageFns<Person> = {
     message.corrections = object.corrections?.map((e) => Correction.fromPartial(e)) || [];
     message.signInEmail = object.signInEmail ?? "";
     message.missingSince = object.missingSince ?? undefined;
+    message.coachUserId = object.coachUserId ?? "";
     return message;
   },
 };
@@ -3612,6 +3710,1034 @@ export const StaffRef: MessageFns<StaffRef> = {
     const message = createBaseStaffRef();
     message.id = object.id ?? "";
     message.name = object.name ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCoachingRequest(): GetCoachingRequest {
+  return { siteId: "" };
+}
+
+export const GetCoachingRequest: MessageFns<GetCoachingRequest> = {
+  encode(message: GetCoachingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.siteId !== "") {
+      writer.uint32(10).string(message.siteId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCoachingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCoachingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCoachingRequest {
+    return {
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCoachingRequest): unknown {
+    const obj: any = {};
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCoachingRequest>): GetCoachingRequest {
+    return GetCoachingRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCoachingRequest>): GetCoachingRequest {
+    const message = createBaseGetCoachingRequest();
+    message.siteId = object.siteId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCoachingResponse(): GetCoachingResponse {
+  return { classes: [], coaches: [], coachees: [], recent: [], sites: [], students: 0 };
+}
+
+export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
+  encode(message: GetCoachingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.classes) {
+      ClassSummary.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.coaches) {
+      CoachSummary.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.coachees) {
+      Coachee.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.recent) {
+      CoachChange.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.sites) {
+      SiteRef.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.students !== 0) {
+      writer.uint32(48).int32(message.students);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCoachingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCoachingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.classes.push(ClassSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.coaches.push(CoachSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachees.push(Coachee.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.recent.push(CoachChange.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.sites.push(SiteRef.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.students = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCoachingResponse {
+    return {
+      classes: globalThis.Array.isArray(object?.classes)
+        ? object.classes.map((e: any) => ClassSummary.fromJSON(e))
+        : [],
+      coaches: globalThis.Array.isArray(object?.coaches)
+        ? object.coaches.map((e: any) => CoachSummary.fromJSON(e))
+        : [],
+      coachees: globalThis.Array.isArray(object?.coachees) ? object.coachees.map((e: any) => Coachee.fromJSON(e)) : [],
+      recent: globalThis.Array.isArray(object?.recent) ? object.recent.map((e: any) => CoachChange.fromJSON(e)) : [],
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => SiteRef.fromJSON(e)) : [],
+      students: isSet(object.students) ? globalThis.Number(object.students) : 0,
+    };
+  },
+
+  toJSON(message: GetCoachingResponse): unknown {
+    const obj: any = {};
+    if (message.classes?.length) {
+      obj.classes = message.classes.map((e) => ClassSummary.toJSON(e));
+    }
+    if (message.coaches?.length) {
+      obj.coaches = message.coaches.map((e) => CoachSummary.toJSON(e));
+    }
+    if (message.coachees?.length) {
+      obj.coachees = message.coachees.map((e) => Coachee.toJSON(e));
+    }
+    if (message.recent?.length) {
+      obj.recent = message.recent.map((e) => CoachChange.toJSON(e));
+    }
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => SiteRef.toJSON(e));
+    }
+    if (message.students !== 0) {
+      obj.students = Math.round(message.students);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCoachingResponse>): GetCoachingResponse {
+    return GetCoachingResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCoachingResponse>): GetCoachingResponse {
+    const message = createBaseGetCoachingResponse();
+    message.classes = object.classes?.map((e) => ClassSummary.fromPartial(e)) || [];
+    message.coaches = object.coaches?.map((e) => CoachSummary.fromPartial(e)) || [];
+    message.coachees = object.coachees?.map((e) => Coachee.fromPartial(e)) || [];
+    message.recent = object.recent?.map((e) => CoachChange.fromPartial(e)) || [];
+    message.sites = object.sites?.map((e) => SiteRef.fromPartial(e)) || [];
+    message.students = object.students ?? 0;
+    return message;
+  },
+};
+
+function createBaseClassSummary(): ClassSummary {
+  return { id: "", name: "", classTeacherName: "", grades: [], students: 0, siteId: "" };
+}
+
+export const ClassSummary: MessageFns<ClassSummary> = {
+  encode(message: ClassSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.classTeacherName !== "") {
+      writer.uint32(26).string(message.classTeacherName);
+    }
+    if (message.grades.length !== 0) {
+      writer.uint32(34).fork();
+      for (const v of message.grades) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.students !== 0) {
+      writer.uint32(40).int32(message.students);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(50).string(message.siteId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClassSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClassSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.classTeacherName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag === 32) {
+              message.grades.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 34) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.grades.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.students = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ClassSummary {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      classTeacherName: isSet(object.classTeacherName)
+        ? globalThis.String(object.classTeacherName)
+        : isSet(object.class_teacher_name)
+        ? globalThis.String(object.class_teacher_name)
+        : "",
+      grades: globalThis.Array.isArray(object?.grades) ? object.grades.map((e: any) => globalThis.Number(e)) : [],
+      students: isSet(object.students) ? globalThis.Number(object.students) : 0,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ClassSummary): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.classTeacherName !== "") {
+      obj.classTeacherName = message.classTeacherName;
+    }
+    if (message.grades?.length) {
+      obj.grades = message.grades.map((e) => Math.round(e));
+    }
+    if (message.students !== 0) {
+      obj.students = Math.round(message.students);
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ClassSummary>): ClassSummary {
+    return ClassSummary.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ClassSummary>): ClassSummary {
+    const message = createBaseClassSummary();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.classTeacherName = object.classTeacherName ?? "";
+    message.grades = object.grades?.map((e) => e) || [];
+    message.students = object.students ?? 0;
+    message.siteId = object.siteId ?? "";
+    return message;
+  },
+};
+
+function createBaseCoachSummary(): CoachSummary {
+  return { userId: "", name: "", classTeacherOf: [], coachees: 0 };
+}
+
+export const CoachSummary: MessageFns<CoachSummary> = {
+  encode(message: CoachSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    for (const v of message.classTeacherOf) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.coachees !== 0) {
+      writer.uint32(32).int32(message.coachees);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.classTeacherOf.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.coachees = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachSummary {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      classTeacherOf: globalThis.Array.isArray(object?.classTeacherOf)
+        ? object.classTeacherOf.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.class_teacher_of)
+        ? object.class_teacher_of.map((e: any) => globalThis.String(e))
+        : [],
+      coachees: isSet(object.coachees) ? globalThis.Number(object.coachees) : 0,
+    };
+  },
+
+  toJSON(message: CoachSummary): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.classTeacherOf?.length) {
+      obj.classTeacherOf = message.classTeacherOf;
+    }
+    if (message.coachees !== 0) {
+      obj.coachees = Math.round(message.coachees);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachSummary>): CoachSummary {
+    return CoachSummary.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachSummary>): CoachSummary {
+    const message = createBaseCoachSummary();
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
+    message.classTeacherOf = object.classTeacherOf?.map((e) => e) || [];
+    message.coachees = object.coachees ?? 0;
+    return message;
+  },
+};
+
+function createBaseCoachee(): Coachee {
+  return { studentId: "", firstName: "", lastName: "", grade: 0, className: "", coachUserId: "" };
+}
+
+export const Coachee: MessageFns<Coachee> = {
+  encode(message: Coachee, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(18).string(message.firstName);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(26).string(message.lastName);
+    }
+    if (message.grade !== 0) {
+      writer.uint32(32).int32(message.grade);
+    }
+    if (message.className !== "") {
+      writer.uint32(42).string(message.className);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(50).string(message.coachUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Coachee {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachee();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Coachee {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: Coachee): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Coachee>): Coachee {
+    return Coachee.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Coachee>): Coachee {
+    const message = createBaseCoachee();
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.lastName = object.lastName ?? "";
+    message.grade = object.grade ?? 0;
+    message.className = object.className ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    return message;
+  },
+};
+
+function createBaseCoachChange(): CoachChange {
+  return { at: undefined, studentName: "", before: "", after: "", actorName: "" };
+}
+
+export const CoachChange: MessageFns<CoachChange> = {
+  encode(message: CoachChange, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.at !== undefined) {
+      Timestamp.encode(toTimestamp(message.at), writer.uint32(10).fork()).join();
+    }
+    if (message.studentName !== "") {
+      writer.uint32(18).string(message.studentName);
+    }
+    if (message.before !== "") {
+      writer.uint32(26).string(message.before);
+    }
+    if (message.after !== "") {
+      writer.uint32(34).string(message.after);
+    }
+    if (message.actorName !== "") {
+      writer.uint32(42).string(message.actorName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachChange {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachChange();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.at = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.before = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.after = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.actorName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachChange {
+    return {
+      at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
+      studentName: isSet(object.studentName)
+        ? globalThis.String(object.studentName)
+        : isSet(object.student_name)
+        ? globalThis.String(object.student_name)
+        : "",
+      before: isSet(object.before) ? globalThis.String(object.before) : "",
+      after: isSet(object.after) ? globalThis.String(object.after) : "",
+      actorName: isSet(object.actorName)
+        ? globalThis.String(object.actorName)
+        : isSet(object.actor_name)
+        ? globalThis.String(object.actor_name)
+        : "",
+    };
+  },
+
+  toJSON(message: CoachChange): unknown {
+    const obj: any = {};
+    if (message.at !== undefined) {
+      obj.at = message.at.toISOString();
+    }
+    if (message.studentName !== "") {
+      obj.studentName = message.studentName;
+    }
+    if (message.before !== "") {
+      obj.before = message.before;
+    }
+    if (message.after !== "") {
+      obj.after = message.after;
+    }
+    if (message.actorName !== "") {
+      obj.actorName = message.actorName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachChange>): CoachChange {
+    return CoachChange.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachChange>): CoachChange {
+    const message = createBaseCoachChange();
+    message.at = object.at ?? undefined;
+    message.studentName = object.studentName ?? "";
+    message.before = object.before ?? "";
+    message.after = object.after ?? "";
+    message.actorName = object.actorName ?? "";
+    return message;
+  },
+};
+
+function createBaseMoveCoacheesRequest(): MoveCoacheesRequest {
+  return { idempotencyKey: "", studentIds: [], coachUserId: "", message: "" };
+}
+
+export const MoveCoacheesRequest: MessageFns<MoveCoacheesRequest> = {
+  encode(message: MoveCoacheesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(26).string(message.coachUserId);
+    }
+    if (message.message !== "") {
+      writer.uint32(34).string(message.message);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MoveCoacheesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMoveCoacheesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MoveCoacheesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+    };
+  },
+
+  toJSON(message: MoveCoacheesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MoveCoacheesRequest>): MoveCoacheesRequest {
+    return MoveCoacheesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MoveCoacheesRequest>): MoveCoacheesRequest {
+    const message = createBaseMoveCoacheesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.coachUserId = object.coachUserId ?? "";
+    message.message = object.message ?? "";
+    return message;
+  },
+};
+
+function createBaseMoveCoacheesResponse(): MoveCoacheesResponse {
+  return { moved: 0 };
+}
+
+export const MoveCoacheesResponse: MessageFns<MoveCoacheesResponse> = {
+  encode(message: MoveCoacheesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.moved !== 0) {
+      writer.uint32(8).int32(message.moved);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MoveCoacheesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMoveCoacheesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.moved = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MoveCoacheesResponse {
+    return { moved: isSet(object.moved) ? globalThis.Number(object.moved) : 0 };
+  },
+
+  toJSON(message: MoveCoacheesResponse): unknown {
+    const obj: any = {};
+    if (message.moved !== 0) {
+      obj.moved = Math.round(message.moved);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MoveCoacheesResponse>): MoveCoacheesResponse {
+    return MoveCoacheesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MoveCoacheesResponse>): MoveCoacheesResponse {
+    const message = createBaseMoveCoacheesResponse();
+    message.moved = object.moved ?? 0;
     return message;
   },
 };
@@ -6218,6 +7344,35 @@ export const MasterDataServiceDefinition = {
       requestType: ListClassesRequest as typeof ListClassesRequest,
       requestStream: false,
       responseType: ListClassesResponse as typeof ListClassesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Klassen und Coaches (slice 1A.8, UJ-17.S17): the classes of the current year with grades, class
+     * teacher and size, every teacher with the number of coachees, the students with their coach, and
+     * the newest coach changes. site_id narrows classes and students to one site (from two sites on).
+     */
+    getCoaching: {
+      name: "GetCoaching",
+      requestType: GetCoachingRequest as typeof GetCoachingRequest,
+      requestStream: false,
+      responseType: GetCoachingResponse as typeof GetCoachingResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Moves students to another coach (UJ-17.S18, E8): one audit row per student, and a notice for
+     * each student with an own login, her guardians with custody or academic view (never an
+     * info-only one), the old and the new coach, with the optional message, in the same transaction
+     * (PROFILES §3). INVALID_ARGUMENT "students" without a student (or more than 100), "coach" without a
+     * valid teacher, "message" over 200 characters; FAILED_PRECONDITION "same_coach" when every student
+     * has that coach already (nothing changes).
+     */
+    moveCoachees: {
+      name: "MoveCoachees",
+      requestType: MoveCoacheesRequest as typeof MoveCoacheesRequest,
+      requestStream: false,
+      responseType: MoveCoacheesResponse as typeof MoveCoacheesResponse,
       responseStream: false,
       options: {},
     },

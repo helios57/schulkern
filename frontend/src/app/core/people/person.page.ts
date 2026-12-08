@@ -71,6 +71,8 @@ export class PersonPage {
   protected readonly student = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_STUDENT);
   protected readonly guardian = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_GUARDIAN);
   protected readonly staff = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_STAFF);
+  /** A teacher's page leads to her coachees (Coachees ansehen, slice 1A.8). */
+  protected readonly teacher = computed(() => this.staff() && (this.person()?.roles ?? []).includes(Role.ROLE_TEACHER));
 
   protected readonly kindKey = computed<I18nKey>(() =>
     this.student() ? 'people.kind.student' : this.guardian() ? 'people.kind.guardian' : 'people.kind.staff',

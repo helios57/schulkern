@@ -1,0 +1,315 @@
+package notify
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+	"time"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/encoding/protowire"
+
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// Notices (slice 1A.8; REQ-CUST-COMM-005, ADR-23 "always communicated"): a change that affects other
+// people writes one row of notifications per person concerned, in the change's own transaction, and
+// one neutral email job per person (the topic and a link, never a child's name or a detail). Who is
+// concerned is the table *Changes and who is informed* of PROFILES §3; the caller names them. The
+// person who made the change never gets one, nor does an account that has not been invited yet; the
+// email goes only to an active account. The list itself (texts rendered from the kind and its
+// parameters, read state, authz on the subject) is slice 1A.9.
+
+// The kinds of notices of the core.
+const (
+	// KindCoachChanged: a student's coach (subject the student; before and after the coaches' names).
+	KindCoachChanged = "core.coach_changed"
+	// KindGuardianLinked, KindGuardianFlags and KindGuardianUnlinked: a guardian's own link to a child
+	// (subject her account, related the child; before and after the granted flags' names).
+	KindGuardianLinked   = "core.guardian_linked"
+	KindGuardianFlags    = "core.guardian_flags"
+	KindGuardianUnlinked = "core.guardian_unlinked"
+	// KindRolesChanged: a staff member's roles (subject her account; before and after the roles'
+	// names). Its email is the one of the role change itself, so it has no neutral email.
+	KindRolesChanged = "core.roles_changed"
+)
+
+// CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
+const CategoryPeople = "people"
+
+// The subjects of a notice.
+const (
+	SubjectStudent = "STUDENT"
+	SubjectAccount = "ACCOUNT"
+)
+
+// JobNoticeEmail is the job that mails one person the neutral email of a change.
+const JobNoticeEmail = "notify.notice_email"
+
+// NotificationsPath is the page of the notification list (slice 1A.9), which the email links to.
+const NotificationsPath = "/notifications"
+
+// Params are the parameters of a notice: before → after and the optional message of the person
+// who made the change. Stored in Protobuf wire format:
+// message NoticeParams { string before = 1; string after = 2; string message = 3; }.
+type Params struct {
+	Before, After, Message string
+}
+
+const (
+	paramBefore  protowire.Number = 1
+	paramAfter   protowire.Number = 2
+	paramMessage protowire.Number = 3
+)
+
+// Marshal returns the parameters in wire format.
+func (p Params) Marshal() []byte {
+	var b []byte
+	for _, f := range []struct {
+		n protowire.Number
+		v string
+	}{{paramBefore, p.Before}, {paramAfter, p.After}, {paramMessage, p.Message}} {
+		if f.v != "" {
+			b = protowire.AppendString(protowire.AppendTag(b, f.n, protowire.BytesType), f.v)
+		}
+	}
+	if b == nil {
+		b = []byte{}
+	}
+	return b
+}
+
+// ParseParams reads parameters written by Marshal; a field a later version added is skipped.
+func ParseParams(b []byte) (Params, error) {
+	var p Params
+	for len(b) > 0 {
+		number, kind, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return p, protowire.ParseError(n)
+		}
+		b = b[n:]
+		if kind == protowire.BytesType && number >= paramBefore && number <= paramMessage {
+			v, n := protowire.ConsumeString(b)
+			if n < 0 {
+				return p, protowire.ParseError(n)
+			}
+			switch number {
+			case paramBefore:
+				p.Before = v
+			case paramAfter:
+				p.After = v
+			default:
+				p.Message = v
+			}
+			b = b[n:]
+			continue
+		}
+		n = protowire.ConsumeFieldValue(number, kind, b)
+		if n < 0 {
+			return p, protowire.ParseError(n)
+		}
+		b = b[n:]
+	}
+	return p, nil
+}
+
+// Notice is one change as the people concerned are told about it.
+type Notice struct {
+	Kind string
+	// SubjectKind is SubjectStudent or SubjectAccount; SubjectID the student or the account.
+	SubjectKind string
+	SubjectID   string
+	// RelatedID is the other record ("" for none): the child of a guardian's link.
+	RelatedID string
+	Params    Params
+	// Quiet: the change sends its own email to the person, so the notice has no neutral email.
+	Quiet bool
+}
+
+// DB is what a batch writes with: the transaction of the change.
+type DB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Batch collects the notices of one change: rows are written as they are added, and Close queues one
+// neutral email per person, however many notices she got (two coachees moved: one email).
+type Batch struct {
+	actor  string
+	now    time.Time
+	mailed []mailTo
+}
+
+type mailTo struct{ userID, kind string }
+
+// NewBatch starts the notices of a change made by actorUserID ("" for the school: an import, a job)
+// at now (the injected clock).
+func NewBatch(actorUserID string, now time.Time) *Batch {
+	return &Batch{actor: actorUserID, now: now}
+}
+
+// Add writes the notice for each recipient (an account's user ID) in the change's transaction: once
+// per person, never for the actor or an account not yet invited. It returns the accounts that got it.
+func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) ([]string, error) {
+	if n.Kind == "" || (n.SubjectKind != SubjectStudent && n.SubjectKind != SubjectAccount) || !isUUID(n.SubjectID) {
+		return nil, errors.New("notify: a notice needs a kind and a subject")
+	}
+	if n.RelatedID != "" && !isUUID(n.RelatedID) {
+		return nil, errors.New("notify: the related record is not an ID")
+	}
+	ids := make([]string, 0, len(recipients))
+	for _, r := range recipients {
+		if isUUID(r) {
+			ids = append(ids, r)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `
+		INSERT INTO notifications (user_id, created_at, category, kind, subject_kind, subject_id, related_id, actor_user_id, payload)
+		SELECT u.user_id, $2, $3, $4, $5, $6::uuid, NULLIF($7, '')::uuid, NULLIF($8, '')::uuid, $9
+		FROM users u
+		WHERE u.user_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED' AND u.user_id IS DISTINCT FROM NULLIF($8, '')::uuid
+		ORDER BY u.user_id
+		RETURNING user_id::text`,
+		ids, b.now, CategoryPeople, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal())
+	if err != nil {
+		return nil, fmt.Errorf("notify: writing notices: %w", err)
+	}
+	told, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("notify: writing notices: %w", err)
+	}
+	if !n.Quiet {
+		for _, id := range told {
+			if !slices.ContainsFunc(b.mailed, func(m mailTo) bool { return m.userID == id }) {
+				b.mailed = append(b.mailed, mailTo{userID: id, kind: n.Kind})
+			}
+		}
+	}
+	return told, nil
+}
+
+// Close queues the neutral email of every person told, in the change's transaction. Wake the job
+// runner after the commit.
+func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
+	for _, m := range b.mailed {
+		payload := protowire.AppendString(protowire.AppendTag(nil, mailUser, protowire.BytesType), m.userID)
+		payload = protowire.AppendString(protowire.AppendTag(payload, mailKind, protowire.BytesType), m.kind)
+		if err := jobs.Enqueue(ctx, db, b.now, jobs.New{Feature: jobs.FeatureCore, Kind: JobNoticeEmail, Payload: payload}); err != nil {
+			return err
+		}
+	}
+	b.mailed = nil
+	return nil
+}
+
+// The payload of JobNoticeEmail: message NoticeEmailJob { string user_id = 1; string kind = 2; }.
+const (
+	mailUser protowire.Number = 1
+	mailKind protowire.Number = 2
+)
+
+func decodeMail(b []byte) (mailTo, error) {
+	var m mailTo
+	for len(b) > 0 {
+		number, kind, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return m, protowire.ParseError(n)
+		}
+		b = b[n:]
+		if kind == protowire.BytesType && (number == mailUser || number == mailKind) {
+			v, n := protowire.ConsumeString(b)
+			if n < 0 {
+				return m, protowire.ParseError(n)
+			}
+			if number == mailUser {
+				m.userID = v
+			} else {
+				m.kind = v
+			}
+			b = b[n:]
+			continue
+		}
+		n = protowire.ConsumeFieldValue(number, kind, b)
+		if n < 0 {
+			return m, protowire.ParseError(n)
+		}
+		b = b[n:]
+	}
+	if !isUUID(m.userID) {
+		return m, errors.New("notify: the job names no account")
+	}
+	return m, nil
+}
+
+// topics are the names of the kinds in the neutral email: a topic, never who or which child.
+var topics = map[string]i18n.Key{
+	KindCoachChanged:     i18n.NoticeTopicCoach,
+	KindGuardianLinked:   i18n.NoticeTopicGuardian,
+	KindGuardianFlags:    i18n.NoticeTopicGuardian,
+	KindGuardianUnlinked: i18n.NoticeTopicGuardian,
+	KindRolesChanged:     i18n.NoticeTopicRoles,
+}
+
+// Sender mails the neutral emails of notices (JobNoticeEmail).
+type Sender struct {
+	pool    *pgxpool.Pool
+	mailer  Mailer
+	baseURL string
+	log     *slog.Logger
+}
+
+// NewSender returns the sender. baseURL is the installation's origin, which the link starts with.
+func NewSender(pool *pgxpool.Pool, mailer Mailer, baseURL string, log *slog.Logger) *Sender {
+	return &Sender{pool: pool, mailer: mailer, baseURL: baseURL, log: log}
+}
+
+// Register gives the job runner the handler of JobNoticeEmail.
+func (s *Sender) Register(r *jobs.Runner) { r.Register(JobNoticeEmail, s.send) }
+
+// send is the handler of JobNoticeEmail: the neutral email in the person's language, to an active
+// account only (a locked or deleted one gets nothing).
+func (s *Sender) send(ctx context.Context, job jobs.Job) error {
+	m, err := decodeMail(job.Payload)
+	if err != nil {
+		// Trying again cannot help; the job ends here.
+		s.log.Error("notify: a notice email job cannot be read", "class", "payload")
+		return nil
+	}
+	var email, firstName, locale, status string
+	err = s.pool.QueryRow(ctx, `SELECT email::text, first_name, preferred_locale, status FROM users WHERE user_id = $1::uuid`, m.userID).
+		Scan(&email, &firstName, &locale, &status)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && status != "ACTIVE") {
+		return nil
+	}
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	school, err := settings.ReadSchool(ctx, s.pool)
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	topic, ok := topics[m.kind]
+	if !ok {
+		topic = i18n.NoticeTopicOther
+	}
+	l := i18n.Parse(locale)
+	params := map[string]string{"first_name": firstName, "school": school.Name, "topic": i18n.T(l, topic, nil),
+		"link": s.baseURL + NotificationsPath}
+	return s.mailer.Send(ctx, Message{To: []string{email}, Subject: i18n.T(l, i18n.MailNoticeSubject, params),
+		Text: i18n.T(l, i18n.MailNoticeBody, params)})
+}
+
+func isUUID(s string) bool {
+	_, err := uuid.Parse(s)
+	return err == nil
+}

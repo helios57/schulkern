@@ -199,6 +199,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	demo := cfg.Demo && cfg.Env != EnvProduction
 	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys, Demo: demo})
 	sessions.Register(a.jobs)
+	// The neutral emails of notices (slice 1A.8): written by the changes, mailed by the job runner.
+	notify.NewSender(a.pool, mailer, baseURL, a.log).Register(a.jobs)
 	// The watchdog (slice K8): the backup age and the restore-test results, mailed to the operator.
 	dog := &watchdog{pool: a.pool, clock: a.clock, log: a.log, mailer: operatorMailer, operator: cfg.OperatorEmail, wake: a.jobs.Wake}
 	dog.register(a.jobs)

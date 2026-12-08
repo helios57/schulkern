@@ -106,7 +106,7 @@ export interface Seed {
     notInvited: number;
     additions: { milan: Addition; jana: Addition; nadia: Addition };
     /** The external IDs of the roster students a journey acts on. */
-    cast: { elin: string; robin: string };
+    cast: { elin: string; robin: string; lara: string; tim: string };
     /** The second export of the roster files (fixtures/roster.ts; UJ-17.S11–S13, E2–E4). */
     sync: {
       studentRows: number;

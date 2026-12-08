@@ -1775,7 +1775,9 @@
     },
     "cast": {
       "elin": "S-1032",
-      "robin": "S-1053"
+      "lara": "S-1034",
+      "robin": "S-1053",
+      "tim": "S-1036"
     },
     "sync": {
       "studentRows": 55,

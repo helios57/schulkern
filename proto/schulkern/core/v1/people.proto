@@ -1,5 +1,6 @@
 // MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
-// REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-TECH-SYS-011; UJ-17.S1–S10, S49, E1.
+// REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-CUST-COMM-005, REQ-TECH-SYS-011; UJ-17.S1–S10, S17, S18,
+// S49, E1, E8.
 syntax = "proto3";
 
 package schulkern.core.v1;
@@ -25,6 +26,17 @@ service MasterDataService {
   rpc GetPerson(GetPersonRequest) returns (GetPersonResponse);
   // The classes of the current school year and the teachers who can be coaches (form choices).
   rpc ListClasses(ListClassesRequest) returns (ListClassesResponse);
+  // Klassen und Coaches (slice 1A.8, UJ-17.S17): the classes of the current year with grades, class
+  // teacher and size, every teacher with the number of coachees, the students with their coach, and
+  // the newest coach changes. site_id narrows classes and students to one site (from two sites on).
+  rpc GetCoaching(GetCoachingRequest) returns (GetCoachingResponse);
+  // Moves students to another coach (UJ-17.S18, E8): one audit row per student, and a notice for
+  // each student with an own login, her guardians with custody or academic view (never an
+  // info-only one), the old and the new coach, with the optional message, in the same transaction
+  // (PROFILES §3). INVALID_ARGUMENT "students" without a student (or more than 100), "coach" without a
+  // valid teacher, "message" over 200 characters; FAILED_PRECONDITION "same_coach" when every student
+  // has that coach already (nothing changes).
+  rpc MoveCoachees(MoveCoacheesRequest) returns (MoveCoacheesResponse);
   // Adds a student by hand, with guardians: a guardian whose email is known is linked, never
   // duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
   // email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
@@ -241,6 +253,8 @@ message Person {
   // Students and staff from the roster: since when the committed syncs have not found the record in
   // the files (Fehlt im Import, slice 1A.4); unset while the source has it. Nothing is deleted.
   google.protobuf.Timestamp missing_since = 26;
+  // Students: the coach's account (Coach wechseln opens the class list on her, slice 1A.8).
+  string coach_user_id = 27;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -305,6 +319,78 @@ message SiteRef {
 message StaffRef {
   string id = 1;
   string name = 2;
+}
+
+message GetCoachingRequest {
+  // A site; empty for all.
+  string site_id = 1;
+}
+
+message GetCoachingResponse {
+  // By name.
+  repeated ClassSummary classes = 1;
+  // Every teacher who can coach (and anyone else who coaches today), by last name.
+  repeated CoachSummary coaches = 2;
+  // The students enrolled today, by last name, with their coach.
+  repeated Coachee coachees = 3;
+  // The newest coach changes, newest first.
+  repeated CoachChange recent = 4;
+  // The school's sites, by name: the filter Standort from two on.
+  repeated SiteRef sites = 5;
+  // How many students (of the site) are enrolled today.
+  int32 students = 6;
+}
+
+message ClassSummary {
+  string id = 1;
+  string name = 2;
+  string class_teacher_name = 3;
+  // The grades of its students, ascending, each once.
+  repeated int32 grades = 4;
+  int32 students = 5;
+  string site_id = 6;
+}
+
+message CoachSummary {
+  string user_id = 1;
+  string name = 2;
+  // The classes she teaches as class teacher (none: "ohne eigene Klasse").
+  repeated string class_teacher_of = 3;
+  // Her coachees (of the site): her own assignments and, without one, the students of her class.
+  int32 coachees = 4;
+}
+
+message Coachee {
+  string student_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  int32 grade = 4;
+  string class_name = 5;
+  // The coach in effect: the own assignment, else the class teacher.
+  string coach_user_id = 6;
+}
+
+// A coach change of the audit trail.
+message CoachChange {
+  google.protobuf.Timestamp at = 1;
+  string student_name = 2;
+  string before = 3;
+  string after = 4;
+  string actor_name = 5;
+}
+
+message MoveCoacheesRequest {
+  string idempotency_key = 1;
+  repeated string student_ids = 2;
+  // The new coach: a teacher.
+  string coach_user_id = 3;
+  // Optional, at most 200 characters: it goes with the notices.
+  string message = 4;
+}
+
+message MoveCoacheesResponse {
+  // How many students got the new coach (one that had her already is left as it is).
+  int32 moved = 1;
 }
 
 message CreateStudentRequest {

@@ -61,6 +61,9 @@ describe('the texts of the audit trail', () => {
   });
 
   it('names roles, rights and the other kinds of change', () => {
+    expect(text.change(entry({ action: 'COACH_CHANGED', before: 'Lukas Meier', after: 'Petra Lang' }))).toBe(
+      'people.trail.change.coach{"before":"Lukas Meier","after":"Petra Lang"}',
+    );
     expect(text.change(entry({ action: 'ROLES_CHANGED', before: 'TEACHER', after: 'TEACHER,SECRETARY' }))).toBe(
       'people.trail.change.roles{"before":"shell.role.TEACHER","after":"shell.role.TEACHER, shell.role.SECRETARY"}',
     );
