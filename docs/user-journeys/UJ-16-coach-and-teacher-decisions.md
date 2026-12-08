@@ -14,8 +14,8 @@
 ## Scenarios
 
 ### `UJ-16.S1` — The Teacher's Week and To-Dos
-1. **Action:** `UP-04` opens *Start*; meanwhile Nora submits a self-module proposal (screens: `TeacherWeek`).
-2. **Expected:** *"6 Angebote · 10 Coachees"*. *Zu erledigen* links to: plans to confirm (2: Nora Keller, Jonas Flury), enrolments waiting for a decision, self-module proposals (live +1 for Nora's, which also arrives as a notice in his bell), open requests (removals of his coachees, places over the maximum of his offerings) and, in the closing week, completions to record. The timetable shows his offerings by time window with room and participant count, *Holzwerkstatt II* over two rows; *Meine Angebote* lists the six with time, room, WS and participants.
+1. **Action:** `UP-04` opens *Start* (screens: `TeacherWeek`).
+2. **Expected:** *"6 Angebote · 10 Coachees"*. *Zu erledigen* links to: plans to confirm (2: Nora Keller, Jonas Flury), enrolments waiting for a decision, open requests (removals of his coachees, places over the maximum of his offerings) and, in the closing week, completions to record. The timetable shows his offerings by time window with room and participant count, *Holzwerkstatt II* over two rows; *Meine Angebote* lists the six with time, room, WS and participants.
 
 ### `UJ-16.S2` — The Coach List and One Coachee's Plan
 1. **Action:** `UP-04` opens *Coachees* and selects Nora Keller (screens: `CoachPlans`).
