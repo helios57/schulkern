@@ -1,0 +1,29 @@
+# The public demo instance (REQ-TECH-QA-012): a test instance with SCHULKERN_DEMO=1. Visitors pick a
+# demo profile on /demo and are signed in as that persona without password, link or second factor;
+# the nightly reset (component demo-reset, 03:00 Europe/Zurich) restores the demo seed and keeps the
+# feedback. The hosting side includes this component in its test overlay:
+#
+#   components:
+#     - <path to this repository>/deploy/k8s/components/demo
+#
+# and supplies, from its own configuration and secret store (never in this repository):
+#   SCHULKERN_DEMO_VIDEOS_URL  optional, ConfigMap schulkern-config: an absolute https URL of its page
+#                              of tutorial videos; the demo start page links "Wie entstand Schulkern?"
+#                              there (same tab). Without it no link is shown.
+#   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM  Secret schulkern: the demo's real
+#                              sender; mail to @example.ch and @demo.schulkern.test is never sent.
+#   SCHULKERN_FEEDBACK_TOKEN   Secret schulkern, as on every test instance.
+# The server refuses to boot with SCHULKERN_DEMO=1 and SCHULKERN_ENV=production, so this component
+# never belongs in overlays/production.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../demo-reset
+patches:
+  - target:
+      kind: ConfigMap
+      name: schulkern-config
+    patch: |-
+      - op: add
+        path: /data/SCHULKERN_DEMO
+        value: "1"

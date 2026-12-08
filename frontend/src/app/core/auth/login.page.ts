@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { I18n } from '../i18n/i18n';
 import { School } from '../school';
 import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { AuthError, AuthService } from './auth.service';
@@ -15,7 +16,7 @@ const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** The login page (board Login): a person asks for a single-use sign-in link by email (UJ-01.S6). */
 @Component({
   selector: 'sk-login-page',
-  imports: [Button, Field, Icon, Input],
+  imports: [Button, Chip, Field, Icon, Input, RouterLink],
   templateUrl: './login.page.html',
   host: { class: 'sk-auth' },
   changeDetection: ChangeDetectionStrategy.OnPush,

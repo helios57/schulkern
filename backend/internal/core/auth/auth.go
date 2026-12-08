@@ -88,6 +88,7 @@ type Service struct {
 	baseURL string
 	wake    func()
 	keys    *crypto.Keys
+	demo    bool
 
 	endMu sync.Mutex
 	onEnd func(sessionID string)
@@ -106,6 +107,8 @@ type Options struct {
 	// FieldKeys encrypt the TOTP secrets (SCHULKERN_FIELD_KEYS). Without them no second factor can
 	// be set up or checked, and staff cannot finish signing in.
 	FieldKeys *crypto.Keys
+	// Demo turns the demo sign-in on (SCHULKERN_DEMO=1, demo.go); false refuses it.
+	Demo bool
 }
 
 // New returns the session engine. Call Register with the job runner before the first request.
@@ -114,7 +117,7 @@ func New(o Options) *Service {
 	if wake == nil {
 		wake = func() {}
 	}
-	return &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake, keys: o.FieldKeys}
+	return &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake, keys: o.FieldKeys, demo: o.Demo}
 }
 
 // OnSessionEnd sets what runs after a session ended (sign-out): internal/httpapi closes the

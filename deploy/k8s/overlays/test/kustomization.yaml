@@ -5,6 +5,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
+# The nightly reset of the demo seed (slice K10). The public demo instance includes components/demo instead.
+components:
+  - ../../components/demo-reset
 images:
   - name: schulkern
     newName: registry-from-the-hosting-project.invalid/schulkern

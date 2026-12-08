@@ -127,6 +127,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if a.log == nil {
 		a.log = slog.Default()
 	}
+	// A school's installation never has the demo mode, whatever built the Config (REQ-TECH-QA-012).
+	if cfg.Demo && cfg.Env == EnvProduction {
+		return nil, errors.New("app: SCHULKERN_DEMO is refused in production")
+	}
 	// The feature switch first: a name the build does not know refuses the start (ADR-24).
 	catalog := opts.Features
 	if catalog == nil {
@@ -179,7 +183,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if cfg.BaseURL != nil {
 		baseURL = cfg.BaseURL.String()
 	}
-	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys})
+	// The demo sign-in exists only on a demo instance (SCHULKERN_DEMO=1, never in production).
+	demo := cfg.Demo && cfg.Env != EnvProduction
+	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys, Demo: demo})
 	sessions.Register(a.jobs)
 	// The watchdog (slice K8): the backup age and the restore-test results, mailed to the operator.
 	dog := &watchdog{pool: a.pool, clock: a.clock, log: a.log, mailer: mailer, operator: cfg.OperatorEmail, wake: a.jobs.Wake}
@@ -248,7 +254,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			School: httpapi.SchoolSource{
 				School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
 				ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
+				Testing:  testBuild(cfg, build, demo),
 			},
+			Demo:    demoRoutes(demo),
+			Gallery: gallery(cfg, build),
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,

@@ -1,13 +1,14 @@
 # User Journey `UJ-13`: Epoch Modules Alone, Adapters to Existing Systems & Test-Build Feedback
 
 - **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-15` (Operator Ivo)
-- **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-QA-011`
-- **Features:** core: S1 and E1 (Phase 1: the roster adapter), S4–S7, S9 and E3–E6 (Phase 0, on the test instance). Core + `epochs` only: S2, S3, S8, S10 and E2 (Phase 2; the point of this journey: the feature works alone). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
+- **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-QA-011`, `REQ-TECH-QA-012`
+- **Features:** core: S1 and E1 (Phase 1: the roster adapter), S4–S7, S9, S11 and E3–E8 (Phase 0, on the test instance and the demo instance). Core + `epochs` only: S2, S3, S8, S10 and E2 (Phase 2; the point of this journey: the feature works alone). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
 - **Preconditions:**
   1. A fresh installation with no feature enabled (Phase 1 steps) or with `SCHULKERN_FEATURES=epochs` (Phase 2 steps; [ADR-24](../DECISIONS.md)): no half-day schedules, meals, finance or other features.
   2. The school's existing administration system exports two UTF-8 CSV files with fixed English headers and its own IDs: `students.csv` (56 rows: `external_id`, name, birth date, grade, class, optional student email, guardian 1/2 name + email; row 38 lacks the grade) and `staff.csv` (6 teachers).
   3. The test instance runs the same build with `SCHULKERN_ENV=test` and the synthetic demo school; `SCHULKERN_TESTERS` binds `UP-09`'s real mailbox to the admin persona ([ADR-25](../DECISIONS.md)).
-- **Phone (390 px):** S1 and S4 also run in the phone project (boards `RosterImport`, `Feedback`).
+  4. The public demo instance is a test instance with `SCHULKERN_DEMO=1` (`REQ-TECH-QA-012`): visitors pick a demo profile instead of signing in, and `schulkern demo-reset` restores the demo seed every night at 03:00 Europe/Zurich.
+- **Phone (390 px):** S1, S4 and S11 also run in the phone project (boards `RosterImport`, `Feedback`, `Demo`).
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary or a CI check ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -34,8 +35,8 @@
 2. **Expected:** The export lists the open item with all stored fields and a link to the image. After closing, the item carries the commit reference and is no longer in the export of open items.
 
 ### `UJ-13.S6` — Nightly Reset Keeps Feedback and Testers
-1. **Action:** The nightly reset runs on the test instance (`clock.Clock`); before it, the name of a seeded demo person was changed through the people service and `UP-09` sent one feedback item.
-2. **Expected:** Domain tables are back at the demo seed (the changed name is gone); the feedback item, `UP-09`'s tester account, her second factor and her sessions survive.
+1. **Action:** The nightly reset `schulkern demo-reset` runs on the test instance (`clock.Clock`; the CronJob of `deploy/k8s/components/demo` at 03:00 Europe/Zurich); before it, the name of a seeded demo person was changed (from Phase 1 through the people service), a demo visitor signed in as `UP-01`, and `UP-09` (tester) and that visitor each sent one feedback item with an image.
+2. **Expected:** Domain tables are back at the demo seed (the changed name is gone, every persona is active again); both feedback items with their images, `UP-09`'s tester account, her second factor and her sessions survive; the demo visitor's session has ended. A second run changes nothing more.
 
 ### `UJ-13.S7` — Screenshot Gallery of a Build
 1. **Action:** A tester opens `/gallery/<sha>/` of the running test build.
@@ -53,6 +54,10 @@
 1. **Action:** With `epochs` on, `UP-09` taps *Feedback* on the enrolment overview of Epoch 2 and sends *"Bitte die Wochenstunden neben jedem Namen anzeigen."* (screens: `Enrolments`, `Feedback`).
 2. **Expected:** The stored item carries the route `/epochs/2/enrolments`; the export of `UJ-13.S5` lists it with that route.
 
+### `UJ-13.S11` — A Visitor Tries the Demo Without Signing In
+1. **Action:** On the demo instance (`SCHULKERN_DEMO=1`, `SCHULKERN_DEMO_VIDEOS_URL=https://videos.example.ch/`, after `demo-reset`) a visitor opens the app, picks *Schulleitung* (`UP-09`) on the demo start page, then *Rolle wechseln* and *Elternteil* (`UP-01`) (screens: `Demo`, `Home`).
+2. **Expected:** `/` opens `/demo`: *Demo ausprobieren* with one profile per role (ten: name and role, e.g. *Karin Tobler · Schulleitung*), the link *Wie entstand Schulkern?* to `https://videos.example.ch/` (same tab) and the *Testversion* chip; on a demo instance without `SCHULKERN_DEMO_VIDEOS_URL` the link is absent. The click lands on the start page *Hallo Karin Tobler* without a sign-in link, an email or a code prompt (no mail after `quiesce`); the shell shows the *Demo* marker, *Rolle wechseln* and *Feedback*. *Rolle wechseln* ends the session and returns to `/demo`; *Elternteil* signs in as *Mirjam Keller* with the role *Elternteil* only.
+
 ## Edge Cases
 
 | ID | Trigger | Expected |
@@ -63,3 +68,5 @@
 | `UJ-13.E4` | The same build runs with `SCHULKERN_ENV=production` (screens: `Login`). | No *Feedback* button and no *Testversion* chip on the login page; `/feedback/*` and `/gallery/*` answer `404`; `demo-seed` refuses to run against a production database. |
 | `UJ-13.E5` | `GET /feedback/export` without a token or with a wrong one; `POST /feedback/999/close`. | `401` without any item data; `404` for the unknown item. |
 | `UJ-13.E6` | A tester opens the form, attaches an image, removes it, then clicks *Abbrechen*; later sends a note without an image (screens: `Feedback`). | *Abbrechen* stores nothing. The second item is stored without an image, and the confirmation does not mention one. |
+| `UJ-13.E7` | The same build runs without `SCHULKERN_DEMO`, then with `SCHULKERN_DEMO=1` and `SCHULKERN_ENV=production`. | Without the switch `GET /auth/demo/profiles` and `POST /auth/demo/sign-in` answer `404`, `/school.json` names no demo, and the session engine refuses a demo sign-in. With `production` the server refuses to boot and names `SCHULKERN_DEMO`; `schulkern demo-reset` refuses to run, also on a database initialised with `schulkern init`, and changes nothing. |
+| `UJ-13.E8` | On the demo instance a script posts `/auth/demo/sign-in` with an unknown persona, from another origin, and for `UP-09` while she is bound to a tester; then it signs in as `UP-01` and calls RPCs. | `404` for the unknown persona and for `UP-09` (a tester's account is never handed out, and `/auth/demo/profiles` does not list her); `403` from another origin; no session in any of these cases. The `UP-01` session holds exactly her roles: `WhoAmI` lists only `GUARDIAN`, and her WebSocket ticket carries no other role. |

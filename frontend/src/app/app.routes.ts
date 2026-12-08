@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { sessionIn } from './core/auth/session.guard';
+import { School } from './core/school';
 import { Bare } from './core/shell/bare';
 
 // Each area is a lazy route tree (FRONTEND-AND-UX §1): the sign-in pages and the set-up of the
@@ -11,6 +13,14 @@ export const routes: Routes = [
     path: 'login',
     component: Bare,
     loadChildren: () => import('./core/auth/auth.routes').then((m) => m.authRoutes),
+  },
+  // The demo start page exists only on a demo instance (SCHULKERN_DEMO=1, UJ-13.S11); elsewhere /demo
+  // matches nothing and ends on the login page (UJ-13.E7).
+  {
+    path: 'demo',
+    component: Bare,
+    canMatch: [() => inject(School).testing()?.demo === true],
+    loadChildren: () => import('./core/auth/auth.routes').then((m) => m.demoRoutes),
   },
   {
     path: 'account/second-factor',

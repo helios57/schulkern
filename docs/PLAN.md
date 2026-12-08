@@ -284,7 +284,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`; `UJ-16.E1`, `E8`.
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`; `UJ-15.E7`, `E9`, `E16`; `UJ-16.E1`, `E8`.
 
 | Slice | Steps |
 | :--- | :--- |
@@ -297,7 +297,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | K7 | UJ-13.E3 |
 | K8 | UJ-12.S1, UJ-12.S4, UJ-12.E2, UJ-12.E5, UJ-12.E6 |
 | K9 | UJ-12.S2, UJ-12.S3 |
-| K10 | UJ-13.S4, UJ-13.S6, UJ-13.S7, UJ-13.E4 |
+| K10 | UJ-13.S4, UJ-13.S6, UJ-13.S7, UJ-13.E4, UJ-13.S11, UJ-13.E7, UJ-13.E8 |
 | 1A.1 | UJ-17.S1, UJ-17.S2, UJ-17.S3, UJ-17.S4, UJ-17.S7, UJ-17.S9 |
 | 1A.2 | UJ-17.S5, UJ-17.S6, UJ-17.S8, UJ-17.S49, UJ-17.S10, UJ-17.E1 |
 | 1A.3 | UJ-01.S4, UJ-01.S11, UJ-17.E6, UJ-17.E7 |

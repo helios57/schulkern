@@ -716,6 +716,8 @@ must_fail "an untagged test that passed only on a retry" '"the shell is served" 
 playwright_report expected passed passed core-only extra-expected-passed-
 must_fail "an untagged test without a result" '"the shell is served" did not pass .*results none' steps_results
 # The one skipped test that is allowed: test.fixme with the tag of an open step of the current milestone.
+# UJ-13.E4 is built (slice K10); without its spec in the copy it is an open step of milestone 0 again.
+rm -f "$T/e2e/journeys/UJ-13/test-instance.spec.ts"
 echo "test.fixme('not built yet @UJ-13.E4', async () => {});" >> "$T/$SPEC"
 playwright_report expected passed passed core-only fixme-UJ-13.E4
 must_pass "steps (results, with a tagged test.fixme of an open slice)" steps_results

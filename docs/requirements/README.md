@@ -2,7 +2,7 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 186 Requirements (149 MUST · 31 SHOULD · 6 COULD)
+## Catalogue: 187 Requirements (150 MUST · 31 SHOULD · 6 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
@@ -17,7 +17,7 @@
 | Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 11 |
 | Database, jobs, storage | `REQ-TECH-DB` | [technical/03](technical/03-database-jobs-and-storage.md) | 9 |
 | Auth, authorization, crypto, privacy | `REQ-TECH-SEC` | [technical/04](technical/04-auth-crypto-and-compliance.md) | 13 |
-| Testing & quality | `REQ-TECH-QA` | [technical/05](technical/05-testing-quality-and-operations.md) | 11 |
+| Testing & quality | `REQ-TECH-QA` | [technical/05](technical/05-testing-quality-and-operations.md) | 12 |
 | Operations | `REQ-TECH-OPS` | [technical/06](technical/06-operations-and-lifecycle.md) | 10 |
 
 Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md)); unlisted IDs and all technical requirements belong to the core platform. File names such as `01-core-academics-…` predate the core/feature split; the "Features" line in each file is what counts.

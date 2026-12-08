@@ -44,3 +44,16 @@
 </form>
 
 <p class="sk-xs sk-muted sk-m0 sk-text-center">{{ i18n.t('auth.login.invite') }}</p>
+
+@if (school.testing(); as testing) {
+  <div class="sk-auth-foot">
+    <span skChip tone="accent" data-e2e="auth.login.test"
+      ><sk-icon name="flask" />{{ i18n.t('shell.test.chip', { build: testing.build }) }}</span
+    >
+    @if (testing.demo) {
+      <a skButton variant="ghost" [type]="null" routerLink="/demo" data-e2e="auth.login.demo">{{
+        i18n.t('auth.demo.title')
+      }}</a>
+    }
+  </div>
+}

@@ -17,6 +17,9 @@ const ICONS = {
   copy: 'M9 9h10v10H9zM5 15V5h10',
   lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  flask: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3',
+  chevron: 'M9 6l6 6-6 6',
+  play: 'M8 5v14l11-7z',
 } as const;
 
 export type IconName = keyof typeof ICONS;

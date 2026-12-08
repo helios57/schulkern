@@ -55,8 +55,38 @@ var (
 	Karin  = Person{Persona: "UP-09", Email: "karin.tobler@example.ch", FirstName: "Karin", LastName: "Tobler", Roles: authz.RoleSchoolAdmin, Status: auth.StatusActive, Locale: i18n.DeCH}
 )
 
+// The other roles' personas (slice K10): with them the demo instance has one profile per role
+// (REQ-TECH-QA-012). They are active staff without a second factor yet; nothing else refers to
+// them before Phase 1.
+var (
+	Elena   = Person{Persona: "UP-05", Email: "elena.rossi@example.ch", FirstName: "Elena", LastName: "Rossi", Roles: authz.RoleKitchenStaff, Status: auth.StatusActive, Locale: i18n.DeCH}
+	Beat    = Person{Persona: "UP-06", Email: "beat.zimmermann@example.ch", FirstName: "Beat", LastName: "Zimmermann", Roles: authz.RoleBusDriver, Status: auth.StatusActive, Locale: i18n.DeCH}
+	Claudia = Person{Persona: "UP-07", Email: "claudia.schmid@example.ch", FirstName: "Claudia", LastName: "Schmid", Roles: authz.RoleCareStaff, Status: auth.StatusActive, Locale: i18n.DeCH}
+	Thomas  = Person{Persona: "UP-08", Email: "thomas.frei@example.ch", FirstName: "Thomas", LastName: "Frei", Roles: authz.RoleFinanceAdmin, Status: auth.StatusActive, Locale: i18n.DeCH}
+	Marc    = Person{Persona: "UP-10", Email: "marc.buehler@example.ch", FirstName: "Marc", LastName: "Bühler", Roles: authz.RoleDPOAuditor, Status: auth.StatusActive, Locale: i18n.DeCH}
+	Andrea  = Person{Persona: "UP-12", Email: "andrea.brunner@example.ch", FirstName: "Andrea", LastName: "Brunner", Roles: authz.RoleSecretary, Status: auth.StatusActive, Locale: i18n.DeCH}
+)
+
 // People lists every seeded person, in the order of their persona IDs.
-func People() []Person { return []Person{Mirjam, Nora, Lukas, Karin} }
+func People() []Person {
+	return []Person{Mirjam, Nora, Lukas, Elena, Beat, Claudia, Thomas, Karin, Marc, Andrea}
+}
+
+// DemoPeople lists the profiles of the demo start page, one per role, in the order the page shows
+// them (REQ-TECH-QA-012): the school, then the families, then the other staff.
+func DemoPeople() []Person {
+	return []Person{Karin, Lukas, Mirjam, Nora, Andrea, Elena, Beat, Claudia, Thomas, Marc}
+}
+
+// ByPersona returns the seeded person with a persona ID ("UP-09").
+func ByPersona(id string) (Person, bool) {
+	for _, p := range People() {
+		if p.Persona == id {
+			return p, true
+		}
+	}
+	return Person{}, false
+}
 
 // UnknownEmail is an address no seeded account has; tests of the anti-enumeration use it.
 const UnknownEmail = "niemand@example.ch"
@@ -107,18 +137,25 @@ func Export() []byte {
 		ShortName string `json:"shortName"`
 	}
 	type people struct {
-		Mirjam exportedPerson `json:"mirjam"`
-		Nora   exportedPerson `json:"nora"`
-		Lukas  exportedPerson `json:"lukas"`
-		Karin  exportedPerson `json:"karin"`
+		Mirjam  exportedPerson `json:"mirjam"`
+		Nora    exportedPerson `json:"nora"`
+		Lukas   exportedPerson `json:"lukas"`
+		Elena   exportedPerson `json:"elena"`
+		Beat    exportedPerson `json:"beat"`
+		Claudia exportedPerson `json:"claudia"`
+		Thomas  exportedPerson `json:"thomas"`
+		Karin   exportedPerson `json:"karin"`
+		Marc    exportedPerson `json:"marc"`
+		Andrea  exportedPerson `json:"andrea"`
 	}
 	out, err := json.MarshalIndent(struct {
 		School       school `json:"school"`
 		People       people `json:"people"`
 		UnknownEmail string `json:"unknownEmail"`
 	}{
-		School:       school{Name: SchoolName, ShortName: SchoolShortName},
-		People:       people{Mirjam: exported(Mirjam), Nora: exported(Nora), Lukas: exported(Lukas), Karin: exported(Karin)},
+		School: school{Name: SchoolName, ShortName: SchoolShortName},
+		People: people{Mirjam: exported(Mirjam), Nora: exported(Nora), Lukas: exported(Lukas), Elena: exported(Elena), Beat: exported(Beat),
+			Claudia: exported(Claudia), Thomas: exported(Thomas), Karin: exported(Karin), Marc: exported(Marc), Andrea: exported(Andrea)},
 		UnknownEmail: UnknownEmail,
 	}, "", "  ")
 	if err != nil {

@@ -41,6 +41,10 @@ type Options struct {
 	// Routes registers the routes of core packages that serve plain HTTP of their own (the feedback
 	// routes of internal/core/feedback); nil registers none.
 	Routes func(mux *http.ServeMux)
+	// Demo is the demo mode (SCHULKERN_DEMO=1, demo.go); nil: no demo route exists.
+	Demo *Demo
+	// Gallery serves the journey screenshots of a test build (gallery.go); nil: /gallery/ does not exist.
+	Gallery *Gallery
 }
 
 // NewHandler returns the handler for the whole surface.
@@ -59,12 +63,19 @@ func NewHandler(opts Options) http.Handler {
 		}
 		writeText(w, http.StatusOK, "ready")
 	})
-	// Everything under /auth/ belongs to the server: an unknown path there is not a page of the app.
-	mux.HandleFunc("GET /auth/", func(w http.ResponseWriter, _ *http.Request) {
-		writeText(w, http.StatusNotFound, "not found")
-	})
+	// Everything under /auth/ belongs to the server: an unknown path there is not found, also
+	// /auth/demo/* of an installation without the demo mode. The patterns name their method: one
+	// without would conflict with "GET /" below.
+	notFound := func(w http.ResponseWriter, _ *http.Request) { writeText(w, http.StatusNotFound, "not found") }
+	mux.HandleFunc("GET /auth/", notFound)
+	mux.HandleFunc("POST /auth/", notFound)
 	if opts.Auth != nil {
-		(&authAPI{auth: opts.Auth, clock: opts.Clock, log: opts.Log}).register(mux)
+		(&authAPI{auth: opts.Auth, clock: opts.Clock, log: opts.Log}).register(mux, opts.Demo)
+	}
+	// The screenshot gallery of a test build; elsewhere (production) /gallery/ is not found, never the app.
+	mux.HandleFunc("GET /gallery/", notFound)
+	if opts.Gallery != nil {
+		opts.Gallery.register(mux)
 	}
 	if opts.RPC != nil {
 		mux.Handle("GET "+RPCPath, rpcHandler(opts.RPC))

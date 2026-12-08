@@ -43,6 +43,15 @@ export interface TotpSetup {
 export type CodeAnswer<T> =
   { ok: true; value: T } | { ok: false; problem: 'wrong' } | { ok: false; problem: 'limited'; nextAt: string };
 
+/** A profile of the demo start page (GET /auth/demo/profiles): a persona with its roles. */
+export interface DemoProfile {
+  /** The persona ID, e.g. "UP-09". */
+  persona: string;
+  name: string;
+  /** The role names, e.g. ["SCHOOL_ADMIN"]. */
+  roles: string[];
+}
+
 /** A request that did not get its answer: a status name, and a message for the log, never for a person. */
 export class AuthError extends Error {
   constructor(
@@ -134,6 +143,23 @@ export class AuthService {
       return { ok: false, problem: 'limited', nextAt: body.next_at ?? '' };
     }
     return { ok: true, value: await this.json<T>(response) };
+  }
+
+  /** The demo profiles of a demo instance (UJ-13.S11). */
+  async demoProfiles(): Promise<DemoProfile[]> {
+    const body = await this.json<{ profiles: DemoProfile[] }>(
+      await this.send('/auth/demo/profiles', { method: 'GET' }),
+    );
+    return body.profiles;
+  }
+
+  /** Signs in as a demo profile on a demo instance: no link, no code. Null when the profile is gone. */
+  async demoSignIn(persona: string): Promise<Person | null> {
+    const response = await this.post('/auth/demo/sign-in', { persona });
+    if (response.status === 404) return null;
+    const person = await this.json<Person>(response);
+    this.person.set(person);
+    return person;
   }
 
   /** Ends the session on the server; the page forgets the person whatever the server answers. */

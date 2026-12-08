@@ -17,5 +17,9 @@
   "role.BUS_DRIVER": "Busfahrdienst",
   "role.FINANCE_ADMIN": "Finanzen",
   "role.SCHOOL_ADMIN": "Schulleitung",
-  "role.DPO_AUDITOR": "Datenschutz"
+  "role.DPO_AUDITOR": "Datenschutz",
+  "test.chip": "Testversion · Build {build}",
+  "demo.marker": "Demo",
+  "demo.note": "Erfundene Daten, jede Nacht zurückgesetzt",
+  "demo.switch": "Rolle wechseln"
 }

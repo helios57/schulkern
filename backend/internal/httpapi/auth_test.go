@@ -614,7 +614,9 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	bare.ServeHTTP(rec, httptest.NewRequest("POST", "/auth/magic-link", strings.NewReader(`{}`)))
-	if rec.Code != http.StatusMethodNotAllowed {
+	// Every path under /auth/ belongs to the server: without the route it is not found (slice K10;
+	// the demo routes of an installation without the demo mode, UJ-13.E7).
+	if rec.Code != http.StatusNotFound {
 		t.Errorf("POST /auth/magic-link without the session engine: %d", rec.Code)
 	}
 }

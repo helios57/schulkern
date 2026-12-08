@@ -35,7 +35,21 @@ export interface HarnessOptions {
   features: string;
   /** Whether shot() stores gallery screenshots in this project. */
   gallery: boolean;
+  /**
+   * The environment the test build wires (SCHULKERN_E2E_ENV): '' is development; 'production' shows
+   * what a school's installation shows (UJ-13.E4). Set per test with test.use().
+   */
+  env: '' | 'test' | 'production';
+  /** A demo instance (SCHULKERN_DEMO=1, UJ-13.S11): the clone is reset to the demo seed first. */
+  demo: boolean;
+  /** SCHULKERN_DEMO_VIDEOS_URL of a demo instance; '' for none. */
+  videosUrl: string;
 }
+
+/** What a test asks of its server besides the features. */
+export type ServerOptions = Pick<HarnessOptions, 'env' | 'demo' | 'videosUrl'>;
+
+const NO_OPTIONS: ServerOptions = { env: '', demo: false, videosUrl: '' };
 
 /** What GET /stats of the control listener returns. */
 export interface Stats {
@@ -116,12 +130,18 @@ export function judgeLog(log: readonly string[]): string[] {
   return findings;
 }
 
-async function start(features: string): Promise<{ child: ChildProcess; ready: Ready; log: string[] }> {
+async function start(
+  features: string,
+  options: ServerOptions,
+): Promise<{ child: ChildProcess; ready: Ready; log: string[] }> {
   const child = spawn(BINARY, [], {
     env: {
       ...process.env,
       SCHULKERN_ENV: 'development',
       SCHULKERN_FEATURES: features,
+      SCHULKERN_E2E_ENV: options.env,
+      SCHULKERN_DEMO: options.demo ? '1' : '',
+      SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       ...(PROFILE_DIR ? { SCHULKERN_E2E_PROFILE_DIR: PROFILE_DIR + '/pprof' } : {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -147,8 +167,9 @@ async function start(features: string): Promise<{ child: ChildProcess; ready: Re
 export async function launchServer(
   features: string,
   testInfo: Pick<TestInfo, 'attach' | 'status' | 'expectedStatus'>,
+  options: ServerOptions = NO_OPTIONS,
 ): Promise<{ server: Server; process: ChildProcess; close(): Promise<void> }> {
-  const { child, ready, log } = await start(features);
+  const { child, ready, log } = await start(features, options);
 
   const control = async (method: string, path: string, body?: unknown): Promise<Response> => {
     const response = await fetch(ready.control + path, {
@@ -266,12 +287,17 @@ export async function launchServer(
   return { server, process: child, close };
 }
 
-export const test = base.extend<HarnessOptions & { server: Server; launch: () => Promise<Server> }>({
+export const test = base.extend<
+  HarnessOptions & { server: Server; launch: (options?: Partial<ServerOptions>) => Promise<Server> }
+>({
   features: ['', { option: true }],
   gallery: [false, { option: true }],
+  env: ['', { option: true }],
+  demo: [false, { option: true }],
+  videosUrl: ['', { option: true }],
 
-  server: async ({ features }, use, testInfo) => {
-    const { server, close } = await launchServer(features, testInfo);
+  server: async ({ features, env, demo, videosUrl }, use, testInfo) => {
+    const { server, close } = await launchServer(features, testInfo, { env, demo, videosUrl });
     try {
       await use(server);
     } finally {
@@ -281,11 +307,11 @@ export const test = base.extend<HarnessOptions & { server: Server; launch: () =>
 
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
-  launch: async ({ features }, use, testInfo) => {
+  launch: async ({ features, env, demo, videosUrl }, use, testInfo) => {
     const extra: { close(): Promise<void> }[] = [];
     try {
-      await use(async () => {
-        const started = await launchServer(features, testInfo);
+      await use(async (options?: Partial<ServerOptions>) => {
+        const started = await launchServer(features, testInfo, { env, demo, videosUrl, ...options });
         extra.push(started);
         return started.server;
       });

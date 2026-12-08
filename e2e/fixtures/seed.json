@@ -31,12 +31,66 @@
       "status": "ACTIVE",
       "locale": "de-CH"
     },
+    "elena": {
+      "persona": "UP-05",
+      "email": "elena.rossi@example.ch",
+      "firstName": "Elena",
+      "lastName": "Rossi",
+      "name": "Elena Rossi",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    },
+    "beat": {
+      "persona": "UP-06",
+      "email": "beat.zimmermann@example.ch",
+      "firstName": "Beat",
+      "lastName": "Zimmermann",
+      "name": "Beat Zimmermann",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    },
+    "claudia": {
+      "persona": "UP-07",
+      "email": "claudia.schmid@example.ch",
+      "firstName": "Claudia",
+      "lastName": "Schmid",
+      "name": "Claudia Schmid",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    },
+    "thomas": {
+      "persona": "UP-08",
+      "email": "thomas.frei@example.ch",
+      "firstName": "Thomas",
+      "lastName": "Frei",
+      "name": "Thomas Frei",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    },
     "karin": {
       "persona": "UP-09",
       "email": "karin.tobler@example.ch",
       "firstName": "Karin",
       "lastName": "Tobler",
       "name": "Karin Tobler",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    },
+    "marc": {
+      "persona": "UP-10",
+      "email": "marc.buehler@example.ch",
+      "firstName": "Marc",
+      "lastName": "Bühler",
+      "name": "Marc Bühler",
+      "status": "ACTIVE",
+      "locale": "de-CH"
+    },
+    "andrea": {
+      "persona": "UP-12",
+      "email": "andrea.brunner@example.ch",
+      "firstName": "Andrea",
+      "lastName": "Brunner",
+      "name": "Andrea Brunner",
       "status": "ACTIVE",
       "locale": "de-CH"
     }

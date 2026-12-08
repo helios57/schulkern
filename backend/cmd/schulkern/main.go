@@ -9,6 +9,7 @@
 //	schulkern copy-self <path>                          copies the binary (init container of the backup pods)
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
+//	schulkern demo-reset                                restore the demo seed of a test instance (alias demo-seed)
 //
 // Configuration comes from the environment only (OPERATIONS-AND-DEPLOYMENT §2).
 package main
@@ -51,6 +52,10 @@ func main() {
 			command = func(ctx context.Context) error {
 				return app.RestoreTestCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
 			}
+		case "demo-reset", "demo-seed":
+			command = func(ctx context.Context) error {
+				return app.DemoResetCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
 		case "copy-self":
 			command = func(context.Context) error { return app.CopySelfCommand(os.Args[2:], os.Stdout) }
 		case "bootstrap":
@@ -73,7 +78,8 @@ func main() {
 	}
 	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "serve") {
 		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       schulkern bootstrap\n       "+app.InitUsage+"\n       "+app.FeedbackUsage+
-			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage)
+			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage+
+			"\n       "+app.DemoResetUsage)
 		os.Exit(2)
 	}
 	if err := serve(); err != nil {

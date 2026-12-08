@@ -45,6 +45,14 @@ type Config struct {
 	// Features are the enabled features (SCHULKERN_FEATURES, a comma list; empty: core only). A name
 	// the build does not know refuses the start (internal/core/feature, ADR-24).
 	Features []string
+	// Demo turns the demo mode on (SCHULKERN_DEMO=1, REQ-TECH-QA-012): the demo start page and the demo
+	// sign-in. Refused in production. DemoVideosURL (SCHULKERN_DEMO_VIDEOS_URL, optional, https) is
+	// where the demo start page links the tutorial videos.
+	Demo          bool
+	DemoVideosURL string
+	// GalleryDir holds the journey screenshots of the test image (SCHULKERN_GALLERY_DIR); outside
+	// production they are served at /gallery/<sha>/. Empty: no gallery.
+	GalleryDir string
 }
 
 // minFeedbackToken is the shortest bearer token the feedback routes accept.
@@ -153,6 +161,28 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		} else {
 			cfg.FieldKeys = keys
 		}
+	}
+
+	switch getenv("SCHULKERN_DEMO") {
+	case "", "0":
+	case "1":
+		if cfg.Env == EnvProduction {
+			problems = append(problems, "SCHULKERN_DEMO is refused in production: a school's installation has no demo mode")
+		} else {
+			cfg.Demo = true
+		}
+	default:
+		problems = append(problems, "SCHULKERN_DEMO must be 1 or empty")
+	}
+	if raw := getenv("SCHULKERN_DEMO_VIDEOS_URL"); raw != "" {
+		if u, err := url.Parse(raw); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			problems = append(problems, "SCHULKERN_DEMO_VIDEOS_URL must be an absolute https URL")
+		} else if cfg.Demo {
+			cfg.DemoVideosURL = u.String()
+		}
+	}
+	if cfg.Env != EnvProduction {
+		cfg.GalleryDir = getenv("SCHULKERN_GALLERY_DIR")
 	}
 
 	if raw := strings.TrimSpace(getenv("SCHULKERN_FEATURES")); raw != "" {

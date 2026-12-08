@@ -41,3 +41,13 @@ export const secondFactorRoutes: Routes = [
     loadComponent: () => import('./second-factor-setup.page').then((m) => m.SecondFactorSetupPage),
   },
 ];
+
+/** The demo start page of a demo instance (board Demo, UJ-13.S11); its route exists only there (app.routes.ts). */
+export const demoRoutes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    resolve: texts,
+    loadComponent: () => import('./demo.page').then((m) => m.DemoPage),
+  },
+];

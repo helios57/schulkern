@@ -66,6 +66,24 @@
         <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}
       </div>
     }
+    @if (school.testing(); as testing) {
+      <div class="sk-testbar" data-e2e="shell.testbar">
+        @if (testing.demo) {
+          <span skChip tone="primary" data-e2e="shell.demo.marker"
+            ><sk-icon name="flask" />{{ i18n.t('shell.demo.marker') }}</span
+          >
+        }
+        <span skChip tone="accent" data-e2e="shell.test.chip">{{
+          i18n.t('shell.test.chip', { build: testing.build })
+        }}</span>
+        @if (testing.demo) {
+          <span class="sk-xs sk-muted sk-testbar-note">{{ i18n.t('shell.demo.note') }}</span>
+          <button skButton variant="soft" [disabled]="leaving()" (click)="switchRole()" data-e2e="shell.demo.switch">
+            <sk-icon name="refresh" />{{ i18n.t('shell.demo.switch') }}
+          </button>
+        }
+      </div>
+    }
     <router-outlet />
   </main>
 </div>

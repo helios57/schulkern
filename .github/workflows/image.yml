@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the gallery artifact of the gates run
 
 concurrency:
   group: image-${{ github.event.workflow_run.head_sha }}
@@ -46,6 +47,14 @@ jobs:
         env:
           BUILD_ID: ${{ steps.version.outputs.build }}
         run: sh ci/image.sh "schulkern:${{ steps.version.outputs.version }}"
+      # The test image: the release image plus the journey screenshots of the gates run (UJ-13.S7).
+      - name: Build the test image with the gallery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          gh run download "${{ github.event.workflow_run.id }}" --repo "${{ github.repository }}" --name gallery --dir e2e/gallery
+          docker build -f deploy/Dockerfile.gallery --build-arg "BASE=schulkern:$version" -t "schulkern:$version-test" e2e/gallery
       - name: Push and print tag + digest
         if: env.REGISTRY != '' && env.REGISTRY_USER != '' && env.REGISTRY_TOKEN != ''
         run: |
@@ -54,6 +63,9 @@ jobs:
           docker tag "schulkern:$version" "$REGISTRY:$version"
           docker push "$REGISTRY:$version"
           digest=$(docker image inspect "$REGISTRY:$version" --format '{{index .RepoDigests 0}}')
+          docker tag "schulkern:$version-test" "$REGISTRY:$version-test"
+          docker push "$REGISTRY:$version-test"
+          test_digest=$(docker image inspect "$REGISTRY:$version-test" --format '{{index .RepoDigests 0}}')
           docker logout "${REGISTRY%%/*}"
           {
             echo "### Release image"
@@ -61,6 +73,7 @@ jobs:
             echo "- tag: \`$version\`"
             echo "- digest: \`${digest#*@}\`"
             echo "- build ID: \`${{ steps.version.outputs.build }}\`"
+            echo "- test image (with /gallery/<sha>/, for overlays/test): \`$version-test\` \`${test_digest#*@}\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Not pushed (no registry secrets)
         if: env.REGISTRY == '' || env.REGISTRY_USER == '' || env.REGISTRY_TOKEN == ''

@@ -14,6 +14,18 @@ import (
 type SchoolSource struct {
 	School   func(ctx context.Context) (settings.School, error)
 	ThemeCSS func(ctx context.Context) (string, error)
+	// Testing is what the pages before sign-in show of a test build (the Testversion chip, the demo
+	// start page); nil in production, whose /school.json names neither.
+	Testing *Testing
+}
+
+// Testing describes a test build in /school.json.
+type Testing struct {
+	Build string `json:"build"`
+	// Demo is true on a demo instance (SCHULKERN_DEMO=1): the pages offer /demo.
+	Demo bool `json:"demo"`
+	// VideosURL is the tutorial videos' page the demo start page links (SCHULKERN_DEMO_VIDEOS_URL).
+	VideosURL string `json:"videos_url,omitempty"`
 }
 
 // register adds GET /theme.css and GET /school.json. Both are public: the
@@ -36,9 +48,10 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 			return
 		}
 		body, _ := json.Marshal(struct {
-			Name      string `json:"name"`
-			ShortName string `json:"short_name"`
-		}{school.Name, school.ShortName})
+			Name      string   `json:"name"`
+			ShortName string   `json:"short_name"`
+			Testing   *Testing `json:"testing,omitempty"`
+		}{school.Name, school.ShortName, s.Testing})
 		revalidated(w, r, "application/json; charset=utf-8", append(body, '\n'))
 	})
 }

@@ -135,3 +135,53 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 		}
 	}
 }
+
+// The demo mode (REQ-TECH-QA-012, UJ-13.E7): off by default, on with 1 outside production, refused in
+// production; the videos link only as an absolute https URL and only with the demo mode.
+func TestLoadConfig_demo(t *testing.T) {
+	base := func(envName string, extra map[string]string) map[string]string {
+		m := map[string]string{
+			"SCHULKERN_ENV": envName, "SCHULKERN_BASE_URL": "https://test.example.ch", "SCHULKERN_DB_URL": "postgres://x@postgres/schulkern",
+			"SMTP_HOST": "smtp.example.ch", "SMTP_FROM": "schule@example.ch", "SCHULKERN_BLOB_DIR": "/data/blobs",
+			"SCHULKERN_FEEDBACK_TOKEN": strings.Repeat("t", 32), "SCHULKERN_OPERATOR_EMAIL": "betrieb@example.ch",
+			"SCHULKERN_FIELD_KEYS": "v1:" + strings.Repeat("1", 64),
+		}
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+	cfg, err := LoadConfig(env(base("test", nil)))
+	if err != nil || cfg.Demo || cfg.DemoVideosURL != "" || cfg.GalleryDir != "" {
+		t.Fatalf("off by default: %+v, %v", cfg, err)
+	}
+	cfg, err = LoadConfig(env(base("test", map[string]string{"SCHULKERN_DEMO": "1", "SCHULKERN_DEMO_VIDEOS_URL": "https://videos.example.ch/", "SCHULKERN_GALLERY_DIR": "/gallery"})))
+	if err != nil || !cfg.Demo || cfg.DemoVideosURL != "https://videos.example.ch/" || cfg.GalleryDir != "/gallery" {
+		t.Fatalf("demo on: %+v, %v", cfg, err)
+	}
+	if cfg, err = LoadConfig(env(base("test", map[string]string{"SCHULKERN_DEMO": "0", "SCHULKERN_DEMO_VIDEOS_URL": "https://videos.example.ch/"}))); err != nil || cfg.Demo || cfg.DemoVideosURL != "" {
+		t.Fatalf("SCHULKERN_DEMO=0 and a videos URL: %+v, %v", cfg, err)
+	}
+	for _, c := range []struct {
+		name  string
+		vars  map[string]string
+		wants string
+	}{
+		{"production", base("production", map[string]string{"SCHULKERN_DEMO": "1"}), "SCHULKERN_DEMO is refused in production"},
+		{"yes", base("test", map[string]string{"SCHULKERN_DEMO": "yes"}), "SCHULKERN_DEMO must be 1 or empty"},
+		{"http videos", base("test", map[string]string{"SCHULKERN_DEMO": "1", "SCHULKERN_DEMO_VIDEOS_URL": "http://videos.example.ch/"}), "SCHULKERN_DEMO_VIDEOS_URL must be an absolute https URL"},
+		{"relative videos", base("test", map[string]string{"SCHULKERN_DEMO": "1", "SCHULKERN_DEMO_VIDEOS_URL": "/videos"}), "SCHULKERN_DEMO_VIDEOS_URL must be an absolute https URL"},
+	} {
+		if _, err := LoadConfig(env(c.vars)); err == nil || !strings.Contains(err.Error(), c.wants) {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+	// Production never has a gallery, whatever the variable says.
+	if cfg, err := LoadConfig(env(base("production", map[string]string{"SCHULKERN_GALLERY_DIR": "/gallery"}))); err != nil || cfg.GalleryDir != "" {
+		t.Fatalf("production gallery: %+v, %v", cfg, err)
+	}
+	// A Config built by hand cannot start a demo in production either.
+	if _, err := Start(t.Context(), Config{Env: EnvProduction, Demo: true}, Options{}); err == nil || !strings.Contains(err.Error(), "SCHULKERN_DEMO is refused in production") {
+		t.Fatalf("Start: %v", err)
+	}
+}

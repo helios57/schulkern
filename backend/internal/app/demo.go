@@ -1,0 +1,92 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/httpapi"
+	"github.com/helios57/schulkern/backend/internal/migrate"
+	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/migrations"
+)
+
+// DemoResetUsage is the usage of the demo-reset command.
+const DemoResetUsage = "usage: schulkern demo-reset   (alias: schulkern demo-seed)"
+
+// testBuild is what /school.json tells about a test build; nil in production.
+func testBuild(cfg Config, build string, demo bool) *httpapi.Testing {
+	if cfg.Env == EnvProduction {
+		return nil
+	}
+	t := &httpapi.Testing{Build: build, Demo: demo}
+	if demo {
+		t.VideosURL = cfg.DemoVideosURL
+	}
+	return t
+}
+
+// demoRoutes are the demo profiles of a demo instance (internal/seed.DemoPeople); nil elsewhere.
+func demoRoutes(demo bool) *httpapi.Demo {
+	if !demo {
+		return nil
+	}
+	d := &httpapi.Demo{}
+	for _, p := range seed.DemoPeople() {
+		d.Personas = append(d.Personas, httpapi.DemoPersona{Persona: p.Persona, Email: p.Email})
+	}
+	return d
+}
+
+// gallery is the screenshot gallery of a test image (SCHULKERN_GALLERY_DIR); nil in production.
+func gallery(cfg Config, build string) *httpapi.Gallery {
+	if cfg.Env == EnvProduction || cfg.GalleryDir == "" {
+		return nil
+	}
+	return &httpapi.Gallery{Dir: cfg.GalleryDir, Key: httpapi.GalleryKey(build)}
+}
+
+// DemoResetCommand is `schulkern demo-reset` (alias `demo-seed`; REQ-TECH-QA-011, REQ-TECH-QA-012,
+// UJ-13.S6), the nightly CronJob of deploy/k8s/components/demo and the first seeding of a test
+// instance: it applies the migrations, then restores the demo seed in one transaction
+// (internal/seed.Reset), binding SCHULKERN_TESTERS. It needs SCHULKERN_ENV (test or development,
+// never production) and SCHULKERN_DB_URL, and refuses a database that `schulkern init` initialised.
+// The output names no person and no address.
+func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
+	if len(args) > 0 {
+		return errors.New(DemoResetUsage)
+	}
+	switch Env(getenv("SCHULKERN_ENV")) {
+	case EnvTest, EnvDevelopment:
+	default:
+		return errors.New("demo-reset: only a test instance or a development installation has the demo seed (SCHULKERN_ENV); nothing was changed")
+	}
+	testers, err := seed.ParseTesters(getenv("SCHULKERN_TESTERS"))
+	if err != nil {
+		return fmt.Errorf("demo-reset: %w", err)
+	}
+	cfg, err := pgx.ParseConfig(getenv("SCHULKERN_DB_URL"))
+	if err != nil || getenv("SCHULKERN_DB_URL") == "" {
+		// pgx repeats the DSN in its error; it may hold a password.
+		return errors.New("demo-reset: SCHULKERN_DB_URL is not a valid PostgreSQL connection string")
+	}
+	conn, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		return errors.New("demo-reset: the database cannot be reached with SCHULKERN_DB_URL")
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	now := c.Now()
+	if _, err := migrate.Apply(ctx, conn, migrations.FS, now); err != nil {
+		return fmt.Errorf("demo-reset: %w", err)
+	}
+	if err := seed.Reset(ctx, conn, now, testers); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "schulkern demo-reset: the demo seed is restored (%d personas, %d bound to testers); feedback is kept.\n",
+		len(seed.People()), len(testers))
+	return err
+}

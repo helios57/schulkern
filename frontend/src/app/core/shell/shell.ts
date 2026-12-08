@@ -13,6 +13,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { ConnectionState } from 'nggorpc';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { AuthService } from '../auth/auth.service';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -45,7 +46,7 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
  */
 @Component({
   selector: 'sk-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Chip],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -105,7 +106,15 @@ export class Shell {
     this.menu()?.nativeElement.removeAttribute('open');
   }
 
-  /** Ends the session; the server closes the socket of every tab with 1008. */
+  /** Demo instance: ends the demo session and returns to the demo start page (UJ-13.S11). */
+  protected switchRole(): Promise<void> {
+    return this.signOut();
+  }
+
+  /**
+   * Ends the session; the server closes the socket of every tab with 1008. A demo instance returns to
+   * its demo start page, every other installation to the login page.
+   */
   protected async signOut(): Promise<void> {
     if (this.leaving()) return;
     this.leaving.set(true);
@@ -115,7 +124,7 @@ export class Shell {
       // The server did not answer: the page forgets the person anyway, and the login page says where they stand.
       console.warn('Signing out did not reach the server', error);
     } finally {
-      await this.router.navigateByUrl('/login');
+      await this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
       this.leaving.set(false);
     }
   }

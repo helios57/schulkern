@@ -1,0 +1,399 @@
+package main
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/httpapi"
+	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// The test instance and the demo instance of slice K10 (REQ-TECH-QA-011, REQ-TECH-QA-012) on the
+// release binary: `schulkern demo-reset` as the nightly CronJob runs it, `schulkern serve` with
+// SCHULKERN_DEMO=1, and scripts that play a tester, a demo visitor and an attacker.
+
+// png is a 1 × 1 PNG: the image a feedback item carries.
+var png, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+
+// resetEnv is the environment of the demo-reset CronJob of a test instance.
+func resetEnv(db, testers string) map[string]string {
+	return map[string]string{"SCHULKERN_ENV": "test", "SCHULKERN_DB_URL": db, "SCHULKERN_TESTERS": testers}
+}
+
+// demoSignIn posts the demo sign-in for a persona from the installation's own origin.
+func demoSignIn(t *testing.T, s *server, persona string, header http.Header) *http.Response {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, s.client.Base+"/auth/demo/sign-in", strings.NewReader(`{"persona":"`+persona+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", s.env["SCHULKERN_BASE_URL"])
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	for k, v := range header {
+		req.Header[k] = v
+	}
+	res, err := s.client.HTTP.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { res.Body.Close() })
+	return res
+}
+
+// get answers a GET with its status and body.
+func get(t *testing.T, s *server, path string) (int, string, http.Header) {
+	t.Helper()
+	res, err := s.client.HTTP.Get(s.client.Base + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(body), res.Header
+}
+
+// sessionStatus is the status of GET /auth/session with the cookies.
+func sessionStatus(t *testing.T, s *server, cookies []*http.Cookie) int {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, s.client.Base+"/auth/session", nil)
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	res, err := s.client.HTTP.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return res.StatusCode
+}
+
+// sendWithImage sends a feedback item with the PNG over the person's socket.
+func sendWithImage(t *testing.T, s *server, cookies []*http.Cookie, note string) {
+	t.Helper()
+	rpc := s.client.Socket(cookies)
+	var res corev1.FeedbackServiceSendResponse
+	code, msg := rpc.Unary("/schulkern.core.v1.FeedbackService/Send", &corev1.FeedbackServiceSendRequest{
+		Note: note, Route: "/", Locale: "de-CH", Viewport: "1280 × 800", Image: &corev1.FeedbackImage{Data: png, Name: "bildschirm.png"},
+	}, &res)
+	if code != 0 || res.Item == nil {
+		t.Fatalf("Send: %d %s", code, msg)
+	}
+}
+
+// demoServer is `schulkern serve` with SCHULKERN_DEMO=1 on db, as development (mail to Mailpit).
+func demoServer(t *testing.T, bin, db, operator string, extra map[string]string) *server {
+	t.Helper()
+	env := devEnv(t, db, operator)
+	env["SCHULKERN_DEMO"] = "1"
+	for k, v := range extra {
+		env[k] = v
+	}
+	return runServer(t, bin, env)
+}
+
+// @UJ-13.S6
+func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
+	bin := build(t)
+	pool := testfx.NewEmpty(t)
+	db := dsn(t, pool)
+	mine := tag(t)
+	tester := tagged("karin.tester@demo.schulkern.test", mine)
+	testers := tester + ":" + seed.Karin.Persona
+
+	// The first run seeds the test instance's empty database.
+	first := schulkern(t, bin, resetEnv(db, testers), "demo-reset")
+	if first.code != 0 || !strings.Contains(first.stdout, "the demo seed is restored (10 personas, 1 bound to testers)") {
+		t.Fatalf("demo-reset: %d\n%s", first.code, first.output())
+	}
+	s := demoServer(t, bin, db, tagged("betrieb@demo.schulkern.test", mine), nil)
+
+	// The tester signs in for real (link to her mailbox, second factor) and sends feedback.
+	testerCookies := s.client.FullSession(tester)
+	sendWithImage(t, s, testerCookies, "Bitte den Schulnamen grösser anzeigen.")
+	// A demo visitor as UP-01 sends feedback too.
+	visitor := demoSignIn(t, s, seed.Mirjam.Persona, nil)
+	if visitor.StatusCode != http.StatusOK {
+		t.Fatalf("demo sign-in: %d", visitor.StatusCode)
+	}
+	sendWithImage(t, s, visitor.Cookies(), "Wo finde ich die Klasse?")
+	// A seeded person's name is changed, another persona is locked, an account is added.
+	ctx := context.Background()
+	for _, q := range []string{
+		`UPDATE users SET first_name = 'Geändert' WHERE email = '` + seed.Lukas.Email + `'`,
+		`UPDATE users SET status = 'LOCKED' WHERE email = '` + seed.Andrea.Email + `'`,
+		`INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
+		 VALUES ('neu@example.ch', 'Neu', 'Person', 1, 'INVITED', 'de-CH', $1, $1)`,
+	} {
+		var args []any
+		if strings.Contains(q, "$1") {
+			args = append(args, testfx.FixtureStart())
+		}
+		if _, err := pool.Exec(ctx, q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The nightly reset, while the installation runs.
+	night := schulkern(t, bin, resetEnv(db, testers), "demo-reset")
+	if night.code != 0 {
+		t.Fatalf("demo-reset: %d\n%s", night.code, night.output())
+	}
+	snapshot := func() string {
+		var out string
+		if err := pool.QueryRow(ctx, `
+			SELECT string_agg(email || ' ' || first_name || ' ' || last_name || ' ' || roles || ' ' || status, '; ' ORDER BY email)
+			FROM users`).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	after := snapshot()
+	var want []string
+	for _, p := range seed.People() {
+		email := p.Email
+		if p.Persona == seed.Karin.Persona {
+			email = tester
+		}
+		want = append(want, email+" "+p.FirstName+" "+p.LastName+" "+itoa(int(p.Roles))+" ACTIVE")
+	}
+	slices.Sort(want)
+	if after != strings.Join(want, "; ") {
+		t.Fatalf("after the reset:\n%s\nwant:\n%s", after, strings.Join(want, "; "))
+	}
+	// Both feedback items with their images survive.
+	if n := count(t, pool, `SELECT count(*) FROM feedback_items WHERE image_sha256 IS NOT NULL`); n != 2 {
+		t.Fatalf("%d feedback items with an image after the reset, want 2", n)
+	}
+	var image string
+	if err := pool.QueryRow(ctx, `SELECT image_sha256 FROM feedback_items LIMIT 1`).Scan(&image); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.env["SCHULKERN_BLOB_DIR"], image[:2], image)); err != nil {
+		t.Fatalf("the image of a feedback item is gone after the reset: %v", err)
+	}
+	// The tester keeps her session and her second factor; the visitor's session has ended.
+	if state := s.client.SessionState(testerCookies); state != "FULL" {
+		t.Fatalf("the tester's session after the reset: %s", state)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM auth_totp t JOIN users u USING (user_id) WHERE u.email = $1 AND t.confirmed_at IS NOT NULL`, tester); n != 1 {
+		t.Fatal("the tester's second factor is gone")
+	}
+	if status := sessionStatus(t, s, visitor.Cookies()); status != http.StatusUnauthorized {
+		t.Fatalf("the visitor's session after the reset: %d", status)
+	}
+
+	// A second run changes nothing more.
+	again := schulkern(t, bin, resetEnv(db, testers), "demo-reset")
+	if again.code != 0 || snapshot() != after || count(t, pool, `SELECT count(*) FROM feedback_items`) != 2 ||
+		count(t, pool, `SELECT count(*) FROM auth_sessions`) != 1 {
+		t.Fatalf("a second run: %d\n%s", again.code, again.output())
+	}
+	stopped := s.stop()
+	noPersonalData(t, first, night, again, stopped)
+	for _, r := range []result{first, night, again} {
+		if strings.Contains(r.output(), mine) {
+			t.Fatalf("an output names an address:\n%s", r.output())
+		}
+	}
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+// @UJ-13.S7
+func TestGallery_theRunningBuildServesItsScreenshots(t *testing.T) {
+	bin := build(t)
+	pool := testfx.NewPool(t)
+	dir := t.TempDir()
+	files := []string{"UJ-13.S4.Feedback.1280.png", "UJ-13.S4.Feedback.320.png", "UJ-13.S9.Feedback.1280.png", "UJ-13.S9.Feedback.320.png"}
+	for _, name := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), png, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A file that is no screenshot is never served.
+	if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("intern"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	env := devEnv(t, dsn(t, pool), tagged("betrieb@demo.schulkern.test", tag(t)))
+	env["SCHULKERN_GALLERY_DIR"] = dir
+	s := runServer(t, bin, env)
+
+	_, body, _ := get(t, s, "/school.json")
+	var school struct{ Testing struct{ Build string } }
+	if err := json.Unmarshal([]byte(body), &school); err != nil || school.Testing.Build == "" {
+		t.Fatalf("/school.json names no build: %s", body)
+	}
+	sha := httpapi.GalleryKey(school.Testing.Build)
+
+	status, page, header := get(t, s, "/gallery/"+sha+"/")
+	if status != http.StatusOK || !strings.HasPrefix(header.Get("Content-Type"), "text/html") {
+		t.Fatalf("GET /gallery/%s/: %d %s", sha, status, header.Get("Content-Type"))
+	}
+	for _, want := range []string{`<h2 id="UJ-13.S4">UJ-13.S4</h2>`, `<h2 id="UJ-13.S9">UJ-13.S9</h2>`, "4 Bildschirmfotos"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the index lacks %q:\n%s", want, page)
+		}
+	}
+	for _, name := range files {
+		if !strings.Contains(page, `src="`+name+`"`) {
+			t.Errorf("the index lacks %s", name)
+		}
+		status, raw, header := get(t, s, "/gallery/"+sha+"/"+name)
+		if status != http.StatusOK || header.Get("Content-Type") != "image/png" || raw != string(png) {
+			t.Errorf("GET %s: %d %s", name, status, header.Get("Content-Type"))
+		}
+	}
+	for _, path := range []string{"/gallery/" + sha + "/notes.txt", "/gallery/0000000/", "/gallery/0000000/" + files[0],
+		"/gallery/" + sha + "/..%2fnotes.txt", "/gallery/"} {
+		if status, _, _ := get(t, s, path); status != http.StatusNotFound {
+			t.Errorf("GET %s: %d, want 404", path, status)
+		}
+	}
+	if strings.Contains(page, "notes.txt") {
+		t.Error("the index lists a file that is no screenshot")
+	}
+}
+
+// @UJ-13.E7
+func TestDemo_offHasNoRouteAndProductionRefusesIt(t *testing.T) {
+	bin := build(t)
+	pool := testfx.NewPool(t)
+	db := dsn(t, pool)
+	mine := tag(t)
+	s := runServer(t, bin, devEnv(t, db, tagged("betrieb@demo.schulkern.test", mine)))
+	if status, _, _ := get(t, s, "/auth/demo/profiles"); status != http.StatusNotFound {
+		t.Fatalf("GET /auth/demo/profiles without the switch: %d", status)
+	}
+	if res := demoSignIn(t, s, seed.Karin.Persona, nil); res.StatusCode != http.StatusNotFound || len(res.Cookies()) != 0 {
+		t.Fatalf("POST /auth/demo/sign-in without the switch: %d", res.StatusCode)
+	}
+	_, body, _ := get(t, s, "/school.json")
+	if !strings.Contains(body, `"demo":false`) || strings.Contains(body, "videos_url") {
+		t.Fatalf("/school.json without the switch: %s", body)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM auth_sessions`); n != 0 {
+		t.Fatalf("%d sessions", n)
+	}
+	s.stop()
+
+	// Production with the switch refuses to boot, naming the variable, and touches nothing.
+	empty := testfx.NewEmpty(t)
+	prod := productionEnv(t, dsn(t, empty))
+	prod["SCHULKERN_DEMO"] = "1"
+	refused := schulkern(t, bin, prod, "serve")
+	if refused.code != 1 || !strings.Contains(refused.stderr, "SCHULKERN_DEMO is refused in production") || migrated(t, empty) {
+		t.Fatalf("serve in production with SCHULKERN_DEMO=1: %d\n%s", refused.code, refused.output())
+	}
+	// demo-reset refuses production, and a database that init initialised, and changes nothing.
+	prodReset := schulkern(t, bin, map[string]string{"SCHULKERN_ENV": "production", "SCHULKERN_DB_URL": dsn(t, empty)}, "demo-reset")
+	if prodReset.code != 1 || !strings.Contains(prodReset.stderr, "only a test instance") || migrated(t, empty) {
+		t.Fatalf("demo-reset in production: %d\n%s", prodReset.code, prodReset.output())
+	}
+	initRun := schulkern(t, bin, map[string]string{"SCHULKERN_DB_URL": dsn(t, empty)}, "init", "--school-name", "Echte Schule", "--admin-email", tagged("admin@demo.schulkern.test", mine))
+	if initRun.code != 0 {
+		t.Fatalf("init: %d\n%s", initRun.code, initRun.output())
+	}
+	onSchool := schulkern(t, bin, resetEnv(dsn(t, empty), ""), "demo-reset")
+	if onSchool.code != 1 || !strings.Contains(onSchool.stderr, "initialised with `schulkern init`") {
+		t.Fatalf("demo-reset on an initialised school: %d\n%s", onSchool.code, onSchool.output())
+	}
+	var name string
+	if err := empty.QueryRow(context.Background(), `SELECT name FROM school_settings`).Scan(&name); err != nil || name != "Echte Schule" ||
+		count(t, empty, `SELECT count(*) FROM users`) != 1 {
+		t.Fatalf("the school's data changed: %q, %v", name, err)
+	}
+	// A malformed tester list is refused before anything is touched.
+	badList := schulkern(t, bin, resetEnv(dsn(t, testfx.NewEmpty(t)), "keine-adresse:UP-09"), "demo-reset")
+	if badList.code != 1 || !strings.Contains(badList.stderr, "SCHULKERN_TESTERS: entry 1 has no email address") {
+		t.Fatalf("demo-reset with a bad tester list: %d\n%s", badList.code, badList.output())
+	}
+	noPersonalData(t, refused, prodReset, onSchool, badList)
+}
+
+// @UJ-13.E8
+func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
+	bin := build(t)
+	pool := testfx.NewEmpty(t)
+	db := dsn(t, pool)
+	mine := tag(t)
+	tester := tagged("karin.tester@demo.schulkern.test", mine)
+	if r := schulkern(t, bin, resetEnv(db, tester+":"+seed.Karin.Persona), "demo-reset"); r.code != 0 {
+		t.Fatalf("demo-reset: %d\n%s", r.code, r.output())
+	}
+	s := demoServer(t, bin, db, tagged("betrieb@demo.schulkern.test", mine), nil)
+
+	// The profiles: every persona but the one bound to a tester, in the page's order.
+	_, body, _ := get(t, s, "/auth/demo/profiles")
+	var listed struct {
+		Profiles []struct {
+			Persona string
+			Name    string
+			Roles   []string
+		}
+	}
+	if err := json.Unmarshal([]byte(body), &listed); err != nil {
+		t.Fatal(err)
+	}
+	var got, want []string
+	for _, p := range listed.Profiles {
+		got = append(got, p.Persona+" "+p.Name+" "+strings.Join(p.Roles, "|"))
+	}
+	for _, p := range seed.DemoPeople() {
+		if p.Persona != seed.Karin.Persona {
+			want = append(want, p.Persona+" "+p.Name()+" "+p.Roles.String())
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("profiles:\n%v\nwant:\n%v", got, want)
+	}
+
+	// An unknown persona and the tester's persona: 404; another origin: 403. No session at all.
+	if res := demoSignIn(t, s, "UP-99", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("unknown persona: %d", res.StatusCode)
+	}
+	if res := demoSignIn(t, s, seed.Karin.Persona, nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("a tester's persona: %d", res.StatusCode)
+	}
+	if res := demoSignIn(t, s, seed.Mirjam.Persona, http.Header{"Origin": {"https://evil.example"}, "Sec-Fetch-Site": {"cross-site"}}); res.StatusCode != http.StatusForbidden {
+		t.Errorf("from another origin: %d", res.StatusCode)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM auth_sessions`); n != 0 {
+		t.Fatalf("%d sessions after refused demo sign-ins", n)
+	}
+
+	// UP-01 holds exactly her roles: in WhoAmI and in her ticket.
+	res := demoSignIn(t, s, seed.Mirjam.Persona, nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("UP-01: %d", res.StatusCode)
+	}
+	cookies := res.Cookies()
+	ticket := s.client.Post("/auth/ws-ticket", "", cookies)
+	ticket.Body.Close()
+	if ticket.StatusCode != http.StatusOK {
+		t.Fatalf("ticket: %d", ticket.StatusCode)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM auth_ws_tickets WHERE roles <> $1`, int32(authz.RoleGuardian)); n != 0 {
+		t.Fatal("a ticket of the demo session carries another role")
+	}
+	rpc := s.client.Socket(cookies)
+	var who corev1.WhoAmIResponse
+	if code, msg := rpc.Unary("/schulkern.core.v1.SessionService/WhoAmI", &corev1.WhoAmIRequest{}, &who); code != 0 {
+		t.Fatalf("WhoAmI: %d %s", code, msg)
+	}
+	if len(who.Roles) != 1 || who.Roles[0] != corev1.Role_ROLE_GUARDIAN || who.Email != seed.Mirjam.Email {
+		t.Fatalf("WhoAmI of the demo session: %v %s", who.Roles, who.Email)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM auth_sessions WHERE method = 'DEMO'`); n != 1 {
+		t.Fatalf("%d demo sessions", n)
+	}
+}

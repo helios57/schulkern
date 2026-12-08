@@ -17,5 +17,9 @@
   "role.BUS_DRIVER": "Trasporto scolastico",
   "role.FINANCE_ADMIN": "Finanze",
   "role.SCHOOL_ADMIN": "Direzione",
-  "role.DPO_AUDITOR": "Protezione dei dati"
+  "role.DPO_AUDITOR": "Protezione dei dati",
+  "test.chip": "Versione di prova · Build {build}",
+  "demo.marker": "Demo",
+  "demo.note": "Dati inventati, reimpostati ogni notte",
+  "demo.switch": "Cambia ruolo"
 }

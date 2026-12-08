@@ -17,7 +17,7 @@ Accounts exist only by invitation (individual invite or an invitation wave after
 
 Linking a provider to an existing password account needs an authenticated confirmation. **MFA:** mandatory for staff on personal sessions; optional for guardians and students.
 
-**Testers** ([ADR-25](../DECISIONS.md)): on a test instance `SCHULKERN_TESTERS=email:persona,…` binds real mailboxes to demo personas, one address per persona (plus-addresses of one mailbox for a tester with several roles). They log in with a real magic link, staff personas also with TOTP; no login method is bypassed.
+**Testers** ([ADR-25](../DECISIONS.md)): on a test instance `SCHULKERN_TESTERS=email:persona,…` binds real mailboxes to demo personas, one address per persona (plus-addresses of one mailbox for a tester with several roles). They log in with a real magic link, staff personas also with TOTP; no login method is bypassed. The one exception is the public demo instance (`SCHULKERN_DEMO=1`, never with `SCHULKERN_ENV=production`, `REQ-TECH-QA-012`): `POST /auth/demo/sign-in` opens a session of method `DEMO` for a seeded persona that is not bound to a tester, with its second factor counted as passed; without the switch the route does not exist and the session engine refuses the call.
 
 **Time:** every expiry and rate-limit window uses the instant from `clock.Clock`, passed into the queries; no handler calls `time.Now()` and no query uses `now()`. Per-account and per-IP rate limits are in memory (port of `lernja`'s `FallbackLimiter`).
 

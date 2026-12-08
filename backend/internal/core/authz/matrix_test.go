@@ -39,6 +39,13 @@ func TestMatrix_seesEveryProtoFile(t *testing.T) {
 	}
 }
 
+// everyone is the row of an RPC every signed-in person may call: one column per persona of the seed
+// (one per role since slice K10, the demo profiles) and nobody.
+var everyone = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": true, "UP-06": true,
+	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": true, "UP-12": true,
+}
+
 // The authorization matrix (REQ-TECH-QA-008, AGENTS.md §6.7): every RPC × persona, with the
 // expected decision, from PROFILES §3 by way of PROTO-CONTRACTS §5. An RPC of the generated code
 // without a row fails, and so does a row or a rule for an RPC that does not exist.
@@ -47,12 +54,12 @@ func TestMatrix_seesEveryProtoFile(t *testing.T) {
 // with slice 1A.1; until then a row decides by role alone.
 var matrix = map[string]map[string]bool{
 	// Own account and notifications: every signed-in person.
-	"/schulkern.core.v1.SessionService/WhoAmI": {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
+	"/schulkern.core.v1.SessionService/WhoAmI": everyone,
 	// The live stream of the own scopes: every signed-in person.
-	"/schulkern.events.v1.EventService/Subscribe": {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
+	"/schulkern.events.v1.EventService/Subscribe": everyone,
 	// Feedback on the test instance: ◐ own for every role.
-	"/schulkern.core.v1.FeedbackService/Send":     {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
-	"/schulkern.core.v1.FeedbackService/ListMine": {"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-09": true},
+	"/schulkern.core.v1.FeedbackService/Send":     everyone,
+	"/schulkern.core.v1.FeedbackService/ListMine": everyone,
 }
 
 func subjects() map[string]authz.Subject {

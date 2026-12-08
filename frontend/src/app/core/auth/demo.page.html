@@ -1,0 +1,61 @@
+<div class="sk-auth-head">
+  <div class="sk-logo sk-logo--lg"><sk-icon name="logo" /></div>
+  <div class="sk-over" data-e2e="auth.demo.school">{{ school.name() }}</div>
+  <h1 class="sk-h1 sk-m0" data-e2e="auth.demo.title">{{ i18n.t('auth.demo.title') }}</h1>
+  <p class="sk-muted sk-m0">{{ i18n.t('auth.demo.lead') }}</p>
+</div>
+
+@if (profiles(); as list) {
+  @if (list.length > 0) {
+    <ul class="sk-list" [attr.aria-label]="i18n.t('auth.demo.list')" data-e2e="auth.demo.profiles">
+      @for (profile of list; track profile.persona) {
+        <li class="sk-demo-item">
+          <button
+            type="button"
+            class="sk-demo-pick"
+            [disabled]="busy() !== null"
+            [attr.aria-busy]="busy() === profile.persona ? 'true' : null"
+            (click)="pick(profile)"
+            [attr.data-e2e]="`auth.demo.pick-${profile.persona}`"
+          >
+            <span class="sk-avatar" aria-hidden="true">{{ initials(profile) }}</span>
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="auth.demo.name">{{ profile.name }}</span>
+              <span class="sk-list-meta" data-e2e="auth.demo.role">{{ roles(profile) }}</span>
+            </span>
+            <sk-icon name="chevron" />
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="sk-sm sk-muted sk-m0 sk-text-center" data-e2e="auth.demo.empty">{{ i18n.t('auth.demo.empty') }}</p>
+  }
+} @else {
+  <p class="sk-vh" role="status">{{ i18n.t('auth.demo.loading') }}</p>
+}
+
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="auth.demo.failed">
+    <sk-icon name="alert" /> {{ i18n.t('auth.failed') }}
+  </p>
+}
+
+@if (school.testing()?.videosUrl; as videos) {
+  <a skButton variant="soft" block [type]="null" [href]="videos" data-e2e="auth.demo.videos"
+    ><sk-icon name="play" />{{ i18n.t('auth.demo.videos') }}</a
+  >
+}
+
+<p class="sk-xs sk-muted sk-m0 sk-text-center" data-e2e="auth.demo.note">{{ i18n.t('auth.demo.note') }}</p>
+
+<div class="sk-auth-foot">
+  @if (school.testing(); as testing) {
+    <span skChip tone="accent" data-e2e="auth.demo.test"
+      ><sk-icon name="flask" />{{ i18n.t('shell.test.chip', { build: testing.build }) }}</span
+    >
+  }
+  <a skButton variant="ghost" [type]="null" routerLink="/login" data-e2e="auth.demo.login">{{
+    i18n.t('auth.demo.login')
+  }}</a>
+</div>

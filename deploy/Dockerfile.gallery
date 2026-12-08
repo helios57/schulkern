@@ -1,0 +1,10 @@
+# The test image (OPERATIONS-AND-DEPLOYMENT §4.1, §6; REQ-TECH-QA-011, UJ-13.S7): the release image
+# plus one layer with the journey screenshots of its build (e2e/gallery, default locale, 320 and
+# 1280 px). The app serves them at /gallery/<sha>/ outside production (SCHULKERN_GALLERY_DIR). Built
+# with the gallery directory as the context, so nothing else enters the layer:
+#
+#   docker build -f deploy/Dockerfile.gallery --build-arg BASE=schulkern:<version> -t schulkern:<version>-test e2e/gallery
+ARG BASE
+FROM ${BASE}
+COPY *.png /gallery/
+ENV SCHULKERN_GALLERY_DIR=/gallery

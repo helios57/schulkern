@@ -1,0 +1,65 @@
+# `schulkern demo-reset` as a CronJob of the release image (OPERATIONS-AND-DEPLOYMENT §6).
+# Environment: SCHULKERN_ENV from the ConfigMap (test), SCHULKERN_DB_URL and the optional
+# SCHULKERN_TESTERS (email:UP-xx,… — real mailboxes, only in the secret store) from the Secret.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: schulkern-demo-reset
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Zurich
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: schulkern
+            app.kubernetes.io/component: demo-reset
+            schulkern/db-access: "true"
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: demo-reset
+              image: schulkern
+              args: [demo-reset]
+              envFrom:
+                - configMapRef:
+                    name: schulkern-config
+              env:
+                - name: SCHULKERN_DB_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: schulkern
+                      key: SCHULKERN_DB_URL
+                - name: SCHULKERN_TESTERS
+                  valueFrom:
+                    secretKeyRef:
+                      name: schulkern
+                      key: SCHULKERN_TESTERS
+                      optional: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  cpu: 500m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]

@@ -15,6 +15,8 @@
 // Environment: SCHULKERN_TEST_DB_URL (superuser DSN, see internal/testfx),
 // SCHULKERN_ENV=development, optional SCHULKERN_E2E_NOW (RFC 3339 start time
 // of the clock; default: testfx.FixtureStart; it stands still), optional
+// SCHULKERN_E2E_ENV (production or test: the wiring of that environment, UJ-13.E4), optional
+// SCHULKERN_DEMO=1 (a demo instance: the clone is reset to the demo seed first), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
 // shared Mailpit as host:port; without it sending mail fails). The mail
@@ -47,10 +49,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
+	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -62,6 +67,19 @@ func main() {
 		fmt.Fprintln(os.Stderr, "schulkern-e2e:", err)
 		os.Exit(1)
 	}
+}
+
+// demoReset marks the clone as a demo instance's database and restores the demo seed in it.
+func demoReset(ctx context.Context, db *pgx.ConnConfig, c *clocktest.FakeClock) error {
+	conn, err := pgx.ConnectConfig(ctx, db)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, c.Now()); err != nil {
+		return err
+	}
+	return seed.Reset(ctx, conn, c.Now(), nil)
 }
 
 // testSender is the sender address of every mail of the test build.
@@ -167,6 +185,25 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	if err != nil {
 		listener.Close()
 		return err
+	}
+	// SCHULKERN_E2E_ENV=production or test runs the same wiring as that environment would (UJ-13.E4):
+	// the configuration is read as development (an http base URL on loopback), then the environment
+	// is set. Authentication is the same in all of them.
+	switch env := getenv("SCHULKERN_E2E_ENV"); env {
+	case "", string(app.EnvDevelopment):
+	case string(app.EnvProduction), string(app.EnvTest):
+		cfg.Env = app.Env(env)
+	default:
+		listener.Close()
+		return fmt.Errorf("SCHULKERN_E2E_ENV must be development, test or production, not %q", env)
+	}
+	// A demo instance is seeded by `schulkern demo-reset` (REQ-TECH-QA-012): the clone of the fixture
+	// template, which holds the same school and personas, is marked as demo-seeded and reset once.
+	if cfg.Demo {
+		if err := demoReset(ctx, db, fake); err != nil {
+			listener.Close()
+			return err
+		}
 	}
 	// Start owns the listener from here on and closes it when it fails.
 	// The app sends its mail through the transport that tags every recipient with this database;

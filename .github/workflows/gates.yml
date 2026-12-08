@@ -38,6 +38,14 @@ jobs:
       - name: All gates
         # Through sh: the scripts need no executable bit on the runner.
         run: sh ci/gates.sh
+      # The journey screenshots of this build: the workflow "image" adds them to the test image.
+      - name: Keep the screenshot gallery
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gallery
+          path: e2e/gallery/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Keep the Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

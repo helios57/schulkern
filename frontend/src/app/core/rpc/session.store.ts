@@ -4,6 +4,7 @@ import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
 import { firstValueFrom } from 'rxjs';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
+import { School } from '../school';
 import { socketUrl } from './rpc';
 
 /**
@@ -17,6 +18,7 @@ export class SessionStore {
   private readonly transport = this.client.createTransport();
   private readonly router = inject(Router);
   private readonly location = inject(DOCUMENT).location;
+  private readonly school = inject(School);
 
   /** The connection state of the shared socket (connecting, connected, reconnecting, auth_failed …). */
   readonly connection = injectConnection(this.client);
@@ -38,10 +40,11 @@ export class SessionStore {
   });
 
   constructor() {
-    // A revoked session (1008) or a refused ticket: every tab leaves for the login page.
+    // A revoked session (1008) or a refused ticket: every tab leaves for the login page (the demo
+    // start page on a demo instance).
     const failures = this.client.authFailure$.subscribe(() => {
       this.me.set(null);
-      void this.router.navigateByUrl('/login');
+      void this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
     });
     inject(DestroyRef).onDestroy(() => failures.unsubscribe());
   }

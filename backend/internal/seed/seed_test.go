@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// The fixture template holds the seed: the school and the four personas.
+// The fixture template holds the seed: the school and the personas.
 func TestFill_theTemplateHoldsTheSeed(t *testing.T) {
 	pool := testfx.NewPool(t)
 	ctx := context.Background()
@@ -75,5 +76,42 @@ func TestExport_theCommittedFileIsCurrent(t *testing.T) {
 func TestHash_followsTheData(t *testing.T) {
 	if len(seed.Hash()) != 64 || seed.Hash() != seed.Hash() {
 		t.Fatalf("the hash must be a stable SHA-256: %q", seed.Hash())
+	}
+}
+
+// SCHULKERN_TESTERS: address:persona, one address per persona; errors never name the address.
+func TestParseTesters(t *testing.T) {
+	got, err := seed.ParseTesters(" Owner+Admin@Example.org:UP-09 , owner+parent@example.org:UP-01 ")
+	if err != nil || len(got) != 2 || got["UP-09"] != "owner+admin@example.org" || got["UP-01"] != "owner+parent@example.org" {
+		t.Fatalf("%v, %v", got, err)
+	}
+	if got, err := seed.ParseTesters(""); err != nil || len(got) != 0 {
+		t.Fatalf("empty: %v, %v", got, err)
+	}
+	for raw, want := range map[string]string{
+		"owner@example.org":                       "entry 1 is not address:persona",
+		"owner@example.org:":                      "entry 1 is not address:persona",
+		"kein-mail:UP-09":                         "entry 1 has no email address",
+		"owner@example.org:UP-99":                 "entry 1 names no persona",
+		"a@example.org:UP-09,a@example.org:UP-01": "entry 2 binds a persona or an address a second time",
+		"a@example.org:UP-09,b@example.org:UP-09": "entry 2 binds a persona or an address a second time",
+	} {
+		if _, err := seed.ParseTesters(raw); err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "example.org") {
+			t.Errorf("%q: %v", raw, err)
+		}
+	}
+}
+
+// The demo profiles are the seed's personas, one per role.
+func TestDemoPeople_onePerRole(t *testing.T) {
+	var roles authz.Role
+	for _, p := range seed.DemoPeople() {
+		if got, ok := seed.ByPersona(p.Persona); !ok || got != p || roles&p.Roles != 0 {
+			t.Fatalf("%s", p.Persona)
+		}
+		roles |= p.Roles
+	}
+	if !roles.Valid() || len(roles.Each()) != len(seed.DemoPeople()) || len(seed.DemoPeople()) != len(seed.People()) {
+		t.Fatalf("the demo profiles cover %v", roles.Names())
 	}
 }

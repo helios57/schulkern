@@ -3,6 +3,7 @@ import { Router, Routes } from '@angular/router';
 import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
+import { School } from '../school';
 import { featureRoutes } from './features';
 import { Shell } from './shell';
 import { StartPage } from './start.page';
@@ -24,7 +25,8 @@ export const shellRoutes: Routes = [
         const session = inject(SessionStore);
         const stream = inject(EventStream);
         const router = inject(Router);
-        if (!(await session.start())) return router.createUrlTree(['/login']);
+        const demo = inject(School).testing()?.demo;
+        if (!(await session.start())) return router.createUrlTree([demo ? '/demo' : '/login']);
         stream.start();
         return true;
       },

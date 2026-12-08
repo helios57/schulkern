@@ -38,7 +38,7 @@ type authAPI struct {
 // POST, and those are refused when they come from another origin
 // (http.CrossOriginProtection: Sec-Fetch-Site, else Origin against Host), on
 // top of the cookies' SameSite=Strict.
-func (a *authAPI) register(mux *http.ServeMux) {
+func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	protect := http.NewCrossOriginProtection()
 	post := func(pattern string, h http.HandlerFunc) {
 		mux.Handle("POST "+pattern, protect.Handler(noStore(h)))
@@ -51,6 +51,9 @@ func (a *authAPI) register(mux *http.ServeMux) {
 	post("/auth/ws-ticket", a.wsTicket)
 	a.registerSecondFactor(mux, post)
 	mux.Handle("GET /auth/session", noStore(a.session))
+	if demo != nil {
+		(&demoAPI{authAPI: a, personas: demo.Personas}).register(mux, post)
+	}
 }
 
 func noStore(h http.HandlerFunc) http.Handler {

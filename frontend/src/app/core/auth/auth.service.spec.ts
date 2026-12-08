@@ -26,6 +26,14 @@ describe('AuthService', () => {
     expect(auth.person()).toBeNull();
   });
 
+  it('reports demo profiles without their answer as UNAVAILABLE and signs nobody in', async () => {
+    const auth = TestBed.inject(AuthService);
+    await expect(auth.demoProfiles()).rejects.toBeInstanceOf(AuthError);
+    // The Vitest server answers 404, as a server answers for a profile that is gone: nobody signs in.
+    expect(await auth.demoSignIn('UP-09')).toBeNull();
+    expect(auth.person()).toBeNull();
+  });
+
   it('sends each session state to its own page', () => {
     const person = { name: 'Lukas Meier', email: 'lukas.meier@example.ch', locale: 'de-CH' };
     expect(homeOf({ ...person, state: 'MFA_SETUP_REQUIRED' })).toBe('/account/second-factor');
