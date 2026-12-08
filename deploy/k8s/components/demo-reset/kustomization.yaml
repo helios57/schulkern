@@ -3,9 +3,11 @@
 # (school, one persona per role), binds SCHULKERN_TESTERS and keeps the feedback with its images and
 # the testers' accounts, second factors and sessions. It refuses production and a database that
 # `schulkern init` initialised. Include it in a test overlay (overlays/test does); never in base.
-# The first seeding of a new test instance: run the CronJob once by hand
-# (kubectl create job --from=cronjob/schulkern-demo-reset schulkern-demo-seed).
+# The first seeding of a new instance is the Sync hook Job schulkern-demo-seed (`demo-reset --if-unseeded`,
+# a no-op once the personas exist). Without ArgoCD, run the CronJob once by hand
+# (kubectl create job --from=cronjob/schulkern-demo-reset schulkern-demo-seed-manual).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:
   - demo-reset.yaml
+  - demo-seed-job.yaml

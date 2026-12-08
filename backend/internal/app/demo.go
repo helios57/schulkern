@@ -18,7 +18,7 @@ import (
 )
 
 // DemoResetUsage is the usage of the demo-reset command.
-const DemoResetUsage = "usage: schulkern demo-reset   (alias: schulkern demo-seed)"
+const DemoResetUsage = "usage: schulkern demo-reset [--if-unseeded]   (alias: schulkern demo-seed)"
 
 // testBuild is what /school.json tells about a test build; nil in production.
 func testBuild(cfg Config, build string, demo bool) *httpapi.Testing {
@@ -61,7 +61,12 @@ func gallery(cfg Config, build string) *httpapi.Gallery {
 // the demo visitors' deleted feedback go), and refuses a database that `schulkern init` initialised.
 // The output names no person and no address.
 func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
-	if len(args) > 0 {
+	ifUnseeded := false
+	switch {
+	case len(args) == 0:
+	case len(args) == 1 && args[0] == "--if-unseeded":
+		ifUnseeded = true
+	default:
 		return errors.New(DemoResetUsage)
 	}
 	switch Env(getenv("SCHULKERN_ENV")) {
@@ -104,6 +109,18 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	now := c.Now()
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, now); err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
+	}
+	// --if-unseeded (the first seeding of a fresh install, components/demo-reset): a database that
+	// already has the personas is left alone, so a sync never wipes the visitors' data.
+	if ifUnseeded {
+		var n int
+		if err := conn.QueryRow(ctx, `SELECT count(*) FROM demo_personas`).Scan(&n); err != nil {
+			return fmt.Errorf("demo-reset: %w", err)
+		}
+		if n > 0 {
+			_, err := fmt.Fprintln(out, "schulkern demo-reset: the demo seed is already in place; nothing was changed.")
+			return err
+		}
 	}
 	if err := seed.Reset(ctx, conn, blobs, now, testers, domain); err != nil {
 		return err

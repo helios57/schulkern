@@ -9,7 +9,7 @@
 //	schulkern copy-self <path>                          copies the binary (init container of the backup pods)
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
-//	schulkern demo-reset                                restore the demo seed of a test instance (alias demo-seed)
+//	schulkern demo-reset [--if-unseeded]                restore the demo seed of a test instance (alias demo-seed); --if-unseeded only when it is not there yet
 //
 // Configuration comes from the environment only (OPERATIONS-AND-DEPLOYMENT §2).
 package main

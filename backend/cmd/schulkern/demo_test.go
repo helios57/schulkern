@@ -614,3 +614,31 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 // rosterAccounts are the accounts of the roster besides the personas (seed v2): the five teachers
 // without a persona, the 26 OS students but Nora and the 84 guardians but Mirjam.
 const rosterAccounts = 5 + 26 + 84
+
+// The first seeding of a fresh install (the Sync hook Job of components/demo-reset) seeds an empty
+// database once and leaves a seeded one, with the visitors' changes, alone.
+func TestDemoReset_ifUnseededSeedsOnlyAnEmptyDatabase(t *testing.T) {
+	bin := build(t)
+	pool := testfx.NewEmpty(t)
+	env := resetEnv(dsn(t, pool), "", t.TempDir())
+	ctx := context.Background()
+
+	first := schulkern(t, bin, env, "demo-reset", "--if-unseeded")
+	if first.code != 0 || !strings.Contains(first.stdout, "the demo seed is restored") {
+		t.Fatalf("first run: %d\n%s", first.code, first.output())
+	}
+	if _, err := pool.Exec(ctx, `UPDATE users SET first_name = 'Geändert' WHERE email = $1`, seed.Lukas.Email); err != nil {
+		t.Fatal(err)
+	}
+	again := schulkern(t, bin, env, "demo-reset", "--if-unseeded")
+	if again.code != 0 || !strings.Contains(again.stdout, "already in place") {
+		t.Fatalf("second run: %d\n%s", again.code, again.output())
+	}
+	if n := count(t, pool, `SELECT count(*) FROM users WHERE first_name = 'Geändert'`); n != 1 {
+		t.Fatalf("the second run changed the visitors' data (%d)", n)
+	}
+	prod := map[string]string{"SCHULKERN_ENV": "production", "SCHULKERN_DB_URL": env["SCHULKERN_DB_URL"], "SCHULKERN_BLOB_DIR": env["SCHULKERN_BLOB_DIR"]}
+	if res := schulkern(t, bin, prod, "demo-reset", "--if-unseeded"); res.code == 0 {
+		t.Fatalf("production was not refused\n%s", res.output())
+	}
+}
