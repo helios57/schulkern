@@ -1,0 +1,286 @@
+package catalog
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"strings"
+	"time"
+	"unicode/utf8"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// WarningOverlap is the soft rule of two epochs of one year that overlap (PROTO-CONTRACTS §4).
+const WarningOverlap = "EPOCHS_OVERLAP"
+
+// AuditField is the field of an epoch's audit row (action SETTINGS_CHANGED, subject the school,
+// related the epoch): its dates before and after.
+const AuditField = "epoch"
+
+// maxReason is the longest override reason (epochs.override_reason).
+const maxReason = 500
+
+// Service implements CatalogService (slice 2A.1: the epochs of the year).
+type Service struct {
+	epochsv1.UnimplementedCatalogServiceServer
+	pool  *pgxpool.Pool
+	clock clock.Clock
+	log   *slog.Logger
+}
+
+// NewService returns the service.
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
+	return &Service{pool: pool, clock: c, log: log}
+}
+
+func (s *Service) internal(what string) error {
+	s.log.Error("epochs: "+what+" failed", "class", "database")
+	return status.Error(codes.Internal, "internal")
+}
+
+// ListEpochs returns the epochs of the school year that holds today, else of the next one.
+func (s *Service) ListEpochs(ctx context.Context, _ *epochsv1.ListEpochsRequest) (*epochsv1.ListEpochsResponse, error) {
+	if _, ok := session.PrincipalFrom(ctx); !ok {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	now := s.clock.Now()
+	year, ok, err := YearOf(ctx, s.pool, Day(now))
+	if err != nil {
+		return nil, s.internal("reading the school year")
+	}
+	out := &epochsv1.ListEpochsResponse{}
+	if !ok {
+		return out, nil
+	}
+	list, err := List(ctx, s.pool, year.ID)
+	if err != nil {
+		return nil, s.internal("listing")
+	}
+	out.YearFirstDay, out.YearLastDay = dateProto(year.First), dateProto(year.Last)
+	for _, e := range list {
+		out.Epochs = append(out.Epochs, epochProto(e, now))
+	}
+	return out, nil
+}
+
+// errHeld ends the transaction of a save that a warning held back: nothing is written.
+var errHeld = errors.New("epochs: held back by a warning")
+
+var errKeyReused = errors.New("epochs: the idempotency key belongs to another command")
+
+var errNoYear = errors.New("epochs: no school year")
+
+// SaveEpoch creates or changes an epoch once per idempotency key. An overlap without a reason holds
+// the save back and names it; with a reason it is saved, marked and audited.
+func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest) (*epochsv1.SaveEpochResponse, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	key := req.GetIdempotencyKey()
+	if _, err := uuid.Parse(key); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
+	}
+	if _, err := uuid.Parse(req.GetId()); req.GetId() != "" && err != nil {
+		return nil, status.Error(codes.InvalidArgument, "id")
+	}
+	reason := strings.TrimSpace(req.GetOverrideReason())
+	if utf8.RuneCountInString(reason) > maxReason {
+		return nil, status.Error(codes.InvalidArgument, "override_reason")
+	}
+	d, ok := datesOf(req.GetDates())
+	if !ok {
+		return nil, status.Error(codes.InvalidArgument, "dates")
+	}
+	if err := Check(d); err != nil {
+		return nil, invalidArgument(err)
+	}
+	now := s.clock.Now()
+	out := &epochsv1.SaveEpochResponse{}
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Two requests with one key run one after the other.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
+			return err
+		}
+		var stored []byte
+		var owner, method string
+		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
+			Scan(&stored, &owner, &method)
+		if err == nil {
+			if owner != p.UserID || method != "SaveEpoch" {
+				return errKeyReused
+			}
+			return proto.Unmarshal(stored, out)
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		var before Epoch
+		yearID := ""
+		if req.GetId() != "" {
+			if before, err = Get(ctx, tx, req.GetId()); err != nil {
+				return err
+			}
+			yearID = before.YearID
+		} else {
+			year, found, err := YearOf(ctx, tx, Day(now))
+			if err != nil {
+				return err
+			}
+			if !found {
+				return errNoYear
+			}
+			yearID = year.ID
+		}
+		if err := LockYear(ctx, tx, yearID); err != nil {
+			return err
+		}
+		others, err := List(ctx, tx, yearID)
+		if err != nil {
+			return err
+		}
+		o := Override{}
+		if hit, overlaps := FindOverlap(d, req.GetId(), others); overlaps {
+			if reason == "" {
+				out.Warnings = []string{WarningOverlap}
+				out.Overlap = &epochsv1.EpochOverlap{
+					Number: int32(hit.Epoch.Number), Dates: datesProto(hit.Epoch.Dates), FirstDay: dateProto(hit.First), LastDay: dateProto(hit.Last),
+				}
+				return errHeld
+			}
+			o = Override{Reason: reason, By: p.UserID, At: now}
+		}
+		var after Epoch
+		if req.GetId() == "" {
+			after, err = Insert(ctx, tx, yearID, d, RandomSeed(), o)
+		} else {
+			after, err = Update(ctx, tx, req.GetId(), d, o)
+		}
+		if err != nil {
+			return err
+		}
+		was, is := "", auditJSON(after)
+		if req.GetId() != "" {
+			was = auditJSON(before)
+		}
+		if was != is || before.Overridden != after.Overridden {
+			if err := audit.Append(ctx, tx, now, audit.Entry{
+				ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
+				SubjectID: audit.SchoolID, RelatedID: after.ID, Field: AuditField, Before: was, After: is,
+				Reason: o.Reason, Override: o.Reason != "",
+			}); err != nil {
+				return err
+			}
+		}
+		out.Epoch, out.SavedAt = epochProto(after, now), timestamppb.New(now)
+		response, err := proto.Marshal(out)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
+			VALUES ($1::uuid, $2::uuid, 'SaveEpoch', $3, $4)`, key, p.UserID, response, now)
+		return err
+	})
+	switch {
+	case err == nil, errors.Is(err, errHeld):
+		return out, nil
+	case errors.Is(err, ErrInvalid):
+		return nil, invalidArgument(err)
+	case errors.Is(err, ErrNotFound):
+		return nil, status.Error(codes.NotFound, "epoch")
+	case errors.Is(err, errNoYear):
+		return nil, status.Error(codes.FailedPrecondition, "no_year")
+	case errors.Is(err, errKeyReused):
+		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
+	}
+	return nil, s.internal("saving")
+}
+
+func invalidArgument(err error) error {
+	return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
+}
+
+// auditJSON is an epoch's number and dates as the audit trail stores them.
+func auditJSON(e Epoch) string {
+	day := func(t time.Time) string { return t.Format(time.DateOnly) }
+	b, _ := json.Marshal(struct {
+		Number       int    `json:"number"`
+		First        string `json:"first_day"`
+		Last         string `json:"last_day"`
+		EnrolFirst   string `json:"enrolment_first_day"`
+		EnrolLast    string `json:"enrolment_last_day"`
+		ClosesAt     string `json:"enrolment_closes_at"`
+		ClosingFirst string `json:"closing_first_day"`
+		ClosingLast  string `json:"closing_last_day"`
+	}{e.Number, day(e.First), day(e.Last), day(e.EnrolFirst), day(e.EnrolLast), e.ClosesAt, day(e.ClosingFirst), day(e.ClosingLast)})
+	return string(b) // plain strings and numbers always marshal
+}
+
+// day reads a calendar day; an unset or impossible one is not ok.
+func day(d *commonv1.LocalDate) (time.Time, bool) {
+	if d == nil {
+		return time.Time{}, false
+	}
+	t := time.Date(int(d.GetYear()), time.Month(d.GetMonth()), int(d.GetDay()), 0, 0, 0, 0, time.UTC)
+	ok := d.GetYear() >= 1900 && d.GetYear() <= 9999 && t.Year() == int(d.GetYear()) && int(t.Month()) == int(d.GetMonth()) && t.Day() == int(d.GetDay())
+	return t, ok
+}
+
+// datesOf reads the dates of a request; ok is false when one is missing or impossible.
+func datesOf(in *epochsv1.EpochDates) (Dates, bool) {
+	var d Dates
+	ok := true
+	for _, f := range []struct {
+		dst *time.Time
+		src *commonv1.LocalDate
+	}{
+		{&d.First, in.GetFirstDay()}, {&d.Last, in.GetLastDay()}, {&d.EnrolFirst, in.GetEnrolmentFirstDay()},
+		{&d.EnrolLast, in.GetEnrolmentLastDay()}, {&d.ClosingFirst, in.GetClosingFirstDay()}, {&d.ClosingLast, in.GetClosingLastDay()},
+	} {
+		t, good := day(f.src)
+		*f.dst, ok = t, ok && good
+	}
+	d.ClosesAt = in.GetEnrolmentClosesAt()
+	return d, ok
+}
+
+func dateProto(t time.Time) *commonv1.LocalDate {
+	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
+}
+
+func datesProto(d Dates) *epochsv1.EpochDates {
+	return &epochsv1.EpochDates{
+		FirstDay: dateProto(d.First), LastDay: dateProto(d.Last),
+		EnrolmentFirstDay: dateProto(d.EnrolFirst), EnrolmentLastDay: dateProto(d.EnrolLast), EnrolmentClosesAt: d.ClosesAt,
+		ClosingFirstDay: dateProto(d.ClosingFirst), ClosingLastDay: dateProto(d.ClosingLast),
+	}
+}
+
+var states = map[State]epochsv1.EpochState{
+	Planned: epochsv1.EpochState_EPOCH_STATE_PLANNED, EnrolmentOpen: epochsv1.EpochState_EPOCH_STATE_ENROLMENT_OPEN,
+	Running: epochsv1.EpochState_EPOCH_STATE_RUNNING, Done: epochsv1.EpochState_EPOCH_STATE_DONE,
+}
+
+// epochProto is the wire form of an epoch with its state at now.
+func epochProto(e Epoch, now time.Time) *epochsv1.Epoch {
+	st := e.StatusAt(now)
+	return &epochsv1.Epoch{
+		Id: e.ID, Number: int32(e.Number), Dates: datesProto(e.Dates), State: states[st.State],
+		ClosingWeekNow: st.ClosingWeekNow, EnrolmentClosed: st.EnrolmentClosed, Overridden: e.Overridden,
+	}
+}

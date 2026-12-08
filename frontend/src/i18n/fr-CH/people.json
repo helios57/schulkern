@@ -378,6 +378,8 @@
   "filter.site": "Site",
   "filter.allSites": "Tous les sites",
   "audit.settings.time_windows": "Plages horaires",
+  "audit.settings.workload_bands": "Heures hebdomadaires",
+  "audit.settings.epoch": "Époques",
   "audit.room.added": "Salle ajoutée : {name}",
   "audit.room.renamed": "Salle renommée : {before} → {after}",
   "audit.room.removed": "Salle supprimée : {name}",

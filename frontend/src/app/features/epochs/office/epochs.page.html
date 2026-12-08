@@ -1,0 +1,276 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="epochs.count">
+      {{ i18n.t('epochs.count', { year: year(), n: epochs().length }) }}
+    </div>
+    <h1 class="sk-h1">{{ i18n.t('epochs.title') }}</h1>
+  </div>
+  <div class="sk-actions">
+    <button skButton (click)="add()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="epochs.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.error.load') }}
+  </p>
+}
+
+@if (loaded()) {
+  <section [attr.aria-label]="i18n.t('epochs.list', { year: year() })">
+    <div class="sk-ep-scroll">
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('epochs.col.epoch') }}</th>
+            <th>{{ i18n.t('epochs.col.range') }}</th>
+            <th>{{ i18n.t('epochs.col.enrolment') }}</th>
+            <th>{{ i18n.t('epochs.col.closing') }}</th>
+            <th>{{ i18n.t('epochs.col.state') }}</th>
+            <th>{{ i18n.t('epochs.col.action') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of epochs(); track e.id) {
+            <tr data-e2e="epochs.row">
+              <td class="sk-nowrap" data-e2e="epochs.row.name">{{ i18n.t('epochs.name', { n: e.number }) }}</td>
+              <td [attr.data-label]="i18n.t('epochs.col.range')" class="sk-num sk-nowrap" data-e2e="epochs.row.range">
+                {{ rangeText(e.dates?.firstDay, e.dates?.lastDay) }}
+              </td>
+              <td
+                [attr.data-label]="i18n.t('epochs.col.enrolment')"
+                class="sk-num sk-nowrap"
+                data-e2e="epochs.row.enrolment"
+              >
+                {{ rangeText(e.dates?.enrolmentFirstDay, e.dates?.enrolmentLastDay) }}
+              </td>
+              <td
+                [attr.data-label]="i18n.t('epochs.col.closing')"
+                class="sk-num sk-nowrap"
+                data-e2e="epochs.row.closing"
+              >
+                {{ rangeText(e.dates?.closingFirstDay, e.dates?.closingLastDay) }}
+              </td>
+              <td [attr.data-label]="i18n.t('epochs.col.state')">
+                <span class="sk-stack">
+                  <span skChip [tone]="look[e.state].tone" data-e2e="epochs.row.state"
+                    ><sk-icon [name]="look[e.state].icon" />{{ i18n.t(look[e.state].key) }}</span
+                  >
+                  @if (e.closingWeekNow) {
+                    <span skChip data-e2e="epochs.row.closingNow"
+                      ><sk-icon name="calendar" />{{ i18n.t('epochs.chip.closingWeek') }}</span
+                    >
+                  }
+                  @if (e.enrolmentClosed) {
+                    <span skChip data-e2e="epochs.row.enrolmentClosed"
+                      ><sk-icon name="lock" />{{ i18n.t('epochs.state.closed') }}</span
+                    >
+                  }
+                  @if (e.overridden) {
+                    <span skChip tone="warn" data-e2e="epochs.row.override"
+                      ><sk-icon name="alert" />{{ i18n.t('epochs.chip.override') }}</span
+                    >
+                  }
+                </span>
+              </td>
+              <td>
+                <button
+                  skButton
+                  class="sk-ep-edit"
+                  [attr.aria-pressed]="e.id === selected()"
+                  [attr.aria-label]="i18n.t('epochs.editLabel', { n: e.number })"
+                  (click)="pick(e)"
+                  data-e2e="epochs.row.edit"
+                >
+                  <sk-icon name="edit" />{{ i18n.t('epochs.edit') }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="sk-cols">
+    <section class="sk-card sk-ep-form" aria-labelledby="ep-form-title" data-e2e="epochs.form">
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+        <div>
+          <h2 class="sk-h2" id="ep-form-title" data-e2e="epochs.form.title">
+            {{ i18n.t(isNew() ? 'epochs.form.new' : 'epochs.form.edit', { n: number() }) }}
+          </h2>
+          <div class="sk-sm sk-muted">{{ i18n.t('epochs.form.hint') }}</div>
+        </div>
+
+        <fieldset class="sk-ep-set">
+          <legend class="sk-h3">{{ i18n.t('epochs.form.range') }}</legend>
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('epochs.form.start')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+                [value]="draft().start"
+                (input)="set('start', value($event))"
+                data-e2e="epochs.start"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('epochs.form.end')"
+              [error]="check().errEnd ? i18n.t('epochs.error.end') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+                [value]="draft().end"
+                (input)="set('end', value($event))"
+                data-e2e="epochs.end"
+              />
+            </sk-field>
+          </div>
+        </fieldset>
+
+        <fieldset class="sk-ep-set">
+          <legend class="sk-h3">{{ i18n.t('epochs.form.window') }}</legend>
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('epochs.form.enFrom')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+                [value]="draft().enFrom"
+                (input)="set('enFrom', value($event))"
+                data-e2e="epochs.enFrom"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('epochs.form.enTo')"
+              [error]="check().errEnrol ? i18n.t('epochs.error.enrolment') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+                [value]="draft().enTo"
+                (input)="set('enTo', value($event))"
+                data-e2e="epochs.enTo"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('epochs.form.enTime')">
+              <input
+                skInput
+                type="time"
+                [value]="draft().enTime"
+                (input)="set('enTime', value($event))"
+                data-e2e="epochs.enTime"
+              />
+            </sk-field>
+          </div>
+          <div class="sk-help">{{ i18n.t('epochs.form.window.help') }}</div>
+        </fieldset>
+
+        <fieldset class="sk-ep-set">
+          <legend class="sk-h3">{{ i18n.t('epochs.form.closing') }}</legend>
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('epochs.form.clFrom')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+                [value]="draft().clFrom"
+                (input)="set('clFrom', value($event))"
+                data-e2e="epochs.clFrom"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('epochs.form.clTo')"
+              [error]="check().errClosing ? i18n.t('epochs.error.closing') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+                [value]="draft().clTo"
+                (input)="set('clTo', value($event))"
+                data-e2e="epochs.clTo"
+              />
+            </sk-field>
+          </div>
+          <div class="sk-help">{{ i18n.t('epochs.form.closing.help') }}</div>
+        </fieldset>
+
+        @if (check().overlap; as o) {
+          <div class="sk-banner" role="alert" data-e2e="epochs.warn">
+            <sk-icon name="alert" />
+            <div class="sk-ep-warn">
+              <div>
+                <span class="sk-strong" data-e2e="epochs.warn.title">{{
+                  i18n.t('epochs.warn.title', { n: o.number })
+                }}</span>
+                {{ overlapText() }}
+              </div>
+              <sk-field
+                [label]="i18n.t('epochs.form.reason')"
+                [error]="errReason() ? i18n.t('epochs.error.reason') : undefined"
+              >
+                <input
+                  skInput
+                  type="text"
+                  autocomplete="off"
+                  maxlength="500"
+                  [placeholder]="i18n.t('epochs.form.reason.placeholder')"
+                  [value]="reason()"
+                  (input)="reason.set(value($event))"
+                  data-e2e="epochs.reason"
+                />
+              </sk-field>
+            </div>
+          </div>
+        }
+
+        <div class="sk-ep-foot">
+          <div class="sk-actions">
+            <button skButton (click)="reset()" data-e2e="epochs.reset">{{ i18n.t('epochs.reset') }}</button>
+            <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="epochs.save">
+              {{ i18n.t(check().overlap ? 'epochs.saveAnyway' : 'epochs.save') }}
+            </button>
+          </div>
+          <div class="sk-xs sk-muted" role="status" data-e2e="epochs.status">
+            @if (status(); as s) {
+              {{ i18n.t(s.key, s.params) }}
+            }
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <aside class="sk-ep-side">
+      <section class="sk-card sk-ep-legend" aria-labelledby="ep-legend-title" data-e2e="epochs.legend">
+        <h2 class="sk-h3" id="ep-legend-title">{{ i18n.t('epochs.legend.title') }}</h2>
+        <ul class="sk-ep-legend-list">
+          @for (l of legend; track l.key) {
+            <li data-e2e="epochs.legend.item">
+              <span skChip [tone]="l.look.tone" data-e2e="epochs.legend.state"
+                ><sk-icon [name]="l.key === 'epochs.state.closed' ? 'lock' : l.look.icon" />{{ i18n.t(l.key) }}</span
+              >
+              <span class="sk-xs sk-muted sk-grow" data-e2e="epochs.legend.text">{{ i18n.t(l.text) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    </aside>
+  </div>
+}

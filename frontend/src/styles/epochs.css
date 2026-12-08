@@ -1,0 +1,80 @@
+/* The epochs feature (slice 2A.1, board Epochs): what the board expresses with inline styles.
+   Semantic tokens only, no colour literals. */
+
+/* The list scrolls sideways inside its section rather than the page. */
+.sk-ep-scroll {
+  overflow-x: auto;
+}
+
+/* The chosen epoch's Bearbeiten button. */
+.sk-ep-edit {
+  flex: none;
+}
+
+.sk-ep-edit[aria-pressed='true'] {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+  color: var(--sk-primary-text);
+}
+
+/* The form beside the legend from about 720 px, below it on a phone. */
+.sk-ep-form {
+  flex: 2 1 420px;
+  min-width: 0;
+}
+
+.sk-ep-side {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-ep-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.sk-ep-set > legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.sk-ep-warn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-ep-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-ep-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-ep-legend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-ep-legend-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}

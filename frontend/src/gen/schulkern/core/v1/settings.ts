@@ -162,6 +162,23 @@ export interface SchoolSettings {
   subjects: Subject[];
   /** By weekday and position. */
   timeWindows: TimeWindow[];
+  /** The three workload bands, in order (slice 2A.1; shown while the epochs feature is on). */
+  workloadBands: WorkloadBand[];
+}
+
+/**
+ * A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
+ * are tenths of a WS (155 is 15.5 WS); a fixed value has both the same. The lowest value of all bands is
+ * the minimum of a plan.
+ */
+export interface WorkloadBand {
+  fromTenths: number;
+  toTenths: number;
+}
+
+/** The three bands, saved whole. */
+export interface WorkloadBandList {
+  bands: WorkloadBand[];
 }
 
 export interface RoomList {
@@ -212,6 +229,13 @@ export interface SaveSchoolSettingsRequest {
     { $case: "rooms"; rooms: RoomList }
     | { $case: "subjects"; subjects: SubjectList }
     | { $case: "sites"; sites: SiteList }
+    | //
+    /**
+     * The workload bands (slice 2A.1): exactly three, each with a lowest value above 0 and not above its
+     * highest, at most 99.9 WS; INVALID_ARGUMENT "workload_bands:<n>" names the first band to correct
+     * (1–3), "workload_bands" a list that is not three bands long.
+     */
+    { $case: "workloadBands"; workloadBands: WorkloadBandList }
     | undefined;
 }
 
@@ -1258,6 +1282,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     rooms: [],
     subjects: [],
     timeWindows: [],
+    workloadBands: [],
   };
 }
 
@@ -1289,6 +1314,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     for (const v of message.timeWindows) {
       TimeWindow.encode(v!, writer.uint32(66).fork()).join();
+    }
+    for (const v of message.workloadBands) {
+      WorkloadBand.encode(v!, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -1370,6 +1398,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.timeWindows.push(TimeWindow.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.workloadBands.push(WorkloadBand.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1400,6 +1436,11 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : globalThis.Array.isArray(object?.time_windows)
         ? object.time_windows.map((e: any) => TimeWindow.fromJSON(e))
         : [],
+      workloadBands: globalThis.Array.isArray(object?.workloadBands)
+        ? object.workloadBands.map((e: any) => WorkloadBand.fromJSON(e))
+        : globalThis.Array.isArray(object?.workload_bands)
+        ? object.workload_bands.map((e: any) => WorkloadBand.fromJSON(e))
+        : [],
     };
   },
 
@@ -1429,6 +1470,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.timeWindows?.length) {
       obj.timeWindows = message.timeWindows.map((e) => TimeWindow.toJSON(e));
     }
+    if (message.workloadBands?.length) {
+      obj.workloadBands = message.workloadBands.map((e) => WorkloadBand.toJSON(e));
+    }
     return obj;
   },
 
@@ -1451,6 +1495,169 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     message.rooms = object.rooms?.map((e) => Room.fromPartial(e)) || [];
     message.subjects = object.subjects?.map((e) => Subject.fromPartial(e)) || [];
     message.timeWindows = object.timeWindows?.map((e) => TimeWindow.fromPartial(e)) || [];
+    message.workloadBands = object.workloadBands?.map((e) => WorkloadBand.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseWorkloadBand(): WorkloadBand {
+  return { fromTenths: 0, toTenths: 0 };
+}
+
+export const WorkloadBand: MessageFns<WorkloadBand> = {
+  encode(message: WorkloadBand, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fromTenths !== 0) {
+      writer.uint32(8).int32(message.fromTenths);
+    }
+    if (message.toTenths !== 0) {
+      writer.uint32(16).int32(message.toTenths);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WorkloadBand {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWorkloadBand();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.fromTenths = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.toTenths = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WorkloadBand {
+    return {
+      fromTenths: isSet(object.fromTenths)
+        ? globalThis.Number(object.fromTenths)
+        : isSet(object.from_tenths)
+        ? globalThis.Number(object.from_tenths)
+        : 0,
+      toTenths: isSet(object.toTenths)
+        ? globalThis.Number(object.toTenths)
+        : isSet(object.to_tenths)
+        ? globalThis.Number(object.to_tenths)
+        : 0,
+    };
+  },
+
+  toJSON(message: WorkloadBand): unknown {
+    const obj: any = {};
+    if (message.fromTenths !== 0) {
+      obj.fromTenths = Math.round(message.fromTenths);
+    }
+    if (message.toTenths !== 0) {
+      obj.toTenths = Math.round(message.toTenths);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WorkloadBand>): WorkloadBand {
+    return WorkloadBand.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WorkloadBand>): WorkloadBand {
+    const message = createBaseWorkloadBand();
+    message.fromTenths = object.fromTenths ?? 0;
+    message.toTenths = object.toTenths ?? 0;
+    return message;
+  },
+};
+
+function createBaseWorkloadBandList(): WorkloadBandList {
+  return { bands: [] };
+}
+
+export const WorkloadBandList: MessageFns<WorkloadBandList> = {
+  encode(message: WorkloadBandList, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.bands) {
+      WorkloadBand.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WorkloadBandList {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWorkloadBandList();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.bands.push(WorkloadBand.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WorkloadBandList {
+    return {
+      bands: globalThis.Array.isArray(object?.bands) ? object.bands.map((e: any) => WorkloadBand.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: WorkloadBandList): unknown {
+    const obj: any = {};
+    if (message.bands?.length) {
+      obj.bands = message.bands.map((e) => WorkloadBand.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WorkloadBandList>): WorkloadBandList {
+    return WorkloadBandList.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WorkloadBandList>): WorkloadBandList {
+    const message = createBaseWorkloadBandList();
+    message.bands = object.bands?.map((e) => WorkloadBand.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1938,6 +2145,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "sites":
         SiteList.encode(message.section.sites, writer.uint32(66).fork()).join();
         break;
+      case "workloadBands":
+        WorkloadBandList.encode(message.section.workloadBands, writer.uint32(74).fork()).join();
+        break;
     }
     return writer;
   },
@@ -2019,6 +2229,17 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "sites", sites: SiteList.decode(reader, reader.uint32()) };
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.section = {
+              $case: "workloadBands",
+              workloadBands: WorkloadBandList.decode(reader, reader.uint32()),
+            };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2057,6 +2278,10 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "subjects", subjects: SubjectList.fromJSON(object.subjects) }
         : isSet(object.sites)
         ? { $case: "sites", sites: SiteList.fromJSON(object.sites) }
+        : isSet(object.workloadBands)
+        ? { $case: "workloadBands", workloadBands: WorkloadBandList.fromJSON(object.workloadBands) }
+        : isSet(object.workload_bands)
+        ? { $case: "workloadBands", workloadBands: WorkloadBandList.fromJSON(object.workload_bands) }
         : undefined,
     };
   },
@@ -2081,6 +2306,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.subjects = SubjectList.toJSON(message.section.subjects);
     } else if (message.section?.$case === "sites") {
       obj.sites = SiteList.toJSON(message.section.sites);
+    } else if (message.section?.$case === "workloadBands") {
+      obj.workloadBands = WorkloadBandList.toJSON(message.section.workloadBands);
     }
     return obj;
   },
@@ -2128,6 +2355,15 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "sites": {
         if (object.section?.sites !== undefined && object.section?.sites !== null) {
           message.section = { $case: "sites", sites: SiteList.fromPartial(object.section.sites) };
+        }
+        break;
+      }
+      case "workloadBands": {
+        if (object.section?.workloadBands !== undefined && object.section?.workloadBands !== null) {
+          message.section = {
+            $case: "workloadBands",
+            workloadBands: WorkloadBandList.fromPartial(object.section.workloadBands),
+          };
         }
         break;
       }
@@ -2534,6 +2770,8 @@ export const SettingsServiceDefinition = {
      * INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
      * login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
      * outside the demo's domain.
+     * The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
+     * workload bands, "live only").
      * The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
      * moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
      * "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three

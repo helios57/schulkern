@@ -151,5 +151,18 @@
   "sites.duplicate": "Ce site existe déjà.",
   "sites.inUse": "Ce site a encore des classes ou des salles.",
   "audit.title": "Journal",
-  "audit.hint": "Qui a modifié quoi et quand"
+  "audit.hint": "Qui a modifié quoi et quand",
+  "bands.title": "Heures hebdomadaires",
+  "bands.only": "seulement avec les modules",
+  "bands.edit": "Modifier les heures hebdomadaires",
+  "bands.list": "Fourchettes d'heures hebdomadaires",
+  "bands.band": "Fourchette {n}",
+  "bands.range": "{from}–{to} HH",
+  "bands.fixed": "{value} HH",
+  "bands.min": "Minimum {value} HH",
+  "bands.from": "De (HH)",
+  "bands.to": "À (HH)",
+  "bands.error": "Saisir deux nombres, « De » au plus égal à « À ».",
+  "bands.form.help": "Pour une valeur fixe, saisir le même nombre dans « De » et « À ». La valeur la plus basse est le minimum.",
+  "bands.help": "Le coach choisit une fourchette comme objectif pour chaque élève. Si un plan est sous le minimum, un avis apparaît ; le coach peut quand même le confirmer avec un motif."
 }

@@ -774,6 +774,123 @@
         </div>
         <p class="sk-help sk-m0">{{ i18n.t('settings.sites.help') }}</p>
       </section>
+
+      <!-- Wochenstunden (slice 2A.1): only with the epochs feature -->
+      @if (showBands()) {
+        <section class="sk-card sk-st-card" aria-labelledby="st-t-bands" data-e2e="settings.bands">
+          <div class="sk-st-head">
+            <h2 class="sk-h3" id="st-t-bands">
+              {{ i18n.t('settings.bands.title') }} <span skChip>{{ i18n.t('settings.bands.only') }}</span>
+            </h2>
+            @if (editing() !== 'bands') {
+              <button
+                skButton
+                variant="ghost"
+                class="sk-st-edit"
+                [attr.aria-label]="i18n.t('settings.bands.edit')"
+                [disabled]="editing() !== null"
+                (click)="open('bands')"
+                data-e2e="settings.bands.edit"
+              >
+                {{ i18n.t('settings.edit') }}
+              </button>
+            }
+          </div>
+          @if (editing() === 'bands') {
+            <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('bands')">
+              @for (b of bands(); track $index) {
+                <fieldset class="sk-st-set" data-e2e="settings.bands.band">
+                  <legend class="sk-label">{{ i18n.t('settings.bands.band', { n: $index + 1 }) }}</legend>
+                  <div class="sk-st-band">
+                    <sk-field [label]="i18n.t('settings.bands.from')">
+                      <input
+                        skInput
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        class="sk-num"
+                        [value]="b.from"
+                        [attr.aria-invalid]="tried() && bandCheck().bad.has($index) ? 'true' : null"
+                        (input)="setBand($index, { from: value($event) })"
+                        data-e2e="settings.bands.from"
+                      />
+                    </sk-field>
+                    <sk-field [label]="i18n.t('settings.bands.to')">
+                      <input
+                        skInput
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        class="sk-num"
+                        [value]="b.to"
+                        [attr.aria-invalid]="tried() && bandCheck().bad.has($index) ? 'true' : null"
+                        (input)="setBand($index, { to: value($event) })"
+                        data-e2e="settings.bands.to"
+                      />
+                    </sk-field>
+                  </div>
+                  @if (tried() && bandCheck().bad.has($index)) {
+                    <p class="sk-error sk-m0" role="alert" data-e2e="settings.bands.error">
+                      <sk-icon name="alert" />{{ i18n.t('settings.bands.error') }}
+                    </p>
+                  }
+                </fieldset>
+              }
+              <p class="sk-help sk-m0">{{ i18n.t('settings.bands.form.help') }}</p>
+              @if (formError(); as e) {
+                <p class="sk-error sk-m0" role="alert" data-e2e="settings.bands.failed">
+                  {{ i18n.t(e.key, e.params) }}
+                </p>
+              }
+              <div class="sk-actions">
+                <button skButton (click)="cancel()" data-e2e="settings.bands.cancel">
+                  {{ i18n.t('settings.cancel') }}
+                </button>
+                <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.bands.save">
+                  {{ i18n.t('settings.save') }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <ul class="sk-st-list" [attr.aria-label]="i18n.t('settings.bands.list')">
+              @for (r of bandRows().rows; track r.n) {
+                <li class="sk-sm sk-st-bandrow" data-e2e="settings.bands.row">
+                  <span class="sk-muted sk-st-bandname">{{ i18n.t('settings.bands.band', { n: r.n }) }}</span>
+                  <span class="sk-strong sk-num sk-grow" data-e2e="settings.bands.range">{{ r.range }}</span>
+                  @if (r.isMin) {
+                    <span skChip tone="primary" data-e2e="settings.bands.min">{{
+                      i18n.t('settings.bands.min', { value: bandRows().min })
+                    }}</span>
+                  }
+                </li>
+              }
+            </ul>
+            <div class="sk-st-bars" aria-hidden="true">
+              <div class="sk-st-track">
+                @for (r of bandRows().rows; track r.n) {
+                  <span class="sk-st-bar" [style.left.%]="r.left" [style.width.%]="r.width"></span>
+                }
+              </div>
+              <div class="sk-xs sk-muted sk-num sk-st-scale">
+                <span>{{ i18n.t('settings.bands.fixed', { value: 0 }) }}</span><span>{{
+                  i18n.t('settings.bands.fixed', { value: bandRows().scale })
+                }}</span>
+              </div>
+            </div>
+            <p class="sk-help sk-m0">{{ i18n.t('settings.bands.help') }}</p>
+          }
+          @if (stale() === 'bands') {
+            <p class="sk-error sk-m0" role="alert" data-e2e="settings.bands.stale">
+              {{ i18n.t('settings.error.stale') }}
+            </p>
+          }
+          <div class="sk-xs sk-muted" role="status" data-e2e="settings.bands.saved">
+            @if (saved()?.section === 'bands') {
+              {{ i18n.t('settings.saved', { time: saved()!.time }) }}
+            }
+          </div>
+        </section>
+      }
     </div>
   </div>
 }

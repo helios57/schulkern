@@ -1,0 +1,59 @@
+package epochs_test
+
+import (
+	"context"
+	"testing"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// registrar keeps what a feature registers, as a gRPC server would.
+type registrar map[string]any
+
+func (r registrar) RegisterService(sd *grpc.ServiceDesc, impl any) { r[sd.ServiceName] = impl }
+
+// Enabled, the feature registers its CatalogService; disabled, the service answers UNIMPLEMENTED
+// (ADR-24).
+func TestFeature_enabledAndDisabled(t *testing.T) {
+	name := epochsv1.CatalogService_ServiceDesc.ServiceName
+	on, err := feature.New([]feature.Feature{epochs.Feature()}, []string{epochs.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := registrar{}
+	if err := on.Start(feature.Deps{}, got, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got[name]; !ok || on.Unimplemented("/"+name+"/ListEpochs") {
+		t.Fatalf("enabled: %v", got)
+	}
+
+	off, err := feature.New([]feature.Feature{epochs.Feature()}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stub *grpc.ServiceDesc
+	capture := capturing(func(sd *grpc.ServiceDesc) { stub = sd })
+	if err := off.Start(feature.Deps{}, capture, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !off.Unimplemented("/" + name + "/SaveEpoch") {
+		t.Error("disabled: SaveEpoch is not UNIMPLEMENTED")
+	}
+	for _, m := range stub.Methods {
+		_, err := m.Handler(nil, context.Background(), func(any) error { return nil }, nil)
+		if status.Code(err) != codes.Unimplemented {
+			t.Errorf("disabled %s: %v", m.MethodName, err)
+		}
+	}
+}
+
+type capturing func(*grpc.ServiceDesc)
+
+func (c capturing) RegisterService(sd *grpc.ServiceDesc, _ any) { c(sd) }

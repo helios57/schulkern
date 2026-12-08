@@ -378,6 +378,8 @@
   "filter.site": "Standort",
   "filter.allSites": "Alle Standorte",
   "audit.settings.time_windows": "Zeitfenster",
+  "audit.settings.workload_bands": "Wochenstunden",
+  "audit.settings.epoch": "Epochen",
   "audit.room.added": "Raum hinzugefügt: {name}",
   "audit.room.renamed": "Raum umbenannt: {before} → {after}",
   "audit.room.removed": "Raum entfernt: {name}",

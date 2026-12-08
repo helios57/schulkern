@@ -40,9 +40,12 @@ describe('feature routes', () => {
         SessionStore,
         provideRouter([
           ...featureRoutes({
-            fixture: () => {
-              loads++;
-              return Promise.resolve([{ path: '', component: FixturePage }]);
+            fixture: {
+              feature: 'fixture',
+              loadChildren: () => {
+                loads++;
+                return Promise.resolve([{ path: '', component: FixturePage }]);
+              },
             },
           }),
           { path: '**', component: FallbackPage },
@@ -59,9 +62,10 @@ describe('feature routes', () => {
     return { harness, store, loads: () => loads, asked: () => asked };
   }
 
-  it('knows no feature yet: the shell gets no feature route', () => {
-    expect(Object.keys(featureCatalog)).toEqual([]);
-    expect(featureRoutes()).toEqual([]);
+  it('knows the epochs feature under /modules', () => {
+    expect(Object.keys(featureCatalog)).toEqual(['modules']);
+    expect(featureCatalog['modules']?.feature).toBe('epochs');
+    expect(featureRoutes().map((r) => r.path)).toEqual(['modules']);
   });
 
   it('loads an enabled feature lazily, asking WhoAmI first on a deep link', async () => {

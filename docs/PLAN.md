@@ -9,10 +9,10 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestone 2A come next in the two lanes of [§1a](#1a-lanes-and-merges), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2A |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Next slice** | 2A.1 (epochs, lane A) and 2A.4 (offerings, lane B); then 2A in its two lanes |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1 |
-| **Steps green** | 111 of 394 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `46990e0`; slice 1D.1 on top, gates green |
+| **Next slice** | 2A.2 (modules), then 2A in its two lanes (2A.4 needs 2A.1 and 2A.2) |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1 |
+| **Steps green** | 115 of 394 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Last green commit** | `0cd00b9`; slice 2A.1 on top, gates green |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -75,7 +75,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 | **Profiling** | `ci/profile.sh` after every slice: Go CPU, heap and allocation profiles, the slowest SQL with plans, transfer size and a browser trace per new screen. The slice report names the hot spots and fixes; numbers are compared with `ci/profile-baseline.tsv` (K1: binary 11.5 MB, idle RSS 12.6 MB, initial bundle 67.7 KB gzip, start screen 71.0 KB in 4 requests), and a regression needs a fix or a stated reason. |
 | **Review** | A fresh agent reviews every slice; before every push to `main`, Opus agents review the exact diff at least twice, one after the other, the last one fresh and after the last fix ([AGENTS §10](../AGENTS.md)); a security review closes every milestone; both run once more on the phase diff. |
 | **Ownership** | A subagent owns the backend package, proto package, frontend area and spec files named in its slice and lane ([§1a](#1a-lanes-and-merges)). Only the orchestrator edits migration numbers, `e2e/steps.tsv`, this plan, the counts and the gate configuration. |
-| **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of the slices under *Finished slices* (Status) need exactly one tagged test that `passed` in the Playwright report (`core-only`) or `go test -json`; every other step may be missing or a tagged `test.fixme`, and those of the milestones under *Milestone* are listed in the CI output; the orchestrator adds a slice to *Finished slices* on its branch before the gates and the reviews (AGENTS §10); a tag without a row fails. |
+| **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of the slices under *Finished slices* (Status) need exactly one tagged test that `passed` in the Playwright report (`core-only`; phase 2 in `alone-epochs`) or `go test -json`; every other step may be missing or a tagged `test.fixme`, and those of the milestones under *Milestone* are listed in the CI output; the orchestrator adds a slice to *Finished slices* on its branch before the gates and the reviews (AGENTS §10); a tag without a row fails. |
 | **Milestone end** | Full suite green, security review done, image built by CI (the test and demo instance follow `main` by themselves), a GitHub release with the journey videos and the making-of (V1), Status updated, the owner told what to try (the *Owner can test* line). |
 
 **Test architecture** ([ADR-11](DECISIONS.md), AGENTS §6.8), built in K1 and used by every slice:

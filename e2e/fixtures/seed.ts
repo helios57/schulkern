@@ -84,6 +84,19 @@ export interface Addition {
   class?: string;
 }
 
+/** An epoch of the school year (seed v4, slice 2A.1). */
+export interface SeedEpoch {
+  number: number;
+  firstDay: string;
+  lastDay: string;
+  enrolmentFirstDay: string;
+  enrolmentLastDay: string;
+  /** "HH:MM", Europe/Zurich. */
+  enrolmentClosesAt: string;
+  closingFirstDay: string;
+  closingLastDay: string;
+}
+
 export interface Seed {
   school: { name: string; shortName: string };
   /** The school year of the fixture instant with its holidays (seed v3, slice 1B.1); days as YYYY-MM-DD. */
@@ -94,7 +107,11 @@ export interface Seed {
     rooms: string[];
     subjects: { name: string; prefix: string }[];
     timeWindows: { weekday: number; start: string; end: string; label: string }[];
+    /** The workload bands in tenths of a WS, [from, to] (slice 2A.1). */
+    workloadBands: { from: number; to: number }[];
   };
+  /** The epochs of the school year (seed v4, slice 2A.1); days as YYYY-MM-DD. */
+  epochs: SeedEpoch[];
   people: {
     mirjam: SeedPerson;
     nora: SeedPerson;

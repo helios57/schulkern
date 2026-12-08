@@ -1,0 +1,201 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { zurichTime } from '../../../core/format/zurich-time';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { numericDate, parseDate, value } from '../../../core/people/labels';
+import { Button } from '../../../ui/button';
+import { Chip } from '../../../ui/chip';
+import { Field, Input } from '../../../ui/field';
+import { Icon } from '../../../ui/icon';
+import { EpochsApi } from '../epochs.api';
+import { EpochDraft, STATE_LOOK, checkDraft, dayMonth, draftOf, emptyDraft, rangeText } from './epochs';
+
+/** The status line below the form: a text and its parameters. */
+interface StatusLine {
+  key: I18nKey;
+  params?: Readonly<Record<string, string>>;
+}
+
+/**
+ * The epochs of the school year (board Epochs, slice 2A.1; UJ-17.S29, E14, E15): the list with the
+ * state that follows from the dates on the server's clock, and the form of the chosen epoch. An end
+ * before the start and a closing week outside the epoch are refused; an overlap with another epoch
+ * warns, and the school admin saves it only with a reason (EPOCHS_OVERLAP, ADR-23), which marks the
+ * epoch and goes to the audit trail. *Verwerfen* drops unsaved input.
+ */
+@Component({
+  selector: 'sk-epochs-page',
+  imports: [Button, Chip, Field, Icon, Input],
+  templateUrl: './epochs.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EpochsPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(EpochsApi);
+
+  protected readonly value = value;
+  protected readonly rangeText = rangeText;
+  protected readonly look = STATE_LOOK;
+
+  protected readonly epochs = signal<readonly Epoch[]>([]);
+  protected readonly loaded = signal(false);
+  protected readonly failed = signal(false);
+  private readonly yearFirst = signal<LocalDate | undefined>(undefined);
+  private readonly yearLast = signal<LocalDate | undefined>(undefined);
+  /** "2026/27"; "" without a school year. */
+  protected readonly year = computed(() => {
+    const a = this.yearFirst();
+    const b = this.yearLast();
+    return a && b ? `${a.year}/${String(b.year % 100).padStart(2, '0')}` : '';
+  });
+
+  /** The epoch in the form: its ID, or "" for a new one. */
+  protected readonly selected = signal('');
+  protected readonly draft = signal<EpochDraft>(emptyDraft());
+  protected readonly reason = signal('');
+  protected readonly tried = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly status = signal<StatusLine | null>(null);
+  /** One key per opened form: a repeated click or a retry after a lost answer saves once. */
+  private key = crypto.randomUUID();
+
+  protected readonly check = computed(() => checkDraft(this.draft(), this.epochs(), this.selected()));
+  /** The number of the epoch in the form (the next one for a new epoch). */
+  protected readonly number = computed(
+    () => this.epochs().find((e) => e.id === this.selected())?.number ?? this.epochs().length + 1,
+  );
+  protected readonly isNew = computed(() => !this.epochs().some((e) => e.id === this.selected()));
+  protected readonly errReason = computed(() => this.tried() && !!this.check().overlap && !this.reason().trim());
+  /** The banner's sentence about the overlap. */
+  protected readonly overlapText = computed(() => {
+    const o = this.check().overlap;
+    if (!o) return '';
+    const d = this.draft();
+    return this.i18n.t('epochs.warn.text', {
+      self: String(this.number()),
+      selfRange: rangeText(parseDate(d.start), parseDate(d.end)),
+      other: String(o.number),
+      otherRange: o.range,
+      from: dayMonth(o.from),
+      to: numericDate(o.to),
+    });
+  });
+
+  /** The four states and the mark between the window and the start, as the legend explains them. */
+  protected readonly legend: readonly { key: I18nKey; text: I18nKey; look: (typeof STATE_LOOK)[EpochState] }[] = [
+    { key: 'epochs.state.planned', text: 'epochs.legend.planned', look: STATE_LOOK[EpochState.EPOCH_STATE_PLANNED] },
+    { key: 'epochs.state.open', text: 'epochs.legend.open', look: STATE_LOOK[EpochState.EPOCH_STATE_ENROLMENT_OPEN] },
+    { key: 'epochs.state.closed', text: 'epochs.legend.closed', look: STATE_LOOK[EpochState.EPOCH_STATE_PLANNED] },
+    { key: 'epochs.state.running', text: 'epochs.legend.running', look: STATE_LOOK[EpochState.EPOCH_STATE_RUNNING] },
+    { key: 'epochs.state.done', text: 'epochs.legend.done', look: STATE_LOOK[EpochState.EPOCH_STATE_DONE] },
+  ];
+
+  constructor() {
+    void this.load(true);
+  }
+
+  private async load(pickFirst: boolean): Promise<void> {
+    try {
+      const answer = await this.api.listEpochs();
+      this.epochs.set(answer.epochs);
+      this.yearFirst.set(answer.yearFirstDay);
+      this.yearLast.set(answer.yearLastDay);
+      if (pickFirst && answer.epochs[0]) this.pick(answer.epochs[0]);
+      this.failed.set(false);
+    } catch (error) {
+      console.warn('the epochs did not load', error);
+      this.failed.set(true);
+    } finally {
+      this.loaded.set(true);
+    }
+  }
+
+  /** Opens the form of a saved epoch. */
+  protected pick(e: Epoch): void {
+    this.selected.set(e.id);
+    this.draft.set(draftOf(e));
+    this.fresh();
+  }
+
+  /** Opens the form of a new epoch. */
+  protected add(): void {
+    this.selected.set('');
+    this.draft.set(emptyDraft());
+    this.fresh();
+  }
+
+  private fresh(): void {
+    this.reason.set('');
+    this.tried.set(false);
+    this.status.set(null);
+    this.key = crypto.randomUUID();
+  }
+
+  protected set(field: keyof EpochDraft, text: string): void {
+    this.draft.update((d) => ({ ...d, [field]: text }));
+    this.tried.set(false);
+    this.status.set(null);
+  }
+
+  /** Verwerfen: the form shows the saved epoch again. */
+  protected reset(): void {
+    const saved = this.epochs().find((e) => e.id === this.selected());
+    if (saved) this.pick(saved);
+    else this.add();
+    this.status.set({ key: 'epochs.status.reset' });
+  }
+
+  protected async save(): Promise<void> {
+    if (this.saving()) return;
+    this.tried.set(true);
+    const c = this.check();
+    const d = this.draft();
+    if (!d.start.trim() || !d.end.trim()) {
+      this.status.set({ key: 'epochs.status.missingEnds' });
+      return;
+    }
+    if (!c.dates) {
+      this.status.set({ key: 'epochs.status.fix' });
+      return;
+    }
+    if (c.overlap && !this.reason().trim()) {
+      this.status.set(null);
+      return;
+    }
+    this.saving.set(true);
+    try {
+      const answer = await this.api.saveEpoch({
+        idempotencyKey: this.key,
+        id: this.selected(),
+        dates: c.dates,
+        overrideReason: c.overlap ? this.reason().trim() : '',
+      });
+      if (!answer.epoch) {
+        // The server found an overlap the list did not show yet: the banner asks for the reason.
+        await this.load(false);
+        this.status.set(null);
+        return;
+      }
+      const time = answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '';
+      await this.load(false);
+      this.pick(answer.epoch);
+      this.status.set({
+        key: answer.epoch.overridden ? 'epochs.status.savedOverride' : 'epochs.status.saved',
+        params: { time },
+      });
+    } catch (error) {
+      console.warn('saving the epoch failed', error);
+      this.status.set({
+        key:
+          error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT
+            ? 'epochs.status.fix'
+            : 'epochs.status.failed',
+      });
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

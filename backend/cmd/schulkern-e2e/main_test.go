@@ -204,14 +204,14 @@ func TestRun_refusesOtherEnvironments(t *testing.T) {
 	}
 }
 
-// The build knows no feature yet (slice K7): any name in SCHULKERN_FEATURES refuses the start (the
-// clone of the refused start is dropped; the gate's leftover check would find it).
+// A name in SCHULKERN_FEATURES that the build does not know refuses the start (the clone of the
+// refused start is dropped; the gate's leftover check would find it). The build knows epochs (2A.1).
 func TestRun_refusesAnUnknownFeature(t *testing.T) {
 	err := run(context.Background(), func(k string) string {
-		return map[string]string{"SCHULKERN_ENV": "development", "SCHULKERN_FEATURES": "epochs"}[k]
+		return map[string]string{"SCHULKERN_ENV": "development", "SCHULKERN_FEATURES": "meals"}[k]
 	}, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), `SCHULKERN_FEATURES names the unknown feature "epochs" (known: none)`) {
-		t.Fatalf("SCHULKERN_FEATURES=epochs: %v", err)
+	if err == nil || !strings.Contains(err.Error(), `SCHULKERN_FEATURES names the unknown feature "meals" (known: epochs)`) {
+		t.Fatalf("SCHULKERN_FEATURES=meals: %v", err)
 	}
 }
 

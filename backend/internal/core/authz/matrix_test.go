@@ -16,6 +16,7 @@ import (
 	// TestMatrix_seesEveryProtoFile fails until it is.
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
@@ -120,6 +121,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows":    schoolAdmin,
 	// Administrative audit trail (slice 1B.3): R school admin and DPO, – everyone else.
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries": auditReaders,
+	// The epochs of the year (slice 2A.1): the row "School settings, rooms, subjects, time windows,
+	// epochs of the year": ✓ school admin, – everyone else (the secretary too).
+	"/schulkern.epochs.v1.CatalogService/ListEpochs": schoolAdmin,
+	"/schulkern.epochs.v1.CatalogService/SaveEpoch":  schoolAdmin,
 	// Chore lists (slice 1D.1): R own children, R own, ◐ own class, R secretary, ✓ school admin; the
 	// changes: ◐ own class (the class teacher; the service refuses another class, UJ-19.E1) and ✓
 	// school admin.

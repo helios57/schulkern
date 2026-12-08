@@ -1,0 +1,308 @@
+// Package catalog is the catalog of the epochs feature (PLAN Phase 2, DATA-MODEL §4). Slice 2A.1
+// brings the epochs of the school year (REQ-CUST-ACAD-006, ADR-27; UJ-17.S29, E14, E15): their days,
+// the enrolment window and the closing week, and the state that follows from these dates and the
+// injected clock. Modules and offerings join with their slices.
+package catalog
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+)
+
+// DB is what the package needs from a pool or a transaction.
+type DB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Dates are the days of an epoch as the school admin enters them; every day is a calendar day (UTC
+// midnight), both ends inclusive. The enrolment window opens at the start of EnrolFirst and closes on
+// EnrolLast at ClosesAt ("HH:MM"), Europe/Zurich.
+type Dates struct {
+	First, Last               time.Time
+	EnrolFirst, EnrolLast     time.Time
+	ClosesAt                  string
+	ClosingFirst, ClosingLast time.Time
+}
+
+// Epoch is a saved epoch.
+type Epoch struct {
+	ID     string
+	YearID string
+	Number int
+	Dates
+	DrawSeed int64
+	// Overridden is set when the school admin saved it over an overlap with a reason.
+	Overridden bool
+}
+
+// State is the state of an epoch, from its dates and the clock alone.
+type State int
+
+const (
+	Planned State = iota + 1
+	EnrolmentOpen
+	Running
+	Done
+)
+
+// Status is an epoch's state at an instant, with its two marks.
+type Status struct {
+	State State
+	// ClosingWeekNow: running, and today lies in the closing week.
+	ClosingWeekNow bool
+	// EnrolmentClosed: planned, after the enrolment window closed.
+	EnrolmentClosed bool
+}
+
+// ErrInvalid is an input the epochs refuse; the error names the field after a colon.
+var ErrInvalid = errors.New("epochs: invalid")
+
+func invalid(field string) error { return fmt.Errorf("%w: %s", ErrInvalid, field) }
+
+// Day is the calendar day of an instant in Europe/Zurich, as UTC midnight.
+func Day(t time.Time) time.Time {
+	z := t.In(clock.Zurich)
+	return time.Date(z.Year(), z.Month(), z.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// closesAt reads "HH:MM" as minutes after midnight.
+func closesAt(s string) (h, m int, ok bool) {
+	hs, ms, found := strings.Cut(s, ":")
+	if !found || len(hs) != 2 || len(ms) != 2 {
+		return 0, 0, false
+	}
+	h, err1 := strconv.Atoi(hs)
+	m, err2 := strconv.Atoi(ms)
+	return h, m, err1 == nil && err2 == nil && h >= 0 && h <= 23 && m >= 0 && m <= 59
+}
+
+// Window is the enrolment window as instants: [opens, closes).
+func (d Dates) Window() (opens, closes time.Time) {
+	h, m, _ := closesAt(d.ClosesAt)
+	opens = time.Date(d.EnrolFirst.Year(), d.EnrolFirst.Month(), d.EnrolFirst.Day(), 0, 0, 0, 0, clock.Zurich)
+	closes = time.Date(d.EnrolLast.Year(), d.EnrolLast.Month(), d.EnrolLast.Day(), h, m, 0, 0, clock.Zurich)
+	return opens, closes
+}
+
+// Check refuses dates that cannot be saved: "dates" for a missing day or time, "end" for an end
+// before the start, "closing_week" for a closing week outside the epoch, "enrolment_window" for a
+// window that closes before it opens. The overlap with another epoch is a warning, not checked here.
+func Check(d Dates) error {
+	for _, t := range []time.Time{d.First, d.Last, d.EnrolFirst, d.EnrolLast, d.ClosingFirst, d.ClosingLast} {
+		if t.IsZero() {
+			return invalid("dates")
+		}
+	}
+	if _, _, ok := closesAt(d.ClosesAt); !ok {
+		return invalid("dates")
+	}
+	if d.Last.Before(d.First) {
+		return invalid("end")
+	}
+	if d.ClosingLast.Before(d.ClosingFirst) || d.ClosingFirst.Before(d.First) || d.ClosingLast.After(d.Last) {
+		return invalid("closing_week")
+	}
+	if opens, closes := d.Window(); !closes.After(opens) {
+		return invalid("enrolment_window")
+	}
+	return nil
+}
+
+// StatusAt is the epoch's state at the instant now.
+func (d Dates) StatusAt(now time.Time) Status {
+	today := Day(now)
+	switch {
+	case today.After(d.Last):
+		return Status{State: Done}
+	case !today.Before(d.First):
+		return Status{State: Running, ClosingWeekNow: !today.Before(d.ClosingFirst) && !today.After(d.ClosingLast)}
+	}
+	opens, closes := d.Window()
+	switch {
+	case now.Before(opens):
+		return Status{State: Planned}
+	case now.Before(closes):
+		return Status{State: EnrolmentOpen}
+	}
+	return Status{State: Planned, EnrolmentClosed: true}
+}
+
+// Overlap is another epoch whose days meet the dates, and the days both would run.
+type Overlap struct {
+	Epoch       Epoch
+	First, Last time.Time
+}
+
+// FindOverlap returns the epoch of others (the lowest number) whose days meet d, leaving out the
+// epoch with the ID self; ok is false when none does.
+func FindOverlap(d Dates, self string, others []Epoch) (o Overlap, ok bool) {
+	for _, e := range others {
+		if e.ID == self || d.First.After(e.Last) || d.Last.Before(e.First) {
+			continue
+		}
+		first, last := d.First, d.Last
+		if e.First.After(first) {
+			first = e.First
+		}
+		if e.Last.Before(last) {
+			last = e.Last
+		}
+		return Overlap{Epoch: e, First: first, Last: last}, true
+	}
+	return Overlap{}, false
+}
+
+// Year is a school year: the one that holds today, else the next one.
+type Year struct {
+	ID          string
+	First, Last time.Time
+}
+
+// YearOf finds the school year that holds today (a day), else the next one; ok is false without one.
+func YearOf(ctx context.Context, db DB, today time.Time) (y Year, ok bool, err error) {
+	err = db.QueryRow(ctx, `
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		WHERE upper(period) > $1::date
+		ORDER BY lower(period)
+		LIMIT 1`, today.Format(time.DateOnly)).Scan(&y.ID, &y.First, &y.Last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Year{}, false, nil
+	}
+	if err != nil {
+		return Year{}, false, fmt.Errorf("epochs: reading the school year: %w", err)
+	}
+	return y, true, nil
+}
+
+const selectEpoch = `
+	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
+	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
+	       draw_seed, override_reason IS NOT NULL
+	FROM epochs`
+
+func scanEpoch(row pgx.Row) (Epoch, error) {
+	var e Epoch
+	var opens, closes time.Time
+	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
+		&e.DrawSeed, &e.Overridden)
+	if err != nil {
+		return Epoch{}, err
+	}
+	e.EnrolFirst, e.EnrolLast = Day(opens), Day(closes)
+	e.ClosesAt = closes.In(clock.Zurich).Format("15:04")
+	return e, nil
+}
+
+// List returns the epochs of a school year by number.
+func List(ctx context.Context, db DB, yearID string) ([]Epoch, error) {
+	rows, err := db.Query(ctx, selectEpoch+` WHERE academic_year_id = $1::uuid ORDER BY number`, yearID)
+	if err != nil {
+		return nil, fmt.Errorf("epochs: listing: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Epoch, error) { return scanEpoch(row) })
+	if err != nil {
+		return nil, fmt.Errorf("epochs: listing: %w", err)
+	}
+	return out, nil
+}
+
+// ErrNotFound means no epoch has the ID.
+var ErrNotFound = errors.New("epochs: not found")
+
+// Get returns one epoch, locked for the rest of the transaction.
+func Get(ctx context.Context, tx DB, id string) (Epoch, error) {
+	e, err := scanEpoch(tx.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid FOR UPDATE`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Epoch{}, ErrNotFound
+	}
+	if err != nil {
+		return Epoch{}, fmt.Errorf("epochs: reading: %w", err)
+	}
+	return e, nil
+}
+
+// LockYear takes the school year's row for the rest of the transaction: two saves of its epochs run
+// one after the other, so neither misses the other's overlap or number.
+func LockYear(ctx context.Context, tx DB, yearID string) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM academic_years WHERE academic_year_id = $1::uuid FOR UPDATE`, yearID); err != nil {
+		return fmt.Errorf("epochs: locking the school year: %w", err)
+	}
+	return nil
+}
+
+// RandomSeed is the seed of a new epoch's draw (DATA-MODEL §4).
+func RandomSeed() int64 {
+	var b [8]byte
+	_, _ = rand.Read(b[:]) // crypto/rand.Read never fails (Go 1.24+)
+	return int64(binary.BigEndian.Uint64(b[:]) >> 1)
+}
+
+// Override is the school admin's reason to save over an overlap; empty Reason clears the mark.
+type Override struct {
+	Reason string
+	By     string
+	At     time.Time
+}
+
+func ranges(d Dates) (period, closing string, opens, closes time.Time) {
+	opens, closes = d.Window()
+	day := func(t time.Time) string { return t.Format(time.DateOnly) }
+	period = "[" + day(d.First) + "," + day(d.Last.AddDate(0, 0, 1)) + ")"
+	closing = "[" + day(d.ClosingFirst) + "," + day(d.ClosingLast.AddDate(0, 0, 1)) + ")"
+	return period, closing, opens, closes
+}
+
+// Insert creates an epoch of the year with the next number and the seed of its draw. Check has
+// passed; the caller holds LockYear.
+func Insert(ctx context.Context, tx DB, yearID string, d Dates, seed int64, o Override) (Epoch, error) {
+	if err := Check(d); err != nil {
+		return Epoch{}, err
+	}
+	period, closing, opens, closes := ranges(d)
+	var id string
+	err := tx.QueryRow(ctx, `
+		INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed,
+		                    override_reason, override_by, override_at)
+		VALUES ($1::uuid, (SELECT coalesce(max(number), 0) + 1 FROM epochs WHERE academic_year_id = $1::uuid),
+		        $2::daterange, tstzrange($3, $4), $5::daterange, $6, NULLIF($7, ''), NULLIF($8, '')::uuid, $9)
+		RETURNING epoch_id::text`,
+		yearID, period, opens, closes, closing, seed, o.Reason, o.By, overrideAt(o)).Scan(&id)
+	if err != nil {
+		return Epoch{}, fmt.Errorf("epochs: creating: %w", err)
+	}
+	return Get(ctx, tx, id)
+}
+
+// Update changes an epoch's dates and its override mark. The caller has checked the dates (Check) and holds LockYear.
+func Update(ctx context.Context, tx DB, id string, d Dates, o Override) (Epoch, error) {
+	period, closing, opens, closes := ranges(d)
+	_, err := tx.Exec(ctx, `
+		UPDATE epochs SET active_period = $2::daterange, enrolment_window = tstzrange($3, $4), closing_week = $5::daterange,
+		                  override_reason = NULLIF($6, ''), override_by = NULLIF($7, '')::uuid, override_at = $8
+		WHERE epoch_id = $1::uuid`,
+		id, period, opens, closes, closing, o.Reason, o.By, overrideAt(o))
+	if err != nil {
+		return Epoch{}, fmt.Errorf("epochs: changing: %w", err)
+	}
+	return Get(ctx, tx, id)
+}
+
+func overrideAt(o Override) *time.Time {
+	if o.Reason == "" {
+		return nil
+	}
+	return &o.At
+}

@@ -1,0 +1,110 @@
+// CatalogService of the epochs feature (PROTO-CONTRACTS §3, epochs.v1). Slice 2A.1 brings the epochs
+// of the school year (REQ-CUST-ACAD-006, ADR-27; UJ-17.S29, E14, E15): their dates, the enrolment
+// window and the closing week, with the state that follows from the dates. Modules and offerings join
+// with their slices. A disabled feature answers UNIMPLEMENTED (ADR-24).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Authorization (PROTO-CONTRACTS §5): the row "School settings, rooms, subjects, time windows, epochs
+// of the year" of PROFILES §3, the school admin alone.
+service CatalogService {
+  // The epochs of the school year that holds today, else of the next one, by number.
+  rpc ListEpochs(ListEpochsRequest) returns (ListEpochsResponse);
+  // Creates an epoch (no id; it gets the next number of the year) or changes one. Nobody gets a notice
+  // while the epoch has no released offerings (PROFILES §3). INVALID_ARGUMENT names the field: "end"
+  // (the end lies before the start), "closing_week" (not inside the epoch, or its end before its
+  // start), "enrolment_window" (it closes before it opens), "dates" (a date or the time is missing or
+  // impossible), "id", "idempotency_key", "override_reason" (longer than 500). NOT_FOUND for an
+  // unknown id; FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap
+  // with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is
+  // saved and the answer names the overlap; with one the epoch is saved, marked as an override and
+  // audited.
+  rpc SaveEpoch(SaveEpochRequest) returns (SaveEpochResponse);
+}
+
+// The state of an epoch: it follows from the dates and the server's clock alone.
+enum EpochState {
+  EPOCH_STATE_UNSPECIFIED = 0;
+  // Before the enrolment window, or between its end and the start (then enrolment_closed is set).
+  EPOCH_STATE_PLANNED = 1;
+  // The enrolment window is open.
+  EPOCH_STATE_ENROLMENT_OPEN = 2;
+  // Between the first and the last day.
+  EPOCH_STATE_RUNNING = 3;
+  // After the last day.
+  EPOCH_STATE_DONE = 4;
+}
+
+// The days and the window of an epoch as the form edits them.
+message EpochDates {
+  // The first and the last day of the epoch.
+  schulkern.common.v1.LocalDate first_day = 1;
+  schulkern.common.v1.LocalDate last_day = 2;
+  // The enrolment window opens at the start of its first day and closes on its last day at closes_at.
+  schulkern.common.v1.LocalDate enrolment_first_day = 3;
+  schulkern.common.v1.LocalDate enrolment_last_day = 4;
+  // "HH:MM" in Europe/Zurich.
+  string enrolment_closes_at = 5;
+  // The closing week (*Abschlusswoche*), inside the epoch.
+  schulkern.common.v1.LocalDate closing_first_day = 6;
+  schulkern.common.v1.LocalDate closing_last_day = 7;
+}
+
+message Epoch {
+  string id = 1;
+  // 1, 2, … within the school year.
+  int32 number = 2;
+  EpochDates dates = 3;
+  EpochState state = 4;
+  // Running and today lies in the closing week.
+  bool closing_week_now = 5;
+  // Planned, after the enrolment window closed.
+  bool enrolment_closed = 6;
+  // Saved over an overlap with a reason (the Override chip).
+  bool overridden = 7;
+}
+
+message ListEpochsRequest {}
+
+message ListEpochsResponse {
+  // By number.
+  repeated Epoch epochs = 1;
+  // The school year they belong to; unset without one.
+  schulkern.common.v1.LocalDate year_first_day = 2;
+  schulkern.common.v1.LocalDate year_last_day = 3;
+}
+
+message SaveEpochRequest {
+  // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // Empty for a new epoch.
+  string id = 2;
+  EpochDates dates = 3;
+  // The school admin's reason to save over an overlap; empty without one.
+  string override_reason = 4;
+}
+
+// The other epoch the dates overlap and the days both would run.
+message EpochOverlap {
+  int32 number = 1;
+  EpochDates dates = 2;
+  schulkern.common.v1.LocalDate first_day = 3;
+  schulkern.common.v1.LocalDate last_day = 4;
+}
+
+message SaveEpochResponse {
+  // Soft rules that held the save back ("EPOCHS_OVERLAP"); empty when it was saved.
+  repeated string warnings = 1;
+  // With EPOCHS_OVERLAP: the overlap.
+  EpochOverlap overlap = 2;
+  // The epoch as saved; unset when a warning held the save back.
+  Epoch epoch = 3;
+  // When it was saved (the server's clock).
+  google.protobuf.Timestamp saved_at = 4;
+}

@@ -22,9 +22,11 @@ import {
   subjectErrors,
 } from './lists';
 import { SettingsApi } from './settings.api';
+import { BandDraft, bandDrafts, checkBands, formatWs, minimum } from './bands';
+import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
 
-type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites';
+type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites' | 'bands';
 
 /** The grades the login can start from (HarmoS): 5. to 9. Klasse; 9 is OS 7, the default. */
 export const LOGIN_GRADES: readonly number[] = [7, 8, 9, 10, 11];
@@ -74,7 +76,7 @@ interface ServerError {
  * from which students get their own login. Each card is read first and edited after *Bearbeiten*; one
  * card is edited at a time, *Abbrechen* drops the edit, *Speichern* saves that section and says when.
  * Slice 1B.2 adds the rooms, the subjects with their code prefix, the sites with the classes and rooms
- * on each (UJ-17.S50, S51, S62) and the link to the time windows. The languages, workload bands and the
+ * on each (UJ-17.S50, S51, S62) and the link to the time windows. Slice 2A.1 adds the workload bands while the epochs feature is on (UJ-17.E26). The languages and the
  * links to the theme and the audit trail join with their slices.
  */
 @Component({
@@ -87,6 +89,7 @@ interface ServerError {
 export class SettingsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SettingsApi);
+  private readonly session = inject(SessionStore);
 
   protected readonly value = value;
   protected readonly checked = checked;
@@ -168,6 +171,35 @@ export class SettingsPage {
       (n, blocks) =>
         blocks.length ? this.i18n.t('settings.tw.line.blocks', { n, blocks: blocks.join(', ') }) : String(n),
     );
+  });
+
+  /** The workload bands (slice 2A.1): only while the epochs feature is on (UJ-17.S23). */
+  protected readonly showBands = computed(() => this.session.features().includes('epochs'));
+  protected readonly bands = signal<readonly BandDraft[]>([]);
+  protected readonly bandCheck = computed(() => checkBands(this.bands()));
+  /** The saved bands as the card lists them, with the minimum and the bar of each. */
+  protected readonly bandRows = computed(() => {
+    const saved = this.settings()?.workloadBands ?? [];
+    const locale = this.i18n.locale();
+    const min = minimum(saved);
+    const top = Math.max(300, Math.ceil(Math.max(0, ...saved.map((b) => b.toTenths)) / 100) * 100);
+    return {
+      min: formatWs(min, locale),
+      scale: formatWs(top, locale),
+      rows: saved.map((b, i) => ({
+        n: i + 1,
+        range:
+          b.fromTenths === b.toTenths
+            ? this.i18n.t('settings.bands.fixed', { value: formatWs(b.fromTenths, locale) })
+            : this.i18n.t('settings.bands.range', {
+                from: formatWs(b.fromTenths, locale),
+                to: formatWs(b.toTenths, locale),
+              }),
+        isMin: b.fromTenths === min,
+        left: (100 * b.fromTenths) / top,
+        width: (100 * Math.max(b.toTenths - b.fromTenths, 5)) / top,
+      })),
+    };
   });
 
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
@@ -257,6 +289,8 @@ export class SettingsPage {
         google: !!s.signIn?.google,
         grade: s.signIn?.loginGrade || OS_START,
       });
+    } else if (section === 'bands') {
+      this.bands.set(bandDrafts(s.workloadBands, this.i18n.locale()));
     } else if (section === 'rooms') {
       this.rooms.set(s.rooms.map((r) => ({ key: listKey(), id: r.id, name: r.name, inUse: r.inUse })));
     } else if (section === 'subjects') {
@@ -365,6 +399,10 @@ export class SettingsPage {
     this.calendar.update((d) => ({ ...d, holidays: d.holidays.filter((h) => h.id !== id) }));
   }
 
+  protected setBand(index: number, patch: Partial<BandDraft>): void {
+    this.bands.update((rows) => rows.map((b, i) => (i === index ? { ...b, ...patch } : b)));
+  }
+
   protected setSignIn(patch: Partial<SignInDraft>): void {
     this.signIn.update((d) => ({ ...d, ...patch }));
   }
@@ -419,6 +457,15 @@ export class SettingsPage {
         idempotencyKey: this.key,
         expectedVersion: this.openedVersion,
         section: { $case: 'subjects', subjects: { subjects } },
+      });
+    }
+    if (section === 'bands') {
+      const bands = this.bandCheck().bands;
+      if (!bands) return Promise.resolve();
+      return this.send(section, {
+        idempotencyKey: this.key,
+        expectedVersion: this.openedVersion,
+        section: { $case: 'workloadBands', workloadBands: { bands } },
       });
     }
     if (section === 'sites') {

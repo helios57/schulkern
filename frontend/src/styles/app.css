@@ -10,6 +10,8 @@
 @import './invitations.css';
 /* The notification list (slice 1A.9): board Notifications and the bell of the shell. */
 @import './notifications.css';
+/* The epochs of the year (slice 2A.1, feature epochs): board Epochs. */
+@import './epochs.css';
 html,
 body {
   height: 100%;

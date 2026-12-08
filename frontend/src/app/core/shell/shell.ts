@@ -134,6 +134,8 @@ export class Shell {
   protected readonly office = computed(() => officeView(this.session.view()));
   /** The school admin's view has the settings (slice 1B.1). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  /** The epochs feature is on: the school admin's menu has *Module* (slice 2A.1, its epochs of the year). */
+  protected readonly modules = computed(() => this.session.features().includes('epochs'));
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
   protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** The socket is down and being restored: the system banner says so (live region). */

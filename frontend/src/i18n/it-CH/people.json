@@ -378,6 +378,8 @@
   "filter.site": "Sede",
   "filter.allSites": "Tutte le sedi",
   "audit.settings.time_windows": "Fasce orarie",
+  "audit.settings.workload_bands": "Ore settimanali",
+  "audit.settings.epoch": "Epoche",
   "audit.room.added": "Aula aggiunta: {name}",
   "audit.room.renamed": "Aula rinominata: {before} → {after}",
   "audit.room.removed": "Aula rimossa: {name}",

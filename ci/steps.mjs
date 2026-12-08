@@ -10,7 +10,7 @@
 //     4. the other steps of the milestones in Status (a list) may be missing or test.fixme and are listed.
 //   node ci/steps.mjs check --playwright=<report.json> --go=<go-test.json>   also the gate on the results:
 //     5. the test of every step of a finished slice has run and passed: a Playwright step in the
-//        project core-only of the JSON report (a "Phone" step also in the project phone), a Go
+//        project core-only (phase 2: alone-epochs) of the JSON report (a "Phone" step also in the project phone), a Go
 //        step as a "pass" event of `go test -json`;
 //     6. every test of the Playwright report, tagged or not, in every project, ran and passed.
 //        The one exception is a tagged test.fixme of a slice that is not finished.
@@ -450,8 +450,10 @@ function findTags() {
 
 // ---- results of the test runs -------------------------------------------------------------------
 
-// The project whose result counts for a Playwright step (the phone project repeats @phone steps).
+// The project whose result counts for a Playwright step (the phone project repeats @phone steps): core
+// (phases 0 and 1) in core-only, the epochs feature (phase 2) in alone-epochs (AGENTS.md §6.4).
 const PROJECT = 'core-only';
+const projectOf = (row) => (row.phase === '2' ? 'alone-epochs' : PROJECT);
 const PHONE_PROJECT = 'phone';
 
 const passedIn = (run) => {
@@ -518,7 +520,7 @@ function loadResults(phone) {
         if (tagged.length !== 1)
           return `the Playwright report holds ${tagged.length} tests with this tag (commented out, or not collected?)`;
         // A step listed under "Phone" counts only when it also passed at 390 px.
-        for (const project of phone.has(row.step) ? [PROJECT, PHONE_PROJECT] : [PROJECT]) {
+        for (const project of phone.has(row.step) ? [projectOf(row), PHONE_PROJECT] : [projectOf(row)]) {
           const run = (tagged[0].tests ?? []).find((t) => t.projectName === project);
           if (!run) return `the test did not run in the project ${project}`;
           if (!passedIn(run)) return `the test did not pass in the project ${project} (${describeRun(run)})`;

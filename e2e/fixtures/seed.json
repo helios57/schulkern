@@ -239,8 +239,74 @@
         "end": "11:45",
         "label": "Coaching"
       }
+    ],
+    "workloadBands": [
+      {
+        "from": 160,
+        "to": 180
+      },
+      {
+        "from": 220,
+        "to": 240
+      },
+      {
+        "from": 280,
+        "to": 280
+      }
     ]
   },
+  "epochs": [
+    {
+      "number": 1,
+      "firstDay": "2026-08-17",
+      "lastDay": "2026-10-09",
+      "enrolmentFirstDay": "2026-07-20",
+      "enrolmentLastDay": "2026-07-31",
+      "enrolmentClosesAt": "18:00",
+      "closingFirstDay": "2026-10-05",
+      "closingLastDay": "2026-10-09"
+    },
+    {
+      "number": 2,
+      "firstDay": "2026-10-26",
+      "lastDay": "2026-12-18",
+      "enrolmentFirstDay": "2026-09-28",
+      "enrolmentLastDay": "2026-10-09",
+      "enrolmentClosesAt": "18:00",
+      "closingFirstDay": "2026-12-14",
+      "closingLastDay": "2026-12-18"
+    },
+    {
+      "number": 3,
+      "firstDay": "2027-01-04",
+      "lastDay": "2027-02-19",
+      "enrolmentFirstDay": "2026-12-07",
+      "enrolmentLastDay": "2026-12-18",
+      "enrolmentClosesAt": "18:00",
+      "closingFirstDay": "2027-02-15",
+      "closingLastDay": "2027-02-19"
+    },
+    {
+      "number": 4,
+      "firstDay": "2027-03-01",
+      "lastDay": "2027-04-23",
+      "enrolmentFirstDay": "2027-02-01",
+      "enrolmentLastDay": "2027-02-12",
+      "enrolmentClosesAt": "18:00",
+      "closingFirstDay": "2027-04-19",
+      "closingLastDay": "2027-04-23"
+    },
+    {
+      "number": 5,
+      "firstDay": "2027-05-03",
+      "lastDay": "2027-07-02",
+      "enrolmentFirstDay": "2027-04-05",
+      "enrolmentLastDay": "2027-04-16",
+      "enrolmentClosesAt": "18:00",
+      "closingFirstDay": "2027-06-28",
+      "closingLastDay": "2027-07-02"
+    }
+  ],
   "people": {
     "mirjam": {
       "persona": "UP-01",

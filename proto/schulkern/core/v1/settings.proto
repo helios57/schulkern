@@ -26,6 +26,8 @@ service SettingsService {
   // INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
   // login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
   // outside the demo's domain.
+  // The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
+  // workload bands, "live only").
   // The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
   // moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
   // "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
@@ -146,6 +148,21 @@ message SchoolSettings {
   repeated Subject subjects = 7;
   // By weekday and position.
   repeated TimeWindow time_windows = 8;
+  // The three workload bands, in order (slice 2A.1; shown while the epochs feature is on).
+  repeated WorkloadBand workload_bands = 9;
+}
+
+// A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
+// are tenths of a WS (155 is 15.5 WS); a fixed value has both the same. The lowest value of all bands is
+// the minimum of a plan.
+message WorkloadBand {
+  int32 from_tenths = 1;
+  int32 to_tenths = 2;
+}
+
+// The three bands, saved whole.
+message WorkloadBandList {
+  repeated WorkloadBand bands = 1;
 }
 
 message RoomList {
@@ -191,6 +208,10 @@ message SaveSchoolSettingsRequest {
     RoomList rooms = 6;
     SubjectList subjects = 7;
     SiteList sites = 8;
+    // The workload bands (slice 2A.1): exactly three, each with a lowest value above 0 and not above its
+    // highest, at most 99.9 WS; INVALID_ARGUMENT "workload_bands:<n>" names the first band to correct
+    // (1–3), "workload_bands" a list that is not three bands long.
+    WorkloadBandList workload_bands = 9;
   }
 }
 

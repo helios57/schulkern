@@ -48,6 +48,8 @@ type SettingsServiceClient interface {
 	// INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
 	// login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
 	// outside the demo's domain.
+	// The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
+	// workload bands, "live only").
 	// The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
 	// moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
 	// "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
@@ -120,6 +122,8 @@ type SettingsServiceServer interface {
 	// INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
 	// login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
 	// outside the demo's domain.
+	// The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
+	// workload bands, "live only").
 	// The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
 	// moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
 	// "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three

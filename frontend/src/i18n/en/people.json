@@ -378,6 +378,8 @@
   "filter.site": "Site",
   "filter.allSites": "All sites",
   "audit.settings.time_windows": "Time windows",
+  "audit.settings.workload_bands": "Weekly hours",
+  "audit.settings.epoch": "Epochs",
   "audit.room.added": "Room added: {name}",
   "audit.room.renamed": "Room renamed: {before} → {after}",
   "audit.room.removed": "Room removed: {name}",

@@ -506,3 +506,41 @@ func TestSaveCalendar_aLastSchoolDayBeforeTodayIsRefused(t *testing.T) {
 		t.Fatalf("the last school day today: %v", err)
 	}
 }
+
+// The workload bands (slice 2A.1; UJ-17.E26): three bands, each from above 0 and not above its to;
+// a save is one audit row.
+func TestSaveSchoolSettings_workloadBands(t *testing.T) {
+	s := newSite(t, "")
+	admin := s.as(seed.Karin.Persona)
+	bands := func(values ...int32) *corev1.SaveSchoolSettingsRequest {
+		list := &corev1.WorkloadBandList{}
+		for i := 0; i+1 < len(values); i += 2 {
+			list.Bands = append(list.Bands, &corev1.WorkloadBand{FromTenths: values[i], ToTenths: values[i+1]})
+		}
+		return &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_WorkloadBands{WorkloadBands: list}}
+	}
+	got := s.get().GetWorkloadBands()
+	if len(got) != 3 || got[0].GetFromTenths() != 160 || got[2].GetToTenths() != 280 {
+		t.Fatalf("the default bands: %v", got)
+	}
+	for want, req := range map[string]*corev1.SaveSchoolSettingsRequest{
+		"workload_bands:2": bands(150, 180, 240, 220, 280, 280),
+		"workload_bands:1": bands(0, 180, 220, 240, 280, 280),
+		"workload_bands:3": bands(150, 180, 220, 240, 280, 1000),
+		"workload_bands":   bands(150, 180),
+	} {
+		if _, err := s.save(admin, req); status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != want {
+			t.Errorf("%s: %v", want, err)
+		}
+	}
+	out, err := s.save(admin, bands(150, 180, 220, 240, 280, 280))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := out.GetSettings().GetWorkloadBands(); b[0].GetFromTenths() != 150 || b[1].GetToTenths() != 240 {
+		t.Errorf("saved: %v", b)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'workload_bands' AND after_value = '[["15.0","18.0"],["22.0","24.0"],["28.0","28.0"]]'`); n != 1 {
+		t.Errorf("%d audit rows", n)
+	}
+}

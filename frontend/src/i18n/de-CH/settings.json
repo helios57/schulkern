@@ -151,5 +151,18 @@
   "sites.duplicate": "Diesen Standort gibt es schon.",
   "sites.inUse": "Dieser Standort hat noch Klassen oder Räume.",
   "audit.title": "Protokoll",
-  "audit.hint": "Wer hat was wann geändert"
+  "audit.hint": "Wer hat was wann geändert",
+  "bands.title": "Wochenstunden",
+  "bands.only": "nur mit Modulen",
+  "bands.edit": "Wochenstunden bearbeiten",
+  "bands.list": "Bänder für Wochenstunden",
+  "bands.band": "Band {n}",
+  "bands.range": "{from}–{to} WS",
+  "bands.fixed": "{value} WS",
+  "bands.min": "Minimum {value} WS",
+  "bands.from": "Von (WS)",
+  "bands.to": "Bis (WS)",
+  "bands.error": "Bitte zwei Zahlen eingeben, «Von» höchstens so gross wie «Bis».",
+  "bands.form.help": "Für einen festen Wert bei «Von» und «Bis» dieselbe Zahl eingeben. Der tiefste Wert ist das Minimum.",
+  "bands.help": "Der Coach wählt für jede Schülerin und jeden Schüler ein Band als Ziel. Liegt ein Plan unter dem Minimum, erscheint ein Hinweis; der Coach kann ihn mit Begründung trotzdem bestätigen."
 }

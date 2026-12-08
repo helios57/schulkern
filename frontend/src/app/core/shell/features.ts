@@ -2,12 +2,24 @@ import { inject } from '@angular/core';
 import { CanMatchFn, LoadChildren, Routes } from '@angular/router';
 import { SessionStore } from '../rpc/session.store';
 
+/** A feature's lazy route tree under a path of the signed-in shell. */
+export interface FeatureEntry {
+  /** The feature's name as WhoAmI lists it (SCHULKERN_FEATURES). */
+  feature: string;
+  loadChildren: LoadChildren;
+}
+
 /**
- * The features the frontend knows (ADR-24), each with its lazy route tree under /<name>. A feature
- * is reachable only when WhoAmI lists it (SCHULKERN_FEATURES on the server): otherwise its routes do
- * not match and its code is never downloaded. Empty until the first feature (epochs, phase 2).
+ * The features the frontend knows (ADR-24), each with its lazy route tree, by path. A feature is
+ * reachable only when WhoAmI lists it (SCHULKERN_FEATURES on the server): otherwise its routes do not
+ * match and its code is never downloaded. The epochs feature lives under /modules (*Module*).
  */
-export const featureCatalog: Readonly<Record<string, LoadChildren>> = {};
+export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
+  modules: {
+    feature: 'epochs',
+    loadChildren: () => import('../../features/epochs/epochs.routes').then((m) => m.epochsRoutes),
+  },
+};
 
 /**
  * A match guard for one feature: WhoAmI lists it. On a deep link the guard runs before the shell's
@@ -22,10 +34,10 @@ export const featureOn =
   };
 
 /** The routes of the catalog's features, for the signed-in shell's children. */
-export function featureRoutes(catalog: Readonly<Record<string, LoadChildren>> = featureCatalog): Routes {
-  return Object.entries(catalog).map(([name, loadChildren]) => ({
-    path: name,
-    canMatch: [featureOn(name)],
-    loadChildren,
+export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = featureCatalog): Routes {
+  return Object.entries(catalog).map(([path, entry]) => ({
+    path,
+    canMatch: [featureOn(entry.feature)],
+    loadChildren: entry.loadChildren,
   }));
 }

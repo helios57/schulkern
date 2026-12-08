@@ -75,6 +75,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.ChoreService/AssignChore":      ActionChoresWrite,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    ActionChoresWrite,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      ActionChoresWrite,
+	// The epochs of the year (slice 2A.1, feature epochs): the row "School settings, rooms, subjects,
+	// time windows, epochs of the year", the school admin alone (PROTO-CONTRACTS §5).
+	"/schulkern.epochs.v1.CatalogService/ListEpochs": ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/SaveEpoch":  ActionSettings,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

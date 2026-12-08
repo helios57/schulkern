@@ -145,6 +145,9 @@ func Fill(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 	if err := writeLists(ctx, tx); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
+	if err := writeEpochs(ctx, tx, now); err != nil {
+		return fmt.Errorf("seed: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
@@ -215,22 +218,48 @@ func Export() []byte {
 		Name   string `json:"name"`
 		Prefix string `json:"prefix"`
 	}
+	type band struct {
+		From int `json:"from"`
+		To   int `json:"to"`
+	}
 	type lists struct {
 		Rooms       []string  `json:"rooms"`
 		Subjects    []subject `json:"subjects"`
 		TimeWindows []window  `json:"timeWindows"`
+		// The workload bands in tenths of a WS (the default of a new school, slice 2A.1).
+		WorkloadBands []band `json:"workloadBands"`
 	}
 	ls := lists{Rooms: Rooms}
+	for _, b := range settings.DefaultBands {
+		ls.WorkloadBands = append(ls.WorkloadBands, band{b.From, b.To})
+	}
 	for _, s := range Subjects {
 		ls.Subjects = append(ls.Subjects, subject{s.Name, s.Prefix})
 	}
 	for _, w := range Windows() {
 		ls.TimeWindows = append(ls.TimeWindows, window{w.Weekday, w.Start, w.End, w.Label})
 	}
+	// The epochs of the school year (seed v4, slice 2A.1), days as YYYY-MM-DD.
+	type epoch struct {
+		Number       int    `json:"number"`
+		FirstDay     string `json:"firstDay"`
+		LastDay      string `json:"lastDay"`
+		EnrolFirst   string `json:"enrolmentFirstDay"`
+		EnrolLast    string `json:"enrolmentLastDay"`
+		ClosesAt     string `json:"enrolmentClosesAt"`
+		ClosingFirst string `json:"closingFirstDay"`
+		ClosingLast  string `json:"closingLastDay"`
+	}
+	eps := []epoch{}
+	for _, e := range Epochs(from, to) {
+		d := func(t time.Time) string { return t.Format(time.DateOnly) }
+		eps = append(eps, epoch{e.Number, d(e.First), d(e.Last), d(e.EnrolFirst), d(e.EnrolLast), e.ClosesAt, d(e.ClosingFirst), d(e.ClosingLast)})
+	}
 	out, err := json.MarshalIndent(struct {
 		School       school         `json:"school"`
 		Calendar     calendar       `json:"calendar"`
 		Lists        lists          `json:"lists"`
+		Epochs       []epoch        `json:"epochs"`
 		People       people         `json:"people"`
 		UnknownEmail string         `json:"unknownEmail"`
 		Roster       exportedRoster `json:"roster"`
@@ -239,6 +268,7 @@ func Export() []byte {
 		School:   school{Name: SchoolName, ShortName: SchoolShortName},
 		Calendar: cal,
 		Lists:    ls,
+		Epochs:   eps,
 		People: people{Mirjam: exported(Mirjam), Nora: exported(Nora), Lukas: exported(Lukas), Elena: exported(Elena), Beat: exported(Beat),
 			Claudia: exported(Claudia), Thomas: exported(Thomas), Karin: exported(Karin), Marc: exported(Marc), Andrea: exported(Andrea)},
 		UnknownEmail: UnknownEmail,

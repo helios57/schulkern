@@ -151,5 +151,18 @@
   "sites.duplicate": "Questa sede esiste già.",
   "sites.inUse": "Questa sede ha ancora classi o aule.",
   "audit.title": "Registro",
-  "audit.hint": "Chi ha modificato cosa e quando"
+  "audit.hint": "Chi ha modificato cosa e quando",
+  "bands.title": "Ore settimanali",
+  "bands.only": "solo con i moduli",
+  "bands.edit": "Modifica le ore settimanali",
+  "bands.list": "Fasce di ore settimanali",
+  "bands.band": "Fascia {n}",
+  "bands.range": "{from}–{to} OS",
+  "bands.fixed": "{value} OS",
+  "bands.min": "Minimo {value} OS",
+  "bands.from": "Da (OS)",
+  "bands.to": "A (OS)",
+  "bands.error": "Inserire due numeri, «Da» al massimo uguale ad «A».",
+  "bands.form.help": "Per un valore fisso inserire lo stesso numero in «Da» e «A». Il valore più basso è il minimo.",
+  "bands.help": "Il coach sceglie per ogni allievo una fascia come obiettivo. Se un piano è sotto il minimo appare un avviso; il coach può comunque confermarlo con una motivazione."
 }

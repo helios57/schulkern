@@ -664,7 +664,9 @@ type SchoolSettings struct {
 	Rooms    []*Room    `protobuf:"bytes,6,rep,name=rooms,proto3" json:"rooms,omitempty"`
 	Subjects []*Subject `protobuf:"bytes,7,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	// By weekday and position.
-	TimeWindows   []*TimeWindow `protobuf:"bytes,8,rep,name=time_windows,json=timeWindows,proto3" json:"time_windows,omitempty"`
+	TimeWindows []*TimeWindow `protobuf:"bytes,8,rep,name=time_windows,json=timeWindows,proto3" json:"time_windows,omitempty"`
+	// The three workload bands, in order (slice 2A.1; shown while the epochs feature is on).
+	WorkloadBands []*WorkloadBand `protobuf:"bytes,9,rep,name=workload_bands,json=workloadBands,proto3" json:"workload_bands,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -755,6 +757,113 @@ func (x *SchoolSettings) GetTimeWindows() []*TimeWindow {
 	return nil
 }
 
+func (x *SchoolSettings) GetWorkloadBands() []*WorkloadBand {
+	if x != nil {
+		return x.WorkloadBands
+	}
+	return nil
+}
+
+// A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
+// are tenths of a WS (155 is 15.5 WS); a fixed value has both the same. The lowest value of all bands is
+// the minimum of a plan.
+type WorkloadBand struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FromTenths    int32                  `protobuf:"varint,1,opt,name=from_tenths,json=fromTenths,proto3" json:"from_tenths,omitempty"`
+	ToTenths      int32                  `protobuf:"varint,2,opt,name=to_tenths,json=toTenths,proto3" json:"to_tenths,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkloadBand) Reset() {
+	*x = WorkloadBand{}
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkloadBand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkloadBand) ProtoMessage() {}
+
+func (x *WorkloadBand) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkloadBand.ProtoReflect.Descriptor instead.
+func (*WorkloadBand) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *WorkloadBand) GetFromTenths() int32 {
+	if x != nil {
+		return x.FromTenths
+	}
+	return 0
+}
+
+func (x *WorkloadBand) GetToTenths() int32 {
+	if x != nil {
+		return x.ToTenths
+	}
+	return 0
+}
+
+// The three bands, saved whole.
+type WorkloadBandList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bands         []*WorkloadBand        `protobuf:"bytes,1,rep,name=bands,proto3" json:"bands,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkloadBandList) Reset() {
+	*x = WorkloadBandList{}
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkloadBandList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkloadBandList) ProtoMessage() {}
+
+func (x *WorkloadBandList) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkloadBandList.ProtoReflect.Descriptor instead.
+func (*WorkloadBandList) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *WorkloadBandList) GetBands() []*WorkloadBand {
+	if x != nil {
+		return x.Bands
+	}
+	return nil
+}
+
 type RoomList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Rooms         []*Room                `protobuf:"bytes,1,rep,name=rooms,proto3" json:"rooms,omitempty"`
@@ -764,7 +873,7 @@ type RoomList struct {
 
 func (x *RoomList) Reset() {
 	*x = RoomList{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -776,7 +885,7 @@ func (x *RoomList) String() string {
 func (*RoomList) ProtoMessage() {}
 
 func (x *RoomList) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -789,7 +898,7 @@ func (x *RoomList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomList.ProtoReflect.Descriptor instead.
 func (*RoomList) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RoomList) GetRooms() []*Room {
@@ -808,7 +917,7 @@ type SubjectList struct {
 
 func (x *SubjectList) Reset() {
 	*x = SubjectList{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -820,7 +929,7 @@ func (x *SubjectList) String() string {
 func (*SubjectList) ProtoMessage() {}
 
 func (x *SubjectList) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -833,7 +942,7 @@ func (x *SubjectList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubjectList.ProtoReflect.Descriptor instead.
 func (*SubjectList) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SubjectList) GetSubjects() []*Subject {
@@ -854,7 +963,7 @@ type SiteAssignment struct {
 
 func (x *SiteAssignment) Reset() {
 	*x = SiteAssignment{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -866,7 +975,7 @@ func (x *SiteAssignment) String() string {
 func (*SiteAssignment) ProtoMessage() {}
 
 func (x *SiteAssignment) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -879,7 +988,7 @@ func (x *SiteAssignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteAssignment.ProtoReflect.Descriptor instead.
 func (*SiteAssignment) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SiteAssignment) GetId() string {
@@ -908,7 +1017,7 @@ type SiteList struct {
 
 func (x *SiteList) Reset() {
 	*x = SiteList{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -920,7 +1029,7 @@ func (x *SiteList) String() string {
 func (*SiteList) ProtoMessage() {}
 
 func (x *SiteList) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -933,7 +1042,7 @@ func (x *SiteList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteList.ProtoReflect.Descriptor instead.
 func (*SiteList) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SiteList) GetSites() []*Site {
@@ -965,7 +1074,7 @@ type GetSchoolSettingsRequest struct {
 
 func (x *GetSchoolSettingsRequest) Reset() {
 	*x = GetSchoolSettingsRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -977,7 +1086,7 @@ func (x *GetSchoolSettingsRequest) String() string {
 func (*GetSchoolSettingsRequest) ProtoMessage() {}
 
 func (x *GetSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -990,7 +1099,7 @@ func (x *GetSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSchoolSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{15}
 }
 
 type GetSchoolSettingsResponse struct {
@@ -1002,7 +1111,7 @@ type GetSchoolSettingsResponse struct {
 
 func (x *GetSchoolSettingsResponse) Reset() {
 	*x = GetSchoolSettingsResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1014,7 +1123,7 @@ func (x *GetSchoolSettingsResponse) String() string {
 func (*GetSchoolSettingsResponse) ProtoMessage() {}
 
 func (x *GetSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1027,7 +1136,7 @@ func (x *GetSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetSchoolSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetSchoolSettingsResponse) GetSettings() *SchoolSettings {
@@ -1054,6 +1163,7 @@ type SaveSchoolSettingsRequest struct {
 	//	*SaveSchoolSettingsRequest_Rooms
 	//	*SaveSchoolSettingsRequest_Subjects
 	//	*SaveSchoolSettingsRequest_Sites
+	//	*SaveSchoolSettingsRequest_WorkloadBands
 	Section       isSaveSchoolSettingsRequest_Section `protobuf_oneof:"section"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1061,7 +1171,7 @@ type SaveSchoolSettingsRequest struct {
 
 func (x *SaveSchoolSettingsRequest) Reset() {
 	*x = SaveSchoolSettingsRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1073,7 +1183,7 @@ func (x *SaveSchoolSettingsRequest) String() string {
 func (*SaveSchoolSettingsRequest) ProtoMessage() {}
 
 func (x *SaveSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1086,7 +1196,7 @@ func (x *SaveSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSchoolSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveSchoolSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SaveSchoolSettingsRequest) GetIdempotencyKey() string {
@@ -1164,6 +1274,15 @@ func (x *SaveSchoolSettingsRequest) GetSites() *SiteList {
 	return nil
 }
 
+func (x *SaveSchoolSettingsRequest) GetWorkloadBands() *WorkloadBandList {
+	if x != nil {
+		if x, ok := x.Section.(*SaveSchoolSettingsRequest_WorkloadBands); ok {
+			return x.WorkloadBands
+		}
+	}
+	return nil
+}
+
 type isSaveSchoolSettingsRequest_Section interface {
 	isSaveSchoolSettingsRequest_Section()
 }
@@ -1194,6 +1313,13 @@ type SaveSchoolSettingsRequest_Sites struct {
 	Sites *SiteList `protobuf:"bytes,8,opt,name=sites,proto3,oneof"`
 }
 
+type SaveSchoolSettingsRequest_WorkloadBands struct {
+	// The workload bands (slice 2A.1): exactly three, each with a lowest value above 0 and not above its
+	// highest, at most 99.9 WS; INVALID_ARGUMENT "workload_bands:<n>" names the first band to correct
+	// (1–3), "workload_bands" a list that is not three bands long.
+	WorkloadBands *WorkloadBandList `protobuf:"bytes,9,opt,name=workload_bands,json=workloadBands,proto3,oneof"`
+}
+
 func (*SaveSchoolSettingsRequest_School) isSaveSchoolSettingsRequest_Section() {}
 
 func (*SaveSchoolSettingsRequest_Calendar) isSaveSchoolSettingsRequest_Section() {}
@@ -1206,6 +1332,8 @@ func (*SaveSchoolSettingsRequest_Subjects) isSaveSchoolSettingsRequest_Section()
 
 func (*SaveSchoolSettingsRequest_Sites) isSaveSchoolSettingsRequest_Section() {}
 
+func (*SaveSchoolSettingsRequest_WorkloadBands) isSaveSchoolSettingsRequest_Section() {}
+
 type SaveSchoolSettingsResponse struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Settings *SchoolSettings        `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
@@ -1217,7 +1345,7 @@ type SaveSchoolSettingsResponse struct {
 
 func (x *SaveSchoolSettingsResponse) Reset() {
 	*x = SaveSchoolSettingsResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1229,7 +1357,7 @@ func (x *SaveSchoolSettingsResponse) String() string {
 func (*SaveSchoolSettingsResponse) ProtoMessage() {}
 
 func (x *SaveSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1242,7 +1370,7 @@ func (x *SaveSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSchoolSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveSchoolSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SaveSchoolSettingsResponse) GetSettings() *SchoolSettings {
@@ -1272,7 +1400,7 @@ type SaveTimeWindowsRequest struct {
 
 func (x *SaveTimeWindowsRequest) Reset() {
 	*x = SaveTimeWindowsRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1284,7 +1412,7 @@ func (x *SaveTimeWindowsRequest) String() string {
 func (*SaveTimeWindowsRequest) ProtoMessage() {}
 
 func (x *SaveTimeWindowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1297,7 +1425,7 @@ func (x *SaveTimeWindowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimeWindowsRequest.ProtoReflect.Descriptor instead.
 func (*SaveTimeWindowsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SaveTimeWindowsRequest) GetIdempotencyKey() string {
@@ -1331,7 +1459,7 @@ type SaveTimeWindowsResponse struct {
 
 func (x *SaveTimeWindowsResponse) Reset() {
 	*x = SaveTimeWindowsResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1343,7 +1471,7 @@ func (x *SaveTimeWindowsResponse) String() string {
 func (*SaveTimeWindowsResponse) ProtoMessage() {}
 
 func (x *SaveTimeWindowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1356,7 +1484,7 @@ func (x *SaveTimeWindowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimeWindowsResponse.ProtoReflect.Descriptor instead.
 func (*SaveTimeWindowsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SaveTimeWindowsResponse) GetSettings() *SchoolSettings {
@@ -1384,7 +1512,7 @@ type SchoolSettingsChanged struct {
 
 func (x *SchoolSettingsChanged) Reset() {
 	*x = SchoolSettingsChanged{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1396,7 +1524,7 @@ func (x *SchoolSettingsChanged) String() string {
 func (*SchoolSettingsChanged) ProtoMessage() {}
 
 func (x *SchoolSettingsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1409,7 +1537,7 @@ func (x *SchoolSettingsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SchoolSettingsChanged.ProtoReflect.Descriptor instead.
 func (*SchoolSettingsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SchoolSettingsChanged) GetSettings() *SchoolSettings {
@@ -1467,7 +1595,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\aends_at\x18\x05 \x01(\tR\x06endsAt\x125\n" +
 	"\x04kind\x18\x06 \x01(\x0e2!.schulkern.core.v1.TimeWindowKindR\x04kind\x12\x14\n" +
 	"\x05label\x18\a \x01(\tR\x05label\x12\x15\n" +
-	"\x06in_use\x18\b \x01(\bR\x05inUse\"\xb8\x03\n" +
+	"\x06in_use\x18\b \x01(\bR\x05inUse\"\x80\x04\n" +
 	"\x0eSchoolSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolIdentityR\x06school\x12=\n" +
 	"\bcalendar\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolCalendarR\bcalendar\x12:\n" +
@@ -1476,7 +1604,14 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\x05sites\x18\x05 \x03(\v2\x17.schulkern.core.v1.SiteR\x05sites\x12-\n" +
 	"\x05rooms\x18\x06 \x03(\v2\x17.schulkern.core.v1.RoomR\x05rooms\x126\n" +
 	"\bsubjects\x18\a \x03(\v2\x1a.schulkern.core.v1.SubjectR\bsubjects\x12@\n" +
-	"\ftime_windows\x18\b \x03(\v2\x1d.schulkern.core.v1.TimeWindowR\vtimeWindows\"9\n" +
+	"\ftime_windows\x18\b \x03(\v2\x1d.schulkern.core.v1.TimeWindowR\vtimeWindows\x12F\n" +
+	"\x0eworkload_bands\x18\t \x03(\v2\x1f.schulkern.core.v1.WorkloadBandR\rworkloadBands\"L\n" +
+	"\fWorkloadBand\x12\x1f\n" +
+	"\vfrom_tenths\x18\x01 \x01(\x05R\n" +
+	"fromTenths\x12\x1b\n" +
+	"\tto_tenths\x18\x02 \x01(\x05R\btoTenths\"I\n" +
+	"\x10WorkloadBandList\x125\n" +
+	"\x05bands\x18\x01 \x03(\v2\x1f.schulkern.core.v1.WorkloadBandR\x05bands\"9\n" +
 	"\bRoomList\x12-\n" +
 	"\x05rooms\x18\x01 \x03(\v2\x17.schulkern.core.v1.RoomR\x05rooms\"E\n" +
 	"\vSubjectList\x126\n" +
@@ -1490,7 +1625,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\x05rooms\x18\x03 \x03(\v2!.schulkern.core.v1.SiteAssignmentR\x05rooms\"\x1a\n" +
 	"\x18GetSchoolSettingsRequest\"Z\n" +
 	"\x19GetSchoolSettingsResponse\x12=\n" +
-	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\xde\x03\n" +
+	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\xac\x04\n" +
 	"\x19SaveSchoolSettingsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12)\n" +
 	"\x10expected_version\x18\x05 \x01(\x03R\x0fexpectedVersion\x12;\n" +
@@ -1499,7 +1634,8 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\asign_in\x18\x04 \x01(\v2!.schulkern.core.v1.SignInSettingsH\x00R\x06signIn\x123\n" +
 	"\x05rooms\x18\x06 \x01(\v2\x1b.schulkern.core.v1.RoomListH\x00R\x05rooms\x12<\n" +
 	"\bsubjects\x18\a \x01(\v2\x1e.schulkern.core.v1.SubjectListH\x00R\bsubjects\x123\n" +
-	"\x05sites\x18\b \x01(\v2\x1b.schulkern.core.v1.SiteListH\x00R\x05sitesB\t\n" +
+	"\x05sites\x18\b \x01(\v2\x1b.schulkern.core.v1.SiteListH\x00R\x05sites\x12L\n" +
+	"\x0eworkload_bands\x18\t \x01(\v2#.schulkern.core.v1.WorkloadBandListH\x00R\rworkloadBandsB\t\n" +
 	"\asection\"\x92\x01\n" +
 	"\x1aSaveSchoolSettingsResponse\x12=\n" +
 	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\x125\n" +
@@ -1535,7 +1671,7 @@ func file_schulkern_core_v1_settings_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_core_v1_settings_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_core_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_schulkern_core_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_schulkern_core_v1_settings_proto_goTypes = []any{
 	(TimeWindowKind)(0),                // 0: schulkern.core.v1.TimeWindowKind
 	(*SchoolIdentity)(nil),             // 1: schulkern.core.v1.SchoolIdentity
@@ -1547,25 +1683,27 @@ var file_schulkern_core_v1_settings_proto_goTypes = []any{
 	(*Subject)(nil),                    // 7: schulkern.core.v1.Subject
 	(*TimeWindow)(nil),                 // 8: schulkern.core.v1.TimeWindow
 	(*SchoolSettings)(nil),             // 9: schulkern.core.v1.SchoolSettings
-	(*RoomList)(nil),                   // 10: schulkern.core.v1.RoomList
-	(*SubjectList)(nil),                // 11: schulkern.core.v1.SubjectList
-	(*SiteAssignment)(nil),             // 12: schulkern.core.v1.SiteAssignment
-	(*SiteList)(nil),                   // 13: schulkern.core.v1.SiteList
-	(*GetSchoolSettingsRequest)(nil),   // 14: schulkern.core.v1.GetSchoolSettingsRequest
-	(*GetSchoolSettingsResponse)(nil),  // 15: schulkern.core.v1.GetSchoolSettingsResponse
-	(*SaveSchoolSettingsRequest)(nil),  // 16: schulkern.core.v1.SaveSchoolSettingsRequest
-	(*SaveSchoolSettingsResponse)(nil), // 17: schulkern.core.v1.SaveSchoolSettingsResponse
-	(*SaveTimeWindowsRequest)(nil),     // 18: schulkern.core.v1.SaveTimeWindowsRequest
-	(*SaveTimeWindowsResponse)(nil),    // 19: schulkern.core.v1.SaveTimeWindowsResponse
-	(*SchoolSettingsChanged)(nil),      // 20: schulkern.core.v1.SchoolSettingsChanged
-	(*v1.LocalDate)(nil),               // 21: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),      // 22: google.protobuf.Timestamp
+	(*WorkloadBand)(nil),               // 10: schulkern.core.v1.WorkloadBand
+	(*WorkloadBandList)(nil),           // 11: schulkern.core.v1.WorkloadBandList
+	(*RoomList)(nil),                   // 12: schulkern.core.v1.RoomList
+	(*SubjectList)(nil),                // 13: schulkern.core.v1.SubjectList
+	(*SiteAssignment)(nil),             // 14: schulkern.core.v1.SiteAssignment
+	(*SiteList)(nil),                   // 15: schulkern.core.v1.SiteList
+	(*GetSchoolSettingsRequest)(nil),   // 16: schulkern.core.v1.GetSchoolSettingsRequest
+	(*GetSchoolSettingsResponse)(nil),  // 17: schulkern.core.v1.GetSchoolSettingsResponse
+	(*SaveSchoolSettingsRequest)(nil),  // 18: schulkern.core.v1.SaveSchoolSettingsRequest
+	(*SaveSchoolSettingsResponse)(nil), // 19: schulkern.core.v1.SaveSchoolSettingsResponse
+	(*SaveTimeWindowsRequest)(nil),     // 20: schulkern.core.v1.SaveTimeWindowsRequest
+	(*SaveTimeWindowsResponse)(nil),    // 21: schulkern.core.v1.SaveTimeWindowsResponse
+	(*SchoolSettingsChanged)(nil),      // 22: schulkern.core.v1.SchoolSettingsChanged
+	(*v1.LocalDate)(nil),               // 23: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),      // 24: google.protobuf.Timestamp
 }
 var file_schulkern_core_v1_settings_proto_depIdxs = []int32{
-	21, // 0: schulkern.core.v1.Holiday.first_day:type_name -> schulkern.common.v1.LocalDate
-	21, // 1: schulkern.core.v1.Holiday.last_day:type_name -> schulkern.common.v1.LocalDate
-	21, // 2: schulkern.core.v1.SchoolCalendar.first_day:type_name -> schulkern.common.v1.LocalDate
-	21, // 3: schulkern.core.v1.SchoolCalendar.last_day:type_name -> schulkern.common.v1.LocalDate
+	23, // 0: schulkern.core.v1.Holiday.first_day:type_name -> schulkern.common.v1.LocalDate
+	23, // 1: schulkern.core.v1.Holiday.last_day:type_name -> schulkern.common.v1.LocalDate
+	23, // 2: schulkern.core.v1.SchoolCalendar.first_day:type_name -> schulkern.common.v1.LocalDate
+	23, // 3: schulkern.core.v1.SchoolCalendar.last_day:type_name -> schulkern.common.v1.LocalDate
 	2,  // 4: schulkern.core.v1.SchoolCalendar.holidays:type_name -> schulkern.core.v1.Holiday
 	0,  // 5: schulkern.core.v1.TimeWindow.kind:type_name -> schulkern.core.v1.TimeWindowKind
 	1,  // 6: schulkern.core.v1.SchoolSettings.school:type_name -> schulkern.core.v1.SchoolIdentity
@@ -1575,35 +1713,38 @@ var file_schulkern_core_v1_settings_proto_depIdxs = []int32{
 	6,  // 10: schulkern.core.v1.SchoolSettings.rooms:type_name -> schulkern.core.v1.Room
 	7,  // 11: schulkern.core.v1.SchoolSettings.subjects:type_name -> schulkern.core.v1.Subject
 	8,  // 12: schulkern.core.v1.SchoolSettings.time_windows:type_name -> schulkern.core.v1.TimeWindow
-	6,  // 13: schulkern.core.v1.RoomList.rooms:type_name -> schulkern.core.v1.Room
-	7,  // 14: schulkern.core.v1.SubjectList.subjects:type_name -> schulkern.core.v1.Subject
-	5,  // 15: schulkern.core.v1.SiteList.sites:type_name -> schulkern.core.v1.Site
-	12, // 16: schulkern.core.v1.SiteList.classes:type_name -> schulkern.core.v1.SiteAssignment
-	12, // 17: schulkern.core.v1.SiteList.rooms:type_name -> schulkern.core.v1.SiteAssignment
-	9,  // 18: schulkern.core.v1.GetSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	1,  // 19: schulkern.core.v1.SaveSchoolSettingsRequest.school:type_name -> schulkern.core.v1.SchoolIdentity
-	3,  // 20: schulkern.core.v1.SaveSchoolSettingsRequest.calendar:type_name -> schulkern.core.v1.SchoolCalendar
-	4,  // 21: schulkern.core.v1.SaveSchoolSettingsRequest.sign_in:type_name -> schulkern.core.v1.SignInSettings
-	10, // 22: schulkern.core.v1.SaveSchoolSettingsRequest.rooms:type_name -> schulkern.core.v1.RoomList
-	11, // 23: schulkern.core.v1.SaveSchoolSettingsRequest.subjects:type_name -> schulkern.core.v1.SubjectList
-	13, // 24: schulkern.core.v1.SaveSchoolSettingsRequest.sites:type_name -> schulkern.core.v1.SiteList
-	9,  // 25: schulkern.core.v1.SaveSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	22, // 26: schulkern.core.v1.SaveSchoolSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	8,  // 27: schulkern.core.v1.SaveTimeWindowsRequest.time_windows:type_name -> schulkern.core.v1.TimeWindow
-	9,  // 28: schulkern.core.v1.SaveTimeWindowsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	22, // 29: schulkern.core.v1.SaveTimeWindowsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	9,  // 30: schulkern.core.v1.SchoolSettingsChanged.settings:type_name -> schulkern.core.v1.SchoolSettings
-	14, // 31: schulkern.core.v1.SettingsService.GetSchoolSettings:input_type -> schulkern.core.v1.GetSchoolSettingsRequest
-	16, // 32: schulkern.core.v1.SettingsService.SaveSchoolSettings:input_type -> schulkern.core.v1.SaveSchoolSettingsRequest
-	18, // 33: schulkern.core.v1.SettingsService.SaveTimeWindows:input_type -> schulkern.core.v1.SaveTimeWindowsRequest
-	15, // 34: schulkern.core.v1.SettingsService.GetSchoolSettings:output_type -> schulkern.core.v1.GetSchoolSettingsResponse
-	17, // 35: schulkern.core.v1.SettingsService.SaveSchoolSettings:output_type -> schulkern.core.v1.SaveSchoolSettingsResponse
-	19, // 36: schulkern.core.v1.SettingsService.SaveTimeWindows:output_type -> schulkern.core.v1.SaveTimeWindowsResponse
-	34, // [34:37] is the sub-list for method output_type
-	31, // [31:34] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	10, // 13: schulkern.core.v1.SchoolSettings.workload_bands:type_name -> schulkern.core.v1.WorkloadBand
+	10, // 14: schulkern.core.v1.WorkloadBandList.bands:type_name -> schulkern.core.v1.WorkloadBand
+	6,  // 15: schulkern.core.v1.RoomList.rooms:type_name -> schulkern.core.v1.Room
+	7,  // 16: schulkern.core.v1.SubjectList.subjects:type_name -> schulkern.core.v1.Subject
+	5,  // 17: schulkern.core.v1.SiteList.sites:type_name -> schulkern.core.v1.Site
+	14, // 18: schulkern.core.v1.SiteList.classes:type_name -> schulkern.core.v1.SiteAssignment
+	14, // 19: schulkern.core.v1.SiteList.rooms:type_name -> schulkern.core.v1.SiteAssignment
+	9,  // 20: schulkern.core.v1.GetSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	1,  // 21: schulkern.core.v1.SaveSchoolSettingsRequest.school:type_name -> schulkern.core.v1.SchoolIdentity
+	3,  // 22: schulkern.core.v1.SaveSchoolSettingsRequest.calendar:type_name -> schulkern.core.v1.SchoolCalendar
+	4,  // 23: schulkern.core.v1.SaveSchoolSettingsRequest.sign_in:type_name -> schulkern.core.v1.SignInSettings
+	12, // 24: schulkern.core.v1.SaveSchoolSettingsRequest.rooms:type_name -> schulkern.core.v1.RoomList
+	13, // 25: schulkern.core.v1.SaveSchoolSettingsRequest.subjects:type_name -> schulkern.core.v1.SubjectList
+	15, // 26: schulkern.core.v1.SaveSchoolSettingsRequest.sites:type_name -> schulkern.core.v1.SiteList
+	11, // 27: schulkern.core.v1.SaveSchoolSettingsRequest.workload_bands:type_name -> schulkern.core.v1.WorkloadBandList
+	9,  // 28: schulkern.core.v1.SaveSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	24, // 29: schulkern.core.v1.SaveSchoolSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	8,  // 30: schulkern.core.v1.SaveTimeWindowsRequest.time_windows:type_name -> schulkern.core.v1.TimeWindow
+	9,  // 31: schulkern.core.v1.SaveTimeWindowsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	24, // 32: schulkern.core.v1.SaveTimeWindowsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	9,  // 33: schulkern.core.v1.SchoolSettingsChanged.settings:type_name -> schulkern.core.v1.SchoolSettings
+	16, // 34: schulkern.core.v1.SettingsService.GetSchoolSettings:input_type -> schulkern.core.v1.GetSchoolSettingsRequest
+	18, // 35: schulkern.core.v1.SettingsService.SaveSchoolSettings:input_type -> schulkern.core.v1.SaveSchoolSettingsRequest
+	20, // 36: schulkern.core.v1.SettingsService.SaveTimeWindows:input_type -> schulkern.core.v1.SaveTimeWindowsRequest
+	17, // 37: schulkern.core.v1.SettingsService.GetSchoolSettings:output_type -> schulkern.core.v1.GetSchoolSettingsResponse
+	19, // 38: schulkern.core.v1.SettingsService.SaveSchoolSettings:output_type -> schulkern.core.v1.SaveSchoolSettingsResponse
+	21, // 39: schulkern.core.v1.SettingsService.SaveTimeWindows:output_type -> schulkern.core.v1.SaveTimeWindowsResponse
+	37, // [37:40] is the sub-list for method output_type
+	34, // [34:37] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_settings_proto_init() }
@@ -1611,13 +1752,14 @@ func file_schulkern_core_v1_settings_proto_init() {
 	if File_schulkern_core_v1_settings_proto != nil {
 		return
 	}
-	file_schulkern_core_v1_settings_proto_msgTypes[15].OneofWrappers = []any{
+	file_schulkern_core_v1_settings_proto_msgTypes[17].OneofWrappers = []any{
 		(*SaveSchoolSettingsRequest_School)(nil),
 		(*SaveSchoolSettingsRequest_Calendar)(nil),
 		(*SaveSchoolSettingsRequest_SignIn)(nil),
 		(*SaveSchoolSettingsRequest_Rooms)(nil),
 		(*SaveSchoolSettingsRequest_Subjects)(nil),
 		(*SaveSchoolSettingsRequest_Sites)(nil),
+		(*SaveSchoolSettingsRequest_WorkloadBands)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1625,7 +1767,7 @@ func file_schulkern_core_v1_settings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_settings_proto_rawDesc), len(file_schulkern_core_v1_settings_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   20,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

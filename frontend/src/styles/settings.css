@@ -299,3 +299,52 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+/* The workload bands (slice 2A.1): a row per band, a bar of the bands on a scale of WS, and the
+   form with Von and Bis side by side. */
+.sk-st-bandrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-st-bandname {
+  width: 56px;
+  flex: none;
+}
+
+.sk-st-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-st-track {
+  position: relative;
+  height: 12px;
+  border-radius: 99px;
+  background: var(--sk-sunken);
+  overflow: hidden;
+}
+
+.sk-st-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+  background: var(--sk-primary);
+}
+
+.sk-st-scale {
+  display: flex;
+  justify-content: space-between;
+}
+
+.sk-st-band {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}

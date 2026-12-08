@@ -3,6 +3,9 @@ import type { HarnessOptions } from './fixtures/harness';
 import { LIVE_MS } from './fixtures/live';
 import { VIDEO_LOCALE, VIDEO_OUTPUT_DIR, VIDEO_PROJECT, VIDEO_SIZE, VIDEO_SLOW_MO_MS } from './fixtures/video';
 
+/** The journeys of the epochs feature: they run with SCHULKERN_FEATURES=epochs (project alone-epochs). */
+const EPOCHS_SPECS = 'journeys/**/*.epochs.spec.ts';
+
 /**
  * Journey and smoke tests (AGENTS.md §6). Every test gets its own database clone and its own
  * schulkern-e2e process (fixtures/harness.ts), so tests run in parallel and never share state.
@@ -48,17 +51,28 @@ export default defineConfig<HarnessOptions>({
       testMatch: 'setup/*.setup.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, features: '', gallery: false },
     },
-    // Core without any feature. `alone-epochs` joins in phase 2, `all` once it differs from it.
+    // Core without any feature: every test but those of the epochs feature. `all` joins once it
+    // differs from `alone-epochs` (AGENTS.md §6.4).
     {
       name: 'core-only',
       dependencies: ['setup'],
+      testIgnore: EPOCHS_SPECS,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, features: '', gallery: true },
+    },
+    // Core with the epochs feature alone (phase 2): the journeys of the feature, *.epochs.spec.ts.
+    {
+      name: 'alone-epochs',
+      dependencies: ['setup'],
+      testMatch: EPOCHS_SPECS,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, features: 'epochs', gallery: true },
     },
     // The steps listed under "Phone" in a journey header carry the tag @phone and run a second time here.
     {
       name: 'phone',
       dependencies: ['setup'],
       grep: /@phone\b/,
+      // The epochs feature's phone steps get their own project with the feature on when the first arrives.
+      testIgnore: EPOCHS_SPECS,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, features: '', gallery: false },
     },
     // The how-to videos (PLAN V1): only while ci/videos.sh sets SCHULKERN_VIDEO_LOCALE, so no gate
@@ -70,6 +84,7 @@ export default defineConfig<HarnessOptions>({
             name: VIDEO_PROJECT,
             dependencies: ['setup'],
             testMatch: 'journeys/**/*.spec.ts',
+            testIgnore: EPOCHS_SPECS,
             grep: /@UJ-\d{2}\.[SE]\d+\b/,
             outputDir: VIDEO_OUTPUT_DIR,
             // The pace makes a test longer: slowMo on every action and the hold after each shot().

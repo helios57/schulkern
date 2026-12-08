@@ -20,6 +20,9 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   calendar: 'people.audit.settings.calendar',
   sign_in: 'people.audit.settings.sign_in',
   time_windows: 'people.audit.settings.time_windows',
+  // Slice 2A.1: the workload bands, and an epoch of the year (feature epochs).
+  workload_bands: 'people.audit.settings.workload_bands',
+  epoch: 'people.audit.settings.epoch',
 };
 
 /** The lists of the settings (slice 1B.2): an entry added, renamed or removed. */

@@ -151,5 +151,18 @@
   "sites.duplicate": "This site exists already.",
   "sites.inUse": "This site still has classes or rooms.",
   "audit.title": "Audit trail",
-  "audit.hint": "Who changed what and when"
+  "audit.hint": "Who changed what and when",
+  "bands.title": "Weekly hours",
+  "bands.only": "only with modules",
+  "bands.edit": "Edit weekly hours",
+  "bands.list": "Bands of weekly hours",
+  "bands.band": "Band {n}",
+  "bands.range": "{from}–{to} WH",
+  "bands.fixed": "{value} WH",
+  "bands.min": "Minimum {value} WH",
+  "bands.from": "From (WH)",
+  "bands.to": "To (WH)",
+  "bands.error": "Please enter two numbers, “From” at most as large as “To”.",
+  "bands.form.help": "For a fixed value enter the same number in “From” and “To”. The lowest value is the minimum.",
+  "bands.help": "The coach picks one band as the target for each student. A plan below the minimum shows a hint; the coach can still confirm it with a reason."
 }

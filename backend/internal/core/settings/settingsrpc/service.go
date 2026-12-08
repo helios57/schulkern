@@ -43,6 +43,8 @@ const (
 	// SectionTimeWindows is the weekly grid (slice 1B.2). The lists audit one row per entry, with the
 	// field room, subject, site, class_site or room_site (settings.Change).
 	SectionTimeWindows = "time_windows"
+	// SectionBands is the workload bands (slice 2A.1).
+	SectionBands = "workload_bands"
 )
 
 // Service implements SettingsService.
@@ -359,6 +361,17 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) 
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
 			return settings.SaveSites(ctx, tx, sites, classes, rooms)
 		}, nil
+	case *corev1.SaveSchoolSettingsRequest_WorkloadBands:
+		bands := make([]settings.Band, 0, len(sec.WorkloadBands.GetBands()))
+		for _, b := range sec.WorkloadBands.GetBands() {
+			bands = append(bands, settings.Band{From: int(b.GetFromTenths()), To: int(b.GetToTenths())})
+		}
+		if _, err := settings.CleanBands(bands); err != nil {
+			return nil, invalidArgument(err)
+		}
+		return compared(SectionBands, func(ctx context.Context, tx pgx.Tx, _, _ time.Time) error {
+			return settings.SaveBands(ctx, tx, bands)
+		}), nil
 	}
 	return nil, status.Error(codes.InvalidArgument, "section")
 }
@@ -450,6 +463,9 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse,
 		})
 	}
+	for _, b := range a.Bands {
+		out.WorkloadBands = append(out.WorkloadBands, &corev1.WorkloadBand{FromTenths: int32(b.From), ToTenths: int32(b.To)})
+	}
 	return out
 }
 
@@ -478,6 +494,8 @@ func sectionJSON(a settings.All, section string) string {
 			c.Holidays = append(c.Holidays, holiday{h.Name, isoDay(h.First), isoDay(h.Last)})
 		}
 		v = c
+	case SectionBands:
+		return settings.BandsJSON(a.Bands)
 	default:
 		v = struct {
 			Microsoft  bool `json:"microsoft"`
