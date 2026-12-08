@@ -69,8 +69,16 @@ const (
 	// session; a killed run's clones are swept by a run that starts later.
 	SweepAge = 5 * time.Minute
 
+	// SessionTemplateAge is how old a session template without a session must be before the
+	// sweep takes it for a leftover: longer than any journey run, which clones it until its end.
+	SessionTemplateAge = 12 * time.Hour
+
 	templatePrefix = "schulkern_tpl_"
 	clonePrefix    = "schulkern_t_"
+	// SessionTemplatePrefix starts the name of a journey run's session template: a clone of the
+	// fixture template in which the setup project signed the staff personas in for real
+	// (AGENTS.md §6.8 Sessions, cmd/schulkern-e2e). The tests of the run clone it.
+	SessionTemplatePrefix = "schulkern_ss_"
 
 	// templateLockKey guards the templates across processes: exclusive while one is built or
 	// while the sweep drops databases, shared while a clone is made from one.
@@ -218,6 +226,63 @@ func CreateClone(ctx context.Context, admin *pgx.ConnConfig) (string, *pgx.ConnC
 	return "", nil, fmt.Errorf("testfx: the template %s disappeared three times while it was cloned", template)
 }
 
+// sessionTemplatePattern is the name of a session template: the prefix and 24 hex digits, the
+// first eight of them the run's ID when the run has one (e2e/fixtures/global-setup.ts).
+var sessionTemplatePattern = regexp.MustCompile(`^` + SessionTemplatePrefix + `[0-9a-f]{24}$`)
+
+// CheckSessionTemplate fails unless name is the name of a session template.
+func CheckSessionTemplate(name string) error {
+	if !sessionTemplatePattern.MatchString(name) {
+		return fmt.Errorf("testfx: %q is not a session template name (%s and 24 hex digits)", name, SessionTemplatePrefix)
+	}
+	return nil
+}
+
+// CreateCloneOf creates a database from a session template, under the shared template lock like
+// CreateClone. The session template must exist: the setup project of the run builds it first.
+func CreateCloneOf(ctx context.Context, admin *pgx.ConnConfig, template string) (string, *pgx.ConnConfig, error) {
+	if err := CheckSessionTemplate(template); err != nil {
+		return "", nil, err
+	}
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		return "", nil, fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx)) // releases the lock
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock_shared($1)", templateLockKey); err != nil {
+		return "", nil, fmt.Errorf("testfx: taking the template lock: %w", err)
+	}
+	name := uniqueName()
+	if _, err := conn.Exec(ctx, "CREATE DATABASE "+ident(name)+" TEMPLATE "+ident(template)); err != nil {
+		return "", nil, fmt.Errorf("testfx: cloning the session template %s (did the setup project run?): %w", template, err)
+	}
+	return name, configForDB(admin, name), nil
+}
+
+// SaveAsSessionTemplate renames a clone that nobody uses any more to a session template name.
+func SaveAsSessionTemplate(ctx context.Context, admin *pgx.ConnConfig, clone, name string) error {
+	if err := CheckSessionTemplate(name); err != nil {
+		return err
+	}
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		return fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	if _, err := conn.Exec(ctx, "ALTER DATABASE "+ident(clone)+" RENAME TO "+ident(name)); err != nil {
+		return fmt.Errorf("testfx: saving %s as the session template: %w", clone, err)
+	}
+	return nil
+}
+
+// DropSessionTemplate drops a session template at the end of its run.
+func DropSessionTemplate(ctx context.Context, admin *pgx.ConnConfig, name string) error {
+	if err := CheckSessionTemplate(name); err != nil {
+		return err
+	}
+	return DropDatabase(ctx, admin, name)
+}
+
 func createDatabase(ctx context.Context, admin *pgx.ConnConfig, template string) (string, *pgx.ConnConfig, error) {
 	conn, err := pgx.ConnectConfig(ctx, admin)
 	if err != nil {
@@ -359,7 +424,15 @@ func Sweep(ctx context.Context, admin *pgx.ConnConfig) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return sweep(ctx, admin, clonePrefix, templatePrefix, keep, clock.SystemClock{}.Now().Add(-SweepAge))
+	now := clock.SystemClock{}.Now()
+	dropped, err := sweep(ctx, admin, clonePrefix, templatePrefix, keep, now.Add(-SweepAge))
+	if err != nil {
+		return dropped, err
+	}
+	// A session template has no session while its run clones it, so only a much older one is
+	// taken: one that a killed run's global teardown could not drop.
+	old, err := sweep(ctx, admin, SessionTemplatePrefix, SessionTemplatePrefix, "", now.Add(-SessionTemplateAge))
+	return append(dropped, old...), err
 }
 
 // sweep drops the databases with the clone prefix, and those with the template
@@ -419,9 +492,10 @@ func sweep(ctx context.Context, admin *pgx.ConnConfig, clones, templates, keep s
 	return dropped, nil
 }
 
-// Leftover lists the clones of this run (EnvRunID) that still exist. After the
-// tests of a run there must be none: every test and every test server drops
-// its clone.
+// Leftover lists the clones and the session template of this run (EnvRunID)
+// that still exist. After the tests of a run there must be none: every test and
+// every test server drops its clone, and the journey run's global teardown
+// drops its session template.
 func Leftover(ctx context.Context, admin *pgx.ConnConfig) ([]string, error) {
 	run := os.Getenv(EnvRunID)
 	if !runIDPattern.MatchString(run) {
@@ -432,7 +506,9 @@ func Leftover(ctx context.Context, admin *pgx.ConnConfig) ([]string, error) {
 		return nil, fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
-	rows, err := conn.Query(ctx, "SELECT datname FROM pg_database WHERE starts_with(datname, $1) ORDER BY datname", clonePrefix+run)
+	rows, err := conn.Query(ctx, `
+		SELECT datname FROM pg_database WHERE starts_with(datname, $1) OR starts_with(datname, $2) ORDER BY datname`,
+		clonePrefix+run, SessionTemplatePrefix+run)
 	if err != nil {
 		return nil, fmt.Errorf("testfx: listing the databases: %w", err)
 	}

@@ -70,6 +70,7 @@ export interface Seed {
     lukas: SeedPerson;
     karin: SeedPerson;
     andrea: SeedPerson;
+    elena: SeedPerson;
   };
   /** An address no account has. */
   unknownEmail: string;

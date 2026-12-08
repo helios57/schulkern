@@ -8,6 +8,9 @@
 //	go run ./tools/dbsweep -leftover   fails when a clone of this run still exists
 //	                                   (SCHULKERN_TEST_RUN_ID, testfx.Leftover). The
 //	                                   gates call it after the Go tests and the journeys.
+//	go run ./tools/dbsweep -drop NAME  drops the session template NAME of a journey run
+//	                                   (testfx.DropSessionTemplate); the run's global
+//	                                   teardown calls it.
 package main
 
 import (
@@ -21,12 +24,20 @@ import (
 
 func main() {
 	leftover := flag.Bool("leftover", false, "fail when a clone of this run still exists")
+	drop := flag.String("drop", "", "drop this session template of a journey run")
 	flag.Parse()
 	ctx := context.Background()
 	admin, err := testfx.AdminConfig()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "dbsweep:", err)
 		os.Exit(1)
+	}
+	if *drop != "" {
+		if err := testfx.DropSessionTemplate(ctx, admin, *drop); err != nil {
+			fmt.Fprintln(os.Stderr, "dbsweep:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	if *leftover {
 		names, err := testfx.Leftover(ctx, admin)

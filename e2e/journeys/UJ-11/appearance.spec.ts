@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { signIn } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-11: personal appearance and language (slice 1C.2, board Appearance). Every person signs in for
@@ -42,7 +42,7 @@ test.describe('UJ-11 appearance and language', () => {
     const desktop = await newPage();
     await signIn(desktop, server, mail, mirjam.email);
     const lukas = await newPage();
-    await signIn(lukas, server, mail, seed.people.lukas.email);
+    await useSession(lukas, 'lukas');
     await expectShown(desktop, 'light', 'normal', '100');
     const theme = await (await page.request.get('/theme.css')).text();
 
@@ -105,7 +105,7 @@ test.describe('UJ-11 appearance and language', () => {
     const other = await newPage();
     await signIn(other, server, mail, mirjam.email);
     const lukas = await newPage();
-    await signIn(lukas, server, mail, seed.people.lukas.email);
+    await useSession(lukas, 'lukas');
 
     await signIn(page, server, mail, mirjam.email);
     await openAppearance(page);

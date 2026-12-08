@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { signIn } from '../../fixtures/login';
+import { useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
-// UJ-17: the office's people and dashboard (slice 1A.1). The school admin and the secretary sign in
-// for real (sign-in link and second factor); the roster is seed v2 (backend/internal/seed).
+// UJ-17: the office's people and dashboard (slice 1A.1). The school admin and the secretary use the
+// sessions the setup project signed in for real (useSession); the roster is seed v2 (backend/internal/seed).
 
 const roster = seed.roster;
 const byName = new Intl.Collator('de');
@@ -41,14 +41,8 @@ async function openPeople(page: Page): Promise<void> {
 }
 
 test.describe('UJ-17 the office: people and dashboard', () => {
-  test('the dashboard shows what needs attention, live @UJ-17.S1 @phone', async ({
-    page,
-    newPage,
-    server,
-    mail,
-    shot,
-  }) => {
-    await signIn(page, server, mail, seed.people.karin.email);
+  test('the dashboard shows what needs attention, live @UJ-17.S1 @phone', async ({ page, newPage, shot }) => {
+    await useSession(page, 'karin');
     await page.getByTestId('shell.nav.overview').click();
     await expect(page).toHaveURL('/overview');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
@@ -70,7 +64,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     // Meanwhile the secretary adds the guest student by hand in a second window.
     const milan = roster.additions.milan;
     const andrea = await newPage();
-    await signIn(andrea, server, mail, seed.people.andrea.email);
+    await useSession(andrea, 'andrea');
     await andrea.goto('/people/new');
     // The secretary adds students; staff and guardian links are the school admin's.
     await expect(andrea.getByTestId('people.new.staff')).toHaveCount(0);
@@ -106,13 +100,8 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.list.status.chip').first()).toHaveText('Eingeladen');
   });
 
-  test('the people list: three groups, sorted, ten at a time @UJ-17.S2 @phone', async ({
-    page,
-    server,
-    mail,
-    shot,
-  }) => {
-    await signIn(page, server, mail, seed.people.karin.email);
+  test('the people list: three groups, sorted, ten at a time @UJ-17.S2 @phone', async ({ page, shot }) => {
+    await useSession(page, 'karin');
     await openPeople(page);
     const header = counts(roster.students.length, roster.guardians.length, staffCount);
     await expect(page.getByTestId('people.list.counts')).toHaveText(header);
@@ -161,8 +150,11 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.list.more')).toHaveCount(0);
     const lukas = rows.filter({ hasText: seed.people.lukas.name });
     await expect(lukas.getByTestId('people.list.c2')).toHaveText('Lehrperson · Coach von 10');
-    await expect(lukas.getByTestId('people.list.c3')).toHaveText('Noch nicht eingerichtet');
+    // Lukas set his second factor up when he signed in (the setup project); Elena never signed in.
+    await expect(lukas.getByTestId('people.list.c3')).toHaveText('Eingerichtet');
     await expect(lukas.getByTestId('people.list.source')).toHaveText('Import');
+    const elena = rows.filter({ hasText: seed.people.elena.name });
+    await expect(elena.getByTestId('people.list.c3')).toHaveText('Noch nicht eingerichtet');
     const karin = rows.filter({ hasText: seed.people.karin.name });
     await expect(karin.getByTestId('people.list.c2')).toHaveText('Schulleitung');
     await expect(karin.getByTestId('people.list.source')).toHaveText('Manuell');
@@ -170,8 +162,8 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await shot('UJ-17.S2', 'People');
   });
 
-  test('search and filters combine; no match offers a reset @UJ-17.S3 @phone', async ({ page, server, mail, shot }) => {
-    await signIn(page, server, mail, seed.people.karin.email);
+  test('search and filters combine; no match offers a reset @UJ-17.S3 @phone', async ({ page, shot }) => {
+    await useSession(page, 'karin');
     await openPeople(page);
     const rows = page.getByTestId('people.list.row');
     const names = rows.getByTestId('people.list.name').locator('.sk-pp-name-main');
@@ -202,8 +194,8 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.list.count')).toHaveText(`10 von ${roster.students.length} angezeigt`);
   });
 
-  test("a student's person page @UJ-17.S4 @phone", async ({ page, server, mail, shot }) => {
-    await signIn(page, server, mail, seed.people.karin.email);
+  test("a student's person page @UJ-17.S4 @phone", async ({ page, server, shot }) => {
+    await useSession(page, 'karin');
     await openPeople(page);
     const nora = roster.students.find((s) => s.name === seed.people.nora.name)!;
     await page.getByTestId('people.list.search').fill(nora.name);
@@ -253,7 +245,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
   test('a student added by hand, with a new and a known guardian @UJ-17.S7', async ({ page, server, mail, shot }) => {
     const { milan, jana } = roster.additions;
     const mirjam = seed.people.mirjam;
-    await signIn(page, server, mail, seed.people.karin.email);
+    await useSession(page, 'karin');
     await openPeople(page);
     await shot('UJ-17.S7', 'People');
     await page.getByTestId('people.list.add').click();
@@ -323,7 +315,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
 
   test('a staff member added by hand @UJ-17.S9', async ({ page, server, mail, shot }) => {
     const nadia = roster.additions.nadia;
-    await signIn(page, server, mail, seed.people.karin.email);
+    await useSession(page, 'karin');
     await openPeople(page);
     await page.getByTestId('people.list.add').click();
     await page.getByTestId('people.new.staff').click();

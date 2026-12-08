@@ -5,6 +5,10 @@ import { ticketFor } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { currentCode } from '../../fixtures/totp';
 
+// An auth journey: its staff have no second factor yet and sign in inside the test, so its server
+// clones the fixture template, not the run's session template (AGENTS.md §6.8 Sessions).
+test.use({ sessions: false });
+
 // UJ-01: the second factor of staff (slice K5). Lukas signs in for real with a sign-in link; the
 // codes of his authenticator app are computed from the server's clock (fixtures/totp.ts).
 

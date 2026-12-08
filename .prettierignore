@@ -22,4 +22,5 @@ dist/
 /e2e/video-results/
 /videos/
 /e2e/.bin/
+/e2e/.auth/
 /ci/.out/

@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
-import { signIn } from '../../fixtures/login';
+import { useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-13 on the test instance and the demo instance (slice K10): a tester's feedback with an image,
@@ -26,11 +26,10 @@ test.describe('UJ-13 test instance', () => {
   test('a tester sends feedback with a photo of her screen @UJ-13.S4 @phone', async ({
     page,
     server,
-    mail,
     shot,
     request,
   }) => {
-    await signIn(page, server, mail, seed.people.karin.email);
+    await useSession(page, 'karin');
     // The test build says what it is.
     await expect(page.getByTestId('shell.test.chip')).toHaveText(/^Testversion · Build \S+$/);
     await page.getByTestId('shell.feedback.open').click();

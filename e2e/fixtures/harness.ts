@@ -49,12 +49,49 @@ export interface HarnessOptions {
    * there, and an address of another domain is refused; '' for none.
    */
   mailDomain: string;
+  /**
+   * Whether the server clones the run's session template (AGENTS.md §6.8 Sessions): the fixture
+   * template plus the staff sessions the setup project signed in for real (setup/sessions.setup.ts),
+   * which a test takes with useSession() (login.ts). The auth journeys set it to false: their staff
+   * have no second factor yet and sign in inside the test.
+   */
+  sessions: boolean;
+  /** Only the setup project: keep the server's clone as the run's session template. */
+  saveSessions: boolean;
 }
 
 /** What a test asks of its server besides the features. */
-export type ServerOptions = Pick<HarnessOptions, 'env' | 'demo' | 'videosUrl' | 'mailDomain'>;
+export type ServerOptions = Pick<
+  HarnessOptions,
+  'env' | 'demo' | 'videosUrl' | 'mailDomain' | 'sessions' | 'saveSessions'
+>;
 
-const NO_OPTIONS: ServerOptions = { env: '', demo: false, videosUrl: '', mailDomain: '' };
+const NO_OPTIONS: ServerOptions = {
+  env: '',
+  demo: false,
+  videosUrl: '',
+  mailDomain: '',
+  sessions: false,
+  saveSessions: false,
+};
+
+/**
+ * The run's session template and the field key all its servers share, so the TOTP secrets sealed
+ * in the template open (fixtures/global-setup.ts sets both; no key is ever in the repository).
+ */
+export function sessionTemplate(): string {
+  const name = process.env['SCHULKERN_E2E_SESSION_TEMPLATE'];
+  if (!name) throw new Error('No session template: fixtures/global-setup.ts did not run.');
+  return name;
+}
+/** Where the setup project keeps the storageState of each signed-in persona: one folder per run. */
+export const sessionDir = () => join(REPO, 'e2e', '.auth', sessionTemplate());
+
+function sessionEnv(options: ServerOptions): Record<string, string> {
+  if (options.saveSessions) return { SCHULKERN_E2E_SAVE_AS: sessionTemplate() };
+  if (options.sessions) return { SCHULKERN_E2E_TEMPLATE: sessionTemplate() };
+  return {};
+}
 
 /** What GET /stats of the control listener returns. */
 export interface Stats {
@@ -148,6 +185,7 @@ async function start(
       SCHULKERN_DEMO: options.demo ? '1' : '',
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
+      ...sessionEnv(options),
       ...(PROFILE_DIR ? { SCHULKERN_E2E_PROFILE_DIR: PROFILE_DIR + '/pprof' } : {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -302,9 +340,18 @@ export const test = base.extend<
   demo: [false, { option: true }],
   videosUrl: ['', { option: true }],
   mailDomain: ['', { option: true }],
+  sessions: [true, { option: true }],
+  saveSessions: [false, { option: true }],
 
-  server: async ({ features, env, demo, videosUrl, mailDomain }, use, testInfo) => {
-    const { server, close } = await launchServer(features, testInfo, { env, demo, videosUrl, mailDomain });
+  server: async ({ features, env, demo, videosUrl, mailDomain, sessions, saveSessions }, use, testInfo) => {
+    const { server, close } = await launchServer(features, testInfo, {
+      env,
+      demo,
+      videosUrl,
+      mailDomain,
+      sessions,
+      saveSessions,
+    });
     try {
       await use(server);
     } finally {
@@ -314,11 +361,19 @@ export const test = base.extend<
 
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
-  launch: async ({ features, env, demo, videosUrl, mailDomain }, use, testInfo) => {
+  launch: async ({ features, env, demo, videosUrl, mailDomain, sessions }, use, testInfo) => {
     const extra: { close(): Promise<void> }[] = [];
     try {
       await use(async (options?: Partial<ServerOptions>) => {
-        const started = await launchServer(features, testInfo, { env, demo, videosUrl, mailDomain, ...options });
+        const started = await launchServer(features, testInfo, {
+          env,
+          demo,
+          videosUrl,
+          mailDomain,
+          sessions,
+          saveSessions: false,
+          ...options,
+        });
         extra.push(started);
         return started.server;
       });

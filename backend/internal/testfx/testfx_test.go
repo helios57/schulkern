@@ -364,6 +364,83 @@ func TestLeftover_listsTheClonesOfThisRun(t *testing.T) {
 	}()
 }
 
+// A journey run's session template: a clone saved under the run's name, cloned by the tests with
+// what was written into it, listed as the run's leftover until it is dropped. Only names of the
+// session template pattern are taken, so a mistyped name never renames or drops another database.
+func TestSessionTemplate_savedClonedListedAndDropped(t *testing.T) {
+	admin := adminOrSkip(t)
+	ctx := context.Background()
+	run := uniqueName()[len(clonePrefix):][8:16]
+	t.Setenv(EnvRunID, run)
+	template := SessionTemplatePrefix + run + "0123456789abcdef"
+
+	for _, bad := range []string{"", "postgres", clonePrefix + run + "0123456789abcdef", SessionTemplatePrefix + "short"} {
+		if err := CheckSessionTemplate(bad); err == nil {
+			t.Errorf("CheckSessionTemplate(%q) accepted it", bad)
+		}
+		if err := DropSessionTemplate(ctx, admin, bad); err == nil {
+			t.Errorf("DropSessionTemplate(%q) accepted it", bad)
+		}
+	}
+	if _, _, err := CreateCloneOf(ctx, admin, template); err == nil {
+		t.Fatal("a clone of a session template that does not exist was made")
+	}
+
+	clone, cfg, err := CreateClone(ctx, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = DropDatabase(context.Background(), admin, clone)
+		_ = DropDatabase(context.Background(), admin, template)
+	})
+	conn, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, "CREATE TABLE signed_in (who text)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveAsSessionTemplate(ctx, admin, clone, "postgres"); err == nil {
+		t.Fatal("a clone was saved under a name that is not a session template's")
+	}
+	if err := SaveAsSessionTemplate(ctx, admin, clone, template); err != nil {
+		t.Fatal(err)
+	}
+	if names, err := Leftover(ctx, admin); err != nil || !slices.Equal(names, []string{template}) {
+		t.Fatalf("Leftover = %v, %v; want the session template %s", names, err, template)
+	}
+
+	name, cloneCfg, err := CreateCloneOf(ctx, admin, template)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = DropDatabase(context.Background(), admin, name) })
+	conn, err = pgx.ConnectConfig(ctx, cloneCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tables int
+	err = conn.QueryRow(ctx, "SELECT count(*) FROM pg_tables WHERE tablename = 'signed_in'").Scan(&tables)
+	_ = conn.Close(ctx)
+	if err != nil || tables != 1 {
+		t.Fatalf("the clone of the session template has %d tables signed_in (%v); want 1", tables, err)
+	}
+	if err := DropDatabase(ctx, admin, name); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := DropSessionTemplate(ctx, admin, template); err != nil {
+		t.Fatal(err)
+	}
+	if names, err := Leftover(ctx, admin); err != nil || len(names) != 0 {
+		t.Fatalf("Leftover after the drop: %v, %v", names, err)
+	}
+}
+
 func TestGoroutineBaseline_failsOnALeakAndWaitsForUnwinding(t *testing.T) {
 	// A goroutine that ends shortly after the check starts is not a leak.
 	release := make(chan struct{})

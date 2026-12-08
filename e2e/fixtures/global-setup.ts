@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { BINARY, REPO } from './harness';
+import { BINARY, REPO, sessionDir } from './harness';
 
 /**
  * Runs once before the tests of a run.
@@ -14,8 +15,13 @@ import { BINARY, REPO } from './harness';
  *    race detector (AGENTS.md §10): a race in the server fails the test that provoked it. Only
  *    ci/profile.sh switches the detector off (SCHULKERN_E2E_RACE=0), because it distorts profiles,
  *    and builds to a path of its own (SCHULKERN_E2E_BINARY, fixtures/harness.ts).
+ * 3. Names the run's session template and generates the field key of all its servers (AGENTS.md
+ *    §6.8 Sessions): the setup project (setup/sessions.setup.ts) signs the staff personas in for
+ *    real once and keeps that database under the name; every test's server clones it. The workers
+ *    inherit both through the environment. The returned teardown drops the template and the
+ *    stored browser states.
  */
-export default function globalSetup(): void {
+export default function globalSetup(): () => void {
   if (!existsSync(join(REPO, 'backend', 'web', 'dist', 'index.html'))) {
     throw new Error('No frontend build is embedded. Run: npm run build -w frontend (ci/gates.sh does it).');
   }
@@ -28,4 +34,18 @@ export default function globalSetup(): void {
     stdio: 'inherit',
     env: { ...process.env, CGO_ENABLED: race ? '1' : '0' },
   });
+
+  // Starts with the run's ID when the gates name one, so their leftover check sees it (testfx.Leftover).
+  const run = /^[0-9a-f]{8}$/.test(process.env['SCHULKERN_TEST_RUN_ID'] ?? '')
+    ? process.env['SCHULKERN_TEST_RUN_ID']!
+    : '';
+  const random = randomBytes(12).toString('hex');
+  const template = `schulkern_ss_${run}${random.slice(run.length)}`;
+  process.env['SCHULKERN_E2E_SESSION_TEMPLATE'] = template;
+  process.env['SCHULKERN_E2E_FIELD_KEYS'] = `v1:${randomBytes(32).toString('hex')}`;
+
+  return () => {
+    rmSync(sessionDir(), { recursive: true, force: true });
+    execFileSync('go', ['run', './tools/dbsweep', '-drop', template], { cwd: backend, stdio: 'inherit' });
+  };
 }

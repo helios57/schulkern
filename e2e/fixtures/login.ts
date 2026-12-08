@@ -1,5 +1,7 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { type Page, expect } from '@playwright/test';
-import type { Server } from './harness';
+import { type Server, sessionDir } from './harness';
 import type { Mail, Message } from './mail';
 import { totpCode, totpStep } from './totp';
 
@@ -78,5 +80,42 @@ export async function signIn(page: Page, server: Server, mail: Mail, email: stri
     await page.getByTestId('auth.totp.submit').click();
     factor!.lastStep = totpStep(now);
   }
+  await expect(page).toHaveURL('/');
+}
+
+/**
+ * The staff personas the setup project signs in for real once per run (setup/sessions.setup.ts):
+ * their session is in the run's session template, and a test takes it with useSession(). Staff
+ * must enter a second factor on every personal session (UJ-01.S3), and setting one up hashes ten
+ * recovery codes with Argon2id: that is the auth journeys' to test, not every journey's to repeat
+ * (AGENTS.md §6.8 Sessions). Guardians sign in with the link alone and keep doing it in the test.
+ */
+export const STORED_SESSIONS = ['karin', 'andrea', 'lukas'] as const;
+export type StoredSession = (typeof STORED_SESSIONS)[number];
+
+const statePath = (who: StoredSession) => join(sessionDir(), `${who}.json`);
+
+/**
+ * Keeps the browser state of a page whose person signIn() signed in. The server measures the
+ * session's lifetime on the test clock, which stands at the fixture instant when a test starts;
+ * the browser would count the cookie's Max-Age in real time and drop it during a long run, so the
+ * stored cookies last as long as the browser context.
+ */
+export async function saveSession(page: Page, who: StoredSession): Promise<void> {
+  const state = await page.context().storageState();
+  const cookies = state.cookies.map((cookie) => ({ ...cookie, expires: -1 }));
+  writeFileSync(statePath(who), JSON.stringify({ ...state, cookies }));
+}
+
+/**
+ * Opens the start page signed in as a staff persona with the session the setup project stored. The
+ * test's server must clone the session template (the harness option `sessions`, on by default).
+ */
+export async function useSession(page: Page, who: StoredSession): Promise<void> {
+  const state = JSON.parse(readFileSync(statePath(who), 'utf8')) as {
+    cookies: Parameters<ReturnType<Page['context']>['addCookies']>[0];
+  };
+  await page.context().addCookies(state.cookies);
+  await page.goto('/');
   await expect(page).toHaveURL('/');
 }

@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { FeedbackServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/feedback';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
-import { signIn } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
@@ -40,8 +40,7 @@ test.describe('UJ-13 feedback on a test build', () => {
     shot,
     request,
   }) => {
-    const karin = seed.people.karin;
-    await signIn(page, server, mail, karin.email);
+    await useSession(page, 'karin');
     // Someone else's item, which must never show in her list.
     const other = await newPage();
     await signIn(other, server, mail, seed.people.mirjam.email);
@@ -62,7 +61,7 @@ test.describe('UJ-13 feedback on a test build', () => {
 
     // The second browser: Karin has Mein Feedback open.
     const second = await newPage();
-    await signIn(second, server, mail, karin.email);
+    await useSession(second, 'karin');
     await second.getByTestId('shell.feedback.open').click();
     const mine = second.getByTestId('feedback.mine');
     await expect(mine.getByRole('heading', { name: 'Mein Feedback' })).toBeVisible();
@@ -99,10 +98,9 @@ test.describe('UJ-13 feedback on a test build', () => {
     page,
     request,
     server,
-    mail,
     shot,
   }) => {
-    await signIn(page, server, mail, seed.people.karin.email);
+    await useSession(page, 'karin');
     await page.getByTestId('shell.feedback.open').click();
     const sheet = page.getByTestId('feedback.sheet');
     await expect(sheet.getByRole('heading', { name: 'Feedback zur Testversion' })).toBeVisible();

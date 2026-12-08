@@ -1,6 +1,10 @@
 import { expect, test } from '../../fixtures';
 import { seed } from '../../fixtures/seed';
 
+// An auth journey: its staff have no second factor yet and sign in inside the test, so its server
+// clones the fixture template, not the run's session template (AGENTS.md §6.8 Sessions).
+test.use({ sessions: false });
+
 // UJ-01.S12: the login page in four languages (slice 1C.2). A visitor who is not signed in switches
 // the language; the choice is kept on this device until a person signs in, whose own language then
 // applies (UJ-11.S13).

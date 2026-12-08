@@ -41,14 +41,23 @@ export default defineConfig<HarnessOptions>({
   },
 
   projects: [
+    // Signs the staff personas in for real once per run and keeps their sessions in the run's
+    // session template (setup/sessions.setup.ts, AGENTS.md §6.8 Sessions); the projects below need it.
+    {
+      name: 'setup',
+      testMatch: 'setup/*.setup.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, features: '', gallery: false },
+    },
     // Core without any feature. `alone-epochs` joins in phase 2, `all` once it differs from it.
     {
       name: 'core-only',
+      dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, features: '', gallery: true },
     },
     // The steps listed under "Phone" in a journey header carry the tag @phone and run a second time here.
     {
       name: 'phone',
+      dependencies: ['setup'],
       grep: /@phone\b/,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, features: '', gallery: false },
     },
@@ -59,6 +68,7 @@ export default defineConfig<HarnessOptions>({
       ? [
           {
             name: VIDEO_PROJECT,
+            dependencies: ['setup'],
             testMatch: 'journeys/**/*.spec.ts',
             grep: /@UJ-\d{2}\.[SE]\d+\b/,
             outputDir: VIDEO_OUTPUT_DIR,

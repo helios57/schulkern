@@ -23,8 +23,16 @@
 // shared Mailpit as host:port; without it sending mail fails). The mail
 // settings of an installation (SMTP_HOST, SMTP_PORT, SMTP_FROM) are derived
 // from it; the sender is testSender. SCHULKERN_FIELD_KEYS is a fresh random key
-// of the process: no key is ever in the repository, and nothing in the fixture
-// template is sealed with one.
+// of the process, or SCHULKERN_E2E_FIELD_KEYS, the key the journey run generated
+// for all its servers (e2e/fixtures/global-setup.ts): no key is ever in the
+// repository, and nothing in the fixture template is sealed with one.
+//
+// Sessions (AGENTS.md §6.8): optional SCHULKERN_E2E_SAVE_AS names the session
+// template of a journey run (testfx.SessionTemplatePrefix). The setup project's
+// server signs the staff personas in for real (sign-in link, second factor) and,
+// after a clean shutdown, keeps its clone under that name instead of dropping it.
+// Optional SCHULKERN_E2E_TEMPLATE names that session template: the server clones
+// it instead of the fixture template, so a test starts with those sessions.
 //
 // Control listener (bearer token from the ready line):
 //
@@ -133,12 +141,29 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	if err != nil {
 		return err
 	}
-	database, db, err := testfx.CreateClone(ctx, admin)
+	saveAs := getenv("SCHULKERN_E2E_SAVE_AS")
+	if saveAs != "" {
+		if err := testfx.CheckSessionTemplate(saveAs); err != nil {
+			return fmt.Errorf("SCHULKERN_E2E_SAVE_AS: %w", err)
+		}
+	}
+	var database string
+	var db *pgx.ConnConfig
+	if template := getenv("SCHULKERN_E2E_TEMPLATE"); template != "" {
+		database, db, err = testfx.CreateCloneOf(ctx, admin, template)
+	} else {
+		database, db, err = testfx.CreateClone(ctx, admin)
+	}
 	if err != nil {
 		return err
 	}
-	// The clone goes away however this process ends, short of a kill.
+	// The clone goes away however this process ends, short of a kill; a clone to be saved as the
+	// session template is kept only when the server shut down cleanly.
+	saved := false
 	defer func() {
+		if saved {
+			return
+		}
 		if err := testfx.DropDatabase(context.Background(), admin, database); err != nil {
 			slog.Error("dropping the clone failed", "error", err.Error())
 		}
@@ -151,8 +176,12 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	}
 	defer os.RemoveAll(blobDir)
 	feedbackToken := rand.Text() + rand.Text()
-	// The field keys of this process (TOTP secrets): generated, never from the repository.
-	fieldKeys := crypto.NewKeySpec()
+	// The field keys of this process (TOTP secrets): generated, never from the repository. A journey
+	// run hands all its servers one key, so the TOTP secrets in its session template open.
+	fieldKeys := getenv("SCHULKERN_E2E_FIELD_KEYS")
+	if fieldKeys == "" {
+		fieldKeys = crypto.NewKeySpec()
+	}
 
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -242,5 +271,10 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	defer cancel()
 	err = a.Shutdown(shutdownCtx)
 	ctl.close(shutdownCtx)
+	if err == nil && saveAs != "" {
+		if err = testfx.SaveAsSessionTemplate(context.Background(), admin, database, saveAs); err == nil {
+			saved = true
+		}
+	}
 	return err
 }

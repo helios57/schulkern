@@ -3,6 +3,10 @@ import { expect, test } from '../../fixtures';
 import type { Message } from '../../fixtures/mail';
 import { seed } from '../../fixtures/seed';
 
+// An auth journey: its staff have no second factor yet and sign in inside the test, so its server
+// clones the fixture template, not the run's session template (AGENTS.md §6.8 Sessions).
+test.use({ sessions: false });
+
 // UJ-01: the sign-in link (slice K2). Every test signs in for real: the address is typed into the
 // login page, the mail is read from Mailpit, the link is opened in a browser.
 
