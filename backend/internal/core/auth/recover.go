@@ -34,6 +34,10 @@ const (
 // ErrNoAdmin means no account with the address holds the school-admin role.
 var ErrNoAdmin = errors.New("auth: no school admin has this address")
 
+// ErrOtherAdmin means another school admin is active: she opens the four-eyes recovery in the app
+// (UJ-11.S3) instead of the operator.
+var ErrOtherAdmin = errors.New("auth: another school admin is active")
+
 // RecoverAdmin revokes the sessions, the second factor and the recovery codes of the school admin
 // with the address, makes her account active again (a school whose only admin was locked or never
 // accepted her invitation has no other way back), and queues the recovery link and the DPO's email,
@@ -54,6 +58,17 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("auth: reading the admin: %w", err)
+	}
+	// Only the sole admin is the operator's to recover; with another active admin the school recovers her
+	// itself, four-eyes (UJ-11.S3), and the operator changes nothing.
+	var others int
+	if err := tx.QueryRow(ctx, `
+		SELECT count(*) FROM users WHERE roles & $2 <> 0 AND status = 'ACTIVE' AND user_id <> $1::uuid`,
+		userID, int32(authz.RoleSchoolAdmin)).Scan(&others); err != nil {
+		return nil, fmt.Errorf("auth: counting the admins: %w", err)
+	}
+	if others > 0 {
+		return nil, ErrOtherAdmin
 	}
 	rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
 	if err != nil {

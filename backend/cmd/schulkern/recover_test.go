@@ -66,12 +66,27 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 	if wrong.code != 1 || !strings.Contains(wrong.stderr, "no school admin has this address; nothing was changed") {
 		t.Fatalf("recover-admin for a teacher: %d\n%s", wrong.code, wrong.output())
 	}
+	// While another school admin is active, the school recovers her itself (four-eyes, UJ-11.S3).
+	lukas := tagged(seed.Lukas.Email, mine)
+	if _, err := pool.Exec(t.Context(), `UPDATE users SET roles = roles | 256, status = 'ACTIVE' WHERE email = $1`, lukas); err != nil {
+		t.Fatal(err)
+	}
+	other := schulkern(t, bin, job, "recover-admin", "--email", admin)
+	if other.code != 1 || !strings.Contains(other.stderr, "another school admin is active") || !strings.Contains(other.stderr, "UJ-11.S3") {
+		t.Fatalf("recover-admin beside another active admin: %d\n%s", other.code, other.output())
+	}
+	if n := count(t, pool, `SELECT count(*) FROM auth_sessions s JOIN users u USING (user_id) WHERE u.email = $1`, admin); n != 1 {
+		t.Fatalf("the refused command left %d sessions, want 1", n)
+	}
+	if _, err := pool.Exec(t.Context(), `UPDATE users SET roles = roles & ~256 WHERE email = $1`, lukas); err != nil {
+		t.Fatal(err)
+	}
 	r := schulkern(t, bin, job, "recover-admin", "--email", admin)
 	if r.code != 0 || !strings.Contains(r.stdout, "schulkern recover-admin: the second factor revoked, sessions ended: 1; the account is active") {
 		t.Fatalf("recover-admin: %d\n%s", r.code, r.output())
 	}
-	noPersonalData(t, r, wrong)
-	for _, out := range []result{r, wrong} {
+	noPersonalData(t, r, wrong, other)
+	for _, out := range []result{r, wrong, other} {
 		if strings.Contains(out.output(), mine) {
 			t.Fatalf("the output names an address:\n%s", out.output())
 		}

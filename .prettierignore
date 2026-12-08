@@ -24,3 +24,7 @@ dist/
 /e2e/.bin/
 /e2e/.auth/
 /ci/.out/
+# Generated: the port of design/project/sk.css (npm run port:css) and the code from proto/ (npm run gen).
+/frontend/src/styles/sk.css
+/frontend/src/styles/tokens.css
+/frontend/src/gen/

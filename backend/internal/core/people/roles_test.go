@@ -395,3 +395,39 @@ func TestSetRoles_stepUpWithTheSameKey(t *testing.T) {
 		t.Fatalf("an ended session: %v", err)
 	}
 }
+
+// A new staff account with roles (here the school-admin role) is a role grant too: with a second
+// factor 25 minutes old it answers STEP_UP_REQUIRED and creates nobody; after the step-up the same
+// command with the same key creates her.
+func TestCreateStaff_stepUpWithTheSameKey(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	ctx := s.as("UP-09")
+	p, _ := session.PrincipalFrom(ctx)
+	if _, err := s.pool.Exec(bg, `INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2)`,
+		p.UserID, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	req := &corev1.CreateStaffRequest{IdempotencyKey: key(1), FirstName: "Nadia", LastName: "Röthlisberger",
+		Email: "nadia.roethlisberger@example.ch", Locale: "de-CH", Roles: []corev1.Role{corev1.Role_ROLE_SCHOOL_ADMIN}}
+	s.clock.Advance(25 * time.Minute)
+	_, err := s.svc.CreateStaff(ctx, req)
+	if code(err) != codes.FailedPrecondition || status.Convert(err).Message() != auth.StepUpRequired {
+		t.Fatalf("a second factor 25 minutes old: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM users WHERE email = $1`, req.Email); n != 0 {
+		t.Fatal("the account was created without the step-up")
+	}
+	if n := s.count(`SELECT count(*) FROM processed_commands`); n != 0 {
+		t.Fatalf("%d commands recorded", n)
+	}
+	if _, err := s.pool.Exec(bg, `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, p.SessionID, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.CreateStaff(ctx, req); err != nil {
+		t.Fatalf("the same command after the step-up: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM users WHERE email = $1 AND roles & $2 <> 0`, req.Email, int32(authz.RoleSchoolAdmin)); n != 1 {
+		t.Fatal("she was not created as a school admin")
+	}
+}

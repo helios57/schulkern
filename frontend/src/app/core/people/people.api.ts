@@ -90,8 +90,13 @@ export class PeopleApi {
     return (await firstValueFrom(this.transport.request(this.service, this.service.methods.createStudent, request))).id;
   }
 
+  /** A staff member with her roles: granting roles asks for the step-up first when it is due (UJ-11.S2). */
   async createStaff(request: CreateStaffRequest): Promise<string> {
-    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.createStaff, request))).id;
+    const answer = await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.createStaff, request)),
+      'shell.stepUp.action.roles',
+    );
+    return answer.id;
   }
 
   async updateStudent(request: UpdateStudentRequest): Promise<void> {

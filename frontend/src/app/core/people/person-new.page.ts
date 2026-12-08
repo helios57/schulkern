@@ -10,6 +10,7 @@ import { I18n, I18nKey, LOCALES } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { ROLE_KEYS } from '../shell/shell';
 import { GRADES, LANGUAGES, STAFF_ROLES, checked, gradeText, parseDate, plausibleEmail, value } from './labels';
+import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 
 type Mode = 'student' | 'staff';
@@ -223,6 +224,8 @@ export class PersonNewPage {
             });
       await this.router.navigate(['/people', id]);
     } catch (error) {
+      // Abbrechen in the step-up prompt: nothing saved, the form keeps its input.
+      if (error instanceof StepUpCancelled) return;
       console.warn('saving the person failed', error);
       this.serverError.set(serverErrorOf(error));
     } finally {

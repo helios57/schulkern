@@ -364,6 +364,12 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 	if err := s.checkDomain(req.GetEmail()); err != nil {
 		return nil, err
 	}
+	// Granting roles is a sensitive action (REQ-TECH-SEC-010, UJ-11.S2), also when the account is new.
+	if roles != 0 {
+		if err := s.stepUp(ctx, p); err != nil {
+			return nil, err
+		}
+	}
 	out := &corev1.CreateStaffResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
 		id, err := AddStaff(ctx, tx, now, NewStaff{

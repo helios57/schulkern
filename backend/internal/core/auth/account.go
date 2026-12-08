@@ -134,7 +134,7 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 	rows, err := s.pool.Query(ctx, `
 		SELECT session_id::text, device, browser, last_seen_at, session_id = NULLIF($2, '')::uuid
 		FROM auth_sessions
-		WHERE user_id = $1::uuid AND refresh_expires_at > $3
+		WHERE user_id = $1::uuid AND refresh_expires_at > $3 AND `+ownScope("$2")+`
 		ORDER BY session_id = NULLIF($2, '')::uuid DESC, last_seen_at DESC, session_id`, userID, currentID, now)
 	if err != nil {
 		return nil, false, fmt.Errorf("auth: listing sessions: %w", err)
@@ -204,7 +204,7 @@ func (s *Service) command(ctx context.Context, userID, key, method string, do fu
 // one, the person gets the email "Ein Gerät wurde abgemeldet".
 func (s *Service) EndSession(ctx context.Context, userID, currentID, key, sessionID string) error {
 	done, err := s.command(ctx, userID, key, "EndSession", func(tx pgx.Tx, now time.Time) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid AND user_id = $2::uuid`, sessionID, userID)
+		tag, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid AND user_id = $2::uuid AND `+ownScope("$3"), sessionID, userID, currentID)
 		if err != nil {
 			return err
 		}
@@ -239,7 +239,7 @@ func (s *Service) EndAllSessions(ctx context.Context, userID, currentID, key str
 		if err := StepUp(ctx, tx, currentID, now); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
+		rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid AND `+ownScope("$2")+` RETURNING session_id::text`, userID, currentID)
 		if err != nil {
 			return err
 		}
@@ -351,4 +351,13 @@ func (s *Service) sendSessionEnded(ctx context.Context, job jobs.Job) error {
 		Subject: i18n.T(r.locale, i18n.MailSessionEndedSubject, params),
 		Text:    i18n.T(r.locale, i18n.MailSessionEndedBody, params),
 	})
+}
+
+// ownScope is the SQL condition on a row of auth_sessions that keeps the session list and signing
+// out to what the caller may touch, with param the placeholder of the caller's session ID: all the
+// person's sessions, but for a demo session only itself. The demo visitors share a persona's
+// account (REQ-TECH-QA-012): one visitor never sees or ends another visitor's session.
+func ownScope(param string) string {
+	return `(session_id = NULLIF(` + param + `, '')::uuid OR NOT EXISTS (
+		SELECT 1 FROM auth_sessions c WHERE c.session_id = NULLIF(` + param + `, '')::uuid AND c.method = 'DEMO'))`
 }

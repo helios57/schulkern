@@ -13,6 +13,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -416,5 +417,76 @@ func TestAccountJobs_badPayloadsGoneAccountsAndRefusedMail(t *testing.T) {
 	}
 	if n := f.count(t, `SELECT count(*) FROM auth_email_tokens WHERE user_id = $1::uuid`, karin); n != 0 {
 		t.Fatalf("%d tokens of an unsent recovery link", n)
+	}
+}
+
+// Two demo visitors share a persona's account: each sees only her own session and can end only it;
+// signing out everywhere ends only her own (REQ-TECH-QA-012).
+func TestSessions_demoVisitorsSeeAndEndOnlyTheirOwn(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	demo := f.demo()
+	var closed ended
+	demo.OnSessionEnd(closed.hook)
+	one, _, err := demo.DemoSignIn(ctx, seed.Mirjam.Email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, otherTokens, err := demo.DemoSignIn(ctx, seed.Mirjam.Email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, _, err := demo.Sessions(ctx, one.UserID, one.SessionID)
+	if err != nil || len(list) != 1 || list[0].ID != one.SessionID || !list[0].Current {
+		t.Fatalf("a visitor's list: %+v, %v", list, err)
+	}
+	if err := demo.EndSession(ctx, one.UserID, one.SessionID, key1, other.SessionID); !errors.Is(err, auth.ErrSessionNotFound) {
+		t.Fatalf("ending another visitor's session: %v", err)
+	}
+	if err := demo.EndAllSessions(ctx, one.UserID, one.SessionID, key2); err != nil {
+		t.Fatal(err)
+	}
+	if got := closed.list(); !slices.Equal(got, []string{one.SessionID}) {
+		t.Fatalf("closed %v, want only her own", got)
+	}
+	if _, err := demo.Authenticate(ctx, otherTokens.Session); err != nil {
+		t.Fatalf("the other visitor was signed out: %v", err)
+	}
+}
+
+// With another active school admin the operator does not recover: the school uses its four-eyes
+// recovery (UJ-11.S3), and nothing changes; a locked second admin does not count.
+func TestRecoverAdmin_refusedWhileAnotherAdminIsActive(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	karin := f.fullStaff(t, seed.Karin)
+	andrea := f.userID(t, seed.Andrea.Email)
+	if _, err := f.pool.Exec(ctx, `UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, andrea, int32(authz.RoleSchoolAdmin)); err != nil {
+		t.Fatal(err)
+	}
+	recoverKarin := func() error {
+		return pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+			_, err := auth.RecoverAdmin(ctx, tx, f.clock.Now(), seed.Karin.Email)
+			return err
+		})
+	}
+	if err := recoverKarin(); !errors.Is(err, auth.ErrOtherAdmin) {
+		t.Fatalf("with another active admin: %v", err)
+	}
+	for sql, want := range map[string]int{
+		`SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`:                                     1,
+		`SELECT count(*) FROM auth_totp WHERE user_id = $1::uuid`:                                         1,
+		`SELECT count(*) FROM admin_audit_log WHERE subject_id = $1::uuid`:                                0,
+		`SELECT count(*) FROM background_jobs WHERE kind = 'auth.recovery_link' AND $1::uuid IS NOT NULL`: 0,
+	} {
+		if n := f.count(t, sql, karin.id.UserID); n != want {
+			t.Errorf("%s: %d, want %d", sql, n, want)
+		}
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, andrea); err != nil {
+		t.Fatal(err)
+	}
+	if err := recoverKarin(); err != nil {
+		t.Fatalf("with the other admin locked: %v", err)
 	}
 }

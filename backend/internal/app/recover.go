@@ -53,6 +53,9 @@ func RecoverAdminCommand(ctx context.Context, getenv func(string) string, c cloc
 	switch {
 	case errors.Is(err, auth.ErrNoAdmin):
 		return errors.New("recover-admin: no school admin has this address; nothing was changed")
+	case errors.Is(err, auth.ErrOtherAdmin):
+		return errors.New("recover-admin: another school admin is active; she recovers this account in the app with the " +
+			"four-eyes recovery (UJ-11.S3). Nothing was changed")
 	case err != nil:
 		return errors.New("recover-admin: the database refused the recovery; nothing was changed")
 	}
