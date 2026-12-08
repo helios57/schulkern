@@ -116,12 +116,15 @@ var Pupils = []Pupil{
 	{FirstName: "Simon", LastName: "Eggenberger", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1027", Parents: []Parent{p("Tamara", active), p("Christian", active)}},
 	{FirstName: "Chloé", LastName: "Favre", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1028", Locale: i18n.FrCH,
 		Parents: []Parent{{FirstName: "Hélène", Status: notInvited, Locale: i18n.FrCH, Manual: true}}},
-	{Persona: "UP-03", FirstName: "Nora", LastName: "Keller", Grade: 10, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1042", BirthDay: [2]int{14, 3},
+	// The roster spells Nora's first name "Norah"; the office corrects it locally (UJ-17.S5). Her
+	// account (the persona) is "Nora".
+	{Persona: "UP-03", FirstName: "Norah", LastName: "Keller", Grade: 10, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1042", BirthDay: [2]int{14, 3},
 		Parents: []Parent{{Persona: "UP-01"}}},
 	{FirstName: "Jonas", LastName: "Flury", Grade: 11, Class: "OS 8/9", Coach: "Meier", ExternalID: "S-1030", Status: active, Parents: []Parent{p("Cornelia", active), p("Roger", invited)}},
 	{FirstName: "Luca", LastName: "Bianchi", Grade: 10, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1031", Status: invited, Parents: []Parent{p("Carla", invited)}},
 	{FirstName: "Elin", LastName: "Bucher", Grade: 9, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1032", Status: active,
-		Parents: []Parent{{FirstName: "Stefan", Status: invited, Manual: true}, p("Regula", active)}},
+		// Stefan is signed in when his rights change (UJ-17.S8).
+		Parents: []Parent{{FirstName: "Stefan", Status: active, Manual: true}, p("Regula", invited)}},
 	{FirstName: "Finn", LastName: "Gerber", Grade: 10, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1033", Status: active, Parents: []Parent{p("Martin", active)}},
 	{FirstName: "Lara", LastName: "Wenger", Grade: 9, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1034", Status: active, Parents: []Parent{p("Isabelle", active), p("Philipp", invited)}},
 	{FirstName: "Mia", LastName: "Roth", Grade: 11, Class: "OS 8/9", Coach: "Meier", ExternalID: "S-1035", Status: active, Parents: []Parent{p("Sonja", active), p("Erich", active)}},
@@ -185,6 +188,10 @@ func address(first, last string) string { return ascii(first) + "." + ascii(last
 func (p Pupil) Email() string {
 	if p.Grade < people.LoginGrade {
 		return ""
+	}
+	if p.Persona != "" {
+		// The roster knows the persona by her account's address.
+		return personaEmail(p.Persona)
 	}
 	return address(p.FirstName, p.LastName)
 }

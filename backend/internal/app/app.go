@@ -230,7 +230,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		return nil, ctx.Err()
 	}
 	eventsv1.RegisterEventServiceServer(a.rpc, events.NewService(a.pool, a.hub))
-	corev1.RegisterMasterDataServiceServer(a.rpc, people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))
+	// The people (slices 1A.1, 1A.2): a lock ends the person's sessions and closes their sockets.
+	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, func(ids []string) {
+		for _, id := range ids {
+			httpapi.CloseSession(a.rpc, id)
+		}
+	})
+	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
+	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

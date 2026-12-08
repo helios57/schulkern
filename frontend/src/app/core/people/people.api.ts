@@ -5,11 +5,14 @@ import {
   CreateStaffRequest,
   CreateStudentRequest,
   GetDashboardResponse,
+  LinkGuardianRequest,
   ListClassesResponse,
   ListPeopleRequest,
   ListPeopleResponse,
   MasterDataServiceDefinition,
   Person,
+  SetGuardianFlagsRequest,
+  UpdateStudentRequest,
 } from '../../../gen/schulkern/core/v1/people';
 import { EventStream } from '../rpc/events';
 
@@ -61,5 +64,46 @@ export class PeopleApi {
 
   async createStaff(request: CreateStaffRequest): Promise<string> {
     return (await firstValueFrom(this.transport.request(this.service, this.service.methods.createStaff, request))).id;
+  }
+
+  async updateStudent(request: UpdateStudentRequest): Promise<void> {
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.updateStudent, request));
+  }
+
+  /** Korrektur aufheben: the field takes the source's value again. */
+  async removeCorrection(id: string, field: string): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.removeCorrection, {
+        idempotencyKey: crypto.randomUUID(),
+        id,
+        field,
+      }),
+    );
+  }
+
+  async linkGuardian(request: LinkGuardianRequest): Promise<string> {
+    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.linkGuardian, request)))
+      .guardianId;
+  }
+
+  async setGuardianFlags(request: SetGuardianFlagsRequest): Promise<void> {
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.setGuardianFlags, request));
+  }
+
+  async unlinkGuardian(studentId: string, guardianId: string): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.unlinkGuardian, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId,
+        guardianId,
+      }),
+    );
+  }
+
+  /** Konto sperren or entsperren. */
+  async setLocked(id: string, locked: boolean): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), id };
+    if (locked) await firstValueFrom(this.transport.request(this.service, this.service.methods.lockAccount, request));
+    else await firstValueFrom(this.transport.request(this.service, this.service.methods.unlockAccount, request));
   }
 }

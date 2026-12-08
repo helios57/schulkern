@@ -1,0 +1,215 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { Person } from '../../../gen/schulkern/core/v1/people';
+import { Button } from '../../ui/button';
+import { EffectLine } from '../../ui/effect-line';
+import { Field, Input } from '../../ui/field';
+import { Icon } from '../../ui/icon';
+import { I18n, I18nKey } from '../i18n/i18n';
+import { FIELD_KEYS, LANGUAGES, gradeText, numericDate, parseDate, plausibleEmail, value } from './labels';
+import { PeopleApi } from './people.api';
+
+/** The imported fields of a student, in the order of the form (the server's names). */
+const FIELDS = ['first_name', 'last_name', 'birth_date', 'email'] as const;
+type FieldName = (typeof FIELDS)[number];
+
+/** A field that differs from the source: it needs a reason (a local correction). */
+interface Diff {
+  field: FieldName;
+  here: string;
+  source: string;
+}
+
+/**
+ * Editing a student (board PersonEdit, UJ-17.S5, E1). The fields of an imported record belong to the
+ * source: a field that differs from it afterwards is a local correction and needs a reason (the
+ * banner asks for one per field; *Mit Korrektur speichern*); a field set back to the source's value
+ * loses its correction. A record added by hand has no source and needs no reason. Grade, class and
+ * coach are changed elsewhere (the coach with slice 1A.8). Nothing is saved while a field needs a
+ * look; nobody is told personally (the effect line says so).
+ */
+@Component({
+  selector: 'sk-person-edit-page',
+  imports: [RouterLink, Button, EffectLine, Field, Input, Icon],
+  templateUrl: './person-edit.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PersonEditPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(PeopleApi);
+  private readonly router = inject(Router);
+  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+
+  protected readonly languages = LANGUAGES;
+  protected readonly value = value;
+
+  protected readonly person = signal<Person | null>(null);
+  protected readonly missing = signal(false);
+  /** The name as stored, for the title and the way back. */
+  protected readonly name = computed(() => {
+    const p = this.person();
+    return p ? `${p.firstName} ${p.lastName}` : '';
+  });
+  protected readonly firstName = signal('');
+  protected readonly lastName = signal('');
+  protected readonly birth = signal('');
+  protected readonly locale = signal('de-CH');
+  protected readonly email = signal('');
+  protected readonly reasons = signal<Readonly<Record<string, string>>>({});
+
+  protected readonly tried = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly serverError = signal<I18nKey | null>(null);
+  protected readonly serverParams = signal<Readonly<Record<string, string>>>({});
+  /** One key per form: a repeated click or a retry after a lost answer saves once. */
+  private readonly key = crypto.randomUUID();
+
+  /** The form's values as the server compares them. */
+  private readonly values = computed<Record<FieldName, string>>(() => {
+    const day = parseDate(this.birth());
+    return {
+      first_name: this.firstName().trim(),
+      last_name: this.lastName().trim(),
+      birth_date: day ? `${day.year}-${pad(day.month)}-${pad(day.day)}` : this.birth().trim() ? '?' : '',
+      email: this.email().trim().toLowerCase(),
+    };
+  });
+
+  /** What the source says for each field: the correction's source value, else the value stored. */
+  private readonly sources = computed<Record<FieldName, string> | null>(() => {
+    const p = this.person();
+    if (!p?.imported) return null;
+    const birth = p.birthDate ? `${p.birthDate.year}-${pad(p.birthDate.month)}-${pad(p.birthDate.day)}` : '';
+    const stored: Record<FieldName, string> = {
+      first_name: p.firstName,
+      last_name: p.lastName,
+      birth_date: birth,
+      email: p.email.toLowerCase(),
+    };
+    for (const c of p.corrections) if (c.field in stored) stored[c.field as FieldName] = c.sourceValue;
+    return stored;
+  });
+
+  protected readonly diffs = computed<Diff[]>(() => {
+    const sources = this.sources();
+    if (!sources) return [];
+    const values = this.values();
+    // A field that needs a correction of its own (an empty name, a date that is no date) asks for no reason.
+    const invalid = (f: FieldName) =>
+      values[f] === '?' || (values[f] === '' && (f === 'first_name' || f === 'last_name'));
+    return FIELDS.filter((f) => !invalid(f) && values[f] !== sources[f]).map((f) => ({
+      field: f,
+      here: values[f],
+      source: sources[f],
+    }));
+  });
+
+  protected readonly errors = computed(() => {
+    const e: Partial<Record<'firstName' | 'lastName' | 'birth' | 'email', I18nKey>> = {};
+    if (!this.firstName().trim()) e.firstName = 'people.error.firstName';
+    if (!this.lastName().trim()) e.lastName = 'people.error.lastName';
+    if (this.birth().trim() && !parseDate(this.birth())) e.birth = 'people.error.date';
+    if (this.email().trim() && !plausibleEmail(this.email())) e.email = 'people.error.email';
+    return e;
+  });
+
+  protected readonly missingReasons = computed(() =>
+    this.diffs()
+      .filter((d) => !(this.reasons()[d.field] ?? '').trim())
+      .map((d) => d.field),
+  );
+
+  /** The status line: what still needs a look, by field label. */
+  protected readonly problems = computed(() => {
+    const labels = { firstName: 'first_name', lastName: 'last_name', birth: 'birth_date', email: 'email' } as const;
+    const list = (Object.keys(this.errors()) as (keyof typeof labels)[]).map((k) => this.fieldLabel(labels[k]));
+    for (const f of this.missingReasons()) list.push(this.reasonLabel(f));
+    return list;
+  });
+
+  constructor() {
+    void this.api.person(this.id).then(
+      (p) => {
+        if (!p) {
+          this.missing.set(true);
+          return;
+        }
+        this.person.set(p);
+        this.firstName.set(p.firstName);
+        this.lastName.set(p.lastName);
+        this.birth.set(numericDate(p.birthDate));
+        this.locale.set(p.locale);
+        this.email.set(p.email);
+        this.reasons.set(Object.fromEntries(p.corrections.map((c) => [c.field, c.reason])));
+      },
+      (error: unknown) => {
+        console.warn('the person did not load', error);
+        this.missing.set(true);
+      },
+    );
+  }
+
+  protected fieldLabel(field: string): string {
+    const key = FIELD_KEYS[field];
+    return key ? this.i18n.t(key) : field;
+  }
+
+  protected reasonLabel(field: string): string {
+    return this.i18n.t('people.edit.reasonFor', { field: this.fieldLabel(field) });
+  }
+
+  protected shown(field: string, text: string): string {
+    if (!text) return this.i18n.t('people.none');
+    return field === 'birth_date' ? text.split('-').reverse().join('.') : text;
+  }
+
+  protected grade(p: Person): string {
+    const g = gradeText(p.grade);
+    return this.i18n.t(g.key, g.params);
+  }
+
+  protected setReason(field: string, text: string): void {
+    this.reasons.update((r) => ({ ...r, [field]: text }));
+  }
+
+  protected async save(): Promise<void> {
+    if (this.saving()) return;
+    this.tried.set(true);
+    this.serverError.set(null);
+    if (this.problems().length > 0) return;
+    this.saving.set(true);
+    try {
+      const reasons: Record<string, string> = {};
+      for (const d of this.diffs()) reasons[d.field] = (this.reasons()[d.field] ?? '').trim();
+      await this.api.updateStudent({
+        idempotencyKey: this.key,
+        id: this.id,
+        firstName: this.firstName().trim(),
+        lastName: this.lastName().trim(),
+        birthDate: this.birth().trim() ? parseDate(this.birth()) : undefined,
+        email: this.email().trim(),
+        locale: this.locale(),
+        reasons,
+      });
+      await this.router.navigate(['/people', this.id]);
+    } catch (error) {
+      console.warn('saving the person failed', error);
+      if (
+        error instanceof GrpcError &&
+        error.code === GrpcStatus.FAILED_PRECONDITION &&
+        error.message.startsWith('mail_domain:')
+      ) {
+        this.serverParams.set({ domain: error.message.slice('mail_domain:'.length) });
+        this.serverError.set('people.error.mailDomain');
+      } else {
+        this.serverError.set('people.error.save');
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');

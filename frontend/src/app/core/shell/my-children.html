@@ -1,0 +1,33 @@
+@if (children(); as list) {
+  <section class="sk-vstack" aria-labelledby="ho-kids" data-e2e="shell.children">
+    <h2 class="sk-h3 sk-m0" id="ho-kids">{{ i18n.t('shell.start.children') }}</h2>
+    @if (list.length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="shell.children.none">{{ i18n.t('shell.start.noChildren') }}</p>
+    }
+    <ul class="sk-kids">
+      @for (c of list; track c.studentId) {
+        <li class="sk-card sk-vstack" data-e2e="shell.child">
+          <div class="sk-cluster">
+            <span class="sk-avatar" aria-hidden="true">{{ initials(c) }}</span>
+            <span class="sk-grow sk-min0">
+              <span class="sk-strong sk-block" data-e2e="shell.child.name">{{ c.firstName }} {{ c.lastName }}</span>
+              <span class="sk-sm sk-muted">{{ c.className || i18n.t('shell.start.noClass') }}</span>
+            </span>
+            @if (c.infoOnly) {
+              <span skChip data-e2e="shell.child.infoOnly"
+                ><sk-icon name="minus" />{{ i18n.t('shell.start.infoOnly') }}</span
+              >
+            }
+          </div>
+          <dl class="sk-kv">
+            <dt>{{ i18n.t('shell.start.classTeacher') }}</dt>
+            <dd>{{ c.classTeacherName || i18n.t('shell.start.nobody') }}</dd>
+            <dt>{{ i18n.t('shell.start.coach') }}</dt>
+            <dd>{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
+          </dl>
+        </li>
+      }
+    </ul>
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('shell.start.childrenHint') }}</p>
+  </section>
+}

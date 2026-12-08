@@ -33,5 +33,13 @@
   "lang.name.de-CH": "Deutsch",
   "lang.name.fr-CH": "Français",
   "lang.name.it-CH": "Italiano",
-  "lang.name.en": "English"
+  "lang.name.en": "English",
+  "start.children": "Tes enfants",
+  "start.classTeacher": "Titulaire de classe",
+  "start.coach": "Coach",
+  "start.infoOnly": "Information seulement",
+  "start.childrenHint": "Quelque chose ne va pas ? Le secrétariat corrige les données.",
+  "start.noClass": "sans classe",
+  "start.nobody": "personne pour l'instant",
+  "start.noChildren": "Aucun enfant n'est lié à ton compte pour le moment."
 }

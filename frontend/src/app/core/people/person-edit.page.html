@@ -1,0 +1,164 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" [routerLink]="['/people', id]"
+      ><sk-icon name="back" />{{ name() || i18n.t('people.title') }}</a
+    >
+    @if (person(); as p) {
+      <h1 class="sk-h1 sk-m0" data-e2e="people.edit.title">
+        {{ i18n.t('people.edit.title', { name: name() }) }}
+      </h1>
+      <div class="sk-sm sk-muted">
+        {{ i18n.t(p.imported ? 'people.edit.leadImported' : 'people.edit.leadManual', { grade: grade(p) }) }}
+      </div>
+    }
+  </div>
+</header>
+
+@if (missing()) {
+  <div class="sk-empty">
+    <sk-icon name="search" />
+    <div>{{ i18n.t('people.person.missing') }}</div>
+    <a skButton routerLink="/people">{{ i18n.t('people.title') }}</a>
+  </div>
+}
+
+@if (person(); as p) {
+  <form
+    class="sk-vstack"
+    [attr.aria-label]="i18n.t('people.edit.title', { name: name() })"
+    (submit)="$event.preventDefault(); save()"
+    novalidate
+  >
+    <section class="sk-card">
+      <fieldset class="sk-pe-set">
+        <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.new.person') }}</legend>
+        <div class="sk-fieldrow">
+          <sk-field
+            [label]="i18n.t('people.field.firstName')"
+            [error]="tried() && errors().firstName ? i18n.t(errors().firstName!) : undefined"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              [value]="firstName()"
+              (input)="firstName.set(value($event))"
+              data-e2e="people.edit.firstName"
+            />
+          </sk-field>
+          <sk-field
+            [label]="i18n.t('people.field.lastName')"
+            [error]="tried() && errors().lastName ? i18n.t(errors().lastName!) : undefined"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              [value]="lastName()"
+              (input)="lastName.set(value($event))"
+              data-e2e="people.edit.lastName"
+            />
+          </sk-field>
+        </div>
+        <div class="sk-fieldrow">
+          <sk-field
+            [label]="i18n.t('people.field.birthDate')"
+            [help]="i18n.t('people.new.dateHelp')"
+            [error]="tried() && errors().birth ? i18n.t(errors().birth!) : undefined"
+          >
+            <input
+              skInput
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [placeholder]="i18n.t('people.new.datePlaceholder')"
+              [value]="birth()"
+              (input)="birth.set(value($event))"
+              data-e2e="people.edit.birthDate"
+            />
+          </sk-field>
+          <sk-field [label]="i18n.t('people.field.language')" [help]="i18n.t('people.new.languageHelp')">
+            <select skInput (change)="locale.set(value($event))" data-e2e="people.edit.language">
+              @for (l of languages; track l.locale) {
+                <option [value]="l.locale" [selected]="locale() === l.locale">{{ i18n.t(l.key) }}</option>
+              }
+            </select>
+          </sk-field>
+        </div>
+        <sk-field
+          [label]="i18n.t('people.new.studentEmail')"
+          [help]="i18n.t('people.new.studentEmailHelp')"
+          [error]="tried() && errors().email ? i18n.t(errors().email!) : undefined"
+        >
+          <input
+            skInput
+            type="email"
+            inputmode="email"
+            autocomplete="off"
+            [value]="email()"
+            (input)="email.set(value($event))"
+            data-e2e="people.edit.email"
+          />
+        </sk-field>
+        <p class="sk-sm sk-muted sk-m0" data-e2e="people.edit.source">
+          @if (p.imported) {
+            {{ i18n.t('people.edit.importNote', { id: p.externalId }) }}
+          } @else {
+            {{ i18n.t('people.new.manualNote') }}
+          }
+        </p>
+      </fieldset>
+    </section>
+
+    @if (diffs().length > 0) {
+      <div class="sk-banner" role="group" aria-labelledby="pe-diff-h" data-e2e="people.edit.diff">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-min0 sk-vstack">
+          <div>
+            <span class="sk-strong" id="pe-diff-h" data-e2e="people.edit.diff.title">{{
+              i18n.t(diffs().length === 1 ? 'people.edit.diff.one' : 'people.edit.diff.other', { n: diffs().length })
+            }}</span>
+            {{ i18n.t('people.edit.diffText') }}
+          </div>
+          @for (d of diffs(); track d.field) {
+            <sk-field
+              class="sk-pe-reason"
+              [label]="reasonLabel(d.field)"
+              [help]="
+                i18n.t('people.edit.reasonHelp', { here: shown(d.field, d.here), source: shown(d.field, d.source) })
+              "
+              [error]="tried() && missingReasons().includes(d.field) ? i18n.t('people.error.reason') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="500"
+                [value]="reasons()[d.field] ?? ''"
+                (input)="setReason(d.field, value($event))"
+                [attr.data-e2e]="`people.edit.reason.${d.field}`"
+              />
+            </sk-field>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="sk-pe-foot">
+      <div class="sk-sm sk-pe-status" role="status" data-e2e="people.edit.status">
+        @if (serverError(); as failed) {
+          <span class="sk-pe-bad">{{ i18n.t(failed, serverParams()) }}</span>
+        } @else if (tried() && problems().length > 0) {
+          <span class="sk-pe-bad">{{ i18n.t('people.new.problems', { fields: problems().join(', ') }) }}</span>
+        }
+      </div>
+      <div class="sk-actions">
+        <a skButton [routerLink]="['/people', id]">{{ i18n.t('people.new.cancel') }}</a>
+        <sk-effect-line data-e2e="people.edit.effect">{{ i18n.t('people.edit.effect') }}</sk-effect-line>
+        <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="people.edit.save">
+          {{ i18n.t(diffs().length > 0 ? 'people.edit.saveCorrection' : 'people.new.save') }}
+        </button>
+      </div>
+    </div>
+  </form>
+}

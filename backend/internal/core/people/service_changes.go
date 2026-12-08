@@ -1,0 +1,319 @@
+package people
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The RPCs of slice 1A.2: corrections, guardian links and rights, account locks (UJ-17.S5, S6, S8,
+// S49, S10, E1). Each runs once per idempotency key, audits in its own transaction and announces
+// the change live: to the office's pages (scope office) and, for a guardian's link or a child's
+// master data, to the start pages of the guardians concerned (ChildrenChanged, their own scope).
+
+// ChildrenEventType is the type of the live event of a change to a guardian's children.
+var ChildrenEventType = string((&corev1.ChildrenChanged{}).ProtoReflect().Descriptor().FullName())
+
+// errLinked: the guardian is linked to the student already.
+var errLinked = errors.New("people: linked already")
+
+func actorOf(p session.Principal) Actor { return Actor{UserID: p.UserID, Roles: p.Roles} }
+
+func flagsOf(f *corev1.GuardianFlags) Flags {
+	return Flags{Custody: f.GetCustody(), AcademicView: f.GetAcademicView(), Billing: f.GetBilling(), Pickup: f.GetPickup(),
+		ConsentAuthority: f.GetConsentAuthority(), InfoOnly: f.GetInfoOnly()}
+}
+
+// childrenChanged tells the guardians' open start pages that something about their children
+// changed (each guardian's own scope; no content).
+func childrenChanged(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, guardianUserIDs ...string) error {
+	if len(guardianUserIDs) == 0 {
+		return nil
+	}
+	payload, err := proto.Marshal(&corev1.ChildrenChanged{})
+	if err != nil {
+		return err
+	}
+	scopes := make([]string, len(guardianUserIDs))
+	for i, id := range guardianUserIDs {
+		scopes[i] = events.UserScope(id)
+	}
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: ChildrenEventType, EntityID: studentID, RowVersion: 1, Payload: payload})
+}
+
+// requireAdmin refuses a command of the row "guardian links and flags, account locks" for anyone
+// but the school admin (the RPC rule says the same; this guards a call from inside the package).
+func requireAdmin(p session.Principal) error {
+	if !authz.Allow(subject(p), authz.ActionStaffAndLinks) {
+		return status.Error(codes.PermissionDenied, "only the school admin")
+	}
+	return nil
+}
+
+// UpdateStudent changes a student's master data; a changed imported field is a local correction
+// with a reason. The open pages follow live; nobody is told personally (PROFILES §3).
+func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRequest) (*corev1.UpdateStudentResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.checkDomain(req.GetEmail()); err != nil {
+		return nil, err
+	}
+	var birth *time.Time
+	if d := req.GetBirthDate(); d != nil {
+		t, ok := localDate(d)
+		if !ok {
+			return nil, status.Error(codes.InvalidArgument, "birth_date")
+		}
+		birth = &t
+	}
+	out := &corev1.UpdateStudentResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateStudent", out, func(tx pgx.Tx, now time.Time) error {
+		changed, err := UpdateStudent(ctx, tx, now, actorOf(p), req.GetId(), StudentChange{
+			FirstName: req.GetFirstName(), LastName: req.GetLastName(), BirthDate: birth, Email: req.GetEmail(),
+			Locale: i18n.Locale(req.GetLocale()), Reasons: req.GetReasons(),
+		})
+		if err != nil || !changed {
+			return err
+		}
+		return s.studentChanged(ctx, tx, now, req.GetId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "changing a student")
+	}
+	return out, nil
+}
+
+// RemoveCorrection gives a corrected field the source's value again.
+func (s *Service) RemoveCorrection(ctx context.Context, req *corev1.RemoveCorrectionRequest) (*corev1.RemoveCorrectionResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.RemoveCorrectionResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "RemoveCorrection", out, func(tx pgx.Tx, now time.Time) error {
+		if err := RemoveCorrection(ctx, tx, now, actorOf(p), req.GetId(), req.GetField()); err != nil {
+			return err
+		}
+		return s.studentChanged(ctx, tx, now, req.GetId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "removing a correction")
+	}
+	return out, nil
+}
+
+// studentChanged announces a change of a student's record to the office and her guardians.
+func (s *Service) studentChanged(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
+	guardians, err := guardianUsers(ctx, tx, s.today(), id)
+	if err != nil {
+		return err
+	}
+	if err := childrenChanged(ctx, tx, now, id, guardians...); err != nil {
+		return err
+	}
+	return changed(ctx, tx, now, id)
+}
+
+// LinkGuardian links a guardian with the given rights; a known email is linked, not duplicated.
+func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequest) (*corev1.LinkGuardianResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	if err := s.checkDomain(req.GetEmail()); err != nil {
+		return nil, err
+	}
+	out := &corev1.LinkGuardianResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "LinkGuardian", out, func(tx pgx.Tx, now time.Time) error {
+		var locale string
+		if !isUUID(req.GetStudentId()) || tx.QueryRow(ctx, `SELECT preferred_locale FROM students WHERE student_id = $1::uuid`,
+			req.GetStudentId()).Scan(&locale) != nil {
+			return ErrNotFound
+		}
+		flags := flagsOf(req.GetFlags())
+		guardianID, created, linked, err := LinkGuardian(ctx, tx, now, s.today(), req.GetStudentId(), NewGuardian{
+			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(locale),
+			Flags: flags, CreatedBy: p.UserID,
+		})
+		if err != nil {
+			return err
+		}
+		if !linked {
+			return errLinked
+		}
+		if created {
+			if err := auditCreated(ctx, tx, now, p.UserID, p.Roles, audit.KindGuardian, guardianID, ""); err != nil {
+				return err
+			}
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{
+			ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian, SubjectID: guardianID,
+			RelatedID: req.GetStudentId(), Field: "flags", After: strings.Join(flags.Names(), ","),
+		}); err != nil {
+			return err
+		}
+		var userID string
+		if err := tx.QueryRow(ctx, `SELECT user_id::text FROM guardians WHERE guardian_id = $1::uuid`, guardianID).Scan(&userID); err != nil {
+			return err
+		}
+		out.GuardianId = guardianID
+		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, req.GetStudentId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "linking a guardian")
+	}
+	return out, nil
+}
+
+// SetGuardianFlags sets a guardian's rights for a student. The guardian's open pages follow live.
+func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianFlagsRequest) (*corev1.SetGuardianFlagsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	out := &corev1.SetGuardianFlagsResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetGuardianFlags", out, func(tx pgx.Tx, now time.Time) error {
+		userID, done, err := SetFlags(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId(), flagsOf(req.GetFlags()))
+		if err != nil || !done {
+			return err
+		}
+		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, req.GetStudentId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "changing a guardian's rights")
+	}
+	return out, nil
+}
+
+// UnlinkGuardian ends a guardian's link to a student. The guardian's open pages follow live.
+func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardianRequest) (*corev1.UnlinkGuardianResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	out := &corev1.UnlinkGuardianResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "UnlinkGuardian", out, func(tx pgx.Tx, now time.Time) error {
+		userID, err := Unlink(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId())
+		if err != nil {
+			return err
+		}
+		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, req.GetStudentId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "removing a guardian link")
+	}
+	return out, nil
+}
+
+// LockAccount locks a person's account and ends its sessions; the person gets the neutral email.
+func (s *Service) LockAccount(ctx context.Context, req *corev1.LockAccountRequest) (*corev1.LockAccountResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	var ended []string
+	out := &corev1.LockAccountResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "LockAccount", out, func(tx pgx.Tx, now time.Time) error {
+		sessions, done, err := Lock(ctx, tx, now, actorOf(p), req.GetId())
+		if err != nil || !done {
+			return err
+		}
+		ended = sessions
+		return changed(ctx, tx, now, req.GetId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "locking an account")
+	}
+	s.endSessions(ended)
+	s.wake()
+	return out, nil
+}
+
+// UnlockAccount unlocks a person's account; the person gets the neutral email.
+func (s *Service) UnlockAccount(ctx context.Context, req *corev1.UnlockAccountRequest) (*corev1.UnlockAccountResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(p); err != nil {
+		return nil, err
+	}
+	out := &corev1.UnlockAccountResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "UnlockAccount", out, func(tx pgx.Tx, now time.Time) error {
+		done, err := Unlock(ctx, tx, now, actorOf(p), req.GetId())
+		if err != nil || !done {
+			return err
+		}
+		return changed(ctx, tx, now, req.GetId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "unlocking an account")
+	}
+	s.wake()
+	return out, nil
+}
+
+// Family implements FamilyService: a guardian's own children for the start page.
+type Family struct {
+	corev1.UnimplementedFamilyServiceServer
+	people *Service
+}
+
+// Family returns the FamilyService of the same installation.
+func (s *Service) Family() *Family { return &Family{people: s} }
+
+// ListMyChildren lists the caller's children of today; empty for anyone who is no guardian.
+func (f *Family) ListMyChildren(ctx context.Context, _ *corev1.ListMyChildrenRequest) (*corev1.ListMyChildrenResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	children, err := MyChildren(ctx, f.people.pool, f.people.today(), p.UserID)
+	if err != nil {
+		return nil, f.people.internal("the children")
+	}
+	out := &corev1.ListMyChildrenResponse{}
+	for _, c := range children {
+		out.Children = append(out.Children, &corev1.MyChild{
+			StudentId: c.StudentID, FirstName: c.FirstName, LastName: c.LastName, ClassName: c.ClassName,
+			ClassTeacherName: c.ClassTeacherName, CoachName: c.CoachName, InfoOnly: c.InfoOnly,
+		})
+	}
+	return out, nil
+}

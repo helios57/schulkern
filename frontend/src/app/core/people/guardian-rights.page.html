@@ -1,0 +1,124 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" [routerLink]="['/people', id]"
+      ><sk-icon name="back" />{{ childName() || i18n.t('people.title') }}</a
+    >
+    @if (student()) {
+      <h1 class="sk-h1 sk-m0" data-e2e="people.rights.title">
+        @if (guardian(); as g) {
+          {{ i18n.t('people.rights.title', { name: g.name }) }}
+        } @else {
+          {{ i18n.t('people.person.linkGuardian') }}
+        }
+      </h1>
+      <div class="sk-sm sk-muted">{{ i18n.t('people.rights.lead', { child: childName() }) }}</div>
+    }
+  </div>
+</header>
+
+@if (missing()) {
+  <div class="sk-empty">
+    <sk-icon name="search" />
+    <div>{{ i18n.t('people.person.missing') }}</div>
+    <a skButton routerLink="/people">{{ i18n.t('people.title') }}</a>
+  </div>
+}
+
+@if (student()) {
+  <form
+    class="sk-vstack sk-pe-col"
+    [attr.aria-label]="i18n.t('people.rights.legend', { child: childName() })"
+    (submit)="$event.preventDefault(); save()"
+    novalidate
+  >
+    <section class="sk-card">
+      <fieldset class="sk-pe-set">
+        <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.person.guardians') }}</legend>
+        @if (guardian(); as g) {
+          <div class="sk-pd-box">
+            <span class="sk-strong sk-block" data-e2e="people.rights.name">{{ g.name }}</span>
+            <span class="sk-xs sk-muted sk-block sk-wrap-anywhere">{{ g.email }}</span>
+          </div>
+        } @else {
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('people.field.firstName')"
+              [error]="tried() && errors().firstName ? i18n.t(errors().firstName!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [value]="firstName()"
+                (input)="firstName.set(value($event))"
+                data-e2e="people.rights.firstName"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('people.field.lastName')"
+              [error]="tried() && errors().lastName ? i18n.t(errors().lastName!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [value]="lastName()"
+                (input)="lastName.set(value($event))"
+                data-e2e="people.rights.lastName"
+              />
+            </sk-field>
+          </div>
+          <sk-field
+            [label]="i18n.t('people.field.email')"
+            [help]="i18n.t('people.new.guardianEmailHelp')"
+            [error]="tried() && errors().email ? i18n.t(errors().email!) : undefined"
+          >
+            <input
+              skInput
+              type="email"
+              inputmode="email"
+              autocomplete="off"
+              [value]="email()"
+              (input)="email.set(value($event))"
+              data-e2e="people.rights.email"
+            />
+          </sk-field>
+        }
+        <fieldset class="sk-pe-set">
+          <legend class="sk-label">{{ i18n.t('people.rights.legend', { child: childName() }) }}</legend>
+          <div class="sk-pe-flags">
+            @for (f of flagList; track f.flag) {
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="flags()[f.flag]"
+                  (change)="setFlag(f.flag, checked($event))"
+                  [attr.data-e2e]="`people.rights.flag.${f.flag}`"
+                />
+                {{ i18n.t(f.key) }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        <p class="sk-help sk-m0">{{ i18n.t(isNew ? 'people.new.noInvitation' : 'people.rights.help') }}</p>
+      </fieldset>
+    </section>
+
+    <div class="sk-pe-foot">
+      <div class="sk-sm sk-pe-status" role="status" data-e2e="people.rights.status">
+        @if (serverError(); as failed) {
+          <span class="sk-pe-bad">{{ i18n.t(failed) }}</span>
+        } @else if (tried() && problems().length > 0) {
+          <span class="sk-pe-bad">{{ i18n.t('people.new.problems', { fields: problems().join(', ') }) }}</span>
+        }
+      </div>
+      <div class="sk-actions">
+        <a skButton [routerLink]="['/people', id]">{{ i18n.t('people.new.cancel') }}</a>
+        <sk-effect-line data-e2e="people.rights.effect">{{ i18n.t('people.rights.effect') }}</sk-effect-line>
+        <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="people.rights.save">
+          {{ i18n.t('people.new.save') }}
+        </button>
+      </div>
+    </div>
+  </form>
+}

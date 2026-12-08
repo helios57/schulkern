@@ -21,10 +21,37 @@
             ><sk-icon name="edit" />{{ i18n.t('people.source.manual') }}</span
           >
         }
+        @if (p.corrections.length > 0) {
+          <span skChip tone="warn" data-e2e="people.person.correctionCount"
+            ><sk-icon name="alert" />{{
+              i18n.t(
+                p.corrections.length === 1
+                  ? 'people.person.correctionCount.one'
+                  : 'people.person.correctionCount.other',
+                {
+                  n: p.corrections.length,
+                }
+              )
+            }}</span
+          >
+        }
       </div>
     }
   </div>
+  @if (person(); as p) {
+    @if (student()) {
+      <div class="sk-actions">
+        <a skButton variant="primary" [routerLink]="['/people', p.id, 'edit']" data-e2e="people.person.edit"
+          ><sk-icon name="edit" />{{ i18n.t('people.person.edit') }}</a
+        >
+      </div>
+    }
+  }
 </header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="people.person.failed">{{ i18n.t('people.person.actionFailed') }}</p>
+}
 
 @if (missing()) {
   <div class="sk-empty" data-e2e="people.person.missing">
@@ -66,12 +93,33 @@
         <h2 class="sk-h3 sk-m0" id="pd-master">{{ i18n.t('people.person.master') }}</h2>
         <dl class="sk-kv">
           <dt>{{ i18n.t('people.field.firstName') }}</dt>
-          <dd data-e2e="people.person.firstName">{{ p.firstName }}</dd>
+          <dd>
+            <span data-e2e="people.person.firstName">{{ p.firstName }}</span>
+            @if (correction(p, 'first_name')) {
+              <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.first_name"
+                ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
+              >
+            }
+          </dd>
           <dt>{{ i18n.t('people.field.lastName') }}</dt>
-          <dd data-e2e="people.person.lastName">{{ p.lastName }}</dd>
+          <dd>
+            <span data-e2e="people.person.lastName">{{ p.lastName }}</span>
+            @if (correction(p, 'last_name')) {
+              <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.last_name"
+                ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
+              >
+            }
+          </dd>
           @if (student()) {
             <dt>{{ i18n.t('people.field.birthDate') }}</dt>
-            <dd class="sk-num" data-e2e="people.person.birthDate">{{ birth(p) }}</dd>
+            <dd>
+              <span class="sk-num" data-e2e="people.person.birthDate">{{ birth(p) }}</span>
+              @if (correction(p, 'birth_date')) {
+                <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.birth_date"
+                  ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
+                >
+              }
+            </dd>
             <dt>{{ i18n.t('people.field.grade') }}</dt>
             <dd data-e2e="people.person.grade">{{ grade(p) }}</dd>
             <dt>{{ i18n.t('people.field.class') }}</dt>
@@ -86,7 +134,14 @@
             </dd>
           }
           <dt>{{ i18n.t('people.field.email') }}</dt>
-          <dd class="sk-wrap-anywhere" data-e2e="people.person.email">{{ p.email || i18n.t('people.none') }}</dd>
+          <dd class="sk-wrap-anywhere">
+            <span data-e2e="people.person.email">{{ p.email || i18n.t('people.none') }}</span>
+            @if (correction(p, 'email')) {
+              <span skChip tone="warn" class="sk-pd-override" data-e2e="people.person.override.email"
+                ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
+              >
+            }
+          </dd>
           <dt>{{ i18n.t('people.field.language') }}</dt>
           <dd data-e2e="people.person.language">{{ language(p) }}</dd>
           <dt>{{ i18n.t('people.field.externalId') }}</dt>
@@ -95,6 +150,45 @@
           <dd data-e2e="people.person.sourceText">{{ source(p) }}</dd>
         </dl>
       </section>
+
+      @if (student() && p.corrections.length > 0) {
+        <section class="sk-card sk-vstack" aria-labelledby="pd-over" data-e2e="people.person.corrections">
+          <h2 class="sk-h3 sk-m0" id="pd-over">{{ i18n.t('people.person.corrections') }}</h2>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.person.correctionsLead') }}</p>
+          @for (c of p.corrections; track c.field) {
+            <div class="sk-pd-box sk-pd-sunken" data-e2e="people.person.correction">
+              <div class="sk-cluster">
+                <span class="sk-strong sk-grow" data-e2e="people.person.correction.field">{{
+                  fieldLabel(c.field)
+                }}</span>
+                <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span>
+              </div>
+              <dl class="sk-kv">
+                <dt>{{ i18n.t('people.correction.here') }}</dt>
+                <dd data-e2e="people.person.correction.value">{{ shown(c.field, c.value) }}</dd>
+                <dt>{{ i18n.t('people.correction.source') }}</dt>
+                <dd data-e2e="people.person.correction.source">{{ shown(c.field, c.sourceValue) }}</dd>
+                <dt>{{ i18n.t('people.correction.reason') }}</dt>
+                <dd data-e2e="people.person.correction.reason">{{ c.reason }}</dd>
+                <dt>{{ i18n.t('people.correction.by') }}</dt>
+                <dd class="sk-num" data-e2e="people.person.correction.by">{{ correctedBy(c) }}</dd>
+              </dl>
+              <div>
+                <button
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--flush"
+                  [disabled]="busy()"
+                  (click)="removeCorrection(p, c.field)"
+                  data-e2e="people.person.correction.remove"
+                >
+                  {{ i18n.t('people.correction.remove') }}
+                </button>
+              </div>
+            </div>
+          }
+        </section>
+      }
     </div>
 
     <aside class="sk-pd-side">
@@ -152,9 +246,39 @@
                     </div>
                   }
                 }
+                @if (admin()) {
+                  <div class="sk-actions">
+                    <a
+                      skButton
+                      [routerLink]="['/people', p.id, 'guardians', g.guardianId]"
+                      data-e2e="people.person.guardian.edit"
+                      >{{ i18n.t('people.person.editRights') }}</a
+                    >
+                    <button
+                      skButton
+                      variant="ghost"
+                      [disabled]="busy()"
+                      (click)="unlink(p, g.guardianId)"
+                      data-e2e="people.person.guardian.unlink"
+                    >
+                      {{ i18n.t('people.person.unlink') }}
+                    </button>
+                  </div>
+                }
               </li>
             }
           </ul>
+          @if (admin()) {
+            <div class="sk-actions">
+              <a
+                skButton
+                variant="ghost"
+                [routerLink]="['/people', p.id, 'guardians', 'new']"
+                data-e2e="people.person.guardian.link"
+                ><sk-icon name="plus" />{{ i18n.t('people.person.linkGuardian') }}</a
+              >
+            </div>
+          }
         </section>
       }
 
@@ -181,4 +305,27 @@
       }
     </aside>
   </div>
+
+  @if (admin() && p.account?.hasAccount) {
+    <section class="sk-pd-lock" [attr.aria-label]="i18n.t(locked() ? 'people.person.unlock' : 'people.person.lock')">
+      <div class="sk-sm sk-muted sk-pd-lock-text">
+        {{ i18n.t(locked() ? 'people.person.unlockText' : 'people.person.lockText') }}
+      </div>
+      @if (locked()) {
+        <button skButton [disabled]="busy()" (click)="setLocked(p, false)" data-e2e="people.person.unlock">
+          <sk-icon name="unlock" />{{ i18n.t('people.person.unlock') }}
+        </button>
+      } @else {
+        <button
+          skButton
+          variant="danger"
+          [disabled]="busy()"
+          (click)="setLocked(p, true)"
+          data-e2e="people.person.lock"
+        >
+          <sk-icon name="lock" />{{ i18n.t('people.person.lock') }}
+        </button>
+      }
+    </section>
+  }
 }

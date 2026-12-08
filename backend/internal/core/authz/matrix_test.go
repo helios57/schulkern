@@ -71,6 +71,17 @@ var matrix = map[string]map[string]bool{
 	// Roles, staff lifecycle, guardian links and flags, account locks: ✓ school admin; the
 	// secretary's ◐ (contact changes) does not cover adding staff with roles.
 	"/schulkern.core.v1.MasterDataService/CreateStaff": schoolAdmin,
+	// Local corrections (slice 1A.2): the office.
+	"/schulkern.core.v1.MasterDataService/UpdateStudent":    office,
+	"/schulkern.core.v1.MasterDataService/RemoveCorrection": office,
+	// Guardian links and flags, account locks (slice 1A.2): the school admin.
+	"/schulkern.core.v1.MasterDataService/LinkGuardian":     schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/SetGuardianFlags": schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/UnlinkGuardian":   schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/LockAccount":      schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/UnlockAccount":    schoolAdmin,
+	// A guardian's own children (start page): every signed-in person, the own links only.
+	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.
 	"/schulkern.account.v1.AccountService/SetAppearance": everyone,
 }

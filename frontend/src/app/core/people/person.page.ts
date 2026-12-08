@@ -2,15 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { GuardianFlags, Person, PersonKind } from '../../../gen/schulkern/core/v1/people';
+import { Correction, GuardianFlags, Person, PersonKind, PersonStatus } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
 import { ROLE_KEYS } from '../shell/shell';
 import {
   STAFF_ROLES,
+  FIELD_KEYS,
   STATUS,
   flagKeys,
   gradeText,
@@ -29,10 +31,11 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
 };
 
 /**
- * A person's page (board PersonDetail, UJ-17.S4, S7, S9): a student's master data, account and
- * guardians with their rights; a guardian's account and children; a staff member's roles, master
- * data and account. Corrections, rights, locks and the coach change arrive with their slices. It
- * loads again when the people change (live).
+ * A person's page (board PersonDetail, UJ-17.S4–S10, S49): a student's master data with the local
+ * corrections of imported fields (*Korrektur aufheben*), account and guardians with their rights
+ * (the school admin edits the rights, links and unlinks guardians); a guardian's account and
+ * children; a staff member's roles, master data and account. The school admin locks and unlocks an
+ * account. The coach change arrives with its slice. It loads again when the people change (live).
  */
 @Component({
   selector: 'sk-person-page',
@@ -44,6 +47,13 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
 export class PersonPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
+  private readonly session = inject(SessionStore);
+  /** Guardian links and rights and account locks are the school admin's (PROFILES §3). */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  /** A command of the page is running; its buttons wait. */
+  protected readonly busy = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly locked = computed(() => this.person()?.account?.status === PersonStatus.PERSON_STATUS_LOCKED);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
   });
@@ -90,6 +100,57 @@ export class PersonPage {
         ),
       );
     });
+  }
+
+  /** The correction of a field, if any. */
+  protected correction(p: Person, field: string): Correction | undefined {
+    return p.corrections.find((c) => c.field === field);
+  }
+
+  protected fieldLabel(field: string): string {
+    const key = FIELD_KEYS[field];
+    return key ? this.i18n.t(key) : field;
+  }
+
+  /** A value as the page shows it: a date as dd.MM.yyyy, nothing as "keine". */
+  protected shown(field: string, value: string): string {
+    if (!value) return this.i18n.t('people.none');
+    if (field === 'birth_date') return value.split('-').reverse().join('.');
+    return value;
+  }
+
+  protected correctedBy(c: Correction): string {
+    return this.i18n.t('people.correction.byText', {
+      name: c.byName || this.i18n.t('people.audit.gone'),
+      at: zurichDateTime(c.at),
+    });
+  }
+
+  protected removeCorrection(p: Person, field: string): Promise<void> {
+    return this.run(() => this.api.removeCorrection(p.id, field));
+  }
+
+  protected unlink(p: Person, guardianId: string): Promise<void> {
+    return this.run(() => this.api.unlinkGuardian(p.id, guardianId));
+  }
+
+  protected setLocked(p: Person, locked: boolean): Promise<void> {
+    return this.run(() => this.api.setLocked(p.id, locked));
+  }
+
+  /** Runs a command of the page; the page follows the change live (PeopleChanged). */
+  private async run(command: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.failed.set(false);
+    try {
+      await command();
+    } catch (error) {
+      console.warn('the change failed', error);
+      this.failed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected grade(p: Person): string {

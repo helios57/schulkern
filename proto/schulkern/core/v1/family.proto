@@ -1,0 +1,36 @@
+// FamilyService: a guardian's own children, for the core start page (board Home). REQ-CUST-GOV-025;
+// UJ-17.S8, S49 (the start page follows a change of the rights or the link live).
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization row (PROFILES §3): "Own account and notifications", every signed-in person; the
+// answer holds only the caller's own current links (empty for anyone who is no guardian).
+service FamilyService {
+  // The children the caller is a guardian of today, sorted by first name.
+  rpc ListMyChildren(ListMyChildrenRequest) returns (ListMyChildrenResponse);
+}
+
+message ListMyChildrenRequest {}
+
+message ListMyChildrenResponse {
+  repeated MyChild children = 1;
+}
+
+// A child of the caller as the start page shows it.
+message MyChild {
+  string student_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string class_name = 4;
+  string class_teacher_name = 5;
+  string coach_name = 6;
+  // The caller's link is information only (PROFILES §3, "Info-only guardian").
+  bool info_only = 7;
+}
+
+// The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a
+// link, its rights or a child's master data changed. It carries nothing; the start page loads again.
+message ChildrenChanged {}

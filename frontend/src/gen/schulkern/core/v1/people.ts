@@ -16,7 +16,7 @@ export const protobufFileName = "schulkern/core/v1/people.proto";
 
 /**
  * MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
- * REQ-CUST-GOV-025, REQ-CUST-GOV-015; UJ-17.S1–S4, S7, S9.
+ * REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-TECH-SYS-011; UJ-17.S1–S10, S49, E1.
  */
 
 /** The three groups of the people list. */
@@ -273,6 +273,21 @@ export interface Person {
   classTeacherOf: string[];
   /** The record comes from the roster. */
   imported: boolean;
+  /** The local corrections of imported fields, in the order of the form. */
+  corrections: Correction[];
+}
+
+/** A local correction of an imported field: the value here, the source's value and why. */
+export interface Correction {
+  /** first_name, last_name, birth_date or email. */
+  field: string;
+  /** The values as text ("" for none; a date as YYYY-MM-DD). */
+  value: string;
+  sourceValue: string;
+  reason: string;
+  /** Who corrected it ("" when the account no longer exists) and when. */
+  byName: string;
+  at: Date | undefined;
 }
 
 /** The account behind a person. */
@@ -283,7 +298,14 @@ export interface Account {
   secondFactor: boolean;
   /** The person can sign in with a link by email (every active account). */
   signInLink: boolean;
-  lastSignInAt: Date | undefined;
+  lastSignInAt:
+    | Date
+    | undefined;
+  /**
+   * The person has an account that can be locked (a student below the login grade or before her
+   * invitation has none).
+   */
+  hasAccount: boolean;
 }
 
 export interface GuardianLink {
@@ -361,6 +383,94 @@ export interface CreateStaffRequest {
 
 export interface CreateStaffResponse {
   id: string;
+}
+
+export interface UpdateStudentRequest {
+  /** A UUID the client makes once per form: a repeated request returns the first answer. */
+  idempotencyKey: string;
+  id: string;
+  firstName: string;
+  lastName: string;
+  /** Absent: none. */
+  birthDate:
+    | LocalDate
+    | undefined;
+  /** "" for none. */
+  email: string;
+  /** de-CH, fr-CH, it-CH or en. */
+  locale: string;
+  /**
+   * The reason for each imported field (first_name, last_name, birth_date, email) that differs
+   * from the source after the change.
+   */
+  reasons: { [key: string]: string };
+}
+
+export interface UpdateStudentRequest_ReasonsEntry {
+  key: string;
+  value: string;
+}
+
+export interface UpdateStudentResponse {
+}
+
+export interface RemoveCorrectionRequest {
+  idempotencyKey: string;
+  /** The student. */
+  id: string;
+  field: string;
+}
+
+export interface RemoveCorrectionResponse {
+}
+
+export interface LinkGuardianRequest {
+  idempotencyKey: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  flags: GuardianFlags | undefined;
+}
+
+export interface LinkGuardianResponse {
+  guardianId: string;
+}
+
+export interface SetGuardianFlagsRequest {
+  idempotencyKey: string;
+  studentId: string;
+  guardianId: string;
+  flags: GuardianFlags | undefined;
+}
+
+export interface SetGuardianFlagsResponse {
+}
+
+export interface UnlinkGuardianRequest {
+  idempotencyKey: string;
+  studentId: string;
+  guardianId: string;
+}
+
+export interface UnlinkGuardianResponse {
+}
+
+export interface LockAccountRequest {
+  idempotencyKey: string;
+  /** The person: a student's, a guardian's or a staff member's ID. */
+  id: string;
+}
+
+export interface LockAccountResponse {
+}
+
+export interface UnlockAccountRequest {
+  idempotencyKey: string;
+  id: string;
+}
+
+export interface UnlockAccountResponse {
 }
 
 /**
@@ -1902,6 +2012,7 @@ function createBasePerson(): Person {
     coachees: 0,
     classTeacherOf: [],
     imported: false,
+    corrections: [],
   };
 }
 
@@ -1979,6 +2090,9 @@ export const Person: MessageFns<Person> = {
     }
     if (message.imported !== false) {
       writer.uint32(184).bool(message.imported);
+    }
+    for (const v of message.corrections) {
+      Correction.encode(v!, writer.uint32(194).fork()).join();
     }
     return writer;
   },
@@ -2190,6 +2304,14 @@ export const Person: MessageFns<Person> = {
             message.imported = reader.bool();
             continue;
           }
+          case 24: {
+            if (tag !== 194) {
+              break;
+            }
+
+            message.corrections.push(Correction.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2281,6 +2403,9 @@ export const Person: MessageFns<Person> = {
         ? object.class_teacher_of.map((e: any) => globalThis.String(e))
         : [],
       imported: isSet(object.imported) ? globalThis.Boolean(object.imported) : false,
+      corrections: globalThis.Array.isArray(object?.corrections)
+        ? object.corrections.map((e: any) => Correction.fromJSON(e))
+        : [],
     };
   },
 
@@ -2355,6 +2480,9 @@ export const Person: MessageFns<Person> = {
     if (message.imported !== false) {
       obj.imported = message.imported;
     }
+    if (message.corrections?.length) {
+      obj.corrections = message.corrections.map((e) => Correction.toJSON(e));
+    }
     return obj;
   },
 
@@ -2390,12 +2518,177 @@ export const Person: MessageFns<Person> = {
     message.coachees = object.coachees ?? 0;
     message.classTeacherOf = object.classTeacherOf?.map((e) => e) || [];
     message.imported = object.imported ?? false;
+    message.corrections = object.corrections?.map((e) => Correction.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseCorrection(): Correction {
+  return { field: "", value: "", sourceValue: "", reason: "", byName: "", at: undefined };
+}
+
+export const Correction: MessageFns<Correction> = {
+  encode(message: Correction, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.field !== "") {
+      writer.uint32(10).string(message.field);
+    }
+    if (message.value !== "") {
+      writer.uint32(18).string(message.value);
+    }
+    if (message.sourceValue !== "") {
+      writer.uint32(26).string(message.sourceValue);
+    }
+    if (message.reason !== "") {
+      writer.uint32(34).string(message.reason);
+    }
+    if (message.byName !== "") {
+      writer.uint32(42).string(message.byName);
+    }
+    if (message.at !== undefined) {
+      Timestamp.encode(toTimestamp(message.at), writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Correction {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCorrection();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.field = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.value = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.sourceValue = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.byName = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.at = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Correction {
+    return {
+      field: isSet(object.field) ? globalThis.String(object.field) : "",
+      value: isSet(object.value) ? globalThis.String(object.value) : "",
+      sourceValue: isSet(object.sourceValue)
+        ? globalThis.String(object.sourceValue)
+        : isSet(object.source_value)
+        ? globalThis.String(object.source_value)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+      byName: isSet(object.byName)
+        ? globalThis.String(object.byName)
+        : isSet(object.by_name)
+        ? globalThis.String(object.by_name)
+        : "",
+      at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
+    };
+  },
+
+  toJSON(message: Correction): unknown {
+    const obj: any = {};
+    if (message.field !== "") {
+      obj.field = message.field;
+    }
+    if (message.value !== "") {
+      obj.value = message.value;
+    }
+    if (message.sourceValue !== "") {
+      obj.sourceValue = message.sourceValue;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    if (message.byName !== "") {
+      obj.byName = message.byName;
+    }
+    if (message.at !== undefined) {
+      obj.at = message.at.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Correction>): Correction {
+    return Correction.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Correction>): Correction {
+    const message = createBaseCorrection();
+    message.field = object.field ?? "";
+    message.value = object.value ?? "";
+    message.sourceValue = object.sourceValue ?? "";
+    message.reason = object.reason ?? "";
+    message.byName = object.byName ?? "";
+    message.at = object.at ?? undefined;
     return message;
   },
 };
 
 function createBaseAccount(): Account {
-  return { status: 0, secondFactorRequired: false, secondFactor: false, signInLink: false, lastSignInAt: undefined };
+  return {
+    status: 0,
+    secondFactorRequired: false,
+    secondFactor: false,
+    signInLink: false,
+    lastSignInAt: undefined,
+    hasAccount: false,
+  };
 }
 
 export const Account: MessageFns<Account> = {
@@ -2414,6 +2707,9 @@ export const Account: MessageFns<Account> = {
     }
     if (message.lastSignInAt !== undefined) {
       Timestamp.encode(toTimestamp(message.lastSignInAt), writer.uint32(42).fork()).join();
+    }
+    if (message.hasAccount !== false) {
+      writer.uint32(48).bool(message.hasAccount);
     }
     return writer;
   },
@@ -2471,6 +2767,14 @@ export const Account: MessageFns<Account> = {
             message.lastSignInAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.hasAccount = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2506,6 +2810,11 @@ export const Account: MessageFns<Account> = {
         : isSet(object.last_sign_in_at)
         ? fromJsonTimestamp(object.last_sign_in_at)
         : undefined,
+      hasAccount: isSet(object.hasAccount)
+        ? globalThis.Boolean(object.hasAccount)
+        : isSet(object.has_account)
+        ? globalThis.Boolean(object.has_account)
+        : false,
     };
   },
 
@@ -2526,6 +2835,9 @@ export const Account: MessageFns<Account> = {
     if (message.lastSignInAt !== undefined) {
       obj.lastSignInAt = message.lastSignInAt.toISOString();
     }
+    if (message.hasAccount !== false) {
+      obj.hasAccount = message.hasAccount;
+    }
     return obj;
   },
 
@@ -2539,6 +2851,7 @@ export const Account: MessageFns<Account> = {
     message.secondFactor = object.secondFactor ?? false;
     message.signInLink = object.signInLink ?? false;
     message.lastSignInAt = object.lastSignInAt ?? undefined;
+    message.hasAccount = object.hasAccount ?? false;
     return message;
   },
 };
@@ -3699,6 +4012,1408 @@ export const CreateStaffResponse: MessageFns<CreateStaffResponse> = {
   },
 };
 
+function createBaseUpdateStudentRequest(): UpdateStudentRequest {
+  return {
+    idempotencyKey: "",
+    id: "",
+    firstName: "",
+    lastName: "",
+    birthDate: undefined,
+    email: "",
+    locale: "",
+    reasons: {},
+  };
+}
+
+export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
+  encode(message: UpdateStudentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(26).string(message.firstName);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(34).string(message.lastName);
+    }
+    if (message.birthDate !== undefined) {
+      LocalDate.encode(message.birthDate, writer.uint32(42).fork()).join();
+    }
+    if (message.email !== "") {
+      writer.uint32(50).string(message.email);
+    }
+    if (message.locale !== "") {
+      writer.uint32(58).string(message.locale);
+    }
+    globalThis.Object.entries(message.reasons).forEach(([key, value]: [string, string]) => {
+      UpdateStudentRequest_ReasonsEntry.encode({ key: key as any, value }, writer.uint32(66).fork()).join();
+    });
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateStudentRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateStudentRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.birthDate = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.locale = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            const entry8 = UpdateStudentRequest_ReasonsEntry.decode(reader, reader.uint32());
+            if (entry8.value !== undefined) {
+              message.reasons[entry8.key] = entry8.value;
+            }
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateStudentRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
+      birthDate: isSet(object.birthDate)
+        ? LocalDate.fromJSON(object.birthDate)
+        : isSet(object.birth_date)
+        ? LocalDate.fromJSON(object.birth_date)
+        : undefined,
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
+      reasons: isObject(object.reasons)
+        ? (globalThis.Object.entries(object.reasons) as [string, any][]).reduce(
+          (acc: { [key: string]: string }, [key, value]: [string, any]) => {
+            globalThis.Object.defineProperty(acc, key, {
+              value: globalThis.String(value),
+              enumerable: true,
+              configurable: true,
+              writable: true,
+            });
+            return acc;
+          },
+          {},
+        )
+        : {},
+    };
+  },
+
+  toJSON(message: UpdateStudentRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
+    if (message.birthDate !== undefined) {
+      obj.birthDate = LocalDate.toJSON(message.birthDate);
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.locale !== "") {
+      obj.locale = message.locale;
+    }
+    if (message.reasons) {
+      const entries = globalThis.Object.entries(message.reasons) as [string, string][];
+      if (entries.length > 0) {
+        obj.reasons = {};
+        entries.forEach(([k, v]) => {
+          obj.reasons[k] = v;
+        });
+      }
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UpdateStudentRequest>): UpdateStudentRequest {
+    return UpdateStudentRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UpdateStudentRequest>): UpdateStudentRequest {
+    const message = createBaseUpdateStudentRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    message.firstName = object.firstName ?? "";
+    message.lastName = object.lastName ?? "";
+    message.birthDate = (object.birthDate !== undefined && object.birthDate !== null)
+      ? LocalDate.fromPartial(object.birthDate)
+      : undefined;
+    message.email = object.email ?? "";
+    message.locale = object.locale ?? "";
+    message.reasons = (globalThis.Object.entries(object.reasons ?? {}) as [string, string][]).reduce(
+      (acc: { [key: string]: string }, [key, value]: [string, string]) => {
+        if (value !== undefined) {
+          acc[key] = globalThis.String(value);
+        }
+        return acc;
+      },
+      {},
+    );
+    return message;
+  },
+};
+
+function createBaseUpdateStudentRequest_ReasonsEntry(): UpdateStudentRequest_ReasonsEntry {
+  return { key: "", value: "" };
+}
+
+export const UpdateStudentRequest_ReasonsEntry: MessageFns<UpdateStudentRequest_ReasonsEntry> = {
+  encode(message: UpdateStudentRequest_ReasonsEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.value !== "") {
+      writer.uint32(18).string(message.value);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateStudentRequest_ReasonsEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateStudentRequest_ReasonsEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.value = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateStudentRequest_ReasonsEntry {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      value: isSet(object.value) ? globalThis.String(object.value) : "",
+    };
+  },
+
+  toJSON(message: UpdateStudentRequest_ReasonsEntry): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.value !== "") {
+      obj.value = message.value;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UpdateStudentRequest_ReasonsEntry>): UpdateStudentRequest_ReasonsEntry {
+    return UpdateStudentRequest_ReasonsEntry.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UpdateStudentRequest_ReasonsEntry>): UpdateStudentRequest_ReasonsEntry {
+    const message = createBaseUpdateStudentRequest_ReasonsEntry();
+    message.key = object.key ?? "";
+    message.value = object.value ?? "";
+    return message;
+  },
+};
+
+function createBaseUpdateStudentResponse(): UpdateStudentResponse {
+  return {};
+}
+
+export const UpdateStudentResponse: MessageFns<UpdateStudentResponse> = {
+  encode(_: UpdateStudentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateStudentResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateStudentResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): UpdateStudentResponse {
+    return {};
+  },
+
+  toJSON(_: UpdateStudentResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<UpdateStudentResponse>): UpdateStudentResponse {
+    return UpdateStudentResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<UpdateStudentResponse>): UpdateStudentResponse {
+    const message = createBaseUpdateStudentResponse();
+    return message;
+  },
+};
+
+function createBaseRemoveCorrectionRequest(): RemoveCorrectionRequest {
+  return { idempotencyKey: "", id: "", field: "" };
+}
+
+export const RemoveCorrectionRequest: MessageFns<RemoveCorrectionRequest> = {
+  encode(message: RemoveCorrectionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.field !== "") {
+      writer.uint32(26).string(message.field);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveCorrectionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveCorrectionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.field = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveCorrectionRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      field: isSet(object.field) ? globalThis.String(object.field) : "",
+    };
+  },
+
+  toJSON(message: RemoveCorrectionRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.field !== "") {
+      obj.field = message.field;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveCorrectionRequest>): RemoveCorrectionRequest {
+    return RemoveCorrectionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveCorrectionRequest>): RemoveCorrectionRequest {
+    const message = createBaseRemoveCorrectionRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    message.field = object.field ?? "";
+    return message;
+  },
+};
+
+function createBaseRemoveCorrectionResponse(): RemoveCorrectionResponse {
+  return {};
+}
+
+export const RemoveCorrectionResponse: MessageFns<RemoveCorrectionResponse> = {
+  encode(_: RemoveCorrectionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveCorrectionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveCorrectionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RemoveCorrectionResponse {
+    return {};
+  },
+
+  toJSON(_: RemoveCorrectionResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveCorrectionResponse>): RemoveCorrectionResponse {
+    return RemoveCorrectionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RemoveCorrectionResponse>): RemoveCorrectionResponse {
+    const message = createBaseRemoveCorrectionResponse();
+    return message;
+  },
+};
+
+function createBaseLinkGuardianRequest(): LinkGuardianRequest {
+  return { idempotencyKey: "", studentId: "", firstName: "", lastName: "", email: "", flags: undefined };
+}
+
+export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
+  encode(message: LinkGuardianRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(26).string(message.firstName);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(34).string(message.lastName);
+    }
+    if (message.email !== "") {
+      writer.uint32(42).string(message.email);
+    }
+    if (message.flags !== undefined) {
+      GuardianFlags.encode(message.flags, writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LinkGuardianRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLinkGuardianRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.flags = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LinkGuardianRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
+    };
+  },
+
+  toJSON(message: LinkGuardianRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.flags !== undefined) {
+      obj.flags = GuardianFlags.toJSON(message.flags);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LinkGuardianRequest>): LinkGuardianRequest {
+    return LinkGuardianRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LinkGuardianRequest>): LinkGuardianRequest {
+    const message = createBaseLinkGuardianRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.lastName = object.lastName ?? "";
+    message.email = object.email ?? "";
+    message.flags = (object.flags !== undefined && object.flags !== null)
+      ? GuardianFlags.fromPartial(object.flags)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseLinkGuardianResponse(): LinkGuardianResponse {
+  return { guardianId: "" };
+}
+
+export const LinkGuardianResponse: MessageFns<LinkGuardianResponse> = {
+  encode(message: LinkGuardianResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.guardianId !== "") {
+      writer.uint32(10).string(message.guardianId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LinkGuardianResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLinkGuardianResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.guardianId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LinkGuardianResponse {
+    return {
+      guardianId: isSet(object.guardianId)
+        ? globalThis.String(object.guardianId)
+        : isSet(object.guardian_id)
+        ? globalThis.String(object.guardian_id)
+        : "",
+    };
+  },
+
+  toJSON(message: LinkGuardianResponse): unknown {
+    const obj: any = {};
+    if (message.guardianId !== "") {
+      obj.guardianId = message.guardianId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LinkGuardianResponse>): LinkGuardianResponse {
+    return LinkGuardianResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LinkGuardianResponse>): LinkGuardianResponse {
+    const message = createBaseLinkGuardianResponse();
+    message.guardianId = object.guardianId ?? "";
+    return message;
+  },
+};
+
+function createBaseSetGuardianFlagsRequest(): SetGuardianFlagsRequest {
+  return { idempotencyKey: "", studentId: "", guardianId: "", flags: undefined };
+}
+
+export const SetGuardianFlagsRequest: MessageFns<SetGuardianFlagsRequest> = {
+  encode(message: SetGuardianFlagsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.guardianId !== "") {
+      writer.uint32(26).string(message.guardianId);
+    }
+    if (message.flags !== undefined) {
+      GuardianFlags.encode(message.flags, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetGuardianFlagsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetGuardianFlagsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.guardianId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.flags = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetGuardianFlagsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      guardianId: isSet(object.guardianId)
+        ? globalThis.String(object.guardianId)
+        : isSet(object.guardian_id)
+        ? globalThis.String(object.guardian_id)
+        : "",
+      flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
+    };
+  },
+
+  toJSON(message: SetGuardianFlagsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.guardianId !== "") {
+      obj.guardianId = message.guardianId;
+    }
+    if (message.flags !== undefined) {
+      obj.flags = GuardianFlags.toJSON(message.flags);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetGuardianFlagsRequest>): SetGuardianFlagsRequest {
+    return SetGuardianFlagsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetGuardianFlagsRequest>): SetGuardianFlagsRequest {
+    const message = createBaseSetGuardianFlagsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.guardianId = object.guardianId ?? "";
+    message.flags = (object.flags !== undefined && object.flags !== null)
+      ? GuardianFlags.fromPartial(object.flags)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSetGuardianFlagsResponse(): SetGuardianFlagsResponse {
+  return {};
+}
+
+export const SetGuardianFlagsResponse: MessageFns<SetGuardianFlagsResponse> = {
+  encode(_: SetGuardianFlagsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetGuardianFlagsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetGuardianFlagsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SetGuardianFlagsResponse {
+    return {};
+  },
+
+  toJSON(_: SetGuardianFlagsResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetGuardianFlagsResponse>): SetGuardianFlagsResponse {
+    return SetGuardianFlagsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SetGuardianFlagsResponse>): SetGuardianFlagsResponse {
+    const message = createBaseSetGuardianFlagsResponse();
+    return message;
+  },
+};
+
+function createBaseUnlinkGuardianRequest(): UnlinkGuardianRequest {
+  return { idempotencyKey: "", studentId: "", guardianId: "" };
+}
+
+export const UnlinkGuardianRequest: MessageFns<UnlinkGuardianRequest> = {
+  encode(message: UnlinkGuardianRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.guardianId !== "") {
+      writer.uint32(26).string(message.guardianId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UnlinkGuardianRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUnlinkGuardianRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.guardianId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UnlinkGuardianRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      guardianId: isSet(object.guardianId)
+        ? globalThis.String(object.guardianId)
+        : isSet(object.guardian_id)
+        ? globalThis.String(object.guardian_id)
+        : "",
+    };
+  },
+
+  toJSON(message: UnlinkGuardianRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.guardianId !== "") {
+      obj.guardianId = message.guardianId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UnlinkGuardianRequest>): UnlinkGuardianRequest {
+    return UnlinkGuardianRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UnlinkGuardianRequest>): UnlinkGuardianRequest {
+    const message = createBaseUnlinkGuardianRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.guardianId = object.guardianId ?? "";
+    return message;
+  },
+};
+
+function createBaseUnlinkGuardianResponse(): UnlinkGuardianResponse {
+  return {};
+}
+
+export const UnlinkGuardianResponse: MessageFns<UnlinkGuardianResponse> = {
+  encode(_: UnlinkGuardianResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UnlinkGuardianResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUnlinkGuardianResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): UnlinkGuardianResponse {
+    return {};
+  },
+
+  toJSON(_: UnlinkGuardianResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<UnlinkGuardianResponse>): UnlinkGuardianResponse {
+    return UnlinkGuardianResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<UnlinkGuardianResponse>): UnlinkGuardianResponse {
+    const message = createBaseUnlinkGuardianResponse();
+    return message;
+  },
+};
+
+function createBaseLockAccountRequest(): LockAccountRequest {
+  return { idempotencyKey: "", id: "" };
+}
+
+export const LockAccountRequest: MessageFns<LockAccountRequest> = {
+  encode(message: LockAccountRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LockAccountRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLockAccountRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LockAccountRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+    };
+  },
+
+  toJSON(message: LockAccountRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LockAccountRequest>): LockAccountRequest {
+    return LockAccountRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LockAccountRequest>): LockAccountRequest {
+    const message = createBaseLockAccountRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseLockAccountResponse(): LockAccountResponse {
+  return {};
+}
+
+export const LockAccountResponse: MessageFns<LockAccountResponse> = {
+  encode(_: LockAccountResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LockAccountResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLockAccountResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): LockAccountResponse {
+    return {};
+  },
+
+  toJSON(_: LockAccountResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<LockAccountResponse>): LockAccountResponse {
+    return LockAccountResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<LockAccountResponse>): LockAccountResponse {
+    const message = createBaseLockAccountResponse();
+    return message;
+  },
+};
+
+function createBaseUnlockAccountRequest(): UnlockAccountRequest {
+  return { idempotencyKey: "", id: "" };
+}
+
+export const UnlockAccountRequest: MessageFns<UnlockAccountRequest> = {
+  encode(message: UnlockAccountRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UnlockAccountRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUnlockAccountRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UnlockAccountRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+    };
+  },
+
+  toJSON(message: UnlockAccountRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UnlockAccountRequest>): UnlockAccountRequest {
+    return UnlockAccountRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UnlockAccountRequest>): UnlockAccountRequest {
+    const message = createBaseUnlockAccountRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseUnlockAccountResponse(): UnlockAccountResponse {
+  return {};
+}
+
+export const UnlockAccountResponse: MessageFns<UnlockAccountResponse> = {
+  encode(_: UnlockAccountResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UnlockAccountResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUnlockAccountResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): UnlockAccountResponse {
+    return {};
+  },
+
+  toJSON(_: UnlockAccountResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<UnlockAccountResponse>): UnlockAccountResponse {
+    return UnlockAccountResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<UnlockAccountResponse>): UnlockAccountResponse {
+    const message = createBaseUnlockAccountResponse();
+    return message;
+  },
+};
+
 function createBasePeopleChanged(): PeopleChanged {
   return {};
 }
@@ -3754,9 +5469,10 @@ export const PeopleChanged: MessageFns<PeopleChanged> = {
 /**
  * Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
  * corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
- * CreateStaff, which is "Roles, staff lifecycle, guardian links and flags, account locks" (school
- * admin). Inside CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for
- * the secretary), and GetDashboard lists audit entries only for the school admin.
+ * CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount and UnlockAccount, which
+ * are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
+ * CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
+ * secretary), and GetDashboard lists audit entries only for the school admin.
  */
 export type MasterDataServiceDefinition = typeof MasterDataServiceDefinition;
 export const MasterDataServiceDefinition = {
@@ -3822,6 +5538,90 @@ export const MasterDataServiceDefinition = {
       responseStream: false,
       options: {},
     },
+    /**
+     * Changes a student's master data (slice 1A.2). An imported field that then differs from the
+     * source is a local correction and needs a reason (INVALID_ARGUMENT "reason:<field>" without
+     * one); a field set back to the source value drops its correction. Every change is audited;
+     * nobody is notified personally (PROFILES §3), the open pages follow live.
+     */
+    updateStudent: {
+      name: "UpdateStudent",
+      requestType: UpdateStudentRequest as typeof UpdateStudentRequest,
+      requestStream: false,
+      responseType: UpdateStudentResponse as typeof UpdateStudentResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Removes the local correction of a field: the field takes the source value again. NOT_FOUND
+     * when the field has no correction.
+     */
+    removeCorrection: {
+      name: "RemoveCorrection",
+      requestType: RemoveCorrectionRequest as typeof RemoveCorrectionRequest,
+      requestStream: false,
+      responseType: RemoveCorrectionResponse as typeof RemoveCorrectionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Links a guardian to a student with the given rights: a known email is linked, never
+     * duplicated. ALREADY_EXISTS "linked" when the guardian is linked to the student already.
+     */
+    linkGuardian: {
+      name: "LinkGuardian",
+      requestType: LinkGuardianRequest as typeof LinkGuardianRequest,
+      requestStream: false,
+      responseType: LinkGuardianResponse as typeof LinkGuardianResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Sets the six rights of a guardian for a student. NOT_FOUND without a current link. */
+    setGuardianFlags: {
+      name: "SetGuardianFlags",
+      requestType: SetGuardianFlagsRequest as typeof SetGuardianFlagsRequest,
+      requestStream: false,
+      responseType: SetGuardianFlagsResponse as typeof SetGuardianFlagsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND without a
+     * current link.
+     */
+    unlinkGuardian: {
+      name: "UnlinkGuardian",
+      requestType: UnlinkGuardianRequest as typeof UnlinkGuardianRequest,
+      requestStream: false,
+      responseType: UnlinkGuardianResponse as typeof UnlinkGuardianResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Locks the account of a person (student, guardian or staff): every session ends, nothing is
+     * sent to the person but the neutral email "Konto gesperrt". FAILED_PRECONDITION "no_account"
+     * for a person without an account, "self" for the caller's own account.
+     */
+    lockAccount: {
+      name: "LockAccount",
+      requestType: LockAccountRequest as typeof LockAccountRequest,
+      requestStream: false,
+      responseType: LockAccountResponse as typeof LockAccountResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Unlocks it: the account gets back the state it had, and the person the neutral email
+     * "Konto entsperrt".
+     */
+    unlockAccount: {
+      name: "UnlockAccount",
+      requestType: UnlockAccountRequest as typeof UnlockAccountRequest,
+      requestStream: false,
+      responseType: UnlockAccountResponse as typeof UnlockAccountResponse,
+      responseStream: false,
+      options: {},
+    },
   },
 } as const;
 
@@ -3854,6 +5654,10 @@ function fromJsonTimestamp(o: any): Date {
   } else {
     return fromTimestamp(Timestamp.fromJSON(o));
   }
+}
+
+function isObject(value: any): boolean {
+  return typeof value === "object" && value !== null;
 }
 
 function isSet(value: any): boolean {

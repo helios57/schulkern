@@ -5,8 +5,14 @@
       <h1 class="sk-h1" data-e2e="shell.start.title">{{ i18n.t('shell.start.title', { name: session.name() }) }}</h1>
     </div>
   </header>
+  @if (guardian()) {
+    <sk-my-children />
+  }
   <section skCard class="sk-vstack" data-e2e="shell.start.card">
     <p class="sk-m0" data-e2e="shell.start.lead">{{ i18n.t('shell.start.lead', { school: school.name() }) }}</p>
     <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="shell.start.email">{{ session.me()?.email }}</p>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/account/appearance">{{
+      i18n.t('shell.account.appearance')
+    }}</a>
   </section>
 </div>

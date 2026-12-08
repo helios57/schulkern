@@ -243,7 +243,8 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 // LinkGuardian links a guardian to a student from today on and returns the guardian's ID and
 // whether the guardian was created. A known account (by UserID or email) is linked, never
 // duplicated: it gains the guardian role if it lacks it. A link that exists already keeps its
-// rights and creates no second one (linked is false then).
+// rights and creates no second one (linked is false then). A new link is a row of the link's
+// history, by g.CreatedBy.
 func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, studentID string, g NewGuardian) (guardianID string, created, linked bool, err error) {
 	userID := g.UserID
 	if userID == "" {
@@ -319,7 +320,13 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 	if err != nil {
 		return "", false, false, fmt.Errorf("people: linking a guardian: %w", err)
 	}
-	return guardianID, created, tag.RowsAffected() == 1, nil
+	if tag.RowsAffected() == 0 {
+		return guardianID, created, false, nil
+	}
+	if err := recordLink(ctx, db, now, g.CreatedBy, studentID, guardianID, linkLinked, nil, &f); err != nil {
+		return "", false, false, err
+	}
+	return guardianID, created, true, nil
 }
 
 // AddStaff stores a staff member's account and returns the user ID.

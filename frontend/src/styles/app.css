@@ -630,6 +630,48 @@ sk-icon {
   padding: 0;
 }
 
+.sk-pd-override {
+  margin-left: 6px;
+}
+
+/* A local correction (board PersonDetail, *Lokale Korrekturen*). */
+.sk-pd-sunken {
+  gap: 8px;
+  background: var(--sk-sunken);
+}
+
+/* *Konto sperren* below the cards, set off by a rule. */
+.sk-pd-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-pd-lock-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* The six rights of a guardian (board PersonEdit): as many columns as fit. */
+.sk-pe-flags {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 12px;
+}
+
+/* Home: the children of a guardian. */
+.sk-kids {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+
 .sk-pe-col {
   flex: 1 1 380px;
   min-width: 0;
@@ -684,4 +726,9 @@ sk-icon {
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+}
+
+/* The reason of a local correction in the banner (board PersonEdit). */
+.sk-pe-reason {
+  max-width: 560px;
 }

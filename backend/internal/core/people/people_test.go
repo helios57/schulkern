@@ -24,9 +24,10 @@ import (
 )
 
 type site struct {
-	t    *testing.T
-	pool *pgxpool.Pool
-	svc  *people.Service
+	t     *testing.T
+	pool  *pgxpool.Pool
+	clock *clocktest.FakeClock
+	svc   *people.Service
 }
 
 func newSite(t *testing.T) *site {
@@ -39,7 +40,7 @@ func newSiteOn(t *testing.T, domain notify.MailDomain) *site {
 	t.Helper()
 	pool := testfx.NewPool(t)
 	clk := clocktest.NewFakeClock(testfx.FixtureStart())
-	return &site{t: t, pool: pool, svc: people.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)), domain)}
+	return &site{t: t, pool: pool, clock: clk, svc: people.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)), domain)}
 }
 
 // as is the context of a call by a seeded persona.
@@ -105,7 +106,7 @@ func TestListPeople(t *testing.T) {
 	}
 
 	kel := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STUDENT, Query: "kel", Limit: 10})
-	if got := names(kel.GetRows()); !slices.Equal(got, []string{"Leo Keller", "Nora Keller"}) || kel.GetMatched() != 2 {
+	if got := names(kel.GetRows()); !slices.Equal(got, []string{"Leo Keller", "Norah Keller"}) || kel.GetMatched() != 2 {
 		t.Fatalf("kel: %v (%d)", got, kel.GetMatched())
 	}
 	classes, err := s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
@@ -123,7 +124,7 @@ func TestListPeople(t *testing.T) {
 	}
 	both := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STUDENT, Query: "kel", ClassId: os78,
 		Status: corev1.PersonStatus_PERSON_STATUS_INVITED, Limit: 10})
-	if got := names(both.GetRows()); !slices.Equal(got, []string{"Nora Keller"}) {
+	if got := names(both.GetRows()); !slices.Equal(got, []string{"Norah Keller"}) {
 		t.Fatalf("kel, OS 7/8, invited: %v", got)
 	}
 	none := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STUDENT, Query: "kel", ClassId: os78,
@@ -182,7 +183,7 @@ func TestGetPerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	n := got.GetPerson()
-	if n.GetKind() != corev1.PersonKind_PERSON_KIND_STUDENT || n.GetFirstName() != "Nora" || n.GetGrade() != 10 ||
+	if n.GetKind() != corev1.PersonKind_PERSON_KIND_STUDENT || n.GetFirstName() != "Norah" || n.GetGrade() != 10 ||
 		n.GetBirthDate().GetYear() != 2012 || n.GetBirthDate().GetMonth() != 3 || n.GetBirthDate().GetDay() != 14 ||
 		n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" || n.GetCoachName() != "Lukas Meier" || n.GetCoachIsClassTeacher() ||
 		n.GetEmail() != "nora.keller@example.ch" || n.GetLocale() != "de-CH" || n.GetExternalId() != "S-1042" || !n.GetImported() ||

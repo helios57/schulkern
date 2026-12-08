@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -41,12 +42,29 @@ type Service struct {
 	log   *slog.Logger
 	// domain is the public demo's mail domain ("" elsewhere): every address entered must be on it.
 	domain notify.MailDomain
+	// mailer sends the neutral emails of a lock (JobAccountNotice); wake starts the job runner
+	// after a commit; endSessions closes the sockets of ended sessions (Attach).
+	mailer      notify.Mailer
+	wake        func()
+	endSessions func(sessionIDs []string)
 }
 
 // NewService returns the service. domain is the public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN;
 // "" allows every address).
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain}
+	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}}
+}
+
+// Attach gives the service what account locks need: the mailer and the job runner of the neutral
+// emails (JobAccountNotice is registered with it), and what closes the sockets of the sessions a
+// lock ended. Call it before the first request.
+func (s *Service) Attach(mailer notify.Mailer, runner *jobs.Runner, endSessions func(sessionIDs []string)) *Service {
+	s.mailer, s.wake = mailer, runner.Wake
+	if endSessions != nil {
+		s.endSessions = endSessions
+	}
+	runner.Register(JobAccountNotice, s.sendNotice)
+	return s
 }
 
 // checkDomain refuses an address outside the demo's mail domain (REQ-TECH-QA-012): FAILED_PRECONDITION
@@ -150,7 +168,19 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	if err != nil {
 		return nil, s.internal("a person")
 	}
-	return &corev1.GetPersonResponse{Person: personProto(p)}, nil
+	out := personProto(p)
+	if p.Kind == KindStudent {
+		found, err := corrections(ctx, s.pool, p)
+		if err != nil {
+			return nil, s.internal("the corrections")
+		}
+		for _, c := range found {
+			out.Corrections = append(out.Corrections, &corev1.Correction{
+				Field: c.Field, Value: c.Value, SourceValue: c.SourceValue, Reason: c.Reason, ByName: c.ByName, At: timestamppb.New(c.At),
+			})
+		}
+	}
+	return &corev1.GetPersonResponse{Person: out}, nil
 }
 
 // ListClasses returns the classes of the current year and the teachers.
@@ -376,6 +406,14 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.AlreadyExists, "email")
 	case errors.Is(err, ErrConflict):
 		return status.Error(codes.Aborted, "conflict")
+	case errors.Is(err, ErrNotFound):
+		return status.Error(codes.NotFound, "not found")
+	case errors.Is(err, ErrNoAccount):
+		return status.Error(codes.FailedPrecondition, "no_account")
+	case errors.Is(err, ErrOwnAccount):
+		return status.Error(codes.FailedPrecondition, "self")
+	case errors.Is(err, errLinked):
+		return status.Error(codes.AlreadyExists, "linked")
 	}
 	return s.internal(what)
 }
@@ -462,6 +500,7 @@ func personProto(p Person) *corev1.Person {
 			SecondFactor:         p.SecondFactor,
 			SignInLink:           p.HasAccount && p.Status == StatusActive,
 			LastSignInAt:         timeProto(p.LastSignInAt),
+			HasAccount:           p.HasAccount,
 		},
 		Children: childrenProto(p.Children), Roles: session.Roles(p.Roles), Coachees: int32(p.Coachees),
 		ClassTeacherOf: p.ClassTeacherOf, Imported: p.Imported,

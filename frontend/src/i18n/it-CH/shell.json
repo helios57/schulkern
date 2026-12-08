@@ -33,5 +33,13 @@
   "lang.name.de-CH": "Deutsch",
   "lang.name.fr-CH": "Français",
   "lang.name.it-CH": "Italiano",
-  "lang.name.en": "English"
+  "lang.name.en": "English",
+  "start.children": "I tuoi figli",
+  "start.classTeacher": "Docente di classe",
+  "start.coach": "Coach",
+  "start.infoOnly": "Solo informazione",
+  "start.childrenHint": "Qualcosa non va? La segreteria corregge i dati.",
+  "start.noClass": "senza classe",
+  "start.nobody": "ancora nessuno",
+  "start.noChildren": "Al momento nessun figlio è collegato al tuo account."
 }

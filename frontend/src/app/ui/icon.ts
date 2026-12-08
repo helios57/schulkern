@@ -29,6 +29,8 @@ const ICONS = {
     'M9 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5',
   back: 'M15 6l-6 6 6 6',
   search: 'M11 5a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM16 16l4 4',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  unlock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 5.8-1',
 } as const;
 
 export type IconName = keyof typeof ICONS;

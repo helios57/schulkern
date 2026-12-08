@@ -1,5 +1,5 @@
 // MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
-// REQ-CUST-GOV-025, REQ-CUST-GOV-015; UJ-17.S1–S4, S7, S9.
+// REQ-CUST-GOV-025, REQ-CUST-GOV-015, REQ-TECH-SYS-011; UJ-17.S1–S10, S49, E1.
 syntax = "proto3";
 
 package schulkern.core.v1;
@@ -12,9 +12,10 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
 // corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
-// CreateStaff, which is "Roles, staff lifecycle, guardian links and flags, account locks" (school
-// admin). Inside CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for
-// the secretary), and GetDashboard lists audit entries only for the school admin.
+// CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount and UnlockAccount, which
+// are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
+// CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
+// secretary), and GetDashboard lists audit entries only for the school admin.
 service MasterDataService {
   // What needs attention, and the newest entries of the audit trail.
   rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse);
@@ -31,6 +32,29 @@ service MasterDataService {
   rpc CreateStudent(CreateStudentRequest) returns (CreateStudentResponse);
   // Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email.
   rpc CreateStaff(CreateStaffRequest) returns (CreateStaffResponse);
+  // Changes a student's master data (slice 1A.2). An imported field that then differs from the
+  // source is a local correction and needs a reason (INVALID_ARGUMENT "reason:<field>" without
+  // one); a field set back to the source value drops its correction. Every change is audited;
+  // nobody is notified personally (PROFILES §3), the open pages follow live.
+  rpc UpdateStudent(UpdateStudentRequest) returns (UpdateStudentResponse);
+  // Removes the local correction of a field: the field takes the source value again. NOT_FOUND
+  // when the field has no correction.
+  rpc RemoveCorrection(RemoveCorrectionRequest) returns (RemoveCorrectionResponse);
+  // Links a guardian to a student with the given rights: a known email is linked, never
+  // duplicated. ALREADY_EXISTS "linked" when the guardian is linked to the student already.
+  rpc LinkGuardian(LinkGuardianRequest) returns (LinkGuardianResponse);
+  // Sets the six rights of a guardian for a student. NOT_FOUND without a current link.
+  rpc SetGuardianFlags(SetGuardianFlagsRequest) returns (SetGuardianFlagsResponse);
+  // Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND without a
+  // current link.
+  rpc UnlinkGuardian(UnlinkGuardianRequest) returns (UnlinkGuardianResponse);
+  // Locks the account of a person (student, guardian or staff): every session ends, nothing is
+  // sent to the person but the neutral email "Konto gesperrt". FAILED_PRECONDITION "no_account"
+  // for a person without an account, "self" for the caller's own account.
+  rpc LockAccount(LockAccountRequest) returns (LockAccountResponse);
+  // Unlocks it: the account gets back the state it had, and the person the neutral email
+  // "Konto entsperrt".
+  rpc UnlockAccount(UnlockAccountRequest) returns (UnlockAccountResponse);
 }
 
 // The three groups of the people list.
@@ -192,6 +216,21 @@ message Person {
   repeated string class_teacher_of = 22;
   // The record comes from the roster.
   bool imported = 23;
+  // The local corrections of imported fields, in the order of the form.
+  repeated Correction corrections = 24;
+}
+
+// A local correction of an imported field: the value here, the source's value and why.
+message Correction {
+  // first_name, last_name, birth_date or email.
+  string field = 1;
+  // The values as text ("" for none; a date as YYYY-MM-DD).
+  string value = 2;
+  string source_value = 3;
+  string reason = 4;
+  // Who corrected it ("" when the account no longer exists) and when.
+  string by_name = 5;
+  google.protobuf.Timestamp at = 6;
 }
 
 // The account behind a person.
@@ -203,6 +242,9 @@ message Account {
   // The person can sign in with a link by email (every active account).
   bool sign_in_link = 4;
   google.protobuf.Timestamp last_sign_in_at = 5;
+  // The person has an account that can be locked (a student below the login grade or before her
+  // invitation has none).
+  bool has_account = 6;
 }
 
 message GuardianLink {
@@ -278,6 +320,79 @@ message CreateStaffRequest {
 message CreateStaffResponse {
   string id = 1;
 }
+
+message UpdateStudentRequest {
+  // A UUID the client makes once per form: a repeated request returns the first answer.
+  string idempotency_key = 1;
+  string id = 2;
+  string first_name = 3;
+  string last_name = 4;
+  // Absent: none.
+  schulkern.common.v1.LocalDate birth_date = 5;
+  // "" for none.
+  string email = 6;
+  // de-CH, fr-CH, it-CH or en.
+  string locale = 7;
+  // The reason for each imported field (first_name, last_name, birth_date, email) that differs
+  // from the source after the change.
+  map<string, string> reasons = 8;
+}
+
+message UpdateStudentResponse {}
+
+message RemoveCorrectionRequest {
+  string idempotency_key = 1;
+  // The student.
+  string id = 2;
+  string field = 3;
+}
+
+message RemoveCorrectionResponse {}
+
+message LinkGuardianRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string email = 5;
+  GuardianFlags flags = 6;
+}
+
+message LinkGuardianResponse {
+  string guardian_id = 1;
+}
+
+message SetGuardianFlagsRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string guardian_id = 3;
+  GuardianFlags flags = 4;
+}
+
+message SetGuardianFlagsResponse {}
+
+message UnlinkGuardianRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string guardian_id = 3;
+}
+
+message UnlinkGuardianResponse {}
+
+message LockAccountRequest {
+  string idempotency_key = 1;
+  // The person: a student's, a guardian's or a staff member's ID.
+  string id = 2;
+}
+
+message LockAccountResponse {}
+
+message UnlockAccountRequest {
+  string idempotency_key = 1;
+  string id = 2;
+}
+
+message UnlockAccountResponse {}
 
 // The live event of a change to the people of the school (scope "office"): its entity is the
 // person; it carries nothing else, the office's pages load again.

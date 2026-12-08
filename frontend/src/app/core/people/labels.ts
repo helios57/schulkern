@@ -61,6 +61,16 @@ export const FLAGS: readonly { flag: keyof GuardianFlags; key: I18nKey }[] = [
   { flag: 'infoOnly', key: 'people.flag.infoOnly' },
 ];
 
+/** The rights of a guardian added by the roster or by hand: custody and academic view (DATA-MODEL §2). */
+export const DefaultFlags: GuardianFlags = {
+  custody: true,
+  academicView: true,
+  billing: false,
+  pickup: false,
+  consentAuthority: false,
+  infoOnly: false,
+};
+
 /** The rights granted and not granted. */
 export function flagKeys(flags: GuardianFlags | undefined): { granted: I18nKey[]; denied: I18nKey[] } {
   const granted: I18nKey[] = [];
@@ -68,6 +78,15 @@ export function flagKeys(flags: GuardianFlags | undefined): { granted: I18nKey[]
   for (const f of FLAGS) (flags?.[f.flag] ? granted : denied).push(f.key);
   return { granted, denied };
 }
+
+/** The label of a field as the server names it (corrections, the audit trail). */
+export const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
+  first_name: 'people.field.firstName',
+  last_name: 'people.field.lastName',
+  birth_date: 'people.field.birthDate',
+  email: 'people.field.email',
+  locale: 'people.field.language',
+};
 
 /** The roles an office member assigns by hand (UJ-17.S9) and the person page lists for staff. */
 export const STAFF_ROLES: readonly Role[] = [Role.ROLE_TEACHER, Role.ROLE_SECRETARY, Role.ROLE_SCHOOL_ADMIN];

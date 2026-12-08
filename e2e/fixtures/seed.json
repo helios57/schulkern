@@ -496,9 +496,10 @@
         "status": "NO_LOGIN"
       },
       {
-        "firstName": "Nora",
+        "persona": "UP-03",
+        "firstName": "Norah",
         "lastName": "Keller",
-        "name": "Nora Keller",
+        "name": "Norah Keller",
         "grade": 10,
         "class": "OS 7/8",
         "classTeacher": "Petra Lang",
@@ -963,7 +964,7 @@
       {
         "name": "Mirjam Keller",
         "email": "mirjam@example.ch",
-        "children": "Leo Keller, Nora Keller",
+        "children": "Leo Keller, Norah Keller",
         "status": "ACTIVE",
         "imported": true
       },
@@ -1174,14 +1175,14 @@
         "name": "Stefan Bucher",
         "email": "stefan.bucher@example.ch",
         "children": "Elin Bucher",
-        "status": "INVITED",
+        "status": "ACTIVE",
         "imported": false
       },
       {
         "name": "Regula Bucher",
         "email": "regula.bucher@example.ch",
         "children": "Elin Bucher",
-        "status": "ACTIVE",
+        "status": "INVITED",
         "imported": true
       },
       {
@@ -1533,6 +1534,10 @@
         "name": "Nadia Röthlisberger",
         "email": "nadia.roethlisberger@example.ch"
       }
+    },
+    "cast": {
+      "elin": "S-1032",
+      "robin": "S-1053"
     }
   }
 }

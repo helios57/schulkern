@@ -17,6 +17,16 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/ListClasses":   ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CreateStudent": ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CreateStaff":   ActionStaffAndLinks,
+	// Corrections, guardian links and rights, account locks (slice 1A.2).
+	"/schulkern.core.v1.MasterDataService/UpdateStudent":    ActionPeople,
+	"/schulkern.core.v1.MasterDataService/RemoveCorrection": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/LinkGuardian":     ActionStaffAndLinks,
+	"/schulkern.core.v1.MasterDataService/SetGuardianFlags": ActionStaffAndLinks,
+	"/schulkern.core.v1.MasterDataService/UnlinkGuardian":   ActionStaffAndLinks,
+	"/schulkern.core.v1.MasterDataService/LockAccount":      ActionStaffAndLinks,
+	"/schulkern.core.v1.MasterDataService/UnlockAccount":    ActionStaffAndLinks,
+	// A guardian's own children on the start page: the caller's own links only (empty for others).
+	"/schulkern.core.v1.FamilyService/ListMyChildren": ActionOwnSession,
 	// The own appearance and language (slice 1C.2): always the caller's own account.
 	"/schulkern.account.v1.AccountService/SetAppearance": ActionOwnSession,
 }

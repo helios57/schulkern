@@ -29,6 +29,11 @@ export const peopleRoutes: Routes = [
       { path: '', pathMatch: 'full', loadComponent: () => import('./people.page').then((m) => m.PeoplePage) },
       { path: 'new', loadComponent: () => import('./person-new.page').then((m) => m.PersonNewPage) },
       { path: ':id', loadComponent: () => import('./person.page').then((m) => m.PersonPage) },
+      { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },
+      {
+        path: ':id/guardians/:guardian',
+        loadComponent: () => import('./guardian-rights.page').then((m) => m.GuardianRightsPage),
+      },
     ],
   },
 ];

@@ -27,6 +27,8 @@ export interface SeedPerson {
 
 /** A student of the roster (seed v2, slice 1A.1). */
 export interface RosterStudent {
+  /** The persona whose account the student has ("UP-03"); absent for the others. */
+  persona?: string;
   firstName: string;
   lastName: string;
   name: string;
@@ -84,6 +86,8 @@ export interface Seed {
     invitationsOpen: number;
     notInvited: number;
     additions: { milan: Addition; jana: Addition; nadia: Addition };
+    /** The external IDs of the roster students a journey acts on. */
+    cast: { elin: string; robin: string };
   };
 }
 

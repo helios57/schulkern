@@ -197,7 +197,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
   test("a student's person page @UJ-17.S4 @phone", async ({ page, server, shot }) => {
     await useSession(page, 'karin');
     await openPeople(page);
-    const nora = roster.students.find((s) => s.name === seed.people.nora.name)!;
+    const nora = roster.students.find((s) => s.persona === seed.people.nora.persona)!;
     await page.getByTestId('people.list.search').fill(nora.name);
     await expect(page.getByTestId('people.list.row')).toHaveCount(1);
     await shot('UJ-17.S4', 'People');
@@ -235,7 +235,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await shot('UJ-17.S4', 'PersonDetail');
 
     // Mirjam, who has signed in: her account shows the sign-in link and the last sign-in.
-    await guardian.getByRole('link').click();
+    await guardian.getByTestId('people.person.guardian.name').click();
     await expect(page.getByTestId('people.person.name')).toHaveText(seed.people.mirjam.name);
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Aktiv');
     await expect(page.getByTestId('people.person.account.signIn')).toHaveText('Link per E-Mail');

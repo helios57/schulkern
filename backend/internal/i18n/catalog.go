@@ -6,6 +6,12 @@ const (
 	MailMagicLinkSubject Key = "mail.magic_link.subject"
 	// MailMagicLinkBody takes {first_name}, {school} and {link}.
 	MailMagicLinkBody Key = "mail.magic_link.body"
+	// MailAccountLockedSubject and the three keys after it take {first_name} and {school}: the
+	// neutral emails of a lock and an unlock (UJ-01.S4, UJ-17.S10), without a reason.
+	MailAccountLockedSubject   Key = "mail.account_locked.subject"
+	MailAccountLockedBody      Key = "mail.account_locked.body"
+	MailAccountUnlockedSubject Key = "mail.account_unlocked.subject"
+	MailAccountUnlockedBody    Key = "mail.account_unlocked.body"
 )
 
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
@@ -18,6 +24,16 @@ var catalogs = map[Locale]map[Key]string{
 			"Der Link ist 10 Minuten gültig und funktioniert einmal. Angemeldet wird das Gerät, auf dem du ihn öffnest.\n\n" +
 			"Hast du keinen Link angefordert? Dann lösche diese E-Mail. Ohne deinen Klick passiert nichts.\n\n" +
 			"{school}\n",
+		MailAccountLockedSubject: "Konto gesperrt",
+		MailAccountLockedBody: "Hallo {first_name}\n\n" +
+			"Dein Konto bei {school} ist gesperrt. Du kannst dich im Moment nicht anmelden; deine Angaben bleiben erhalten.\n\n" +
+			"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+			"{school}\n",
+		MailAccountUnlockedSubject: "Konto entsperrt",
+		MailAccountUnlockedBody: "Hallo {first_name}\n\n" +
+			"Dein Konto bei {school} ist wieder entsperrt. Du kannst dich wie gewohnt anmelden.\n\n" +
+			"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
+			"{school}\n",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -26,6 +42,16 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"Le lien est valable 10 minutes et ne fonctionne qu’une fois. C’est l’appareil sur lequel tu l’ouvres qui est connecté.\n\n" +
 			"Tu n’as pas demandé de lien ? Supprime cet e-mail. Sans ton clic, rien ne se passe.\n\n" +
+			"{school}\n",
+		MailAccountLockedSubject: "Compte bloqué",
+		MailAccountLockedBody: "Bonjour {first_name}\n\n" +
+			"Ton compte chez {school} est bloqué. Tu ne peux pas te connecter pour le moment ; tes données sont conservées.\n\n" +
+			"Le secrétariat de {school} répond à tes questions.\n\n" +
+			"{school}\n",
+		MailAccountUnlockedSubject: "Compte débloqué",
+		MailAccountUnlockedBody: "Bonjour {first_name}\n\n" +
+			"Ton compte chez {school} est de nouveau débloqué. Tu peux te connecter comme d’habitude.\n\n" +
+			"Le secrétariat de {school} répond à tes questions.\n\n" +
 			"{school}\n",
 	},
 	ItCH: {
@@ -36,6 +62,16 @@ var catalogs = map[Locale]map[Key]string{
 			"Il link è valido 10 minuti e funziona una sola volta. Viene connesso il dispositivo su cui lo apri.\n\n" +
 			"Non hai richiesto un link? Elimina questa e-mail. Senza il tuo clic non succede nulla.\n\n" +
 			"{school}\n",
+		MailAccountLockedSubject: "Account bloccato",
+		MailAccountLockedBody: "Ciao {first_name}\n\n" +
+			"Il tuo account presso {school} è bloccato. Al momento non puoi accedere; i tuoi dati restano conservati.\n\n" +
+			"Per domande rivolgiti alla segreteria di {school}.\n\n" +
+			"{school}\n",
+		MailAccountUnlockedSubject: "Account sbloccato",
+		MailAccountUnlockedBody: "Ciao {first_name}\n\n" +
+			"Il tuo account presso {school} è di nuovo sbloccato. Puoi accedere come sempre.\n\n" +
+			"Per domande rivolgiti alla segreteria di {school}.\n\n" +
+			"{school}\n",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -44,6 +80,16 @@ var catalogs = map[Locale]map[Key]string{
 			"{link}\n\n" +
 			"The link is valid for 10 minutes and works once. The device on which you open it is signed in.\n\n" +
 			"Did you not ask for a link? Delete this email. Nothing happens without your click.\n\n" +
+			"{school}\n",
+		MailAccountLockedSubject: "Account locked",
+		MailAccountLockedBody: "Hello {first_name}\n\n" +
+			"Your account at {school} is locked. You cannot sign in for now; your data is kept.\n\n" +
+			"The office of {school} answers your questions.\n\n" +
+			"{school}\n",
+		MailAccountUnlockedSubject: "Account unlocked",
+		MailAccountUnlockedBody: "Hello {first_name}\n\n" +
+			"Your account at {school} is unlocked again. You can sign in as usual.\n\n" +
+			"The office of {school} answers your questions.\n\n" +
 			"{school}\n",
 	},
 }

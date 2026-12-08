@@ -31,12 +31,30 @@ const (
 // Action names what was done. The UI renders it in the reader's language.
 type Action string
 
-// The actions of slice 1A.1; later slices add theirs.
+// The actions of slice 1A.1.
 const (
 	// PersonCreated: a person added by hand (after_value: the staff roles, for staff).
 	PersonCreated Action = "PERSON_CREATED"
 	// GuardianLinked: a guardian linked to a student (related_id), with the granted flags as after_value.
 	GuardianLinked Action = "GUARDIAN_LINKED"
+
+	// The actions of slice 1A.2.
+
+	// PersonUpdated: a field of a record without a source changed (field, before, after).
+	PersonUpdated Action = "PERSON_UPDATED"
+	// FieldCorrected: an imported field corrected locally (field, before, after, reason; override).
+	FieldCorrected Action = "FIELD_CORRECTED"
+	// CorrectionRemoved: a local correction removed, the field has the source value again (before:
+	// the local value, after: the source value).
+	CorrectionRemoved Action = "CORRECTION_REMOVED"
+	// GuardianFlagsChanged: a guardian's rights for a student (related_id), before and after as the
+	// names of the granted flags.
+	GuardianFlagsChanged Action = "GUARDIAN_FLAGS_CHANGED"
+	// GuardianUnlinked: a guardian's link to a student (related_id) ended (before: the flags).
+	GuardianUnlinked Action = "GUARDIAN_UNLINKED"
+	// AccountLocked and AccountUnlocked: a person's account (before and after: the status).
+	AccountLocked   Action = "ACCOUNT_LOCKED"
+	AccountUnlocked Action = "ACCOUNT_UNLOCKED"
 )
 
 // Entry is one row to append.

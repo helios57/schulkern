@@ -17,6 +17,8 @@ func FixtureStart() time.Time {
 }
 
 type exportedStudent struct {
+	// Persona is the persona whose account the student has ("" for the others).
+	Persona      string `json:"persona,omitempty"`
 	FirstName    string `json:"firstName"`
 	LastName     string `json:"lastName"`
 	Name         string `json:"name"`
@@ -71,7 +73,13 @@ type exportedRoster struct {
 	InvitationsOpen int                         `json:"invitationsOpen"`
 	NotInvited      int                         `json:"notInvited"`
 	Additions       map[string]exportedAddition `json:"additions"`
+	// Cast names the roster students a journey acts on by their external IDs (UJ-17.S8, S10, S49).
+	Cast map[string]string `json:"cast"`
 }
+
+// Cast names the roster students the journeys act on: Elin Bucher (her guardians, UJ-17.S8, S49)
+// and Robin Portmann (his account is locked, UJ-17.S10).
+var Cast = map[string]string{"elin": "S-1032", "robin": "S-1053"}
 
 // Additions are the people the journeys add by hand.
 var Additions = map[string]exportedAddition{
@@ -86,7 +94,7 @@ func exportRoster() exportedRoster {
 	for _, t := range Teachers {
 		names[t.LastName] = t.FirstName + " " + t.LastName
 	}
-	out := exportedRoster{SchoolYear: year, Additions: Additions}
+	out := exportedRoster{SchoolYear: year, Additions: Additions, Cast: Cast}
 	classTeacher := map[string]string{}
 	for _, c := range Classes {
 		classTeacher[c.Name] = names[c.ClassTeacher]
@@ -107,7 +115,7 @@ func exportRoster() exportedRoster {
 		}
 		email := p.Email()
 		out.Students = append(out.Students, exportedStudent{
-			FirstName: p.FirstName, LastName: p.LastName, Name: p.FirstName + " " + p.LastName, Grade: p.Grade, Class: p.Class,
+			Persona: p.Persona, FirstName: p.FirstName, LastName: p.LastName, Name: p.FirstName + " " + p.LastName, Grade: p.Grade, Class: p.Class,
 			ClassTeacher: classTeacher[p.Class], Coach: names[p.Coach], Email: email, ExternalID: p.ExternalID,
 			BirthDate: p.BirthDate(from, i).Format(time.DateOnly), Status: st,
 		})

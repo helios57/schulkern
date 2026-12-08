@@ -46,7 +46,7 @@ func TestAppendAndRecent(t *testing.T) {
 	if gone.SubjectName != "" || gone.ActorName != "" || gone.Reason != "Test" || !gone.Override || gone.SubjectKind != audit.KindStaff {
 		t.Fatalf("newest: %+v", gone)
 	}
-	if first.SubjectName != "Nora Keller" || first.ActorName != "Karin Tobler" || first.ActorRoles != authz.RoleSchoolAdmin || gone.ActorRoles != 0 || first.Action != audit.PersonCreated || !first.At.Equal(at) {
+	if first.SubjectName != "Norah Keller" || first.ActorName != "Karin Tobler" || first.ActorRoles != authz.RoleSchoolAdmin || gone.ActorRoles != 0 || first.Action != audit.PersonCreated || !first.At.Equal(at) {
 		t.Fatalf("oldest: %+v", first)
 	}
 	if rows, err := audit.Recent(ctx, pool, 1); err != nil || len(rows) != 1 {

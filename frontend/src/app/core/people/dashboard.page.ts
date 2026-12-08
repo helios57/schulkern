@@ -7,7 +7,7 @@ import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
-import { Text, flagKeys, zurichDateTime } from './labels';
+import { FIELD_KEYS, Text, flagKeys, zurichDateTime } from './labels';
 import { PeopleApi } from './people.api';
 
 /**
@@ -68,24 +68,54 @@ export class DashboardPage {
     });
   }
 
+  /** The rights of an entry's value: the flags by their server names, "custody,academic_view". */
+  private rights(names: string): string {
+    const set = new Set(names.split(','));
+    const granted = flagKeys({
+      custody: set.has('custody'),
+      academicView: set.has('academic_view'),
+      billing: set.has('billing'),
+      pickup: set.has('pickup'),
+      consentAuthority: set.has('consent_authority'),
+      infoOnly: set.has('info_only'),
+    }).granted.map((key) => this.i18n.t(key));
+    return granted.length > 0 ? granted.join(', ') : this.i18n.t('people.none');
+  }
+
+  /** A field's value as the trail shows it: a date as dd.MM.yyyy, nothing as "keine". */
+  private shown(field: string, text: string): string {
+    if (!text) return this.i18n.t('people.none');
+    return field === 'birth_date' ? text.split('-').reverse().join('.') : text;
+  }
+
   /** What an audit entry says, in the reader's language. */
   protected what(entry: AuditEntry): string {
-    if (entry.action === 'GUARDIAN_LINKED') {
-      // after holds the granted flags by their server names: "custody,academic_view".
-      const set = new Set(entry.after.split(','));
-      const rights = flagKeys({
-        custody: set.has('custody'),
-        academicView: set.has('academic_view'),
-        billing: set.has('billing'),
-        pickup: set.has('pickup'),
-        consentAuthority: set.has('consent_authority'),
-        infoOnly: set.has('info_only'),
-      }).granted.map((key) => this.i18n.t(key));
-      return this.i18n.t('people.audit.guardianLinked', {
-        name: this.named(entry.subjectName),
-        child: this.named(entry.relatedName),
-        rights: rights.join(', '),
-      });
+    const name = this.named(entry.subjectName);
+    const child = this.named(entry.relatedName);
+    const fieldKey = FIELD_KEYS[entry.field];
+    const field = fieldKey ? this.i18n.t(fieldKey) : entry.field;
+    switch (entry.action) {
+      case 'GUARDIAN_LINKED':
+        return this.i18n.t('people.audit.guardianLinked', { name, child, rights: this.rights(entry.after) });
+      case 'GUARDIAN_FLAGS_CHANGED':
+        return this.i18n.t('people.audit.flagsChanged', { name, child, rights: this.rights(entry.after) });
+      case 'GUARDIAN_UNLINKED':
+        return this.i18n.t('people.audit.unlinked', { name, child });
+      case 'FIELD_CORRECTED':
+        return this.i18n.t('people.audit.fieldCorrected', {
+          name,
+          field,
+          before: this.shown(entry.field, entry.before),
+          after: this.shown(entry.field, entry.after),
+        });
+      case 'CORRECTION_REMOVED':
+        return this.i18n.t('people.audit.correctionRemoved', { name, field });
+      case 'PERSON_UPDATED':
+        return this.i18n.t('people.audit.personUpdated', { name, field });
+      case 'ACCOUNT_LOCKED':
+        return this.i18n.t('people.audit.locked', { name });
+      case 'ACCOUNT_UNLOCKED':
+        return this.i18n.t('people.audit.unlocked', { name });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =
