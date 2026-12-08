@@ -106,6 +106,29 @@ func TestRosterFiles_theCommittedFilesAreCurrent(t *testing.T) {
 	}
 }
 
+// e2e/fixtures/roster/first-students.csv is the first export of UJ-13.S1 (FirstRosterFiles): every
+// pupil of the roster and, on line 38, the new pupil without a grade; staff.csv is shared.
+func TestFirstRosterFiles_theCommittedFileIsCurrent(t *testing.T) {
+	students, staff := seed.FirstRosterFiles()
+	_, second := seed.RosterFiles()
+	if !bytes.Equal(staff, second) {
+		t.Error("the first export's staff.csv differs from the second's")
+	}
+	committed, err := os.ReadFile("../../../e2e/fixtures/roster/first-students.csv")
+	if err != nil {
+		t.Fatalf("%v (write it: ci/dev.sh sh -c 'cd backend && go run ./tools/seedexport')", err)
+	}
+	if !bytes.Equal(bytes.ReplaceAll(committed, []byte("\r\n"), []byte("\n")), students) {
+		t.Error("first-students.csv differs from the seed (write it: ci/dev.sh sh -c 'cd backend && go run ./tools/seedexport')")
+	}
+	if n := bytes.Count(students, []byte("\n")) - 1; n != len(seed.Pupils)+1 || n != 56 {
+		t.Errorf("first-students.csv has %d rows", n)
+	}
+	if lines := strings.Split(string(students), "\n"); !strings.HasPrefix(lines[37], "S-1056;") {
+		t.Errorf("line 38 is %q", lines[37])
+	}
+}
+
 func TestHash_followsTheData(t *testing.T) {
 	if len(seed.Hash()) != 64 || seed.Hash() != seed.Hash() {
 		t.Fatalf("the hash must be a stable SHA-256: %q", seed.Hash())

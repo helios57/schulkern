@@ -364,6 +364,7 @@
   "import.guardians.other": "{n} parents",
   "import.fields.one": "{n} champ",
   "import.fields.other": "{n} champs",
+  "import.keptValue": "{value} (fichier : {source})",
   "import.rows.one": "{n} ligne",
   "import.rows.other": "{n} lignes",
   "import.notTakenAt": "{rows} ({file}, ligne {line})",

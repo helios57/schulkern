@@ -1,11 +1,23 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
-import { csvFile, rosterFiles } from '../../fixtures/roster';
+import {
+  change,
+  choose,
+  commit,
+  correctFirstName,
+  countsLine,
+  dryRun,
+  gradeLabel,
+  openImport,
+  openPerson,
+  rosterFiles,
+  swissDay,
+} from '../../fixtures/roster';
 import { seed } from '../../fixtures/seed';
 
-// UJ-17: the roster sync (slice 1A.4). The school admin uses the session the setup project signed in
-// for real (useSession) and uploads the second export of the school's administration
+// UJ-17: the roster sync (slices 1A.4, 1A.5). The school admin uses the session the setup project
+// signed in for real (useSession) and uploads the second export of the school's administration
 // (fixtures/roster/, written by backend/internal/seed). A sync tells nobody personally: the office
 // reads the report (PROFILES §3).
 
@@ -20,8 +32,6 @@ const petra = sync.newGuardian;
 const levin = sync.missing;
 const finnGuardians = roster.guardians.filter((g) => g.children.split(', ').includes(sync.guardian.name));
 
-/** dd.MM.yyyy of an ISO day. */
-const swissDay = (iso: string) => iso.split('-').reverse().join('.');
 const zurich = (at: Date, time: boolean) =>
   new Intl.DateTimeFormat('de-CH', {
     day: '2-digit',
@@ -30,73 +40,9 @@ const zurich = (at: Date, time: boolean) =>
     timeZone: 'Europe/Zurich',
     ...(time ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' as const } : {}),
   }).format(at);
-const gradeLabel = (grade: number) =>
-  grade <= 2 ? 'Kindergarten' : grade <= 8 ? `${grade - 2}. Klasse` : `OS ${grade - 2}`;
-
-/** Opens the import from the people list's tab. */
-async function openImport(page: Page): Promise<void> {
-  await page.getByTestId('shell.nav.people').click();
-  await expect(page).toHaveURL('/people');
-  await page.getByTestId('people.tab.import').click();
-  await expect(page).toHaveURL('/people/import');
-  await expect(page.getByTestId('people.import.title')).toHaveText('Personen importieren');
-}
-
-const choose = (
-  page: Page,
-  file: 'students.csv' | 'staff.csv',
-  content: Buffer | string = file === 'staff.csv' ? rosterFiles.staff : rosterFiles.students,
-) => page.getByTestId(`people.import.input.${file}`).setInputFiles(csvFile(file, content));
-
-/** Chooses both files of the second export and starts the dry run. */
-async function dryRun(page: Page, students: Buffer | string = rosterFiles.students): Promise<void> {
-  await choose(page, 'students.csv', students);
-  await choose(page, 'staff.csv');
-  await page.getByTestId('people.import.run').click();
-  await expect(page.getByTestId('people.import.check')).toBeVisible();
-}
-
-/** The counts of a dry run as one line: "Neu 0 · Geändert 3 · …". */
-async function countsLine(page: Page): Promise<string> {
-  const tiles = page.getByTestId('people.import.count');
-  const labels = await tiles.getByTestId('people.import.count.label').allTextContents();
-  const numbers = await tiles.getByTestId('people.import.count.n').allTextContents();
-  return labels.map((l, i) => `${l.trim()} ${numbers[i]!.trim()}`).join(' · ');
-}
-
-/** The change of a person's field in the dry run. */
-const change = (page: Page, name: string, field: string) =>
-  page
-    .getByTestId('people.import.change')
-    .filter({ has: page.getByTestId('people.import.change.name').getByText(name, { exact: true }) })
-    .filter({ has: page.getByTestId('people.import.change.field').getByText(field, { exact: true }) });
-
-async function openPerson(page: Page, name: string): Promise<void> {
-  await page.getByTestId('shell.nav.people').click();
-  await expect(page).toHaveURL('/people');
-  await page.getByTestId('people.list.search').fill(name);
-  await expect(page.getByTestId('people.list.row')).toHaveCount(1);
-  await page.getByTestId('people.list.name').click();
-  await expect(page.getByTestId('people.person.name')).toHaveText(name);
-}
 
 /** Nora's first name corrected locally, as in UJ-17.S5 (preconditions 3). */
-async function correctNora(page: Page): Promise<void> {
-  await openPerson(page, nora.name);
-  await page.getByTestId('people.person.edit').click();
-  await page.getByTestId('people.edit.firstName').fill(passportName);
-  await page.getByTestId('people.edit.reason.first_name').fill(reason);
-  await page.getByTestId('people.edit.save').click();
-  await expect(page.getByTestId('people.person.name')).toHaveText(`${passportName} ${nora.lastName}`);
-}
-
-/** Dry run and commit of the given students file. */
-async function commit(page: Page, students: Buffer | string = rosterFiles.students): Promise<void> {
-  await dryRun(page, students);
-  await page.getByTestId('people.import.toCommit').click();
-  await page.getByTestId('people.import.commit').click();
-  await expect(page.getByTestId('people.import.commit.title')).toHaveText('Import übernommen');
-}
+const correctNora = (page: Page) => correctFirstName(page, nora.name, passportName, reason);
 
 test.describe('UJ-17 the office: roster sync', () => {
   test('choose the files @UJ-17.S11', async ({ page, shot }) => {
@@ -396,5 +342,48 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(page.getByTestId('people.person.missingImport')).toHaveCount(0);
     await expect(page.getByTestId('people.person.class')).toContainText(milan.class!);
     await shot('UJ-17.E4', 'PersonDetail');
+  });
+
+  test('the same files committed twice change nothing the second time @UJ-17.E5', async ({ page, shot }) => {
+    await useSession(page, 'karin');
+    await openImport(page);
+    await commit(page);
+    await page.getByTestId('shell.nav.people').click();
+    const counts = page.getByTestId('people.list.counts');
+    await expect(counts).toContainText(`${roster.guardians.length + 1} Eltern`);
+    const after = await counts.textContent();
+
+    // The second dry run: nothing changed, the same error and the same missing row.
+    await openImport(page);
+    await dryRun(page);
+    expect(await countsLine(page)).toBe('Neu 0 · Geändert 0 · Unverändert 60 · Fehlt in der Datei 1 · Fehler 1');
+    await expect(page.getByTestId('people.import.changes')).toHaveCount(0);
+    const issue = page.getByTestId('people.import.issue');
+    await expect(issue).toHaveCount(1);
+    await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Stufe fehlt');
+    await expect(issue.getByTestId('people.import.issue.file')).toHaveText('students.csv');
+    await expect(issue.getByTestId('people.import.issue.line')).toHaveText(String(sync.errorLine));
+    await expect(issue.getByTestId('people.import.issue.column')).toHaveText(sync.errorColumn);
+    await expect(page.getByTestId('people.import.missing.name')).toHaveText([levin.name]);
+    await shot('UJ-17.E5', 'RosterImport');
+
+    // Committing it changes nothing and creates no duplicate.
+    await page.getByTestId('people.import.toCommit').click();
+    await expect(page.getByTestId('people.import.preview.changed')).toHaveText(
+      '0 Personen werden geändert; 0 Elternteile neu angelegt und verknüpft.',
+    );
+    await page.getByTestId('people.import.commit').click();
+    await expect(page.getByTestId('people.import.commit.title')).toHaveText('Import übernommen');
+    const summary = page.getByTestId('people.import.summary');
+    await expect(summary.getByTestId('people.import.summary.changed')).toHaveText('0 Personen');
+    await expect(summary.getByTestId('people.import.summary.new')).toHaveText('0 Elternteile');
+    await expect(page.getByTestId('people.import.notInvited')).toHaveCount(0);
+    await shot('UJ-17.E5', 'RosterImport');
+
+    await page.getByTestId('shell.nav.people').click();
+    await expect(counts).toHaveText(after!);
+    await page.getByTestId('people.list.group.guardians').click();
+    await page.getByTestId('people.list.search').fill(petra.name);
+    await expect(page.getByTestId('people.list.row')).toHaveCount(1);
   });
 });

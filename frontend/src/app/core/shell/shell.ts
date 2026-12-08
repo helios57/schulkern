@@ -42,8 +42,9 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
  * school's name and the account menu (name, role, the role switcher for a person with several roles,
  * sign-out), the navigation (bottom bar < 700 px, icon rail, sidebar ≥ 1024 px with the person at
  * its foot) and the system banner for the connection. Its data is WhoAmI (SessionStore). The
- * navigation holds the destinations that exist: Start; account, appearance and the features'
- * entries come with their slices.
+ * navigation holds the destinations that exist: Start for everyone but the office, whose core
+ * navigation is *Übersicht*, *Personen* and, for the school admin, *Einstellungen* (board
+ * Dashboard, UJ-13.S1); the features' entries come with their slices.
  */
 @Component({
   selector: 'sk-shell',

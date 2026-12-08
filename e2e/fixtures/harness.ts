@@ -58,12 +58,17 @@ export interface HarnessOptions {
   sessions: boolean;
   /** Only the setup project: keep the server's clone as the run's session template. */
   saveSessions: boolean;
+  /**
+   * A school before its first roster sync (UJ-13.S1, SCHULKERN_E2E_FRESH=1): the clone keeps the
+   * school, its year and its staff with their sessions; students, guardians and classes are removed.
+   */
+  fresh: boolean;
 }
 
 /** What a test asks of its server besides the features. */
 export type ServerOptions = Pick<
   HarnessOptions,
-  'env' | 'demo' | 'videosUrl' | 'mailDomain' | 'sessions' | 'saveSessions'
+  'env' | 'demo' | 'videosUrl' | 'mailDomain' | 'sessions' | 'saveSessions' | 'fresh'
 >;
 
 const NO_OPTIONS: ServerOptions = {
@@ -73,6 +78,7 @@ const NO_OPTIONS: ServerOptions = {
   mailDomain: '',
   sessions: false,
   saveSessions: false,
+  fresh: false,
 };
 
 /**
@@ -185,6 +191,7 @@ async function start(
       SCHULKERN_DEMO: options.demo ? '1' : '',
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
+      SCHULKERN_E2E_FRESH: options.fresh ? '1' : '',
       ...sessionEnv(options),
       ...(PROFILE_DIR ? { SCHULKERN_E2E_PROFILE_DIR: PROFILE_DIR + '/pprof' } : {}),
     },
@@ -342,8 +349,9 @@ export const test = base.extend<
   mailDomain: ['', { option: true }],
   sessions: [true, { option: true }],
   saveSessions: [false, { option: true }],
+  fresh: [false, { option: true }],
 
-  server: async ({ features, env, demo, videosUrl, mailDomain, sessions, saveSessions }, use, testInfo) => {
+  server: async ({ features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh }, use, testInfo) => {
     const { server, close } = await launchServer(features, testInfo, {
       env,
       demo,
@@ -351,6 +359,7 @@ export const test = base.extend<
       mailDomain,
       sessions,
       saveSessions,
+      fresh,
     });
     try {
       await use(server);
@@ -361,7 +370,7 @@ export const test = base.extend<
 
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
-  launch: async ({ features, env, demo, videosUrl, mailDomain, sessions }, use, testInfo) => {
+  launch: async ({ features, env, demo, videosUrl, mailDomain, sessions, fresh }, use, testInfo) => {
     const extra: { close(): Promise<void> }[] = [];
     try {
       await use(async (options?: Partial<ServerOptions>) => {
@@ -372,6 +381,7 @@ export const test = base.extend<
           mailDomain,
           sessions,
           saveSessions: false,
+          fresh,
           ...options,
         });
         extra.push(started);

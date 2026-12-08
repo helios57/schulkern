@@ -46,16 +46,17 @@
     </div>
   </header>
   <nav class="sk-menu" [attr.aria-label]="i18n.t('shell.nav.label')">
-    <a
-      routerLink="/"
-      routerLinkActive
-      ariaCurrentWhenActive="page"
-      [routerLinkActiveOptions]="{ exact: true }"
-      data-e2e="shell.nav.start"
-    >
-      <sk-icon name="home" />{{ i18n.t('shell.nav.start') }}
-    </a>
-    @if (office()) {
+    @if (!office()) {
+      <a
+        routerLink="/"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        data-e2e="shell.nav.start"
+      >
+        <sk-icon name="home" />{{ i18n.t('shell.nav.start') }}
+      </a>
+    } @else {
       <a routerLink="/overview" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.overview">
         <sk-icon name="overview" />{{ i18n.t('shell.nav.overview') }}
       </a>

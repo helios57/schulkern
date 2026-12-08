@@ -364,6 +364,7 @@
   "import.guardians.other": "{n} genitori",
   "import.fields.one": "{n} campo",
   "import.fields.other": "{n} campi",
+  "import.keptValue": "{value} (file: {source})",
   "import.rows.one": "{n} riga",
   "import.rows.other": "{n} righe",
   "import.notTakenAt": "{rows} ({file}, riga {line})",

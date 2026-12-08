@@ -364,6 +364,7 @@
   "import.guardians.other": "{n} guardians",
   "import.fields.one": "{n} field",
   "import.fields.other": "{n} fields",
+  "import.keptValue": "{value} (file: {source})",
   "import.rows.one": "{n} row",
   "import.rows.other": "{n} rows",
   "import.notTakenAt": "{rows} ({file}, line {line})",

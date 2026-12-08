@@ -850,6 +850,16 @@ sk-icon {
   border-color: var(--sk-ok);
 }
 
+.sk-ri-kept {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: normal;
+}
+
 .sk-ri-invite {
   gap: 10px 16px;
   border-color: transparent;

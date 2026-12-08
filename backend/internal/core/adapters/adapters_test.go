@@ -247,10 +247,32 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 	if got := countsOf(second); got != (counts{0, 0, 60, 1, 1}) || second.GetOverridesKept() != 1 {
 		t.Fatalf("second dry run: %+v, kept %d", got, second.GetOverridesKept())
 	}
-	users := s.num(`SELECT count(*) FROM users`)
+	if len(second.GetIssues()) != 1 || second.GetIssues()[0].GetLine() != 38 || len(second.GetMissing()) != 1 ||
+		second.GetMissing()[0].GetName() != "Levin Kaufmann" || second.GetGuardiansCreated() != 0 || len(second.GetNotInvited()) != 0 {
+		t.Fatalf("second dry run: issues %v, missing %v, %d guardians", second.GetIssues(), second.GetMissing(), second.GetGuardiansCreated())
+	}
+	// Only the kept correction is listed, as a correction that stands.
+	if len(second.GetChanges()) != 1 || second.GetChanges()[0].GetResult() != corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE {
+		t.Fatalf("second dry run changes: %v", second.GetChanges())
+	}
+	// The record of what the people are: every row and its version, the accounts and the links.
+	records := func() string {
+		return s.str(`SELECT concat_ws('|',
+			(SELECT string_agg(student_id::text || ':' || row_version || ':' || updated_at, ',' ORDER BY student_id) FROM students),
+			(SELECT string_agg(guardian_id::text || ':' || row_version || ':' || updated_at, ',' ORDER BY guardian_id) FROM guardians),
+			(SELECT string_agg(user_id::text || ':' || status || ':' || roles || ':' || updated_at, ',' ORDER BY user_id) FROM users),
+			(SELECT string_agg(student_id::text || guardian_id::text || valid_period::text, ',' ORDER BY 1) FROM student_guardians),
+			(SELECT count(*) FROM classes), (SELECT count(*) FROM households), (SELECT count(*) FROM field_overrides))`)
+	}
+	kept := records()
+	studentEvents := s.num(`SELECT count(*) FROM domain_events WHERE entity_id <> $1::uuid`, second.GetId())
+	s.clock.Advance(time.Minute)
 	s.apply(ctx, second.GetId())
-	if s.num(`SELECT count(*) FROM users`) != users {
-		t.Fatal("the second commit created an account")
+	if records() != kept {
+		t.Fatal("the second commit changed a person")
+	}
+	if n := s.num(`SELECT count(*) FROM domain_events WHERE entity_id <> $1::uuid`, second.GetId()); n != studentEvents {
+		t.Errorf("the second commit announced %d changed students", n-studentEvents)
 	}
 }
 

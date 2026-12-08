@@ -61,6 +61,19 @@ describe('Shell', () => {
     expect(at('shell.nav.settings')).toBeNull();
   });
 
+  it('gives the office the core navigation without Start', async () => {
+    const entries = (el: HTMLElement) =>
+      [...el.querySelectorAll<HTMLElement>('nav a')].map((a) => a.getAttribute('data-e2e'));
+    const admin = await render([Role.ROLE_SCHOOL_ADMIN]);
+    expect(entries(admin.el)).toEqual(['shell.nav.overview', 'shell.nav.people', 'shell.nav.settings']);
+    TestBed.resetTestingModule();
+    const secretary = await render([Role.ROLE_SECRETARY]);
+    expect(entries(secretary.el)).toEqual(['shell.nav.overview', 'shell.nav.people']);
+    TestBed.resetTestingModule();
+    const teacher = await render([Role.ROLE_TEACHER]);
+    expect(entries(teacher.el)).toEqual(['shell.nav.start']);
+  });
+
   it('shows the Feedback button outside production only', async () => {
     const { at, fixture, store } = await render([Role.ROLE_GUARDIAN]);
     expect(at('shell.feedback.open')!.textContent!.trim()).toBe('Feedback');

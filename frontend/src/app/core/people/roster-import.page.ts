@@ -244,6 +244,11 @@ export class RosterImportPage {
     return value;
   }
 
+  /** The local corrections the run kept (the report lists them, UJ-13.E1). */
+  protected kept(r: SyncRun): RosterChange[] {
+    return r.changes.filter((c) => c.result === RosterResult.ROSTER_RESULT_KEEP_OVERRIDE);
+  }
+
   protected missingLine(m: SyncRun['missing'][number]): string {
     const parts = [m.externalId];
     if (m.grade >= 0) {

@@ -21,6 +21,8 @@ export interface Mail {
   address(seedAddress: string): string;
   /** The messages this test's server sent to a seed address, newest first. */
   to(seedAddress: string): Promise<Message[]>;
+  /** The recipients of every message this test's server sent, to any address (tagged). */
+  recipients(): Promise<string[]>;
 }
 
 export interface Message {
@@ -35,6 +37,7 @@ export interface Message {
 
 interface Summary {
   ID: string;
+  To: { Address: string }[] | null;
 }
 interface Detail {
   ID: string;
@@ -86,6 +89,14 @@ export function mailFor(database: string): Mail {
             text: d.Text,
           }))
       );
+    },
+    recipients: async () => {
+      // Every tagged recipient carries "+<database>@"; the search finds parts of addresses, so the
+      // recipients are filtered once more.
+      const tag = `+${database}@`;
+      const query = encodeURIComponent(`to:"${tag}"`);
+      const { messages } = await get<{ messages: Summary[] }>(`/api/v1/search?query=${query}&limit=1000`);
+      return messages.flatMap((m) => (m.To ?? []).map((t) => t.Address)).filter((a) => a.includes(tag));
     },
   };
 }

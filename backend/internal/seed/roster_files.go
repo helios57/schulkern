@@ -127,6 +127,26 @@ func RosterFiles() (students, staff []byte) {
 		}
 		rows = append(rows, rosterRow(pupil, birth, strconv.Itoa(pupil.Grade)))
 	}
+	return csvLines(rows), staffFile()
+}
+
+// FirstRosterFiles returns students.csv and staff.csv of the first export (UJ-13.S1, a school
+// before its first sync): every pupil of the roster as the seed holds her, and on line 38 the new
+// pupil without a grade (56 rows, 55 of them valid); staff.csv is the one of the second export.
+func FirstRosterFiles() (students, staff []byte) {
+	from, _, _ := SchoolYear(FixtureStart())
+	rows := [][]string{StudentColumns}
+	for i, pupil := range Pupils {
+		if len(rows) == syncErrorLine-1 {
+			rows = append(rows, rosterRow(syncNoGrade, from.AddDate(-12, 1, 0), ""))
+		}
+		rows = append(rows, rosterRow(pupil, pupil.BirthDate(from, i), strconv.Itoa(pupil.Grade)))
+	}
+	return csvLines(rows), staffFile()
+}
+
+// staffFile is staff.csv: the roster's teachers, each with the class she teaches.
+func staffFile() []byte {
 	classOf := map[string]string{}
 	for _, c := range Classes {
 		classOf[c.ClassTeacher] = c.Name
@@ -139,7 +159,7 @@ func RosterFiles() (students, staff []byte) {
 		}
 		staffRows = append(staffRows, []string{t.ExternalID, t.FirstName, t.LastName, email, "teacher", classOf[t.LastName]})
 	}
-	return csvLines(rows), csvLines(staffRows)
+	return csvLines(staffRows)
 }
 
 func exportSync() exportedSync {

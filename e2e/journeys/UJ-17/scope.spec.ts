@@ -59,8 +59,8 @@ test.describe('UJ-17 other roles are denied', () => {
     shot,
   }) => {
     await useSession(page, 'andrea');
-    // In core her menu holds Übersicht and Personen besides Start; nothing else.
-    await expect(menu(page)).toHaveText(['Start', 'Übersicht', 'Personen']);
+    // In core her menu holds Übersicht and Personen; nothing else (no Start: the office starts there).
+    await expect(menu(page)).toHaveText(['Übersicht', 'Personen']);
     await page.getByTestId('shell.nav.people').click();
     await expect(page).toHaveURL('/people');
     await expect(page.getByTestId('people.list.row').first()).toBeVisible();
