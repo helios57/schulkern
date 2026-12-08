@@ -19,8 +19,10 @@ on:
         required: false
         default: ''
 
+# The recording runs untrusted build code (npm install, builds, browsers) with a read-only token;
+# only the attach job, which checks nothing out, may write.
 permissions:
-  contents: write # gh release upload
+  contents: read
 
 concurrency:
   group: videos-${{ github.event.release.tag_name || inputs.tag || github.ref }}
@@ -35,6 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+          persist-credentials: false
       # As in gates.yml: the server's /readyz wants more free disk than the hosted runner has.
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
@@ -68,11 +71,6 @@ jobs:
           path: videos/release/*
           if-no-files-found: error
           retention-days: 14
-      - name: Attach the videos to the release
-        if: env.TAG != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" videos/release/* --clobber --repo "${{ github.repository }}"
       - name: Summary
         run: |
           {
@@ -82,3 +80,22 @@ jobs:
             echo
             for file in videos/release/*.webm; do echo "- \`$(basename "$file")\` ($(du -h "$file" | cut -f1))"; done
           } >> "$GITHUB_STEP_SUMMARY"
+
+  attach:
+    needs: videos
+    if: github.event.release.tag_name != '' || inputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # gh release upload
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: journey-videos
+          path: release
+      - name: Attach the videos to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" release/* --clobber --repo "${{ github.repository }}"
