@@ -110,8 +110,8 @@
 2. **Expected:** The form has one row per school week of Epoch 2 (8 rows headed by their dates; week 8 marked *Abschlusswoche*); every cell is optional. Saved; nobody is notified and the module's texts and the topic are unchanged. Live for `UP-03`: the section *Wochenprogramm* below the module texts lists weeks 1 and 8 with their filled cells and hides the six empty weeks; on `2026-10-27` week 1 is marked *Diese Woche*. An offering without a programme shows no such section.
 
 ### `UJ-14.S25` — An Offering with Its Own Time
-1. **Action:** On `2026-12-01` (`clock.Clock`; the Epoch 3 window is open) `UP-04` offers *Holzwerkstatt III* (`WER-003`) for Epoch 3, switches the time of the offering from *Zeitfenster* to *Eigene Zeit*, picks Thursday and enters `13:45` to `15:15`, room *Werkraum*, `1.5` WS, and releases it (screens: `OfferingEdit`).
-2. **Expected:** The window picker is replaced by the two time fields; saved and released. The module list, the offering page and the week views show *Do 13:45–15:15* with the mark *eigene Zeit*; the mini week grid shows it in the windows W4 (`13:30–14:30`) and W5 (`14:45–15:45`), the two it overlaps, with its real times ([placement rule](../architecture/DATA-MODEL.md), §4). The offering is open for enrolment like any released offering; nobody is notified.
+1. **Action:** On `2026-12-01` (`clock.Clock`; the Epoch 3 window is open) `UP-04` offers *Holzwerkstatt III* (`WER-003`) for Epoch 3, switches the time of the offering from *Zeitfenster* to *Eigene Zeit*, picks Thursday and enters `13:45` to `15:15`, room *Werkraum*, `1.5` WS, and releases it (screens: `OfferingEdit`, `Modules`).
+2. **Expected:** The window picker is replaced by the two time fields; saved and released. The module list shows *Do 13:45–15:15* with the mark *eigene Zeit*; the mini week grid shows it in the windows W4 (`13:30–14:30`) and W5 (`14:45–15:45`), the two it overlaps, with its real times ([placement rule](../architecture/DATA-MODEL.md), §4). The offering is open for enrolment like any released offering; nobody is notified.
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
