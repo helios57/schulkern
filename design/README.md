@@ -72,7 +72,7 @@ More primitives: spacing and radius tokens (`--sk-space-1…8`, `--sk-r-card`, `
 
 | Component | Boards | Variants |
 | :--- | :--- | :--- |
-| Shell (brand, bell, account menu, navigation) | all signed-in | student 3, teacher 4, office 5 entries; bottom bar, rail, sidebar; bare (`Login`, `LoginSent`, `Invite`, `Totp`); the account menu summary names its owner in a visually hidden text (`sk-vh`), not an `aria-label`, which axe flags as `label-content-name-mismatch` next to the visible initials |
+| Shell (brand, bell, account menu, navigation) | all signed-in | student 3, teacher 4, office 5 entries; bottom bar, rail, sidebar; bare (`Login`, `LoginSent`, `Invite`, `Totp`; the routes `/login/totp` and `/account/second-factor`, which a staff session reaches before its second factor, use it too); the account menu summary names its owner in a visually hidden text (`sk-vh`), not an `aria-label`, which axe flags as `label-content-name-mismatch` next to the visible initials |
 | Page head | most | over-line, title, chips, actions, back link |
 | Button | all | primary, soft, ghost, flush, danger, icon, block; link as button |
 | Field | forms | text, select, auto-growing textarea, number, search, time, text date `dd.MM.yyyy`, percent; help, error (`aria-invalid` + `aria-describedby`) |
@@ -108,7 +108,7 @@ Every board is a screen of the app: each action, state and warning on it is asse
 | `Login` | Sign-in link, Microsoft/Google, language switch, test-build chip | `UJ-01.S2`, `UJ-01.S6`, `UJ-01.S7`, `UJ-01.S12`, `UJ-01.E1`, `UJ-01.E10`, `UJ-01.E11`, `UJ-11.S9`, `UJ-11.S14`, `UJ-13.E4`, `UJ-17.S19`, `UJ-17.S21` | `UJ-01.S6` |
 | `LoginSent` | States: link sent (resend, limit), link opened (scanner-safe confirm), link expired | `UJ-01.S6`, `UJ-01.S9`, `UJ-01.E1`, `UJ-01.E6`, `UJ-01.E7`, `UJ-17.S10` | `UJ-01.S6` |
 | `Invite` | Invitation: who invites, role, children or class, language; choice of the next sign-in method | `UJ-01.S1`, `UJ-01.S3`, `UJ-01.S5`, `UJ-01.S7`, `UJ-01.E8`, `UJ-01.E11` | `UJ-01.S5` |
-| `Totp` | Second factor: set-up with recovery codes, challenge, wrong code, recovery code, step-up | `UJ-01.S3`, `UJ-01.S8`, `UJ-01.S9`, `UJ-01.S10`, `UJ-01.E9`, `UJ-11.S2`, `UJ-11.S12`, `UJ-11.E12` | `UJ-01.S8` |
+| `Totp` | Second factor: set-up, then the recovery codes shown once after activation (a view of this board, not yet drawn), challenge, wrong code, recovery code, step-up | `UJ-01.S3`, `UJ-01.S8`, `UJ-01.S9`, `UJ-01.S10`, `UJ-01.E9`, `UJ-11.S2`, `UJ-11.S12`, `UJ-11.E12` | `UJ-01.S8` |
 | `Home` | Core start page of an installation without `epochs`: a guardian sees the child overview (class, class teacher, coach), everyone else a short start with notifications and account | `UJ-01.S5` |
 | `Account` | Profile, sign-in methods, devices and sessions, notification choices, calendar export | `UJ-01.S7`, `UJ-04.S7`, `UJ-04.S11`, `UJ-10.E2`, `UJ-11.S1`, `UJ-11.S9`, `UJ-11.S10`, `UJ-11.S11`, `UJ-11.S12`, `UJ-11.S13`, `UJ-11.S14`, `UJ-11.E10`, `UJ-11.E11`, `UJ-17.E7` | `UJ-11.S1` |
 | `Notifications` | Everyone: notification list behind the bell in the header (unread count; what changed before → after, who did it, the optional message, time; link to the subject; read state) | `UJ-02.S16`, `UJ-11.S17`, `UJ-11.E13`, `UJ-11.E14` | `UJ-11.S17` |

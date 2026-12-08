@@ -21,7 +21,7 @@
 2. **Expected:** `state`, `nonce` and PKCE `S256` checked; the ID token is verified via JWKS; `email_verified` is required; `(google, sub)` is linked to Reto's invited user; session open, Mael visible.
 
 ### `UJ-01.S3` — Mandatory Staff MFA (`UP-04`)
-1. **Action:** Invited teacher `UP-04` accepts his invitation with a sign-in link (screens: `Invite`, `Totp`).
+1. **Action:** Invited teacher `UP-04` accepts his invitation with a sign-in link (screens: `Invite`, `Totp`). In Phase 0 he is seeded active and signs in with a sign-in link instead; the invitation arrives in slice 1A.6.
 2. **Expected:** Session state `MFA_SETUP_REQUIRED`; the page *Zweiten Faktor einrichten* is the only reachable route; `POST /auth/ws-ticket` returns `403` and no RPC works until a second factor is active (`UJ-01.S8`).
 
 ### `UJ-01.S4` — Locked Account: Multi-Tab Sign-Out (`1008`)
