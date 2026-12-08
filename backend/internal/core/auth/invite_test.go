@@ -526,3 +526,77 @@ func TestInvitation_aLockBetweenReadAndWriteStoresNothing(t *testing.T) {
 		t.Errorf("%d mails to a locked account", got)
 	}
 }
+
+// The job itself honours a lock that commits between its read and its write: no invitation row and
+// no mail (the hook runs people.Lock at that point, through the real job path).
+func TestInvitation_theJobSendsNothingWhenLockedBetweenReadAndWrite(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	sends := &countingMailer{Mailer: f.box}
+	f.use(sends)
+	nora := f.userID(t, seed.Nora.Email)
+	var student string
+	if err := f.pool.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, nora).Scan(&student); err != nil {
+		t.Fatal(err)
+	}
+	karin := people.Actor{UserID: f.userID(t, seed.Karin.Email), Roles: seed.Karin.Roles}
+	f.svc.AfterInvitedRead(func() {
+		err := pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+			_, _, err := people.Lock(ctx, tx, f.clock.Now(), karin, student)
+			return err
+		})
+		if err != nil {
+			t.Error(err)
+		}
+	})
+	if err := auth.EnqueueInvitation(ctx, f.pool, f.clock.Now(), nora, karin.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM invitations WHERE user_id = $1::uuid`, nora); n != 0 {
+		t.Errorf("%d invitations of a locked account", n)
+	}
+	if sends.n != 0 {
+		t.Errorf("%d mails sent for a locked account", sends.n)
+	}
+}
+
+// countingMailer counts the messages handed to the mail server, to whatever address.
+type countingMailer struct {
+	notify.Mailer
+	n int
+}
+
+func (c *countingMailer) Send(ctx context.Context, m notify.Message) error {
+	c.n++
+	return c.Mailer.Send(ctx, m)
+}
+
+// The mail goes to the address and the language the locked row holds at the write, not those of
+// the earlier read.
+func TestInvitation_theMailUsesTheRowOfTheWrite(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	nora := f.userID(t, seed.Nora.Email)
+	const moved = "nora.neu@example.ch"
+	f.svc.AfterInvitedRead(func() {
+		if _, err := f.pool.Exec(ctx, `UPDATE users SET email = $2, first_name = 'Noemi', preferred_locale = 'fr-CH' WHERE user_id = $1::uuid`, nora, moved); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := auth.EnqueueInvitation(ctx, f.pool, f.clock.Now(), nora, f.userID(t, seed.Karin.Email)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(f.box.To(t, seed.Nora.Email)); got != 0 {
+		t.Errorf("%d mails to the address of the read", got)
+	}
+	mails := f.box.To(t, moved)
+	if len(mails) != 1 || !strings.HasPrefix(mails[0].Text, "Bonjour Noemi") {
+		t.Errorf("mails to the address of the write: %+v", mails)
+	}
+}

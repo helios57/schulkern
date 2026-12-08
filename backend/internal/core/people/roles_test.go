@@ -287,3 +287,62 @@ func TestKeepAnAdmin_theLastOneStays(t *testing.T) {
 		t.Fatal("a closed transaction answered")
 	}
 }
+
+// An invitation job takes the invited account FOR SHARE and then, for invitations.invited_by, the
+// inviter FOR KEY SHARE. A command that holds the inviting admin's row must not make the job wait:
+// otherwise the job (holding the target) and the command (wanting the target) deadlock (40P01).
+// Deterministic: the command's lock on the actor is open while the job runs and must finish.
+func TestLockActorAnd_doesNotBlockAnInvitationJob(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	box := testfx.NewMailbox(t, clk)
+	runner := jobs.NewRunner(s.pool, clk, quietLog())
+	s.svc.Attach(box, runner, nil)
+	auth.New(auth.Options{Pool: s.pool, Clock: clk, Log: quietLog(), Mailer: box, BaseURL: "https://schule.example.ch"}).Register(runner)
+	helene, _ := s.guardian("helene.favre@example.ch")
+	if _, err := s.svc.InvitePeople(s.as("UP-09"), &corev1.InvitePeopleRequest{IdempotencyKey: key(60), Ids: []string{helene}}); err != nil {
+		t.Fatal(err)
+	}
+	actor := s.id(`SELECT user_id::text FROM users WHERE email = $1`, "karin.tobler@example.ch")
+	target := s.id(`SELECT user_id::text FROM users WHERE email = $1`, "helene.favre@example.ch")
+
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(bg) //nolint:errcheck // already committed on the success path
+	// The command holds the actor's row, and a bystander's, but not the invited person's yet.
+	other := s.id(`SELECT user_id::text FROM users WHERE status = 'ACTIVE' AND user_id NOT IN ($1::uuid, $2::uuid) LIMIT 1`, actor, target)
+	if _, _, err := people.LockActorAnd(bg, tx, actor, other); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { _, err := runner.RunDue(bg); done <- err }()
+	var jobErr error
+	var finished bool
+	testfx.Eventually(t, "the invitation job finishes while the command holds the admin's row", func() bool {
+		select {
+		case jobErr = <-done:
+			finished = true
+		default:
+		}
+		return finished
+	})
+	if jobErr != nil {
+		t.Fatal(jobErr)
+	}
+	// The command goes on to the target and commits: no deadlock, the job's invitation is there.
+	if _, _, err := people.LockActorAnd(bg, tx, actor, target); err != nil {
+		t.Fatalf("locking the target after the job: %v", err)
+	}
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM invitations WHERE user_id = $1::uuid AND invited_by = $2::uuid`, target, actor); n != 1 {
+		t.Errorf("%d invitations", n)
+	}
+	if got := len(box.To(t, "helene.favre@example.ch")); got != 1 {
+		t.Errorf("%d mails", got)
+	}
+}

@@ -95,6 +95,8 @@ type Service struct {
 	onAccepted Accepted
 	// onUndeliverable runs in the transaction that marks an invitation's address as rejected.
 	onUndeliverable Accepted
+	// afterInvitedRead is set only by tests: it runs in an invitation job between the read and the write.
+	afterInvitedRead func()
 }
 
 // Options are the parts of a Service.

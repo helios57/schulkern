@@ -10,3 +10,6 @@ var (
 	ClassList      = classList
 	ClassListLimit = classListLimit
 )
+
+// LockActorAnd is lockActorAnd for the test of its lock mode (roles_test.go).
+var LockActorAnd = lockActorAnd

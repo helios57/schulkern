@@ -120,7 +120,7 @@ func (s *Service) sendInvitation(ctx context.Context, job jobs.Job) error {
 		s.log.Error("auth: an invitation job cannot be read", "class", "payload")
 		return nil
 	}
-	email, firstName, locale, found, err := s.readInvited(ctx, userID)
+	_, _, _, found, err := s.readInvited(ctx, userID)
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
@@ -135,7 +135,11 @@ func (s *Service) sendInvitation(ctx context.Context, job jobs.Job) error {
 	token := newToken()
 	hash := hashToken(token)
 	now := s.clock.Now()
-	stored, err := s.storeInvitation(ctx, userID, invitedBy, hash, now)
+	if s.afterInvitedRead != nil {
+		s.afterInvitedRead()
+	}
+	// The mail uses what the locked row holds at the write, not the earlier read.
+	email, firstName, locale, stored, err := s.storeInvitation(ctx, userID, invitedBy, hash, now)
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
@@ -375,24 +379,34 @@ func (s *Service) readInvited(ctx context.Context, userID string) (email, firstN
 }
 
 // storeInvitation stores the hash of a new token (replacing an earlier invitation) and reports
-// whether it did. The account row is read FOR SHARE in the same statement: a lock that commits
-// first (people.Lock deletes the invitation) leaves no row to insert from, and one that comes
-// later waits for this statement and then deletes the invitation.
-func (s *Service) storeInvitation(ctx context.Context, userID, invitedBy string, hash []byte, now time.Time) (bool, error) {
+// whether it did, with the address, first name and language of the row it held. The account row is
+// read FOR SHARE in the same statement: a lock that commits first (people.Lock deletes the
+// invitation) leaves no row to insert from, and one that comes later waits for this statement and
+// then deletes the invitation.
+func (s *Service) storeInvitation(ctx context.Context, userID, invitedBy string, hash []byte, now time.Time) (email, firstName, locale string, stored bool, err error) {
 	var by any
 	if invitedBy != "" {
 		by = invitedBy
 	}
-	tag, err := s.pool.Exec(ctx, `
-		INSERT INTO invitations (user_id, token_hash, invited_by, created_at, expires_at)
-		SELECT u.user_id, $2, (SELECT user_id FROM users WHERE user_id = $3::uuid), $4, $5
-		FROM users u WHERE u.user_id = $1::uuid AND u.status = 'INVITED' FOR SHARE OF u
-		ON CONFLICT (user_id) DO UPDATE
-		SET token_hash = EXCLUDED.token_hash, invited_by = EXCLUDED.invited_by,
-		    created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at`,
-		userID, hash, by, now, now.Add(InvitationTTL))
-	if err != nil {
-		return false, err
+	err = s.pool.QueryRow(ctx, `
+		WITH u AS (
+			SELECT user_id, email::text AS email, first_name, preferred_locale
+			FROM users WHERE user_id = $1::uuid AND status = 'INVITED' FOR SHARE
+		), ins AS (
+			INSERT INTO invitations (user_id, token_hash, invited_by, created_at, expires_at)
+			SELECT user_id, $2, (SELECT user_id FROM users WHERE user_id = $3::uuid), $4, $5 FROM u
+			ON CONFLICT (user_id) DO UPDATE
+			SET token_hash = EXCLUDED.token_hash, invited_by = EXCLUDED.invited_by,
+			    created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at
+			RETURNING user_id
+		)
+		SELECT u.email, u.first_name, u.preferred_locale FROM u JOIN ins USING (user_id)`,
+		userID, hash, by, now, now.Add(InvitationTTL)).Scan(&email, &firstName, &locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", "", false, nil
 	}
-	return tag.RowsAffected() == 1, nil
+	if err != nil {
+		return "", "", "", false, err
+	}
+	return email, firstName, locale, true, nil
 }

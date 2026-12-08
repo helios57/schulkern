@@ -30,5 +30,10 @@ func (s *Service) ReadInvitedStep(ctx context.Context, userID string) (bool, err
 
 // StoreInvitationStep is storeInvitation.
 func (s *Service) StoreInvitationStep(ctx context.Context, userID, invitedBy string, hash []byte, now time.Time) (bool, error) {
-	return s.storeInvitation(ctx, userID, invitedBy, hash, now)
+	_, _, _, stored, err := s.storeInvitation(ctx, userID, invitedBy, hash, now)
+	return stored, err
 }
+
+// AfterInvitedRead sets a function that runs inside sendInvitation between the read of the account
+// and the write of the token (nil removes it).
+func (s *Service) AfterInvitedRead(fn func()) { s.afterInvitedRead = fn }

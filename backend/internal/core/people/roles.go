@@ -48,10 +48,12 @@ var ErrLastAdmin = errors.New("people: no active school admin would be left")
 
 // lockActorAnd locks the rows of the actor and of the target in user_id order, so that two admins
 // who change each other at once wait for one another, and refuses an actor who is no longer an
-// active school admin once she holds the lock. It returns the target's roles and status.
+// active school admin once she holds the lock. The lock is FOR NO KEY UPDATE (no caller changes a
+// user_id): it does not conflict with the FOR KEY SHARE of a foreign key that names the actor, such
+// as invitations.invited_by, which an invitation job takes while it holds the target FOR SHARE. It returns the target's roles and status.
 func lockActorAnd(ctx context.Context, db TxDB, actorID, targetID string) (authz.Role, string, error) {
 	rows, err := db.Query(ctx, `
-		SELECT user_id::text, roles, status FROM users WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR UPDATE`,
+		SELECT user_id::text, roles, status FROM users WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR NO KEY UPDATE`,
 		[]string{actorID, targetID})
 	if err != nil {
 		return 0, "", fmt.Errorf("people: locking accounts: %w", err)
