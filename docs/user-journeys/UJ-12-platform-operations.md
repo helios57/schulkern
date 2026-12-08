@@ -3,14 +3,14 @@
 - **Actors:** `UP-15` (Operator Ivo), `UP-09` (School Admin), `UP-10` (DPO Marc), `UP-01` (Parent Mirjam, connected)
 - **Requirements:** `REQ-CUST-GOV-016`, `REQ-CUST-GOV-017`, `REQ-TECH-SYS-008`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-007`, `REQ-TECH-RPC-011`, `REQ-TECH-DB-003`, `REQ-TECH-DB-009`, `REQ-TECH-SEC-006`, `REQ-TECH-SEC-011`, `REQ-TECH-QA-004`, `REQ-TECH-QA-006`, `REQ-TECH-OPS-001`–`REQ-TECH-OPS-005`, `REQ-TECH-OPS-007`–`REQ-TECH-OPS-009`
 - **Preconditions:** release images `N` and `N+1` (tag + digest; `N` is the last image rolled out to the test instance, so S2 and S3 are skipped by a declared skip until one exists); scratch PostgreSQL 18; a backup volume.
-- **Features:** core only. Phase 0: S1–S4, E1, E2, E5–E7. Phase 5: S5, E4 (with `health`). Phase 10: S6, S7, E3.
+- **Features:** core only. Phase 0: S1–S4, E1, E2, E5–E7. Phase 6: S5, E4 (with `health`). Phase 11: S6, S7, E3.
 - **Test type:** Go integration tests on the real binary and PostgreSQL; `S1` and the full restore also run as the automated release rehearsal of the `deploy/k8s/` manifests on a throwaway cluster or plain containers ([ADR-25](../DECISIONS.md)). No manual steps.
 
 ## Scenarios
 
 ### `UJ-12.S1` — Install & Initialise a New School (Release Rehearsal)
 1. **Action:** The rehearsal pulls the image by digest, applies the `deploy/k8s/` manifests to an empty namespace (app limited to `1 vCPU / 1 GB`), waits for the bootstrap Job and `/readyz`, and runs `schulkern init --school-name "Spiel-Schule" --admin-email admin@demo.schulkern.test` as a one-off Job.
-2. **Expected:** Login works through the ingress; the first admin invitation is in Mailpit; default policies exist; the bootstrap Job (`schulkern bootstrap`, idempotent and versioned) has created the database roles and can be run again without a change (the `audit` schema arrives with its first user, `health`, in Phase 5); PostgreSQL is reachable only from the app; the app refuses to start until `SCHULKERN_FIELD_KEYS` is present in the Secret. No operator app account; no personal data in CLI or Job output.
+2. **Expected:** Login works through the ingress; the first admin invitation is in Mailpit; default policies exist; the bootstrap Job (`schulkern bootstrap`, idempotent and versioned) has created the database roles and can be run again without a change (the `audit` schema arrives with its first user, `health`, in Phase 6); PostgreSQL is reachable only from the app; the app refuses to start until `SCHULKERN_FIELD_KEYS` is present in the Secret. No operator app account; no personal data in CLI or Job output.
 
 ### `UJ-12.S2` — Upgrade `N → N+1` with Connected Clients
 1. **Action:** At `Sat 07:00` the roll-out the owner approved (tag + digest of `N+1` in `overlays/production`) runs `schulkern backup --tag pre-upgrade` and replaces the pod (`N+1` has an additive migration). `UP-01` is connected and has an unsent draft.
@@ -46,4 +46,4 @@
 | `UJ-12.E4` | Role `schulkern_app` runs `UPDATE`/`DELETE` on `audit.entries`. | `permission denied`; only the granted functions (`append`, `read_for_dpo`, `verify_chain`, `export_since`, `prune`) work. |
 | `UJ-12.E5` | The backup CronJob fails for 2 nights (backup volume not writable). | Alert once the last recorded backup is > 26 h old; earlier backups are kept. |
 | `UJ-12.E6` | A second instance starts on the same database. | One migration lock and one relay leader; no duplicate `published_seq` or job runs. |
-| `UJ-12.E7` | `schulkern init` runs a second time on the initialised database. | Refuses with a precise error; settings, the admin account and the audit trail are unchanged (until the `audit` schema arrives in Phase 5, the outbox, job queue, token and session tables stand for it); the output shows no personal data. |
+| `UJ-12.E7` | `schulkern init` runs a second time on the initialised database. | Refuses with a precise error; settings, the admin account and the audit trail are unchanged (until the `audit` schema arrives in Phase 6, the outbox, job queue, token and session tables stand for it); the output shows no personal data. |

@@ -69,6 +69,12 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Kulanz* | Goodwill waiver of a charge (e.g. a late-cancelled meal). |
 | GeBüV | *Geschäftsbücherverordnung*: 10-year unalterable retention of business records (with Art. 958f OR). |
 | Bexio / Abacus / Banana | Common Swiss accounting systems (ADR-16). |
+| *Lohnlauf* (`payroll_run`) | The payroll of one month, `DRAFT → APPROVED`; a *Korrekturlauf* (`CORRECTION`) fixes an approved month ([ADR-28](DECISIONS.md)). |
+| AHV/IV/EO, ALV | Federal old-age, disability and income-compensation insurance; unemployment insurance. Salary contributions, half employee and half employer; rates are settings per year. |
+| BVG / NBU / BU | Occupational pension (deduction from the pension fund's statement); non-occupational and occupational accident insurance (rates from the insurer). |
+| FAK | Family compensation fund; employer contribution, allowances paid out with the salary. |
+| *Quellensteuer* | Withholding tax on the pay of foreign staff without a C permit; Schulkern deducts a rate entered by hand and lists it monthly. |
+| *Lohnausweis* | Salary certificate, official form 11, issued per person and year. |
 
 ## Privacy & Law
 

@@ -52,7 +52,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Move, add to the waitlist, enrol several students at once, cancel an offering with enrolments, import the catalog (the draw is a job, nobody runs it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Enrolment overview; reminder | – | – | – | – | – | R overview | – | – | – | – | ✓ | – | – | – |
 | Participant lists and control sheet (view, CSV, PDF) | – | – | – | ◐ own offerings | ◐ window | R | – | – | – | – | ✓ | – | – | – |
-| Module completion: record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self-reflection: fill in / view | ◐ fill in (children without login); R others | – | ◐ own | R own offerings and own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login); R others | – | ◐ own | R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
@@ -70,10 +70,13 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
 | Invoices, QR-bills, payments | ◐ billing flag | – | – | – | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
 | Tariffs, contracts, bank import, refunds | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
+| Payroll: rates, pay profiles, runs (prepare, recompute), correction runs, payment files, withholding tax lists, salary certificates and AHV list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
+| Approve a payroll run or a correction run (step-up) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Own payslips and salary certificates (`payroll`) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
-| People list, manual entry, local corrections, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| People list, manual entry, local corrections, addresses and phone numbers, statistics data (AHV number only here and in the statistics export), class list export, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | School settings, rooms, subjects, time windows, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
@@ -105,6 +108,7 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
 | *Kulanz* waiver, refund above the balance, debtor without an accepted share | Finance |
+| Approving a payroll run with warnings (no IBAN, an hourly person without hours, no AHV number) | School admin |
 
 A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`, and their request goes to that owner. A teacher's request to cancel an own offering that has enrolments goes to the school admin; changing it (time, room, teachers, places) is the teacher's own right, also with enrolments.
 
@@ -135,7 +139,7 @@ Every change, decision, cancellation or override that affects other people write
 | A time window that offerings use changed; time, room or teachers of a released offering changed | Families of the enrolled students, their coaches, the offering's teachers (old and new) |
 | Offering cancelled | Families of the enrolled students, their coaches, the offering's teachers |
 | Personal offering released | That student's family and coach |
-| Offering released; topic, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |
+| Offering released; topic, week programme, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |
 | Plan submitted; enrolment waiting for a decision (also a trial); self-module proposal; removal request after the window | The deciders (coach, the offering's teachers): to-do list live and a notice |
 | Pending enrolment accepted or rejected | Family; the coach when someone else decided |
 | Enrolment added, removed or moved by staff (on behalf, several at once, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned (several at once: the teachers one notice per run) |
@@ -145,6 +149,7 @@ Every change, decision, cancellation or override that affects other people write
 | Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
 | Self module approved or sent back for revision | Family |
 | Completion recorded or changed (also a second attempt or a late recording); coach's remark on a report saved | Family; the coach when a teacher recorded it |
+| Individual learning goals of a participant set, changed or reset | Family; the coach when a teacher changed them |
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
 | **Later features** | |
 | Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
@@ -155,13 +160,18 @@ Every change, decision, cancellation or override that affects other people write
 | Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
 | Event changed or cancelled | The registered families |
 | Invoice, credit note, dunning stage, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only |
+| Tuition level or a contract's monthly amount set by finance | Guardians with `billing` of that contract |
 | Offer made or extended, application decided, withdrawal confirmed | The applicant's or custodial guardians; on a withdrawal also the class teacher and the coach |
 | Learning report released; incident recorded | Guardians with `custody` or `academic_view` (a report also the OS student); an incident notice has no details |
 | Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
+| **`payroll`** ([ADR-28](../DECISIONS.md)) | |
+| Payroll run or correction run approved (payslip ready); salary certificate issued or re-issued | Each person paid in it, about the own payslip or certificate only; the notice and the email carry no amount |
+| Run started, recomputed or sent back; one-off lines, hours, rates or pay profiles changed | Live only (finance and the school admin; the person sees the result on the next payslip, the salary itself is agreed outside the system) |
 
 ### Notes
 
 - **Coach** ([ADR-27](../DECISIONS.md)): "own coachees" are the students whose `coach_user_id` is the teacher; "own offerings" are the module offerings the teacher is assigned to; "own modules" are the catalog modules the teacher created (`modules.owner_user_id`). A teacher may offer any catalog module, with themselves as its teacher. Draft offerings are visible only to their teachers, the office and the school admin. A personal offering (one student) is visible only to that student, the student's guardians and coach, its teachers, the office and the school admin; for everyone else it does not exist. A trial enrolment (*Schnuppern*) follows the rows of a regular one.
+- **Payroll** ([ADR-28](../DECISIONS.md), `REQ-CUST-PAY-010`): a staff member sees only her own payslips and certificates, also when she holds the finance role for the school (her colleagues' data she sees in the finance views, which are audited). Finance prepares a run and the school admin approves it; a school admin who prepares a run herself approves it with the same step-up. A paired device never shows payroll data.
 - **Mandatory MFA:** every staff role on personal sessions (`REQ-TECH-SEC-002`); step-up on top for sensitive actions (`REQ-TECH-SEC-010`).
 - **Four-eyes recovery** (`REQ-CUST-GOV-012`): the secretary or an admin opens it, a different admin approves; a locked-out sole admin needs the operator's `recover-admin`.
 - **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice, no health profile, no other settings.

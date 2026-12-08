@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-09` (School Admin), `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah Kunz), `UP-06` (Bus Driver Beat), `UP-01` / `UP-02` (Parents)
 - **Requirements:** `REQ-CUST-ACAD-011`, `REQ-CUST-OPS-009`, `REQ-CUST-OPS-012`, `REQ-CUST-COMM-010`, `REQ-CUST-FIN-005`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-CUST-ADM-006`, `REQ-CUST-ADM-008`, `REQ-CUST-ADM-011`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-011`, `REQ-TECH-RPC-008`, `REQ-TECH-DB-001`, `REQ-TECH-DB-007`
-- **Features:** all enabled. S1, E1: the full import (roster adapter plus each enabled feature's files); the core-only import is asserted in `UJ-13.S1`/`E1`. S2, E2, E4: core substitution with `safety`, `health`, `bus` views. S3, S4, S6, E3, E5, E7: core rollover and grade changes calling each feature's hook. S5, E6: core.
+- **Features:** all enabled. S1, E1: the full import (roster adapter plus each enabled feature's files); the core-only import is asserted in `UJ-13.S1`/`E1`. S2, E2, E4: core substitution with `safety`, `health`, `bus` views. S3, S4, S6, E3, E5, E7: core rollover and grade changes calling each feature's hook. S5, S7, E6, E8: core.
 - **Preconditions:** fresh installation, 2026/27. CSV bundle: `students.csv` and `staff.csv` (roster adapter, matched on `external_id`) plus one file per enabled feature (half-day masks, bus stops, contracts): 40 households (`fr-CH`/`it-CH`/`en` guardians, separated households, Type S addresses without house number), 55 students; the first version has 3 problems.
 
 ## Scenarios
@@ -33,6 +33,10 @@
 1. **Action:** `UP-09` marks Mael (Grade 4) as repeating from `2027-08-16`.
 2. **Expected:** Until that date nothing changes. The rollover preview keeps him in Grade 4 (Grade 4 tariff; module rules use grade 4 for the epochs of 2027/28); the history of 2026/27 is not rewritten.
 
+### `UJ-07.S7` — Yearly Export for the Official Pupil Statistics
+1. **Action:** `UP-09` exports the pupil statistics with the reference date `2026-09-15`.
+2. **Expected:** One CSV with a row per pupil enrolled on that date: name, birth date, sex, nationality, first language, home municipality (postal code and town of the household recorded on the enrollment), grade, class, curriculum status and AHV number (`UJ-17.S58`). Pupils who left before the date or enter after it are not in it. The export is in the admin audit trail with the reference date and the number of rows, never with the AHV numbers.
+
 ## Edge Cases
 
 | ID | Trigger | Expected |
@@ -44,3 +48,4 @@
 | `UJ-07.E5` | The rollover process is killed halfway. | Full rollback; a re-run with the same `idempotency_key` succeeds once. |
 | `UJ-07.E6` | 2 pupils have no home municipality; `UP-04` also tries to export. | Warning listing the 2 pupils with a fix link; `UP-09` can export anyway (*"Municipality unknown"*). `UP-04` gets `PERMISSION_DENIED`. |
 | `UJ-07.E7` | Teacher `UP-04` tries to set a grade change (skipping a grade) for a pupil of his class. | `PERMISSION_DENIED`; grade changes are made by the school admin and are effective-dated. |
+| `UJ-07.E8` | 3 pupils lack an AHV number and 1 a nationality when `UP-09` exports the statistics of `UJ-07.S7`; secretary `UP-12` and teacher `UP-04` call the export too. | Warning listing the 4 pupils and the missing fields with a link to each person page; `UP-09` exports anyway with a reason (the fields stay empty in those rows, audit row with the reason). Secretary `UP-12` gets the same warning, and her export with a reason is saved as a request for the school admin (missing export data is the school admin's rule, PROFILES §3); `UP-04` gets `PERMISSION_DENIED`. |

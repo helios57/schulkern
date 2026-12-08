@@ -1,0 +1,99 @@
+# User Journey `UJ-18`: Monthly Payroll, Payslips, Salary Payments and the Year End
+
+- **Actors:** `UP-08` (Finance Thomas), `UP-09` (School admin Karin), `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-05` (Kitchen Elena), `UP-06` (Bus driver Beat), `UP-07` (Care Claudia), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc)
+- **Requirements:** `REQ-CUST-PAY-001`–`REQ-CUST-PAY-011`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-010`
+- **Features:** core + `payroll` for every step (Phase 4, [ADR-28](../DECISIONS.md)); no other feature is needed.
+- **Boards:** the payroll boards are drawn before Phase 4 starts ([design/README §6](../../design/README.md), *Boards to draw*): `PayrollSettings`, `StaffPay`, `PayrollRuns`, `PayrollRun`, `MyPayslips`, `PayslipPdf`, `SalaryCertificatePdf`, `PayrollYearEnd`. Until then the steps name them as *new boards*, and `(screens: …)` names only boards that exist.
+- **Phone (390 px):** S6 also runs in the phone project.
+- **Preconditions:**
+  1. *Spiel-Schule*, canton Fribourg. Rate set 2026 exists. Salary account of the school: a valid test IBAN of the seed; payday the 25th; compensation fund member number `FR-000123`. Finance `UP-08` works for the fiduciary and is not on the payroll.
+  2. Pay profiles from `2027-01-01` (all with a seed test IBAN and AHV number unless stated, BVG as an amount from the fund's statement, NBU insured unless stated):
+     - Lukas (`UP-04`): monthly CHF 8,000.00 at 80 %, 13th salary with December, BVG CHF 412.50 (created in S2).
+     - Andrea (`UP-12`): monthly CHF 6,400.00 at 50 %, 13th salary monthly, BVG CHF 140.00.
+     - Elena (`UP-05`): monthly CHF 5,200.00 at 80 %, BVG CHF 180.00, withholding tax (set in S8).
+     - Claudia (`UP-07`): monthly CHF 6,000.00 at 60 %, BVG CHF 150.00, family allowances CHF 530.00 (two child allowances of CHF 265.00 from the fund's decision), no IBAN.
+     - Beat (`UP-06`): monthly CHF 3,600.00 at 50 %, AHV status *past the reference age*, no BVG.
+     - Karin (`UP-09`): monthly CHF 13,000.00 at 100 %, 13th salary with December, BVG CHF 900.00.
+     - Sarah (`UP-11`): hourly (created in S3).
+  3. Approved regular runs for January–August 2027 exist (seeded through the domain service with the same profiles).
+
+"Live" means within 2 s without reload (AGENTS.md §6). All amounts are CHF; every contribution is rounded to 5 Rappen.
+
+## Scenarios
+
+### `UJ-18.S1` — Rate Set 2027
+1. **Action:** On `2027-01-11` `UP-08` creates the rate set 2027 as a copy of 2026 and checks it against the funds' letters: AHV/IV/EO 5.30 % + 5.30 %, ALV 1.10 % + 1.10 % up to CHF 148,200, NBU 1.20 % up to CHF 148,200 (insurer), BU 0.10 %, family fund 2.27 %, two cantonal funds 0.04 % each, administration costs 4.30 % of the AHV/IV/EO contributions, pensioner allowance CHF 1,400 per month (new boards: PayrollSettings).
+2. **Expected:** The set 2027 is saved and shown next to 2026; the change is in the audit trail with the field names; a staff member without the finance or admin role sees no *Lohn* menu.
+
+### `UJ-18.S2` — Monthly Pay Profile
+1. **Action:** `UP-08` opens Lukas in the payroll staff list and enters the profile from `2027-01-01`: monthly CHF 8,000.00 at 100 %, employment 80 %, 13th salary with December, BVG CHF 412.50, NBU insured, AHV status *regular*, AHV number `756.1234.5678.97`, IBAN `CH93 0076 2011 6238 5295 7` (new boards: StaffPay).
+2. **Expected:** The profile shows *Monatslohn CHF 6,400.00*; IBAN and AHV number are stored encrypted and shown masked (`CH93 •••• •••• •••• •••5 7`, `756.••••.••••.85`); the audit trail lists the change with the field names `iban` and `ahv_number`, without their values.
+
+### `UJ-18.S3` — Hourly Pay Profile
+1. **Action:** `UP-08` enters Sarah's profile from `2027-01-01`: hourly CHF 45.00, holiday pay 10.64 %, no 13th salary, NBU not insured (fewer than 8 hours a week), AHV status *regular*, BVG none (new boards: StaffPay).
+2. **Expected:** Saved; the profile says *Stundenlohn, Ferienentschädigung 10.64 % separat ausgewiesen*; Sarah appears in every run with an hours field.
+
+### `UJ-18.S4` — September Run as a Draft
+1. **Action:** On `2027-09-20` `UP-08` starts the run *September 2027*, enters 20 hours for Sarah and a one-off line *Spesen* CHF 120.00 for Andrea, marked *not subject to AHV* (new boards: PayrollRuns, PayrollRun).
+2. **Expected:** Seven draft payslips. Lukas: gross 6,400.00; AHV/IV/EO 339.20, ALV 70.40, NBU 76.80, BVG 412.50; net 5,501.10. Sarah: 900.00 + holiday pay 95.76 = 995.76; AHV/IV/EO 52.80, ALV 10.95; net 932.01. Andrea: 3,200.00 + 13th share 266.67 = 3,466.67; AHV/IV/EO 183.75, ALV 38.15, NBU 41.60, BVG 140.00; expenses 120.00; net 3,183.17. Karin: net 11,126.95. The draft lists one warning, *Claudia: keine IBAN*; totals of net pay and of the employer contributions per fund are shown; the run is `DRAFT`.
+
+### `UJ-18.S5` — Approval, Payslips and Notices
+1. **Action:** `UP-09` opens the September draft, acknowledges the warning with the reason *Claudia wird bar ausbezahlt* and approves; the step-up asks for her second factor (screens: `Totp`; new boards: PayrollRun).
+2. **Expected:** The run is `APPROVED` with the reason as a badge; seven payslip PDFs (A4 portrait, each in the person's language) are archived with `sha256`; each of the seven gets a notice *Deine Lohnabrechnung September 2027 ist bereit* and a neutral email without an amount (screens: `Notifications`). `UP-08`'s open run list shows the new state live.
+
+### `UJ-18.S6` — Own Payslip on the Phone
+1. **Action:** Lukas opens *Meine Lohnabrechnungen* in his account on the phone and downloads September 2027 (new boards: MyPayslips, PayslipPdf).
+2. **Expected:** He sees only his own payslips (January–September 2027); the PDF shows every line of S4 and net CHF 5,501.10, with the payment to his masked IBAN.
+
+### `UJ-18.S7` — Payment File
+1. **Action:** `UP-08` downloads the payment file of September 2027 (step-up) (screens: `Totp`; new boards: PayrollRun).
+2. **Expected:** One `pain.001.001.09` that passes the Swiss Payment Standards schema: 6 transactions, sum CHF 25,875.18, from the school's salary account, requested execution date `2027-09-24` (the 25th is a Saturday); Claudia (CHF 3,706.40) is listed under *manuell auszahlen*. The file is archived with `sha256` and the download is in the audit trail.
+
+### `UJ-18.S8` — Withholding Tax by Hand
+1. **Action:** Elena holds a B permit. `UP-08` enters tariff code `A0N` and rate 6.95 % from the cantonal table in her profile from `2027-01-01`; after the approval of September he downloads the withholding tax list of September 2027 (new boards: StaffPay, PayrollRun).
+2. **Expected:** Elena's September payslip: gross 4,160.00; AHV/IV/EO 220.50, ALV 45.75, NBU 49.90, BVG 180.00, withholding tax 289.10; net 3,374.75. The list (CSV and A4 PDF) has one row: Elena, her AHV number, `A0N`, 4,160.00, 6.95 %, 289.10, and the totals.
+
+### `UJ-18.S9` — Staff Past the Reference Age
+1. **Action:** The September run computes Beat's payslip (AHV status *past the reference age*).
+2. **Expected:** Gross 1,800.00; AHV/IV/EO 21.20 on CHF 400.00 (the part above the allowance of CHF 1,400.00), no ALV, NBU 21.60; net 1,757.20; the payslip names the allowance.
+
+### `UJ-18.S10` — Family Allowances and a Manual Payment
+1. **Action:** The September run computes Claudia's payslip; after the approval `UP-08` marks her payment as paid in cash on `2027-09-24`.
+2. **Expected:** Gross 3,600.00; AHV/IV/EO 190.80, ALV 39.60, NBU 43.20, BVG 150.00; family allowances 530.00 (not subject to AHV); net 3,706.40. The manual payment is recorded with date and person; the approved payslip is unchanged.
+
+### `UJ-18.S11` — Correction Run
+1. **Action:** On `2027-10-04` `UP-08` learns that Andrea works 60 % since September. He changes her profile from `2027-09-01` to 60 % and starts a correction run for September 2027; `UP-09` approves it (step-up) (screens: `Totp`; new boards: PayrollRun).
+2. **Expected:** The correction run lists only Andrea, old → new: gross 3,466.67 → 4,160.00 (3,840.00 + 13th share 320.00), AHV/IV/EO 183.75 → 220.50, ALV 38.15 → 45.75, NBU 41.60 → 49.90; net 3,183.17 → 3,823.85; difference CHF 640.68, paid with its own `pain.001.001.09` file. Andrea gets a correction payslip and a notice; her original September payslip keeps its `sha256`.
+
+### `UJ-18.S12` — December: 13th Salary and the ALV Ceiling
+1. **Action:** `UP-08` starts the December 2027 run; `UP-09` approves it (new boards: PayrollRun).
+2. **Expected:** Lukas: 6,400.00 + 13th salary 6,400.00 = 12,800.00. Karin: 13,000.00 + 13th salary 13,000.00 = 26,000.00; AHV/IV/EO 1,378.00; ALV 135.85 and NBU 148.20, both only on CHF 12,350.00, because her ALV and NBU salary reaches CHF 148,200 for the year; BVG 900.00; net 23,437.95.
+
+### `UJ-18.S13` — Salary Certificates
+1. **Action:** On `2028-01-10` `UP-08` creates the salary certificates 2027; Lukas downloads his in his account (new boards: PayrollYearEnd, SalaryCertificatePdf, MyPayslips).
+2. **Expected:** One A4 portrait PDF per person paid in 2027, in the layout of form 11. Lukas: AHV number, date of birth, period `01.01.2027–31.12.2027`, field 1 salary 83,200.00, field 8 gross 83,200.00, field 9 contributions 6,323.20, field 10.1 BVG 4,950.00, field 11 net 71,926.80. Each person gets a notice. `UP-08` downloads the CSV for the *eLohnausweis SSK* program: one row per person with the AHV number and the same values by field number.
+
+### `UJ-18.S14` — AHV Annual Salary List
+1. **Action:** On `2028-01-10` `UP-08` downloads the AHV annual list 2027 (new boards: PayrollYearEnd).
+2. **Expected:** CSV and A4 PDF with member number `FR-000123` and one row per person: Lukas AHV salary 83,200.00 and ALV salary 83,200.00; Karin 169,000.00 and 148,200.00; Andrea includes the correction of S11; totals at the end. The download is in the audit trail.
+
+### `UJ-18.S15` — Accounting Export (`REQ-CUST-PAY-011`, `SHOULD`)
+1. **Action:** `UP-08` maps the payroll accounts once in the settings and exports the September 2027 run as a booking CSV (new boards: PayrollSettings, PayrollRun).
+2. **Expected:** A Banana-compatible CSV with one booking each for gross wages, every deduction, every employer contribution and the net pay; debits equal credits.
+
+## Edge Cases
+
+| ID | Trigger | Expected |
+| :--- | :--- | :--- |
+| `UJ-18.E1` | Lukas calls `PayrollService.ListRuns` with the raw RPC client and opens the URL of Andrea's September payslip PDF. | `PERMISSION_DENIED`; HTTP 403; nothing is written to the audit trail as a download. |
+| `UJ-18.E2` | Andrea (`UP-12`, secretary) looks for the payroll and calls `PayrollService.GetPayProfile` for Lukas. | No *Lohn* menu; `PERMISSION_DENIED`. Her own payslips are listed in her account (new boards: MyPayslips). |
+| `UJ-18.E3` | `UP-08` starts a second regular run for September 2027 while the first exists (also two starts at once). | `ALREADY_EXISTS`; one run, one set of payslips. |
+| `UJ-18.E4` | `UP-08` tries to approve the September draft; then `UP-09`, whose second factor is 25 min old, approves. | `UP-08`: `PERMISSION_DENIED` (only the school admin approves); `UP-09`: the step-up prompt first, then the approval (screens: `Totp`). |
+| `UJ-18.E5` | After the approval `UP-08` changes Lukas's BVG line in the September run, and tries to delete the payment file. | `FAILED_PRECONDITION` (approved is final); the *Korrekturlauf* is offered; payslips and file keep their `sha256` (new boards: PayrollRun). |
+| `UJ-18.E6` | On `2028-01-20` `UP-08` starts the January 2028 run without a rate set 2028. | Refused: *Lohnsätze 2028 fehlen*, with *Sätze 2027 übernehmen und prüfen*; after copying the set the run starts (new boards: PayrollRuns, PayrollSettings). |
+| `UJ-18.E7` | `UP-08` enters the IBAN `CH93 0076 2011 6238 5295 8` (wrong check digits), then the QR-IBAN `CH44 3199 9123 0008 8901 2`, then the AHV number `756.9217.0769.84`. | Each is refused at input with the reason (check digits; a QR-IBAN cannot receive salary payments; AHV check digit); nothing is saved (new boards: StaffPay). |
+| `UJ-18.E8` | In the November 2027 run no hours are entered for Sarah; `UP-09` approves. | Warning *Sarah: keine Stunden*; the approval needs a reason; Sarah gets no payslip for November and no notice. |
+| `UJ-18.E9` | The notices of S5 are delivered by email (Mailpit) and to a push subscription. | The email names the month and the link to *Meine Lohnabrechnungen*, never an amount, IBAN or name of another person; the push text is neutral. |
+| `UJ-18.E10` | Elena leaves on `2027-10-31` (offboarding, her account is locked); the November run is started; in January `UP-08` creates the certificates. | No November payslip for Elena; her certificate covers `01.01.2027–31.10.2027` with field 1 salary 41,600.00 and field 12 withholding tax 2,891.00; `UP-08` downloads it to post it to her. |
+| `UJ-18.E11` | `UP-08` changes Lukas's IBAN; `UP-09` and the DPO `UP-10` open the audit trail. | An entry *Lohnprofil geändert: iban* with actor and time and no value; the payment-file download of S7 is listed (screens: `AuditTrail`). |
+| `UJ-18.E12` | Before the October 2027 run, Sarah's September hours turn out to be 18, not 20; `UP-08` corrects them in a correction run for September, `UP-09` approves it, then the October run (Sarah 20 hours) is started. | Correction: Sarah 932.01 → 838.83, difference −93.18; no payment file for it; Sarah's October payslip carries the line *Korrektur September 2027* −93.18 and nets 838.83. |

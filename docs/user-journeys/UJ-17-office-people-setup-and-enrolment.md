@@ -1,10 +1,10 @@
 # User Journey `UJ-17`: The Office Manages People, Settings, Epochs, Places and Exports
 
 - **Actors:** `UP-09` (School Admin), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc), `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-02` (Reto), teachers Simon Hunziker and Petra Lang (synthetic colleagues)
-- **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-022`, `REQ-CUST-ACAD-026`, `REQ-CUST-ACAD-027`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-009`
-- **Features:** core (Phase 1): S1–S20, S22, S24, S25, S49–S51, E1–E8, E10–E12. Core + `epochs` (Phase 2): S23, S26–S32, S34–S42, S45–S48, S52–S57, E13–E19, E21, E23–E29. Phase 4: S21, S44, E9, E22 (switching a language off, calendar links of other people). In no phase (built when the school's administration system is known): S43, E20 (HTTPS export target). `S33` was dropped (no draw preview).
+- **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-022`, `REQ-CUST-ACAD-026`, `REQ-CUST-ACAD-027`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-009`
+- **Features:** core (Phase 1): S1–S20, S22, S24, S25, S49–S51, S58–S60, E1–E8, E10–E12, E30. Core + `epochs` (Phase 2): S23, S26–S32, S34–S42, S45–S48, S52–S57, E13–E19, E21, E23–E29. Phase 5: S21, S44, E9, E22 (switching a language off, calendar links of other people). In no phase (built when the school's administration system is known): S43, E20 (HTTPS export target). `S33` was dropped (no draw preview).
 - **Preconditions:**
-  1. *Spiel-Schule* after the day-1 import (`UJ-13.S1`) and two invitation waves; today is `2026-10-06` (`clock.Clock`) unless a step sets another date. 55 students in 5 classes (*Basisstufe*, *3./4. Klasse*, *5./6. Klasse*, *OS 7/8*, *OS 8/9*), 85 guardians, 8 staff (6 teachers, `UP-09`, `UP-12`). Every student has exactly one coach.
+  1. *Spiel-Schule* after the day-1 import (`UJ-13.S1`) and two invitation waves; today is `2026-10-06` (`clock.Clock`) unless a step sets another date. 55 students in 5 classes (*Basisstufe*, *3./4. Klasse*, *5./6. Klasse*, *OS 7/8*, *OS 8/9*), 85 guardians, 13 staff (6 teachers, `UP-09`, `UP-12` and the personas of the other staff roles `UP-05`–`UP-08`, `UP-10`). Every student has exactly one coach.
   2. Invitations: wave 1 (`2026-09-15`: OS students, guardians, teachers) 117 sent, 99 accepted, 16 open, 2 rejected by the mail server; wave 2 (`2026-10-01`: `UP-12`) 1 sent, open. Not yet invited: Petra Gerber (`de-CH`) and Hélène Favre (`fr-CH`), both guardians.
   3. Second roster export of the administration system: `students.csv` (55 rows) and `staff.csv` (6 rows). Against the database: Nora Keller's class is *OS 8/9* and her first name *Norah* (locally corrected to *Nora*), Tim Aebi has a new birth date, Finn Gerber has a new second guardian (Petra Gerber), row 38 lacks the grade, and Levin Kaufmann (`S-1019`) is no longer in the file.
   4. For the `epochs` steps: epochs, time windows and offerings as in `UJ-02`; Epoch 2 has 68 offerings, 6 of them with a maximum; plans: 47 confirmed, 5 submitted, 3 without a plan.
@@ -15,12 +15,12 @@
 ## Scenarios: People and Setup (core)
 
 ### `UJ-17.S1` — The Dashboard Shows What Needs Attention
-1. **Action:** `UP-09` opens *Übersicht*; meanwhile one invited guardian accepts (screens: `Dashboard`).
-2. **Expected:** *Braucht Aufmerksamkeit* lists *"Import: 1 Zeile nicht übernommen"* (file, row, column), *"17 Einladungen noch nicht angenommen"* (16 + 1, and 1 person not yet invited) and *"2 E-Mails unzustellbar"*; each row links to its screen. The invitation count drops to 16 live. *Schnellzugriff* opens import and invitations; *Letzte Einträge im Protokoll* shows the newest audit rows with the *Override* chip and reason.
+1. **Action:** `UP-09` opens *Übersicht*; meanwhile, in a second window, the secretary `UP-12` adds the guest student Milan Kovac (OS 9, class *OS 8/9*) by hand, without guardians (screens: `Dashboard`).
+2. **Expected:** *Braucht Aufmerksamkeit* lists *"17 Einladungen noch nicht angenommen"* with *"1 Person noch nicht eingeladen"*; the row links to the people list filtered by *Eingeladen*. When the secretary saves, the line reads *"2 Personen noch nicht eingeladen"* live, and *Letzte Einträge im Protokoll* shows the new entry on top (*"Milan Kovac manuell erfasst"*, Andrea Brunner, time, reason *keine*). *Schnellzugriff* opens *Person hinzufügen* and the people list. The secretary's own dashboard has no audit section (PROFILES §3). The other rows and shortcuts join with their slices: the import issue (`UJ-17.S13`), undeliverable addresses (`UJ-17.S16`), the invitation count dropping live when an invitation is accepted (`UJ-01.S1`), the *Override* chip of an audit row (`UJ-17.S5`), and the shortcuts to the import (`UJ-17.S13`) and the invitations (`UJ-17.S14`).
 
 ### `UJ-17.S2` — The People List
 1. **Action:** `UP-09` opens *Personen* and switches between *Schülerinnen und Schüler*, *Eltern* and *Mitarbeitende*; she clicks *Weitere anzeigen* (screens: `People`).
-2. **Expected:** Header *"55 Schülerinnen und Schüler · 85 Eltern · 8 Mitarbeitende"*. Each tab is sorted by last name, shows 10 rows (*"10 von 55 angezeigt"*) and 10 more per click. Columns: students class and coach; guardians children and rights; staff roles and second factor. Every row has a status (*Aktiv*, *Eingeladen*, *Noch nicht eingeladen*, *Ohne Login*, *Gesperrt*, *E-Mail unzustellbar*) and a source (*Import*, *Manuell*).
+2. **Expected:** Header *"55 Schülerinnen und Schüler · 85 Eltern · 13 Mitarbeitende"*. Each tab is sorted by last name, shows 10 rows (*"10 von 55 angezeigt"*) and 10 more per click. Columns: students class and coach; guardians children and rights; staff roles and second factor. Every row has a status (*Aktiv*, *Eingeladen*, *Noch nicht eingeladen*, *Ohne Login*, *Gesperrt*; *E-Mail unzustellbar* from `UJ-17.S16`) and a source (*Import*, *Manuell*).
 
 ### `UJ-17.S3` — Search and Filter People
 1. **Action:** On the students tab `UP-09` searches *"kel"*, then filters class *OS 7/8* and status *Eingeladen* (screens: `People`).
@@ -28,11 +28,11 @@
 
 ### `UJ-17.S4` — A Student's Person Page
 1. **Action:** `UP-09` opens Nora Keller from the list (screens: `People`, `PersonDetail`).
-2. **Expected:** Master data (name, birth date, grade *OS 8*, class with class teacher, coach, email, language, external ID `S-1042`, source and last sync); *Konto und Einladung* (status, wave with sent and accepted dates, sign-in methods, second factor, last sign-in); *Eltern* with each guardian's granted rights. Links: *Coach wechseln*, *Bearbeiten*, *Rechte bearbeiten*, *Elternteil verknüpfen*.
+2. **Expected:** Master data (name, birth date, grade *OS 8*, class with class teacher, coach, email, language, external ID `S-1042`, source and last sync); *Konto und Einladung* (status, sign-in methods, second factor, last sign-in; the invitation wave with its dates from `UJ-17.S15`); *Eltern* with each guardian's granted rights and the rights not granted. The page's actions arrive with their steps: *Bearbeiten* (`UJ-17.S5`), *Rechte bearbeiten* and *Elternteil verknüpfen* (`UJ-17.S8`), *Coach wechseln* (`UJ-17.S17`).
 
 ### `UJ-17.S5` — Correct an Imported Field with a Reason
-1. **Action:** `UP-09` edits Nora (import says *Norah*), sets the first name to *Nora*, enters the reason *"Schreibweise gemäss Pass"* and clicks *Mit Korrektur speichern* (screens: `PersonEdit`, `PersonDetail`).
-2. **Expected:** The form says *"1 Feld weicht vom Import ab."* and asks for a reason per changed field. Saved: the person page shows *Nora* with the *Override* chip and, under *Lokale Korrekturen*, the import value, the reason, who and when; one audit row. The external ID is shown and not editable.
+1. **Action:** `UP-09` edits Nora (import says *Norah*), sets the first name to *Nora*, enters the reason *"Schreibweise gemäss Pass"* and clicks *Mit Korrektur speichern* (screens: `PersonDetail`, `PersonEdit`, `Dashboard`).
+2. **Expected:** The form says *"1 Feld weicht vom Import ab."* and asks for a reason per changed field. Saved: the person page shows *Nora* with the *Override* chip and, under *Lokale Korrekturen*, the import value, the reason, who and when; one audit row. The dashboard's newest audit entry is the correction with the *Override* chip and its reason (`UJ-17.S1`). The external ID is shown and not editable.
 
 ### `UJ-17.S6` — Remove a Local Correction
 1. **Action:** `UP-09` clicks *Korrektur aufheben* on Nora's first name (screens: `PersonDetail`).
@@ -40,15 +40,15 @@
 
 ### `UJ-17.S7` — Add a Student by Hand, with a Guardian
 1. **Action:** `UP-09` clicks *Person hinzufügen*, enters guest student *Milan Kovac* (OS 9, class *OS 8/9*, coach left at *Klassenlehrperson*), adds the guardian *Jana Kovac* (`jana.kovac@example.ch`) and a second guardian with the email of the existing Mirjam Keller, and saves (screens: `People`, `PersonEdit`, `PersonDetail`).
-2. **Expected:** Milan exists with source *Manuell*, no external ID, the class teacher as coach and status *Noch nicht eingeladen*. Jana Kovac is created with `custody` + `academic_view`; Mirjam Keller is recognised by her email and only linked (no duplicate); she gets a notice that Milan is now linked to her account, with her rights. No invitation is sent on saving.
+2. **Expected:** Milan exists with source *Manuell*, no external ID, the class teacher as coach and status *Noch nicht eingeladen*. Jana Kovac is created with `custody` + `academic_view`; Mirjam Keller is recognised by her email and only linked (no duplicate: 86 guardians, and her row lists Leo, Milan and Nora). No invitation is sent on saving. Her notice that Milan is now linked to her account is `UJ-11.E18`.
 
 ### `UJ-17.S8` — Guardian Rights
-1. **Action:** `UP-09` opens *Rechte bearbeiten* for Stefan Bucher (father of Elin), unticks *Sorgerecht* and *Schulisches*, ticks *Nur Information* and saves; Stefan is signed in (screens: `PersonEdit`, `PersonDetail`).
-2. **Expected:** The six rights (*Sorgerecht*, *Schulisches*, *Rechnungen*, *Abholen*, *Einwilligungen*, *Nur Information*) are shown per child. Stefan's open session follows live: his start page shows Elin with *Nur Information*. Stefan gets a notice with his rights before and after and who changed them; Elin's mother gets none. One audit row (before, after).
+1. **Action:** `UP-09` opens *Rechte bearbeiten* for Stefan Bucher (father of Elin) from Elin's person page, unticks *Sorgerecht* and *Schulisches*, ticks *Nur Information* and saves; Stefan is signed in (screens: `PersonEdit`, `PersonDetail`).
+2. **Expected:** The six rights (*Sorgerecht*, *Schulisches*, *Rechnungen*, *Abholen*, *Einwilligungen*, *Nur Information*) are shown per child. Stefan's open session follows live: his start page shows Elin with *Nur Information*. Stefan gets a notice with his rights before and after and who changed them; Elin's mother gets none. One audit row (before, after). *Elternteil verknüpfen* on the person page opens the same form with an empty guardian.
 
 ### `UJ-17.S9` — Add a Staff Member
-1. **Action:** `UP-09` adds *Nadia Röthlisberger* (`nadia.roethlisberger@example.ch`) with the role *Sekretariat* (screens: `People`, `PersonDetail`).
-2. **Expected:** Listed under *Mitarbeitende* with source *Manuell*, role *Sekretariat*, second factor *Noch nicht eingerichtet* and status *Noch nicht eingeladen*. Her person page shows the three roles with *Zugewiesen* / *Nicht zugewiesen*. She gets her invitation only with a wave, and sets up the second factor at her first sign-in (`UJ-01.S3`).
+1. **Action:** `UP-09` adds *Nadia Röthlisberger* (`nadia.roethlisberger@example.ch`) with the role *Sekretariat* under *Person hinzufügen*, *Mitarbeitende* (screens: `People`, `PersonEdit`, `PersonDetail`).
+2. **Expected:** Listed under *Mitarbeitende* with source *Manuell*, role *Sekretariat*, second factor *Noch nicht eingerichtet* and status *Noch nicht eingeladen*. Only the school admin adds staff. Her person page shows the three roles with *Zugewiesen* / *Nicht zugewiesen*. She gets her invitation only with a wave, and sets up the second factor at her first sign-in (`UJ-01.S3`).
 
 ### `UJ-17.S10` — Unlock a Locked Account
 1. **Action:** The account of student Robin Portmann (OS 9) is locked (*Konto sperren*, as in `UJ-01.S4`). He requests a sign-in link; then `UP-09` unlocks the account (screens: `PersonDetail`, `People`, `LoginSent`).
@@ -64,15 +64,15 @@
 
 ### `UJ-17.S13` — Roster Sync: Commit and Report
 1. **Action:** `UP-09` clicks *Weiter zum Übernehmen* and *Jetzt übernehmen* (screens: `RosterImport`, `Dashboard`).
-2. **Expected:** One transaction: 3 people changed, 1 guardian created and linked, 1 override kept, 1 person marked as missing, 1 row not imported; the summary names who committed and when. The sync report is stored and stays retrievable; *Neuen Abgleich starten* returns to step 1, and the step buttons go back without losing the files. No email and no personal notice leaves (a sync tells nobody; the office reads the report); *"1 neue Person ist noch nicht eingeladen"* links to the invitations. The dashboard shows the import issue.
+2. **Expected:** One transaction: 3 people changed, 1 guardian created and linked, 1 override kept, 1 person marked as missing, 1 row not imported; the summary names who committed and when. The sync report is stored and stays retrievable; *Neuen Abgleich starten* returns to step 1, and the step buttons go back without losing the files. No email and no personal notice leaves (a sync tells nobody; the office reads the report); *"1 neue Person ist noch nicht eingeladen"* links to the invitations. The dashboard shows the import issue (*"Import: 1 Zeile nicht übernommen"* with file, row and column), and its *Schnellzugriff* opens the import.
 
 ### `UJ-17.S14` — An Invitation Wave with Preview
-1. **Action:** `UP-09` opens *Einladungen*, ticks the group *Eltern* (*2 noch nicht eingeladen*), switches the email preview between *Deutsch* and *Français* and clicks *Welle 3 senden (2)* (screens: `Invitations`).
+1. **Action:** `UP-09` opens *Einladungen*, ticks the group *Eltern* (*2 noch nicht eingeladen*), switches the email preview between *Deutsch* and *Français* and clicks *Welle 3 senden (2)*; she reached *Einladungen* from the dashboard's *Schnellzugriff* (screens: `Dashboard`, `Invitations`).
 2. **Expected:** Before sending: the recipients with group, email and language (*Deutsch 1 · Français 1*) and the email text per language. After sending: *"Welle 3 gesendet: 2 Einladungen"*, a new row under *Gesendete Wellen* (2 sent, 0 accepted, 2 open). Mailpit holds one German and one French email; neither names a child or a module. Groups without waiting people read *Alle eingeladen*.
 
 ### `UJ-17.S15` — Resend Open Invitations
 1. **Action:** `UP-09` clicks *Erneut senden (16)* on wave 1 (screens: `Invitations`, `PersonDetail`).
-2. **Expected:** The 16 people with open invitations get a new link valid 7 days; their old links stop working (`UJ-01.E8`). The 2 undeliverable addresses are skipped. The row reads *Erneut gesendet*; accepted invitations are untouched. For one person, *Erneut einladen* on the person page does the same (*"Der neue Link gilt 7 Tage."*).
+2. **Expected:** The 16 people with open invitations get a new link valid 7 days; their old links stop working (`UJ-01.E8`). The 2 undeliverable addresses are skipped. The row reads *Erneut gesendet*; accepted invitations are untouched. For one person, *Erneut einladen* on the person page does the same (*"Der neue Link gilt 7 Tage."*). The person page's *Konto und Einladung* names the wave with its sent and accepted dates.
 
 ### `UJ-17.S16` — An Address the Mail Server Rejects
 1. **Action:** The SMTP server answers `550` for `besim.berisha@example.ch` during a wave. `UP-09` corrects the address and invites him again (screens: `Invitations`, `People`, `Dashboard`).
@@ -216,6 +216,18 @@
 1. **Action:** `UP-09` opens *Fächer* in the settings, adds *Robotik* with the prefix `ROB`, renames *Naturlehre* to *Natur und Technik* and tries to add *Musik* with the prefix `MAT`, which *Mathematik* has (screens: `SettingsSchool`).
 2. **Expected:** Each subject has a name and a prefix of three letters; the prefix is proposed from the name and cannot be changed once saved. The new subject and the new name are saved; the duplicate prefix gets *"Dieses Kürzel ist schon vergeben."* next to the field. One audit row per change; nobody is notified.
 
+### `UJ-17.S58` — A Student's Data for the Official Statistics
+1. **Action:** `UP-09` clicks *Bearbeiten* on Nora Keller's person page and fills *Angaben für die Statistik*, which the import left empty: sex *weiblich*, nationality *Schweiz*, first language *Deutsch*, AHV number `756.1234.5678.97`, curriculum *Regulärer Lehrplan*; she saves (screens: `PersonEdit`, `PersonDetail`).
+2. **Expected:** Saved without a reason (no imported value is changed). The person page shows the five values under *Angaben für die Statistik*; the AHV number appears only there, for the school admin and the secretary, and in the statistics export (`UJ-07.S7`), never in a list, the class list, a notice, an email or a log. One audit row naming the changed fields, with the AHV number as *geändert* and without its value; nobody is notified. *(Go)* The stored AHV number is sealed (`AAD = student_id ":" field_name`); a ciphertext copied to another student fails to open.
+
+### `UJ-17.S59` — Address and Phone Numbers of a Family
+1. **Action:** `UP-09` opens the guardian Mirjam Keller, enters the household address *Seefeldstrasse* / *42* / *8008* / *Zürich* / *Schweiz*, the mobile number `079 000 11 22` and the work number `044 000 33 44`, saves, and opens Leo Keller (screens: `PersonEdit`, `PersonDetail`).
+2. **Expected:** The numbers are stored as `+41 79 000 11 22` (*Mobil*) and `+41 44 000 33 44` (*Geschäft*); the address follows the Type S rules (postal code, town and country required, street and building number optional). Leo's and Nora's person pages show her address and numbers under *Eltern*. One audit row (before, after); nobody is notified (an office correction tells nobody, PROFILES §3).
+
+### `UJ-17.S60` — Export a Class List
+1. **Action:** Secretary `UP-12` filters the students tab by the class *OS 7/8* and clicks *Liste exportieren* (screens: `People`).
+2. **Expected:** `klassenliste-os-7-8.csv` (UTF-8, separator `;`) holds one row per student of the filter, sorted by last name: name, birth date, grade, class, coach, and for each guardian the name, rights, address, phone numbers and email; an info-only guardian is marked *Nur Information*. It holds no AHV number and no statistics data. One audit row with the filter and the number of rows. Teachers and guardians have no people list and no export (`UJ-17.E7`).
+
 ### `UJ-17.S52` — A Student's Person Page with `epochs`
 1. **Action:** With `epochs` on, `UP-09` opens Nora Keller's person page (screens: `PersonDetail`, `Planner`).
 2. **Expected:** Besides the core data the page shows her target band (*22–24 WS*, from her current epoch plan), the state of that plan and the link *Epochenplan öffnen*, which opens her plan with the office's on-behalf actions. Without `epochs` none of the three is shown.
@@ -273,3 +285,4 @@
 | `UJ-17.E27` | Secretary `UP-12` enrols Elin Bucher (OS 7) on her behalf in *Robotik-Labor · G1* (rule *"Ab OS 8"*) (screens: `Planner`, `CoachPlans`). | The rule warning is shown before saving. The secretary is not a decider, so the enrolment is saved as `PENDING` (*eingetragen von Andrea Brunner · wartet auf Entscheid*) and appears live for Elin's coach `UP-04` and for Simon Hunziker, who decide it as in `UJ-16.S7`. |
 | `UJ-17.E28` | `UP-09` clicks the bin on the room *Werkraum* and on the subject *Werken*, which offerings and modules use; then she renames *Werkraum* to *Holzwerkstatt* (screens: `SettingsSchool`). | Neither is removed (integrity): *"Werkraum wird von 3 Angeboten genutzt."*, *"Werken wird von 4 Modulen genutzt."*, each with a link to them. The new room name is saved and shows live on the offerings, in *Meine Woche* and in the calendar feeds; module codes keep their prefix. |
 | `UJ-17.E29` | Secretary `UP-12` opens *Klassenrat* in the catalog; she and teacher `UP-04` call `EnrolStudents` for Lara Wenger and Tim Aebi via raw RPC (screens: `OfferingDetail`). | No *Schülerinnen und Schüler hinzufügen* action for her; `PERMISSION_DENIED` for both calls and nobody is enrolled. Her enrolment of one student on the student's behalf stays as in `UJ-17.S36`. |
+| `UJ-17.E30` | `UP-09` enters the AHV number `756.1234.5678.90` for Nora Keller, the work number `044 abc` for Mirjam Keller, and saves Mirjam Keller's address without a postal code (screens: `PersonEdit`). | *"Die AHV-Nummer ist ungültig (Prüfziffer)."*, *"Bitte eine Telefonnummer eingeben."* and *"Postleitzahl fehlt."* next to the fields; nothing is saved. |

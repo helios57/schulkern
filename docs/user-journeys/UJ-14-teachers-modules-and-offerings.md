@@ -1,7 +1,7 @@
 # User Journey `UJ-14`: Teachers Create Modules, Set Rules and Release Offerings
 
 - **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), teacher Simon Hunziker (synthetic colleague)
-- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-029`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
+- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-029`, `REQ-CUST-ACAD-030`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
   1. *Spiel-Schule* with the demo roster, time windows and epochs of `UJ-02`; today is `2026-10-06` (`clock.Clock`): the Epoch 2 enrolment window is open until `2026-10-09 18:00`; Epoch 3 `[2027-01-04, 2027-02-20)` has its window `2026-11-30`–`2026-12-11`.
@@ -105,6 +105,10 @@
 1. **Action:** `UP-04` opens *Holzwerkstatt III* (`WER-003`, never offered), clicks *Modul löschen* and confirms; then he creates a new module with the subject *Werken* (screens: `ModuleEdit`, `Modules`).
 2. **Expected:** The confirmation reads *"«Holzwerkstatt III» wurde nie angeboten und wird endgültig gelöscht."*. The module is gone from *Meine Module* and *Alle Module der Schule*; one audit row; nobody is notified. The new module gets `WER-004`: the code `WER-003` is never given again.
 
+### `UJ-14.S24` — The Week Programme of an Offering
+1. **Action:** On the released Epoch 2 offering of *Holzwerkstatt II* (11 enrolments) `UP-04` opens *Wochenprogramm* and fills in week 1 (`26.–30.10.`): topic *Messen und Anreissen*, input *Werkzeuge kennenlernen*, tasks *Brett nach Plan anreissen*, to hand in or show *Anriss zeigen*, time *1 h*; and week 8 (`14.–18.12.`): topic *Lernkontrolle*, to hand in or show *Werkstück abgeben*; then he saves. On `2026-10-27` (`clock.Clock`) `UP-03` opens the offering page (screens: `OfferingEdit`, `OfferingInfo`).
+2. **Expected:** The form has one row per school week of Epoch 2 (8 rows headed by their dates; week 8 marked *Abschlusswoche*); every cell is optional. Saved; nobody is notified and the module's texts and the topic are unchanged. Live for `UP-03`: the section *Wochenprogramm* below the module texts lists weeks 1 and 8 with their filled cells and hides the six empty weeks; on `2026-10-27` week 1 is marked *Diese Woche*. An offering without a programme shows no such section.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -124,3 +128,4 @@
 | `UJ-14.E13` | `UP-04` lowers *Höchstens* of the released *Holzwerkstatt II* (11 confirmed after the draw) from `12` to `6`, first without, then with the reason *"Nur sechs Hobelbänke"* (screens: `OfferingEdit`, `TeacherModule`). | Warning *"11 sind schon bestätigt. Niemand verliert den Platz."*; the button reads *Trotzdem speichern*. Without a reason nothing is saved. With it the offering shows *"11 / 6"* with the *Override* chip, all 11 stay `CONFIRMED`, new requests go to the waitlist, and one audit row is written; nobody is notified. |
 | `UJ-14.E14` | `UP-04` opens *Holzwerkstatt I* (offered in Epoch 1, 12 participants); then he calls `DeleteModule` for it via raw RPC and clicks *Archivieren* (screens: `ModuleEdit`, `Modules`). | No *Modul löschen*; the form reads *"Schon angeboten: archivieren statt löschen."* The raw call answers `FAILED_PRECONDITION`. Archived, the module leaves *Meine Module* (shown under the filter *Archiviert*) and *Alle Module der Schule*, *Aus Epoche 1 übernehmen* and *Für Epoche 2 anbieten* are gone, and the Epoch 1 offering, its 12 completions and the students' reports are unchanged; one audit row, nobody notified. *Wiederherstellen* brings it back. |
 | `UJ-14.E15` | *Klassenrat* is marked *Zählt nicht in der Auswertung* (`UJ-14.S22`); with the Epoch 2 completions of `UJ-02.S7` recorded, `UP-03` opens her epoch report on `2026-12-19` (screens: `Reports`). | *Klassenrat* is listed with its status and the chip *Zählt nicht*, without WS. The totals read `19.5 WS` enrolled, `18 WS` completed and 12 of 13 modules completed (the fixture without the mark: `20.5`, `19`, 13 of 14). The coach statistics and the school statistics per student and per subject leave it out the same way *(Go)*. |
+| `UJ-14.E16` | With the week programme of `UJ-14.S24` saved, `UP-04` clicks *Aus Epoche 2 übernehmen* on *Holzwerkstatt II* for Epoch 3, which has 7 school weeks (screens: `Modules`, `OfferingEdit`). | The new draft has week 1 (`04.–08.01.`) filled as in Epoch 2 and the hint *"Epoche 3 hat 7 Wochen: Woche 8 («Lernkontrolle») wurde nicht übernommen."*; weeks 2–7 are empty and can be filled. The Epoch 2 offering and its programme are unchanged; nobody is notified. |

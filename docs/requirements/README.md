@@ -2,17 +2,18 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 194 Requirements (150 MUST · 38 SHOULD · 6 COULD)
+## Catalogue: 207 Requirements (160 MUST · 41 SHOULD · 6 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
-| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 29 |
+| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 31 |
 | Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 17 |
 | Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 16 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 18 |
 | Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 25 |
 | Admissions & lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 11 |
 | Attendance, safety, emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 12 |
+| Payroll (staff salaries) | `REQ-CUST-PAY` | [customer/08](customer/08-payroll.md) | 11 |
 | Runtime, footprint, dependencies | `REQ-TECH-SYS` | [technical/01](technical/01-runtime-hardware-and-kiss.md) | 11 |
 | Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 11 |
 | Database, jobs, storage | `REQ-TECH-DB` | [technical/03](technical/03-database-jobs-and-storage.md) | 9 |
@@ -46,7 +47,8 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 | Not built | Instead |
 | :--- | :--- |
 | Multi-tenancy, school federations | One installation per school ([ADR-02](../DECISIONS.md)) |
-| Payroll, HR, time tracking | Swiss payroll software; we export staff meals only |
+| Swissdec transmission (ELM), cantonal withholding tax tables, BVG and UVG computation | The small `payroll` feature: monthly salaries with rates from the settings, withholding tax by a rate entered by hand, printed or uploaded declarations ([ADR-28](../DECISIONS.md)); a school that needs more uses certified payroll software |
+| HR (recruiting, appraisals, staff absences and leave), time tracking | Outside Schulkern; hourly staff hand in their hours, finance enters them in the run; staff meals are exported only |
 | Lesson-level timetable solver | Half-days; module offerings that the school places in time windows ([ADR-27](../DECISIONS.md)) |
 | Learning platform (assignments, quizzes) | Microsoft Teams for OS students ([ADR-17](../DECISIONS.md)) |
 | Numeric grade books with weighting | Module completion with optional percentages (`REQ-CUST-ACAD-018`); optional OS grades inside learning reports |

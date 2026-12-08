@@ -147,7 +147,7 @@ flowchart LR
 - **Write 100 lines instead of importing 50,000.** Auth (ported from `lernja`), QR-bill PDFs, ISO 20022, iCal, Web Push and the Graph client are small standard-library Go.
 - **Zero mocks.** Tests run against real PostgreSQL, real browsers and real SMTP (Mailpit).
 - **Built by Claude Code, steered by users.** Every green build lands on a test instance with demo data and a screenshot gallery; users leave feedback with one button ([ADR-25](docs/DECISIONS.md)).
-- **Decided on facts.** 27 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing its sources.
+- **Decided on facts.** 28 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing its sources.
 
 ---
 
@@ -162,7 +162,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **194** requirements · **17** journeys · **477** tested steps · **15** personas · **27** ADRs | Traceability matrix |
+| 🗂️ Specification | **207** requirements · **18** journeys · **516** tested steps · **15** personas · **28** ADRs | Traceability matrix |
 
 ---
 
@@ -273,11 +273,11 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | :--- | :--- |
 | 🤖 [`AGENTS.md`](AGENTS.md) | Engineering rules for Claude Code sessions (`CLAUDE.md` imports it) |
 | 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Current status and the implementation plan: slices with their journey steps, milestones, exit checks |
-| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 27 fact-based architecture decisions |
+| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 194 requirements in 13 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 17 journeys with 477 tested steps (every screen action, also at phone width), traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 207 requirements in 14 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 18 journeys with 516 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 
@@ -293,10 +293,10 @@ schulkern/
 │   └── internal/
 │       ├── core/           auth · authz · people · theme · notifications · outbox & jobs · audit · adapters
 │       ├── domain/         epochs · schedules · learning · health · absences · meals · bus · care ·
-│       │                   safety · comm · finance · admissions · m365  (each switchable)
+│       │                   safety · comm · finance · payroll · admissions · m365  (each switchable)
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
-├── e2e/                Playwright journeys (UJ-01…UJ-17), incl. offline & restart tests
+├── e2e/                Playwright journeys (UJ-01…UJ-18), incl. offline & restart tests
 ├── deploy/             container image and Kubernetes manifests (kustomize)
 ├── design/             design system: tokens, components, theme, screens
 └── docs/               architecture · requirements · personas · journeys · plan
@@ -313,8 +313,9 @@ schulkern/
 | **0–1** | Walking skeleton, install and backups, test instance with feedback · minimal core: sign-in link and password, then Microsoft and Google, permissions, people, roster import, settings, notifications, personal appearance |
 | **2** | 🎯 **Epoch modules: modules created and released by teachers, search and week planner, enrolment with the coach, fair draw where places are limited, self modules, printable lists, completion overview, epoch and year reports as PDF → first test version** |
 | **3** | School fees and meals: tuition with QR-bills and bank reconciliation, lunch subscriptions and meal money, kitchen view, so the school can retire its old databases |
-| **4–9** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
-| **10** | Full import, rollover, incident response, benchmark → **v1.0** |
+| **4** | Payroll: monthly salaries of the staff, payslips, salary payments, salary certificates and the AHV annual list, so the school can drop its old staff database too |
+| **5–10** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
+| **11** | Full import, rollover, incident response, benchmark → **v1.0** |
 
 Slices, milestones and exit checks: [`docs/PLAN.md`](docs/PLAN.md).
 

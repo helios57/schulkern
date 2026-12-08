@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-09` (School Admin), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-03` (OS Student Nora), `UP-04` (Teacher Lukas)
 - **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-GOV-001`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-RPC-004`, `REQ-TECH-RPC-008`, `REQ-TECH-SEC-001`–`REQ-TECH-SEC-004`
-- **Features:** core only. Phase 0: S3, S6, S8–S10, E2–E7, E9 (sign-in link, session, socket, staff second factor; the first admin invitation is `UJ-12.S1`). Phase 1: S1, S2, S4, S5, S7, S11, S12, E1, E8, E10. Phase 2: S13 (start pages with `epochs`). Phase 4: E11 (switching a sign-in provider off). The password is added to the method list of S5 in Phase 1 (`UJ-11.S14`), the passkey in Phase 4 (`UJ-11.S18`).
+- **Features:** core only. Phase 0: S3, S6, S8–S10, E2–E7, E9 (sign-in link, session, socket, staff second factor; the first admin invitation is `UJ-12.S1`). Phase 1: S1, S2, S4, S5, S7, S11, S12, E1, E8, E10. Phase 2: S13 (start pages with `epochs`). Phase 5: E11 (switching a sign-in provider off). The password is added to the method list of S5 in Phase 1 (`UJ-11.S14`), the passkey in Phase 5 (`UJ-11.S18`).
 - **Preconditions:** *Spiel-Schule*, `AllowedOrigins = ["https://app.schulkern.test"]`; `UP-09` signed in (sign-in link + TOTP); Mailpit and a local OAuth2/JWKS test IdP (Google, Microsoft; school tenant `tid-school`). Sign-in settings: Microsoft and Google on, own login from grade 7 (`UJ-17.S22`). The invited people exist from the demo seed (Phase 0) and from the roster (`UJ-13.S1`, Phase 1).
 - **Phone (390 px):** S5, S6, S8, S9 also run in the phone project (boards `Invite`, `LoginSent`, `Login`, `Totp`).
 
@@ -13,8 +13,8 @@
 ### `UJ-01.S1` — Invitation & Scanner-Safe Link
 1. **Action:** `UP-09` selects guardian Mirjam Keller (`mirjam@example.ch`, status *Noch nicht eingeladen*) in the people list and sends the invitation (screens: `People`). The test sends `HEAD` and `GET` to the invitation URL from the email (mail-scanner prefetch).
 2. **Expected:** Status *Eingeladen*; one email in Mailpit. `HEAD`/`GET` render the invitation page only; the invitation stays open and no session exists. The token is stored hashed *(Go)*.
-3. **Action:** `UP-01` clicks *Einladung annehmen* (`POST`, same origin) and finishes with the default method (screens: `Invite`); the SPA fetches a WS ticket and connects.
-4. **Expected:** `__Host-session` (15 min) + `__Host-refresh` (7 d) set; the 30 s ticket is consumed once; connection state `connected`; status *Aktiv*; Leo and Nora are listed as her children.
+3. **Action:** `UP-01` clicks *Einladung annehmen* (`POST`, same origin) and finishes with the default method while `UP-09` has *Übersicht* open (screens: `Invite`, `Dashboard`); the SPA fetches a WS ticket and connects.
+4. **Expected:** `__Host-session` (15 min) + `__Host-refresh` (7 d) set; the 30 s ticket is consumed once; connection state `connected`; status *Aktiv*; Leo and Nora are listed as her children. On `UP-09`'s dashboard the count of invitations not yet accepted drops by 1 live (moved here from `UJ-17.S1`).
 
 ### `UJ-01.S2` — Google Login with PKCE (`UP-02` Reto)
 1. **Action:** Invited Reto (`reto@example.ch`) clicks *Mit Google anmelden* (screens: `Login`).

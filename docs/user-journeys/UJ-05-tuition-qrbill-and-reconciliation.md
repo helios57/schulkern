@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
 - **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-013`–`REQ-CUST-FIN-018`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
-- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S7 needs `care` as well (Phase 5).
+- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S7 needs `care` as well (Phase 6).
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
   2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines (bus and care lines once those features are on).
@@ -27,8 +27,8 @@
 2. **Expected:** Reto `CHF 500.05` (French labels, share 0 takes the remainder), Sandra `CHF 500.00` (German); sum `100005` Rappen.
 
 ### `UJ-05.S5` — Income-Based Tuition Declaration
-1. **Action:** Sandra uploads her tax assessment and declares her income band; `UP-08` reviews it (step-up) and sets tariff *C* from `2027-08-16`.
-2. **Expected:** Visible to finance and Sandra only. The 2027/28 preview changes only Sandra's share. Decision audited; the document is deleted at the end of its retention.
+1. **Action:** Sandra uploads her tax assessment and declares her income band; `UP-08` reviews it (step-up) and sets her level to 60 % of the full tariff from `2027-08-16`.
+2. **Expected:** Visible to finance and Sandra only. The 2027/28 preview changes only Sandra's share (60 % of the tariff amount of her share); Sandra gets a notice of her new level, Reto none. Decision audited; the document is deleted at the end of its retention.
 
 ### `UJ-05.S6` — Payment Plan Pauses Dunning
 1. **Action:** Reto's October invoice is 30 days overdue (stage *reminder*). `UP-08` agrees a 3-instalment plan; Reto misses instalment 2.
@@ -36,7 +36,7 @@
 
 ### `UJ-05.S7` — Annual Childcare Cost Certificate
 1. **Action:** On `2027-01-10`, `UP-01` downloads the 2026 childcare certificate.
-2. **Expected:** Only paid *Hort* and holiday care for Leo in 2026, matching payments to the Rappen, in her language.
+2. **Expected:** For Leo in 2026, only what was paid: the care share of his tuition (the monthly amount `UP-08` set on the contract, times the months paid), paid meals, and paid *Hort* and holiday care; it matches the payments to the Rappen and is in her language. Nora is not listed, because she is above the age limit for the deduction that finance set.
 
 ### `UJ-05.S8` — Overpayment Credit & `pain.001` Refund
 1. **Action:** A `camt.054` pays `CHF 1'250.00` on a `CHF 1'200.00` invoice; `UP-01` asks for a payout; `UP-08` approves (step-up).
@@ -69,3 +69,4 @@
 | `UJ-05.E9` | A debtor uses eBill via the optional adapter (`REQ-CUST-FIN-018`, test server). | Delivered via the adapter; PDF still archived; on failure the PDF goes by email. |
 | `UJ-05.E10` | `UP-08` exports October while the charge type *camp fee* has no account mapping. | Warning listing the unmapped charge type with a link to the mapping; `UP-08` fixes it, or exports with a reason (badge on the batch, audit row). |
 | `UJ-05.E11` | A guardian enters *"Bernstrasse 8"* in the street field and a town with a character outside the SIX set (*"Łódź"*). | Warning suggesting to move *8* to the building number (saving as entered is allowed); the QR payload carries the transliterated town (*"Lodz"*) and still passes SIX IG 2.4 validation. |
+| `UJ-05.E12` | The tariff gives Leo `CHF 1'265.00` per month; `UP-08` sets his contract to `CHF 1'150.00` by hand from `2026-11-01`, first without a reason, then with *"Vereinbarung Schulleitung, Gesuch vom 14.10.2026"*. | Without a reason: *"Bitte eine Begründung angeben."*, nothing saved. With it: the contract shows `CHF 1'150.00` with the *Override* chip next to the tariff amount, the November draft invoice uses it, one audit row (before, after, reason); `UP-01` (`billing`) sees the new amount in her finance view and gets a notice of the change. |

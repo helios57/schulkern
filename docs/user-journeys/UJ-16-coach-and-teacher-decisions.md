@@ -1,7 +1,7 @@
 # User Journey `UJ-16`: Coach and Teacher Decide, Confirm, Record Completions and Report
 
 - **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-09` (School Admin), teachers Simon Hunziker and Petra Lang (synthetic colleagues)
-- **Requirements:** `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-023`, `REQ-CUST-ACAD-026`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-009`
+- **Requirements:** `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-023`, `REQ-CUST-ACAD-026`, `REQ-CUST-ACAD-031`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). The student's side of each decision is in `UJ-15`; the cycle from plan to report is `UJ-02`.
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02` and `UJ-15`; today is `2026-10-06` (`clock.Clock`) unless a step sets another date.
@@ -121,6 +121,10 @@
 1. **Action:** On `2027-06-28` (`clock.Clock`, closing week of Epoch 5) `UP-04` opens *Meine Schülerinnen und Schüler im Schuljahr* in *Meine Module* and clicks *Liste als CSV*; then `UP-09` opens the same list for Petra Lang (screens: `Modules`).
 2. **Expected:** One row per student with at least one enrolment in one of his offerings in 2026/27 (trials not counted), sorted by class and name, with class and coach and per epoch his modules with their status (*Abgeschlossen*, *Nicht abgeschlossen*, *Abgebrochen*, *Offen*); Nora's row lists *Holzwerkstatt II* in Epoch 2 as *Abgeschlossen*. The count reads *"n Schülerinnen und Schüler"*. The CSV has the same rows (student `external_id`, name, class, coach, epoch, module code, status); UTF-8. `UP-09` sees Petra Lang's students in the same form.
 
+### `UJ-16.S28` — Individual Learning Goals for One Participant
+1. **Action:** On `2026-12-07` `UP-04` opens Jonas Flury's sheet in *Abschluss* of *Holzwerkstatt II*, clicks *Individuelle Lernziele*, removes *"Ich kann eine Holzverbindung herstellen."*, rewords *"Ich kann genau messen und anreissen."* to *"Ich kann mit einer Schablone anreissen."* and saves; Jonas, who has rated all three goals, has his self-reflection for the module open (screens: `TeacherModule`, `SelfReflection`).
+2. **Expected:** The editor starts with the module's three goals. Saved: Jonas' sheet and, live, his self-reflection show two goals marked *individuell*; his rating of the unchanged goal *"Ich kann sicher sägen und feilen."* is kept, the reworded goal is unrated with the hint *"Neue Lernziele: bitte neu einschätzen."* Jonas and his guardians get a notice (*"Lukas Meier hat deine Lernziele in «Holzwerkstatt II» angepasst."*); `UP-04`, also his coach, gets none. Nora's sheet keeps the module's three goals. *Auf Modulziele zurücksetzen* would bring the three back.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -139,3 +143,4 @@
 | `UJ-16.E12` | After `UJ-16.S23` `UP-04` rewords the second learning goal of *Holzwerkstatt II* and deletes the third (screens: `ModuleEdit`, `TeacherModule`, `Completions`). | Nora's saved sheet keeps the three goals as they were rated, with their ratings; sheets not yet recorded show the new goals. |
 | `UJ-16.E13` | Petra Lang (not a teacher of it) requests the control sheet of *Holzwerkstatt II*; she and Jonas Flury request Nora's week-plan PDF of `UJ-15.S31`. | `PERMISSION_DENIED` for each; no PDF is produced. |
 | `UJ-16.E14` | `UP-04` requests the school statistics of `UJ-17.S56` and Petra Lang's students of the year; secretary `UP-12` requests the school statistics. | `PERMISSION_DENIED` for each: the school statistics are for the school admin, a teacher sees only the own students of the year. |
+| `UJ-16.E15` | Petra Lang (not a teacher of *Holzwerkstatt II*), Jonas Flury and his mother call `SetIndividualGoals` for Jonas' enrolment in *Holzwerkstatt II*; then `UP-04` calls it for Nora, whose completion is recorded (`UJ-16.S21`). | `PERMISSION_DENIED` for the three, and `FAILED_PRECONDITION` for Nora's recorded sheet (*"Der Abschluss ist eingetragen; das Blatt behält die bewerteten Ziele."*). No goals change and nobody is notified. |

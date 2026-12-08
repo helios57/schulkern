@@ -8,14 +8,14 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 2. **Who builds:** 100 % Claude Code. Users only review designs and test builds and send feedback; each item becomes a spec change, then code ([ADR-25](docs/DECISIONS.md)). Never add a step that needs a human, except users accepting a test build.
 3. **Modular:** a small core plus features that each work alone, and adapters to existing systems ([ADR-24](docs/DECISIONS.md)). A feature never imports another feature.
 4. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
-5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-27`). Change one only with new facts, in place.
+5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-28`). Change one only with new facts, in place.
 6. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks. Build the simplest thing that passes the journey step (§7).
 7. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
 8. **Never commit real personal data,** school names, IBANs or credentials. Use *Spiel-Schule*, the personas, and `@example.ch` / `@demo.schulkern.test`.
 
 ## 1. Numbers (Keep Current)
 
-194 requirements (150 MUST · 38 SHOULD · 6 COULD) · 15 personas · 17 journeys with 477 steps · 27 ADRs. MIT license; the repository stays private until the partner school approves publication.
+207 requirements (160 MUST · 41 SHOULD · 6 COULD) · 15 personas · 18 journeys with 516 steps · 28 ADRs. MIT license; the repository stays private until the partner school approves publication.
 
 ## 2. What to Read
 
@@ -107,6 +107,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - Authorization only via `internal/core/authz` (deny by default; role + relationship facts + `device_scope`), tested against PROFILES §3.
 - **Health tier** (health profiles, support plans, medication, incident details): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version`; every access through `audit.append(...)` into the separately owned `audit` schema.
 - Diet/allergen tags are a consent-gated projection in core, not health tier.
+- **Payroll** ([ADR-28](docs/DECISIONS.md)): IBAN and AHV number sealed like the health tier with `AAD = user_id ":" field_name` (no `audit` schema; changes and downloads go to the admin audit trail); rates are yearly settings, never code; runs `DRAFT → APPROVED` (school admin, step-up), approved runs, payslips and files are immutable and fixed only by a correction run; a staff member sees only her own payslips; no amount in email, push or logs.
 - Never log tokens, bodies, names or reasons. Never put health or absence details in email, push, iCal, kitchen or bus payloads. Push texts never name a child.
 - Staff MFA is mandatory (paired devices excepted for their scope). Sensitive actions require step-up (second factor ≤ 10 min old).
 
