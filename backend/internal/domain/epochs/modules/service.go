@@ -1,0 +1,381 @@
+// Package modules serves schulkern.epochs.v1.ModuleService, the module catalog of the epochs feature
+// (slice 2A.2; REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; UJ-14.S1, S14, E1, E6, E21; DATA-MODEL §4). A
+// teacher creates and edits her own modules, the school admin every one (PROFILES §3, "Epochs:
+// catalog and offerings"); every teacher, the secretary and the school admin read the whole catalog.
+// The code is generated once from the subject's prefix (MOD without a subject) and the next running
+// number of that prefix, and never changes or is given again. Nobody is told of a new module: no
+// student sees a module before one of its offerings is released (slice 2A.4).
+package modules
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+	"unicode/utf8"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// The limits of a module's fields (migration 0101).
+const (
+	MaxTitle       = 120
+	MaxDescription = 4000
+	// NoSubjectPrefix is the code prefix of a module without a subject (*ohne Fach*).
+	NoSubjectPrefix = "MOD"
+	// maxWorkload is the highest workload in tenths of a WS (numeric(3,1)).
+	maxWorkload = 995
+)
+
+// Kinds maps the proto kinds to the stored ones (modules.kind).
+var Kinds = map[epochsv1.ModuleKind]string{
+	epochsv1.ModuleKind_MODULE_KIND_GUIDED:       "GUIDED",
+	epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS: "GUIDED_TASKS",
+	epochsv1.ModuleKind_MODULE_KIND_TASKS:        "TASKS",
+	epochsv1.ModuleKind_MODULE_KIND_SELF:         "SELF",
+	epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME:   "STUDY_TIME",
+}
+
+func kindOf(stored string) epochsv1.ModuleKind {
+	for k, s := range Kinds {
+		if s == stored {
+			return k
+		}
+	}
+	return epochsv1.ModuleKind_MODULE_KIND_UNSPECIFIED
+}
+
+// Fields are a module's fields as its author enters them.
+type Fields struct {
+	Title       string
+	SubjectID   string // "" for *ohne Fach*
+	Kind        epochsv1.ModuleKind
+	Workload    int // tenths of a WS; 0 for STUDY_TIME
+	Description string
+}
+
+// clean trims the fields and checks them; the error is INVALID_ARGUMENT naming the first wrong field.
+func clean(f Fields) (Fields, error) {
+	f.Title, f.Description, f.SubjectID = strings.TrimSpace(f.Title), strings.TrimSpace(f.Description), strings.TrimSpace(f.SubjectID)
+	switch {
+	case f.Title == "" || utf8.RuneCountInString(f.Title) > MaxTitle:
+		return f, status.Error(codes.InvalidArgument, "title")
+	case f.Description == "" || utf8.RuneCountInString(f.Description) > MaxDescription:
+		return f, status.Error(codes.InvalidArgument, "description")
+	case Kinds[f.Kind] == "":
+		return f, status.Error(codes.InvalidArgument, "kind")
+	case f.SubjectID != "" && !isUUID(f.SubjectID):
+		return f, status.Error(codes.InvalidArgument, "subject")
+	}
+	if f.Kind == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME {
+		if f.Workload != 0 {
+			return f, status.Error(codes.InvalidArgument, "workload")
+		}
+	} else if f.Workload < 5 || f.Workload > maxWorkload || f.Workload%5 != 0 {
+		return f, status.Error(codes.InvalidArgument, "workload")
+	}
+	return f, nil
+}
+
+// workload is the stored value of a workload in tenths: NULL for none.
+func workload(tenths int) any {
+	if tenths == 0 {
+		return nil
+	}
+	return fmt.Sprintf("%d.%d", tenths/10, tenths%10)
+}
+
+// Create adds a module of the owner with a new code: the subject's prefix (MOD without one) and the
+// next running number of that prefix. f must be clean (the service checks it; the seed is).
+func Create(ctx context.Context, tx pgx.Tx, now time.Time, ownerID string, f Fields) (string, error) {
+	f, err := clean(f)
+	if err != nil {
+		return "", err
+	}
+	prefix := NoSubjectPrefix
+	if f.SubjectID != "" {
+		err := tx.QueryRow(ctx, `SELECT prefix FROM subjects WHERE subject_id = $1::uuid`, f.SubjectID).Scan(&prefix)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", status.Error(codes.InvalidArgument, "subject")
+		}
+		if err != nil {
+			return "", err
+		}
+	}
+	var number int
+	if err := tx.QueryRow(ctx, `
+		INSERT INTO module_code_numbers (prefix, last_number) VALUES ($1, 1)
+		ON CONFLICT (prefix) DO UPDATE SET last_number = module_code_numbers.last_number + 1
+		RETURNING last_number`, prefix).Scan(&number); err != nil {
+		return "", err
+	}
+	var id string
+	err = tx.QueryRow(ctx, `
+		INSERT INTO modules (code, title, subject_id, kind, workload_ws, description, owner_user_id, created_at, updated_at)
+		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5::numeric, $6, $7::uuid, $8, $8)
+		RETURNING module_id::text`,
+		fmt.Sprintf("%s-%03d", prefix, number), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, ownerID, now).Scan(&id)
+	return id, err
+}
+
+// Service implements ModuleService.
+type Service struct {
+	epochsv1.UnimplementedModuleServiceServer
+	pool  *pgxpool.Pool
+	clock clock.Clock
+	log   *slog.Logger
+}
+
+// NewService returns the service.
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
+	return &Service{pool: pool, clock: c, log: log}
+}
+
+func principal(ctx context.Context) (session.Principal, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return session.Principal{}, status.Error(codes.Unauthenticated, "no session")
+	}
+	return p, nil
+}
+
+func isUUID(s string) bool {
+	_, err := uuid.Parse(s)
+	return err == nil
+}
+
+// done maps an error to the answer: a status error as it is, anything else is INTERNAL (logged
+// without detail).
+func (s *Service) done(what string, err error) error {
+	if err == nil {
+		return nil
+	}
+	if st, ok := status.FromError(err); ok {
+		return st.Err()
+	}
+	s.log.Error("modules: "+what+" failed", "class", "database")
+	return status.Error(codes.Internal, "internal")
+}
+
+// Querier reads in a transaction or the pool.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+const selectModules = `
+	SELECT m.module_id::text, m.code, m.title, coalesce(m.subject_id::text, ''), coalesce(s.name, ''), m.kind,
+	       coalesce((m.workload_ws * 10)::integer, 0), m.description, coalesce(u.first_name || ' ' || u.last_name, ''),
+	       coalesce(m.owner_user_id::text, '')
+	FROM modules m
+	LEFT JOIN subjects s ON s.subject_id = m.subject_id
+	LEFT JOIN users u ON u.user_id = m.owner_user_id`
+
+// list reads the modules a condition selects, by title, as the caller sees them.
+func list(ctx context.Context, db Querier, p session.Principal, where string, args ...any) ([]*epochsv1.Module, error) {
+	rows, err := db.Query(ctx, selectModules+` `+where+` ORDER BY lower(m.title), m.code`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*epochsv1.Module, error) {
+		var m epochsv1.Module
+		var kind, owner string
+		var tenths int32
+		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner); err != nil {
+			return nil, err
+		}
+		m.Kind, m.WorkloadTenths = kindOf(kind), tenths
+		m.Editable = mayEdit(p, owner)
+		return &m, nil
+	})
+}
+
+// mayEdit: the author edits her own module, the school admin every one (PROFILES §3).
+func mayEdit(p session.Principal, owner string) bool {
+	return owner == p.UserID || p.Roles.Has(authz.RoleSchoolAdmin)
+}
+
+// ListMyModules returns the caller's own modules.
+func (s *Service) ListMyModules(ctx context.Context, _ *epochsv1.ListMyModulesRequest) (*epochsv1.ListMyModulesResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	mods, err := list(ctx, s.pool, p, `WHERE m.owner_user_id = $1::uuid`, p.UserID)
+	if err != nil {
+		return nil, s.done("listing the own modules", err)
+	}
+	return &epochsv1.ListMyModulesResponse{Modules: mods}, nil
+}
+
+// ListAllModules returns every module of the school.
+func (s *Service) ListAllModules(ctx context.Context, _ *epochsv1.ListAllModulesRequest) (*epochsv1.ListAllModulesResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	mods, err := list(ctx, s.pool, p, ``)
+	if err != nil {
+		return nil, s.done("listing the modules", err)
+	}
+	return &epochsv1.ListAllModulesResponse{Modules: mods}, nil
+}
+
+// one reads a module; NOT_FOUND for none.
+func one(ctx context.Context, db Querier, p session.Principal, id string) (*epochsv1.Module, error) {
+	if !isUUID(id) {
+		return nil, status.Error(codes.InvalidArgument, "module_id")
+	}
+	mods, err := list(ctx, db, p, `WHERE m.module_id = $1::uuid`, id)
+	if err != nil {
+		return nil, err
+	}
+	if len(mods) == 0 {
+		return nil, status.Error(codes.NotFound, "module")
+	}
+	return mods[0], nil
+}
+
+// GetModule returns one module.
+func (s *Service) GetModule(ctx context.Context, req *epochsv1.GetModuleRequest) (*epochsv1.GetModuleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := one(ctx, s.pool, p, req.GetModuleId())
+	if err != nil {
+		return nil, s.done("reading a module", err)
+	}
+	return &epochsv1.GetModuleResponse{Module: m}, nil
+}
+
+func fieldsOf(f *epochsv1.ModuleFields) Fields {
+	return Fields{Title: f.GetTitle(), SubjectID: f.GetSubjectId(), Kind: f.GetKind(), Workload: int(f.GetWorkloadTenths()), Description: f.GetDescription()}
+}
+
+// command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
+// processed_commands in the change's own transaction, so a repeated request gets the first answer.
+func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message,
+	do func(tx pgx.Tx, now time.Time) error) error {
+	if !isUUID(key) {
+		return status.Error(codes.InvalidArgument, "idempotency_key")
+	}
+	now := s.clock.Now()
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
+			return err
+		}
+		var stored []byte
+		var owner, storedMethod string
+		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
+			Scan(&stored, &owner, &storedMethod)
+		if err == nil {
+			if owner != p.UserID || storedMethod != method {
+				return status.Error(codes.InvalidArgument, "idempotency_key")
+			}
+			return proto.Unmarshal(stored, out)
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := do(tx, now); err != nil {
+			return err
+		}
+		response, err := proto.Marshal(out)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5)`, key, p.UserID, method, response, now)
+		return err
+	})
+}
+
+// CreateModule creates a module of the caller.
+func (s *Service) CreateModule(ctx context.Context, req *epochsv1.CreateModuleRequest) (*epochsv1.CreateModuleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	f, err := clean(fieldsOf(req.GetFields()))
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.CreateModuleResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateModule", out, func(tx pgx.Tx, now time.Time) error {
+		id, err := Create(ctx, tx, now, p.UserID, f)
+		if err != nil {
+			return err
+		}
+		out.Module, err = one(ctx, tx, p, id)
+		return err
+	})
+	if err != nil {
+		return nil, s.done("creating a module", err)
+	}
+	return out, nil
+}
+
+// UpdateModule changes a module's fields; its code stays.
+func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRequest) (*epochsv1.UpdateModuleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetModuleId()) {
+		return nil, status.Error(codes.InvalidArgument, "module_id")
+	}
+	f, err := clean(fieldsOf(req.GetFields()))
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.UpdateModuleResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateModule", out, func(tx pgx.Tx, now time.Time) error {
+		var owner string
+		err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, '') FROM modules WHERE module_id = $1::uuid FOR UPDATE`, req.GetModuleId()).Scan(&owner)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return status.Error(codes.NotFound, "module")
+		}
+		if err != nil {
+			return err
+		}
+		if !mayEdit(p, owner) {
+			return status.Error(codes.PermissionDenied, "not_owner")
+		}
+		if f.SubjectID != "" {
+			var exists bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM subjects WHERE subject_id = $1::uuid)`, f.SubjectID).Scan(&exists); err != nil {
+				return err
+			}
+			if !exists {
+				return status.Error(codes.InvalidArgument, "subject")
+			}
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE modules SET title = $2, subject_id = NULLIF($3, '')::uuid, kind = $4, workload_ws = $5::numeric,
+			       description = $6, updated_at = $7, row_version = row_version + 1
+			WHERE module_id = $1::uuid`,
+			req.GetModuleId(), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, now); err != nil {
+			return err
+		}
+		out.Module, err = one(ctx, tx, p, req.GetModuleId())
+		return err
+	})
+	if err != nil {
+		return nil, s.done("changing a module", err)
+	}
+	return out, nil
+}

@@ -136,6 +136,13 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.ChoreService/AssignChore":      choreWriters,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    choreWriters,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      choreWriters,
+	// Epochs: catalog and offerings (slice 2A.2): R teacher (others), R secretary, ✓ school admin
+	// read the module catalog; ◐ own for a teacher and ✓ the school admin create and edit modules.
+	"/schulkern.epochs.v1.ModuleService/ListMyModules":  moduleReaders,
+	"/schulkern.epochs.v1.ModuleService/ListAllModules": moduleReaders,
+	"/schulkern.epochs.v1.ModuleService/GetModule":      moduleReaders,
+	"/schulkern.epochs.v1.ModuleService/CreateModule":   moduleWriters,
+	"/schulkern.epochs.v1.ModuleService/UpdateModule":   moduleWriters,
 }
 
 // choreReaders is the row of the chore lists' reads: UP-01 (guardian), UP-03 (student), UP-04
@@ -147,6 +154,19 @@ var choreReaders = map[string]bool{
 
 // choreWriters is the row of the chore lists' changes: UP-04 (class teacher) and UP-09 (school admin).
 var choreWriters = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// moduleReaders is the row of the module catalog's reads: UP-04 (teacher), UP-12 (secretary) and
+// UP-09 (school admin).
+var moduleReaders = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// moduleWriters is the row of creating and editing modules: UP-04 (teacher, own) and UP-09 (school admin).
+var moduleWriters = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }

@@ -148,6 +148,9 @@ func Fill(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 	if err := writeEpochs(ctx, tx, now); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
+	if err := writeModules(ctx, tx, now); err != nil {
+		return fmt.Errorf("seed: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
@@ -256,13 +259,14 @@ func Export() []byte {
 		eps = append(eps, epoch{e.Number, d(e.First), d(e.Last), d(e.EnrolFirst), d(e.EnrolLast), e.ClosesAt, d(e.ClosingFirst), d(e.ClosingLast)})
 	}
 	out, err := json.MarshalIndent(struct {
-		School       school         `json:"school"`
-		Calendar     calendar       `json:"calendar"`
-		Lists        lists          `json:"lists"`
-		Epochs       []epoch        `json:"epochs"`
-		People       people         `json:"people"`
-		UnknownEmail string         `json:"unknownEmail"`
-		Roster       exportedRoster `json:"roster"`
+		School       school           `json:"school"`
+		Calendar     calendar         `json:"calendar"`
+		Lists        lists            `json:"lists"`
+		Epochs       []epoch          `json:"epochs"`
+		People       people           `json:"people"`
+		UnknownEmail string           `json:"unknownEmail"`
+		Roster       exportedRoster   `json:"roster"`
+		Modules      []exportedModule `json:"modules"`
 	}{
 		Roster:   exportRoster(),
 		School:   school{Name: SchoolName, ShortName: SchoolShortName},
@@ -272,6 +276,7 @@ func Export() []byte {
 		People: people{Mirjam: exported(Mirjam), Nora: exported(Nora), Lukas: exported(Lukas), Elena: exported(Elena), Beat: exported(Beat),
 			Claudia: exported(Claudia), Thomas: exported(Thomas), Karin: exported(Karin), Marc: exported(Marc), Andrea: exported(Andrea)},
 		UnknownEmail: UnknownEmail,
+		Modules:      exportModules(),
 	}, "", "  ")
 	if err != nil {
 		panic("seed: " + err.Error()) // plain structs of strings always marshal

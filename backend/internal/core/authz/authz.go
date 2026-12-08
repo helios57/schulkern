@@ -215,6 +215,15 @@ const ActionChoresRead Action = "chores.read"
 // own class (the service checks the class) and the school admin.
 const ActionChoresWrite Action = "chores.write"
 
+// ActionModulesRead is reading the module catalog (feature epochs, slice 2A.2): the PROFILES §3 row
+// "Epochs: catalog and offerings", R others for a teacher, R secretary, ✓ school admin. The families
+// read released offerings, never the catalog of modules.
+const ActionModulesRead Action = "epochs.modules.read"
+
+// ActionModulesWrite is creating and editing modules: the same row, ◐ own for a teacher (the service
+// checks the module's owner) and ✓ the school admin.
+const ActionModulesWrite Action = "epochs.modules.write"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -237,6 +246,10 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionAuditRead:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
+	case ActionModulesRead:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionModulesWrite:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	}
 	return false
 }

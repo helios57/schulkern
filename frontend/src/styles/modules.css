@@ -1,0 +1,80 @@
+/* The module catalog (slice 2A.2, feature epochs; boards Modules and ModuleEdit): what the boards
+   express with inline styles. Semantic tokens only, no colour literals. */
+
+/* Meine Module | Alle Module der Schule. */
+.sk-md-views {
+  display: flex;
+  max-width: 460px;
+}
+
+.sk-md-views > button {
+  padding: 0 8px;
+}
+
+/* The cards of the own modules. */
+.sk-md-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.sk-md-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The offering state of a module, on a sunken block. */
+.sk-md-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+/* Search and the two filters of Alle Module der Schule. */
+.sk-md-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.sk-md-q {
+  flex: 2 1 220px;
+}
+
+.sk-md-pick {
+  flex: 1 1 130px;
+}
+
+.sk-md-scroll {
+  overflow-x: auto;
+}
+
+.sk-md-center {
+  justify-content: center;
+}
+
+/* The weekly hours of the form. */
+.sk-md-ws {
+  display: flex;
+  max-width: 320px;
+}
+
+.sk-md-ws > button {
+  padding: 0 6px;
+}
+
+/* The disclosure row Weitere Angaben. */
+.sk-md-grow {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+}
+
+.sk-md-line {
+  display: block;
+}

@@ -71,9 +71,16 @@ export default defineConfig<HarnessOptions>({
       name: 'phone',
       dependencies: ['setup'],
       grep: /@phone\b/,
-      // The epochs feature's phone steps get their own project with the feature on when the first arrives.
       testIgnore: EPOCHS_SPECS,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, features: '', gallery: false },
+    },
+    // The epochs feature's @phone steps at 390 px, with the feature on.
+    {
+      name: 'phone-epochs',
+      dependencies: ['setup'],
+      grep: /@phone\b/,
+      testMatch: EPOCHS_SPECS,
+      use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, features: 'epochs', gallery: false },
     },
     // The how-to videos (PLAN V1): only while ci/videos.sh sets SCHULKERN_VIDEO_LOCALE, so no gate
     // ever runs it. The tagged journey tests on the desktop, in that locale, at a readable pace

@@ -79,6 +79,14 @@ var rpcRules = map[string]Action{
 	// time windows, epochs of the year", the school admin alone (PROTO-CONTRACTS §5).
 	"/schulkern.epochs.v1.CatalogService/ListEpochs": ActionSettings,
 	"/schulkern.epochs.v1.CatalogService/SaveEpoch":  ActionSettings,
+	// The module catalog (slice 2A.2, feature epochs): teachers, the secretary and the school admin read
+	// it; a teacher creates and edits her own modules, the school admin every one (the service decides
+	// on the owner).
+	"/schulkern.epochs.v1.ModuleService/ListMyModules":  ActionModulesRead,
+	"/schulkern.epochs.v1.ModuleService/ListAllModules": ActionModulesRead,
+	"/schulkern.epochs.v1.ModuleService/GetModule":      ActionModulesRead,
+	"/schulkern.epochs.v1.ModuleService/CreateModule":   ActionModulesWrite,
+	"/schulkern.epochs.v1.ModuleService/UpdateModule":   ActionModulesWrite,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

@@ -1926,5 +1926,135 @@
         "undeliverable": 2
       }
     ]
-  }
+  },
+  "modules": [
+    {
+      "code": "WER-001",
+      "title": "Holzwerkstatt I",
+      "subject": "Werken",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 20,
+      "owner": "Lukas Meier"
+    },
+    {
+      "code": "WER-002",
+      "title": "Holzwerkstatt II",
+      "subject": "Werken",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 20,
+      "owner": "Lukas Meier"
+    },
+    {
+      "code": "WER-003",
+      "title": "Holzwerkstatt III",
+      "subject": "Werken",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 20,
+      "owner": "Lukas Meier"
+    },
+    {
+      "code": "MAT-001",
+      "title": "Mathematik: Prozentrechnen",
+      "subject": "Mathematik",
+      "kind": "MODULE_KIND_GUIDED_TASKS",
+      "workloadTenths": 15,
+      "owner": "Lukas Meier"
+    },
+    {
+      "code": "MAT-002",
+      "title": "Geometrie: Dreiecke",
+      "subject": "Mathematik",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 10,
+      "owner": "Lukas Meier"
+    },
+    {
+      "code": "GES-001",
+      "title": "Geschichte: Entdeckungen",
+      "subject": "Geschichte",
+      "kind": "MODULE_KIND_GUIDED_TASKS",
+      "workloadTenths": 15,
+      "owner": "Petra Lang"
+    },
+    {
+      "code": "ENG-001",
+      "title": "Englisch A2",
+      "subject": "Englisch",
+      "kind": "MODULE_KIND_GUIDED_TASKS",
+      "workloadTenths": 15,
+      "owner": "Daniel Ryser"
+    },
+    {
+      "code": "FRA-001",
+      "title": "Französisch B1",
+      "subject": "Französisch",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 15,
+      "owner": "Daniel Ryser"
+    },
+    {
+      "code": "GEO-001",
+      "title": "Geografie: Alpen",
+      "subject": "Geografie",
+      "kind": "MODULE_KIND_GUIDED_TASKS",
+      "workloadTenths": 15,
+      "owner": "Petra Lang"
+    },
+    {
+      "code": "DEU-001",
+      "title": "Deutsch: Erzählen",
+      "subject": "Deutsch",
+      "kind": "MODULE_KIND_GUIDED_TASKS",
+      "workloadTenths": 15,
+      "owner": "Petra Lang"
+    },
+    {
+      "code": "DEU-002",
+      "title": "Deutsch: Rechtschreibung",
+      "subject": "Deutsch",
+      "kind": "MODULE_KIND_GUIDED_TASKS",
+      "workloadTenths": 15,
+      "owner": "Petra Lang"
+    },
+    {
+      "code": "DEU-003",
+      "title": "Deutsch: Lesetagebuch",
+      "subject": "Deutsch",
+      "kind": "MODULE_KIND_TASKS",
+      "workloadTenths": 10,
+      "owner": "Petra Lang"
+    },
+    {
+      "code": "NAT-001",
+      "title": "Naturlehre: Wasser",
+      "subject": "Naturlehre",
+      "kind": "MODULE_KIND_GUIDED_TASKS",
+      "workloadTenths": 15,
+      "owner": "Simon Hunziker"
+    },
+    {
+      "code": "THE-001",
+      "title": "Theater",
+      "subject": "Theater",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 20,
+      "owner": "Daniel Ryser"
+    },
+    {
+      "code": "GST-001",
+      "title": "Töpfern",
+      "subject": "Gestalten",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 10,
+      "owner": "Ruth Ammann"
+    },
+    {
+      "code": "GST-002",
+      "title": "Zeichnen",
+      "subject": "Gestalten",
+      "kind": "MODULE_KIND_GUIDED",
+      "workloadTenths": 10,
+      "owner": "Ruth Ammann"
+    }
+  ]
 }

@@ -97,6 +97,16 @@ export interface SeedEpoch {
   closingLastDay: string;
 }
 
+/** A module of the catalog (slice 2A.2). */
+export interface SeedModule {
+  code: string;
+  title: string;
+  subject: string;
+  kind: string;
+  workloadTenths: number;
+  owner: string;
+}
+
 export interface Seed {
   school: { name: string; shortName: string };
   /** The school year of the fixture instant with its holidays (seed v3, slice 1B.1); days as YYYY-MM-DD. */
@@ -156,6 +166,9 @@ export interface Seed {
     /** The sent invitation waves, newest first (UJ-17 preconditions, slice 1A.7). */
     waves: SeedWave[];
   };
+  /** The module catalog (seed v4, slice 2A.2), in the order of creation; the owner by full name, the
+   * kind as the proto names it (MODULE_KIND_GUIDED), the weekly hours in tenths. */
+  modules: SeedModule[];
 }
 
 export const seed = JSON.parse(

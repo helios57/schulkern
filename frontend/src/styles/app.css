@@ -12,6 +12,8 @@
 @import './notifications.css';
 /* The epochs of the year (slice 2A.1, feature epochs): board Epochs. */
 @import './epochs.css';
+/* The module catalog (slice 2A.2, feature epochs): boards Modules and ModuleEdit. */
+@import './modules.css';
 html,
 body {
   height: 100%;

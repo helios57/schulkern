@@ -1,0 +1,260 @@
+package modules_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"testing"
+	"time"
+	"uuid"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// The module catalog of slice 2A.2 against a clone of the fixtures (UJ-14.S1, S14, E1, E6, E21): a
+// teacher creates and edits her own modules with a generated code, reads every module; the school
+// admin edits every module; another teacher is refused.
+
+type site struct {
+	t    *testing.T
+	pool *pgxpool.Pool
+	svc  *modules.Service
+}
+
+func newSite(t *testing.T) *site {
+	t.Helper()
+	pool := testfx.NewPool(t)
+	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
+	return &site{t: t, pool: pool, svc: modules.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)))}
+}
+
+func (s *site) id(sql string, args ...any) string {
+	s.t.Helper()
+	var id string
+	if err := s.pool.QueryRow(context.Background(), sql, args...).Scan(&id); err != nil {
+		s.t.Fatalf("%s: %v", sql, err)
+	}
+	return id
+}
+
+// as is the context of a call by an account, with its roles.
+func (s *site) as(userID string) context.Context {
+	s.t.Helper()
+	var roles int32
+	if err := s.pool.QueryRow(context.Background(), `SELECT roles FROM users WHERE user_id = $1::uuid`, userID).Scan(&roles); err != nil {
+		s.t.Fatal(err)
+	}
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: userID, SessionID: "s", Roles: authz.Role(roles)})
+}
+
+// only is the first account (by ID) that holds the role and no role of not.
+func (s *site) only(role, not authz.Role) string {
+	return s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(role), int32(not))
+}
+
+func (s *site) subject(name string) string {
+	return s.id(`SELECT subject_id::text FROM subjects WHERE name = $1`, name)
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
+func key() string { return uuid.New().String() }
+
+func code(err error) codes.Code { return status.Code(err) }
+
+func message(err error) string { return status.Convert(err).Message() }
+
+func TestModules(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	// The seed (seed v4): Lukas Meier wrote the wood workshops, Simon Hunziker the water module.
+	lukasID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	lukas := s.as(lukasID)
+	simon := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Naturlehre: Wasser'`))
+	karin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	andrea := s.as(s.only(authz.RoleSecretary, authz.RoleSchoolAdmin))
+	lukasName := s.id(`SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, lukasID)
+	seeded := len(must(s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{})).Modules)
+	if seeded != 16 {
+		t.Fatalf("%d modules, want the 16 of the seed", seeded)
+	}
+	technik, werken := s.subject("Technik"), s.subject("Werken")
+
+	// The seed: 16 modules, five of them Lukas's.
+	all, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{})
+	if err != nil || len(all.Modules) != seeded {
+		t.Fatalf("all: %d %v", len(all.GetModules()), err)
+	}
+	mine, err := s.svc.ListMyModules(lukas, &epochsv1.ListMyModulesRequest{})
+	if err != nil || len(mine.Modules) != 5 {
+		t.Fatalf("mine: %v %v", mine, err)
+	}
+	editable := 0
+	for _, m := range all.Modules {
+		if m.Editable {
+			editable++
+		}
+	}
+	if editable != 5 {
+		t.Errorf("Lukas may edit %d modules, want his 5", editable)
+	}
+	if got, _ := s.svc.ListMyModules(andrea, &epochsv1.ListMyModulesRequest{}); len(got.GetModules()) != 0 {
+		t.Errorf("the secretary has own modules: %v", got)
+	}
+
+	// S1: the five required fields; the code is TEC-001.
+	create := func(ctx context.Context, f *epochsv1.ModuleFields) (*epochsv1.Module, error) {
+		out, err := s.svc.CreateModule(ctx, &epochsv1.CreateModuleRequest{IdempotencyKey: key(), Fields: f})
+		return out.GetModule(), err
+	}
+	velo := &epochsv1.ModuleFields{Title: " Werkstatt: Velo flicken ", SubjectId: technik, Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED,
+		WorkloadTenths: 10, Description: "Platten flicken, Bremsen einstellen."}
+	m, err := create(lukas, velo)
+	if err != nil || m.Code != "TEC-001" || m.Title != "Werkstatt: Velo flicken" || m.SubjectName != "Technik" || !m.Editable ||
+		m.OwnerName != lukasName || m.WorkloadTenths != 10 {
+		t.Fatalf("velo: %v %v", m, err)
+	}
+	// The same key gives the same answer and no second module.
+	k := key()
+	first, err := s.svc.CreateModule(lukas, &epochsv1.CreateModuleRequest{IdempotencyKey: k, Fields: velo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := s.svc.CreateModule(lukas, &epochsv1.CreateModuleRequest{IdempotencyKey: k, Fields: velo})
+	if err != nil || again.Module.Code != first.Module.Code || first.Module.Code != "TEC-002" {
+		t.Fatalf("again: %v %v %v", first, again, err)
+	}
+	if _, err := s.svc.CreateModule(karin, &epochsv1.CreateModuleRequest{IdempotencyKey: k, Fields: velo}); code(err) != codes.InvalidArgument {
+		t.Errorf("another person's key: %v", err)
+	}
+
+	// E21: without a subject, STUDY_TIME: MOD-001 and no workload; E6: STUDY_TIME takes no WS.
+	lern, err := create(lukas, &epochsv1.ModuleFields{Title: "Lernatelier", Kind: epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME, Description: "Betreute Lernzeit."})
+	if err != nil || lern.Code != "MOD-001" || lern.SubjectId != "" || lern.WorkloadTenths != 0 {
+		t.Fatalf("lernatelier: %v %v", lern, err)
+	}
+
+	// E1 and the other refusals: nothing is saved.
+	for _, c := range []struct {
+		name string
+		f    *epochsv1.ModuleFields
+		want string
+	}{
+		{"no title", &epochsv1.ModuleFields{Title: " ", SubjectId: technik, Kind: 1, WorkloadTenths: 10, Description: "x"}, "title"},
+		{"no description", &epochsv1.ModuleFields{Title: "x", SubjectId: technik, Kind: 1, WorkloadTenths: 10}, "description"},
+		{"no kind", &epochsv1.ModuleFields{Title: "x", Kind: 0, WorkloadTenths: 10, Description: "x"}, "kind"},
+		{"bad subject", &epochsv1.ModuleFields{Title: "x", SubjectId: "nope", Kind: 1, WorkloadTenths: 10, Description: "x"}, "subject"},
+		{"unknown subject", &epochsv1.ModuleFields{Title: "x", SubjectId: key(), Kind: 1, WorkloadTenths: 10, Description: "x"}, "subject"},
+		{"no workload", &epochsv1.ModuleFields{Title: "x", Kind: 1, Description: "x"}, "workload"},
+		{"odd workload", &epochsv1.ModuleFields{Title: "x", Kind: 1, WorkloadTenths: 12, Description: "x"}, "workload"},
+		{"study time with workload", &epochsv1.ModuleFields{Title: "x", Kind: 5, WorkloadTenths: 10, Description: "x"}, "workload"},
+	} {
+		if _, err := create(lukas, c.f); code(err) != codes.InvalidArgument || message(err) != c.want {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+	if _, err := s.svc.CreateModule(lukas, &epochsv1.CreateModuleRequest{IdempotencyKey: "x", Fields: velo}); code(err) != codes.InvalidArgument {
+		t.Errorf("bad key: %v", err)
+	}
+	if got, _ := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{}); len(got.Modules) != seeded+3 {
+		t.Errorf("after the refusals: %d modules", len(got.Modules))
+	}
+
+	// Edit: the owner and the school admin; the code stays when the subject changes.
+	update := func(ctx context.Context, id string, f *epochsv1.ModuleFields) (*epochsv1.Module, error) {
+		out, err := s.svc.UpdateModule(ctx, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: f})
+		return out.GetModule(), err
+	}
+	velo.SubjectId, velo.WorkloadTenths = werken, 15
+	got, err := update(lukas, m.Id, velo)
+	if err != nil || got.Code != "TEC-001" || got.SubjectName != "Werken" || got.WorkloadTenths != 15 {
+		t.Fatalf("update: %v %v", got, err)
+	}
+	velo.Description = "Vom Schulleiter ergänzt."
+	if got, err := update(karin, m.Id, velo); err != nil || got.Description != velo.Description || !got.Editable {
+		t.Fatalf("admin update: %v %v", got, err)
+	}
+	// Another teacher is refused, and so are unknown and malformed modules and bad fields.
+	if _, err := update(simon, m.Id, velo); code(err) != codes.PermissionDenied {
+		t.Errorf("Simon: %v", err)
+	}
+	if _, err := update(lukas, key(), velo); code(err) != codes.NotFound {
+		t.Errorf("unknown: %v", err)
+	}
+	if _, err := update(lukas, "x", velo); code(err) != codes.InvalidArgument {
+		t.Errorf("malformed: %v", err)
+	}
+	if _, err := update(lukas, m.Id, &epochsv1.ModuleFields{Title: "x"}); code(err) != codes.InvalidArgument {
+		t.Errorf("bad fields: %v", err)
+	}
+	velo.SubjectId = key()
+	if _, err := update(lukas, m.Id, velo); code(err) != codes.InvalidArgument || message(err) != "subject" {
+		t.Errorf("unknown subject: %v", err)
+	}
+
+	// GetModule: everyone who reads the catalog; Simon sees it without the edit right.
+	if got, err := s.svc.GetModule(simon, &epochsv1.GetModuleRequest{ModuleId: m.Id}); err != nil || got.Module.Editable || got.Module.Code != "TEC-001" {
+		t.Errorf("get: %v %v", got, err)
+	}
+	if _, err := s.svc.GetModule(lukas, &epochsv1.GetModuleRequest{ModuleId: key()}); code(err) != codes.NotFound {
+		t.Errorf("get unknown: %v", err)
+	}
+	if _, err := s.svc.GetModule(lukas, &epochsv1.GetModuleRequest{ModuleId: "x"}); code(err) != codes.InvalidArgument {
+		t.Errorf("get malformed: %v", err)
+	}
+
+	// Without a session nothing answers.
+	if _, err := s.svc.ListMyModules(ctx, &epochsv1.ListMyModulesRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
+	}
+	if _, err := s.svc.ListAllModules(ctx, &epochsv1.ListAllModulesRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
+	}
+	if _, err := s.svc.GetModule(ctx, &epochsv1.GetModuleRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
+	}
+	if _, err := s.svc.CreateModule(ctx, &epochsv1.CreateModuleRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
+	}
+	if _, err := s.svc.UpdateModule(ctx, &epochsv1.UpdateModuleRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
+	}
+}
+
+// A database that fails is INTERNAL, without detail.
+func TestModules_databaseDown(t *testing.T) {
+	s := newSite(t)
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`))
+	s.pool.Close()
+	if _, err := s.svc.ListMyModules(lukas, &epochsv1.ListMyModulesRequest{}); code(err) != codes.Internal || message(err) != "internal" {
+		t.Errorf("list: %v", err)
+	}
+	if _, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{}); code(err) != codes.Internal {
+		t.Errorf("all: %v", err)
+	}
+	if _, err := s.svc.GetModule(lukas, &epochsv1.GetModuleRequest{ModuleId: key()}); code(err) != codes.Internal {
+		t.Errorf("get: %v", err)
+	}
+	f := &epochsv1.ModuleFields{Title: "x", Kind: 1, WorkloadTenths: 10, Description: "x"}
+	if _, err := s.svc.CreateModule(lukas, &epochsv1.CreateModuleRequest{IdempotencyKey: key(), Fields: f}); code(err) != codes.Internal {
+		t.Errorf("create: %v", err)
+	}
+	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: key(), Fields: f}); code(err) != codes.Internal {
+		t.Errorf("update: %v", err)
+	}
+}

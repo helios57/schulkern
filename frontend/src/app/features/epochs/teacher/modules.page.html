@@ -1,0 +1,166 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1 sk-m0">
+    {{ view() === 'mine' ? i18n.t('modules.mine') : i18n.t('modules.all') }}
+  </h1>
+  <div class="sk-actions">
+    <a skButton variant="primary" routerLink="/modules/new" data-e2e="modules.create"
+      ><sk-icon name="plus" />{{ i18n.t('modules.create') }}</a
+    >
+  </div>
+</header>
+
+<div class="sk-seg sk-md-views" role="group" [attr.aria-label]="i18n.t('modules.views')">
+  <button type="button" [attr.aria-pressed]="view() === 'mine'" (click)="view.set('mine')" data-e2e="modules.view.mine">
+    {{ i18n.t('modules.mine') }}
+  </button>
+  <button type="button" [attr.aria-pressed]="view() === 'all'" (click)="view.set('all')" data-e2e="modules.view.all">
+    {{ i18n.t('modules.allShort') }}<span class="sk-only-desk"> {{ i18n.t('modules.allSuffix') }}</span>
+  </button>
+</div>
+
+@if (failed()) {
+  <div class="sk-error" role="alert">{{ i18n.t('modules.loadFailed') }}</div>
+}
+
+@if (view() === 'mine') {
+  @if (mine(); as mods) {
+    @if (mods.length === 0) {
+      <div class="sk-empty sk-card" data-e2e="modules.mine.empty">{{ i18n.t('modules.mine.empty') }}</div>
+    } @else {
+      <section class="sk-md-cards" [attr.aria-label]="i18n.t('modules.mine')">
+        @for (m of mods; track m.id) {
+          <article class="sk-card sk-md-card" data-e2e="modules.card">
+            <div class="sk-vstack sk-vstack--tight">
+              <h2 class="sk-h3 sk-m0" data-e2e="modules.card.title">{{ m.title }}</h2>
+              <div class="sk-sm sk-muted" data-e2e="modules.card.meta">{{ meta(m) }}</div>
+              <a
+                skButton
+                variant="ghost"
+                class="sk-btn--flush sk-self-start"
+                [routerLink]="['/modules', m.id]"
+                [attr.aria-label]="i18n.t('modules.editLabel', { title: m.title })"
+                data-e2e="modules.card.edit"
+                ><sk-icon name="edit" />{{ i18n.t('modules.edit') }}</a
+              >
+            </div>
+            <div class="sk-md-block">
+              <span skChip class="sk-self-start" data-e2e="modules.card.state"
+                ><sk-icon name="minus" />{{ i18n.t('modules.state.none') }}</span
+              >
+              <div class="sk-sm sk-strong">{{ i18n.t('modules.state.none.line') }}</div>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  }
+  <div class="sk-xs sk-muted">{{ i18n.t('modules.mine.note') }}</div>
+} @else {
+  <section class="sk-md-filters" [attr.aria-label]="i18n.t('modules.filters')">
+    <sk-field class="sk-md-q" [label]="i18n.t('modules.search')">
+      <input
+        skInput
+        type="search"
+        autocomplete="off"
+        [placeholder]="i18n.t('modules.search.placeholder')"
+        [value]="query()"
+        (input)="query.set(value($event))"
+        data-e2e="modules.search"
+      />
+    </sk-field>
+    <sk-field class="sk-md-pick" [label]="i18n.t('modules.subject')">
+      <select skInput (change)="subject.set(value($event))" data-e2e="modules.filter.subject">
+        <option value="" [selected]="subject() === ''">{{ i18n.t('modules.subject.all') }}</option>
+        @for (s of subjects(); track s.id) {
+          <option [value]="s.id" [selected]="subject() === s.id">{{ s.name }}</option>
+        }
+      </select>
+    </sk-field>
+    <sk-field class="sk-md-pick" [label]="i18n.t('modules.kind')">
+      <select skInput (change)="kind.set(value($event))" data-e2e="modules.filter.kind">
+        <option value="" [selected]="kind() === ''">{{ i18n.t('modules.kind.all') }}</option>
+        @for (k of kinds; track k.kind) {
+          <option [value]="k.kind" [selected]="kind() === `${k.kind}`">{{ i18n.t(k.name) }}</option>
+        }
+      </select>
+    </sk-field>
+  </section>
+  <div class="sk-cluster">
+    <div class="sk-sm sk-muted" role="status" data-e2e="modules.count">
+      {{ i18n.t('modules.count', { n: filtered().length, total: all()?.length ?? 0 }) }}
+    </div>
+    @if (hasFilter()) {
+      <button skButton variant="ghost" class="sk-btn--flush" (click)="clearFilter()" data-e2e="modules.filter.reset">
+        {{ i18n.t('modules.filter.reset') }}
+      </button>
+    }
+  </div>
+
+  @if (filtered().length > 0) {
+    <section [attr.aria-label]="i18n.t('modules.all')">
+      <div class="sk-md-scroll">
+        <table class="sk-table sk-table--cards">
+          <thead>
+            <tr>
+              <th>{{ i18n.t('modules.col.module') }}</th>
+              <th>{{ i18n.t('modules.col.code') }}</th>
+              <th>{{ i18n.t('modules.subject') }}</th>
+              <th>{{ i18n.t('modules.kind') }}</th>
+              <th>{{ i18n.t('modules.col.rules') }}</th>
+              <th>{{ i18n.t('modules.col.offered') }}</th>
+              <th>{{ i18n.t('modules.col.action') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of filtered(); track m.id) {
+              <tr data-e2e="modules.row">
+                <td data-e2e="modules.row.title">{{ m.title }}</td>
+                <td [attr.data-label]="i18n.t('modules.col.code')" class="sk-num sk-nowrap" data-e2e="modules.row.code">
+                  {{ m.code }}
+                </td>
+                <td [attr.data-label]="i18n.t('modules.subject')" data-e2e="modules.row.subject">
+                  {{ subjectName(m) }}
+                </td>
+                <td [attr.data-label]="i18n.t('modules.kind')" data-e2e="modules.row.kind">{{ kindName(m.kind) }}</td>
+                <td [attr.data-label]="i18n.t('modules.col.rules')" data-e2e="modules.row.rules">
+                  {{ i18n.t('modules.rules.none') }}
+                </td>
+                <td
+                  [attr.data-label]="i18n.t('modules.col.offered')"
+                  class="sk-num sk-nowrap"
+                  data-e2e="modules.row.offered"
+                >
+                  {{ offered(m) }}
+                </td>
+                <td>
+                  @if (m.editable) {
+                    <a
+                      skButton
+                      variant="soft"
+                      [routerLink]="['/modules', m.id]"
+                      [attr.aria-label]="i18n.t('modules.editLabel', { title: m.title })"
+                      data-e2e="modules.row.edit"
+                      >{{ i18n.t('modules.edit') }}</a
+                    >
+                  } @else {
+                    <span class="sk-xs sk-muted" data-e2e="modules.row.other">{{ i18n.t('modules.other') }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else if (all()) {
+    <div class="sk-empty sk-card" data-e2e="modules.none">
+      <span class="sk-strong">{{ i18n.t('modules.none') }}</span>
+      <span>{{ i18n.t('modules.none.hint') }}</span>
+      <div class="sk-actions sk-md-center">
+        <button skButton (click)="clearFilter()">{{ i18n.t('modules.filter.reset') }}</button>
+        <a skButton routerLink="/modules/new">{{ i18n.t('modules.create') }}</a>
+      </div>
+    </div>
+  }
+  <div class="sk-xs sk-muted">{{ i18n.t('modules.all.note') }}</div>
+}

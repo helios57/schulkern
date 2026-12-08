@@ -1,0 +1,113 @@
+// ModuleService: the module catalog of the epochs feature (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; slice
+// 2A.2, UJ-14.S1, S14, E1, E6, E21). A teacher creates and edits her own modules in one short form
+// (title, subject, kind, weekly hours, description); the code is generated from the subject's prefix
+// (MOD without a subject) and the next running number, and never changes. Every teacher reads the
+// whole catalog; the school admin creates and edits every module.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Authorization (PROFILES §3, "Epochs: catalog and offerings"): ◐ own for a teacher (create, edit),
+// R others; R secretary; ✓ school admin. The RPC rule lets the roles in; the service decides on the
+// module's owner (PERMISSION_DENIED for a teacher who did not create it).
+service ModuleService {
+  // The caller's own modules (modules.owner_user_id), by title.
+  rpc ListMyModules(ListMyModulesRequest) returns (ListMyModulesResponse);
+  // Every module of the school, by title, with whether the caller may edit it and its author.
+  rpc ListAllModules(ListAllModulesRequest) returns (ListAllModulesResponse);
+  // One module, for its form. NOT_FOUND for no such module.
+  rpc GetModule(GetModuleRequest) returns (GetModuleResponse);
+  // Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
+  // "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
+  // not 0.5 to 99.5 WS in halves; none for STUDY_TIME).
+  rpc CreateModule(CreateModuleRequest) returns (CreateModuleResponse);
+  // Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
+  // PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+  rpc UpdateModule(UpdateModuleRequest) returns (UpdateModuleResponse);
+}
+
+// The kind of a module (GLOSSARY): *Treffpunkt*, *Treffpunkt mit Aufträgen*, *Selbstauftrag*,
+// *Selbstmodul*, *Lernzeit*.
+enum ModuleKind {
+  MODULE_KIND_UNSPECIFIED = 0;
+  MODULE_KIND_GUIDED = 1;
+  MODULE_KIND_GUIDED_TASKS = 2;
+  MODULE_KIND_TASKS = 3;
+  MODULE_KIND_SELF = 4;
+  // No weekly hours.
+  MODULE_KIND_STUDY_TIME = 5;
+}
+
+// A module of the catalog.
+message Module {
+  string id = 1;
+  // WER-002: the subject's prefix and a running number; fixed.
+  string code = 2;
+  string title = 3;
+  // Empty for *ohne Fach*.
+  string subject_id = 4;
+  string subject_name = 5;
+  ModuleKind kind = 6;
+  // Weekly hours in tenths (15 = 1.5 WS); 0 for STUDY_TIME.
+  int32 workload_tenths = 7;
+  // The overview the families read in the planner.
+  string description = 8;
+  // The teacher who created it.
+  string owner_name = 9;
+  // The caller may change it: her own, or every one for the school admin.
+  bool editable = 10;
+  // The number of epochs it was offered in (offerings arrive in slice 2A.4).
+  int32 times_offered = 11;
+}
+
+message ListMyModulesRequest {}
+
+message ListMyModulesResponse {
+  repeated Module modules = 1;
+}
+
+message ListAllModulesRequest {}
+
+message ListAllModulesResponse {
+  repeated Module modules = 1;
+}
+
+message GetModuleRequest {
+  string module_id = 1;
+}
+
+message GetModuleResponse {
+  Module module = 1;
+}
+
+// The fields of the form.
+message ModuleFields {
+  string title = 1;
+  // Empty for *ohne Fach*.
+  string subject_id = 2;
+  ModuleKind kind = 3;
+  // Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME.
+  int32 workload_tenths = 4;
+  string description = 5;
+}
+
+message CreateModuleRequest {
+  string idempotency_key = 1;
+  ModuleFields fields = 2;
+}
+
+message CreateModuleResponse {
+  Module module = 1;
+}
+
+message UpdateModuleRequest {
+  string idempotency_key = 1;
+  string module_id = 2;
+  ModuleFields fields = 3;
+}
+
+message UpdateModuleResponse {
+  Module module = 1;
+}

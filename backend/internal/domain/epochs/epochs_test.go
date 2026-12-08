@@ -57,3 +57,26 @@ func TestFeature_enabledAndDisabled(t *testing.T) {
 type capturing func(*grpc.ServiceDesc)
 
 func (c capturing) RegisterService(sd *grpc.ServiceDesc, _ any) { c(sd) }
+
+// Enabled, the feature also registers its ModuleService (slice 2A.2); disabled, it is UNIMPLEMENTED.
+func TestFeature_moduleService(t *testing.T) {
+	name := epochsv1.ModuleService_ServiceDesc.ServiceName
+	on, err := feature.New([]feature.Feature{epochs.Feature()}, []string{epochs.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := registrar{}
+	if err := on.Start(feature.Deps{}, got, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got[name]; !ok || on.Unimplemented("/"+name+"/CreateModule") {
+		t.Fatalf("enabled: %v", got)
+	}
+	off, err := feature.New([]feature.Feature{epochs.Feature()}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !off.Unimplemented("/" + name + "/CreateModule") {
+		t.Error("disabled: CreateModule is not UNIMPLEMENTED")
+	}
+}

@@ -157,9 +157,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		for id := range claimed {
 			kept = append(kept, id)
 		}
-		// The roster goes first (classes name their teachers, whose accounts go next); it is written
+		// The module catalog (it names subjects and teachers) and the roster go first (classes name
+		// their teachers, whose accounts go next); they are written
 		// again below, around the personas' accounts.
-		for _, table := range []string{"field_overrides", "guardian_link_history", "student_enrollments", "student_guardians", "students",
+		for _, table := range []string{"modules", "module_code_numbers", "field_overrides", "guardian_link_history", "student_enrollments", "student_guardians", "students",
 			"guardians", "classes", "academic_years", "households", "time_windows", "subjects", "rooms", "sites",
 			"invitation_waves", "email_delivery_status"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
@@ -216,6 +217,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		if err := writeEpochs(ctx, tx, now); err != nil {
+			return err
+		}
+		if err := writeModules(ctx, tx, now); err != nil {
 			return err
 		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
