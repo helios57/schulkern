@@ -110,7 +110,10 @@ test.describe('UJ-01 second factor of staff', () => {
 
     // The current code of the app activates the factor.
     await page.getByTestId('auth.setup.code').fill(await currentCode(server, typed));
+    // Activating hashes the 10 recovery codes with Argon2id: the answer is awaited, then the page is judged.
+    const activated = page.waitForResponse((r) => new URL(r.url()).pathname === '/auth/totp/activate');
     await page.getByTestId('auth.setup.submit').click();
+    expect((await activated).status()).toBe(200);
     await expect(page.getByTestId('auth.setup.done')).toHaveText(
       'Zweiter Faktor aktiv. Als Nächstes zeigen wir dir deine 10 Wiederherstellungscodes. Bewahre sie getrennt vom Telefon auf.',
     );

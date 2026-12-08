@@ -205,6 +205,7 @@ test.describe('UJ-17 invitation waves', () => {
     // For one person: Erneut einladen on the person page does the same; the link before stops working.
     await page.goto('/people?kind=guardians');
     await page.getByTestId('people.list.search').fill(carla.name);
+    await expect(page.getByTestId('people.list.row')).toHaveCount(1);
     await page.getByTestId('people.list.row').getByTestId('people.list.name').click();
     await expect(page.getByTestId('people.person.account.wave')).toHaveText('Welle 1 · gesendet 11.01.2027');
     await page.getByTestId('people.person.reinvite').click();
@@ -249,6 +250,8 @@ test.describe('UJ-17 invitation waves', () => {
       await page.goto('/people?kind=guardians');
       await page.getByTestId('people.list.search').fill(besim.name);
       const row = page.getByTestId('people.list.row');
+      // The search narrows the list asynchronously; a locator over several rows is a strict-mode error, not a retry.
+      await expect(row).toHaveCount(1);
       await expect(row.getByTestId('people.list.status.chip')).toHaveText('Eingeladen');
       await row.getByTestId('people.list.select').check();
       await page.getByTestId('people.list.invite').click();
