@@ -257,6 +257,7 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 		birth = &t
 	}
 	out := &corev1.CreateStudentResponse{}
+	var linkedUsers []string
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStudent", out, func(tx pgx.Tx, now time.Time) error {
 		class, err := s.classOfThisYear(ctx, tx, req.GetClassId())
 		if err != nil {
@@ -301,6 +302,21 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 				}); err != nil {
 					return err
 				}
+				// UJ-11.E18: a guardian the school knows is told that the child is now linked to her
+				// account, with her rights; one not yet invited is not (notify).
+				var userID string
+				if err := tx.QueryRow(ctx, `SELECT user_id::text FROM guardians WHERE guardian_id = $1::uuid`, guardianID).Scan(&userID); err != nil {
+					return err
+				}
+				if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianLinked, userID, id, notify.Params{
+					After: strings.Join(DefaultFlags.Names(), ","),
+				}); err != nil {
+					return err
+				}
+				if err := childrenChanged(ctx, tx, now, id, userID); err != nil {
+					return err
+				}
+				linkedUsers = append(linkedUsers, userID)
 			}
 		}
 		out.Id = id
@@ -309,6 +325,8 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 	if err != nil {
 		return nil, s.commandError(err, "adding a student")
 	}
+	s.facts(linkedUsers...)
+	s.wake()
 	return out, nil
 }
 

@@ -144,6 +144,28 @@ func (r Relations) CoachOf(studentID string) bool { return r.Coachees[studentID]
 // ClassTeacherOf reports whether the student is in a class the person teaches as class teacher.
 func (r Relations) ClassTeacherOf(studentID string) bool { return r.ClassMembers[studentID] }
 
+// StudentSight are the facts that decide whether a person may still see a student today: her own
+// account is the student's, she is linked to the student as a guardian (any rights), or the student
+// is enrolled at the school today.
+type StudentSight struct {
+	Own, Guardian, Enrolled bool
+}
+
+// SeesStudent reports whether the person may still see the student: the student herself, a guardian
+// linked today (also info-only: "View child schedule & calendar" ◐), and the school's staff who work
+// with students (teachers and coaches ◐, the office ✓) while the student is enrolled. A notice about
+// a student is listed only while this holds (PROFILES §3, *Changes and who is informed*): a guardian
+// whose link was removed no longer finds the earlier notices about the child (UJ-11.E14).
+func SeesStudent(s Subject, f StudentSight) bool {
+	if s.UserID == "" || !s.Roles.Valid() {
+		return false
+	}
+	if f.Own || f.Guardian {
+		return true
+	}
+	return f.Enrolled && s.Roles&(RoleTeacher|Office) != 0
+}
+
 // Action names what is asked for.
 type Action string
 

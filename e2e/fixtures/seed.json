@@ -1753,11 +1753,30 @@
     "invitationsOpen": 17,
     "notInvited": 1,
     "additions": {
+      "anna": {
+        "firstName": "Anna",
+        "lastName": "Graf",
+        "name": "Anna Graf",
+        "email": "anna.graf@example.ch"
+      },
+      "daniel": {
+        "firstName": "Daniel",
+        "lastName": "Graf",
+        "name": "Daniel Graf",
+        "email": "daniel.graf@example.ch"
+      },
       "jana": {
         "firstName": "Jana",
         "lastName": "Kovac",
         "name": "Jana Kovac",
         "email": "jana.kovac@example.ch"
+      },
+      "lina": {
+        "firstName": "Lina",
+        "lastName": "Graf",
+        "name": "Lina Graf",
+        "grade": 2,
+        "class": "Basisstufe"
       },
       "milan": {
         "firstName": "Milan",

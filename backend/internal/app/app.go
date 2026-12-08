@@ -212,7 +212,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented)
 	build := Build()
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
-	accounts := account.NewService(a.pool, a.clock, a.log)
+	// The notification list (slice 1A.9): the core's renderers; an enabled feature registers its own.
+	accounts := account.NewService(a.pool, a.clock, a.log).WithNotifications(notify.NewReader(notify.NewRegistry()))
 	accountv1.RegisterAccountServiceServer(a.rpc, accounts)
 	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.

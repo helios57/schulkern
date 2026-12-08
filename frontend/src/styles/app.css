@@ -8,6 +8,8 @@
 @import './classes.css';
 /* The invitation waves (slice 1A.7): board Invitations. */
 @import './invitations.css';
+/* The notification list (slice 1A.9): board Notifications and the bell of the shell. */
+@import './notifications.css';
 html,
 body {
   height: 100%;

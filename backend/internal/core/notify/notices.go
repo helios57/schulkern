@@ -25,7 +25,7 @@ import (
 // concerned is the table *Changes and who is informed* of PROFILES §3; the caller names them. The
 // person who made the change never gets one, nor does an account that has not been invited yet; the
 // email goes only to an active account. The list itself (texts rendered from the kind and its
-// parameters, read state, authz on the subject) is slice 1A.9.
+// parameters, read state, authz on the subject) is slice 1A.9 (list.go, render.go).
 
 // The kinds of notices of the core.
 const (
@@ -187,6 +187,10 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 	told, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return nil, fmt.Errorf("notify: writing notices: %w", err)
+	}
+	// The bells and lists of the open devices follow live (scope user:<id>, slice 1A.9).
+	if err := changed(ctx, db, b.now, told...); err != nil {
+		return nil, err
 	}
 	if !n.Quiet {
 		for _, id := range told {

@@ -1,9 +1,11 @@
 // AccountService: the signed-in person's own account (PROTO-CONTRACTS §3, account.v1).
-// REQ-CUST-GOV-023, REQ-CUST-COMM-010; slice 1C.2 brings the personal appearance and language.
+// REQ-CUST-GOV-023, REQ-CUST-COMM-010; slice 1C.2 brings the personal appearance and language,
+// slice 1A.9 the notification list (REQ-CUST-COMM-005).
 syntax = "proto3";
 
 package schulkern.account.v1;
 
+import "google/protobuf/timestamp.proto";
 import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1;accountv1";
@@ -16,6 +18,16 @@ service AccountService {
   // its choice to itself (auth_sessions.demo_appearance), because the demo visitors share the
   // persona's account. INVALID_ARGUMENT for an unknown scheme, contrast, text size or locale.
   rpc SetAppearance(SetAppearanceRequest) returns (SetAppearanceResponse);
+  // The caller's notification list (slice 1A.9; UJ-11.S17, E13, E14, E15, E18): her own entries,
+  // newest first, read ones included, each with its text rendered on the server in the requested
+  // language through the renderer of its kind. An entry is listed only while the caller may still see
+  // its subject (internal/core/authz, SeesStudent); an entry of a kind without a renderer (a feature
+  // that is off) is left out. A change arrives live as NotificationsChanged (scope user:<id>).
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  // Marks the caller's own entries read: the given ones, or every listed one with all. An entry of
+  // another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the
+  // caller may no longer see answers NOT_FOUND. The caller's other open devices follow live.
+  rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse);
 }
 
 message SetAppearanceRequest {
@@ -37,3 +49,54 @@ message AppearanceChanged {
   // version it holds (WhoAmIResponse.appearance_version).
   int64 version = 3;
 }
+
+message ListNotificationsRequest {
+  // At most this many entries; 0 for 50, at most 200.
+  int32 limit = 1;
+  // The language of the texts: de-CH, fr-CH, it-CH or en; empty for the account's.
+  string locale = 2;
+}
+
+message ListNotificationsResponse {
+  // Newest first.
+  repeated Notification notifications = 1;
+  // How many listed entries are unread (the bell's count), also beyond the limit.
+  int32 unread = 2;
+}
+
+// One entry of the list, rendered for the caller.
+message Notification {
+  string id = 1;
+  google.protobuf.Timestamp created_at = 2;
+  // The topic of the change ("Coach-Wechsel").
+  string topic = 3;
+  // What changed, before → after ("Coach von Nora: Lukas Meier → Petra Lang").
+  string what = 4;
+  // Who made it, with the role ("Karin Tobler (Schulleitung)"); the school for an import or a job.
+  string by = 5;
+  // The optional message of the person who made it.
+  string message = 6;
+  // The app's path of the subject ("/", "/people/<id>").
+  string link = 7;
+  bool read = 8;
+}
+
+message MarkNotificationsReadRequest {
+  // The entries; ignored with all.
+  repeated string ids = 1;
+  // Every listed entry.
+  bool all = 2;
+  // The language of the returned texts, as in ListNotificationsRequest.
+  string locale = 3;
+}
+
+message MarkNotificationsReadResponse {
+  // The entries named by ids, now read (empty with all).
+  repeated Notification marked = 1;
+  // How many listed entries are still unread.
+  int32 unread = 2;
+}
+
+// The live change of a person's notification list (type "schulkern.account.v1.NotificationsChanged",
+// scope user:<id>): a new entry or a read state. It carries nothing; the list loads again.
+message NotificationsChanged {}

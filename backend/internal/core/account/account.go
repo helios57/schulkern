@@ -18,6 +18,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -57,9 +58,10 @@ func valid(a *corev1.Appearance) bool {
 // Service implements AccountService.
 type Service struct {
 	accountv1.UnimplementedAccountServiceServer
-	pool  *pgxpool.Pool
-	clock clock.Clock
-	log   *slog.Logger
+	pool    *pgxpool.Pool
+	clock   clock.Clock
+	log     *slog.Logger
+	notices *notify.Reader
 }
 
 // NewService returns the service.

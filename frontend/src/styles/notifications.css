@@ -1,0 +1,42 @@
+/* Mitteilungen (slice 1A.9, board Notifications): what the board expresses with inline styles.
+   Semantic tokens only, no colour literals. */
+
+/* The page's column, as wide as the board's list. */
+.sk-measure {
+  max-width: 720px;
+}
+
+/* One entry: the row is the link, so the whole entry opens it. */
+.sk-list > li.sk-notice {
+  padding: 0;
+}
+
+.sk-notice-link {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: var(--sk-space-3);
+  min-height: 56px;
+  padding: 12px 16px;
+  color: var(--sk-text);
+  text-decoration: none;
+}
+
+.sk-notice-link:hover {
+  background: var(--sk-sunken);
+}
+
+.sk-notice-dot {
+  margin-top: 5px;
+}
+
+.sk-notice-link > sk-icon:last-child {
+  flex: none;
+  margin-top: 2px;
+  color: var(--sk-muted);
+}
+
+/* The bell in the brand bar pushes itself and the account menu to the right. */
+.sk-brand .sk-bell {
+  margin-left: auto;
+}

@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { auditOnly, officeOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
+import { NotificationStore } from '../notifications/notifications.store';
 import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
@@ -21,7 +22,7 @@ export const shellRoutes: Routes = [
   {
     path: '',
     component: Shell,
-    providers: [provideRpc(), SessionStore, EventStream],
+    providers: [provideRpc(), SessionStore, EventStream, NotificationStore],
     resolve: {
       me: async () => {
         const session = inject(SessionStore);
@@ -60,6 +61,11 @@ export const shellRoutes: Routes = [
         path: 'audit',
         canMatch: [auditOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.auditRoutes),
+      },
+      // The notification list of everyone signed in (slice 1A.9, board Notifications).
+      {
+        path: 'notifications',
+        loadChildren: () => import('../notifications/notifications.routes').then((m) => m.notificationRoutes),
       },
       // The own account (slice 1C.2: /account/appearance).
       { path: 'account', loadChildren: () => import('../account/account.routes').then((m) => m.accountRoutes) },

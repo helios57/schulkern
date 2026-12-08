@@ -20,6 +20,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { officeView } from '../people/office';
+import { NotificationStore } from '../notifications/notifications.store';
 
 /** The label of each role (role switcher, account menu). */
 export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
@@ -44,7 +45,8 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
  * its foot) and the system banner for the connection. Its data is WhoAmI (SessionStore). The
  * navigation holds the destinations that exist: Start for everyone but the office, whose core
  * navigation is *Übersicht*, *Personen* and, for the school admin, *Einstellungen* (board
- * Dashboard, UJ-13.S1); the features' entries come with their slices.
+ * Dashboard, UJ-13.S1); the features' entries come with their slices. The bell beside the account
+ * menu counts the unread notices live and opens the notification list (slice 1A.9).
  */
 @Component({
   selector: 'sk-shell',
@@ -56,6 +58,8 @@ export class Shell {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   protected readonly session = inject(SessionStore);
+  /** The notification list: the bell's unread count, live (slice 1A.9). */
+  protected readonly notices = inject(NotificationStore);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('menu');
@@ -64,6 +68,12 @@ export class Shell {
   protected readonly initials = computed(() => {
     const me = this.session.me();
     return me ? (me.firstName.charAt(0) + me.lastName.charAt(0)).toUpperCase() : '';
+  });
+  protected readonly bellLabel = computed(() => {
+    const n = this.notices.unread();
+    return n === 0
+      ? this.i18n.t('shell.bell.allRead')
+      : this.i18n.t(n === 1 ? 'shell.bell.unread.one' : 'shell.bell.unread.many', { count: n });
   });
   protected readonly roleLabel = computed(() => this.label(this.session.view()));
   /** The office's view (secretary, school admin) has the dashboard and the people (slice 1A.1). */

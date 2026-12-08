@@ -97,11 +97,15 @@ type exportedWave struct {
 // coach, UJ-17.S18).
 var Cast = map[string]string{"elin": "S-1032", "robin": "S-1053", "lara": "S-1034", "tim": "S-1036"}
 
-// Additions are the people the journeys add by hand.
+// Additions are the people the journeys add by hand. Lina Graf with Anna and Daniel Graf is the family
+// of UP-14 (PROFILES §1), added by the office in UJ-11.E13: Daniel's link is info-only.
 var Additions = map[string]exportedAddition{
-	"milan": {FirstName: "Milan", LastName: "Kovac", Name: "Milan Kovac", Grade: 11, Class: "OS 8/9"},
-	"jana":  {FirstName: "Jana", LastName: "Kovac", Name: "Jana Kovac", Email: "jana.kovac@example.ch"},
-	"nadia": {FirstName: "Nadia", LastName: "Röthlisberger", Name: "Nadia Röthlisberger", Email: "nadia.roethlisberger@example.ch"},
+	"lina":   {FirstName: "Lina", LastName: "Graf", Name: "Lina Graf", Grade: 2, Class: "Basisstufe"},
+	"anna":   {FirstName: "Anna", LastName: "Graf", Name: "Anna Graf", Email: "anna.graf@example.ch"},
+	"daniel": {FirstName: "Daniel", LastName: "Graf", Name: "Daniel Graf", Email: "daniel.graf@example.ch"},
+	"milan":  {FirstName: "Milan", LastName: "Kovac", Name: "Milan Kovac", Grade: 11, Class: "OS 8/9"},
+	"jana":   {FirstName: "Jana", LastName: "Kovac", Name: "Jana Kovac", Email: "jana.kovac@example.ch"},
+	"nadia":  {FirstName: "Nadia", LastName: "Röthlisberger", Name: "Nadia Röthlisberger", Email: "nadia.roethlisberger@example.ch"},
 }
 
 func exportRoster() exportedRoster {

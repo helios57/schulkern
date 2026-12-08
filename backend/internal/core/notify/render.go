@@ -1,0 +1,172 @@
+package notify
+
+import (
+	"strings"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The renderers of the notification list (slice 1A.9; ADR-08, OVERVIEW: "each feature registers a
+// renderer, so the shell's notification list loads no feature code"). A row holds only the kind, its
+// subject and the kind's parameters; the text is made when the list is read, in the reader's
+// language, by the renderer of the kind. The core registers its own kinds (NewRegistry); an enabled
+// feature registers its kinds at start. A kind without a renderer is not listed (a feature that is
+// off keeps its rows, ADR-24).
+
+// Student is the student an entry names (its subject, or the related record of a guardian's link),
+// with what decides whether the reader may still see her.
+type Student struct {
+	ID, FirstName, LastName string
+	Sight                   authz.StudentSight
+}
+
+// Name is the student's full name.
+func (s Student) Name() string { return s.FirstName + " " + s.LastName }
+
+// View is what a renderer knows of one entry.
+type View struct {
+	Kind        string
+	SubjectKind string
+	SubjectID   string
+	RelatedID   string
+	Params      Params
+	// Student is the student the entry names; nil when it names none or she was deleted.
+	Student *Student
+	// Reader is who reads the list.
+	Reader authz.Subject
+}
+
+// Text is an entry as the list shows it: the topic, what changed and the app's path of its subject.
+type Text struct {
+	Topic, What, Link string
+}
+
+// Renderer renders the entries of one kind.
+type Renderer struct {
+	// AboutStudent: the entry is about the student it names, and it is listed only while the reader
+	// may still see her (authz.SeesStudent; PROFILES §3). An entry that is not is about the reader's
+	// own account alone (the notice that a link was removed stays when the child is gone).
+	AboutStudent bool
+	Render       func(l i18n.Locale, v View) Text
+}
+
+// Registry holds the renderer of every kind. It is filled at start, before the server serves.
+type Registry struct {
+	renderers map[string]Renderer
+}
+
+// NewRegistry returns the registry with the core's kinds.
+func NewRegistry() *Registry {
+	r := &Registry{renderers: map[string]Renderer{}}
+	r.Register(KindCoachChanged, Renderer{AboutStudent: true, Render: renderCoach})
+	r.Register(KindGuardianLinked, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianLinked)})
+	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
+	r.Register(KindGuardianUnlinked, Renderer{Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
+	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
+	return r
+}
+
+// Register adds the renderer of a kind; a second one for the same kind replaces the first.
+func (r *Registry) Register(kind string, renderer Renderer) {
+	r.renderers[kind] = renderer
+}
+
+func (r *Registry) lookup(kind string) (Renderer, bool) {
+	renderer, ok := r.renderers[kind]
+	return renderer, ok && renderer.Render != nil
+}
+
+// family reports whether the reader is the student herself or one of her guardians.
+func (v View) family() bool {
+	return v.Student != nil && (v.Student.Sight.Own || v.Student.Sight.Guardian)
+}
+
+// studentLink is the path of a student for the reader: the office opens her person page, everyone
+// else her own start page, where a guardian finds her children.
+func (v View) studentLink() string {
+	if v.Student != nil && v.Reader.Roles&authz.Office != 0 && !v.family() {
+		return "/people/" + v.Student.ID
+	}
+	return "/"
+}
+
+// orNobody is a name, or "nobody" for a coach that is not there.
+func orNobody(l i18n.Locale, name string) string {
+	if name == "" {
+		return i18n.T(l, i18n.NoticeNobody, nil)
+	}
+	return name
+}
+
+// names turns a stored list of names ("custody,academic_view") into the reader's words.
+func names(l i18n.Locale, stored string, key func(string) i18n.Key) string {
+	if stored == "" {
+		return i18n.T(l, i18n.NoticeNone, nil)
+	}
+	parts := strings.Split(stored, ",")
+	for i, p := range parts {
+		parts[i] = i18n.T(l, key(p), nil)
+	}
+	return strings.Join(parts, ", ")
+}
+
+// renderCoach: "Coach von Nora: Lukas Meier → Petra Lang". The family reads the child's first name,
+// the student "Dein Coach", the staff the full name.
+func renderCoach(l i18n.Locale, v View) Text {
+	before, after := orNobody(l, v.Params.Before), orNobody(l, v.Params.After)
+	t := Text{Topic: i18n.T(l, i18n.NoticeTopicCoach, nil), Link: v.studentLink()}
+	switch {
+	case v.Student != nil && v.Student.Sight.Own:
+		t.What = i18n.T(l, i18n.NoticeCoachOwn, map[string]string{"before": before, "after": after})
+	case v.Student != nil:
+		name := v.Student.Name()
+		if v.family() {
+			name = v.Student.FirstName
+		}
+		t.What = i18n.T(l, i18n.NoticeCoach, map[string]string{"student": name, "before": before, "after": after})
+	}
+	return t
+}
+
+// renderGuardian: a guardian's own link to a child, with her rights before and after.
+func renderGuardian(key i18n.Key) func(l i18n.Locale, v View) Text {
+	return func(l i18n.Locale, v View) Text {
+		student := ""
+		if v.Student != nil {
+			student = v.Student.Name()
+		}
+		return Text{Topic: i18n.T(l, i18n.NoticeTopicGuardian, nil), Link: "/",
+			What: i18n.T(l, key, map[string]string{
+				"student": student, "before": names(l, v.Params.Before, i18n.FlagKey), "after": names(l, v.Params.After, i18n.FlagKey),
+			})}
+	}
+}
+
+// renderRoles: a staff member's own roles before and after.
+func renderRoles(l i18n.Locale, v View) Text {
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicRoles, nil), Link: "/",
+		What: i18n.T(l, i18n.NoticeRoles, map[string]string{
+			"before": names(l, v.Params.Before, i18n.RoleKey), "after": names(l, v.Params.After, i18n.RoleKey),
+		})}
+}
+
+// rolePriority orders the roles by the one a person is named with ("Karin Tobler (Schulleitung)").
+var rolePriority = []authz.Role{
+	authz.RoleSchoolAdmin, authz.RoleSecretary, authz.RoleFinanceAdmin, authz.RoleDPOAuditor, authz.RoleTeacher,
+	authz.RoleCareStaff, authz.RoleKitchenStaff, authz.RoleBusDriver, authz.RoleStudentOS, authz.RoleGuardian,
+}
+
+// by is who made a change, with the role she is named with; the school for none.
+func by(l i18n.Locale, firstName, lastName string, roles authz.Role) string {
+	if firstName == "" && lastName == "" {
+		return i18n.T(l, i18n.NoticeBySchool, nil)
+	}
+	name := strings.TrimSpace(firstName + " " + lastName)
+	for _, r := range rolePriority {
+		if roles.Has(r) {
+			return i18n.T(l, i18n.NoticeBy, map[string]string{"name": name, "role": i18n.T(l, i18n.RoleKey(r.String()), nil)})
+		}
+	}
+	return name
+}

@@ -2,6 +2,19 @@
   <header class="sk-brand">
     <div class="sk-logo"><sk-icon name="logo" /></div>
     <span data-e2e="shell.brand.school">{{ school.shortName() }}</span>
+    <a
+      routerLink="/notifications"
+      routerLinkActive
+      ariaCurrentWhenActive="page"
+      class="sk-btn sk-btn--ghost sk-btn--icon sk-bell"
+      [attr.aria-label]="bellLabel()"
+      data-e2e="shell.bell"
+    >
+      <sk-icon name="bell" />
+      @if (notices.unread() > 0) {
+        <span class="sk-bell-count" aria-hidden="true" data-e2e="shell.bell.count">{{ notices.unread() }}</span>
+      }
+    </a>
     <details class="sk-acct" #menu data-e2e="shell.account">
       <summary data-e2e="shell.account.open">
         <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>

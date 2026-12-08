@@ -44,6 +44,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.FamilyService/ListMyChildren": ActionOwnSession,
 	// The own appearance and language (slice 1C.2): always the caller's own account.
 	"/schulkern.account.v1.AccountService/SetAppearance": ActionOwnSession,
+	// The own notification list (slice 1A.9): always the caller's own entries; the service filters
+	// them by SeesStudent and refuses another person's entry.
+	"/schulkern.account.v1.AccountService/ListNotifications":     ActionOwnSession,
+	"/schulkern.account.v1.AccountService/MarkNotificationsRead": ActionOwnSession,
 	// The school settings (slice 1B.1): everyone signed in reads them, the school admin saves them.
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  ActionSettingsRead,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,

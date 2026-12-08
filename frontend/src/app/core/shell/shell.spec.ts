@@ -4,6 +4,7 @@ import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { AuthService } from '../auth/auth.service';
 import { I18n } from '../i18n/i18n';
+import { NotificationStore } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { Shell } from './shell';
@@ -28,7 +29,7 @@ const mirjam: WhoAmIResponse = {
 describe('Shell', () => {
   async function render(roles: Role[]) {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'login', children: [] }]), provideNgGoRpc(), SessionStore],
+      providers: [provideRouter([{ path: 'login', children: [] }]), provideNgGoRpc(), SessionStore, NotificationStore],
     });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');

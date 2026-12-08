@@ -31,7 +31,41 @@ const (
 	NoticeTopicGuardian Key = "notice.topic.guardian"
 	NoticeTopicRoles    Key = "notice.topic.roles"
 	NoticeTopicOther    Key = "notice.topic.other"
+	// The texts of the notification list (slice 1A.9), rendered on the server in the reader's
+	// language. NoticeBy takes {name} and {role}: who made the change; NoticeBySchool is a change
+	// without a person (an import, a job, a deleted account); NoticeNobody stands for a coach or a
+	// right that is not there.
+	NoticeBy       Key = "notice.by"
+	NoticeBySchool Key = "notice.by_school"
+	NoticeNobody   Key = "notice.nobody"
+	// NoticeNone stands for an empty list of rights or roles.
+	NoticeNone Key = "notice.none"
+	// NoticeCoach takes {student}, {before} and {after}; NoticeCoachOwn, for the student herself,
+	// {before} and {after}.
+	NoticeCoach    Key = "notice.coach"
+	NoticeCoachOwn Key = "notice.coach_own"
+	// NoticeGuardianLinked takes {student} and {after} (the rights); NoticeGuardianFlags {student},
+	// {before} and {after}; NoticeGuardianUnlinked {student}.
+	NoticeGuardianLinked   Key = "notice.guardian_linked"
+	NoticeGuardianFlags    Key = "notice.guardian_flags"
+	NoticeGuardianUnlinked Key = "notice.guardian_unlinked"
+	// NoticeRoles takes {before} and {after} (the role names).
+	NoticeRoles Key = "notice.roles"
 )
+
+// FlagKey is the key of a guardian right's name ("flag.custody"), as the person page shows it.
+func FlagKey(name string) Key { return Key("flag." + name) }
+
+// The names of a guardian's rights (internal/core/people Flags order: custody, academic_view, billing,
+// pickup, consent_authority, info_only).
+var flagNames = map[Locale][6]string{
+	DeCH: {"Sorgerecht", "Schulisches", "Rechnungen", "Abholen", "Einwilligungen", "Nur Information"},
+	FrCH: {"Autorité parentale", "Scolarité", "Factures", "Récupérer", "Consentements", "Information seulement"},
+	ItCH: {"Autorità parentale", "Scuola", "Fatture", "Ritiro", "Consensi", "Solo informazione"},
+	En:   {"Custody", "School matters", "Invoices", "Pick-up", "Consents", "Information only"},
+}
+
+var flagKeys = [6]string{"custody", "academic_view", "billing", "pickup", "consent_authority", "info_only"}
 
 // RoleKey is the key of a role's name ("role.TEACHER"), as the role switcher shows it.
 func RoleKey(name string) Key { return Key("role." + name) }
@@ -51,6 +85,11 @@ func init() {
 	for locale, names := range roleNames {
 		for i, name := range names {
 			catalogs[locale][RoleKey(roleKeys[i])] = name
+		}
+	}
+	for locale, names := range flagNames {
+		for i, name := range names {
+			catalogs[locale][FlagKey(flagKeys[i])] = name
 		}
 	}
 }
@@ -95,10 +134,20 @@ var catalogs = map[Locale]map[Key]string{
 			"Du liest sie nach der Anmeldung hier:\n\n" +
 			"{link}\n\n" +
 			"{school}\n",
-		NoticeTopicCoach:    "Coach-Wechsel",
-		NoticeTopicGuardian: "Verknüpfung und Rechte als Elternteil",
-		NoticeTopicRoles:    "Rollen",
-		NoticeTopicOther:    "Änderung",
+		NoticeTopicCoach:       "Coach-Wechsel",
+		NoticeTopicGuardian:    "Verknüpfung und Rechte als Elternteil",
+		NoticeTopicRoles:       "Rollen",
+		NoticeTopicOther:       "Änderung",
+		NoticeBy:               "{name} ({role})",
+		NoticeBySchool:         "Die Schule",
+		NoticeNobody:           "niemand",
+		NoticeNone:             "keine",
+		NoticeCoach:            "Coach von {student}: {before} → {after}",
+		NoticeCoachOwn:         "Dein Coach: {before} → {after}",
+		NoticeGuardianLinked:   "{student} ist jetzt mit deinem Konto verknüpft. Deine Rechte: {after}",
+		NoticeGuardianFlags:    "Deine Rechte für {student}: {before} → {after}",
+		NoticeGuardianUnlinked: "{student} ist nicht mehr mit deinem Konto verknüpft.",
+		NoticeRoles:            "Deine Rollen: {before} → {after}",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -138,10 +187,20 @@ var catalogs = map[Locale]map[Key]string{
 			"Tu le lis après la connexion ici :\n\n" +
 			"{link}\n\n" +
 			"{school}\n",
-		NoticeTopicCoach:    "Changement de coach",
-		NoticeTopicGuardian: "Lien et droits de parent",
-		NoticeTopicRoles:    "Rôles",
-		NoticeTopicOther:    "Modification",
+		NoticeTopicCoach:       "Changement de coach",
+		NoticeTopicGuardian:    "Lien et droits de parent",
+		NoticeTopicRoles:       "Rôles",
+		NoticeTopicOther:       "Modification",
+		NoticeBy:               "{name} ({role})",
+		NoticeBySchool:         "L’école",
+		NoticeNobody:           "personne",
+		NoticeNone:             "aucun",
+		NoticeCoach:            "Coach de {student} : {before} → {after}",
+		NoticeCoachOwn:         "Ton coach : {before} → {after}",
+		NoticeGuardianLinked:   "{student} est maintenant lié·e à ton compte. Tes droits : {after}",
+		NoticeGuardianFlags:    "Tes droits pour {student} : {before} → {after}",
+		NoticeGuardianUnlinked: "{student} n’est plus lié·e à ton compte.",
+		NoticeRoles:            "Tes rôles : {before} → {after}",
 	},
 	ItCH: {
 		MailMagicLinkSubject: "Il tuo link di accesso per {school}",
@@ -181,10 +240,20 @@ var catalogs = map[Locale]map[Key]string{
 			"Lo leggi dopo l’accesso qui:\n\n" +
 			"{link}\n\n" +
 			"{school}\n",
-		NoticeTopicCoach:    "Cambio di coach",
-		NoticeTopicGuardian: "Collegamento e diritti di genitore",
-		NoticeTopicRoles:    "Ruoli",
-		NoticeTopicOther:    "Modifica",
+		NoticeTopicCoach:       "Cambio di coach",
+		NoticeTopicGuardian:    "Collegamento e diritti di genitore",
+		NoticeTopicRoles:       "Ruoli",
+		NoticeTopicOther:       "Modifica",
+		NoticeBy:               "{name} ({role})",
+		NoticeBySchool:         "La scuola",
+		NoticeNobody:           "nessuno",
+		NoticeNone:             "nessuno",
+		NoticeCoach:            "Coach di {student}: {before} → {after}",
+		NoticeCoachOwn:         "Il tuo coach: {before} → {after}",
+		NoticeGuardianLinked:   "{student} è ora collegato/a al tuo account. I tuoi diritti: {after}",
+		NoticeGuardianFlags:    "I tuoi diritti per {student}: {before} → {after}",
+		NoticeGuardianUnlinked: "{student} non è più collegato/a al tuo account.",
+		NoticeRoles:            "I tuoi ruoli: {before} → {after}",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -224,9 +293,19 @@ var catalogs = map[Locale]map[Key]string{
 			"You can read it after signing in here:\n\n" +
 			"{link}\n\n" +
 			"{school}\n",
-		NoticeTopicCoach:    "Coach change",
-		NoticeTopicGuardian: "Link and rights as a parent",
-		NoticeTopicRoles:    "Roles",
-		NoticeTopicOther:    "Change",
+		NoticeTopicCoach:       "Coach change",
+		NoticeTopicGuardian:    "Link and rights as a parent",
+		NoticeTopicRoles:       "Roles",
+		NoticeTopicOther:       "Change",
+		NoticeBy:               "{name} ({role})",
+		NoticeBySchool:         "The school",
+		NoticeNobody:           "nobody",
+		NoticeNone:             "none",
+		NoticeCoach:            "Coach of {student}: {before} → {after}",
+		NoticeCoachOwn:         "Your coach: {before} → {after}",
+		NoticeGuardianLinked:   "{student} is now linked to your account. Your rights: {after}",
+		NoticeGuardianFlags:    "Your rights for {student}: {before} → {after}",
+		NoticeGuardianUnlinked: "{student} is no longer linked to your account.",
+		NoticeRoles:            "Your roles: {before} → {after}",
 	},
 }

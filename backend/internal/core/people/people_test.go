@@ -327,9 +327,19 @@ func TestCreateStudent(t *testing.T) {
 		Scan(&mirjams, &guardians); err != nil || mirjams != 1 || guardians != 86 {
 		t.Fatalf("%d Mirjams, %d guardians (%v)", mirjams, guardians, err)
 	}
-	var mails int
-	if err := s.pool.QueryRow(ctxBG, `SELECT count(*) FROM background_jobs`).Scan(&mails); err != nil || mails != 0 {
-		t.Fatalf("%d jobs queued: no invitation is sent on saving (%v)", mails, err)
+	// No invitation is sent on saving: the one job is the neutral email of Mirjam's notice that Milan
+	// is now linked to her account (UJ-11.E18); Jana, not yet invited, gets no notice.
+	var kinds []string
+	if err := s.pool.QueryRow(ctxBG, `SELECT coalesce(array_agg(kind ORDER BY kind), '{}') FROM background_jobs`).Scan(&kinds); err != nil ||
+		len(kinds) != 1 || kinds[0] != notify.JobNoticeEmail {
+		t.Fatalf("jobs queued: %v (%v)", kinds, err)
+	}
+	var notices []string
+	if err := s.pool.QueryRow(ctxBG, `
+		SELECT coalesce(array_agg(u.email::text || ' ' || n.kind || ' ' || n.related_id::text), '{}')
+		FROM notifications n JOIN users u USING (user_id)`).Scan(&notices); err != nil ||
+		len(notices) != 1 || notices[0] != "mirjam@example.ch "+notify.KindGuardianLinked+" "+created.GetId() {
+		t.Fatalf("notices: %v (%v)", notices, err)
 	}
 	after, err := s.svc.GetDashboard(ctx, &corev1.GetDashboardRequest{})
 	if err != nil || after.GetNotInvited() != 3 {

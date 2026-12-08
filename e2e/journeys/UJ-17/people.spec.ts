@@ -310,7 +310,9 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     // No invitation is sent on saving.
     await server.quiesce();
     expect(await mail.to(jana.email!)).toEqual([]);
-    expect(await mail.to(mirjam.email)).toEqual([]);
+    // Mirjam gets no invitation, only the neutral email of her notice that Milan is now linked to
+    // her account (UJ-11.E18).
+    expect((await mail.to(mirjam.email)).map((m) => m.subject)).toEqual([`Neue Mitteilung von ${seed.school.name}`]);
   });
 
   test('a staff member added by hand @UJ-17.S9', async ({ page, server, mail, shot }) => {

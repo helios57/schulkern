@@ -125,3 +125,33 @@ func TestAllow_auditRead(t *testing.T) {
 		}
 	}
 }
+
+// A notice about a student is listed only while the reader may still see her (UJ-11.E14).
+func TestSeesStudent(t *testing.T) {
+	guardian := Subject{UserID: "g", Roles: RoleGuardian}
+	teacher := Subject{UserID: "t", Roles: RoleTeacher}
+	office := Subject{UserID: "o", Roles: RoleSecretary}
+	kitchen := Subject{UserID: "k", Roles: RoleKitchenStaff}
+	student := Subject{UserID: "s", Roles: RoleStudentOS}
+	for _, c := range []struct {
+		name string
+		s    Subject
+		f    StudentSight
+		want bool
+	}{
+		{"nobody", Subject{}, StudentSight{Own: true, Guardian: true, Enrolled: true}, false},
+		{"no valid role", Subject{UserID: "x"}, StudentSight{Guardian: true}, false},
+		{"linked guardian", guardian, StudentSight{Guardian: true}, true},
+		{"unlinked guardian of an enrolled child", guardian, StudentSight{Enrolled: true}, false},
+		{"the student herself", student, StudentSight{Own: true}, true},
+		{"another student", student, StudentSight{Enrolled: true}, false},
+		{"teacher, enrolled", teacher, StudentSight{Enrolled: true}, true},
+		{"teacher, left the school", teacher, StudentSight{}, false},
+		{"office, enrolled", office, StudentSight{Enrolled: true}, true},
+		{"kitchen", kitchen, StudentSight{Enrolled: true}, false},
+	} {
+		if got := SeesStudent(c.s, c.f); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}

@@ -98,6 +98,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.
 	"/schulkern.account.v1.AccountService/SetAppearance": everyone,
+	// Own account and notifications: the notification list (slice 1A.9), every signed-in person,
+	// her own entries only (the service refuses another person's: UJ-11.E15).
+	"/schulkern.account.v1.AccountService/ListNotifications":     everyone,
+	"/schulkern.account.v1.AccountService/MarkNotificationsRead": everyone,
 	// School settings: the reads are data the UI needs, for every signed-in role (PROTO-CONTRACTS
 	// §5); saving is the row "School settings, rooms, subjects, time windows, epochs of the year":
 	// ✓ school admin, – everyone else.

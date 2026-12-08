@@ -1,0 +1,63 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="notifications.title">{{ i18n.t('shell.notifications.title') }}</h1>
+    <div class="sk-cluster">
+      <span skChip tone="primary" class="sk-num" data-e2e="notifications.unread">{{ unreadLabel() }}</span>
+      <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('shell.notifications.live') }}</span>
+    </div>
+  </div>
+  @if (store.unread() > 0) {
+    <button skButton [disabled]="busy()" (click)="readAll()" data-e2e="notifications.readAll">
+      <sk-icon name="check" />{{ i18n.t('shell.notifications.readAll') }}
+    </button>
+  }
+</header>
+<p class="sk-sm sk-muted sk-m0 sk-measure">{{ i18n.t('shell.notifications.lead') }}</p>
+@if (failed()) {
+  <p class="sk-sm sk-m0" role="alert" data-e2e="notifications.failed">{{ i18n.t('shell.notifications.failed') }}</p>
+}
+
+@if (store.loaded()) {
+  @if (store.items().length > 0) {
+    <ul
+      class="sk-list sk-measure"
+      [attr.aria-label]="i18n.t('shell.notifications.title')"
+      data-e2e="notifications.list"
+    >
+      @for (n of store.items(); track n.id) {
+        <li class="sk-notice" [attr.data-unread]="n.read ? 'false' : 'true'" data-e2e="notifications.entry">
+          <a class="sk-notice-link" [routerLink]="['/notifications', n.id]" data-e2e="notifications.entry.open">
+            <span class="sk-dot sk-notice-dot" [class.sk-dot--read]="n.read" aria-hidden="true"></span>
+            <span class="sk-list-main">
+              <span class="sk-list-meta"
+                ><span data-e2e="notifications.entry.topic">{{ n.topic }}</span> ·
+                <span class="sk-strong" data-e2e="notifications.entry.state">{{
+                  n.read ? i18n.t('shell.notifications.read') : i18n.t('shell.notifications.new')
+                }}</span></span
+              >
+              <span class="sk-list-title" data-e2e="notifications.entry.what">{{ n.what }}</span>
+              <span class="sk-list-meta sk-num"
+                ><span data-e2e="notifications.entry.by">{{ n.by }}</span> ·
+                <span data-e2e="notifications.entry.when">{{ time(n) }}</span></span
+              >
+              @if (n.message) {
+                <span class="sk-sm" data-e2e="notifications.entry.message">{{
+                  i18n.t('shell.notifications.message', { message: n.message })
+                }}</span>
+              }
+            </span>
+            <sk-icon name="chevron" />
+          </a>
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="sk-empty sk-card sk-measure" data-e2e="notifications.empty">
+      <sk-icon name="bell" />
+      <div class="sk-strong">{{ i18n.t('shell.notifications.empty.title') }}</div>
+      <div>{{ i18n.t('shell.notifications.empty.text') }}</div>
+      <a routerLink="/" data-e2e="notifications.empty.start">{{ i18n.t('shell.notifications.empty.start') }}</a>
+    </div>
+  }
+}
+<p class="sk-xs sk-muted sk-m0 sk-measure">{{ i18n.t('shell.notifications.mailHint') }}</p>
