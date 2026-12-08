@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-08: epoch modules before the rest of 1D
+
+The owner answered open question 5 with yes: after milestone 1C only slice 1D.1 (chore lists, with the PDF writer that 2E.1 needs) is built, then Phase 2 up to milestone 2G; the other 1D slices follow before the surveys of 2H. Status *Milestone* is `1D, 2A`.
+
 ## 2026-12-08: plan in lanes, use cases first
 
 - PLAN Status lists the milestones being built (*Milestone*) and the finished slices explicitly (*Finished slices*, a set that only grows); the step gate (`ci/steps.mjs`) reads both, compares the set with its bases and checks the board builders of §1a and an acyclic *Needs* graph from milestone 1D on.
