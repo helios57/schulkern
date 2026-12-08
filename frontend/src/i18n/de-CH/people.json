@@ -617,7 +617,7 @@
   "address.postalCode": "Postleitzahl",
   "address.town": "Ort",
   "address.country": "Land",
-  "address.help": "Die Adresse gilt für den ganzen Haushalt.",
+  "address.help": "Teilt sie die Adresse mit einem anderen Elternteil, ändert sich nur ihre.",
   "edit.leadGuardian": "Elternteil · Adresse und Telefonnummern",
   "edit.contact": "Adresse und Telefon",
   "edit.contactLead": "Strasse und Hausnummer sind freiwillig; Postleitzahl, Ort und Land braucht jede Adresse.",
@@ -655,5 +655,5 @@
   "import.field.guardian1Contact": "Kontakt Elternteil 1",
   "import.field.guardian2Contact": "Kontakt Elternteil 2",
   "import.problem.value_invalid": "{column} ungültig",
-  "import.todo.value_invalid": "In der Schulverwaltung korrigieren und beim nächsten Abgleich wieder hochladen. Die übrigen Angaben der Zeile werden nicht übernommen."
+  "import.todo.value_invalid": "In der Schulverwaltung korrigieren und beim nächsten Abgleich wieder hochladen. Nur dieses Feld wird nicht übernommen, die übrigen Angaben der Zeile gelten."
 }

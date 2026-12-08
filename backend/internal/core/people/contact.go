@@ -114,12 +114,16 @@ func NormalizePhone(text string) (string, bool) {
 		}
 	}
 	n := b.String()
-	// "+41 (0)79 …": the national 0 in brackets is dropped.
-	n = strings.Replace(n, "+410", "+41", 1)
+	// The international prefix 00 first, then "+41 (0)79 …" and "0041 (0)79 …" lose the national 0
+	// in brackets.
+	if strings.HasPrefix(n, "00") {
+		n = "+" + n[2:]
+	}
+	if strings.HasPrefix(n, "+410") {
+		n = "+41" + n[4:]
+	}
 	switch {
 	case strings.HasPrefix(n, "+"):
-	case strings.HasPrefix(n, "00"):
-		n = "+" + n[2:]
 	case strings.HasPrefix(n, "0"):
 		n = "+41" + n[1:]
 	default:
@@ -462,9 +466,9 @@ func contactOf(ctx context.Context, db Querier, guardianIDs []string) (map[strin
 	return out, nil
 }
 
-// SetGuardianContact stores a guardian's address (in her household, which the other guardians of
-// the household share; a new one when she has none; none when the address is empty) and phone
-// numbers. It returns the contact before and after; changed is false when nothing changed.
+// SetGuardianContact stores a guardian's address (in her household; a new household when she has
+// none or when another guardian shares hers, who keeps the old address; none when the address is
+// empty) and phone numbers. It returns the contact before and after; changed is false when nothing changed.
 func SetGuardianContact(ctx context.Context, db TxDB, guardianID string, next Contact) (before, after Contact, changed bool, err error) {
 	if !isUUID(guardianID) {
 		return Contact{}, Contact{}, false, ErrNotFound
@@ -493,10 +497,19 @@ func SetGuardianContact(ctx context.Context, db TxDB, guardianID string, next Co
 	}
 	if before.Address != next.Address {
 		a := next.Address
+		shared := false
+		if household != nil {
+			if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM guardians WHERE household_id = $1::uuid AND guardian_id <> $2::uuid)`,
+				*household, guardianID).Scan(&shared); err != nil {
+				return Contact{}, Contact{}, false, fmt.Errorf("people: reading a household: %w", err)
+			}
+		}
 		switch {
 		case a.Empty():
 			_, err = db.Exec(ctx, `UPDATE guardians SET household_id = NULL WHERE guardian_id = $1::uuid`, guardianID)
-		case household == nil:
+		case household == nil || shared:
+			// No household yet, or one another guardian still lives in: she gets a household of her
+			// own, and the other guardian keeps hers unchanged.
 			_, err = db.Exec(ctx, `
 				WITH h AS (INSERT INTO households (street, building_number, postal_code, town, country_code)
 				           VALUES (NULLIF($2, ''), NULLIF($3, ''), $4, $5, $6) RETURNING household_id)

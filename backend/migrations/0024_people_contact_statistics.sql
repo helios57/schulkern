@@ -29,6 +29,12 @@ ALTER TABLE households
     ADD CONSTRAINT households_town_length CHECK (char_length(town) <= 35),
     ADD CONSTRAINT households_country_code_check CHECK (country_code ~ '^[A-Z]{2}$');
 
+-- A dry run now keeps its uploaded files sealed with the field keys (AAD run_id:roster_file), so
+-- the families' addresses and AHV numbers never rest in clear text. A dry run the previous binary
+-- stored holds them in clear text: its files go, and it can no longer be committed (the office
+-- uploads the files again).
+UPDATE sync_runs SET files = NULL, committable = false WHERE status = 'DRY_RUN';
+
 -- A class list export is audited (UJ-17.S60): its subject is the school (subject_kind SCHOOL, 0031).
 
 COMMENT ON TABLE guardian_phones IS 'retention: ACADEMIC';

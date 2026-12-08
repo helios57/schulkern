@@ -28,6 +28,8 @@ describe('the contact and statistics data (slice 1A.10)', () => {
     expect(normalizePhone('079 000 11 22')).toBe('+41790001122');
     expect(normalizePhone('+41 (0)79 000 11 22')).toBe('+41790001122');
     expect(normalizePhone('0041 44 000 33 44')).toBe('+41440003344');
+    expect(normalizePhone('0041 (0)79 000 11 22')).toBe('+41790001122');
+    expect(normalizePhone('0041790001122')).toBe('+41790001122');
     expect(normalizePhone('+49 30 1234567')).toBe('+49301234567');
     expect(normalizePhone('044 abc')).toBeUndefined();
     expect(normalizePhone('079 000 11')).toBeUndefined();

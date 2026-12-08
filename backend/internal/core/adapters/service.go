@@ -251,15 +251,20 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 		return nil, err
 	case state == "APPLIED":
 		return nil, nil // committed before: the same answer, nothing changes
-	case !committable:
+	case !committable || len(files) == 0:
 		return nil, errNotCommittable
 	}
 	// The files are what the dry run read; the same files give the same readable result. They are
-	// sealed to their run (an expired run has none and is not committable).
+	// sealed to their run (an expired run has none and is not committable). Files that do not open
+	// (another run's, a key that is gone, a dry run of an older binary in clear text) are not
+	// committed either: the office uploads the files again.
 	if keys == nil {
 		return nil, people.ErrNoFieldKeys
 	}
 	plain, err := keys.Open(files, crypto.AAD(id, fieldFiles))
+	if errors.Is(err, crypto.ErrOpen) {
+		return nil, errNotCommittable
+	}
 	if err != nil {
 		return nil, err
 	}

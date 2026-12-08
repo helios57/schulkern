@@ -183,7 +183,8 @@ export interface SyncRun {
 /**
  * A problem of the files. code is one of: encoding, missing_column (column), columns (a row with
  * the wrong number of fields), value_missing (column), value_invalid (an optional column of slice
- * 1A.10 whose value is none: sex, an ISO code, an AHV number, a phone number, an address), grade_missing, grade_invalid, date_invalid,
+ * 1A.10 whose value is none: sex, an ISO code, an AHV number, a phone number, an address; only that
+ * field is left out, the row applies), grade_missing, grade_invalid, date_invalid,
  * email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in
  * account or of another person), class_unknown_year (no school year today), mail_domain (outside
  * the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin

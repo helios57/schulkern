@@ -53,17 +53,19 @@ func TestNormalizeAHV_checkDigit(t *testing.T) {
 
 func TestNormalizePhone_E164(t *testing.T) {
 	for in, want := range map[string]string{
-		"079 000 11 22":       "+41790001122",
-		"044 000 33 44":       "+41440003344",
-		"+41 79 000 11 22":    "+41790001122",
-		"0041 79 000 11 22":   "+41790001122",
-		"+41 (0)79 000 11 22": "+41790001122",
-		"079/000.11-22":       "+41790001122",
-		"+49 30 1234567":      "+49301234567",
-		"044 abc":             "", // UJ-17.E30
-		"079 000 11":          "", // a Swiss number has nine digits
-		"12345":               "",
-		"+0 12 345 67 89":     "",
+		"079 000 11 22":        "+41790001122",
+		"044 000 33 44":        "+41440003344",
+		"+41 79 000 11 22":     "+41790001122",
+		"0041 79 000 11 22":    "+41790001122",
+		"+41 (0)79 000 11 22":  "+41790001122",
+		"0041 (0)79 000 11 22": "+41790001122",
+		"0041790001122":        "+41790001122",
+		"079/000.11-22":        "+41790001122",
+		"+49 30 1234567":       "+49301234567",
+		"044 abc":              "", // UJ-17.E30
+		"079 000 11":           "", // a Swiss number has nine digits
+		"12345":                "",
+		"+0 12 345 67 89":      "",
 	} {
 		got, ok := people.NormalizePhone(in)
 		if got != want || ok != (want != "") {
@@ -491,5 +493,54 @@ func TestFill_onlyWhatIsEmpty(t *testing.T) {
 	}
 	if lacks, err := people.EmptyGuardianContact(bg, s.pool, "mirjam@example.ch", c); err != nil || lacks {
 		t.Fatalf("still lacks: %v, %v", lacks, err)
+	}
+}
+
+// A guardian who shares her household with another moves alone: she gets a household of her own,
+// the other guardian keeps the old address; a household she lives in alone changes in place.
+func TestGuardianContact_sharedHousehold(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	reto, _ := s.guardian("reto@example.ch")
+	sandra, _ := s.guardian("sandra@example.ch")
+	var household string
+	if err := s.pool.QueryRow(bg, `
+		WITH h AS (INSERT INTO households (street, building_number, postal_code, town, country_code)
+		           VALUES ('Dorfstrasse', '1', '1700', 'Fribourg', 'CH') RETURNING household_id)
+		UPDATE guardians SET household_id = (SELECT household_id FROM h) WHERE guardian_id = ANY($1::uuid[])
+		RETURNING household_id::text`, []string{reto, sandra}).Scan(&household); err != nil {
+		t.Fatal(err)
+	}
+	move := func(n int, id, town string) {
+		t.Helper()
+		if _, err := s.svc.UpdateGuardianContact(ctx, &corev1.UpdateGuardianContactRequest{IdempotencyKey: key(n), Id: id,
+			Address: &corev1.Address{Street: "Seefeldstrasse", BuildingNumber: "42", PostalCode: "8008", Town: town, CountryCode: "CH"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	move(1, reto, "Zürich")
+	if p := s.person(sandra); p.GetAddress().GetTown() != "Fribourg" || p.GetAddress().GetStreet() != "Dorfstrasse" {
+		t.Fatalf("Sandra moved too: %v", p.GetAddress())
+	}
+	if p := s.person(reto); p.GetAddress().GetTown() != "Zürich" {
+		t.Fatalf("Reto: %v", p.GetAddress())
+	}
+	var retoHousehold string
+	if err := s.pool.QueryRow(bg, `SELECT household_id::text FROM guardians WHERE guardian_id = $1::uuid`, reto).Scan(&retoHousehold); err != nil {
+		t.Fatal(err)
+	}
+	if retoHousehold == household {
+		t.Fatal("Reto kept the shared household")
+	}
+	// Alone in his household now: a change stays in it.
+	move(2, reto, "Zürich-Riesbach")
+	if n := s.count(`SELECT count(*) FROM guardians WHERE guardian_id = $1::uuid AND household_id = $2::uuid`, reto, retoHousehold); n != 1 {
+		t.Fatal("a household of his own was replaced")
+	}
+	if n := s.count(`SELECT count(*) FROM households`); n != 2 {
+		t.Fatalf("%d households", n)
+	}
+	if p := s.person(sandra); p.GetAddress().GetTown() != "Fribourg" {
+		t.Fatalf("Sandra: %v", p.GetAddress())
 	}
 }

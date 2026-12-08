@@ -617,7 +617,7 @@
   "address.postalCode": "Postal code",
   "address.town": "Town",
   "address.country": "Country",
-  "address.help": "The address applies to the whole household.",
+  "address.help": "If she shares the address with another guardian, only hers changes.",
   "edit.leadGuardian": "Guardian · address and phone numbers",
   "edit.contact": "Address and phone",
   "edit.contactLead": "Street and building number are optional; every address needs postal code, town and country.",
@@ -655,5 +655,5 @@
   "import.field.guardian1Contact": "Guardian 1 contact",
   "import.field.guardian2Contact": "Guardian 2 contact",
   "import.problem.value_invalid": "{column} not valid",
-  "import.todo.value_invalid": "Correct it in the school administration and upload again at the next sync. The rest of the row is not applied."
+  "import.todo.value_invalid": "Correct it in the school administration and upload again at the next sync. Only this field is left out; the rest of the row applies."
 }

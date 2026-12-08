@@ -10,6 +10,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -17,6 +18,7 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
+	"github.com/helios57/schulkern/backend/migrations"
 )
 
 // The optional columns of students.csv (slice 1A.10; DATA-MODEL, Roster files): the statistics and
@@ -98,7 +100,7 @@ func TestRoster_optionalColumns(t *testing.T) {
 	}
 
 	run := s.apply(ctx, dry.GetId())
-	if run.GetNewCount() != 1 {
+	if run.GetNewCount() != 2 {
 		t.Fatalf("%+v %v", countsOf(run), run.GetIssues())
 	}
 	var sex, nationality, sealed string
@@ -125,8 +127,14 @@ func TestRoster_optionalColumns(t *testing.T) {
 		JOIN users u USING (user_id) WHERE u.email LIKE '%.sommer@example.ch'`); got != "MOBILE +41790001122,WORK +41440003344" {
 		t.Fatalf("phones: %s", got)
 	}
-	if n := s.num(`SELECT count(*) FROM students WHERE external_id = 'S-3002'`); n != 0 {
-		t.Fatal("the row with errors was imported")
+	// Mo's row applies without its bad fields: no sex, no AHV number; Eva keeps the number and the
+	// address of Lou's row, the bad ones of Mo's row are left out.
+	if n := s.num(`SELECT count(*) FROM students WHERE external_id = 'S-3002' AND sex IS NULL AND ahv_number_sealed IS NULL`); n != 1 {
+		t.Fatal("Mo was not imported without the bad fields")
+	}
+	if n := s.num(`SELECT count(*) FROM student_guardians sg JOIN students st USING (student_id) JOIN guardians g USING (guardian_id)
+		JOIN users u ON u.user_id = g.user_id WHERE st.external_id = 'S-3002' AND u.email = 'eva.sommer@example.ch'`); n != 1 {
+		t.Fatal("Eva is not linked to Mo")
 	}
 	// A sync writes no audit rows (DATA-MODEL, Roster files).
 	if n := s.num(`SELECT count(*) FROM admin_audit_log`); n != 0 {
@@ -168,7 +176,7 @@ func TestRoster_storedFilesSealedAndExpired(t *testing.T) {
 		first.GetId(), second.GetId()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: first.GetId()}); status.Code(err) != codes.Internal {
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: first.GetId()}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("a transplanted file: %v", err)
 	}
 	// After a day the uncommitted run has no files and cannot be committed; nothing was applied.
@@ -208,5 +216,51 @@ func TestRoster_storedFilesSealedAndExpired(t *testing.T) {
 	bare := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "")
 	if _, err := bare.DryRunRoster(ctx, &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("without field keys: %v", err)
+	}
+}
+
+// A dry run the previous binary stored holds its files in clear text: migration 0024 removes them,
+// and such files are never committed (FAILED_PRECONDITION "not_committable": upload again).
+func TestRoster_dryRunOfThePreviousBinary(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	students, staff := seed.RosterFiles()
+	plain, err := proto.Marshal(&corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := s.dryRun(ctx, students, staff)
+	if _, err := s.pool.Exec(bg, `UPDATE sync_runs SET files = $2 WHERE run_id = $1::uuid`, run.GetId(), plain); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}); status.Code(err) != codes.FailedPrecondition ||
+		!strings.Contains(err.Error(), "not_committable") {
+		t.Fatalf("clear-text files: %v", err)
+	}
+	// The statement of migration 0024 for such runs.
+	sql, err := migrations.FS.ReadFile("0024_people_contact_statistics.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var statement string
+	for _, line := range strings.Split(string(sql), "\n") {
+		if strings.HasPrefix(line, "UPDATE sync_runs") {
+			statement = line
+		}
+	}
+	if statement == "" {
+		t.Fatal("0024 has no statement for the stored dry runs")
+	}
+	if _, err := s.pool.Exec(bg, statement); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.num(`SELECT count(*) FROM sync_runs WHERE status = 'DRY_RUN' AND (files IS NOT NULL OR committable)`); n != 0 {
+		t.Fatalf("%d dry runs keep files", n)
+	}
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("after the migration: %v", err)
+	}
+	if n := s.num(`SELECT count(*) FROM sync_runs WHERE status = 'APPLIED'`); n != 0 {
+		t.Fatal("a run was committed")
 	}
 }

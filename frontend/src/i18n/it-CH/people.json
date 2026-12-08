@@ -617,7 +617,7 @@
   "address.postalCode": "Numero postale",
   "address.town": "Località",
   "address.country": "Paese",
-  "address.help": "L'indirizzo vale per tutta l'economia domestica.",
+  "address.help": "Se condivide l'indirizzo con un altro genitore, cambia solo il suo.",
   "edit.leadGuardian": "Genitore · indirizzo e numeri di telefono",
   "edit.contact": "Indirizzo e telefono",
   "edit.contactLead": "Via e numero civico sono facoltativi; ogni indirizzo richiede numero postale, località e paese.",
@@ -655,5 +655,5 @@
   "import.field.guardian1Contact": "Contatto genitore 1",
   "import.field.guardian2Contact": "Contatto genitore 2",
   "import.problem.value_invalid": "{column} non valido",
-  "import.todo.value_invalid": "Correggere nell'amministrazione scolastica e caricare di nuovo alla prossima sincronizzazione. Gli altri dati della riga non vengono ripresi."
+  "import.todo.value_invalid": "Correggere nell'amministrazione scolastica e caricare di nuovo alla prossima sincronizzazione. Solo questo campo non viene ripreso, gli altri dati della riga valgono."
 }

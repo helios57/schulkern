@@ -138,7 +138,8 @@ type MasterDataServiceClient interface {
 	// it, INVALID_ARGUMENT "email" for a bad address.
 	CorrectEmail(ctx context.Context, in *CorrectEmailRequest, opts ...grpc.CallOption) (*CorrectEmailResponse, error)
 	// Sets a guardian's household address and phone numbers (slice 1A.10, UJ-17.S59): the address
-	// of her household (shared with the other guardians of the household), Type S (postal code, town
+	// of her household (when another guardian shares the household, she gets one of her own and the
+	// other keeps the old address), Type S (postal code, town
 	// and country required, street and building number optional; absent removes it), and at most
 	// one number per kind in E.164. INVALID_ARGUMENT names the field ("postal_code", "town",
 	// "country_code", "street", "building_number", "phone:MOBILE", …); NOT_FOUND for anyone but a
@@ -470,7 +471,8 @@ type MasterDataServiceServer interface {
 	// it, INVALID_ARGUMENT "email" for a bad address.
 	CorrectEmail(context.Context, *CorrectEmailRequest) (*CorrectEmailResponse, error)
 	// Sets a guardian's household address and phone numbers (slice 1A.10, UJ-17.S59): the address
-	// of her household (shared with the other guardians of the household), Type S (postal code, town
+	// of her household (when another guardian shares the household, she gets one of her own and the
+	// other keeps the old address), Type S (postal code, town
 	// and country required, street and building number optional; absent removes it), and at most
 	// one number per kind in E.164. INVALID_ARGUMENT names the field ("postal_code", "town",
 	// "country_code", "street", "building_number", "phone:MOBILE", …); NOT_FOUND for anyone but a

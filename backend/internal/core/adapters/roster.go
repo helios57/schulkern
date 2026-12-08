@@ -282,13 +282,15 @@ type rosterRun struct {
 	tx    pgx.Tx
 	write bool
 	// keys seal the AHV numbers the optional column brings (slice 1A.10).
-	keys   *crypto.Keys
-	now    time.Time
-	actor  Actor
-	domain notify.MailDomain
-	snap   *snapshot
-	report *corev1.SyncRun
-	issues []issue
+	keys *crypto.Keys
+	// fieldIssues are the problems of the row being read that leave out only their field.
+	fieldIssues []issue
+	now         time.Time
+	actor       Actor
+	domain      notify.MailDomain
+	snap        *snapshot
+	report      *corev1.SyncRun
+	issues      []issue
 	// seen are the external IDs the files hold (also those of rows with an error).
 	seenStudents, seenStaff map[string]bool
 	// changedStudents are the students whose record the commit changed (announced live).
@@ -322,6 +324,12 @@ type studentIn struct {
 // admin reports whether the school admin runs the sync: only she adds staff and links guardians
 // (PROFILES §3, "Roles, staff lifecycle, guardian links and flags").
 func (r *rosterRun) admin() bool { return r.actor.Roles.Has(authz.RoleSchoolAdmin) }
+
+// fieldProblem records a problem of one optional field (slice 1A.10): the report lists it, but the
+// row is not held back by it (studentRow adds these after judging the row).
+func (r *rosterRun) fieldProblem(file string, line int, column, code, externalID string) {
+	r.fieldIssues = append(r.fieldIssues, issue{file: file, line: line, column: column, code: code, externalID: externalID})
+}
 
 func (r *rosterRun) problem(file string, line int, column, code, externalID string) {
 	r.issues = append(r.issues, issue{file: file, line: line, column: column, code: code, externalID: externalID})
@@ -507,7 +515,12 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 		}
 		in.guardians = append(in.guardians, g)
 	}
-	return in, len(r.issues) == before
+	// A bad optional value (slice 1A.10) is a problem of its field only: the field is left out and
+	// the row still applies.
+	ok := len(r.issues) == before
+	r.issues = append(r.issues, r.fieldIssues...)
+	r.fieldIssues = nil
+	return in, ok
 }
 
 // students compares the rows of students.csv and writes the valid ones when the run commits.
@@ -727,8 +740,8 @@ func (r *rosterRun) guardians(in studentIn, st *student, listLinks bool) error {
 	return nil
 }
 
-// statistics checks the optional statistics columns of a row; a bad value is a problem of its column
-// (recorded) and is not used.
+// statistics checks the optional statistics columns of a row; a bad value is a problem of its field
+// (recorded) and is left out, the row still applies.
 func (r *rosterRun) statistics(row record, ext string) people.Statistics {
 	var out people.Statistics
 	for _, c := range []struct {
@@ -757,7 +770,7 @@ func (r *rosterRun) statistics(row record, ext string) people.Statistics {
 		}
 		checked, err := people.CheckStatistics(one)
 		if err != nil {
-			r.problem(FileStudents, row.line, c.column, "value_invalid", ext)
+			r.fieldProblem(FileStudents, row.line, c.column, "value_invalid", ext)
 			continue
 		}
 		*c.into = checked.Sex + checked.Nationality + checked.FirstLanguage + checked.CurriculumStatus + checked.AHV
@@ -766,7 +779,7 @@ func (r *rosterRun) statistics(row record, ext string) people.Statistics {
 }
 
 // guardianContact checks a guardian's optional contact columns; a bad number or an incomplete
-// address is a problem of its column (recorded) and is not used.
+// address is a problem of its field (recorded) and is left out, the row still applies.
 func (r *rosterRun) guardianContact(row record, slot, ext string) people.Contact {
 	var c people.Contact
 	for _, p := range phoneColumns {
@@ -776,7 +789,7 @@ func (r *rosterRun) guardianContact(row record, slot, ext string) people.Contact
 		}
 		n, ok := people.NormalizePhone(v)
 		if !ok {
-			r.problem(FileStudents, row.line, slot+p[0], "value_invalid", ext)
+			r.fieldProblem(FileStudents, row.line, slot+p[0], "value_invalid", ext)
 			continue
 		}
 		c.Phones = append(c.Phones, people.Phone{Kind: p[1], Number: n})
@@ -787,7 +800,7 @@ func (r *rosterRun) guardianContact(row record, slot, ext string) people.Contact
 		field := strings.TrimPrefix(err.Error(), people.ErrInvalid.Error()+": ")
 		column := map[string]string{"street": "_street", "building_number": "_building_number", "postal_code": "_postal_code",
 			"town": "_town", "country_code": "_country"}[field]
-		r.problem(FileStudents, row.line, slot+column, "value_invalid", ext)
+		r.fieldProblem(FileStudents, row.line, slot+column, "value_invalid", ext)
 		return c
 	}
 	c.Address = a

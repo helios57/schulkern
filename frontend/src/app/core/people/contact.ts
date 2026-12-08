@@ -26,9 +26,10 @@ export function normalizePhone(text: string): string | undefined {
   const trimmed = text.trim();
   if (!/^\+?[0-9 .\-/()]+$/.test(trimmed)) return undefined;
   let n = (trimmed.startsWith('+') ? '+' : '') + trimmed.replace(/[^0-9]/g, '');
-  n = n.replace(/^\+410/, '+41');
+  // The international prefix 00 first, then "+41 (0)79 …" and "0041 (0)79 …" lose the national 0.
   if (n.startsWith('00')) n = '+' + n.slice(2);
-  else if (/^0/.test(n)) n = '+41' + n.slice(1);
+  n = n.replace(/^\+410/, '+41');
+  if (/^0/.test(n)) n = '+41' + n.slice(1);
   else if (!n.startsWith('+')) return undefined;
   if (!/^\+[1-9][0-9]{6,14}$/.test(n)) return undefined;
   if (n.startsWith('+41') && n.length !== 12) return undefined;
