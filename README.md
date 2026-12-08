@@ -19,7 +19,7 @@ QR-bills and privacy — one installation per school, a single Go binary on a 1 
 ![Hardware](https://img.shields.io/badge/runs%20on-1%20vCPU%20·%201%20GB-F59E0B?style=flat-square)
 ![Made in Switzerland](https://img.shields.io/badge/made%20for-🇨🇭%20Switzerland-D52B1E?style=flat-square)
 
-[**Why**](#-why-schulkern) · [**What it does**](#-what-it-does) · [**How it works**](#-how-it-works) · [**Numbers**](#-the-numbers-we-hold-ourselves-to) · [**Docs**](#-documentation-map) · [**Roadmap**](#-roadmap)
+[**Why**](#-why-schulkern) · [**What it does**](#-what-it-does) · [**How it works**](#-how-it-works) · [**Numbers**](#-the-numbers-we-hold-ourselves-to) · [**Install**](#-installation) · [**Videos**](#-demo-and-videos) · [**Docs**](#-documentation-map) · [**Roadmap**](#-roadmap)
 
 </div>
 
@@ -175,6 +175,95 @@ Private schools in Switzerland fall directly under the revised Federal Act on Da
 - ✂️ **Minimisation at serialization:** the kitchen tablet *cannot* receive a diagnosis, the bus driver sees phone numbers only during the trip, and emails or push notifications never contain absence reasons.
 - 🗑️ **Retention is code:** every data category has a deletion date, and expired data is deleted or anonymised nightly.
 - 🇨🇭 **Self-hosted in Switzerland or the EU,** with no tracking, no third-party captcha and no analytics.
+
+---
+
+## 📦 Installation
+
+One installation per school: the release image, PostgreSQL 18 and a backup service, started with Docker Compose from [`deploy/compose.production.yaml`](deploy/compose.production.yaml). Details and the reasons behind each step: [`OPERATIONS-AND-DEPLOYMENT`](docs/architecture/OPERATIONS-AND-DEPLOYMENT.md).
+
+**1. Prerequisites**
+
+- A small Linux server (1–2 vCPU, 1–2 GB RAM) in Switzerland or the EU with Docker and the Compose plugin.
+- A DNS name for the school, e.g. `school.example.ch`, and a reverse proxy on the host that terminates TLS and forwards to `127.0.0.1:8080` (the app speaks plain HTTP on that one port).
+- An SMTP relay and a sender address: sign-in links, notices and alerts go out by email.
+- The file `deploy/compose.production.yaml` from this repository and the image reference (`name:tag@sha256:digest`) of the release you install.
+
+**2. The env file** (outside the repository, readable only by the operator)
+
+```sh
+SCHULKERN_IMAGE=<image>:<tag>@sha256:<digest>
+SCHULKERN_ENV=production
+SCHULKERN_BASE_URL=https://school.example.ch
+SCHULKERN_FEATURES=epochs                     # empty = core only
+POSTGRES_PASSWORD=<random>
+SCHULKERN_APP_DB_PASSWORD=<random>
+SCHULKERN_FIELD_KEYS=v1:<64 hex characters>   # e.g. v1:$(openssl rand -hex 32); keep an offline copy
+SMTP_HOST=smtp.example.ch
+SMTP_PORT=587
+SMTP_FROM=schule@example.ch
+SMTP_USER=<optional>
+SMTP_PASSWORD=<optional>
+SCHULKERN_OPERATOR_EMAIL=it@example.ch        # backup alerts and restore-test results
+# SCHULKERN_PUBLISH=127.0.0.1:8080            # where the app listens on the host (the default)
+```
+
+Without `SCHULKERN_FIELD_KEYS` the server refuses to start in production, and without the key the two-factor secrets (and later the health data) of a restored backup are unreadable: keep it in a password manager and on paper.
+
+**3. First start**
+
+```sh
+docker compose --env-file /etc/schulkern/schulkern.env -f deploy/compose.production.yaml up -d
+```
+
+PostgreSQL starts on an internal network without a port on the host; the `bootstrap` service creates the database roles (on every `up`), the app applies its migrations, and the `backup` service begins its hourly runs. The app is ready when `https://school.example.ch/readyz` answers.
+
+**4. The first school admin** (once)
+
+```sh
+docker compose --env-file /etc/schulkern/schulkern.env -f deploy/compose.production.yaml \
+  run --rm --no-deps app init --school-name "Spiel-Schule" --admin-email admin@example.ch
+```
+
+Optional: `--school-short-name`, `--admin-first-name`, `--admin-last-name`, `--admin-locale de-CH|fr-CH|it-CH|en`. The running server emails the sign-in link to that address (the link is never printed); the admin signs in, sets up the second factor and invites everyone else from the app. A second `init` refuses and changes nothing.
+
+**5. Backups and the restore test**
+
+The `backup` service runs `schulkern backup` every hour into the `backups` volume and `schulkern restore-test` every Sunday at 03:00; the server emails the operator when the newest backup is older than 26 hours. Mirror the `backups` volume off-site. By hand:
+
+```sh
+compose="docker compose --env-file /etc/schulkern/schulkern.env -f deploy/compose.production.yaml"
+$compose exec backup /work/schulkern backup --tag manual
+$compose exec backup /work/schulkern restore-test
+```
+
+A full restore goes into a new, empty database: stop the app, recreate the database, run bootstrap, restore (the newest backup, or `--backup <name>`), start the app.
+
+```sh
+$compose stop app
+$compose exec postgres psql -U postgres -d postgres -c 'DROP DATABASE schulkern WITH (FORCE)' -c 'CREATE DATABASE schulkern'
+$compose run --rm bootstrap
+$compose exec backup /work/schulkern restore
+$compose start app
+```
+
+**6. Updates**
+
+Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference.
+
+```sh
+$compose exec backup /work/schulkern backup --tag pre-upgrade
+# set SCHULKERN_IMAGE to the new release's name:tag@sha256:digest
+$compose up -d
+```
+
+`ci/compose-smoke.sh` runs exactly this setup (up, init, backup, restore test, full restore) in CI.
+
+---
+
+## 🎬 Demo and Videos
+
+Every GitHub release comes with how-to videos of the user journeys, recorded from the journey tests themselves, one per journey and language, and with the making-of video. Find them on the [releases page](../../releases), and try the public demo at [schulkern.ch](https://schulkern.ch). How the project was built, prompt by prompt: [`docs/making-of/`](docs/making-of/README.md).
 
 ---
 
