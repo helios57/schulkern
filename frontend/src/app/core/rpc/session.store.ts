@@ -3,9 +3,16 @@ import { Router } from '@angular/router';
 import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
 import { firstValueFrom } from 'rxjs';
+import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
+import { Appearance } from '../appearance/appearance';
+import { fromWire } from '../appearance/wire';
 import { School } from '../school';
+import { EventStream } from './events';
 import { socketUrl } from './rpc';
+
+/** The live change of the person's appearance and language (AccountService.SetAppearance). */
+export const APPEARANCE_CHANGED = 'schulkern.account.v1.AppearanceChanged';
 
 /**
  * Who is signed in, as the server says over the socket (SessionService.WhoAmI): name, roles,
@@ -19,6 +26,7 @@ export class SessionStore {
   private readonly router = inject(Router);
   private readonly location = inject(DOCUMENT).location;
   private readonly school = inject(School);
+  private readonly appearance = inject(Appearance);
 
   /** The connection state of the shared socket (connecting, connected, reconnecting, auth_failed …). */
   readonly connection = injectConnection(this.client);
@@ -44,14 +52,41 @@ export class SessionStore {
     // start page on a demo instance).
     const failures = this.client.authFailure$.subscribe(() => {
       this.me.set(null);
+      this.appearance.release();
       void this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
     });
-    inject(DestroyRef).onDestroy(() => failures.unsubscribe());
+    // The person changed her appearance or language on another device (or in another tab): this one
+    // follows live (UJ-11.S8, S13).
+    // After a gap the stream cannot replay, WhoAmI tells the current choice.
+    const stream = inject(EventStream, { optional: true });
+    const changes = stream?.of(APPEARANCE_CHANGED).subscribe((event) => {
+      const change = AppearanceChanged.decode(event.payload);
+      void this.appearance.adopt(fromWire(change.appearance, change.locale), event.rowVersion);
+    });
+    const snapshots = stream?.snapshots.subscribe(() => void this.reload());
+    inject(DestroyRef).onDestroy(() => {
+      failures.unsubscribe();
+      changes?.unsubscribe();
+      snapshots?.unsubscribe();
+    });
   }
 
   /** Switches to the view of another of the person's roles. */
   choose(role: Role): void {
     this.chosen.set(role);
+  }
+
+  /** Asks WhoAmI again and takes the appearance it reports, if newer than the one held. */
+  private async reload(): Promise<void> {
+    try {
+      const me = await firstValueFrom(
+        this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
+      );
+      await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
+      this.me.set(me);
+    } catch (error) {
+      console.warn('WhoAmI did not answer', error);
+    }
   }
 
   /**
@@ -71,6 +106,10 @@ export class SessionStore {
       const me = await firstValueFrom(
         this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
       );
+      // The person's appearance and language apply before the shell renders; WhoAmI is the
+      // authority at the start, whoever was signed in on this device before.
+      this.appearance.release();
+      await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
       this.me.set(me);
       return true;
     } catch (error) {

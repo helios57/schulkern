@@ -20,6 +20,7 @@ const whoAmI = (features: string[]): WhoAmIResponse => ({
   locale: 'de-CH',
   env: 'development',
   build: 'dev',
+  appearanceVersion: 0n,
 });
 
 @Component({ template: '<p data-e2e="fixture.page"></p>' })

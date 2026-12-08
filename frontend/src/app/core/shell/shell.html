@@ -31,6 +31,9 @@
           }
           <span class="sk-account-sep" role="separator"></span>
         }
+        <a routerLink="/account/appearance" (click)="closeMenu()" data-e2e="shell.account.appearance">{{
+          i18n.t('shell.account.appearance')
+        }}</a>
         <button type="button" [disabled]="leaving()" (click)="signOut()" data-e2e="shell.account.signout">
           {{ i18n.t('shell.account.signout') }}
         </button>

@@ -60,7 +60,7 @@
 
 ### `UJ-11.S13` — Language Follows the User
 1. **Action:** `UP-01` switches the language to *IT* under *Darstellung* (screens: `Appearance`, `Account`).
-2. **Expected:** The whole UI is Italian at once, on her other open device too; dates stay `dd.MM.yyyy`. The next email to her and the next PDF she exports are Italian. Other users are unaffected.
+2. **Expected:** The whole UI is Italian at once, on her other open device too; dates stay `dd.MM.yyyy`. The next email to her and the next PDF she exports are Italian (the PDF from the first PDF export, the epoch report of Phase 2). Other users are unaffected.
 
 ### `UJ-11.S14` — Set a Password from the Account Page
 1. **Action:** `UP-01` sets a password of 14 characters under *Anmeldemethoden*, signs out and signs in with *Mit Passwort anmelden* (screens: `Account`, `Login`).

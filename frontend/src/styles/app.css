@@ -1,5 +1,7 @@
 /* App-only rules that the design boards express with their frame or with inline styles (the app has
    neither: the CSP is style-src 'self'). Semantic tokens only, no colour literals. */
+/* The own account (slice 1C.2): language switch and board Appearance, bundled into this one stylesheet. */
+@import './account.css';
 html,
 body {
   height: 100%;

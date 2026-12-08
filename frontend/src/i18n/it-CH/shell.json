@@ -23,5 +23,15 @@
   "test.chip": "Versione di prova · Build {build}",
   "demo.marker": "Demo",
   "demo.note": "Dati inventati, reimpostati ogni notte",
-  "demo.switch": "Cambia ruolo"
+  "demo.switch": "Cambia ruolo",
+  "account.appearance": "Aspetto",
+  "lang.label": "Lingua",
+  "lang.short.de-CH": "DE",
+  "lang.short.fr-CH": "FR",
+  "lang.short.it-CH": "IT",
+  "lang.short.en": "EN",
+  "lang.name.de-CH": "Deutsch",
+  "lang.name.fr-CH": "Français",
+  "lang.name.it-CH": "Italiano",
+  "lang.name.en": "English"
 }

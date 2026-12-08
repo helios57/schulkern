@@ -23,5 +23,15 @@
   "test.chip": "Testversion · Build {build}",
   "demo.marker": "Demo",
   "demo.note": "Erfundene Daten, jede Nacht zurückgesetzt",
-  "demo.switch": "Rolle wechseln"
+  "demo.switch": "Rolle wechseln",
+  "account.appearance": "Darstellung",
+  "lang.label": "Sprache",
+  "lang.short.de-CH": "DE",
+  "lang.short.fr-CH": "FR",
+  "lang.short.it-CH": "IT",
+  "lang.short.en": "EN",
+  "lang.name.de-CH": "Deutsch",
+  "lang.name.fr-CH": "Français",
+  "lang.name.it-CH": "Italiano",
+  "lang.name.en": "English"
 }

@@ -191,8 +191,15 @@ test.describe('@smoke shell', () => {
     const unchanged = await request.get('/theme.css', { headers: { 'If-None-Match': theme.headers()['etag'] ?? '' } });
     expect(unchanged.status()).toBe(304);
 
-    // Every script and stylesheet of the build is fingerprinted, the lazy chunks and the font included.
-    const assets = linked.filter((asset) => asset !== 'theme.css');
+    // The boot script (public/boot.js: the appearance before the first paint, slice 1C.2) is no
+    // file the build fingerprints: index.html names it by its plain name, so it is revalidated too.
+    expect(linked).toContain('boot.js');
+    const boot = await request.get('/boot.js');
+    expect(boot.headers()['cache-control']).toBe('no-cache');
+    expect(boot.headers()['etag']).toMatch(/^"[0-9a-f]{24}(-gz)?"$/);
+
+    // Every other script and stylesheet of the build is fingerprinted, the lazy chunks and the font included.
+    const assets = linked.filter((asset) => asset !== 'theme.css' && asset !== 'boot.js');
     expect(assets.length).toBeGreaterThan(1);
     const main = await (await request.get('/' + assets.find((a) => a.startsWith('main-'))!)).text();
     const lazy = [...main.matchAll(/["'`]\.\/(chunk-[\w-]+\.js)["'`]/g)].map((m) => m[1]!);

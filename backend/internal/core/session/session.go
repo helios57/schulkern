@@ -47,6 +47,17 @@ type Service struct {
 	features func() []string
 	env      string
 	build    string
+	prefs    Preferences
+}
+
+// Preferences reads a session's personal appearance, locale and their version (internal/core/account).
+type Preferences func(ctx context.Context, userID, sessionID string) (*corev1.Appearance, string, int64, error)
+
+// WithPreferences sets where WhoAmI reads the appearance and the locale from (slice 1C.2). Without it,
+// WhoAmI reports the defaults and the account's locale.
+func (s *Service) WithPreferences(p Preferences) *Service {
+	s.prefs = p
+	return s
 }
 
 // Installation sets what WhoAmI reports about the installation: SCHULKERN_ENV and the build ID.
@@ -78,19 +89,26 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 		return nil, status.Error(codes.Internal, "internal")
 	}
 	today := s.clock.Now().In(clock.Zurich)
+	appearance := &corev1.Appearance{Scheme: corev1.Scheme_SCHEME_DEVICE, Contrast: corev1.Contrast_CONTRAST_NORMAL, TextSize: 100}
+	locale, version := id.Locale, int64(0)
+	if s.prefs != nil {
+		if appearance, locale, version, err = s.prefs(ctx, id.UserID, p.SessionID); err != nil {
+			return nil, status.Error(codes.Internal, "internal")
+		}
+	}
 	return &corev1.WhoAmIResponse{
-		UserId:    id.UserID,
-		FirstName: id.FirstName,
-		LastName:  id.LastName,
-		Email:     id.Email,
-		Roles:     Roles(id.Roles),
-		Features:  s.features(),
-		Today:     &commonv1.LocalDate{Year: int32(today.Year()), Month: int32(today.Month()), Day: int32(today.Day())},
-		// Stored per person from slice 1C.2 (users.appearance); until then the defaults.
-		Appearance: &corev1.Appearance{Scheme: corev1.Scheme_SCHEME_DEVICE, Contrast: corev1.Contrast_CONTRAST_NORMAL, TextSize: 100},
-		Locale:     id.Locale,
-		Env:        s.env,
-		Build:      s.build,
+		UserId:            id.UserID,
+		FirstName:         id.FirstName,
+		LastName:          id.LastName,
+		Email:             id.Email,
+		Roles:             Roles(id.Roles),
+		Features:          s.features(),
+		Today:             &commonv1.LocalDate{Year: int32(today.Year()), Month: int32(today.Month()), Day: int32(today.Day())},
+		Appearance:        appearance,
+		Locale:            locale,
+		AppearanceVersion: version,
+		Env:               s.env,
+		Build:             s.build,
 	}, nil
 }
 

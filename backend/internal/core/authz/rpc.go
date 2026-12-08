@@ -17,6 +17,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/ListClasses":   ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CreateStudent": ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CreateStaff":   ActionStaffAndLinks,
+	// The own appearance and language (slice 1C.2): always the caller's own account.
+	"/schulkern.account.v1.AccountService/SetAppearance": ActionOwnSession,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

@@ -1,0 +1,79 @@
+/* The own account (slice 1C.2): the login page's language switch and the Appearance board. What the
+   boards express with inline styles. Semantic tokens only, no colour literals. */
+
+/* The login page: the language switch at the top right, the card centred below (board Login). */
+.sk-login {
+  display: contents;
+}
+
+.sk-auth-lang {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A segmented choice whose segments wrap to a second line in narrow columns and long languages. */
+.sk-seg--wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* Board Appearance: the settings and the preview side by side from 680 px, stacked below. */
+.sk-appearance-form {
+  flex: 1 1 320px;
+  min-width: 0;
+  gap: 20px;
+}
+
+.sk-appearance-preview {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-switch-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-appearance-foot {
+  gap: 6px;
+}
+
+.sk-appearance-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sk-appearance-status .sk-i {
+  width: 16px;
+  height: 16px;
+}
+
+.sk-appearance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-appearance-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sk-appearance-card-title {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.sk-appearance-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

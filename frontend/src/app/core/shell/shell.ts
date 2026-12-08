@@ -106,6 +106,10 @@ export class Shell {
 
   protected choose(role: Role): void {
     this.session.choose(role);
+    this.closeMenu();
+  }
+
+  protected closeMenu(): void {
     this.menu()?.nativeElement.removeAttribute('open');
   }
 

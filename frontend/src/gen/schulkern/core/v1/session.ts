@@ -213,11 +213,17 @@ export interface WhoAmIResponse {
   env: string;
   /** The build the server runs: the short commit SHA, "dev" for a build without one. */
   build: string;
+  /**
+   * The version of the appearance and locale (users.appearance_version): live changes
+   * (schulkern.account.v1.AppearanceChanged) that are not newer are dropped.
+   */
+  appearanceVersion: bigint;
 }
 
 /**
  * Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
- * Stored per person from slice 1C.2; until then every person has the defaults.
+ * Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
+ * device, normal, 100.
  */
 export interface Appearance {
   scheme: Scheme;
@@ -291,6 +297,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     locale: "",
     env: "",
     build: "",
+    appearanceVersion: 0n,
   };
 }
 
@@ -332,6 +339,12 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     if (message.build !== "") {
       writer.uint32(90).string(message.build);
+    }
+    if (message.appearanceVersion !== 0n) {
+      if (BigInt.asIntN(64, message.appearanceVersion) !== message.appearanceVersion) {
+        throw new globalThis.Error("value provided for field message.appearanceVersion of type int64 too large");
+      }
+      writer.uint32(96).int64(message.appearanceVersion);
     }
     return writer;
   },
@@ -447,6 +460,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.build = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.appearanceVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -484,6 +505,11 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
       locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
       env: isSet(object.env) ? globalThis.String(object.env) : "",
       build: isSet(object.build) ? globalThis.String(object.build) : "",
+      appearanceVersion: isSet(object.appearanceVersion)
+        ? BigInt(object.appearanceVersion)
+        : isSet(object.appearance_version)
+        ? BigInt(object.appearance_version)
+        : 0n,
     };
   },
 
@@ -522,6 +548,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.build !== "") {
       obj.build = message.build;
     }
+    if (message.appearanceVersion !== 0n) {
+      obj.appearanceVersion = message.appearanceVersion.toString();
+    }
     return obj;
   },
 
@@ -545,6 +574,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     message.locale = object.locale ?? "";
     message.env = object.env ?? "";
     message.build = object.build ?? "";
+    message.appearanceVersion = (object.appearanceVersion !== undefined && object.appearanceVersion !== null)
+      ? BigInt(object.appearanceVersion)
+      : 0n;
     return message;
   },
 };

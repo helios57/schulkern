@@ -45,6 +45,8 @@ export const shellRoutes: Routes = [
         canMatch: [officeOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.peopleRoutes),
       },
+      // The own account (slice 1C.2: /account/appearance).
+      { path: 'account', loadChildren: () => import('../account/account.routes').then((m) => m.accountRoutes) },
       ...featureRoutes(),
     ],
   },

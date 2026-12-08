@@ -22,6 +22,7 @@ const mirjam: WhoAmIResponse = {
   locale: 'de-CH',
   env: 'development',
   build: 'dev',
+  appearanceVersion: 0n,
 };
 
 describe('Shell', () => {

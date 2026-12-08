@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/account"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -31,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
@@ -204,7 +206,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
 	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented)
 	build := Build()
-	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build))
+	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
+	accounts := account.NewService(a.pool, a.clock, a.log)
+	accountv1.RegisterAccountServiceServer(a.rpc, accounts)
+	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
 

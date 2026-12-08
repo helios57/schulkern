@@ -23,5 +23,15 @@
   "test.chip": "Test version · Build {build}",
   "demo.marker": "Demo",
   "demo.note": "Invented data, reset every night",
-  "demo.switch": "Switch role"
+  "demo.switch": "Switch role",
+  "account.appearance": "Appearance",
+  "lang.label": "Language",
+  "lang.short.de-CH": "DE",
+  "lang.short.fr-CH": "FR",
+  "lang.short.it-CH": "IT",
+  "lang.short.en": "EN",
+  "lang.name.de-CH": "Deutsch",
+  "lang.name.fr-CH": "Français",
+  "lang.name.it-CH": "Italiano",
+  "lang.name.en": "English"
 }

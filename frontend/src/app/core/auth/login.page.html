@@ -1,59 +1,70 @@
-<div class="sk-auth-head">
-  <div class="sk-logo sk-logo--lg"><sk-icon name="logo" /></div>
-  <h1 class="sk-h1" data-e2e="auth.login.school">{{ school.name() }}</h1>
-  <p class="sk-muted sk-m0">{{ i18n.t('auth.login.lead') }}</p>
+<div class="sk-auth-lang">
+  <sk-language-switch
+    [current]="i18n.locale()"
+    prefix="auth.login.lang"
+    [label]="i18n.t('shell.lang.label')"
+    (picked)="language($event)"
+  />
 </div>
 
-<form class="sk-form sk-form--wide" novalidate (submit)="send($event)" data-e2e="auth.login.form">
-  <sk-field
-    [label]="i18n.t('auth.login.email')"
-    [error]="problem() === 'email' ? i18n.t('auth.login.email.invalid') : undefined"
-  >
-    <input
-      #address
-      skInput
-      type="email"
-      name="email"
-      inputmode="email"
-      autocomplete="email"
-      autocapitalize="none"
-      spellcheck="false"
-      [placeholder]="i18n.t('auth.login.email.placeholder')"
-      [value]="email()"
-      (input)="email.set(address.value)"
-      data-e2e="auth.login.email"
-    />
-  </sk-field>
-  <button
-    skButton
-    variant="primary"
-    type="submit"
-    block
-    [disabled]="sending()"
-    [attr.aria-busy]="sending() ? 'true' : null"
-    data-e2e="auth.login.send"
-  >
-    {{ i18n.t('auth.login.send') }}
-  </button>
-  @if (problem() === 'server') {
-    <p class="sk-error sk-m0" role="alert" data-e2e="auth.login.failed">
-      <sk-icon name="alert" /> {{ i18n.t('auth.failed') }}
-    </p>
-  }
-  <p class="sk-sm sk-muted sk-m0 sk-text-center" data-e2e="auth.login.hint">{{ i18n.t('auth.login.hint') }}</p>
-</form>
-
-<p class="sk-xs sk-muted sk-m0 sk-text-center">{{ i18n.t('auth.login.invite') }}</p>
-
-@if (school.testing(); as testing) {
-  <div class="sk-auth-foot">
-    <span skChip tone="accent" data-e2e="auth.login.test"
-      ><sk-icon name="flask" />{{ i18n.t('shell.test.chip', { build: testing.build }) }}</span
-    >
-    @if (testing.demo) {
-      <a skButton variant="ghost" [type]="null" routerLink="/demo" data-e2e="auth.login.demo">{{
-        i18n.t('auth.demo.title')
-      }}</a>
-    }
+<div class="sk-auth">
+  <div class="sk-auth-head">
+    <div class="sk-logo sk-logo--lg"><sk-icon name="logo" /></div>
+    <h1 class="sk-h1" data-e2e="auth.login.school">{{ school.name() }}</h1>
+    <p class="sk-muted sk-m0">{{ i18n.t('auth.login.lead') }}</p>
   </div>
-}
+
+  <form class="sk-form sk-form--wide" novalidate (submit)="send($event)" data-e2e="auth.login.form">
+    <sk-field
+      [label]="i18n.t('auth.login.email')"
+      [error]="problem() === 'email' ? i18n.t('auth.login.email.invalid') : undefined"
+    >
+      <input
+        #address
+        skInput
+        type="email"
+        name="email"
+        inputmode="email"
+        autocomplete="email"
+        autocapitalize="none"
+        spellcheck="false"
+        [placeholder]="i18n.t('auth.login.email.placeholder')"
+        [value]="email()"
+        (input)="email.set(address.value)"
+        data-e2e="auth.login.email"
+      />
+    </sk-field>
+    <button
+      skButton
+      variant="primary"
+      type="submit"
+      block
+      [disabled]="sending()"
+      [attr.aria-busy]="sending() ? 'true' : null"
+      data-e2e="auth.login.send"
+    >
+      {{ i18n.t('auth.login.send') }}
+    </button>
+    @if (problem() === 'server') {
+      <p class="sk-error sk-m0" role="alert" data-e2e="auth.login.failed">
+        <sk-icon name="alert" /> {{ i18n.t('auth.failed') }}
+      </p>
+    }
+    <p class="sk-sm sk-muted sk-m0 sk-text-center" data-e2e="auth.login.hint">{{ i18n.t('auth.login.hint') }}</p>
+  </form>
+
+  <p class="sk-xs sk-muted sk-m0 sk-text-center">{{ i18n.t('auth.login.invite') }}</p>
+
+  @if (school.testing(); as testing) {
+    <div class="sk-auth-foot">
+      <span skChip tone="accent" data-e2e="auth.login.test"
+        ><sk-icon name="flask" />{{ i18n.t('shell.test.chip', { build: testing.build }) }}</span
+      >
+      @if (testing.demo) {
+        <a skButton variant="ghost" [type]="null" routerLink="/demo" data-e2e="auth.login.demo">{{
+          i18n.t('auth.demo.title')
+        }}</a>
+      }
+    </div>
+  }
+</div>

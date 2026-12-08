@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	// Every generated package registers its services; a new package is added here, and
 	// TestMatrix_seesEveryProtoFile fails until it is.
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -70,6 +71,8 @@ var matrix = map[string]map[string]bool{
 	// Roles, staff lifecycle, guardian links and flags, account locks: ✓ school admin; the
 	// secretary's ◐ (contact changes) does not cover adding staff with roles.
 	"/schulkern.core.v1.MasterDataService/CreateStaff": schoolAdmin,
+	// Own account: the own appearance and language, for every signed-in person.
+	"/schulkern.account.v1.AccountService/SetAppearance": everyone,
 }
 
 // office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).

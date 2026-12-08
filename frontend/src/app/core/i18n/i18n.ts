@@ -13,6 +13,23 @@ export type Dictionary = Readonly<Record<string, string>>;
 /** Loads a feature's dictionary for a locale (a lazy chunk per feature and locale). */
 export type DictionaryLoader = (locale: Locale) => Promise<Dictionary>;
 
+/**
+ * The key of the local mirror of the person's appearance and language (core/appearance; public/boot.js
+ * reads it before the first paint).
+ */
+export const MIRROR_KEY = 'sk.prefs';
+
+/** The language of the local mirror, if it holds one: what this device last showed. */
+export function mirroredLocale(view: Window | null): Locale | undefined {
+  try {
+    const raw: unknown = JSON.parse(view?.localStorage.getItem(MIRROR_KEY) ?? '{}');
+    const locale = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)['locale'] : undefined;
+    return LOCALES.find((l) => l === locale);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Picks the first supported locale from the browser's list: exact match, then by language. */
 export function pickLocale(preferred: readonly string[]): Locale {
   for (const tag of preferred) {
@@ -38,7 +55,8 @@ export class I18n {
   /** Counts the calls of use(); a call that is no longer the latest drops its result. */
   private generation = 0;
   private readonly state = signal<{ locale: Locale; features: Readonly<Record<string, Dictionary>> }>({
-    locale: pickLocale(this.document.defaultView?.navigator.languages ?? []),
+    locale:
+      mirroredLocale(this.document.defaultView) ?? pickLocale(this.document.defaultView?.navigator.languages ?? []),
     features: {},
   });
 

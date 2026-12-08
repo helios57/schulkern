@@ -1,0 +1,100 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1" data-e2e="account.appearance.title">{{ i18n.t('account.appearance.title') }}</h1>
+</header>
+
+<div class="sk-cols">
+  <section class="sk-form sk-appearance-form" [attr.aria-label]="i18n.t('account.appearance.settings')">
+    <div class="sk-field">
+      <div class="sk-label" id="ap-mode">{{ i18n.t('account.appearance.mode') }}</div>
+      <div class="sk-seg sk-seg--wrap" role="group" aria-labelledby="ap-mode">
+        @for (mode of modes; track mode.value) {
+          <button
+            type="button"
+            [attr.aria-pressed]="appearance.prefs().scheme === mode.value"
+            (click)="scheme(mode.value)"
+            [attr.data-e2e]="`account.appearance.mode.${mode.value}`"
+          >
+            {{ i18n.t(mode.key) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <label class="sk-switch" data-e2e="account.appearance.contrast.switch">
+      <input
+        type="checkbox"
+        [checked]="appearance.prefs().contrast === 'high'"
+        (change)="contrast(high.checked)"
+        #high
+        data-e2e="account.appearance.contrast"
+      /><span></span>
+      <span class="sk-switch-text">
+        <span class="sk-strong sk-sm">{{ i18n.t('account.appearance.contrast') }}</span>
+        <span class="sk-xs sk-muted">{{ i18n.t('account.appearance.contrast.help') }}</span>
+      </span>
+    </label>
+
+    <div class="sk-field">
+      <div class="sk-label" id="ap-text">{{ i18n.t('account.appearance.text') }}</div>
+      <div class="sk-seg sk-seg--wrap" role="group" aria-labelledby="ap-text">
+        @for (size of sizes; track size.value) {
+          <button
+            type="button"
+            [attr.aria-pressed]="appearance.prefs().text === size.value"
+            (click)="text(size.value)"
+            [attr.data-e2e]="`account.appearance.text.${size.value}`"
+          >
+            {{ i18n.t(size.key) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="sk-field">
+      <div class="sk-label" id="ap-lang">{{ i18n.t('account.appearance.language') }}</div>
+      <sk-language-switch
+        [current]="appearance.prefs().locale"
+        prefix="account.appearance.lang"
+        labelledBy="ap-lang"
+        (picked)="locale($event)"
+      />
+    </div>
+
+    <div class="sk-vstack sk-appearance-foot">
+      <div class="sk-xs sk-muted sk-appearance-status" role="status" data-e2e="account.appearance.status">
+        @switch (status()) {
+          @case ('saved') {
+            <sk-icon name="check" />{{ i18n.t('account.appearance.status.saved') }}
+          }
+          @case ('failed') {
+            <sk-icon name="alert" />{{ i18n.t('account.appearance.status.failed') }}
+          }
+          @default {
+            <sk-icon name="check" />{{ i18n.t('account.appearance.status.idle') }}
+          }
+        }
+      </div>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('account.appearance.note') }}</p>
+    </div>
+  </section>
+
+  <section class="sk-appearance-preview" aria-labelledby="ap-preview" data-e2e="account.appearance.preview">
+    <h2 class="sk-over sk-m0" id="ap-preview">{{ i18n.t('account.appearance.preview') }}</h2>
+    <div skCard class="sk-appearance-card">
+      <div class="sk-appearance-card-head">
+        <span class="sk-rank">{{ i18n.t('account.preview.rank') }}</span>
+        <div class="sk-appearance-card-title">
+          <div class="sk-h3">{{ i18n.t('account.preview.title') }}</div>
+          <div class="sk-sm sk-muted sk-num">{{ i18n.t('account.preview.time') }}</div>
+        </div>
+        <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('account.preview.confirmed') }}</span>
+      </div>
+      <p class="sk-sm sk-m0">{{ i18n.t('account.preview.text') }}</p>
+      <div class="sk-appearance-chips">
+        <span skChip tone="primary"><sk-icon name="clock" />{{ i18n.t('account.preview.deadline') }}</span>
+        <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('account.preview.places') }}</span>
+      </div>
+      <button skButton variant="primary" block type="button">{{ i18n.t('account.preview.details') }}</button>
+    </div>
+  </section>
+</div>

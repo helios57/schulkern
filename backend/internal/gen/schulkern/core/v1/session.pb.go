@@ -255,9 +255,12 @@ type WhoAmIResponse struct {
 	// shows only outside production (ADR-25).
 	Env string `protobuf:"bytes,10,opt,name=env,proto3" json:"env,omitempty"`
 	// The build the server runs: the short commit SHA, "dev" for a build without one.
-	Build         string `protobuf:"bytes,11,opt,name=build,proto3" json:"build,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Build string `protobuf:"bytes,11,opt,name=build,proto3" json:"build,omitempty"`
+	// The version of the appearance and locale (users.appearance_version): live changes
+	// (schulkern.account.v1.AppearanceChanged) that are not newer are dropped.
+	AppearanceVersion int64 `protobuf:"varint,12,opt,name=appearance_version,json=appearanceVersion,proto3" json:"appearance_version,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *WhoAmIResponse) Reset() {
@@ -367,8 +370,16 @@ func (x *WhoAmIResponse) GetBuild() string {
 	return ""
 }
 
+func (x *WhoAmIResponse) GetAppearanceVersion() int64 {
+	if x != nil {
+		return x.AppearanceVersion
+	}
+	return 0
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
-// Stored per person from slice 1C.2; until then every person has the defaults.
+// Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
+// device, normal, 100.
 type Appearance struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Scheme   Scheme                 `protobuf:"varint,1,opt,name=scheme,proto3,enum=schulkern.core.v1.Scheme" json:"scheme,omitempty"`
@@ -435,7 +446,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\xfb\x02\n" +
+	"\rWhoAmIRequest\"\xaa\x03\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -451,7 +462,8 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\x06locale\x18\t \x01(\tR\x06locale\x12\x10\n" +
 	"\x03env\x18\n" +
 	" \x01(\tR\x03env\x12\x14\n" +
-	"\x05build\x18\v \x01(\tR\x05build\"\x95\x01\n" +
+	"\x05build\x18\v \x01(\tR\x05build\x12-\n" +
+	"\x12appearance_version\x18\f \x01(\x03R\x11appearanceVersion\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +

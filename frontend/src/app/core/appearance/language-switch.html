@@ -1,0 +1,18 @@
+<div
+  class="sk-seg sk-seg--lang"
+  role="group"
+  [attr.aria-label]="label() || null"
+  [attr.aria-labelledby]="labelledBy() || null"
+>
+  @for (option of options; track option.locale) {
+    <button
+      type="button"
+      [attr.lang]="option.locale"
+      [attr.aria-pressed]="option.locale === current()"
+      (click)="picked.emit(option.locale)"
+      [attr.data-e2e]="`${prefix()}.${option.locale}`"
+    >
+      {{ i18n.t(option.short) }}<span class="sk-vh">{{ i18n.t(option.name) }}</span>
+    </button>
+  }
+</div>

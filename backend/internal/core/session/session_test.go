@@ -117,3 +117,34 @@ func TestRoles_inBitOrder(t *testing.T) {
 		t.Fatal("a principal without a session is none")
 	}
 }
+
+// WhoAmI reports the appearance, the locale and their version from where WithPreferences says
+// (internal/core/account in the installation); a failing read is INTERNAL.
+func TestWhoAmI_reportsThePreferences(t *testing.T) {
+	pool := testfx.NewPool(t)
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	box := testfx.NewMailbox(t, clk)
+	runner := jobs.NewRunner(pool, clk, log)
+	svc := auth.New(auth.Options{Pool: pool, Clock: clk, Log: log, Mailer: box, BaseURL: "https://schule.example.ch"})
+	svc.Register(runner)
+	id := signIn(t, svc, runner, box, seed.Mirjam)
+	ctx := session.WithPrincipal(context.Background(), session.Principal{UserID: id.UserID, SessionID: id.SessionID, Roles: id.Roles})
+
+	dark := &corev1.Appearance{Scheme: corev1.Scheme_SCHEME_DARK, Contrast: corev1.Contrast_CONTRAST_HIGH, TextSize: 125}
+	var asked [2]string
+	who := session.New(svc, clk, nil).WithPreferences(func(_ context.Context, userID, sessionID string) (*corev1.Appearance, string, int64, error) {
+		asked = [2]string{userID, sessionID}
+		return dark, "it-CH", 4, nil
+	})
+	got, err := who.WhoAmI(ctx, &corev1.WhoAmIRequest{})
+	if err != nil || got.Appearance != dark || got.Locale != "it-CH" || got.AppearanceVersion != 4 || asked != [2]string{id.UserID, id.SessionID} {
+		t.Fatalf("WhoAmI = %v, %v (asked %v)", got, err, asked)
+	}
+	failing := session.New(svc, clk, nil).WithPreferences(func(context.Context, string, string) (*corev1.Appearance, string, int64, error) {
+		return nil, "", 0, context.Canceled
+	})
+	if _, err := failing.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
+		t.Fatalf("a failing read: %v", err)
+	}
+}
