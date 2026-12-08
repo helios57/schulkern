@@ -51,6 +51,10 @@ const (
 	NoticeGuardianUnlinked Key = "notice.guardian_unlinked"
 	// NoticeRoles takes {before} and {after} (the role names).
 	NoticeRoles Key = "notice.roles"
+	// MailPasswordSetSubject takes {school}; MailPasswordSetBody {first_name}, {school} and {link}
+	// (the login page): a password was set for the account (UJ-11.S14), never the password itself.
+	MailPasswordSetSubject Key = "mail.password_set.subject"
+	MailPasswordSetBody    Key = "mail.password_set.body"
 )
 
 // FlagKey is the key of a guardian right's name ("flag.custody"), as the person page shows it.
@@ -148,6 +152,12 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeGuardianFlags:    "Deine Rechte für {student}: {before} → {after}",
 		NoticeGuardianUnlinked: "{student} ist nicht mehr mit deinem Konto verknüpft.",
 		NoticeRoles:            "Deine Rollen: {before} → {after}",
+		MailPasswordSetSubject: "Neue Anmeldemethode: Passwort",
+		MailPasswordSetBody: "Hallo {first_name}\n\n" +
+			"Für dein Konto bei {school} ist jetzt ein Passwort festgelegt. Damit meldest du dich auf der Anmeldeseite an:\n\n" +
+			"{link}\n\n" +
+			"Warst du das nicht? Melde dich mit dem Anmeldelink an, lege unter «Konto» ein neues Passwort fest und melde es dem Schulbüro.\n\n" +
+			"{school}\n",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -201,6 +211,12 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeGuardianFlags:    "Tes droits pour {student} : {before} → {after}",
 		NoticeGuardianUnlinked: "{student} n’est plus lié·e à ton compte.",
 		NoticeRoles:            "Tes rôles : {before} → {after}",
+		MailPasswordSetSubject: "Nouvelle méthode de connexion : mot de passe",
+		MailPasswordSetBody: "Bonjour {first_name}\n\n" +
+			"Un mot de passe est maintenant défini pour ton compte chez {school}. Tu l’utilises sur la page de connexion :\n\n" +
+			"{link}\n\n" +
+			"Ce n’était pas toi ? Connecte-toi avec le lien de connexion, définis un nouveau mot de passe sous « Compte » et signale-le au secrétariat.\n\n" +
+			"{school}\n",
 	},
 	ItCH: {
 		MailMagicLinkSubject: "Il tuo link di accesso per {school}",
@@ -254,6 +270,12 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeGuardianFlags:    "I tuoi diritti per {student}: {before} → {after}",
 		NoticeGuardianUnlinked: "{student} non è più collegato/a al tuo account.",
 		NoticeRoles:            "I tuoi ruoli: {before} → {after}",
+		MailPasswordSetSubject: "Nuovo metodo di accesso: password",
+		MailPasswordSetBody: "Ciao {first_name}\n\n" +
+			"Per il tuo account presso {school} ora è impostata una password. La usi nella pagina di accesso:\n\n" +
+			"{link}\n\n" +
+			"Non sei stata o stato tu? Accedi con il link di accesso, imposta una nuova password sotto «Account» e segnalalo alla segreteria.\n\n" +
+			"{school}\n",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -307,5 +329,11 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeGuardianFlags:    "Your rights for {student}: {before} → {after}",
 		NoticeGuardianUnlinked: "{student} is no longer linked to your account.",
 		NoticeRoles:            "Your roles: {before} → {after}",
+		MailPasswordSetSubject: "New sign-in method: password",
+		MailPasswordSetBody: "Hello {first_name}\n\n" +
+			"A password is now set for your account at {school}. You use it on the sign-in page:\n\n" +
+			"{link}\n\n" +
+			"Wasn't this you? Sign in with the sign-in link, set a new password under \"Account\" and tell the school office.\n\n" +
+			"{school}\n",
 	},
 }

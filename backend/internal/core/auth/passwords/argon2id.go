@@ -1,4 +1,4 @@
-// Package passwords hashes secrets a person types (recovery codes now, passwords in Phase 3) with
+// Package passwords hashes secrets a person types (recovery codes and passwords) with
 // Argon2id, m = 19456 KiB, t = 2, p = 1 (REQ-TECH-SEC-001, AGENTS.md §3). Never m = 64 MiB: the
 // working set is the cost, and a class signing in at once must fit the container (lernja measured
 // OOM kills at 64 MiB).
@@ -7,8 +7,9 @@
 // "$argon2id$v=19$m=…,t=…,p=…$<salt>$<hash>", a fresh 16-byte salt, Verify reading the stored
 // parameters, the constant-time comparison. New: a process-wide semaphore of 4 slots around every
 // hash and verify, so at most 4 × 19 MiB are in use however many requests arrive at once (lernja
-// has none). Not yet ported: NeedsRehash and MigrateOnLogin, which the password login of Phase 3
-// brings.
+// has none). Also ported: NeedsMigration, MigrateOnLogin and AtLeastMinimum, which move a password
+// onto the policy at its next successful sign-in (in either direction), and the dummy hash that the
+// path of an unknown account verifies against, so it costs what a known one costs.
 package passwords
 
 import (
@@ -44,7 +45,28 @@ var (
 	// busy and peak count the computations under way and the most there ever were (the test of
 	// the semaphore reads peak).
 	busy, peak atomic.Int32
+	// total counts every computation that ran (Stats).
+	total atomic.Int64
 )
+
+// DummyHash is a PHC string under DefaultParams of a secret nobody knows. A sign-in for an address
+// without an account (or without a password) verifies against it, so it takes the time and memory a
+// real one takes and tells nobody whether the account exists (lernja's dummyPasswordHash;
+// TestDummyHash_isOnThePolicy pins it to DefaultParams).
+const DummyHash = "$argon2id$v=19$m=19456,t=2,p=1$LhIpi8/LRNAtqCrQakHzlQ$KIWo/kj56053mcFUnjc3mCQRgLcpkeqKftHPWx5ToZM"
+
+// Usage is a snapshot of the semaphore: the computations running now, the most that ever ran at
+// once (since the last ResetPeak) and how many ran in all.
+type Usage struct {
+	Busy, Peak int32
+	Total      int64
+}
+
+// Stats returns the semaphore's usage (the tests of the sign-in and the profile read it).
+func Stats() Usage { return Usage{Busy: busy.Load(), Peak: peak.Load(), Total: total.Load()} }
+
+// ResetPeak starts a new measurement of the peak.
+func ResetPeak() { peak.Store(busy.Load()) }
 
 // withSlot runs fn when one of the Slots is free, or returns the context's error first.
 func withSlot(ctx context.Context, fn func()) error {
@@ -62,8 +84,50 @@ func withSlot(ctx context.Context, fn func()) error {
 		}
 	}
 	fn()
+	total.Add(1)
 	busy.Add(-1)
 	return nil
+}
+
+// MinimumParams is the floor a policy must reach (OWASP 2024: m = 19 MiB, t = 2, p = 1).
+var MinimumParams = Params{Memory: 19 * 1024, Iterations: 2, Parallelism: 1, SaltLength: 16, KeyLength: 32}
+
+// AtLeastMinimum reports whether p is at least MinimumParams on every cost axis.
+func AtLeastMinimum(p Params) bool {
+	return p.Memory >= MinimumParams.Memory && p.Iterations >= MinimumParams.Iterations &&
+		p.Parallelism >= MinimumParams.Parallelism && p.KeyLength >= MinimumParams.KeyLength &&
+		p.SaltLength >= MinimumParams.SaltLength
+}
+
+// NeedsMigration reports whether encoded was made with parameters that differ from p on any cost
+// axis, in either direction: a hash stronger than the policy keeps its higher cost (and memory)
+// forever unless it is moved too.
+func NeedsMigration(encoded string, p Params) (bool, error) {
+	current, salt, hash, err := decodePHC(encoded)
+	if err != nil {
+		return false, err
+	}
+	return current.Memory != p.Memory || current.Iterations != p.Iterations || current.Parallelism != p.Parallelism ||
+		uint32(len(hash)) != p.KeyLength || uint32(len(salt)) != p.SaltLength, nil
+}
+
+// MigrateOnLogin hashes secret anew under p when encoded is not on p, and returns the new PHC
+// string with ok = true; ok = false means nothing needs to be written. Call it only after Verify
+// returned true: it trusts that secret is the one of encoded. It refuses a policy below
+// MinimumParams, so a mistaken retune weakens nothing.
+func MigrateOnLogin(ctx context.Context, encoded, secret string, p Params) (updated string, ok bool, err error) {
+	if !AtLeastMinimum(p) {
+		return "", false, fmt.Errorf("passwords: refusing to migrate to parameters below the minimum (m=%d,t=%d,p=%d)", p.Memory, p.Iterations, p.Parallelism)
+	}
+	needs, err := NeedsMigration(encoded, p)
+	if err != nil || !needs {
+		return "", false, err
+	}
+	updated, err = Hash(ctx, secret, p)
+	if err != nil {
+		return "", false, err
+	}
+	return updated, true, nil
 }
 
 // Hash returns the PHC string of secret under p, with a fresh salt.

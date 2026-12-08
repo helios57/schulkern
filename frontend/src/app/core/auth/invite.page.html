@@ -98,7 +98,7 @@
           >
             <span class="sk-grow sk-min0">
               <span class="sk-strong sk-block" data-e2e="auth.invite.method.title">{{ i18n.t(m.title) }}</span>
-              <span class="sk-xs sk-muted sk-block">{{ i18n.t(m.meta) }}</span>
+              <span class="sk-xs sk-muted sk-block">{{ i18n.t(m.meta, { min: min }) }}</span>
             </span>
             @if (method() === m.key) {
               <sk-icon name="check" class="sk-invite-tick" />
@@ -110,6 +110,62 @@
         {{ i18n.t(chosen().finish) }}
       </button>
       <p class="sk-xs sk-muted sk-m0 sk-text-center" data-e2e="auth.invite.finishHint">{{ i18n.t(chosen().hint) }}</p>
+    </section>
+  }
+  @case ('password') {
+    <div class="sk-brandline">
+      <div class="sk-logo"><sk-icon name="logo" /></div>
+      <span class="sk-sm sk-strong">{{ school.name() }}</span>
+    </div>
+    <section class="sk-auth-section" aria-labelledby="sk-invite-password-title" data-e2e="auth.invite.password">
+      <ol class="sk-steps" [attr.aria-label]="i18n.t('auth.invite.progress')">
+        <li data-done="true">{{ i18n.t('auth.invite.step1') }}</li>
+        <li aria-current="step">{{ i18n.t('auth.invite.step2') }}</li>
+      </ol>
+      <div class="sk-vstack sk-vstack--tight">
+        <h1 class="sk-h1" id="sk-invite-password-title" data-e2e="auth.invite.password.title">
+          {{ i18n.t('auth.password.title') }}
+        </h1>
+        <p class="sk-muted sk-m0">{{ i18n.t('auth.password.lead') }}</p>
+      </div>
+      <form class="sk-form sk-form--wide" novalidate (submit)="savePassword($event)">
+        <sk-field
+          [label]="i18n.t('auth.password.label')"
+          [help]="i18n.t('auth.password.help', { min: min })"
+          [error]="
+            passwordProblem() === 'too_short'
+              ? i18n.t('auth.password.tooShort', { min: min })
+              : passwordProblem() === 'too_long'
+                ? i18n.t('auth.password.tooLong', { max: max })
+                : undefined
+          "
+        >
+          <input
+            #secret
+            skInput
+            type="password"
+            name="new-password"
+            autocomplete="new-password"
+            [value]="password()"
+            (input)="password.set(secret.value)"
+            data-e2e="auth.invite.password.input"
+          />
+        </sk-field>
+        @if (passwordProblem() === 'failed') {
+          <p class="sk-error sk-m0" role="alert"><sk-icon name="alert" /> {{ i18n.t('auth.failed') }}</p>
+        }
+        <button
+          skButton
+          variant="primary"
+          block
+          type="submit"
+          [disabled]="busy()"
+          [attr.aria-busy]="busy() ? 'true' : null"
+          data-e2e="auth.invite.password.save"
+        >
+          {{ i18n.t('auth.password.save') }}
+        </button>
+      </form>
     </section>
   }
   @case ('expired') {

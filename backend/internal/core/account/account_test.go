@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -260,5 +261,44 @@ func TestSetAppearance_demoSessionKeepsItsChoiceToItself(t *testing.T) {
 	}
 	if _, _, _, err := f.svc.Preferences(context.Background(), other.UserID, other.SessionID); err == nil {
 		t.Fatal("a broken appearance decoded")
+	}
+}
+
+// The account page's sign-in methods (UJ-11.S14): the link's address, and the password once set,
+// with its date; a demo session cannot set one; an ended session gets UNAUTHENTICATED.
+func TestGetSignInMethods_listsThePasswordOnceSet(t *testing.T) {
+	f := setup(t)
+	ctx, id := f.signIn(t, seed.Mirjam)
+	res, err := f.svc.GetSignInMethods(ctx, &accountv1.GetSignInMethodsRequest{})
+	if err != nil || res.GetEmail() != seed.Mirjam.Email || res.GetPassword() || res.GetPasswordSetAt() != nil || !res.GetCanSetPassword() {
+		t.Fatalf("before: %v %v", res, err)
+	}
+	f.clock.Advance(time.Hour)
+	if err := f.auth.SetPassword(context.Background(), id, "Sonnenblume-2027"); err != nil {
+		t.Fatal(err)
+	}
+	res, err = f.svc.GetSignInMethods(ctx, &accountv1.GetSignInMethodsRequest{})
+	if err != nil || !res.GetPassword() || !res.GetPasswordSetAt().AsTime().Equal(testfx.FixtureStart().Add(time.Hour)) {
+		t.Fatalf("after: %v %v", res, err)
+	}
+
+	demo := auth.New(auth.Options{Pool: f.pool, Clock: f.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Mailer: f.box, BaseURL: "https://schule.example.ch", Demo: true})
+	visitor, _, err := demo.DemoSignIn(context.Background(), seed.Lukas.Email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vctx := session.WithPrincipal(context.Background(), session.Principal{UserID: visitor.UserID, SessionID: visitor.SessionID, Roles: visitor.Roles})
+	if res, err := f.svc.GetSignInMethods(vctx, &accountv1.GetSignInMethodsRequest{}); err != nil || res.GetCanSetPassword() || res.GetPassword() {
+		t.Fatalf("demo: %v %v", res, err)
+	}
+
+	if _, err := f.pool.Exec(context.Background(), `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.GetSignInMethods(ctx, &accountv1.GetSignInMethodsRequest{}); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("ended session: %v", err)
+	}
+	if _, err := f.svc.GetSignInMethods(context.Background(), &accountv1.GetSignInMethodsRequest{}); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("no principal: %v", err)
 	}
 }

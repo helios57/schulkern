@@ -28,6 +28,22 @@ service AccountService {
   // another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the
   // caller may no longer see answers NOT_FOUND. The caller's other open devices follow live.
   rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse);
+  // The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
+  // 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
+  // invitation's method step sets it for a staff session that has no socket yet.
+  rpc GetSignInMethods(GetSignInMethodsRequest) returns (GetSignInMethodsResponse);
+}
+
+message GetSignInMethodsRequest {}
+
+message GetSignInMethodsResponse {
+  // The address the sign-in link goes to (always active).
+  string email = 1;
+  // Whether a password is set, and since when.
+  bool password = 2;
+  google.protobuf.Timestamp password_set_at = 3;
+  // False for a demo session: its persona is shared by every visitor, so it cannot set a password.
+  bool can_set_password = 4;
 }
 
 message SetAppearanceRequest {

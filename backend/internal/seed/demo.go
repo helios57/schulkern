@@ -211,12 +211,16 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
 			return err
 		}
-		// Everyone but the testers starts signed out and without a second factor.
+		// Everyone but the testers starts signed out, without a second factor and without a password.
 		// The visitors' notices go too (slice 1A.8).
-		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "notifications"} {
+		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "auth_passwords", "notifications"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE NOT (user_id = ANY($1::uuid[]))`, bound); err != nil {
 				return err
 			}
+		}
+		// A password cannot be set in a demo session; a tester's lockout of the day goes too (slice 1C.1).
+		if _, err := tx.Exec(ctx, `DELETE FROM auth_password_attempts`); err != nil {
+			return err
 		}
 		return nil
 	})

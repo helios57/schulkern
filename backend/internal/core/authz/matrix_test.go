@@ -106,6 +106,7 @@ var matrix = map[string]map[string]bool{
 	// her own entries only (the service refuses another person's: UJ-11.E15).
 	"/schulkern.account.v1.AccountService/ListNotifications":     everyone,
 	"/schulkern.account.v1.AccountService/MarkNotificationsRead": everyone,
+	"/schulkern.account.v1.AccountService/GetSignInMethods":      everyone,
 	// School settings: the reads are data the UI needs, for every signed-in role (PROTO-CONTRACTS
 	// §5); saving is the row "School settings, rooms, subjects, time windows, epochs of the year":
 	// ✓ school admin, – everyone else.

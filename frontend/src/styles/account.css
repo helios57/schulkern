@@ -77,3 +77,56 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* Slice 1C.1, board Login: "oder" between the sign-in link and the other ways in, a line on each side. */
+.sk-auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-auth-or::before,
+.sk-auth-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--sk-border);
+}
+
+/* Board Account, "Anmeldung": one row per method, its name and line, its state and its action. */
+.sk-method-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-method {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 60px;
+  padding: 8px 0;
+}
+
+.sk-method + .sk-method {
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-method-text {
+  flex: 1 1 170px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-method-form {
+  flex: 1 1 100%;
+}
+
+.sk-account-card {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

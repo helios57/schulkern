@@ -144,6 +144,7 @@ func (s *Service) sessionEnded(sessionID string) {
 func (s *Service) Register(r *jobs.Runner) {
 	r.Register(JobMagicLink, s.sendLink)
 	r.Register(JobInvitation, s.sendInvitation)
+	r.Register(JobPasswordNotice, s.sendPasswordNotice)
 }
 
 // newToken returns a new 256-bit secret as URL-safe text.

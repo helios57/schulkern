@@ -1,7 +1,7 @@
-import type { Page, Response } from '@playwright/test';
+import type { Response } from '@playwright/test';
 import { expect, test } from '../../fixtures';
+import { inviteLinkIn, newestInvitation, sendInvitation } from '../../fixtures/invite';
 import { signIn, useSession } from '../../fixtures/login';
-import type { Message } from '../../fixtures/mail';
 import { seed } from '../../fixtures/seed';
 
 // UJ-01: the invitation (slice 1A.6). The office sends it from the people list with the session the
@@ -12,42 +12,6 @@ import { seed } from '../../fixtures/seed';
 const roster = seed.roster;
 const guardian = (name: string) => roster.guardians.find((g) => g.name === name)!;
 const student = (name: string) => roster.students.find((s) => s.name === name)!;
-
-/** The invitation link of a mail: the app's invitation page with the token as the fragment. */
-function inviteLinkIn(message: Message): string {
-  const link = /https?:\/\/[^\s/]+\/invite#[\w-]{43}(?=\s|$)/.exec(message.text);
-  expect(link, `the mail holds an invitation link:\n${message.text}`).not.toBeNull();
-  return link![0];
-}
-
-/** The office sends one guardian her invitation from the people list: search, choose, send. */
-async function sendInvitation(page: Page, name: string, status: string): Promise<void> {
-  await page.goto('/people?kind=guardians');
-  await page.getByTestId('people.list.search').fill(name);
-  const row = page.getByTestId('people.list.row');
-  await expect(row).toHaveCount(1);
-  await expect(row.getByTestId('people.list.status.chip')).toHaveText(status);
-  await row.getByTestId('people.list.select').check();
-  await expect(page.getByTestId('people.list.selection.count')).toHaveText('1 ausgewählt');
-  await expect(page.getByTestId('people.list.invite')).toHaveText('Einladung senden (1)');
-  await page.getByTestId('people.list.invite').click();
-  await expect(page.getByTestId('people.list.sent')).toHaveText('1 Einladung gesendet');
-  await expect(page.getByTestId('people.list.selection')).toHaveCount(0);
-  await expect(row.getByTestId('people.list.status.chip')).toHaveText('Eingeladen');
-}
-
-/** The newest invitation mail of an address after the job ran, with the count it must make. */
-async function newestInvitation(
-  server: { quiesce: () => Promise<void> },
-  mail: { to: (a: string) => Promise<Message[]> },
-  email: string,
-  count: number,
-) {
-  await server.quiesce();
-  const mails = await mail.to(email);
-  expect(mails, `${count} invitation mail(s) to ${email}`).toHaveLength(count);
-  return mails[0]!;
-}
 
 /** The two session cookies a response sets, by name, with their Max-Age. */
 function cookieLifetimes(response: Response): Promise<Record<string, number>> {
@@ -187,11 +151,14 @@ test.describe('UJ-01 invitation', () => {
     await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr-CH');
     await visitor.getByTestId('auth.invite.accept').click();
 
-    // Step 2: the sign-in link, already chosen; she keeps it.
+    // Step 2: the sign-in link, already chosen, and the password (slice 1C.1); she keeps the link.
     await expect(visitor.getByTestId('auth.invite.methodTitle')).toHaveText(
       'Comment te connecteras-tu la prochaine fois ?',
     );
-    await expect(visitor.getByTestId('auth.invite.method.title')).toHaveText(['Lien de connexion par e-mail']);
+    await expect(visitor.getByTestId('auth.invite.method.title')).toHaveText([
+      'Lien de connexion par e-mail',
+      'Mot de passe',
+    ]);
     await expect(visitor.getByTestId('auth.invite.method.LINK')).toHaveAttribute('aria-pressed', 'true');
     await expect(visitor.getByTestId('auth.invite.finish')).toHaveText('Terminé');
     await shot('UJ-01.S5', 'Invite', visitor);

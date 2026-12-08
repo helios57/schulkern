@@ -69,5 +69,6 @@
   "notifications.notFound.text": "Sie gehört nicht zu deinem Konto, oder sie betrifft jemanden, den du nicht mehr siehst.",
   "notifications.back": "Zu den Mitteilungen",
   "notifications.opening": "Die Mitteilung wird geöffnet …",
-  "notifications.empty.start": "Zur Startseite"
+  "notifications.empty.start": "Zur Startseite",
+  "account.page": "Konto"
 }

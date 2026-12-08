@@ -34,24 +34,75 @@
         data-e2e="auth.login.email"
       />
     </sk-field>
-    <button
-      skButton
-      variant="primary"
-      type="submit"
-      block
-      [disabled]="sending()"
-      [attr.aria-busy]="sending() ? 'true' : null"
-      data-e2e="auth.login.send"
-    >
-      {{ i18n.t('auth.login.send') }}
-    </button>
+    @if (withPassword()) {
+      <sk-field [label]="i18n.t('auth.login.password')">
+        <input
+          #secret
+          skInput
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          [value]="password()"
+          (input)="password.set(secret.value)"
+          data-e2e="auth.login.password"
+        />
+      </sk-field>
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        block
+        [disabled]="sending()"
+        [attr.aria-busy]="sending() ? 'true' : null"
+        data-e2e="auth.login.signin"
+      >
+        {{ i18n.t('auth.login.signin') }}
+      </button>
+      @if (problem() === 'wrong') {
+        <p class="sk-error sk-m0" role="alert" data-e2e="auth.login.wrong">
+          <sk-icon name="alert" /> {{ i18n.t('auth.login.wrong') }}
+        </p>
+      }
+      @if (problem() === 'limited') {
+        <p class="sk-error sk-m0" role="alert" data-e2e="auth.login.locked">
+          <sk-icon name="alert" /> {{ i18n.t('auth.login.locked', { time: freeAt() }) }}
+        </p>
+      }
+    } @else {
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        block
+        [disabled]="sending()"
+        [attr.aria-busy]="sending() ? 'true' : null"
+        data-e2e="auth.login.send"
+      >
+        {{ i18n.t('auth.login.send') }}
+      </button>
+    }
     @if (problem() === 'server') {
       <p class="sk-error sk-m0" role="alert" data-e2e="auth.login.failed">
         <sk-icon name="alert" /> {{ i18n.t('auth.failed') }}
       </p>
     }
-    <p class="sk-sm sk-muted sk-m0 sk-text-center" data-e2e="auth.login.hint">{{ i18n.t('auth.login.hint') }}</p>
+    @if (!withPassword()) {
+      <p class="sk-sm sk-muted sk-m0 sk-text-center" data-e2e="auth.login.hint">{{ i18n.t('auth.login.hint') }}</p>
+    }
   </form>
+
+  <div class="sk-auth-or" role="separator">
+    <span class="sk-sm sk-muted">{{ i18n.t('auth.login.or') }}</span>
+  </div>
+  @if (withPassword()) {
+    <button skButton variant="ghost" type="button" block (click)="usePassword(false)" data-e2e="auth.login.useLink">
+      {{ i18n.t('auth.login.useLink') }}
+    </button>
+  } @else {
+    <button skButton variant="ghost" type="button" block (click)="usePassword(true)" data-e2e="auth.login.usePassword">
+      {{ i18n.t('auth.login.usePassword') }}
+    </button>
+  }
 
   <p class="sk-xs sk-muted sk-m0 sk-text-center">{{ i18n.t('auth.login.invite') }}</p>
 

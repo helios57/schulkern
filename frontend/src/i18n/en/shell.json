@@ -69,5 +69,6 @@
   "notifications.notFound.text": "It does not belong to your account, or it concerns someone you no longer see.",
   "notifications.back": "To the notifications",
   "notifications.opening": "Opening the notification …",
-  "notifications.empty.start": "To the start page"
+  "notifications.empty.start": "To the start page",
+  "account.page": "Account"
 }

@@ -69,5 +69,6 @@
   "notifications.notFound.text": "Il n’appartient pas à ton compte, ou il concerne quelqu’un que tu ne vois plus.",
   "notifications.back": "Vers les messages",
   "notifications.opening": "Ouverture du message …",
-  "notifications.empty.start": "Vers la page d’accueil"
+  "notifications.empty.start": "Vers la page d’accueil",
+  "account.page": "Compte"
 }

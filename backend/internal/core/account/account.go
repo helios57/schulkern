@@ -9,12 +9,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -172,4 +174,34 @@ func (s *Service) Preferences(ctx context.Context, userID, sessionID string) (*c
 		return nil, "", 0, fmt.Errorf("account: the stored appearance does not decode: %v", err)
 	}
 	return a, locale, version, nil
+}
+
+// GetSignInMethods returns the caller's sign-in methods (board Account, "Anmeldung"; UJ-11.S14):
+// the address of the sign-in link and whether a password is set. A demo session cannot set one.
+func (s *Service) GetSignInMethods(ctx context.Context, _ *accountv1.GetSignInMethodsRequest) (*accountv1.GetSignInMethodsResponse, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return nil, errNoSession
+	}
+	var email string
+	var setAt *time.Time
+	var demo bool
+	err := s.pool.QueryRow(ctx, `
+		SELECT u.email::text, pw.set_at, s.method = 'DEMO'
+		FROM users u
+		JOIN auth_sessions s ON s.user_id = u.user_id AND s.session_id = $2::uuid AND s.refresh_expires_at > $3
+		LEFT JOIN auth_passwords pw ON pw.user_id = u.user_id
+		WHERE u.user_id = $1::uuid`, p.UserID, p.SessionID, s.clock.Now()).Scan(&email, &setAt, &demo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errNoSession
+	}
+	if err != nil {
+		s.log.Error("account: reading the sign-in methods failed", "class", "database")
+		return nil, status.Error(codes.Internal, "internal")
+	}
+	res := &accountv1.GetSignInMethodsResponse{Email: email, Password: setAt != nil, CanSetPassword: !demo}
+	if setAt != nil {
+		res.PasswordSetAt = timestamppb.New(*setAt)
+	}
+	return res, nil
 }

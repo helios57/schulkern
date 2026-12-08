@@ -19,6 +19,21 @@ export const protobufFileName = "schulkern/account/v1/account.proto";
  * slice 1A.9 the notification list (REQ-CUST-COMM-005).
  */
 
+export interface GetSignInMethodsRequest {
+}
+
+export interface GetSignInMethodsResponse {
+  /** The address the sign-in link goes to (always active). */
+  email: string;
+  /** Whether a password is set, and since when. */
+  password: boolean;
+  passwordSetAt:
+    | Date
+    | undefined;
+  /** False for a demo session: its persona is shared by every visitor, so it cannot set a password. */
+  canSetPassword: boolean;
+}
+
 export interface SetAppearanceRequest {
   appearance:
     | Appearance
@@ -100,6 +115,183 @@ export interface MarkNotificationsReadResponse {
  */
 export interface NotificationsChanged {
 }
+
+function createBaseGetSignInMethodsRequest(): GetSignInMethodsRequest {
+  return {};
+}
+
+export const GetSignInMethodsRequest: MessageFns<GetSignInMethodsRequest> = {
+  encode(_: GetSignInMethodsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSignInMethodsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSignInMethodsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetSignInMethodsRequest {
+    return {};
+  },
+
+  toJSON(_: GetSignInMethodsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSignInMethodsRequest>): GetSignInMethodsRequest {
+    return GetSignInMethodsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetSignInMethodsRequest>): GetSignInMethodsRequest {
+    const message = createBaseGetSignInMethodsRequest();
+    return message;
+  },
+};
+
+function createBaseGetSignInMethodsResponse(): GetSignInMethodsResponse {
+  return { email: "", password: false, passwordSetAt: undefined, canSetPassword: false };
+}
+
+export const GetSignInMethodsResponse: MessageFns<GetSignInMethodsResponse> = {
+  encode(message: GetSignInMethodsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.email !== "") {
+      writer.uint32(10).string(message.email);
+    }
+    if (message.password !== false) {
+      writer.uint32(16).bool(message.password);
+    }
+    if (message.passwordSetAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.passwordSetAt), writer.uint32(26).fork()).join();
+    }
+    if (message.canSetPassword !== false) {
+      writer.uint32(32).bool(message.canSetPassword);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSignInMethodsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSignInMethodsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.password = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.passwordSetAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.canSetPassword = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSignInMethodsResponse {
+    return {
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      password: isSet(object.password) ? globalThis.Boolean(object.password) : false,
+      passwordSetAt: isSet(object.passwordSetAt)
+        ? fromJsonTimestamp(object.passwordSetAt)
+        : isSet(object.password_set_at)
+        ? fromJsonTimestamp(object.password_set_at)
+        : undefined,
+      canSetPassword: isSet(object.canSetPassword)
+        ? globalThis.Boolean(object.canSetPassword)
+        : isSet(object.can_set_password)
+        ? globalThis.Boolean(object.can_set_password)
+        : false,
+    };
+  },
+
+  toJSON(message: GetSignInMethodsResponse): unknown {
+    const obj: any = {};
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.password !== false) {
+      obj.password = message.password;
+    }
+    if (message.passwordSetAt !== undefined) {
+      obj.passwordSetAt = message.passwordSetAt.toISOString();
+    }
+    if (message.canSetPassword !== false) {
+      obj.canSetPassword = message.canSetPassword;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSignInMethodsResponse>): GetSignInMethodsResponse {
+    return GetSignInMethodsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSignInMethodsResponse>): GetSignInMethodsResponse {
+    const message = createBaseGetSignInMethodsResponse();
+    message.email = object.email ?? "";
+    message.password = object.password ?? false;
+    message.passwordSetAt = object.passwordSetAt ?? undefined;
+    message.canSetPassword = object.canSetPassword ?? false;
+    return message;
+  },
+};
 
 function createBaseSetAppearanceRequest(): SetAppearanceRequest {
   return { appearance: undefined, locale: "" };
@@ -1006,6 +1198,19 @@ export const AccountServiceDefinition = {
       requestType: MarkNotificationsReadRequest as typeof MarkNotificationsReadRequest,
       requestStream: false,
       responseType: MarkNotificationsReadResponse as typeof MarkNotificationsReadResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
+     * 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
+     * invitation's method step sets it for a staff session that has no socket yet.
+     */
+    getSignInMethods: {
+      name: "GetSignInMethods",
+      requestType: GetSignInMethodsRequest as typeof GetSignInMethodsRequest,
+      requestStream: false,
+      responseType: GetSignInMethodsResponse as typeof GetSignInMethodsResponse,
       responseStream: false,
       options: {},
     },

@@ -52,6 +52,8 @@ var rpcRules = map[string]Action{
 	// them by SeesStudent and refuses another person's entry.
 	"/schulkern.account.v1.AccountService/ListNotifications":     ActionOwnSession,
 	"/schulkern.account.v1.AccountService/MarkNotificationsRead": ActionOwnSession,
+	// The own sign-in methods (slice 1C.1): always the caller's own account.
+	"/schulkern.account.v1.AccountService/GetSignInMethods": ActionOwnSession,
 	// The school settings (slice 1B.1): everyone signed in reads them, the school admin saves them.
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  ActionSettingsRead,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,

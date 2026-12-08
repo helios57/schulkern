@@ -64,6 +64,25 @@ describe('LoginPage', () => {
     expect(router.url).toBe('/');
   });
 
+  it('switches to the address and a password and back (UJ-11.S14)', async () => {
+    const { fixture, el } = await render();
+    const click = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-e2e="${id}"]`)!.click();
+      await fixture.whenStable();
+    };
+    expect(el.querySelector('[data-e2e="auth.login.password"]')).toBeNull();
+    await click('auth.login.usePassword');
+    const password = el.querySelector<HTMLInputElement>('[data-e2e="auth.login.password"]')!;
+    expect(password.type).toBe('password');
+    expect(password.autocomplete).toBe('current-password');
+    expect(el.querySelector('[data-e2e="auth.login.signin"]')!.textContent!.trim()).toBe('Anmelden');
+    expect(el.querySelector('[data-e2e="auth.login.send"]')).toBeNull();
+    expect(el.querySelector('[data-e2e="auth.login.hint"]')).toBeNull();
+    await click('auth.login.useLink');
+    expect(el.querySelector('[data-e2e="auth.login.password"]')).toBeNull();
+    expect(el.querySelector('[data-e2e="auth.login.send"]')!.textContent!.trim()).toBe('Anmeldelink senden');
+  });
+
   it('says so when the server does not answer, and lets the person try again', async () => {
     const { el, type, submit } = await render();
     await type('mirjam@example.ch');

@@ -26,6 +26,7 @@ const (
 	AccountService_SetAppearance_FullMethodName         = "/schulkern.account.v1.AccountService/SetAppearance"
 	AccountService_ListNotifications_FullMethodName     = "/schulkern.account.v1.AccountService/ListNotifications"
 	AccountService_MarkNotificationsRead_FullMethodName = "/schulkern.account.v1.AccountService/MarkNotificationsRead"
+	AccountService_GetSignInMethods_FullMethodName      = "/schulkern.account.v1.AccountService/GetSignInMethods"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -50,6 +51,10 @@ type AccountServiceClient interface {
 	// another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the
 	// caller may no longer see answers NOT_FOUND. The caller's other open devices follow live.
 	MarkNotificationsRead(ctx context.Context, in *MarkNotificationsReadRequest, opts ...grpc.CallOption) (*MarkNotificationsReadResponse, error)
+	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
+	// 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
+	// invitation's method step sets it for a staff session that has no socket yet.
+	GetSignInMethods(ctx context.Context, in *GetSignInMethodsRequest, opts ...grpc.CallOption) (*GetSignInMethodsResponse, error)
 }
 
 type accountServiceClient struct {
@@ -90,6 +95,16 @@ func (c *accountServiceClient) MarkNotificationsRead(ctx context.Context, in *Ma
 	return out, nil
 }
 
+func (c *accountServiceClient) GetSignInMethods(ctx context.Context, in *GetSignInMethodsRequest, opts ...grpc.CallOption) (*GetSignInMethodsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSignInMethodsResponse)
+	err := c.cc.Invoke(ctx, AccountService_GetSignInMethods_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountServiceServer is the server API for AccountService service.
 // All implementations must embed UnimplementedAccountServiceServer
 // for forward compatibility.
@@ -112,6 +127,10 @@ type AccountServiceServer interface {
 	// another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the
 	// caller may no longer see answers NOT_FOUND. The caller's other open devices follow live.
 	MarkNotificationsRead(context.Context, *MarkNotificationsReadRequest) (*MarkNotificationsReadResponse, error)
+	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
+	// 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
+	// invitation's method step sets it for a staff session that has no socket yet.
+	GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }
 
@@ -130,6 +149,9 @@ func (UnimplementedAccountServiceServer) ListNotifications(context.Context, *Lis
 }
 func (UnimplementedAccountServiceServer) MarkNotificationsRead(context.Context, *MarkNotificationsReadRequest) (*MarkNotificationsReadResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MarkNotificationsRead not implemented")
+}
+func (UnimplementedAccountServiceServer) GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSignInMethods not implemented")
 }
 func (UnimplementedAccountServiceServer) mustEmbedUnimplementedAccountServiceServer() {}
 func (UnimplementedAccountServiceServer) testEmbeddedByValue()                        {}
@@ -206,6 +228,24 @@ func _AccountService_MarkNotificationsRead_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_GetSignInMethods_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSignInMethodsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).GetSignInMethods(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_GetSignInMethods_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).GetSignInMethods(ctx, req.(*GetSignInMethodsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountService_ServiceDesc is the grpc.ServiceDesc for AccountService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -224,6 +264,10 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MarkNotificationsRead",
 			Handler:    _AccountService_MarkNotificationsRead_Handler,
+		},
+		{
+			MethodName: "GetSignInMethods",
+			Handler:    _AccountService_GetSignInMethods_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

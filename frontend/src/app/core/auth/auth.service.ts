@@ -32,7 +32,7 @@ export function homeOf(person: Person): string {
 }
 
 /** A sign-in method step 2 of an invitation offers. */
-export type SignInMethod = 'LINK' | 'GOOGLE' | 'MICROSOFT';
+export type SignInMethod = 'LINK' | 'GOOGLE' | 'MICROSOFT' | 'PASSWORD';
 
 /** An invitation as its page shows it before it is accepted (board Invite, step 1). */
 export interface Invitation {
@@ -67,6 +67,19 @@ export interface TotpSetup {
 /** The answer to a second-factor code: accepted, wrong or used, or too many attempts until a time. */
 export type CodeAnswer<T> =
   { ok: true; value: T } | { ok: false; problem: 'wrong' } | { ok: false; problem: 'limited'; nextAt: string };
+
+/** The answer to a password sign-in: signed in, a wrong combination, or locked out until a time. */
+export type PasswordAnswer =
+  { ok: true; person: Person } | { ok: false; problem: 'wrong' } | { ok: false; problem: 'limited'; nextAt: string };
+
+/** The answer to setting a password: saved, or the rule it breaks (nothing was saved). */
+export type SetPasswordAnswer = 'saved' | 'too_short' | 'too_long';
+
+/** The shortest password, in characters (the server checks it too). */
+export const PASSWORD_MIN = 12;
+
+/** The longest password, in characters (auth.PasswordMaxLength on the server). */
+export const PASSWORD_MAX = 256;
 
 /** A profile of the demo start page (GET /auth/demo/profiles): a persona with its roles. */
 export interface DemoProfile {
@@ -211,6 +224,35 @@ export class AuthService {
       return { ok: false, problem: 'limited', nextAt: body.next_at ?? '' };
     }
     return { ok: true, value: await this.json<T>(response) };
+  }
+
+  /**
+   * POST /auth/password/sign-in: signs in with the address and the password. A staff session then
+   * still needs its second factor (homeOf). Every wrong combination gets the same answer.
+   */
+  async signInWithPassword(email: string, password: string): Promise<PasswordAnswer> {
+    const response = await this.post('/auth/password/sign-in', { email, password });
+    if (response.status === 400) throw new AuthError('INVALID_EMAIL', 'The server takes the text for no email address');
+    if (response.status === 401) return { ok: false, problem: 'wrong' };
+    if (response.status === 429) {
+      const body = (await response.json().catch(() => ({}))) as { next_at?: string };
+      return { ok: false, problem: 'limited', nextAt: body.next_at ?? '' };
+    }
+    const person = await this.json<Person>(response);
+    this.person.set(person);
+    this.pending.set(null);
+    return { ok: true, person };
+  }
+
+  /** POST /auth/password: sets the password of the signed-in account; the server mails the person. */
+  async setPassword(password: string): Promise<SetPasswordAnswer> {
+    const response = await this.post('/auth/password', { password });
+    if (response.status === 422) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      return body.error === 'too_long' ? 'too_long' : 'too_short';
+    }
+    if (!response.ok) throw new AuthError('UNAVAILABLE', `The server answered `);
+    return 'saved';
   }
 
   /** The demo profiles of a demo instance (UJ-13.S11). */

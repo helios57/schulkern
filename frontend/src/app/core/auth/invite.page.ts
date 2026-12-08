@@ -9,9 +9,10 @@ import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
-import { AuthService, Invitation, Person, SignInMethod, homeOf } from './auth.service';
+import { Field, Input } from '../../ui/field';
+import { AuthService, Invitation, PASSWORD_MAX, PASSWORD_MIN, Person, SignInMethod, homeOf } from './auth.service';
 
-type State = 'checking' | 'invite' | 'accepted' | 'expired' | 'failed';
+type State = 'checking' | 'invite' | 'accepted' | 'password' | 'expired' | 'failed';
 
 /** The role names of the invitation page, in the order a person with several is named by. */
 const ROLE_ORDER = [
@@ -47,6 +48,12 @@ const METHODS: Readonly<Record<SignInMethod, { title: I18nKey; meta: I18nKey; fi
     finish: 'auth.invite.finish.microsoft',
     hint: 'auth.invite.finish.provider.hint',
   },
+  PASSWORD: {
+    title: 'auth.invite.method.password',
+    meta: 'auth.invite.method.password.meta',
+    finish: 'auth.invite.finish.password',
+    hint: 'auth.invite.finish.password.hint',
+  },
 };
 
 /** The language names of the help line, in the language shown. */
@@ -62,12 +69,13 @@ const LANGUAGE_KEYS: Readonly<Record<Locale, I18nKey>> = {
  * the address, which a mail scanner's request never carries. Step 1 shows who invites whom, for
  * which children or class, until when, and the language, which opens as the one the school has
  * for the person and switches at once; only the click "Einladung annehmen" redeems the invitation,
- * stores the language and signs in this device. Step 2 offers the sign-in methods for next time.
+ * stores the language and signs in this device. Step 2 offers the sign-in methods for next time;
+ * *Passwort* (slice 1C.1) leads to a last step that sets it (at least 12 characters, UJ-11.S14).
  * An unknown, used, replaced or expired invitation shows one generic state without account data.
  */
 @Component({
   selector: 'sk-invite-page',
-  imports: [Button, Chip, Icon, LanguageSwitch, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, LanguageSwitch, RouterLink],
   templateUrl: './invite.page.html',
   host: { class: 'sk-auth sk-auth--tight' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,6 +94,10 @@ export class InvitePage {
   protected readonly busy = signal(false);
   protected readonly method = signal<SignInMethod>('LINK');
   private person: Person | null = null;
+  protected readonly min = PASSWORD_MIN;
+  protected readonly max = PASSWORD_MAX;
+  protected readonly password = signal('');
+  protected readonly passwordProblem = signal<'too_short' | 'too_long' | 'failed' | null>(null);
 
   protected readonly student = computed(() => this.invitation()?.roles.includes('STUDENT_OS') ?? false);
   protected readonly role = computed(() => this.roleText(this.invitation()?.roles ?? []));
@@ -177,8 +189,39 @@ export class InvitePage {
       await this.router.navigateByUrl(this.person ? homeOf(this.person) : '/', { replaceUrl: true });
       return;
     }
+    if (method === 'PASSWORD') {
+      this.password.set('');
+      this.passwordProblem.set(null);
+      this.state.set('password');
+      return;
+    }
     // A provider is connected on its own page (slice 1C.4).
     this.document.defaultView?.location.assign(`/auth/oauth/${method.toLowerCase()}/start`);
+  }
+
+  /** The last step of *Passwort*: sets it, then opens the start page (or the second factor's set-up for staff). */
+  protected async savePassword(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.busy()) return;
+    // Characters as the server counts them (code points).
+    if ([...this.password()].length < this.min) {
+      this.passwordProblem.set('too_short');
+      return;
+    }
+    this.busy.set(true);
+    this.passwordProblem.set(null);
+    try {
+      const answer = await this.auth.setPassword(this.password());
+      if (answer !== 'saved') {
+        this.passwordProblem.set(answer);
+        return;
+      }
+      await this.router.navigateByUrl(this.person ? homeOf(this.person) : '/', { replaceUrl: true });
+    } catch {
+      this.passwordProblem.set('failed');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private roleText(roles: readonly string[]): string {

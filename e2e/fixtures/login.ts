@@ -69,18 +69,27 @@ export async function signIn(page: Page, server: Server, mail: Mail, email: stri
     perServer.set(email, { secret, lastStep: totpStep(now), recoveryCodes });
     await page.getByTestId('auth.codes.continue').click();
   } else if (path === '/login/totp') {
-    const factor = factorOf(server, email);
-    expect(factor, `${email} has a second factor this test did not set up`).toBeDefined();
-    let now = await server.clock.now();
-    if (totpStep(now) <= factor!.lastStep) {
-      now = await server.clock.advance('30s');
-      await server.quiesce();
-    }
-    await page.getByTestId('auth.totp.code').fill(totpCode(factor!.secret, now));
-    await page.getByTestId('auth.totp.submit').click();
-    factor!.lastStep = totpStep(now);
+    await enterCode(page, server, email);
   }
   await expect(page).toHaveURL(START);
+}
+
+/**
+ * Enters the code of the authenticator app on the code prompt (/login/totp), for a staff member
+ * whose second factor signIn() set up in this test. When the last code of the person was of the
+ * current step, the clock moves on by 30 s first: a code works once (UJ-01.E5).
+ */
+export async function enterCode(page: Page, server: Server, email: string): Promise<void> {
+  const factor = factorOf(server, email);
+  expect(factor, `${email} has a second factor this test did not set up`).toBeDefined();
+  let now = await server.clock.now();
+  if (totpStep(now) <= factor!.lastStep) {
+    now = await server.clock.advance('30s');
+    await server.quiesce();
+  }
+  await page.getByTestId('auth.totp.code').fill(totpCode(factor!.secret, now));
+  await page.getByTestId('auth.totp.submit').click();
+  factor!.lastStep = totpStep(now);
 }
 
 /** Where a signed-in person starts: the office on /overview, everyone else on the start page /. */

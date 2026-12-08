@@ -42,6 +42,13 @@ describe('AuthService', () => {
     expect(homeOf(person)).toBe('/');
   });
 
+  it('reports a password step without its answer as UNAVAILABLE and signs nobody in', async () => {
+    const auth = TestBed.inject(AuthService);
+    await expect(auth.signInWithPassword('mirjam@example.ch', 'Sonnenblume-2027')).rejects.toBeInstanceOf(AuthError);
+    await expect(auth.setPassword('Sonnenblume-2027')).rejects.toBeInstanceOf(AuthError);
+    expect(auth.person()).toBeNull();
+  });
+
   it('reports a second-factor step without its answer as UNAVAILABLE and keeps the person', async () => {
     const auth = TestBed.inject(AuthService);
     await expect(auth.startTotpSetup()).rejects.toBeInstanceOf(AuthError);

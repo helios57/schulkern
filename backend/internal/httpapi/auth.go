@@ -54,6 +54,7 @@ func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	post("/auth/invite/check", a.checkInvitation)
 	post("/auth/invite/accept", a.acceptInvitation)
 	a.registerSecondFactor(mux, post)
+	a.registerPassword(post)
 	mux.Handle("GET /auth/session", noStore(a.session))
 	if demo != nil {
 		(&demoAPI{authAPI: a, personas: demo.Personas}).register(mux, post)

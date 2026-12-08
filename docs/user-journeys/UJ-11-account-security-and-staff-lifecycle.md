@@ -63,7 +63,7 @@
 2. **Expected:** The whole UI is Italian at once, on her other open device too; dates stay `dd.MM.yyyy` (checked from slice 1C.3, whose session list on `Account` is the first screen with such a date that she sees). The next email to her and the next PDF she exports are Italian (the PDF from the first PDF export, the epoch report of Phase 2). Other users are unaffected.
 
 ### `UJ-11.S14` — Set a Password from the Account Page
-1. **Action:** `UP-01` sets a password of 14 characters under *Anmeldemethoden*, signs out and signs in with *Mit Passwort anmelden* (screens: `Account`, `Login`).
+1. **Action:** `UP-01` sets a password of 14 characters under *Konto → Anmeldung*, signs out and signs in with *Mit Passwort anmelden* (screens: `Account`, `Login`, `Invite`).
 2. **Expected:** *Passwort* reads *Aktiv*; the sign-in works with her email address and the password (Argon2id, `MigrateOnLogin`), a staff member is then asked for the second factor as after a sign-in link. An email tells her about the new method. From this slice the invitation's method step also offers *Passwort* (`UJ-01.S5`).
 
 ### `UJ-11.S15` — Theme Details: Colour, Shape, Font, Default Scheme

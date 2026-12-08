@@ -44,6 +44,9 @@
           }
           <span class="sk-account-sep" role="separator"></span>
         }
+        <a routerLink="/account" (click)="closeMenu()" data-e2e="shell.account.page">{{
+          i18n.t('shell.account.page')
+        }}</a>
         <a routerLink="/account/appearance" (click)="closeMenu()" data-e2e="shell.account.appearance">{{
           i18n.t('shell.account.appearance')
         }}</a>

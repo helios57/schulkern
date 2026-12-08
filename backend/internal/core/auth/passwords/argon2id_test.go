@@ -99,3 +99,60 @@ func TestSemaphore_capsConcurrentHashesAtFour(t *testing.T) {
 		t.Fatalf("%d computations still counted as busy", busy.Load())
 	}
 }
+
+// The dummy hash costs exactly what a real password costs: it is on the policy.
+func TestDummyHash_isOnThePolicy(t *testing.T) {
+	needs, err := NeedsMigration(DummyHash, DefaultParams)
+	if err != nil || needs {
+		t.Fatalf("NeedsMigration(DummyHash) = %v, %v: the unknown-account path would cost other than a known one", needs, err)
+	}
+	if ok, err := Verify(context.Background(), DummyHash, "irgendein Passwort"); ok || err != nil {
+		t.Fatalf("Verify(DummyHash) = %v, %v", ok, err)
+	}
+}
+
+// MigrateOnLogin moves a hash onto the policy in either direction and leaves one on it alone.
+func TestMigrateOnLogin_movesOffOtherParametersInBothDirections(t *testing.T) {
+	ctx := context.Background()
+	const secret = "Sonnenblume-2027"
+	weaker := Params{Memory: 8 * 1024, Iterations: 1, Parallelism: 1, SaltLength: 16, KeyLength: 32}
+	stronger := Params{Memory: 32 * 1024, Iterations: 3, Parallelism: 1, SaltLength: 16, KeyLength: 32}
+	for name, p := range map[string]Params{"weaker": weaker, "stronger": stronger} {
+		old, err := Hash(ctx, secret, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		updated, ok, err := MigrateOnLogin(ctx, old, secret, DefaultParams)
+		if err != nil || !ok {
+			t.Fatalf("%s: MigrateOnLogin = %v, %v", name, ok, err)
+		}
+		if !strings.HasPrefix(updated, "$argon2id$v=19$m=19456,t=2,p=1$") {
+			t.Fatalf("%s: migrated to %s", name, updated)
+		}
+		if right, err := Verify(ctx, updated, secret); !right || err != nil {
+			t.Fatalf("%s: the migrated hash does not verify: %v %v", name, right, err)
+		}
+	}
+	current, _ := Hash(ctx, secret, DefaultParams)
+	if _, ok, err := MigrateOnLogin(ctx, current, secret, DefaultParams); ok || err != nil {
+		t.Fatalf("a hash on the policy was migrated: %v %v", ok, err)
+	}
+	if _, ok, err := MigrateOnLogin(ctx, current, secret, weaker); ok || err == nil {
+		t.Fatalf("a policy below the minimum was accepted: %v %v", ok, err)
+	}
+	if _, _, err := MigrateOnLogin(ctx, "kein hash", secret, DefaultParams); !errors.Is(err, errInvalidFormat) {
+		t.Fatalf("a broken hash: %v", err)
+	}
+}
+
+func TestStats_countsComputations(t *testing.T) {
+	before := Stats()
+	if _, err := Verify(context.Background(), DummyHash, "x"); err != nil {
+		t.Fatal(err)
+	}
+	ResetPeak()
+	after := Stats()
+	if after.Total != before.Total+1 || after.Busy != 0 || after.Peak != 0 {
+		t.Fatalf("stats %+v → %+v", before, after)
+	}
+}

@@ -1,0 +1,120 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1" data-e2e="account.title">{{ i18n.t('account.page.title') }}</h1>
+</header>
+
+<div class="sk-cols">
+  <section skCard class="sk-account-card" aria-labelledby="ac-profile" data-e2e="account.profile">
+    <h2 class="sk-h3" id="ac-profile">{{ i18n.t('account.profile.title') }}</h2>
+    <dl class="sk-kv">
+      <dt>{{ i18n.t('account.profile.name') }}</dt>
+      <dd data-e2e="account.profile.name">{{ name() }}</dd>
+      <dt>{{ i18n.t('account.profile.email') }}</dt>
+      <dd class="sk-wrap-anywhere" data-e2e="account.profile.email">{{ session.me()?.email }}</dd>
+      <dt>{{ i18n.t('account.profile.language') }}</dt>
+      <dd data-e2e="account.profile.language">{{ language() }}</dd>
+    </dl>
+    <div class="sk-actions">
+      <a skButton routerLink="/account/appearance" data-e2e="account.profile.languageChange">{{
+        i18n.t('account.profile.languageChange')
+      }}</a>
+    </div>
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('account.profile.note') }}</p>
+  </section>
+
+  <section skCard class="sk-account-card" aria-labelledby="ac-signin" data-e2e="account.signin">
+    <h2 class="sk-h3" id="ac-signin">{{ i18n.t('account.signin.title') }}</h2>
+    @if (loadFailed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="account.signin.failed">
+        <sk-icon name="alert" /> {{ i18n.t('account.signin.failed') }}
+      </p>
+    }
+    @if (methods(); as m) {
+      <ul class="sk-method-list">
+        <li class="sk-method" data-e2e="account.signin.link">
+          <div class="sk-method-text">
+            <div class="sk-sm sk-strong">{{ i18n.t('account.signin.link') }}</div>
+            <div class="sk-xs sk-muted">{{ i18n.t('account.signin.link.meta', { email: m.email }) }}</div>
+          </div>
+          <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('account.signin.active') }}</span>
+        </li>
+        <li class="sk-method" data-e2e="account.signin.password">
+          <div class="sk-method-text">
+            <div class="sk-sm sk-strong">{{ i18n.t('account.signin.password') }}</div>
+            <div class="sk-xs sk-muted" data-e2e="account.signin.password.meta">
+              @if (m.password) {
+                {{ i18n.t('account.signin.password.since', { date: since() }) }}
+              } @else if (!m.canSetPassword) {
+                {{ i18n.t('account.signin.password.demo') }}
+              } @else {
+                {{ i18n.t('account.signin.password.none', { min: min }) }}
+              }
+            </div>
+          </div>
+          @if (m.password) {
+            <span skChip tone="ok" data-e2e="account.signin.password.active"
+              ><sk-icon name="check" />{{ i18n.t('account.signin.active') }}</span
+            >
+          }
+          @if (m.canSetPassword && !editing()) {
+            <button
+              skButton
+              type="button"
+              [attr.aria-label]="
+                i18n.t(m.password ? 'account.signin.password.changeLabel' : 'account.signin.password.setLabel')
+              "
+              (click)="open()"
+              data-e2e="account.signin.password.open"
+            >
+              {{ i18n.t(m.password ? 'account.signin.password.change' : 'account.signin.password.set') }}
+            </button>
+          }
+          @if (editing()) {
+            <form class="sk-form sk-method-form" novalidate (submit)="save($event)" data-e2e="account.password.form">
+              <sk-field
+                [label]="i18n.t('account.signin.password.new')"
+                [help]="i18n.t('account.signin.password.help', { min: min })"
+                [error]="error()"
+              >
+                <input
+                  #secret
+                  skInput
+                  type="password"
+                  name="new-password"
+                  autocomplete="new-password"
+                  [value]="password()"
+                  (input)="password.set(secret.value)"
+                  data-e2e="account.password.input"
+                />
+              </sk-field>
+              @if (problem() === 'failed') {
+                <p class="sk-error sk-m0" role="alert">
+                  <sk-icon name="alert" /> {{ i18n.t('account.signin.failed') }}
+                </p>
+              }
+              <div class="sk-actions">
+                <button
+                  skButton
+                  variant="primary"
+                  type="submit"
+                  [disabled]="busy()"
+                  [attr.aria-busy]="busy() ? 'true' : null"
+                  data-e2e="account.password.save"
+                >
+                  {{ i18n.t('account.signin.password.save') }}
+                </button>
+                <button skButton type="button" (click)="cancel()" data-e2e="account.password.cancel">
+                  {{ i18n.t('account.signin.password.cancel') }}
+                </button>
+              </div>
+            </form>
+          }
+        </li>
+      </ul>
+    }
+    <p class="sk-xs sk-muted sk-m0" role="status" data-e2e="account.signin.status">
+      @if (saved()) {
+        {{ i18n.t('account.signin.password.saved') }}
+      }
+    </p>
+  </section>
+</div>

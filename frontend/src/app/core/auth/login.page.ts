@@ -2,15 +2,16 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { Appearance } from '../appearance/appearance';
 import { LanguageSwitch } from '../appearance/language-switch';
+import { zurichTime } from '../format/zurich-time';
 import { I18n, Locale } from '../i18n/i18n';
 import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { AuthError, AuthService } from './auth.service';
+import { AuthError, AuthService, homeOf } from './auth.service';
 
-type Problem = 'email' | 'server';
+type Problem = 'email' | 'server' | 'wrong' | 'limited';
 
 /** A plain address: something, an at sign, a domain with a dot. The server decides the rest. */
 const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,7 +19,8 @@ const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * The login page (board Login): a person asks for a single-use sign-in link by email (UJ-01.S6). The
  * language switch changes every text at once and is kept on this device (UJ-01.S12); once signed in,
- * the person's own language applies.
+ * the person's own language applies. *Mit Passwort anmelden* switches the form to the address and a
+ * password (UJ-11.S14); a staff member is then asked for her second factor, as after a link.
  */
 @Component({
   selector: 'sk-login-page',
@@ -37,9 +39,20 @@ export class LoginPage {
   protected readonly email = signal('');
   protected readonly sending = signal(false);
   protected readonly problem = signal<Problem | null>(null);
+  /** Whether the form signs in with a password instead of asking for a link. */
+  protected readonly withPassword = signal(false);
+  protected readonly password = signal('');
+  /** When a locked-out address may try a password again (HH:MM). */
+  protected readonly freeAt = signal('');
 
   protected language(locale: Locale): Promise<void> {
     return this.appearance.choose({ locale });
+  }
+
+  protected usePassword(on: boolean): void {
+    this.withPassword.set(on);
+    this.password.set('');
+    this.problem.set(null);
   }
 
   protected async send(event: Event): Promise<void> {
@@ -53,12 +66,26 @@ export class LoginPage {
     this.sending.set(true);
     this.problem.set(null);
     try {
-      await this.auth.requestLink(address);
-      await this.router.navigateByUrl('/login/sent');
+      if (this.withPassword()) {
+        await this.signIn(address);
+      } else {
+        await this.auth.requestLink(address);
+        await this.router.navigateByUrl('/login/sent');
+      }
     } catch (error) {
       this.problem.set(error instanceof AuthError && error.code === 'INVALID_EMAIL' ? 'email' : 'server');
     } finally {
       this.sending.set(false);
     }
+  }
+
+  private async signIn(address: string): Promise<void> {
+    const answer = await this.auth.signInWithPassword(address, this.password());
+    if (answer.ok) {
+      await this.router.navigateByUrl(homeOf(answer.person), { replaceUrl: true });
+      return;
+    }
+    if (answer.problem === 'limited') this.freeAt.set(answer.nextAt ? zurichTime(answer.nextAt) : '');
+    this.problem.set(answer.problem);
   }
 }

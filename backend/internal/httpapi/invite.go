@@ -37,7 +37,8 @@ type invitationView struct {
 	ClassName string         `json:"class_name"`
 	CoachName string         `json:"coach_name"`
 	// Methods are the sign-in methods step 2 offers, in the order it shows them: LINK always, GOOGLE
-	// and MICROSOFT where the school switched them on (a student's school account first).
+	// and MICROSOFT where the school switched them on (a student's school account first), PASSWORD
+	// always, last.
 	Methods []string `json:"methods"`
 }
 
@@ -67,6 +68,8 @@ func viewOf(inv auth.Invitation) invitationView {
 	if !student && inv.Google && OAuthRoutes {
 		v.Methods = append(v.Methods, "GOOGLE")
 	}
+	// The password comes last (board Invite), for everyone (slice 1C.1).
+	v.Methods = append(v.Methods, "PASSWORD")
 	return v
 }
 
