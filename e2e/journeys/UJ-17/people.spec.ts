@@ -34,6 +34,26 @@ const gradeLabel = (grade: number) =>
 const counts = (students: number, guardians: number, staff: number) =>
   `${students} Schülerinnen und Schüler · ${guardians} Eltern · ${staff} Mitarbeitende`;
 
+/** Scrolls the content to its end and asserts the sidebar (brand, menu, person block) did not move. */
+async function expectMenuStaysWhileContentScrolls(page: Page, withPerson: boolean): Promise<void> {
+  const parts = [page.locator('.sk-brand'), page.locator('.sk-menu'), ...(withPerson ? [page.locator('.sk-me')] : [])];
+  const before = await Promise.all(parts.map((p) => p.boundingBox()));
+  const main = page.getByTestId('shell.main');
+  await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY), 'the document itself must not scroll').toBe(0);
+  expect(await Promise.all(parts.map((p) => p.boundingBox()))).toEqual(before);
+  await main.evaluate((el) => el.scrollTo(0, 0));
+
+  // Printing shows the whole content: no clipped scroll box.
+  await page.emulateMedia({ media: 'print' });
+  expect(await main.evaluate((el) => [getComputedStyle(el).overflowY, el.scrollHeight <= el.clientHeight])).toEqual([
+    'visible',
+    true,
+  ]);
+  await page.emulateMedia({ media: 'screen' });
+}
+
 async function openPeople(page: Page): Promise<void> {
   await page.getByTestId('shell.nav.people').click();
   await expect(page).toHaveURL('/people');
@@ -125,6 +145,16 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(rows.getByTestId('people.list.name').locator('.sk-pp-name-main')).toHaveText(
       sortedStudents.slice(0, 20).map((s) => s.name),
     );
+
+    // The side navigation stays put while only the content scrolls (tablet and desktop widths).
+    if ((page.viewportSize()?.width ?? 0) >= 700) {
+      const original = page.viewportSize()!;
+      for (const size of [original, { width: 800, height: 800 }]) {
+        await page.setViewportSize(size);
+        await expectMenuStaysWhileContentScrolls(page, size.width >= 1024);
+      }
+      await page.setViewportSize(original);
+    }
 
     // Guardians: children and rights; a guardian added by hand is Manuell.
     await page.getByTestId('people.list.group.guardians').click();

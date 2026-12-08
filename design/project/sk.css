@@ -380,7 +380,7 @@ textarea.sk-input{min-height:96px;padding:10px 12px;line-height:1.45;resize:vert
   .sk-menu a{flex:none;min-height:56px;border-radius:var(--sk-r)}
   .sk-menu a:hover{background:var(--sk-sunken)}
   .sk-menu a[aria-current="page"]{background:var(--sk-primary-soft)}
-  .sk-main{padding:24px;gap:20px;overflow:visible}
+  .sk-main{padding:24px;gap:20px}
   .sk-cols{gap:20px}
   .sk-actions .sk-btn{flex:none}
   .sk-actions--fill .sk-btn{flex:1 1 auto}
