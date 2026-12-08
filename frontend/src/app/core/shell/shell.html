@@ -52,6 +52,14 @@
     >
       <sk-icon name="home" />{{ i18n.t('shell.nav.start') }}
     </a>
+    @if (office()) {
+      <a routerLink="/overview" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.overview">
+        <sk-icon name="overview" />{{ i18n.t('shell.nav.overview') }}
+      </a>
+      <a routerLink="/people" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.people">
+        <sk-icon name="people" />{{ i18n.t('shell.nav.people') }}
+      </a>
+    }
   </nav>
   <div class="sk-me" aria-hidden="true">
     <span class="sk-avatar">{{ initials() }}</span>
@@ -60,7 +68,7 @@
       <span class="sk-xs sk-muted">{{ roleLabel() }}</span>
     </span>
   </div>
-  <main class="sk-main" data-e2e="shell.main">
+  <main class="sk-main" [class.sk-main--fb]="feedback()" data-e2e="shell.main">
     @if (lost()) {
       <div class="sk-sysbar" data-e2e="shell.connection.lost">
         <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}

@@ -1,0 +1,277 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/people"
+      ><sk-icon name="back" />{{ i18n.t('people.title') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('people.add') }}</h1>
+    <div class="sk-sm sk-muted">{{ i18n.t('people.new.lead') }}</div>
+  </div>
+</header>
+
+@if (admin()) {
+  <div class="sk-seg sk-pp-groups" role="group" [attr.aria-label]="i18n.t('people.new.kind')">
+    <button
+      type="button"
+      [attr.aria-pressed]="mode() === 'student'"
+      (click)="setMode('student')"
+      data-e2e="people.new.student"
+    >
+      {{ i18n.t('people.new.student') }}
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="mode() === 'staff'"
+      (click)="setMode('staff')"
+      data-e2e="people.new.staff"
+    >
+      {{ i18n.t('people.new.staffMember') }}
+    </button>
+  </div>
+}
+
+<form class="sk-vstack" [attr.aria-label]="i18n.t('people.add')" (submit)="$event.preventDefault(); save()" novalidate>
+  <div class="sk-cols">
+    <div class="sk-pe-col">
+      <section class="sk-card">
+        <fieldset class="sk-pe-set">
+          <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.new.person') }}</legend>
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('people.field.firstName')"
+              [error]="tried() && errors().firstName ? i18n.t(errors().firstName!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [value]="firstName()"
+                (input)="firstName.set(value($event))"
+                data-e2e="people.new.firstName"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('people.field.lastName')"
+              [error]="tried() && errors().lastName ? i18n.t(errors().lastName!) : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [value]="lastName()"
+                (input)="lastName.set(value($event))"
+                data-e2e="people.new.lastName"
+              />
+            </sk-field>
+          </div>
+          <div class="sk-fieldrow">
+            @if (mode() === 'student') {
+              <sk-field
+                [label]="i18n.t('people.field.birthDate')"
+                [help]="i18n.t('people.new.dateHelp')"
+                [error]="tried() && errors().birth ? i18n.t(errors().birth!) : undefined"
+              >
+                <input
+                  skInput
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [placeholder]="i18n.t('people.new.datePlaceholder')"
+                  [value]="birth()"
+                  (input)="birth.set(value($event))"
+                  data-e2e="people.new.birthDate"
+                />
+              </sk-field>
+            }
+            <sk-field [label]="i18n.t('people.field.language')" [help]="i18n.t('people.new.languageHelp')">
+              <select skInput (change)="locale.set(value($event))" data-e2e="people.new.language">
+                @for (l of languages; track l.locale) {
+                  <option [value]="l.locale" [selected]="locale() === l.locale">{{ i18n.t(l.key) }}</option>
+                }
+              </select>
+            </sk-field>
+          </div>
+          <sk-field
+            [label]="i18n.t(mode() === 'staff' ? 'people.field.email' : 'people.new.studentEmail')"
+            [help]="i18n.t(mode() === 'staff' ? 'people.new.staffEmailHelp' : 'people.new.studentEmailHelp')"
+            [error]="tried() && errors().email ? i18n.t(errors().email!) : undefined"
+          >
+            <input
+              skInput
+              type="email"
+              inputmode="email"
+              autocomplete="off"
+              [value]="email()"
+              (input)="email.set(value($event))"
+              data-e2e="people.new.email"
+            />
+          </sk-field>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.new.manualNote') }}</p>
+        </fieldset>
+      </section>
+
+      @if (mode() === 'student') {
+        <section class="sk-card">
+          <fieldset class="sk-pe-set">
+            <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.new.school') }}</legend>
+            <div class="sk-fieldrow">
+              <sk-field
+                [label]="i18n.t('people.field.grade')"
+                [error]="tried() && errors().grade ? i18n.t(errors().grade!) : undefined"
+              >
+                <select skInput (change)="grade.set(value($event))" data-e2e="people.new.grade">
+                  <option value="" [selected]="grade() === ''">{{ i18n.t('people.new.choose') }}</option>
+                  @for (g of grades; track g) {
+                    <option [value]="g" [selected]="grade() === `${g}`">{{ gradeLabel(g) }}</option>
+                  }
+                </select>
+              </sk-field>
+              <sk-field
+                [label]="i18n.t('people.field.class')"
+                [error]="tried() && errors().classId ? i18n.t(errors().classId!) : undefined"
+              >
+                <select skInput (change)="classId.set(value($event))" data-e2e="people.new.class">
+                  <option value="" [selected]="classId() === ''">{{ i18n.t('people.new.choose') }}</option>
+                  @for (c of classes(); track c.id) {
+                    <option [value]="c.id" [selected]="classId() === c.id">{{ c.name }}</option>
+                  }
+                </select>
+              </sk-field>
+            </div>
+            <sk-field [label]="i18n.t('people.field.coach')" [help]="i18n.t('people.new.coachHelp')">
+              <select skInput (change)="coach.set(value($event))" data-e2e="people.new.coach">
+                <option value="" [selected]="coach() === ''">
+                  {{
+                    classTeacher()
+                      ? i18n.t('people.new.coachDefaultNamed', { name: classTeacher() })
+                      : i18n.t('people.new.coachDefault')
+                  }}
+                </option>
+                @for (t of teachers(); track t.id) {
+                  <option [value]="t.id" [selected]="coach() === t.id">{{ t.name }}</option>
+                }
+              </select>
+            </sk-field>
+          </fieldset>
+        </section>
+      }
+    </div>
+
+    <div class="sk-pe-col">
+      @if (mode() === 'student' && admin()) {
+        <section class="sk-card">
+          <fieldset class="sk-pe-set">
+            <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.person.guardians') }}</legend>
+            @for (g of guardians(); track g.email) {
+              <div class="sk-pd-box" data-e2e="people.new.guardian">
+                <div class="sk-cluster">
+                  <span class="sk-grow sk-min0">
+                    <span class="sk-strong sk-block" data-e2e="people.new.guardian.name"
+                      >{{ g.firstName }} {{ g.lastName }}</span
+                    >
+                    <span class="sk-xs sk-muted sk-block sk-wrap-anywhere">{{ g.email }}</span>
+                  </span>
+                  <button skButton variant="ghost" (click)="removeGuardian(g.email)">
+                    {{ i18n.t('people.new.removeGuardian') }}
+                  </button>
+                </div>
+                <div class="sk-xs sk-muted">{{ i18n.t('people.new.guardianRights') }}</div>
+              </div>
+            }
+            <div class="sk-pe-add">
+              <div class="sk-strong sk-sm">{{ i18n.t('people.new.addGuardian') }}</div>
+              <div class="sk-fieldrow">
+                <sk-field
+                  [label]="i18n.t('people.field.firstName')"
+                  [error]="gTried() && guardianErrors().gFirst ? i18n.t(guardianErrors().gFirst!) : undefined"
+                >
+                  <input
+                    skInput
+                    type="text"
+                    autocomplete="off"
+                    [value]="gFirst()"
+                    (input)="gFirst.set(value($event))"
+                    data-e2e="people.new.gFirst"
+                  />
+                </sk-field>
+                <sk-field
+                  [label]="i18n.t('people.field.lastName')"
+                  [error]="gTried() && guardianErrors().gLast ? i18n.t(guardianErrors().gLast!) : undefined"
+                >
+                  <input
+                    skInput
+                    type="text"
+                    autocomplete="off"
+                    [value]="gLast()"
+                    (input)="gLast.set(value($event))"
+                    data-e2e="people.new.gLast"
+                  />
+                </sk-field>
+              </div>
+              <sk-field
+                [label]="i18n.t('people.field.email')"
+                [help]="i18n.t('people.new.guardianEmailHelp')"
+                [error]="gTried() && guardianErrors().gEmail ? i18n.t(guardianErrors().gEmail!) : undefined"
+              >
+                <input
+                  skInput
+                  type="email"
+                  inputmode="email"
+                  autocomplete="off"
+                  [value]="gEmail()"
+                  (input)="gEmail.set(value($event))"
+                  data-e2e="people.new.gEmail"
+                />
+              </sk-field>
+              <div class="sk-actions">
+                <button skButton (click)="addGuardian()" data-e2e="people.new.gAdd">
+                  <sk-icon name="plus" />{{ i18n.t('people.new.add') }}
+                </button>
+                <button skButton variant="ghost" (click)="clearGuardian()">{{ i18n.t('people.new.discard') }}</button>
+              </div>
+            </div>
+            <p class="sk-help sk-m0">{{ i18n.t('people.new.noInvitation') }}</p>
+          </fieldset>
+        </section>
+      }
+
+      @if (mode() === 'staff') {
+        <section class="sk-card">
+          <fieldset class="sk-pe-set" [attr.aria-describedby]="tried() && errors().roles ? 'pe-roles-e' : null">
+            <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.person.roles') }}</legend>
+            @for (role of staffRoles; track role) {
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="roles().includes(role)"
+                  (change)="toggleRole(role, checked($event))"
+                  [attr.data-e2e]="`people.new.role.${role}`"
+                />
+                {{ roleLabel(role) }}
+              </label>
+            }
+            @if (tried() && errors().roles) {
+              <span class="sk-error" id="pe-roles-e" role="alert">{{ i18n.t(errors().roles!) }}</span>
+            }
+            <p class="sk-help sk-m0">{{ i18n.t('people.new.staffHelp') }}</p>
+          </fieldset>
+        </section>
+      }
+    </div>
+  </div>
+
+  <div class="sk-pe-foot">
+    <div class="sk-sm sk-pe-status" role="status" data-e2e="people.new.status">
+      @if (serverError(); as key) {
+        <span class="sk-pe-bad">{{ i18n.t(key) }}</span>
+      } @else if (tried() && problems().length > 0) {
+        <span class="sk-pe-bad">{{ i18n.t('people.new.problems', { fields: problems().join(', ') }) }}</span>
+      }
+    </div>
+    <div class="sk-actions">
+      <a skButton routerLink="/people">{{ i18n.t('people.new.cancel') }}</a>
+      <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="people.new.save">
+        {{ i18n.t('people.new.save') }}
+      </button>
+    </div>
+  </div>
+</form>

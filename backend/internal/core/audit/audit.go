@@ -1,0 +1,133 @@
+// Package audit is the administrative audit trail (REQ-CUST-GOV-015, REQ-TECH-DB-010): every change
+// the office makes to people, rights, settings and the year appends one row to admin_audit_log in
+// the change's own transaction (who, when, what, before and after, the reason). Rows are only ever
+// inserted. The trail stores IDs, field names and values; the names it shows are read when it is
+// listed. The dashboard lists the newest rows (UJ-17.S1); the full trail with filters and the CSV
+// export is slice 1B.3.
+package audit
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// Kind is what kind of record an entry is about.
+type Kind string
+
+// The kinds of subjects.
+const (
+	KindStudent  Kind = "STUDENT"
+	KindGuardian Kind = "GUARDIAN"
+	KindStaff    Kind = "STAFF"
+)
+
+// Action names what was done. The UI renders it in the reader's language.
+type Action string
+
+// The actions of slice 1A.1; later slices add theirs.
+const (
+	// PersonCreated: a person added by hand (after_value: the staff roles, for staff).
+	PersonCreated Action = "PERSON_CREATED"
+	// GuardianLinked: a guardian linked to a student (related_id), with the granted flags as after_value.
+	GuardianLinked Action = "GUARDIAN_LINKED"
+)
+
+// Entry is one row to append.
+type Entry struct {
+	ActorUserID string
+	Action      Action
+	SubjectKind Kind
+	SubjectID   string
+	RelatedID   string // "" without one
+	Field       string
+	Before      string
+	After       string
+	Reason      string
+	Override    bool
+}
+
+// DB is what Append needs: the transaction of the change.
+type DB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// Append writes an entry in the caller's transaction. now is the instant of the injected clock.
+func Append(ctx context.Context, db DB, now time.Time, e Entry) error {
+	if e.Action == "" || e.SubjectKind == "" || e.SubjectID == "" {
+		return errors.New("audit: an entry needs an action and a subject")
+	}
+	_, err := db.Exec(ctx, `
+		INSERT INTO admin_audit_log (at, actor_user_id, action, subject_kind, subject_id, related_id, field,
+		                             before_value, after_value, reason, override)
+		VALUES ($1, NULLIF($2, '')::uuid, $3, $4, $5::uuid, NULLIF($6, '')::uuid, NULLIF($7, ''),
+		        NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), $11)`,
+		now, e.ActorUserID, string(e.Action), string(e.SubjectKind), e.SubjectID, e.RelatedID, e.Field,
+		e.Before, e.After, e.Reason, e.Override)
+	if err != nil {
+		return fmt.Errorf("audit: appending %s: %w", e.Action, err)
+	}
+	return nil
+}
+
+// Row is an entry as the dashboard shows it, with the names read now. A name is "" when its record
+// no longer exists.
+type Row struct {
+	ID          string
+	At          time.Time
+	ActorName   string
+	Action      Action
+	SubjectKind Kind
+	SubjectName string
+	RelatedName string
+	Field       string
+	Before      string
+	After       string
+	Reason      string
+	Override    bool
+}
+
+// Querier is what Recent needs: a pool or a transaction.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Recent returns the newest limit entries, newest first.
+func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {
+	rows, err := db.Query(ctx, `
+		SELECT a.entry_id::text, a.at, coalesce(actor.first_name || ' ' || actor.last_name, ''), a.action, a.subject_kind,
+		       coalesce(CASE a.subject_kind
+		           WHEN 'STUDENT' THEN st.first_name || ' ' || st.last_name
+		           WHEN 'GUARDIAN' THEN gu.first_name || ' ' || gu.last_name
+		           ELSE su.first_name || ' ' || su.last_name END, ''),
+		       coalesce(rel.first_name || ' ' || rel.last_name, ''),
+		       coalesce(a.field, ''), coalesce(a.before_value, ''), coalesce(a.after_value, ''), coalesce(a.reason, ''), a.override
+		FROM admin_audit_log a
+		LEFT JOIN users actor ON actor.user_id = a.actor_user_id
+		LEFT JOIN students st ON a.subject_kind = 'STUDENT' AND st.student_id = a.subject_id
+		LEFT JOIN guardians g ON a.subject_kind = 'GUARDIAN' AND g.guardian_id = a.subject_id
+		LEFT JOIN users gu ON gu.user_id = g.user_id
+		LEFT JOIN users su ON a.subject_kind = 'STAFF' AND su.user_id = a.subject_id
+		LEFT JOIN students rel ON rel.student_id = a.related_id
+		ORDER BY a.at DESC, a.entry_id DESC
+		LIMIT $1`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("audit: listing: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
+		var r Row
+		var action, kind string
+		err := row.Scan(&r.ID, &r.At, &r.ActorName, &action, &kind, &r.SubjectName, &r.RelatedName,
+			&r.Field, &r.Before, &r.After, &r.Reason, &r.Override)
+		r.Action, r.SubjectKind = Action(action), Kind(kind)
+		return r, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("audit: listing: %w", err)
+	}
+	return out, nil
+}

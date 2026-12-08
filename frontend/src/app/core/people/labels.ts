@@ -1,0 +1,139 @@
+import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import { GuardianFlags, PersonStatus } from '../../../gen/schulkern/core/v1/people';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import type { ChipTone } from '../../ui/chip';
+import type { IconName } from '../../ui/icon';
+import type { I18nKey } from '../i18n/i18n';
+
+/** A text with its parameters, for i18n.t(). */
+export interface Text {
+  key: I18nKey;
+  params?: Readonly<Record<string, string | number>>;
+}
+
+/** The HarmoS grade as the school reads it: Kindergarten (1–2), "3. Klasse" (3–8), "OS 8" (9–11). */
+export function gradeText(grade: number): Text {
+  if (grade <= 0) return { key: 'people.grade.none' };
+  if (grade <= 2) return { key: 'people.grade.kg' };
+  if (grade <= 8) return { key: 'people.grade.primary', params: { n: grade - 2 } };
+  return { key: 'people.grade.os', params: { n: grade - 2 } };
+}
+
+/** The grades of the forms, HarmoS 2–11 (Kindergarten once, as grade 2). */
+export const GRADES: readonly number[] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+/** How a status is shown: never colour alone, always icon and word. */
+export interface StatusLook {
+  key: I18nKey;
+  tone: ChipTone;
+  icon: IconName;
+}
+
+export const STATUS: Readonly<Record<number, StatusLook>> = {
+  [PersonStatus.PERSON_STATUS_ACTIVE]: { key: 'people.status.active', tone: 'ok', icon: 'check' },
+  [PersonStatus.PERSON_STATUS_INVITED]: { key: 'people.status.invited', tone: 'primary', icon: 'mail' },
+  [PersonStatus.PERSON_STATUS_NOT_INVITED]: { key: 'people.status.notInvited', tone: 'accent', icon: 'plus' },
+  [PersonStatus.PERSON_STATUS_NO_LOGIN]: { key: 'people.status.noLogin', tone: 'neutral', icon: 'minus' },
+  [PersonStatus.PERSON_STATUS_LOCKED]: { key: 'people.status.locked', tone: 'danger', icon: 'lock' },
+};
+
+/** The filter values of the status select, in the order of the board. */
+export const STATUS_FILTER: readonly PersonStatus[] = [
+  PersonStatus.PERSON_STATUS_ACTIVE,
+  PersonStatus.PERSON_STATUS_INVITED,
+  PersonStatus.PERSON_STATUS_NOT_INVITED,
+  PersonStatus.PERSON_STATUS_NO_LOGIN,
+  PersonStatus.PERSON_STATUS_LOCKED,
+];
+
+/** The six rights of a guardian, in their fixed order (AGENTS.md §5). */
+export const FLAGS: readonly { flag: keyof GuardianFlags; key: I18nKey }[] = [
+  { flag: 'custody', key: 'people.flag.custody' },
+  { flag: 'academicView', key: 'people.flag.academicView' },
+  { flag: 'billing', key: 'people.flag.billing' },
+  { flag: 'pickup', key: 'people.flag.pickup' },
+  { flag: 'consentAuthority', key: 'people.flag.consentAuthority' },
+  { flag: 'infoOnly', key: 'people.flag.infoOnly' },
+];
+
+/** The rights granted and not granted. */
+export function flagKeys(flags: GuardianFlags | undefined): { granted: I18nKey[]; denied: I18nKey[] } {
+  const granted: I18nKey[] = [];
+  const denied: I18nKey[] = [];
+  for (const f of FLAGS) (flags?.[f.flag] ? granted : denied).push(f.key);
+  return { granted, denied };
+}
+
+/** The roles an office member assigns by hand (UJ-17.S9) and the person page lists for staff. */
+export const STAFF_ROLES: readonly Role[] = [Role.ROLE_TEACHER, Role.ROLE_SECRETARY, Role.ROLE_SCHOOL_ADMIN];
+
+/** The languages of v1 with their own names. */
+export const LANGUAGES: readonly { locale: string; key: I18nKey }[] = [
+  { locale: 'de-CH', key: 'people.language.de-CH' },
+  { locale: 'fr-CH', key: 'people.language.fr-CH' },
+  { locale: 'it-CH', key: 'people.language.it-CH' },
+  { locale: 'en', key: 'people.language.en' },
+];
+
+export function languageKey(locale: string): I18nKey {
+  return LANGUAGES.find((l) => l.locale === locale)?.key ?? 'people.language.de-CH';
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** dd.MM.yyyy in every locale (FRONTEND-AND-UX §4). */
+export function numericDate(day: LocalDate | undefined): string {
+  return day ? `${pad(day.day)}.${pad(day.month)}.${day.year}` : '';
+}
+
+const ZURICH = new Intl.DateTimeFormat('de-CH', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Europe/Zurich',
+});
+const ZURICH_DAY = new Intl.DateTimeFormat('de-CH', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'Europe/Zurich',
+});
+
+/** "11.01.2027, 08:00" for an instant, in Zurich. */
+export function zurichDateTime(at: Date | undefined): string {
+  return at ? ZURICH.format(at) : '';
+}
+
+/** "11.01.2027" for an instant, in Zurich. */
+export function zurichDay(at: Date | undefined): string {
+  return at ? ZURICH_DAY.format(at) : '';
+}
+
+/** Parses "14.03.2012" (also "4.3.2012"); undefined for anything that is no calendar day. */
+export function parseDate(text: string): LocalDate | undefined {
+  const m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(text);
+  if (!m) return undefined;
+  const [day, month, year] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day)
+    return undefined;
+  return { year, month, day };
+}
+
+/** An email address as the server accepts it: name@domain.tld. */
+export function plausibleEmail(text: string): boolean {
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text.trim());
+}
+
+/** The value of the input, select or textarea an event came from. */
+export function value(event: Event): string {
+  return (event.target as HTMLInputElement | HTMLSelectElement).value;
+}
+
+/** Whether the checkbox an event came from is ticked. */
+export function checked(event: Event): boolean {
+  return (event.target as HTMLInputElement).checked;
+}

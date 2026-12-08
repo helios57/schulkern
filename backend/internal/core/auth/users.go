@@ -23,11 +23,13 @@ type dbtx interface {
 // Status is the state of an account. Only an active account can sign in.
 type Status string
 
-// The states of an account (AUTH-AND-SECURITY §1).
+// The states of an account (AUTH-AND-SECURITY §1). NOT_INVITED is a person the school knows before
+// an invitation wave reaches her (staff added by hand, every guardian; slice 1A.1).
 const (
-	StatusInvited Status = "INVITED"
-	StatusActive  Status = "ACTIVE"
-	StatusLocked  Status = "LOCKED"
+	StatusNotInvited Status = "NOT_INVITED"
+	StatusInvited    Status = "INVITED"
+	StatusActive     Status = "ACTIVE"
+	StatusLocked     Status = "LOCKED"
 )
 
 // NewUser is an account to create.
@@ -57,7 +59,7 @@ func AddUser(ctx context.Context, db dbtx, now time.Time, u NewUser) (string, er
 		return "", errors.New("auth: an account needs a first and a last name")
 	case !u.Roles.Valid():
 		return "", errors.New("auth: an account needs at least one role, and only known ones")
-	case u.Status != StatusInvited && u.Status != StatusActive && u.Status != StatusLocked:
+	case u.Status != StatusNotInvited && u.Status != StatusInvited && u.Status != StatusActive && u.Status != StatusLocked:
 		return "", errors.New("auth: unknown account status")
 	case i18n.Parse(string(u.Locale)) != u.Locale:
 		return "", errors.New("auth: unknown locale")

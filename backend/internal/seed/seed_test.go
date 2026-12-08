@@ -36,9 +36,18 @@ func TestFill_theTemplateHoldsTheSeed(t *testing.T) {
 			t.Errorf("%s: %s %s, %s, %s, roles %d, created at the fixture instant: %t", p.Persona, first, last, status, locale, roles, created)
 		}
 	}
-	var users int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&users); err != nil || users != len(seed.People()) {
-		t.Fatalf("%d users, want %d (%v)", users, len(seed.People()), err)
+	// Seed v2 (slice 1A.1): the personas, the five teachers without a persona, the OS students'
+	// accounts but Nora's (a persona) and every guardian but Mirjam (a persona); 88 links, since
+	// Mirjam and the Kaufmanns have two children each.
+	var users, students, guardians, links, staff int
+	if err := pool.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM students), (SELECT count(*) FROM guardians),
+		       (SELECT count(*) FROM student_guardians), (SELECT count(*) FROM users WHERE roles & ~3 <> 0)`).
+		Scan(&users, &students, &guardians, &links, &staff); err != nil {
+		t.Fatal(err)
+	}
+	if users != len(seed.People())+5+26+84 || students != 55 || guardians != 85 || links != 88 || staff != 13 {
+		t.Fatalf("%d users, %d students (want 55), %d guardians (85), %d links (88), %d staff (13)", users, students, guardians, links, staff)
 	}
 	var unknown int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM users WHERE email = $1`, seed.UnknownEmail).Scan(&unknown); err != nil || unknown != 0 {

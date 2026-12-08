@@ -137,6 +137,14 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		for id := range claimed {
 			kept = append(kept, id)
 		}
+		// The roster goes first (classes name their teachers, whose accounts go next); it is written
+		// again below, around the personas' accounts.
+		for _, table := range []string{"student_enrollments", "student_guardians", "students", "guardians", "classes", "academic_years",
+			"households", "admin_audit_log"} {
+			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
+				return err
+			}
+		}
 		// Accounts outside the seed go, with everything that hangs on them; the personas' accounts
 		// give up their addresses for a moment, so the bindings can move between them.
 		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE NOT (user_id = ANY($1::uuid[]))`, kept); err != nil {
@@ -150,6 +158,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		bound := []string{}
+		accounts := map[string]string{}
 		for _, p := range people {
 			email, tester := testers[p.Persona]
 			if !tester {
@@ -162,9 +171,13 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			if _, err := tx.Exec(ctx, `INSERT INTO demo_personas (persona, user_id) VALUES ($1, $2::uuid)`, p.Persona, id); err != nil {
 				return err
 			}
+			accounts[p.Persona] = id
 			if tester {
 				bound = append(bound, id)
 			}
+		}
+		if err := writeRoster(ctx, tx, now, accounts); err != nil {
+			return fmt.Errorf("roster: %w", err)
 		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
 		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
@@ -203,7 +216,8 @@ func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email 
 		})
 	}
 	_, err := tx.Exec(ctx, `
-		UPDATE users SET email = $2, first_name = $3, last_name = $4, roles = $5, status = 'ACTIVE', preferred_locale = $6, updated_at = $7
+		UPDATE users SET email = $2, first_name = $3, last_name = $4, roles = $5, status = 'ACTIVE', preferred_locale = $6, updated_at = $7,
+		       external_source = NULL, external_id = NULL, external_synced_at = NULL, created_by = NULL
 		WHERE user_id = $1::uuid`, id, email, p.FirstName, p.LastName, int32(p.Roles), string(p.Locale), now)
 	return id, err
 }

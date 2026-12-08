@@ -65,3 +65,7 @@ func SessionScope(sessionID string) string { return "session:" + sessionID }
 
 // ScopeSchool reaches every signed-in person.
 const ScopeSchool = "school"
+
+// ScopeOffice reaches the office: the secretary and the school admin (changes to the people of the
+// school; the payload carries IDs only).
+const ScopeOffice = "office"

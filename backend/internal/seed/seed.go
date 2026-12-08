@@ -101,12 +101,18 @@ func Fill(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 	if err := settings.SetSchool(ctx, tx, now, settings.School{Name: SchoolName, ShortName: SchoolShortName}); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
+	accounts := map[string]string{}
 	for _, p := range People() {
-		if _, err := auth.AddUser(ctx, tx, now, auth.NewUser{
+		id, err := auth.AddUser(ctx, tx, now, auth.NewUser{
 			Email: p.Email, FirstName: p.FirstName, LastName: p.LastName, Roles: p.Roles, Status: p.Status, Locale: p.Locale,
-		}); err != nil {
+		})
+		if err != nil {
 			return fmt.Errorf("seed: %s: %w", p.Persona, err)
 		}
+		accounts[p.Persona] = id
+	}
+	if err := writeRoster(ctx, tx, now, accounts); err != nil {
+		return fmt.Errorf("seed: roster: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("seed: %w", err)
@@ -149,10 +155,12 @@ func Export() []byte {
 		Andrea  exportedPerson `json:"andrea"`
 	}
 	out, err := json.MarshalIndent(struct {
-		School       school `json:"school"`
-		People       people `json:"people"`
-		UnknownEmail string `json:"unknownEmail"`
+		School       school         `json:"school"`
+		People       people         `json:"people"`
+		UnknownEmail string         `json:"unknownEmail"`
+		Roster       exportedRoster `json:"roster"`
 	}{
+		Roster: exportRoster(),
 		School: school{Name: SchoolName, ShortName: SchoolShortName},
 		People: people{Mirjam: exported(Mirjam), Nora: exported(Nora), Lukas: exported(Lukas), Elena: exported(Elena), Beat: exported(Beat),
 			Claudia: exported(Claudia), Thomas: exported(Thomas), Karin: exported(Karin), Marc: exported(Marc), Andrea: exported(Andrea)},

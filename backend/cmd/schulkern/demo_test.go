@@ -185,7 +185,7 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 		var out string
 		if err := pool.QueryRow(ctx, `
 			SELECT string_agg(email || ' ' || first_name || ' ' || last_name || ' ' || roles || ' ' || status, '; ' ORDER BY email)
-			FROM users`).Scan(&out); err != nil {
+			FROM users WHERE user_id IN (SELECT user_id FROM demo_personas)`).Scan(&out); err != nil {
 			t.Fatal(err)
 		}
 		return out
@@ -202,6 +202,25 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	slices.Sort(want)
 	if after != strings.Join(want, "; ") {
 		t.Fatalf("after the reset:\n%s\nwant:\n%s", after, strings.Join(want, "; "))
+	}
+	// The roster of seed v2 around the personas: 55 students, 85 guardians, 13 staff, and no account
+	// but the personas' and the roster's.
+	if n := count(t, pool, `SELECT count(*) FROM students`); n != 55 {
+		t.Fatalf("%d students after the reset, want 55", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM guardians`); n != 85 {
+		t.Fatalf("%d guardians after the reset, want 85", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM users WHERE roles & ~3 <> 0`); n != 13 {
+		t.Fatalf("%d staff after the reset, want 13", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM users`); n != len(seed.People())+rosterAccounts {
+		t.Fatalf("%d accounts after the reset, want %d", n, len(seed.People())+rosterAccounts)
+	}
+	// Mirjam's persona account is the guardian of Leo and Nora, not a second account.
+	if n := count(t, pool, `SELECT count(*) FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		JOIN demo_personas d USING (user_id) WHERE d.persona = 'UP-01'`); n != 2 {
+		t.Fatalf("Mirjam's persona account has %d children after the reset, want 2", n)
 	}
 	// Both feedback items with their images survive.
 	if n := count(t, pool, `SELECT count(*) FROM feedback_items WHERE image_sha256 IS NOT NULL`); n != 2 {
@@ -263,8 +282,8 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 		if n := count(t, pool, `SELECT count(*) FROM feedback_items`); n != 2 {
 			t.Fatalf("%d feedback items after the tester list changed, want 2", n)
 		}
-		if n := count(t, pool, `SELECT count(*) FROM users`); n != len(seed.People()) {
-			t.Fatalf("%d accounts after the tester list changed, want %d", n, len(seed.People()))
+		if n := count(t, pool, `SELECT count(*) FROM users`); n != len(seed.People())+rosterAccounts {
+			t.Fatalf("%d accounts after the tester list changed, want %d", n, len(seed.People())+rosterAccounts)
 		}
 	}
 	other := tagged("karin.zweite@demo.schulkern.test", mine)
@@ -471,3 +490,7 @@ func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
 		t.Fatalf("%d demo sessions", n)
 	}
 }
+
+// rosterAccounts are the accounts of the roster besides the personas (seed v2): the five teachers
+// without a persona, the 26 OS students but Nora and the 84 guardians but Mirjam.
+const rosterAccounts = 5 + 26 + 84

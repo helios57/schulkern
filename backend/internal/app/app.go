@@ -28,6 +28,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -218,6 +219,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		return nil, ctx.Err()
 	}
 	eventsv1.RegisterEventServiceServer(a.rpc, events.NewService(a.pool, a.hub))
+	corev1.RegisterMasterDataServiceServer(a.rpc, people.NewService(a.pool, a.clock, a.log))
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

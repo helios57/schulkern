@@ -95,5 +95,1434 @@
       "locale": "de-CH"
     }
   },
-  "unknownEmail": "niemand@example.ch"
+  "unknownEmail": "niemand@example.ch",
+  "roster": {
+    "schoolYear": "2026/27",
+    "classes": [
+      {
+        "name": "Basisstufe",
+        "classTeacher": "Miriam Hofer"
+      },
+      {
+        "name": "3./4. Klasse",
+        "classTeacher": "Lukas Meier"
+      },
+      {
+        "name": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser"
+      },
+      {
+        "name": "OS 7/8",
+        "classTeacher": "Petra Lang"
+      },
+      {
+        "name": "OS 8/9",
+        "classTeacher": "Simon Hunziker"
+      }
+    ],
+    "students": [
+      {
+        "firstName": "Ben",
+        "lastName": "Aeschlimann",
+        "name": "Ben Aeschlimann",
+        "grade": 2,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1001",
+        "birthDate": "2020-01-01",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Lia",
+        "lastName": "Bachmann",
+        "name": "Lia Bachmann",
+        "grade": 3,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1002",
+        "birthDate": "2019-06-08",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Noel",
+        "lastName": "Christen",
+        "name": "Noel Christen",
+        "grade": 4,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1003",
+        "birthDate": "2018-11-15",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Mara",
+        "lastName": "Egli",
+        "name": "Mara Egli",
+        "grade": 2,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1004",
+        "birthDate": "2020-04-22",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Jan",
+        "lastName": "Fischer",
+        "name": "Jan Fischer",
+        "grade": 3,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1005",
+        "birthDate": "2019-09-01",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Zoe",
+        "lastName": "Hug",
+        "name": "Zoe Hug",
+        "grade": 4,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1006",
+        "birthDate": "2018-02-08",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Nils",
+        "lastName": "Jost",
+        "name": "Nils Jost",
+        "grade": 2,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1007",
+        "birthDate": "2020-07-15",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Ida",
+        "lastName": "Kälin",
+        "name": "Ida Kälin",
+        "grade": 3,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1008",
+        "birthDate": "2019-12-22",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Max",
+        "lastName": "Lauber",
+        "name": "Max Lauber",
+        "grade": 4,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1009",
+        "birthDate": "2018-05-01",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Ella",
+        "lastName": "Mathys",
+        "name": "Ella Mathys",
+        "grade": 2,
+        "class": "Basisstufe",
+        "classTeacher": "Miriam Hofer",
+        "coach": "Miriam Hofer",
+        "email": "",
+        "externalId": "S-1010",
+        "birthDate": "2020-10-08",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Leo",
+        "lastName": "Keller",
+        "name": "Leo Keller",
+        "grade": 5,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Lukas Meier",
+        "email": "",
+        "externalId": "S-1011",
+        "birthDate": "2017-03-15",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Mael",
+        "lastName": "Wyss",
+        "name": "Mael Wyss",
+        "grade": 6,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Lukas Meier",
+        "email": "",
+        "externalId": "S-1012",
+        "birthDate": "2016-08-22",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Anna",
+        "lastName": "Nussbaum",
+        "name": "Anna Nussbaum",
+        "grade": 5,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Ruth Ammann",
+        "email": "",
+        "externalId": "S-1013",
+        "birthDate": "2017-01-01",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Rafael",
+        "lastName": "Oberli",
+        "name": "Rafael Oberli",
+        "grade": 6,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Ruth Ammann",
+        "email": "",
+        "externalId": "S-1014",
+        "birthDate": "2016-06-08",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Lea",
+        "lastName": "Pfister",
+        "name": "Lea Pfister",
+        "grade": 5,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Ruth Ammann",
+        "email": "",
+        "externalId": "S-1015",
+        "birthDate": "2017-11-15",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Samuel",
+        "lastName": "Rüegg",
+        "name": "Samuel Rüegg",
+        "grade": 6,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Ruth Ammann",
+        "email": "",
+        "externalId": "S-1016",
+        "birthDate": "2016-04-22",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Nina",
+        "lastName": "Schär",
+        "name": "Nina Schär",
+        "grade": 5,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Ruth Ammann",
+        "email": "",
+        "externalId": "S-1017",
+        "birthDate": "2017-09-01",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Tobias",
+        "lastName": "Suter",
+        "name": "Tobias Suter",
+        "grade": 6,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Ruth Ammann",
+        "email": "",
+        "externalId": "S-1018",
+        "birthDate": "2016-02-08",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Alina",
+        "lastName": "Tanner",
+        "name": "Alina Tanner",
+        "grade": 5,
+        "class": "3./4. Klasse",
+        "classTeacher": "Lukas Meier",
+        "coach": "Ruth Ammann",
+        "email": "",
+        "externalId": "S-1021",
+        "birthDate": "2017-07-15",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Emma",
+        "lastName": "Vogel",
+        "name": "Emma Vogel",
+        "grade": 8,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Petra Lang",
+        "email": "",
+        "externalId": "S-1020",
+        "birthDate": "2014-12-22",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Levin",
+        "lastName": "Kaufmann",
+        "name": "Levin Kaufmann",
+        "grade": 7,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1019",
+        "birthDate": "2015-05-01",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Julia",
+        "lastName": "Widmer",
+        "name": "Julia Widmer",
+        "grade": 8,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1022",
+        "birthDate": "2014-10-08",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Dario",
+        "lastName": "Zaugg",
+        "name": "Dario Zaugg",
+        "grade": 7,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1023",
+        "birthDate": "2015-03-15",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Ben",
+        "lastName": "Kaufmann",
+        "name": "Ben Kaufmann",
+        "grade": 8,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1024",
+        "birthDate": "2014-08-22",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Marco",
+        "lastName": "Bieri",
+        "name": "Marco Bieri",
+        "grade": 7,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1025",
+        "birthDate": "2015-01-01",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Laura",
+        "lastName": "Dubach",
+        "name": "Laura Dubach",
+        "grade": 8,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1026",
+        "birthDate": "2014-06-08",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Simon",
+        "lastName": "Eggenberger",
+        "name": "Simon Eggenberger",
+        "grade": 7,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1027",
+        "birthDate": "2015-11-15",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Chloé",
+        "lastName": "Favre",
+        "name": "Chloé Favre",
+        "grade": 7,
+        "class": "5./6. Klasse",
+        "classTeacher": "Daniel Ryser",
+        "coach": "Daniel Ryser",
+        "email": "",
+        "externalId": "S-1028",
+        "birthDate": "2015-04-22",
+        "status": "NO_LOGIN"
+      },
+      {
+        "firstName": "Nora",
+        "lastName": "Keller",
+        "name": "Nora Keller",
+        "grade": 10,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Lukas Meier",
+        "email": "nora.keller@example.ch",
+        "externalId": "S-1042",
+        "birthDate": "2012-03-14",
+        "status": "INVITED"
+      },
+      {
+        "firstName": "Jonas",
+        "lastName": "Flury",
+        "name": "Jonas Flury",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Lukas Meier",
+        "email": "jonas.flury@example.ch",
+        "externalId": "S-1030",
+        "birthDate": "2011-02-08",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Luca",
+        "lastName": "Bianchi",
+        "name": "Luca Bianchi",
+        "grade": 10,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Lukas Meier",
+        "email": "luca.bianchi@example.ch",
+        "externalId": "S-1031",
+        "birthDate": "2012-07-15",
+        "status": "INVITED"
+      },
+      {
+        "firstName": "Elin",
+        "lastName": "Bucher",
+        "name": "Elin Bucher",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Lukas Meier",
+        "email": "elin.bucher@example.ch",
+        "externalId": "S-1032",
+        "birthDate": "2013-12-22",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Finn",
+        "lastName": "Gerber",
+        "name": "Finn Gerber",
+        "grade": 10,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Lukas Meier",
+        "email": "finn.gerber@example.ch",
+        "externalId": "S-1033",
+        "birthDate": "2012-05-01",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Lara",
+        "lastName": "Wenger",
+        "name": "Lara Wenger",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Lukas Meier",
+        "email": "lara.wenger@example.ch",
+        "externalId": "S-1034",
+        "birthDate": "2013-10-08",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Mia",
+        "lastName": "Roth",
+        "name": "Mia Roth",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Lukas Meier",
+        "email": "mia.roth@example.ch",
+        "externalId": "S-1035",
+        "birthDate": "2011-03-15",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Tim",
+        "lastName": "Aebi",
+        "name": "Tim Aebi",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Lukas Meier",
+        "email": "tim.aebi@example.ch",
+        "externalId": "S-1036",
+        "birthDate": "2013-08-22",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Noah",
+        "lastName": "Stucki",
+        "name": "Noah Stucki",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "noah.stucki@example.ch",
+        "externalId": "S-1037",
+        "birthDate": "2013-01-01",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Yara",
+        "lastName": "Sommer",
+        "name": "Yara Sommer",
+        "grade": 10,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Petra Lang",
+        "email": "yara.sommer@example.ch",
+        "externalId": "S-1038",
+        "birthDate": "2012-06-08",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Ronja",
+        "lastName": "Zürcher",
+        "name": "Ronja Zürcher",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "ronja.zuercher@example.ch",
+        "externalId": "S-1039",
+        "birthDate": "2013-11-15",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Selina",
+        "lastName": "Liechti",
+        "name": "Selina Liechti",
+        "grade": 10,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "selina.liechti@example.ch",
+        "externalId": "S-1040",
+        "birthDate": "2012-04-22",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Lena",
+        "lastName": "Flückiger",
+        "name": "Lena Flückiger",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "lena.flueckiger@example.ch",
+        "externalId": "S-1041",
+        "birthDate": "2013-09-01",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "David",
+        "lastName": "Gashi",
+        "name": "David Gashi",
+        "grade": 10,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "david.gashi@example.ch",
+        "externalId": "S-1029",
+        "birthDate": "2012-02-08",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Élodie",
+        "lastName": "Rochat",
+        "name": "Élodie Rochat",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "elodie.rochat@example.ch",
+        "externalId": "S-1043",
+        "birthDate": "2013-07-15",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Joel",
+        "lastName": "Stalder",
+        "name": "Joel Stalder",
+        "grade": 10,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Petra Lang",
+        "email": "joel.stalder@example.ch",
+        "externalId": "S-1044",
+        "birthDate": "2012-12-22",
+        "status": "INVITED"
+      },
+      {
+        "firstName": "Mira",
+        "lastName": "Wüthrich",
+        "name": "Mira Wüthrich",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "mira.wuethrich@example.ch",
+        "externalId": "S-1045",
+        "birthDate": "2013-05-01",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Nico",
+        "lastName": "Zbinden",
+        "name": "Nico Zbinden",
+        "grade": 9,
+        "class": "OS 7/8",
+        "classTeacher": "Petra Lang",
+        "coach": "Petra Lang",
+        "email": "nico.zbinden@example.ch",
+        "externalId": "S-1046",
+        "birthDate": "2013-10-08",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Sofia",
+        "lastName": "Berisha",
+        "name": "Sofia Berisha",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "sofia.berisha@example.ch",
+        "externalId": "S-1047",
+        "birthDate": "2011-03-15",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Jana",
+        "lastName": "Hofmann",
+        "name": "Jana Hofmann",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "jana.hofmann@example.ch",
+        "externalId": "S-1048",
+        "birthDate": "2011-08-22",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Kevin",
+        "lastName": "Imhof",
+        "name": "Kevin Imhof",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "kevin.imhof@example.ch",
+        "externalId": "S-1049",
+        "birthDate": "2011-01-01",
+        "status": "INVITED"
+      },
+      {
+        "firstName": "Leonie",
+        "lastName": "Käser",
+        "name": "Leonie Käser",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "leonie.kaeser@example.ch",
+        "externalId": "S-1050",
+        "birthDate": "2011-06-08",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Matteo",
+        "lastName": "Lombardi",
+        "name": "Matteo Lombardi",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "matteo.lombardi@example.ch",
+        "externalId": "S-1051",
+        "birthDate": "2011-11-15",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Olivia",
+        "lastName": "Nyffeler",
+        "name": "Olivia Nyffeler",
+        "grade": 10,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "olivia.nyffeler@example.ch",
+        "externalId": "S-1052",
+        "birthDate": "2012-04-22",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Robin",
+        "lastName": "Portmann",
+        "name": "Robin Portmann",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "robin.portmann@example.ch",
+        "externalId": "S-1053",
+        "birthDate": "2011-09-01",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Sara",
+        "lastName": "Ramadani",
+        "name": "Sara Ramadani",
+        "grade": 11,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "sara.ramadani@example.ch",
+        "externalId": "S-1054",
+        "birthDate": "2011-02-08",
+        "status": "ACTIVE"
+      },
+      {
+        "firstName": "Valentin",
+        "lastName": "Sigrist",
+        "name": "Valentin Sigrist",
+        "grade": 10,
+        "class": "OS 8/9",
+        "classTeacher": "Simon Hunziker",
+        "coach": "Simon Hunziker",
+        "email": "valentin.sigrist@example.ch",
+        "externalId": "S-1055",
+        "birthDate": "2012-07-15",
+        "status": "ACTIVE"
+      }
+    ],
+    "guardians": [
+      {
+        "name": "Daniela Aeschlimann",
+        "email": "daniela.aeschlimann@example.ch",
+        "children": "Ben Aeschlimann",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Marco Aeschlimann",
+        "email": "marco.aeschlimann@example.ch",
+        "children": "Ben Aeschlimann",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Sabine Bachmann",
+        "email": "sabine.bachmann@example.ch",
+        "children": "Lia Bachmann",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Monika Christen",
+        "email": "monika.christen@example.ch",
+        "children": "Noel Christen",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Urs Christen",
+        "email": "urs.christen@example.ch",
+        "children": "Noel Christen",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Barbara Egli",
+        "email": "barbara.egli@example.ch",
+        "children": "Mara Egli",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Roman Egli",
+        "email": "roman.egli@example.ch",
+        "children": "Mara Egli",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Nadine Fischer",
+        "email": "nadine.fischer@example.ch",
+        "children": "Jan Fischer",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Corinne Hug",
+        "email": "corinne.hug@example.ch",
+        "children": "Zoe Hug",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Patrick Hug",
+        "email": "patrick.hug@example.ch",
+        "children": "Zoe Hug",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Martina Jost",
+        "email": "martina.jost@example.ch",
+        "children": "Nils Jost",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Simone Kälin",
+        "email": "simone.kaelin@example.ch",
+        "children": "Ida Kälin",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Matthias Kälin",
+        "email": "matthias.kaelin@example.ch",
+        "children": "Ida Kälin",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Franziska Lauber",
+        "email": "franziska.lauber@example.ch",
+        "children": "Max Lauber",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Adrian Lauber",
+        "email": "adrian.lauber@example.ch",
+        "children": "Max Lauber",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Jacqueline Mathys",
+        "email": "jacqueline.mathys@example.ch",
+        "children": "Ella Mathys",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Mirjam Keller",
+        "email": "mirjam@example.ch",
+        "children": "Leo Keller, Nora Keller",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Reto Wyss",
+        "email": "reto@example.ch",
+        "children": "Mael Wyss",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Sandra Wyss",
+        "email": "sandra@example.ch",
+        "children": "Mael Wyss",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Esther Nussbaum",
+        "email": "esther.nussbaum@example.ch",
+        "children": "Anna Nussbaum",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Bruno Nussbaum",
+        "email": "bruno.nussbaum@example.ch",
+        "children": "Anna Nussbaum",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Heidi Oberli",
+        "email": "heidi.oberli@example.ch",
+        "children": "Rafael Oberli",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Irene Pfister",
+        "email": "irene.pfister@example.ch",
+        "children": "Lea Pfister",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Michael Pfister",
+        "email": "michael.pfister@example.ch",
+        "children": "Lea Pfister",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Brigitte Rüegg",
+        "email": "brigitte.rueegg@example.ch",
+        "children": "Samuel Rüegg",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Hans Rüegg",
+        "email": "hans.rueegg@example.ch",
+        "children": "Samuel Rüegg",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Yvonne Schär",
+        "email": "yvonne.schaer@example.ch",
+        "children": "Nina Schär",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Anita Suter",
+        "email": "anita.suter@example.ch",
+        "children": "Tobias Suter",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Rolf Suter",
+        "email": "rolf.suter@example.ch",
+        "children": "Tobias Suter",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Manuela Tanner",
+        "email": "manuela.tanner@example.ch",
+        "children": "Alina Tanner",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Silvia Vogel",
+        "email": "silvia.vogel@example.ch",
+        "children": "Emma Vogel",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Markus Vogel",
+        "email": "markus.vogel@example.ch",
+        "children": "Emma Vogel",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Nicole Kaufmann",
+        "email": "nicole.kaufmann@example.ch",
+        "children": "Levin Kaufmann, Ben Kaufmann",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Peter Kaufmann",
+        "email": "peter.kaufmann@example.ch",
+        "children": "Levin Kaufmann, Ben Kaufmann",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Katrin Widmer",
+        "email": "katrin.widmer@example.ch",
+        "children": "Julia Widmer",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Thomas Zaugg",
+        "email": "thomas.zaugg@example.ch",
+        "children": "Dario Zaugg",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Simone Zaugg",
+        "email": "simone.zaugg@example.ch",
+        "children": "Dario Zaugg",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Doris Bieri",
+        "email": "doris.bieri@example.ch",
+        "children": "Marco Bieri",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Walter Bieri",
+        "email": "walter.bieri@example.ch",
+        "children": "Marco Bieri",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Gabriela Dubach",
+        "email": "gabriela.dubach@example.ch",
+        "children": "Laura Dubach",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Tamara Eggenberger",
+        "email": "tamara.eggenberger@example.ch",
+        "children": "Simon Eggenberger",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Christian Eggenberger",
+        "email": "christian.eggenberger@example.ch",
+        "children": "Simon Eggenberger",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Hélène Favre",
+        "email": "helene.favre@example.ch",
+        "children": "Chloé Favre",
+        "status": "NOT_INVITED",
+        "imported": false
+      },
+      {
+        "name": "Cornelia Flury",
+        "email": "cornelia.flury@example.ch",
+        "children": "Jonas Flury",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Roger Flury",
+        "email": "roger.flury@example.ch",
+        "children": "Jonas Flury",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Carla Bianchi",
+        "email": "carla.bianchi@example.ch",
+        "children": "Luca Bianchi",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Stefan Bucher",
+        "email": "stefan.bucher@example.ch",
+        "children": "Elin Bucher",
+        "status": "INVITED",
+        "imported": false
+      },
+      {
+        "name": "Regula Bucher",
+        "email": "regula.bucher@example.ch",
+        "children": "Elin Bucher",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Martin Gerber",
+        "email": "martin.gerber@example.ch",
+        "children": "Finn Gerber",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Isabelle Wenger",
+        "email": "isabelle.wenger@example.ch",
+        "children": "Lara Wenger",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Philipp Wenger",
+        "email": "philipp.wenger@example.ch",
+        "children": "Lara Wenger",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Sonja Roth",
+        "email": "sonja.roth@example.ch",
+        "children": "Mia Roth",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Erich Roth",
+        "email": "erich.roth@example.ch",
+        "children": "Mia Roth",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Ursula Aebi",
+        "email": "ursula.aebi@example.ch",
+        "children": "Tim Aebi",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Bernhard Aebi",
+        "email": "bernhard.aebi@example.ch",
+        "children": "Tim Aebi",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Erika Stucki",
+        "email": "erika.stucki@example.ch",
+        "children": "Noah Stucki",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Hansruedi Stucki",
+        "email": "hansruedi.stucki@example.ch",
+        "children": "Noah Stucki",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Jasmin Sommer",
+        "email": "jasmin.sommer@example.ch",
+        "children": "Yara Sommer",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Oliver Sommer",
+        "email": "oliver.sommer@example.ch",
+        "children": "Yara Sommer",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Evelyne Zürcher",
+        "email": "evelyne.zuercher@example.ch",
+        "children": "Ronja Zürcher",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Nadja Liechti",
+        "email": "nadja.liechti@example.ch",
+        "children": "Selina Liechti",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Kurt Liechti",
+        "email": "kurt.liechti@example.ch",
+        "children": "Selina Liechti",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Bettina Flückiger",
+        "email": "bettina.flueckiger@example.ch",
+        "children": "Lena Flückiger",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Arjeta Gashi",
+        "email": "arjeta.gashi@example.ch",
+        "children": "David Gashi",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Driton Gashi",
+        "email": "driton.gashi@example.ch",
+        "children": "David Gashi",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Valérie Rochat",
+        "email": "valerie.rochat@example.ch",
+        "children": "Élodie Rochat",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Pascal Rochat",
+        "email": "pascal.rochat@example.ch",
+        "children": "Élodie Rochat",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Ramona Stalder",
+        "email": "ramona.stalder@example.ch",
+        "children": "Joel Stalder",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Susanne Wüthrich",
+        "email": "susanne.wuethrich@example.ch",
+        "children": "Mira Wüthrich",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Ueli Wüthrich",
+        "email": "ueli.wuethrich@example.ch",
+        "children": "Mira Wüthrich",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Denise Zbinden",
+        "email": "denise.zbinden@example.ch",
+        "children": "Nico Zbinden",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Besim Berisha",
+        "email": "besim.berisha@example.ch",
+        "children": "Sofia Berisha",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Arta Berisha",
+        "email": "arta.berisha@example.ch",
+        "children": "Sofia Berisha",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Monique Hofmann",
+        "email": "monique.hofmann@example.ch",
+        "children": "Jana Hofmann",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Rita Imhof",
+        "email": "rita.imhof@example.ch",
+        "children": "Kevin Imhof",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Werner Imhof",
+        "email": "werner.imhof@example.ch",
+        "children": "Kevin Imhof",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Christine Käser",
+        "email": "christine.kaeser@example.ch",
+        "children": "Leonie Käser",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Giulia Lombardi",
+        "email": "giulia.lombardi@example.ch",
+        "children": "Matteo Lombardi",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Paolo Lombardi",
+        "email": "paolo.lombardi@example.ch",
+        "children": "Matteo Lombardi",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Regina Nyffeler",
+        "email": "regina.nyffeler@example.ch",
+        "children": "Olivia Nyffeler",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Fritz Nyffeler",
+        "email": "fritz.nyffeler@example.ch",
+        "children": "Olivia Nyffeler",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Sibylle Portmann",
+        "email": "sibylle.portmann@example.ch",
+        "children": "Robin Portmann",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Fatime Ramadani",
+        "email": "fatime.ramadani@example.ch",
+        "children": "Sara Ramadani",
+        "status": "ACTIVE",
+        "imported": true
+      },
+      {
+        "name": "Agim Ramadani",
+        "email": "agim.ramadani@example.ch",
+        "children": "Sara Ramadani",
+        "status": "INVITED",
+        "imported": true
+      },
+      {
+        "name": "Margrit Sigrist",
+        "email": "margrit.sigrist@example.ch",
+        "children": "Valentin Sigrist",
+        "status": "ACTIVE",
+        "imported": true
+      }
+    ],
+    "staff": [
+      {
+        "name": "Miriam Hofer",
+        "email": "miriam.hofer@example.ch",
+        "imported": true
+      },
+      {
+        "name": "Ruth Ammann",
+        "email": "ruth.ammann@example.ch",
+        "imported": true
+      },
+      {
+        "name": "Simon Hunziker",
+        "email": "simon.hunziker@example.ch",
+        "imported": true
+      },
+      {
+        "name": "Petra Lang",
+        "email": "petra.lang@example.ch",
+        "imported": true
+      },
+      {
+        "name": "Daniel Ryser",
+        "email": "daniel.ryser@example.ch",
+        "imported": true
+      },
+      {
+        "name": "Lukas Meier",
+        "email": "lukas.meier@example.ch",
+        "imported": true
+      },
+      {
+        "name": "Elena Rossi",
+        "email": "elena.rossi@example.ch",
+        "imported": false
+      },
+      {
+        "name": "Beat Zimmermann",
+        "email": "beat.zimmermann@example.ch",
+        "imported": false
+      },
+      {
+        "name": "Claudia Schmid",
+        "email": "claudia.schmid@example.ch",
+        "imported": false
+      },
+      {
+        "name": "Thomas Frei",
+        "email": "thomas.frei@example.ch",
+        "imported": false
+      },
+      {
+        "name": "Karin Tobler",
+        "email": "karin.tobler@example.ch",
+        "imported": false
+      },
+      {
+        "name": "Marc Bühler",
+        "email": "marc.buehler@example.ch",
+        "imported": false
+      },
+      {
+        "name": "Andrea Brunner",
+        "email": "andrea.brunner@example.ch",
+        "imported": false
+      }
+    ],
+    "invitationsOpen": 17,
+    "notInvited": 1,
+    "additions": {
+      "jana": {
+        "firstName": "Jana",
+        "lastName": "Kovac",
+        "name": "Jana Kovac",
+        "email": "jana.kovac@example.ch"
+      },
+      "milan": {
+        "firstName": "Milan",
+        "lastName": "Kovac",
+        "name": "Milan Kovac",
+        "grade": 11,
+        "class": "OS 8/9"
+      },
+      "nadia": {
+        "firstName": "Nadia",
+        "lastName": "Röthlisberger",
+        "name": "Nadia Röthlisberger",
+        "email": "nadia.roethlisberger@example.ch"
+      }
+    }
+  }
 }

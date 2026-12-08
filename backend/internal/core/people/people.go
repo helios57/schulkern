@@ -1,0 +1,392 @@
+// Package people is the core's people of the school (REQ-CUST-GOV-025, DATA-MODEL §2): students with
+// their enrolment (grade, class, coach), guardians with their rights per child, and staff, who are
+// users with roles. The office lists, searches and opens them and adds people by hand
+// (MasterDataService, service.go); the roster import (slice 1A.4) and the seed write through the
+// same functions. Every change the office makes is audited (internal/core/audit) and announced live
+// to the office's pages in the same transaction.
+package people
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// LoginGrade is the HarmoS grade from which students have their own login: OS 7 (grade 9). It is the
+// default of the school setting of slice 1B.1 (UJ-17.S22), which replaces this constant.
+const LoginGrade = 9
+
+// SourceRoster is the external source of records from the roster files (DATA-MODEL §1.9).
+const SourceRoster = "roster"
+
+// Status is the state of a person's account as the office reads it.
+type Status string
+
+// The states of the people list (UJ-17.S2). "E-Mail unzustellbar" arrives with the invitation
+// waves (slice 1A.7).
+const (
+	StatusActive     Status = "ACTIVE"
+	StatusInvited    Status = "INVITED"
+	StatusNotInvited Status = "NOT_INVITED"
+	StatusNoLogin    Status = "NO_LOGIN"
+	StatusLocked     Status = "LOCKED"
+)
+
+// Kind is one of the three groups of the people list.
+type Kind string
+
+// The groups.
+const (
+	KindStudent  Kind = "STUDENT"
+	KindGuardian Kind = "GUARDIAN"
+	KindStaff    Kind = "STAFF"
+)
+
+// External marks a record that comes from an outside source: the roster's ID and when the source
+// last confirmed it.
+type External struct {
+	Source   string
+	ID       string
+	SyncedAt time.Time
+}
+
+// Flags are a guardian's rights for one child (AGENTS.md §5).
+type Flags struct {
+	Custody          bool
+	AcademicView     bool
+	Billing          bool
+	Pickup           bool
+	ConsentAuthority bool
+	InfoOnly         bool
+}
+
+// DefaultFlags are the rights of a guardian added by the roster or by hand (DATA-MODEL §2).
+var DefaultFlags = Flags{Custody: true, AcademicView: true}
+
+// Names returns the names of the granted flags in the fixed order of the rights.
+func (f Flags) Names() []string {
+	var out []string
+	for _, flag := range []struct {
+		on   bool
+		name string
+	}{
+		{f.Custody, "custody"}, {f.AcademicView, "academic_view"}, {f.Billing, "billing"},
+		{f.Pickup, "pickup"}, {f.ConsentAuthority, "consent_authority"}, {f.InfoOnly, "info_only"},
+	} {
+		if flag.on {
+			out = append(out, flag.name)
+		}
+	}
+	return out
+}
+
+// Errors of the commands; the service maps them to status codes.
+var (
+	// ErrInvalid: a field is missing or not acceptable; the message names it.
+	ErrInvalid = errors.New("people: invalid")
+	// ErrEmailTaken: the email belongs to someone the command may not take over.
+	ErrEmailTaken = errors.New("people: the email address belongs to someone else")
+	// ErrNotFound: no person with that ID.
+	ErrNotFound = errors.New("people: not found")
+)
+
+func invalid(what string) error { return fmt.Errorf("%w: %s", ErrInvalid, what) }
+
+// DB is what the commands need: the transaction of the change.
+type DB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// Enrolment is where a student is this school year.
+type Enrolment struct {
+	// Period is the school year, [From, To).
+	From, To time.Time
+	Grade    int
+	ClassID  string
+	// CoachUserID is the student's own coach; "" means the class teacher.
+	CoachUserID string
+}
+
+// NewStudent is a student to add.
+type NewStudent struct {
+	FirstName string
+	LastName  string
+	BirthDate *time.Time // nil when unknown
+	Email     string     // "" for none
+	Locale    i18n.Locale
+	// UserID links an existing account (the seed's personas); "" for none.
+	UserID    string
+	Enrolment Enrolment
+	External  *External // nil for a record added by hand
+	// CreatedBy is who added the record by hand ("" for an import and the seed).
+	CreatedBy string
+}
+
+// NewGuardian is a guardian to link to a student: an existing account (UserID, the seed's
+// personas), else the account with Email, else a new account.
+type NewGuardian struct {
+	UserID    string
+	FirstName string
+	LastName  string
+	Email     string
+	Locale    i18n.Locale
+	// Status of a new account; NOT_INVITED by default.
+	Status   auth.Status
+	Flags    Flags
+	External *External
+	// CreatedBy is who added the guardian by hand ("" for an import and the seed).
+	CreatedBy string
+}
+
+// NewStaff is a staff member to add.
+type NewStaff struct {
+	FirstName string
+	LastName  string
+	Email     string
+	Locale    i18n.Locale
+	Roles     authz.Role
+	// Status of the new account; NOT_INVITED by default.
+	Status    auth.Status
+	External  *External
+	CreatedBy string
+}
+
+// externalArgs returns the three external columns of a record (NULL for a manual one).
+func externalArgs(e *External) (source, id, synced any) {
+	if e == nil {
+		return nil, nil, nil
+	}
+	return e.Source, e.ID, e.SyncedAt
+}
+
+func optional(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// AddStudent stores a student with her enrolment and returns the student's ID. now is the instant
+// of the injected clock.
+func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string, error) {
+	s.FirstName, s.LastName = strings.TrimSpace(s.FirstName), strings.TrimSpace(s.LastName)
+	switch {
+	case s.FirstName == "":
+		return "", invalid("first_name")
+	case s.LastName == "":
+		return "", invalid("last_name")
+	case s.Enrolment.Grade < 1 || s.Enrolment.Grade > 11:
+		return "", invalid("grade")
+	case s.Enrolment.ClassID == "":
+		return "", invalid("class_id")
+	case i18n.Parse(string(s.Locale)) != s.Locale:
+		return "", invalid("locale")
+	}
+	email := ""
+	if strings.TrimSpace(s.Email) != "" {
+		normal, err := auth.NormalizeEmail(s.Email)
+		if err != nil {
+			return "", invalid("email")
+		}
+		email = normal
+		// The address of another person's account would mix two people up.
+		var other bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE email = $1 AND user_id IS DISTINCT FROM NULLIF($2, '')::uuid)`,
+			email, s.UserID).Scan(&other); err != nil {
+			return "", fmt.Errorf("people: %w", err)
+		}
+		if other {
+			return "", ErrEmailTaken
+		}
+	}
+	var birth any
+	if s.BirthDate != nil {
+		birth = s.BirthDate.Format(time.DateOnly)
+	}
+	source, extID, synced := externalArgs(s.External)
+	var id string
+	err := db.QueryRow(ctx, `
+		INSERT INTO students (first_name, last_name, birth_date, email, user_id, preferred_locale,
+		                      external_source, external_id, external_synced_at, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3::date, $4, NULLIF($5, '')::uuid, $6, $7, $8, $9, NULLIF($10, '')::uuid, $11, $11)
+		RETURNING student_id::text`,
+		s.FirstName, s.LastName, birth, optional(email), s.UserID, string(s.Locale), source, extID, synced, s.CreatedBy, now).Scan(&id)
+	if isUnique(err) {
+		return "", ErrEmailTaken
+	}
+	if err != nil {
+		return "", fmt.Errorf("people: adding a student: %w", err)
+	}
+	e := s.Enrolment
+	_, err = db.Exec(ctx, `
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
+		VALUES ($1::uuid, daterange($2::date, $3::date), $4, $5::uuid, NULLIF($6, '')::uuid)`,
+		id, e.From.Format(time.DateOnly), e.To.Format(time.DateOnly), e.Grade, e.ClassID, e.CoachUserID)
+	if err != nil {
+		return "", fmt.Errorf("people: enrolling a student: %w", err)
+	}
+	return id, nil
+}
+
+// LinkGuardian links a guardian to a student from today on and returns the guardian's ID and
+// whether the guardian was created. A known account (by UserID or email) is linked, never
+// duplicated: it gains the guardian role if it lacks it. A link that exists already keeps its
+// rights and creates no second one (linked is false then).
+func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, studentID string, g NewGuardian) (guardianID string, created, linked bool, err error) {
+	userID := g.UserID
+	if userID == "" {
+		email, err := auth.NormalizeEmail(g.Email)
+		if err != nil {
+			return "", false, false, invalid("guardian_email")
+		}
+		var roles int32
+		err = db.QueryRow(ctx, `SELECT user_id::text, roles FROM users WHERE email = $1`, email).Scan(&userID, &roles)
+		switch {
+		case err == nil && authz.Role(roles).Has(authz.RoleStudentOS):
+			// A student's own address: a guardian is someone else.
+			return "", false, false, ErrEmailTaken
+		case errors.Is(err, pgx.ErrNoRows):
+			status := g.Status
+			if status == "" {
+				status = auth.StatusNotInvited
+			}
+			locale := g.Locale
+			if locale == "" {
+				locale = i18n.DeCH
+			}
+			userID, err = auth.AddUser(ctx, db, now, auth.NewUser{
+				Email: email, FirstName: g.FirstName, LastName: g.LastName, Roles: authz.RoleGuardian, Status: status, Locale: locale,
+			})
+			if err != nil {
+				return "", false, false, invalid("guardian_name")
+			}
+			if g.CreatedBy != "" {
+				if _, err := db.Exec(ctx, `UPDATE users SET created_by = $2::uuid WHERE user_id = $1::uuid`, userID, g.CreatedBy); err != nil {
+					return "", false, false, fmt.Errorf("people: %w", err)
+				}
+			}
+		case err != nil:
+			return "", false, false, fmt.Errorf("people: %w", err)
+		}
+	}
+	if _, err := db.Exec(ctx, `UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, userID, int32(authz.RoleGuardian)); err != nil {
+		return "", false, false, fmt.Errorf("people: %w", err)
+	}
+	err = db.QueryRow(ctx, `SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, userID).Scan(&guardianID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		source, extID, synced := externalArgs(g.External)
+		err = db.QueryRow(ctx, `
+			INSERT INTO guardians (user_id, external_source, external_id, external_synced_at, created_by, created_at, updated_at)
+			VALUES ($1::uuid, $2, $3, $4, NULLIF($5, '')::uuid, $6, $6)
+			RETURNING guardian_id::text`, userID, source, extID, synced, g.CreatedBy, now).Scan(&guardianID)
+		created = true
+	}
+	if err != nil {
+		return "", false, false, fmt.Errorf("people: adding a guardian: %w", err)
+	}
+	f := g.Flags
+	tag, err := db.Exec(ctx, `
+		INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		SELECT $1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, daterange($9::date, NULL)
+		WHERE NOT EXISTS (SELECT 1 FROM student_guardians
+		                  WHERE student_id = $1::uuid AND guardian_id = $2::uuid AND valid_period && daterange($9::date, NULL))`,
+		studentID, guardianID, f.Custody, f.AcademicView, f.Billing, f.Pickup, f.ConsentAuthority, f.InfoOnly, today.Format(time.DateOnly))
+	if err != nil {
+		return "", false, false, fmt.Errorf("people: linking a guardian: %w", err)
+	}
+	return guardianID, created, tag.RowsAffected() == 1, nil
+}
+
+// AddStaff stores a staff member's account and returns the user ID.
+func AddStaff(ctx context.Context, db DB, now time.Time, s NewStaff) (string, error) {
+	if !s.Roles.Valid() || !s.Roles.Staff() || s.Roles.Has(authz.RoleGuardian) || s.Roles.Has(authz.RoleStudentOS) {
+		return "", invalid("roles")
+	}
+	if strings.TrimSpace(s.FirstName) == "" {
+		return "", invalid("first_name")
+	}
+	if strings.TrimSpace(s.LastName) == "" {
+		return "", invalid("last_name")
+	}
+	if _, err := auth.NormalizeEmail(s.Email); err != nil {
+		return "", invalid("email")
+	}
+	if i18n.Parse(string(s.Locale)) != s.Locale {
+		return "", invalid("locale")
+	}
+	status := s.Status
+	if status == "" {
+		status = auth.StatusNotInvited
+	}
+	id, err := auth.AddUser(ctx, db, now, auth.NewUser{
+		Email: s.Email, FirstName: s.FirstName, LastName: s.LastName, Roles: s.Roles, Status: status, Locale: s.Locale,
+	})
+	if errors.Is(err, auth.ErrEmailTaken) {
+		return "", ErrEmailTaken
+	}
+	if err != nil {
+		return "", fmt.Errorf("people: adding a staff member: %w", err)
+	}
+	source, extID, synced := externalArgs(s.External)
+	if _, err := db.Exec(ctx, `
+		UPDATE users SET external_source = $2, external_id = $3, external_synced_at = $4, created_by = NULLIF($5, '')::uuid
+		WHERE user_id = $1::uuid`, id, source, extID, synced, s.CreatedBy); err != nil {
+		return "", fmt.Errorf("people: adding a staff member: %w", err)
+	}
+	return id, nil
+}
+
+// MarkImported records that an existing account (a persona of the seed) comes from the roster.
+func MarkImported(ctx context.Context, db DB, userID string, e External) error {
+	_, err := db.Exec(ctx, `UPDATE users SET external_source = $2, external_id = $3, external_synced_at = $4 WHERE user_id = $1::uuid`,
+		userID, e.Source, e.ID, e.SyncedAt)
+	if err != nil {
+		return fmt.Errorf("people: %w", err)
+	}
+	return nil
+}
+
+// AddYear stores a school year [from, to) and returns its ID.
+func AddYear(ctx context.Context, db DB, name string, from, to time.Time) (string, error) {
+	var id string
+	err := db.QueryRow(ctx, `
+		INSERT INTO academic_years (name, period) VALUES ($1, daterange($2::date, $3::date)) RETURNING academic_year_id::text`,
+		name, from.Format(time.DateOnly), to.Format(time.DateOnly)).Scan(&id)
+	if err != nil {
+		return "", fmt.Errorf("people: adding a school year: %w", err)
+	}
+	return id, nil
+}
+
+// AddClass stores a class of a school year with its class teacher ("" for none) and returns its ID.
+func AddClass(ctx context.Context, db DB, yearID, name, classTeacherUserID string) (string, error) {
+	var id string
+	err := db.QueryRow(ctx, `
+		INSERT INTO classes (academic_year_id, name, class_teacher_user_id) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid)
+		RETURNING class_id::text`, yearID, name, classTeacherUserID).Scan(&id)
+	if err != nil {
+		return "", fmt.Errorf("people: adding a class: %w", err)
+	}
+	return id, nil
+}
+
+func isUnique(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+// auditCreated appends the audit rows of a person added by hand.
+func auditCreated(ctx context.Context, db audit.DB, now time.Time, actor string, kind audit.Kind, id, after string) error {
+	return audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor, Action: audit.PersonCreated, SubjectKind: kind, SubjectID: id, After: after})
+}

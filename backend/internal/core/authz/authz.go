@@ -107,6 +107,43 @@ type Subject struct {
 	Roles  Role
 }
 
+// Relations are a person's relationship facts to students today (AUTH-AND-SECURITY §3), read by
+// internal/core/people. Scoped rules ("own children", "own coachees") decide with them.
+type Relations struct {
+	// Guardian holds the rights per student the person is a guardian of.
+	Guardian map[string]GuardianRights
+	// Coachees are the students the person coaches (her own assignment or as class teacher).
+	Coachees map[string]bool
+	// ClassMembers are the students of the classes the person teaches as class teacher.
+	ClassMembers map[string]bool
+}
+
+// GuardianRights are the flags of a guardian's link that decide what she may see and do.
+type GuardianRights struct {
+	Custody      bool
+	AcademicView bool
+	InfoOnly     bool
+}
+
+// GuardianOf reports whether the person is a guardian of the student, with any rights.
+func (r Relations) GuardianOf(studentID string) bool {
+	_, ok := r.Guardian[studentID]
+	return ok
+}
+
+// ActsFor reports whether the person may act for the student as a guardian: custody or academic
+// view, and not only information (PROFILES §3, "Info-only guardian").
+func (r Relations) ActsFor(studentID string) bool {
+	g, ok := r.Guardian[studentID]
+	return ok && !g.InfoOnly && (g.Custody || g.AcademicView)
+}
+
+// CoachOf reports whether the person coaches the student.
+func (r Relations) CoachOf(studentID string) bool { return r.Coachees[studentID] }
+
+// ClassTeacherOf reports whether the student is in a class the person teaches as class teacher.
+func (r Relations) ClassTeacherOf(studentID string) bool { return r.ClassMembers[studentID] }
+
 // Action names what is asked for.
 type Action string
 
@@ -119,6 +156,22 @@ const ActionOwnSession Action = "auth.session.own"
 // Where feedback is off (production) the service is not registered and answers UNIMPLEMENTED.
 const ActionOwnFeedback Action = "feedback.own"
 
+// ActionPeople is the office's work with people (MasterDataService: dashboard, list, person, adding a
+// student by hand): the PROFILES §3 row "People list, manual entry, local corrections, coach
+// assignment, invitation waves", secretary and school admin.
+const ActionPeople Action = "people.office"
+
+// ActionStaffAndLinks is adding staff with roles and linking guardians: the PROFILES §3 row "Roles,
+// staff lifecycle, guardian links and flags, account locks", the school admin alone.
+const ActionStaffAndLinks Action = "people.staff_and_links"
+
+// ActionAuditRead is reading the administrative audit trail: the PROFILES §3 row "Administrative
+// audit trail", school admin and DPO (read only).
+const ActionAuditRead Action = "audit.read"
+
+// Office is the roles of the office: they work with the people of the school.
+const Office = RoleSecretary | RoleSchoolAdmin
+
 // Allow decides. Everything that no rule below allows is denied: an unknown
 // action, nobody, a subject without a valid role.
 func Allow(s Subject, action Action) bool {
@@ -128,6 +181,12 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback:
 		return true // every signed-in person, whatever the role; the data is the caller's own
+	case ActionPeople:
+		return s.Roles&Office != 0
+	case ActionStaffAndLinks:
+		return s.Roles.Has(RoleSchoolAdmin)
+	case ActionAuditRead:
+		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
 	}
 	return false
 }

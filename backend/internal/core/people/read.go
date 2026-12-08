@@ -1,0 +1,499 @@
+package people
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+)
+
+// Querier is what the reads need: a pool or a transaction.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// staffMask selects the accounts of the staff list: every staff role (authz).
+const staffMask = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenStaff | authz.RoleCareStaff |
+	authz.RoleBusDriver | authz.RoleFinanceAdmin | authz.RoleSchoolAdmin | authz.RoleDPOAuditor
+
+// The SQL of the status of an account (users u) and of a student, who has an account only from her
+// invitation on: without one she is NOT_INVITED from the login grade on and has no login below it.
+// $1 of every query is today, $2 the login grade.
+const (
+	enrolledToday = `e.student_id = s.student_id AND e.active_period @> $1::date`
+	studentStatus = `CASE WHEN u.user_id IS NOT NULL THEN u.status
+		WHEN e.grade >= $2 THEN 'NOT_INVITED' ELSE 'NO_LOGIN' END`
+	// The coach: the own one, else the class teacher.
+	coachJoin = `LEFT JOIN users co ON co.user_id = coalesce(e.coach_user_id, c.class_teacher_user_id)`
+	// Sorted as people read names: by last name, then first name, accents ignored (ICU root).
+	byName = `last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", id`
+)
+
+// Counts is the size of each group.
+type Counts struct{ Students, Guardians, Staff int }
+
+// CountAll returns the size of each group: students enrolled today, guardians with a current link,
+// and staff accounts.
+func CountAll(ctx context.Context, db Querier, today time.Time) (Counts, error) {
+	var c Counts
+	err := db.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM students s JOIN student_enrollments e ON `+enrolledToday+`),
+		       (SELECT count(*) FROM guardians g WHERE EXISTS (
+		            SELECT 1 FROM student_guardians sg WHERE sg.guardian_id = g.guardian_id AND sg.valid_period @> $1::date)),
+		       (SELECT count(*) FROM users WHERE roles & $2 <> 0)`,
+		today.Format(time.DateOnly), int32(staffMask)).Scan(&c.Students, &c.Guardians, &c.Staff)
+	if err != nil {
+		return Counts{}, fmt.Errorf("people: counting: %w", err)
+	}
+	return c, nil
+}
+
+// Filter selects rows of one group.
+type Filter struct {
+	Kind    Kind
+	Query   string // part of the name
+	ClassID string // students only
+	Status  Status // "" for all
+	Limit   int
+}
+
+// Row is one row of the people list.
+type Row struct {
+	ID        string
+	Kind      Kind
+	FirstName string
+	LastName  string
+	Status    Status
+	Imported  bool
+	// Students.
+	Grade     int
+	ClassName string
+	CoachName string
+	// Guardians and staff.
+	Email    string
+	Children []Child
+	// Staff.
+	Roles          authz.Role
+	Coachees       int
+	ClassTeacherOf []string
+	SecondFactor   bool
+}
+
+// Child is a guardian's link to a student.
+type Child struct {
+	StudentID string
+	Name      string
+	Grade     int
+	Flags     Flags
+}
+
+// pattern is the ILIKE pattern of a name search: the query anywhere in "first last".
+func pattern(query string) string {
+	q := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(query))
+	if q == "" {
+		return ""
+	}
+	return "%" + q + "%"
+}
+
+// List returns the rows of one group that match the filter, sorted by last name, at most
+// f.Limit, and how many match in all.
+func List(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
+	if f.Limit <= 0 || f.Limit > 500 {
+		f.Limit = 500
+	}
+	switch f.Kind {
+	case KindStudent:
+		return listStudents(ctx, db, today, f)
+	case KindGuardian:
+		return listGuardians(ctx, db, today, f)
+	case KindStaff:
+		return listStaff(ctx, db, today, f)
+	}
+	return nil, 0, invalid("kind")
+}
+
+func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
+	rows, err := db.Query(ctx, `
+		WITH r AS (
+			SELECT s.student_id::text AS id, s.first_name, s.last_name, `+studentStatus+` AS status,
+			       s.external_id IS NOT NULL AS imported, e.grade, c.class_id::text AS class_id, c.name AS class_name,
+			       coalesce(co.first_name || ' ' || co.last_name, '') AS coach_name
+			FROM students s
+			JOIN student_enrollments e ON `+enrolledToday+`
+			JOIN classes c ON c.class_id = e.class_id
+			LEFT JOIN users u ON u.user_id = s.user_id
+			`+coachJoin+`
+		)
+		SELECT id, first_name, last_name, status, imported, grade, class_name, coach_name, count(*) OVER ()
+		FROM r
+		WHERE ($3 = '' OR (first_name || ' ' || last_name) ILIKE $3)
+		  AND ($4 = '' OR class_id = $4)
+		  AND ($5 = '' OR status = $5)
+		ORDER BY `+byName+`
+		LIMIT $6`,
+		today.Format(time.DateOnly), LoginGrade, pattern(f.Query), f.ClassID, string(f.Status), f.Limit)
+	if err != nil {
+		return nil, 0, fmt.Errorf("people: listing students: %w", err)
+	}
+	matched := 0
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
+		r := Row{Kind: KindStudent}
+		var status string
+		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Imported, &r.Grade, &r.ClassName, &r.CoachName, &matched)
+		r.Status = Status(status)
+		return r, err
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("people: listing students: %w", err)
+	}
+	return out, matched, nil
+}
+
+func listGuardians(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
+	rows, err := db.Query(ctx, `
+		WITH r AS (
+			SELECT g.guardian_id::text AS id, u.first_name, u.last_name, u.status, g.external_id IS NOT NULL AS imported,
+			       u.email::text AS email
+			FROM guardians g JOIN users u USING (user_id)
+			WHERE EXISTS (SELECT 1 FROM student_guardians sg WHERE sg.guardian_id = g.guardian_id AND sg.valid_period @> $1::date)
+		)
+		SELECT id, first_name, last_name, status, imported, email, count(*) OVER ()
+		FROM r
+		WHERE ($2 = '' OR (first_name || ' ' || last_name) ILIKE $2)
+		  AND ($3 = '' OR status = $3)
+		ORDER BY `+byName+`
+		LIMIT $4`,
+		today.Format(time.DateOnly), pattern(f.Query), string(f.Status), f.Limit)
+	if err != nil {
+		return nil, 0, fmt.Errorf("people: listing guardians: %w", err)
+	}
+	matched := 0
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
+		r := Row{Kind: KindGuardian}
+		var status string
+		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Imported, &r.Email, &matched)
+		r.Status = Status(status)
+		return r, err
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("people: listing guardians: %w", err)
+	}
+	if len(out) == 0 {
+		return out, matched, nil
+	}
+	ids := make([]string, len(out))
+	for i, r := range out {
+		ids[i] = r.ID
+	}
+	children, err := childrenOf(ctx, db, today, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range out {
+		out[i].Children = children[out[i].ID]
+	}
+	return out, matched, nil
+}
+
+// childrenOf returns the current links of the guardians, by guardian ID, the children sorted by name.
+func childrenOf(ctx context.Context, db Querier, today time.Time, guardianIDs []string) (map[string][]Child, error) {
+	rows, err := db.Query(ctx, `
+		SELECT sg.guardian_id::text, s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(e.grade, 0),
+		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only
+		FROM student_guardians sg
+		JOIN students s USING (student_id)
+		LEFT JOIN student_enrollments e ON `+enrolledToday+`
+		WHERE sg.guardian_id = ANY($2::uuid[]) AND sg.valid_period @> $1::date
+		ORDER BY s.first_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.student_id`,
+		today.Format(time.DateOnly), guardianIDs)
+	if err != nil {
+		return nil, fmt.Errorf("people: reading children: %w", err)
+	}
+	out := map[string][]Child{}
+	var guardian string
+	var c Child
+	_, err = pgx.ForEachRow(rows, []any{&guardian, &c.StudentID, &c.Name, &c.Grade, &c.Flags.Custody, &c.Flags.AcademicView,
+		&c.Flags.Billing, &c.Flags.Pickup, &c.Flags.ConsentAuthority, &c.Flags.InfoOnly}, func() error {
+		out[guardian] = append(out[guardian], c)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("people: reading children: %w", err)
+	}
+	return out, nil
+}
+
+// staffColumns are the staff fields of a users row u: roles, coachees today, the classes of the
+// current year it teaches, the second factor. $1 is today.
+const staffColumns = `u.roles,
+	(SELECT count(*) FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
+	 WHERE e.active_period @> $1::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = u.user_id),
+	coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM classes c JOIN academic_years y USING (academic_year_id)
+	          WHERE c.class_teacher_user_id = u.user_id AND y.period @> $1::date), '{}'),
+	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
+
+func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
+	rows, err := db.Query(ctx, `
+		WITH r AS (
+			SELECT u.user_id::text AS id, u.first_name, u.last_name, u.status, u.external_id IS NOT NULL AS imported,
+			       u.email::text AS email, `+staffColumns+`
+			FROM users u
+			WHERE u.roles & $2 <> 0
+		)
+		SELECT r.*, count(*) OVER ()
+		FROM r
+		WHERE ($3 = '' OR (first_name || ' ' || last_name) ILIKE $3)
+		  AND ($4 = '' OR status = $4)
+		ORDER BY `+byName+`
+		LIMIT $5`,
+		today.Format(time.DateOnly), int32(staffMask), pattern(f.Query), string(f.Status), f.Limit)
+	if err != nil {
+		return nil, 0, fmt.Errorf("people: listing staff: %w", err)
+	}
+	matched := 0
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
+		r := Row{Kind: KindStaff}
+		var status string
+		var roles int32
+		err := row.Scan(&r.ID, &r.FirstName, &r.LastName, &status, &r.Imported, &r.Email, &roles, &r.Coachees,
+			&r.ClassTeacherOf, &r.SecondFactor, &matched)
+		r.Status, r.Roles = Status(status), authz.Role(roles)
+		return r, err
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("people: listing staff: %w", err)
+	}
+	return out, matched, nil
+}
+
+// Person is a person's page.
+type Person struct {
+	Row
+	BirthDate           *time.Time
+	ClassTeacherName    string
+	CoachIsClassTeacher bool
+	Locale              string
+	ExternalID          string
+	LastSyncedAt        *time.Time
+	CreatedByName       string
+	CreatedAt           time.Time
+	HasAccount          bool
+	SecondFactor        bool
+	LastSignInAt        *time.Time
+	Guardians           []Guardian
+}
+
+// Guardian is a student's guardian with the rights granted for her.
+type Guardian struct {
+	GuardianID string
+	Name       string
+	Email      string
+	Status     Status
+	Flags      Flags
+}
+
+// Get returns the person with the ID: a student, a guardian or a staff member. ErrNotFound when
+// there is none.
+func Get(ctx context.Context, db Querier, today time.Time, id string) (Person, error) {
+	if !isUUID(id) {
+		return Person{}, ErrNotFound
+	}
+	var kind string
+	err := db.QueryRow(ctx, `
+		SELECT CASE
+			WHEN EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid) THEN 'STUDENT'
+			WHEN EXISTS (SELECT 1 FROM guardians WHERE guardian_id = $1::uuid) THEN 'GUARDIAN'
+			WHEN EXISTS (SELECT 1 FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0) THEN 'STAFF'
+			ELSE '' END`, id, int32(staffMask)).Scan(&kind)
+	if err != nil {
+		return Person{}, fmt.Errorf("people: reading a person: %w", err)
+	}
+	if kind == "" {
+		return Person{}, ErrNotFound
+	}
+	switch Kind(kind) {
+	case KindStudent:
+		return getStudent(ctx, db, today, id)
+	case KindGuardian:
+		return getGuardian(ctx, db, today, id)
+	default:
+		return getStaff(ctx, db, today, id)
+	}
+}
+
+func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Person, error) {
+	p := Person{Row: Row{ID: id, Kind: KindStudent}}
+	var status string
+	var email *string
+	var lastSignIn *time.Time
+	err := db.QueryRow(ctx, `
+		SELECT s.first_name, s.last_name, s.birth_date, coalesce(s.email::text, u.email::text), s.preferred_locale,
+		       coalesce(s.external_id, ''), s.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
+		       coalesce(e.grade, 0), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
+		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL,
+		       `+studentStatus+`, u.user_id IS NOT NULL, u.last_sign_in_at,
+		       EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
+		FROM students s
+		LEFT JOIN users u ON u.user_id = s.user_id
+		LEFT JOIN users cb ON cb.user_id = s.created_by
+		LEFT JOIN student_enrollments e ON `+enrolledToday+`
+		LEFT JOIN classes c ON c.class_id = e.class_id
+		LEFT JOIN users ct ON ct.user_id = c.class_teacher_user_id
+		`+coachJoin+`
+		WHERE s.student_id = $3::uuid`, today.Format(time.DateOnly), LoginGrade, id).Scan(
+		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.CreatedByName, &p.CreatedAt,
+		&p.Grade, &p.ClassName, &p.ClassTeacherName, &p.CoachName, &p.CoachIsClassTeacher, &status, &p.HasAccount, &lastSignIn,
+		&p.SecondFactor)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Person{}, ErrNotFound
+	}
+	if err != nil {
+		return Person{}, fmt.Errorf("people: reading a student: %w", err)
+	}
+	if email != nil {
+		p.Email = *email
+	}
+	p.Status, p.Imported, p.LastSignInAt = Status(status), p.ExternalID != "", lastSignIn
+	rows, err := db.Query(ctx, `
+		SELECT g.guardian_id::text, u.first_name || ' ' || u.last_name, u.email::text, u.status,
+		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only
+		FROM student_guardians sg
+		JOIN guardians g USING (guardian_id)
+		JOIN users u ON u.user_id = g.user_id
+		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
+		ORDER BY u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", g.guardian_id`, id, today.Format(time.DateOnly))
+	if err != nil {
+		return Person{}, fmt.Errorf("people: reading guardians: %w", err)
+	}
+	p.Guardians, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (Guardian, error) {
+		var g Guardian
+		var status string
+		err := row.Scan(&g.GuardianID, &g.Name, &g.Email, &status, &g.Flags.Custody, &g.Flags.AcademicView, &g.Flags.Billing,
+			&g.Flags.Pickup, &g.Flags.ConsentAuthority, &g.Flags.InfoOnly)
+		g.Status = Status(status)
+		return g, err
+	})
+	if err != nil {
+		return Person{}, fmt.Errorf("people: reading guardians: %w", err)
+	}
+	return p, nil
+}
+
+// accountColumns are the account fields of a users row u, with who created it (cb).
+const accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, u.status,
+	coalesce(u.external_id, ''), u.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), u.created_at,
+	u.last_sign_in_at, EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
+
+func (p *Person) scanAccount(row pgx.Row, more ...any) error {
+	var status string
+	err := row.Scan(append([]any{&p.FirstName, &p.LastName, &p.Email, &p.Locale, &status, &p.ExternalID, &p.LastSyncedAt,
+		&p.CreatedByName, &p.CreatedAt, &p.LastSignInAt, &p.SecondFactor}, more...)...)
+	p.Status, p.HasAccount = Status(status), true
+	return err
+}
+
+func getGuardian(ctx context.Context, db Querier, today time.Time, id string) (Person, error) {
+	p := Person{Row: Row{ID: id, Kind: KindGuardian}}
+	var external string
+	err := p.scanAccount(db.QueryRow(ctx, `
+		SELECT `+accountColumns+`, coalesce(g.external_id, '')
+		FROM guardians g JOIN users u USING (user_id) LEFT JOIN users cb ON cb.user_id = g.created_by
+		WHERE g.guardian_id = $1::uuid`, id), &external)
+	if err != nil {
+		return Person{}, fmt.Errorf("people: reading a guardian: %w", err)
+	}
+	// A guardian's source is the guardian record's, not the account's.
+	p.ExternalID, p.Imported = external, external != ""
+	children, err := childrenOf(ctx, db, today, []string{id})
+	if err != nil {
+		return Person{}, err
+	}
+	p.Children = children[id]
+	return p, nil
+}
+
+func getStaff(ctx context.Context, db Querier, today time.Time, id string) (Person, error) {
+	p := Person{Row: Row{ID: id, Kind: KindStaff}}
+	var roles int32
+	err := p.scanAccount(db.QueryRow(ctx, `
+		SELECT `+accountColumns+`, `+staffColumns+`
+		FROM users u LEFT JOIN users cb ON cb.user_id = u.created_by
+		WHERE u.user_id = $2::uuid`, today.Format(time.DateOnly), id), &roles, &p.Coachees, &p.ClassTeacherOf, &p.SecondFactor)
+	if err != nil {
+		return Person{}, fmt.Errorf("people: reading a staff member: %w", err)
+	}
+	p.Roles, p.Imported = authz.Role(roles), p.ExternalID != ""
+	return p, nil
+}
+
+// Class is a class of the current school year.
+type Class struct {
+	ID               string
+	Name             string
+	ClassTeacherID   string
+	ClassTeacherName string
+}
+
+// Ref names a person.
+type Ref struct{ ID, Name string }
+
+// Classes returns the classes of the school year of today, by name, and the teachers (the possible
+// coaches), by last name.
+func Classes(ctx context.Context, db Querier, today time.Time) ([]Class, []Ref, error) {
+	rows, err := db.Query(ctx, `
+		SELECT c.class_id::text, c.name, coalesce(t.user_id::text, ''), coalesce(t.first_name || ' ' || t.last_name, '')
+		FROM classes c JOIN academic_years y USING (academic_year_id)
+		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
+		WHERE y.period @> $1::date
+		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, nil, fmt.Errorf("people: listing classes: %w", err)
+	}
+	classes, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Class])
+	if err != nil {
+		return nil, nil, fmt.Errorf("people: listing classes: %w", err)
+	}
+	rows, err = db.Query(ctx, `
+		SELECT user_id::text, first_name || ' ' || last_name FROM users
+		WHERE roles & $1 <> 0 AND status <> 'LOCKED'
+		ORDER BY last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", user_id`, int32(authz.RoleTeacher))
+	if err != nil {
+		return nil, nil, fmt.Errorf("people: listing teachers: %w", err)
+	}
+	teachers, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Ref])
+	if err != nil {
+		return nil, nil, fmt.Errorf("people: listing teachers: %w", err)
+	}
+	return classes, teachers, nil
+}
+
+// Attention is what the dashboard counts (UJ-17.S1).
+type Attention struct {
+	// InvitationsOpen: accounts invited that have not signed in yet.
+	InvitationsOpen int
+	// NotInvited: people who will get a login and have no invitation yet: accounts in NOT_INVITED and
+	// students from the login grade on without an account.
+	NotInvited int
+}
+
+// CountAttention counts what needs attention today.
+func CountAttention(ctx context.Context, db Querier, today time.Time) (Attention, error) {
+	var a Attention
+	err := db.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM users WHERE status = 'INVITED'),
+		       (SELECT count(*) FROM users WHERE status = 'NOT_INVITED')
+		     + (SELECT count(*) FROM students s JOIN student_enrollments e ON `+enrolledToday+`
+		        WHERE s.user_id IS NULL AND e.grade >= $2)`,
+		today.Format(time.DateOnly), LoginGrade).Scan(&a.InvitationsOpen, &a.NotInvited)
+	if err != nil {
+		return Attention{}, fmt.Errorf("people: counting the dashboard: %w", err)
+	}
+	return a, nil
+}

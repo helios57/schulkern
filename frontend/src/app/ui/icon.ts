@@ -8,6 +8,7 @@ const ICONS = {
   refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5',
   logo: 'M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0',
   home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z',
+  overview: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
   clock: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM12 8v4l3 2',
   phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
@@ -20,6 +21,14 @@ const ICONS = {
   flask: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3',
   chevron: 'M9 6l6 6-6 6',
   play: 'M8 5v14l11-7z',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM8 12h8',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  import: 'M4 9h13l-3-3M20 15H7l3 3',
+  people:
+    'M9 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5',
+  back: 'M15 6l-6 6 6 6',
+  search: 'M11 5a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM16 16l4 4',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -9,6 +9,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.events.v1.EventService/Subscribe": ActionOwnSession,
 	"/schulkern.core.v1.FeedbackService/Send":     ActionOwnFeedback,
 	"/schulkern.core.v1.FeedbackService/ListMine": ActionOwnFeedback,
+	// The office's people (slice 1A.1). Linking guardians inside CreateStudent is checked again by
+	// the service (ActionStaffAndLinks), and the dashboard's audit entries by ActionAuditRead.
+	"/schulkern.core.v1.MasterDataService/GetDashboard":  ActionPeople,
+	"/schulkern.core.v1.MasterDataService/ListPeople":    ActionPeople,
+	"/schulkern.core.v1.MasterDataService/GetPerson":     ActionPeople,
+	"/schulkern.core.v1.MasterDataService/ListClasses":   ActionPeople,
+	"/schulkern.core.v1.MasterDataService/CreateStudent": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/CreateStaff":   ActionStaffAndLinks,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

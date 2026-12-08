@@ -50,8 +50,8 @@ var everyone = map[string]bool{
 // expected decision, from PROFILES §3 by way of PROTO-CONTRACTS §5. An RPC of the generated code
 // without a row fails, and so does a row or a rule for an RPC that does not exist.
 //
-// The columns are the personas of the seed and "nobody" (no session). Relationship facts arrive
-// with slice 1A.1; until then a row decides by role alone.
+// The columns are the personas of the seed and "nobody" (no session). The relationship facts
+// (authz.Relations, slice 1A.1) decide inside a service; no RPC row depends on them yet.
 var matrix = map[string]map[string]bool{
 	// Own account and notifications: every signed-in person.
 	"/schulkern.core.v1.SessionService/WhoAmI": everyone,
@@ -60,6 +60,28 @@ var matrix = map[string]map[string]bool{
 	// Feedback on the test instance: ◐ own for every role.
 	"/schulkern.core.v1.FeedbackService/Send":     everyone,
 	"/schulkern.core.v1.FeedbackService/ListMine": everyone,
+	// People list, manual entry, local corrections, coach assignment, invitation waves: ✓ secretary
+	// and school admin, – everyone else.
+	"/schulkern.core.v1.MasterDataService/GetDashboard":  office,
+	"/schulkern.core.v1.MasterDataService/ListPeople":    office,
+	"/schulkern.core.v1.MasterDataService/GetPerson":     office,
+	"/schulkern.core.v1.MasterDataService/ListClasses":   office,
+	"/schulkern.core.v1.MasterDataService/CreateStudent": office,
+	// Roles, staff lifecycle, guardian links and flags, account locks: ✓ school admin; the
+	// secretary's ◐ (contact changes) does not cover adding staff with roles.
+	"/schulkern.core.v1.MasterDataService/CreateStaff": schoolAdmin,
+}
+
+// office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).
+var office = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// schoolAdmin is the row of an RPC of the school admin alone.
+var schoolAdmin = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 func subjects() map[string]authz.Subject {

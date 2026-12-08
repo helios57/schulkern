@@ -62,6 +62,11 @@ func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method str
 		VALUES ($1::uuid, $2, $3, $4, $5, 1, $6, $7, $7)
 		RETURNING session_id::text`,
 		userID, hashToken(t.Session), t.SessionExpires, hashToken(t.Refresh), t.RefreshExpires, method, now).Scan(&sessionID)
+	if err != nil {
+		return Tokens{}, "", err
+	}
+	// The person page shows the last sign-in (UJ-17.S4).
+	_, err = tx.Exec(ctx, `UPDATE users SET last_sign_in_at = $2 WHERE user_id = $1::uuid`, userID, now)
 	return t, sessionID, err
 }
 

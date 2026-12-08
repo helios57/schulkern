@@ -1,0 +1,34 @@
+import { inject } from '@angular/core';
+import { Routes } from '@angular/router';
+import { I18n } from '../i18n/i18n';
+import { peopleDictionary } from './people.i18n';
+import { PeopleApi } from './people.api';
+
+// The texts are there before the first page renders.
+const texts = { texts: () => inject(I18n).register('people', peopleDictionary) };
+
+/**
+ * The office's area (slice 1A.1): the dashboard (board Dashboard) and the people (boards People,
+ * PersonDetail, PersonEdit). Loaded lazily and only for the office's view (labels.ts, officeOnly).
+ */
+export const overviewRoutes: Routes = [
+  {
+    path: '',
+    providers: [PeopleApi],
+    resolve: texts,
+    loadComponent: () => import('./dashboard.page').then((m) => m.DashboardPage),
+  },
+];
+
+export const peopleRoutes: Routes = [
+  {
+    path: '',
+    providers: [PeopleApi],
+    resolve: texts,
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./people.page').then((m) => m.PeoplePage) },
+      { path: 'new', loadComponent: () => import('./person-new.page').then((m) => m.PersonNewPage) },
+      { path: ':id', loadComponent: () => import('./person.page').then((m) => m.PersonPage) },
+    ],
+  },
+];

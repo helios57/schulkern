@@ -87,3 +87,41 @@ func TestAllowRPC_deniesAnRPCWithoutARule(t *testing.T) {
 		t.Fatal("nobody gets WhoAmI")
 	}
 }
+
+// The relationship facts (slice 1A.1): a guardian acts for a child with custody or academic view,
+// an info-only guardian only reads; coach and class teacher are facts of their own.
+func TestRelations(t *testing.T) {
+	r := Relations{
+		Guardian: map[string]GuardianRights{
+			"leo":  {Custody: true, AcademicView: true},
+			"elin": {InfoOnly: true},
+			"mia":  {AcademicView: true, InfoOnly: true},
+		},
+		Coachees:     map[string]bool{"nora": true},
+		ClassMembers: map[string]bool{"anna": true},
+	}
+	for student, want := range map[string][2]bool{"leo": {true, true}, "elin": {true, false}, "mia": {true, false}, "nora": {false, false}} {
+		if r.GuardianOf(student) != want[0] || r.ActsFor(student) != want[1] {
+			t.Errorf("%s: guardian %t, acts %t, want %v", student, r.GuardianOf(student), r.ActsFor(student), want)
+		}
+	}
+	if !r.CoachOf("nora") || r.CoachOf("anna") || !r.ClassTeacherOf("anna") || r.ClassTeacherOf("nora") {
+		t.Fatal("coach and class teacher are separate facts")
+	}
+	var none Relations
+	if none.GuardianOf("leo") || none.ActsFor("leo") || none.CoachOf("leo") || none.ClassTeacherOf("leo") {
+		t.Fatal("no facts allow nothing")
+	}
+}
+
+// The audit trail is read by the school admin and the DPO only (PROFILES §3); the dashboard asks.
+func TestAllow_auditRead(t *testing.T) {
+	for roles, want := range map[Role]bool{
+		RoleSchoolAdmin: true, RoleDPOAuditor: true, RoleSecretary: false, RoleTeacher: false,
+		RoleGuardian: false, RoleTeacher | RoleSchoolAdmin: true,
+	} {
+		if got := Allow(Subject{UserID: "u", Roles: roles}, ActionAuditRead); got != want {
+			t.Errorf("%s: %t, want %t", roles, got, want)
+		}
+	}
+}

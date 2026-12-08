@@ -210,6 +210,12 @@ sk-icon {
   color: var(--sk-ok);
 }
 
+/* Outside production the Feedback button floats over the page: the page ends below it, so its last
+   action (a form's Speichern) can always scroll clear of the button. */
+.sk-main--fb {
+  padding-bottom: 136px;
+}
+
 /* The Feedback button of a test build: on every page, above the bottom navigation. */
 .sk-fb-open {
   position: fixed;
@@ -221,6 +227,22 @@ sk-icon {
   background: var(--sk-accent);
   color: var(--sk-on-accent);
   box-shadow: var(--sk-shadow-2);
+}
+
+/* From tablet width on there is no bottom bar, and the right-hand corner is where forms put their
+   actions: the button moves down there, and on the desktop into the empty sidebar above the person. */
+@media (min-width: 700px) {
+  .sk-fb-open {
+    bottom: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sk-fb-open {
+    left: 16px;
+    right: auto;
+    bottom: 88px;
+  }
 }
 
 /* The feedback sheet: the whole screen on a phone, a dialog over the dimmed page from 700 px on. */
@@ -469,5 +491,195 @@ sk-icon {
 
 .sk-testbar-note {
   flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* The office's people area (boards Dashboard, People, PersonDetail, PersonEdit; slice 1A.1). */
+.sk-live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.sk-db-main {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sk-db-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-db-row {
+  padding: 10px 12px;
+  text-decoration: none;
+}
+
+.sk-db-row > .sk-i:first-child {
+  color: var(--sk-primary-text);
+}
+
+.sk-db-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.sk-pp-groups {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sk-pp-groups > button {
+  flex: 1 1 120px;
+}
+
+.sk-pp-filters {
+  align-items: flex-end;
+}
+
+.sk-pp-search {
+  flex: 2 1 220px;
+}
+
+.sk-pp-select {
+  flex: 1 1 120px;
+}
+
+.sk-pp-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+  text-decoration: none;
+}
+
+.sk-pp-name-main {
+  font-weight: 650;
+  color: var(--sk-primary-text);
+}
+
+.sk-self-start {
+  align-self: flex-start;
+}
+
+.sk-pd-main {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-pd-side {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-pd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-pd-role {
+  flex-wrap: wrap;
+  padding: 8px 12px;
+}
+
+.sk-pd-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+}
+
+.sk-pd-link {
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sk-pd-rights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-pe-col {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-pe-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sk-pe-legend {
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.sk-pe-add {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+  border: 1px dashed var(--sk-border-strong);
+  border-radius: var(--sk-r);
+}
+
+.sk-pe-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.sk-pe-status {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.sk-pe-bad {
+  color: var(--sk-danger);
+}
+
+/* A page of the signed-in shell: its parts stack with the spacing of .sk-main. */
+.sk-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   min-width: 0;
 }

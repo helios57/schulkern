@@ -100,9 +100,7 @@ func AdminConfig() (*pgx.ConnConfig, error) {
 // the first lesson of an ordinary school week (winter time, the Christmas holidays are over). The
 // fixture template is built at this instant, and the test build's clock starts there unless a
 // test sets another one, so no fixture and no test depends on the day it runs.
-func FixtureStart() time.Time {
-	return time.Date(2027, time.January, 11, 8, 0, 0, 0, clock.Zurich)
-}
+func FixtureStart() time.Time { return seed.FixtureStart() }
 
 // TemplateName is the name of the template for the current migrations and seed.
 func TemplateName() (string, error) { return templateName(FixtureStart()) }

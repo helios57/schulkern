@@ -1,0 +1,453 @@
+package people
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"strings"
+	"time"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// EventType is the type of the live event of a change to the people (payload PeopleChanged, scope
+// office): the office's pages load again.
+var EventType = string((&corev1.PeopleChanged{}).ProtoReflect().Descriptor().FullName())
+
+// RecentAudit is how many audit entries the dashboard lists.
+const RecentAudit = 5
+
+// Service implements MasterDataService.
+type Service struct {
+	corev1.UnimplementedMasterDataServiceServer
+	pool  *pgxpool.Pool
+	clock clock.Clock
+	log   *slog.Logger
+}
+
+// NewService returns the service.
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
+	return &Service{pool: pool, clock: c, log: log}
+}
+
+// today is the date of the school in Zurich on the injected clock.
+func (s *Service) today() time.Time {
+	now := s.clock.Now().In(clock.Zurich)
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func (s *Service) internal(what string) error {
+	s.log.Error("people: "+what+" failed", "class", "database")
+	return status.Error(codes.Internal, "internal")
+}
+
+func principal(ctx context.Context) (session.Principal, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return session.Principal{}, status.Error(codes.Unauthenticated, "no session")
+	}
+	return p, nil
+}
+
+func subject(p session.Principal) authz.Subject {
+	return authz.Subject{UserID: p.UserID, Roles: p.Roles}
+}
+
+// GetDashboard counts what needs attention; the audit entries only for whom may read the trail.
+func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardRequest) (*corev1.GetDashboardResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	a, err := CountAttention(ctx, s.pool, s.today())
+	if err != nil {
+		return nil, s.internal("the dashboard")
+	}
+	out := &corev1.GetDashboardResponse{InvitationsOpen: int32(a.InvitationsOpen), NotInvited: int32(a.NotInvited)}
+	if !authz.Allow(subject(p), authz.ActionAuditRead) {
+		return out, nil
+	}
+	out.AuditVisible = true
+	rows, err := audit.Recent(ctx, s.pool, RecentAudit)
+	if err != nil {
+		return nil, s.internal("the audit entries")
+	}
+	for _, r := range rows {
+		out.RecentAudit = append(out.RecentAudit, &corev1.AuditEntry{
+			Id: r.ID, At: timestamppb.New(r.At), ActorName: r.ActorName, Action: string(r.Action),
+			SubjectKind: kindProto(Kind(r.SubjectKind)), SubjectName: r.SubjectName, RelatedName: r.RelatedName,
+			Field: r.Field, Before: r.Before, After: r.After, Reason: r.Reason, Override: r.Override,
+		})
+	}
+	return out, nil
+}
+
+// ListPeople lists one group.
+func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest) (*corev1.ListPeopleResponse, error) {
+	kind, ok := kindOf(req.GetKind())
+	if !ok {
+		return nil, status.Error(codes.InvalidArgument, "kind")
+	}
+	if req.GetClassId() != "" && !isUUID(req.GetClassId()) {
+		return nil, status.Error(codes.InvalidArgument, "class_id")
+	}
+	today := s.today()
+	rows, matched, err := List(ctx, s.pool, today, Filter{
+		Kind: kind, Query: req.GetQuery(), ClassID: req.GetClassId(), Status: statusOf(req.GetStatus()), Limit: int(req.GetLimit()),
+	})
+	if err != nil {
+		return nil, s.internal("the people list")
+	}
+	counts, err := CountAll(ctx, s.pool, today)
+	if err != nil {
+		return nil, s.internal("the counts")
+	}
+	out := &corev1.ListPeopleResponse{
+		Matched: int32(matched), Students: int32(counts.Students), Guardians: int32(counts.Guardians), Staff: int32(counts.Staff),
+	}
+	for _, r := range rows {
+		out.Rows = append(out.Rows, rowProto(r))
+	}
+	return out, nil
+}
+
+// GetPerson returns a person's page.
+func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (*corev1.GetPersonResponse, error) {
+	p, err := Get(ctx, s.pool, s.today(), req.GetId())
+	if errors.Is(err, ErrNotFound) {
+		return nil, status.Error(codes.NotFound, "no such person")
+	}
+	if err != nil {
+		return nil, s.internal("a person")
+	}
+	return &corev1.GetPersonResponse{Person: personProto(p)}, nil
+}
+
+// ListClasses returns the classes of the current year and the teachers.
+func (s *Service) ListClasses(ctx context.Context, _ *corev1.ListClassesRequest) (*corev1.ListClassesResponse, error) {
+	classes, teachers, err := Classes(ctx, s.pool, s.today())
+	if err != nil {
+		return nil, s.internal("the classes")
+	}
+	out := &corev1.ListClassesResponse{}
+	for _, c := range classes {
+		out.Classes = append(out.Classes, &corev1.SchoolClass{Id: c.ID, Name: c.Name, ClassTeacherId: c.ClassTeacherID, ClassTeacherName: c.ClassTeacherName})
+	}
+	for _, t := range teachers {
+		out.Teachers = append(out.Teachers, &corev1.StaffRef{Id: t.ID, Name: t.Name})
+	}
+	return out, nil
+}
+
+// CreateStudent adds a student by hand with her guardians in one transaction, audits every person
+// and link it adds, and tells the office's open pages. Linking guardians is the school admin's.
+func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRequest) (*corev1.CreateStudentResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(req.GetGuardians()) > 0 && !authz.Allow(subject(p), authz.ActionStaffAndLinks) {
+		return nil, status.Error(codes.PermissionDenied, "only the school admin links guardians")
+	}
+	if len(req.GetGuardians()) > 4 {
+		return nil, status.Error(codes.InvalidArgument, "guardians")
+	}
+	var birth *time.Time
+	if d := req.GetBirthDate(); d != nil {
+		t, ok := localDate(d)
+		if !ok {
+			return nil, status.Error(codes.InvalidArgument, "birth_date")
+		}
+		birth = &t
+	}
+	out := &corev1.CreateStudentResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStudent", out, func(tx pgx.Tx, now time.Time) error {
+		class, err := s.classOfThisYear(ctx, tx, req.GetClassId())
+		if err != nil {
+			return err
+		}
+		if coach := req.GetCoachUserId(); coach != "" {
+			var teacher bool
+			if !isUUID(coach) || tx.QueryRow(ctx, `SELECT roles & $2 <> 0 FROM users WHERE user_id = $1::uuid`, coach,
+				int32(authz.RoleTeacher)).Scan(&teacher) != nil || !teacher {
+				return invalid("coach_user_id")
+			}
+		}
+		today := s.today()
+		id, err := AddStudent(ctx, tx, now, NewStudent{
+			FirstName: req.GetFirstName(), LastName: req.GetLastName(), BirthDate: birth, Email: req.GetEmail(),
+			Locale: i18n.Locale(req.GetLocale()), CreatedBy: p.UserID,
+			Enrolment: Enrolment{From: class.from, To: class.to, Grade: int(req.GetGrade()), ClassID: req.GetClassId(), CoachUserID: req.GetCoachUserId()},
+		})
+		if err != nil {
+			return err
+		}
+		if err := auditCreated(ctx, tx, now, p.UserID, audit.KindStudent, id, ""); err != nil {
+			return err
+		}
+		for _, g := range req.GetGuardians() {
+			guardianID, created, linked, err := LinkGuardian(ctx, tx, now, today, id, NewGuardian{
+				FirstName: g.GetFirstName(), LastName: g.GetLastName(), Email: g.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
+				Flags: DefaultFlags, CreatedBy: p.UserID,
+			})
+			if err != nil {
+				return err
+			}
+			if created {
+				if err := auditCreated(ctx, tx, now, p.UserID, audit.KindGuardian, guardianID, ""); err != nil {
+					return err
+				}
+			}
+			if linked {
+				if err := audit.Append(ctx, tx, now, audit.Entry{
+					ActorUserID: p.UserID, Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian, SubjectID: guardianID,
+					RelatedID: id, Field: "flags", After: strings.Join(DefaultFlags.Names(), ","),
+				}); err != nil {
+					return err
+				}
+			}
+		}
+		out.Id = id
+		return changed(ctx, tx, now, id)
+	})
+	if err != nil {
+		return nil, s.commandError(err, "adding a student")
+	}
+	return out, nil
+}
+
+// CreateStaff adds a staff member by hand with roles, audited, and tells the office's open pages.
+func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffRequest) (*corev1.CreateStaffResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var roles authz.Role
+	for _, r := range req.GetRoles() {
+		switch r {
+		case corev1.Role_ROLE_TEACHER:
+			roles |= authz.RoleTeacher
+		case corev1.Role_ROLE_SECRETARY:
+			roles |= authz.RoleSecretary
+		case corev1.Role_ROLE_SCHOOL_ADMIN:
+			roles |= authz.RoleSchoolAdmin
+		default:
+			return nil, status.Error(codes.InvalidArgument, "roles")
+		}
+	}
+	out := &corev1.CreateStaffResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
+		id, err := AddStaff(ctx, tx, now, NewStaff{
+			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
+			Roles: roles, CreatedBy: p.UserID,
+		})
+		if err != nil {
+			return err
+		}
+		if err := auditCreated(ctx, tx, now, p.UserID, audit.KindStaff, id, strings.Join(roles.Names(), ",")); err != nil {
+			return err
+		}
+		out.Id = id
+		return changed(ctx, tx, now, id)
+	})
+	if err != nil {
+		return nil, s.commandError(err, "adding a staff member")
+	}
+	return out, nil
+}
+
+// changed tells the office's open pages that a person changed (scope office, IDs only).
+func changed(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
+	payload, err := proto.Marshal(&corev1.PeopleChanged{})
+	if err != nil {
+		return err
+	}
+	return events.Append(ctx, tx, now, events.New{
+		Scopes: []string{events.ScopeOffice}, Type: EventType, EntityID: id, RowVersion: 1, Payload: payload,
+	})
+}
+
+type schoolYear struct{ from, to time.Time }
+
+// classOfThisYear returns the school year of a class of the current year; ErrInvalid for any other.
+func (s *Service) classOfThisYear(ctx context.Context, tx pgx.Tx, classID string) (schoolYear, error) {
+	if !isUUID(classID) {
+		return schoolYear{}, invalid("class_id")
+	}
+	var y schoolYear
+	err := tx.QueryRow(ctx, `
+		SELECT lower(y.period), upper(y.period)
+		FROM classes c JOIN academic_years y USING (academic_year_id)
+		WHERE c.class_id = $1::uuid AND y.period @> $2::date`, classID, s.today().Format(time.DateOnly)).Scan(&y.from, &y.to)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return schoolYear{}, invalid("class_id")
+	}
+	return y, err
+}
+
+// command runs a command once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
+// processed_commands in the command's own transaction, so a repeated request gets the first answer
+// and a failed one can be sent again with the same key.
+func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message, do func(pgx.Tx, time.Time) error) error {
+	if !isUUID(key) {
+		return invalid("idempotency_key")
+	}
+	now := s.clock.Now()
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Two requests with one key run one after the other.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
+			return err
+		}
+		var stored []byte
+		var owner, storedMethod string
+		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
+			Scan(&stored, &owner, &storedMethod)
+		if err == nil {
+			if owner != p.UserID || storedMethod != method {
+				return invalid("idempotency_key")
+			}
+			return proto.Unmarshal(stored, out)
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := do(tx, now); err != nil {
+			return err
+		}
+		response, err := proto.Marshal(out)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5)`, key, p.UserID, method, response, now)
+		return err
+	})
+}
+
+// commandError maps a command's error to its status: the field of an invalid argument as the
+// message (the form shows it next to the field), never SQL.
+func (s *Service) commandError(err error, what string) error {
+	switch {
+	case errors.Is(err, ErrInvalid):
+		return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
+	case errors.Is(err, ErrEmailTaken):
+		return status.Error(codes.AlreadyExists, "email")
+	}
+	return s.internal(what)
+}
+
+func localDate(d *commonv1.LocalDate) (time.Time, bool) {
+	t := time.Date(int(d.GetYear()), time.Month(d.GetMonth()), int(d.GetDay()), 0, 0, 0, 0, time.UTC)
+	return t, d.GetYear() >= 1900 && t.Year() == int(d.GetYear()) && int(t.Month()) == int(d.GetMonth()) && t.Day() == int(d.GetDay())
+}
+
+func dateProto(t *time.Time) *commonv1.LocalDate {
+	if t == nil {
+		return nil
+	}
+	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
+}
+
+func timeProto(t *time.Time) *timestamppb.Timestamp {
+	if t == nil {
+		return nil
+	}
+	return timestamppb.New(*t)
+}
+
+func kindOf(k corev1.PersonKind) (Kind, bool) {
+	switch k {
+	case corev1.PersonKind_PERSON_KIND_STUDENT:
+		return KindStudent, true
+	case corev1.PersonKind_PERSON_KIND_GUARDIAN:
+		return KindGuardian, true
+	case corev1.PersonKind_PERSON_KIND_STAFF:
+		return KindStaff, true
+	}
+	return "", false
+}
+
+func kindProto(k Kind) corev1.PersonKind {
+	return corev1.PersonKind(corev1.PersonKind_value["PERSON_KIND_"+string(k)])
+}
+
+func statusOf(st corev1.PersonStatus) Status {
+	if st == corev1.PersonStatus_PERSON_STATUS_UNSPECIFIED {
+		return ""
+	}
+	return Status(strings.TrimPrefix(st.String(), "PERSON_STATUS_"))
+}
+
+func statusProto(st Status) corev1.PersonStatus {
+	return corev1.PersonStatus(corev1.PersonStatus_value["PERSON_STATUS_"+string(st)])
+}
+
+func flagsProto(f Flags) *corev1.GuardianFlags {
+	return &corev1.GuardianFlags{
+		Custody: f.Custody, AcademicView: f.AcademicView, Billing: f.Billing, Pickup: f.Pickup,
+		ConsentAuthority: f.ConsentAuthority, InfoOnly: f.InfoOnly,
+	}
+}
+
+func childrenProto(children []Child) []*corev1.ChildLink {
+	var out []*corev1.ChildLink
+	for _, c := range children {
+		out = append(out, &corev1.ChildLink{StudentId: c.StudentID, Name: c.Name, Grade: int32(c.Grade), Flags: flagsProto(c.Flags)})
+	}
+	return out
+}
+
+func rowProto(r Row) *corev1.PersonRow {
+	return &corev1.PersonRow{
+		Id: r.ID, Kind: kindProto(r.Kind), FirstName: r.FirstName, LastName: r.LastName, Status: statusProto(r.Status),
+		Imported: r.Imported, Grade: int32(r.Grade), ClassName: r.ClassName, CoachName: r.CoachName, Email: r.Email,
+		Children: childrenProto(r.Children), Roles: session.Roles(r.Roles), Coachees: int32(r.Coachees),
+		ClassTeacherOf: r.ClassTeacherOf, SecondFactor: r.SecondFactor,
+	}
+}
+
+func personProto(p Person) *corev1.Person {
+	out := &corev1.Person{
+		Id: p.ID, Kind: kindProto(p.Kind), FirstName: p.FirstName, LastName: p.LastName, BirthDate: dateProto(p.BirthDate),
+		Grade: int32(p.Grade), ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
+		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Locale: p.Locale, ExternalId: p.ExternalID,
+		LastSyncedAt: timeProto(p.LastSyncedAt), CreatedByName: p.CreatedByName, CreatedAt: timestamppb.New(p.CreatedAt),
+		Account: &corev1.Account{
+			Status:               statusProto(p.Status),
+			SecondFactorRequired: p.Kind == KindStaff,
+			SecondFactor:         p.SecondFactor,
+			SignInLink:           p.HasAccount && p.Status == StatusActive,
+			LastSignInAt:         timeProto(p.LastSignInAt),
+		},
+		Children: childrenProto(p.Children), Roles: session.Roles(p.Roles), Coachees: int32(p.Coachees),
+		ClassTeacherOf: p.ClassTeacherOf, Imported: p.Imported,
+	}
+	for _, g := range p.Guardians {
+		out.Guardians = append(out.Guardians, &corev1.GuardianLink{
+			GuardianId: g.GuardianID, Name: g.Name, Email: g.Email, Status: statusProto(g.Status), Flags: flagsProto(g.Flags),
+		})
+	}
+	return out
+}
+
+// isUUID reports whether s is a UUID in its text form.
+func isUUID(s string) bool {
+	_, err := uuid.Parse(s)
+	return err == nil
+}

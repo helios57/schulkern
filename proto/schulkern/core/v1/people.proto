@@ -1,0 +1,282 @@
+// MasterDataService: the people of the school as the office sees them (PROTO-CONTRACTS §3, core.v1).
+// REQ-CUST-GOV-025, REQ-CUST-GOV-015; UJ-17.S1–S4, S7, S9.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
+// corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
+// CreateStaff, which is "Roles, staff lifecycle, guardian links and flags, account locks" (school
+// admin). Inside CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for
+// the secretary), and GetDashboard lists audit entries only for the school admin.
+service MasterDataService {
+  // What needs attention, and the newest entries of the audit trail.
+  rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse);
+  // One group of people, filtered, sorted by last name, at most limit rows.
+  rpc ListPeople(ListPeopleRequest) returns (ListPeopleResponse);
+  // One person. NOT_FOUND for an unknown ID.
+  rpc GetPerson(GetPersonRequest) returns (GetPersonResponse);
+  // The classes of the current school year and the teachers who can be coaches (form choices).
+  rpc ListClasses(ListClassesRequest) returns (ListClassesResponse);
+  // Adds a student by hand, with guardians: a guardian whose email is known is linked, never
+  // duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
+  // email; ALREADY_EXISTS when the student's email belongs to someone else.
+  rpc CreateStudent(CreateStudentRequest) returns (CreateStudentResponse);
+  // Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email.
+  rpc CreateStaff(CreateStaffRequest) returns (CreateStaffResponse);
+}
+
+// The three groups of the people list.
+enum PersonKind {
+  PERSON_KIND_UNSPECIFIED = 0;
+  PERSON_KIND_STUDENT = 1;
+  PERSON_KIND_GUARDIAN = 2;
+  PERSON_KIND_STAFF = 3;
+}
+
+// The status of a person's account.
+enum PersonStatus {
+  PERSON_STATUS_UNSPECIFIED = 0;
+  PERSON_STATUS_ACTIVE = 1;
+  PERSON_STATUS_INVITED = 2;
+  // Known to the school, no invitation yet.
+  PERSON_STATUS_NOT_INVITED = 3;
+  // A student below the login grade: the guardians act for the child.
+  PERSON_STATUS_NO_LOGIN = 4;
+  PERSON_STATUS_LOCKED = 5;
+}
+
+// The rights of a guardian for one child (AGENTS.md §5).
+message GuardianFlags {
+  bool custody = 1;
+  bool academic_view = 2;
+  bool billing = 3;
+  bool pickup = 4;
+  bool consent_authority = 5;
+  bool info_only = 6;
+}
+
+message GetDashboardRequest {}
+
+message GetDashboardResponse {
+  // Accounts invited and not yet signed in.
+  int32 invitations_open = 1;
+  // People who will get a login and have no invitation yet.
+  int32 not_invited = 2;
+  // The newest entries of the audit trail, newest first; empty for anyone but the school admin.
+  repeated AuditEntry recent_audit = 3;
+  // Whether the caller may read the audit trail (the section is shown only then).
+  bool audit_visible = 4;
+}
+
+// An entry of the administrative audit trail with the names as they are now.
+message AuditEntry {
+  string id = 1;
+  google.protobuf.Timestamp at = 2;
+  string actor_name = 3;
+  // PERSON_CREATED, GUARDIAN_LINKED, …: the UI renders it in the reader's language.
+  string action = 4;
+  PersonKind subject_kind = 5;
+  string subject_name = 6;
+  // The other record of a link (the student a guardian was linked to).
+  string related_name = 7;
+  string field = 8;
+  string before = 9;
+  string after = 10;
+  // Empty when none was needed.
+  string reason = 11;
+  bool override = 12;
+}
+
+message ListPeopleRequest {
+  PersonKind kind = 1;
+  // Part of the name; empty for all.
+  string query = 2;
+  // Students only: a class of the current year; empty for all.
+  string class_id = 3;
+  // UNSPECIFIED for all.
+  PersonStatus status = 4;
+  // At most this many rows (the list shows 10 more per click).
+  int32 limit = 5;
+}
+
+message ListPeopleResponse {
+  repeated PersonRow rows = 1;
+  // How many people match the filters (all of them can be shown by raising the limit).
+  int32 matched = 2;
+  // The size of each group, without filters (the page header).
+  int32 students = 3;
+  int32 guardians = 4;
+  int32 staff = 5;
+}
+
+// One row of the people list.
+message PersonRow {
+  string id = 1;
+  PersonKind kind = 2;
+  string first_name = 3;
+  string last_name = 4;
+  PersonStatus status = 5;
+  // From the roster (Import) rather than added by hand (Manuell).
+  bool imported = 6;
+  // Students: HarmoS grade 1–11 (0 without a current enrolment), class and coach.
+  int32 grade = 7;
+  string class_name = 8;
+  string coach_name = 9;
+  // Guardians and staff.
+  string email = 10;
+  // Guardians: the children with the rights granted for each.
+  repeated ChildLink children = 11;
+  // Staff: the roles, how many students they coach, the classes they teach as class teacher and
+  // whether the second factor is set up.
+  repeated Role roles = 12;
+  int32 coachees = 13;
+  repeated string class_teacher_of = 14;
+  bool second_factor = 15;
+}
+
+message ChildLink {
+  string student_id = 1;
+  string name = 2;
+  int32 grade = 3;
+  GuardianFlags flags = 4;
+}
+
+message GetPersonRequest {
+  string id = 1;
+}
+
+message GetPersonResponse {
+  Person person = 1;
+}
+
+// A person's page.
+message Person {
+  string id = 1;
+  PersonKind kind = 2;
+  string first_name = 3;
+  string last_name = 4;
+  // Students.
+  schulkern.common.v1.LocalDate birth_date = 5;
+  int32 grade = 6;
+  string class_name = 7;
+  string class_teacher_name = 8;
+  string coach_name = 9;
+  // The coach is the class teacher (no own assignment).
+  bool coach_is_class_teacher = 10;
+  string email = 11;
+  // de-CH, fr-CH, it-CH or en.
+  string locale = 12;
+  // Imported records: the roster's ID and when the roster last confirmed the record.
+  string external_id = 13;
+  google.protobuf.Timestamp last_synced_at = 14;
+  // Records added by hand: who added them and when.
+  string created_by_name = 15;
+  google.protobuf.Timestamp created_at = 16;
+  Account account = 17;
+  // Students: the guardians with their rights.
+  repeated GuardianLink guardians = 18;
+  // Guardians: the children with the rights granted for each.
+  repeated ChildLink children = 19;
+  // Staff.
+  repeated Role roles = 20;
+  int32 coachees = 21;
+  repeated string class_teacher_of = 22;
+  // The record comes from the roster.
+  bool imported = 23;
+}
+
+// The account behind a person.
+message Account {
+  PersonStatus status = 1;
+  // Staff must set up a second factor; for others it is voluntary.
+  bool second_factor_required = 2;
+  bool second_factor = 3;
+  // The person can sign in with a link by email (every active account).
+  bool sign_in_link = 4;
+  google.protobuf.Timestamp last_sign_in_at = 5;
+}
+
+message GuardianLink {
+  string guardian_id = 1;
+  string name = 2;
+  string email = 3;
+  PersonStatus status = 4;
+  GuardianFlags flags = 5;
+}
+
+message ListClassesRequest {}
+
+message ListClassesResponse {
+  repeated SchoolClass classes = 1;
+  // The teachers, by last name: the possible coaches.
+  repeated StaffRef teachers = 2;
+}
+
+message SchoolClass {
+  string id = 1;
+  string name = 2;
+  string class_teacher_id = 3;
+  string class_teacher_name = 4;
+}
+
+message StaffRef {
+  string id = 1;
+  string name = 2;
+}
+
+message CreateStudentRequest {
+  // A UUID the client makes once per form: a repeated request returns the first answer.
+  string idempotency_key = 1;
+  string first_name = 2;
+  string last_name = 3;
+  // Optional.
+  schulkern.common.v1.LocalDate birth_date = 4;
+  // de-CH, fr-CH, it-CH or en.
+  string locale = 5;
+  // Optional: where the student's invitation goes (a login from the login grade on).
+  string email = 6;
+  // HarmoS grade 1–11.
+  int32 grade = 7;
+  string class_id = 8;
+  // Empty: the class teacher is the coach.
+  string coach_user_id = 9;
+  // New guardians get custody and academic view; a known email is linked with the same rights.
+  repeated NewGuardian guardians = 10;
+}
+
+message NewGuardian {
+  string first_name = 1;
+  string last_name = 2;
+  string email = 3;
+}
+
+message CreateStudentResponse {
+  string id = 1;
+}
+
+message CreateStaffRequest {
+  // A UUID the client makes once per form: a repeated request returns the first answer.
+  string idempotency_key = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string email = 4;
+  // de-CH, fr-CH, it-CH or en.
+  string locale = 5;
+  // At least one of TEACHER, SECRETARY and SCHOOL_ADMIN.
+  repeated Role roles = 6;
+}
+
+message CreateStaffResponse {
+  string id = 1;
+}
+
+// The live event of a change to the people of the school (scope "office"): its entity is the
+// person; it carries nothing else, the office's pages load again.
+message PeopleChanged {}

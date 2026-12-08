@@ -660,7 +660,7 @@ func TestAddUser(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	now := f.clock.Now()
-	valid := auth.NewUser{Email: " Reto@Example.ch ", FirstName: " Reto ", LastName: "Keller", Roles: authz.RoleGuardian | authz.RoleTeacher, Status: auth.StatusInvited, Locale: i18n.FrCH}
+	valid := auth.NewUser{Email: " Ruedi.Keller@Example.ch ", FirstName: " Reto ", LastName: "Keller", Roles: authz.RoleGuardian | authz.RoleTeacher, Status: auth.StatusInvited, Locale: i18n.FrCH}
 	id, err := auth.AddUser(ctx, f.pool, now, valid)
 	if err != nil || len(id) != 36 {
 		t.Fatalf("AddUser = %q, %v", id, err)
@@ -671,13 +671,13 @@ func TestAddUser(t *testing.T) {
 		Scan(&email, &first, &status, &locale, &roles); err != nil {
 		t.Fatal(err)
 	}
-	if email != "reto@example.ch" || first != "Reto" || status != "INVITED" || locale != "fr-CH" || roles != 5 {
+	if email != "ruedi.keller@example.ch" || first != "Reto" || status != "INVITED" || locale != "fr-CH" || roles != 5 {
 		t.Fatalf("stored: %s, %s, %s, %s, roles %d", email, first, status, locale, roles)
 	}
 
 	// One account per address, whatever the case.
 	again := valid
-	again.Email = "RETO@example.ch"
+	again.Email = "RUEDI.KELLER@example.ch"
 	if _, err := auth.AddUser(ctx, f.pool, now, again); !errors.Is(err, auth.ErrEmailTaken) {
 		t.Fatalf("a second account for the address: %v, want ErrEmailTaken", err)
 	}
@@ -697,8 +697,8 @@ func TestAddUser(t *testing.T) {
 			t.Errorf("AddUser with %s must be refused", name)
 		}
 	}
-	if got := f.count(t, `SELECT count(*) FROM users`); got != len(seed.People())+1 {
-		t.Fatalf("%d users, want the seed and Reto", got)
+	if got := f.count(t, `SELECT count(*) FROM users WHERE last_name = 'Keller'`); got != 3 {
+		t.Fatalf("%d users named Keller, want Mirjam, Nora and Reto", got)
 	}
 }
 

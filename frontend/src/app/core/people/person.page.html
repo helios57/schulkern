@@ -1,0 +1,184 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/people" data-e2e="people.person.back"
+      ><sk-icon name="back" />{{ i18n.t('people.title') }}</a
+    >
+    @if (person(); as p) {
+      <h1 class="sk-h1 sk-m0" data-e2e="people.person.name">{{ p.firstName }} {{ p.lastName }}</h1>
+      <div class="sk-cluster">
+        <span skChip data-e2e="people.person.kind">{{ i18n.t(kindKey()) }}</span>
+        @if (status[p.account?.status ?? 0]; as look) {
+          <span skChip [tone]="look.tone" data-e2e="people.person.status"
+            ><sk-icon [name]="look.icon" />{{ i18n.t(look.key) }}</span
+          >
+        }
+        @if (p.imported) {
+          <span skChip data-e2e="people.person.source"
+            ><sk-icon name="import" />{{ i18n.t('people.source.import') }}</span
+          >
+        } @else {
+          <span skChip tone="primary" data-e2e="people.person.source"
+            ><sk-icon name="edit" />{{ i18n.t('people.source.manual') }}</span
+          >
+        }
+      </div>
+    }
+  </div>
+</header>
+
+@if (missing()) {
+  <div class="sk-empty" data-e2e="people.person.missing">
+    <sk-icon name="search" />
+    <div>{{ i18n.t('people.person.missing') }}</div>
+    <a skButton routerLink="/people">{{ i18n.t('people.title') }}</a>
+  </div>
+}
+
+@if (person(); as p) {
+  <div class="sk-cols">
+    <div class="sk-pd-main">
+      @if (staff()) {
+        <section class="sk-card sk-vstack" aria-labelledby="pd-roles" data-e2e="people.person.roles">
+          <h2 class="sk-h3 sk-m0" id="pd-roles">{{ i18n.t('people.person.roles') }}</h2>
+          <ul class="sk-pd-list">
+            @for (r of roles(); track r.role) {
+              <li class="sk-row sk-pd-role" data-e2e="people.person.role">
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.person.role.name">{{ roleLabel(r.role) }}</span>
+                  <span class="sk-xs sk-muted sk-block">{{ roleHint(r.role, p) }}</span>
+                </span>
+                @if (r.on) {
+                  <span skChip tone="ok" data-e2e="people.person.role.state"
+                    ><sk-icon name="check" />{{ i18n.t('people.role.assigned') }}</span
+                  >
+                } @else {
+                  <span skChip data-e2e="people.person.role.state"
+                    ><sk-icon name="minus" />{{ i18n.t('people.role.notAssigned') }}</span
+                  >
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="sk-card sk-vstack" aria-labelledby="pd-master" data-e2e="people.person.master">
+        <h2 class="sk-h3 sk-m0" id="pd-master">{{ i18n.t('people.person.master') }}</h2>
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('people.field.firstName') }}</dt>
+          <dd data-e2e="people.person.firstName">{{ p.firstName }}</dd>
+          <dt>{{ i18n.t('people.field.lastName') }}</dt>
+          <dd data-e2e="people.person.lastName">{{ p.lastName }}</dd>
+          @if (student()) {
+            <dt>{{ i18n.t('people.field.birthDate') }}</dt>
+            <dd class="sk-num" data-e2e="people.person.birthDate">{{ birth(p) }}</dd>
+            <dt>{{ i18n.t('people.field.grade') }}</dt>
+            <dd data-e2e="people.person.grade">{{ grade(p) }}</dd>
+            <dt>{{ i18n.t('people.field.class') }}</dt>
+            <dd data-e2e="people.person.class">
+              {{ i18n.t('people.person.classWithTeacher', { class: p.className, teacher: p.classTeacherName }) }}
+            </dd>
+            <dt>{{ i18n.t('people.field.coach') }}</dt>
+            <dd data-e2e="people.person.coach">
+              {{
+                p.coachIsClassTeacher ? i18n.t('people.person.coachIsClassTeacher', { name: p.coachName }) : p.coachName
+              }}
+            </dd>
+          }
+          <dt>{{ i18n.t('people.field.email') }}</dt>
+          <dd class="sk-wrap-anywhere" data-e2e="people.person.email">{{ p.email || i18n.t('people.none') }}</dd>
+          <dt>{{ i18n.t('people.field.language') }}</dt>
+          <dd data-e2e="people.person.language">{{ language(p) }}</dd>
+          <dt>{{ i18n.t('people.field.externalId') }}</dt>
+          <dd class="sk-num" data-e2e="people.person.externalId">{{ p.externalId || i18n.t('people.none') }}</dd>
+          <dt>{{ i18n.t('people.field.source') }}</dt>
+          <dd data-e2e="people.person.sourceText">{{ source(p) }}</dd>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="sk-pd-side">
+      <section class="sk-card sk-vstack" aria-labelledby="pd-account" data-e2e="people.person.account">
+        <h2 class="sk-h3 sk-m0" id="pd-account">{{ i18n.t('people.person.account') }}</h2>
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('people.account.status') }}</dt>
+          <dd>
+            @if (status[p.account?.status ?? 0]; as look) {
+              <span skChip [tone]="look.tone" data-e2e="people.person.account.status"
+                ><sk-icon [name]="look.icon" />{{ i18n.t(look.key) }}</span
+              >
+            }
+          </dd>
+          <dt>{{ i18n.t('people.account.signIn') }}</dt>
+          <dd data-e2e="people.person.account.signIn">
+            {{ i18n.t(p.account?.signInLink ? 'people.account.link' : 'people.account.noSignIn') }}
+          </dd>
+          <dt>{{ i18n.t('people.account.secondFactor') }}</dt>
+          <dd data-e2e="people.person.account.secondFactor">{{ secondFactor(p) }}</dd>
+          <dt>{{ i18n.t('people.account.lastSignIn') }}</dt>
+          <dd class="sk-num" data-e2e="people.person.account.lastSignIn">{{ lastSignIn(p) }}</dd>
+        </dl>
+      </section>
+
+      @if (student()) {
+        <section class="sk-card sk-vstack" aria-labelledby="pd-guardians" data-e2e="people.person.guardians">
+          <h2 class="sk-h3 sk-m0" id="pd-guardians">{{ i18n.t('people.person.guardians') }}</h2>
+          @if (p.guardians.length === 0) {
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.person.noGuardians') }}</p>
+          }
+          <ul class="sk-pd-list">
+            @for (g of p.guardians; track g.guardianId) {
+              <li class="sk-pd-box" data-e2e="people.person.guardian">
+                <div class="sk-cluster">
+                  <a class="sk-grow sk-min0 sk-pd-link" [routerLink]="['/people', g.guardianId]">
+                    <span class="sk-strong sk-block" data-e2e="people.person.guardian.name">{{ g.name }}</span>
+                    <span class="sk-xs sk-muted sk-block sk-wrap-anywhere">{{ g.email }}</span>
+                  </a>
+                  @if (status[g.status]; as look) {
+                    <span skChip [tone]="look.tone"><sk-icon [name]="look.icon" />{{ i18n.t(look.key) }}</span>
+                  }
+                </div>
+                @if (rights(g.flags); as r) {
+                  <ul class="sk-cluster sk-pd-rights" [attr.aria-label]="i18n.t('people.person.rights')">
+                    @for (right of r.granted; track right) {
+                      <li skChip tone="primary" data-e2e="people.person.guardian.right">
+                        <sk-icon name="check" />{{ right }}
+                      </li>
+                    }
+                  </ul>
+                  @if (r.denied) {
+                    <div class="sk-xs sk-muted" data-e2e="people.person.guardian.denied">
+                      {{ i18n.t('people.person.notGranted', { rights: r.denied }) }}
+                    </div>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (guardian()) {
+        <section class="sk-card sk-vstack" aria-labelledby="pd-children" data-e2e="people.person.children">
+          <h2 class="sk-h3 sk-m0" id="pd-children">{{ i18n.t('people.person.children') }}</h2>
+          <ul class="sk-pd-list">
+            @for (c of p.children; track c.studentId) {
+              <li class="sk-pd-box" data-e2e="people.person.child">
+                <a class="sk-pd-link" [routerLink]="['/people', c.studentId]">
+                  <span class="sk-strong sk-block">{{ c.name }}</span>
+                </a>
+                @if (rights(c.flags); as r) {
+                  <ul class="sk-cluster sk-pd-rights" [attr.aria-label]="i18n.t('people.person.rights')">
+                    @for (right of r.granted; track right) {
+                      <li skChip tone="primary"><sk-icon name="check" />{{ right }}</li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </aside>
+  </div>
+}

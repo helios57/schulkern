@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
+import { officeOnly } from '../people/office';
 import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
@@ -31,6 +32,20 @@ export const shellRoutes: Routes = [
         return true;
       },
     },
-    children: [{ path: '', component: StartPage, pathMatch: 'full' }, ...featureRoutes()],
+    children: [
+      { path: '', component: StartPage, pathMatch: 'full' },
+      // The office's core area (slice 1A.1): only for the secretary's and the school admin's view.
+      {
+        path: 'overview',
+        canMatch: [officeOnly],
+        loadChildren: () => import('../people/people.routes').then((m) => m.overviewRoutes),
+      },
+      {
+        path: 'people',
+        canMatch: [officeOnly],
+        loadChildren: () => import('../people/people.routes').then((m) => m.peopleRoutes),
+      },
+      ...featureRoutes(),
+    ],
   },
 ];

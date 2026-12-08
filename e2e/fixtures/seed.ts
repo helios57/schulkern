@@ -23,11 +23,65 @@ export interface SeedPerson {
   locale: string;
 }
 
+/** A student of the roster (seed v2, slice 1A.1). */
+export interface RosterStudent {
+  firstName: string;
+  lastName: string;
+  name: string;
+  /** HarmoS 1–11. */
+  grade: number;
+  class: string;
+  classTeacher: string;
+  coach: string;
+  /** "" below the login grade. */
+  email: string;
+  externalId: string;
+  /** YYYY-MM-DD. */
+  birthDate: string;
+  status: 'INVITED' | 'ACTIVE' | 'LOCKED' | 'NO_LOGIN';
+}
+
+export interface RosterGuardian {
+  name: string;
+  email: string;
+  /** The names joined by ", ". */
+  children: string;
+  status: 'NOT_INVITED' | 'INVITED' | 'ACTIVE';
+  imported: boolean;
+}
+
+/** A person the journeys add by hand. */
+export interface Addition {
+  firstName: string;
+  lastName: string;
+  name: string;
+  email?: string;
+  grade?: number;
+  class?: string;
+}
+
 export interface Seed {
   school: { name: string; shortName: string };
-  people: { mirjam: SeedPerson; nora: SeedPerson; lukas: SeedPerson; karin: SeedPerson };
+  people: {
+    mirjam: SeedPerson;
+    nora: SeedPerson;
+    lukas: SeedPerson;
+    karin: SeedPerson;
+    andrea: SeedPerson;
+  };
   /** An address no account has. */
   unknownEmail: string;
+  /** The roster of seed v2: the cast of design/AUTHORING.md §6. */
+  roster: {
+    schoolYear: string;
+    classes: { name: string; classTeacher: string }[];
+    students: RosterStudent[];
+    guardians: RosterGuardian[];
+    staff: { name: string; email: string; imported: boolean }[];
+    invitationsOpen: number;
+    notInvited: number;
+    additions: { milan: Addition; jana: Addition; nadia: Addition };
+  };
 }
 
 export const seed = JSON.parse(

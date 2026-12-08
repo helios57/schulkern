@@ -3,11 +3,13 @@
 // One line per dictionary; ci/check-locales.mjs fails when a dictionary of src/i18n/de-CH is missing.
 import type auth from '../../../i18n/de-CH/auth.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
+import type people from '../../../i18n/de-CH/people.json';
 import type shell from '../../../i18n/de-CH/shell.json';
 
 interface Dictionaries {
   auth: typeof auth;
   feedback: typeof feedback;
+  people: typeof people;
   shell: typeof shell;
 }
 

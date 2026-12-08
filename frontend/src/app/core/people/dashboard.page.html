@@ -1,0 +1,106 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="people.dashboard.today">{{ today() }}</div>
+    <h1 class="sk-h1">{{ i18n.t('people.dashboard.title') }}</h1>
+  </div>
+  <span class="sk-xs sk-muted sk-live-label"><span class="sk-live"></span>{{ i18n.t('people.live') }}</span>
+</header>
+
+@if (failed() && !data()) {
+  <p class="sk-error" role="alert">{{ i18n.t('people.loadFailed') }}</p>
+}
+
+<div class="sk-cols">
+  <div class="sk-db-main">
+    <section class="sk-vstack" aria-labelledby="db-todo" data-e2e="people.dashboard.attention">
+      <h2 class="sk-h3 sk-m0" id="db-todo">{{ i18n.t('people.dashboard.attention') }}</h2>
+      @if (data()) {
+        <ul class="sk-db-list">
+          @if (invitations(); as row) {
+            <li>
+              <a
+                class="sk-row sk-db-row"
+                routerLink="/people"
+                [queryParams]="{ status: 'invited' }"
+                data-e2e="people.dashboard.invitations"
+              >
+                <sk-icon name="mail" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.dashboard.invitations.title">{{
+                    i18n.t(row.title.key, row.title.params)
+                  }}</span>
+                  <span class="sk-xs sk-muted sk-block" data-e2e="people.dashboard.invitations.hint">{{
+                    i18n.t(row.hint.key, row.hint.params)
+                  }}</span>
+                </span>
+                <span class="sk-live" role="img" [attr.aria-label]="i18n.t('people.live')"></span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          } @else {
+            <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="sk-vstack" aria-labelledby="db-quick">
+      <h2 class="sk-h3 sk-m0" id="db-quick">{{ i18n.t('people.dashboard.quick') }}</h2>
+      <div class="sk-db-quick">
+        <a skButton variant="primary" routerLink="/people/new" data-e2e="people.dashboard.add"
+          ><sk-icon name="plus" />{{ i18n.t('people.add') }}</a
+        >
+        <a skButton routerLink="/people" data-e2e="people.dashboard.people"
+          ><sk-icon name="people" />{{ i18n.t('people.dashboard.people') }}</a
+        >
+      </div>
+    </section>
+  </div>
+</div>
+
+@if (data()?.auditVisible) {
+  <section class="sk-vstack" aria-labelledby="db-audit" data-e2e="people.dashboard.audit">
+    <h2 class="sk-h3 sk-m0" id="db-audit">{{ i18n.t('people.dashboard.audit') }}</h2>
+    @if (data()!.recentAudit.length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="people.dashboard.audit.empty">
+        {{ i18n.t('people.dashboard.auditEmpty') }}
+      </p>
+    } @else {
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('people.audit.what') }}</th>
+            <th scope="col">{{ i18n.t('people.audit.who') }}</th>
+            <th scope="col">{{ i18n.t('people.audit.when') }}</th>
+            <th scope="col">{{ i18n.t('people.audit.reason') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of data()!.recentAudit; track entry.id) {
+            <tr data-e2e="people.dashboard.audit.row">
+              <td>
+                <span class="sk-cluster">
+                  <span data-e2e="people.dashboard.audit.what">{{ what(entry) }}</span>
+                  @if (entry.override) {
+                    <span skChip tone="warn" data-e2e="people.dashboard.audit.override"
+                      ><sk-icon name="alert" />{{ i18n.t('people.audit.override') }}</span
+                    >
+                  }
+                </span>
+              </td>
+              <td [attr.data-label]="i18n.t('people.audit.who')" data-e2e="people.dashboard.audit.who">
+                {{ entry.actorName || i18n.t('people.audit.gone') }}
+              </td>
+              <td class="sk-num" [attr.data-label]="i18n.t('people.audit.when')" data-e2e="people.dashboard.audit.when">
+                {{ when(entry) }}
+              </td>
+              <td [attr.data-label]="i18n.t('people.audit.reason')" data-e2e="people.dashboard.audit.reason">
+                {{ entry.reason || i18n.t('people.audit.noReason') }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}

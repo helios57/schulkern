@@ -1,0 +1,236 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { NewGuardian, SchoolClass, StaffRef } from '../../../gen/schulkern/core/v1/people';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { Button } from '../../ui/button';
+import { Field, Input } from '../../ui/field';
+import { Icon } from '../../ui/icon';
+import { I18n, I18nKey, LOCALES } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
+import { ROLE_KEYS } from '../shell/shell';
+import { GRADES, LANGUAGES, STAFF_ROLES, checked, gradeText, parseDate, plausibleEmail, value } from './labels';
+import { PeopleApi } from './people.api';
+
+type Mode = 'student' | 'staff';
+
+/** The fields of the form that need a correction, with the text of each. */
+interface FormErrors {
+  firstName?: I18nKey;
+  lastName?: I18nKey;
+  birth?: I18nKey;
+  email?: I18nKey;
+  grade?: I18nKey;
+  classId?: I18nKey;
+  roles?: I18nKey;
+}
+
+interface GuardianErrors {
+  gFirst?: I18nKey;
+  gLast?: I18nKey;
+  gEmail?: I18nKey;
+}
+
+/**
+ * Adding a person by hand (board PersonEdit, new; UJ-17.S7, S9): a student with grade, class, coach
+ * (the class teacher by default) and guardians, or, for the school admin, a staff member with roles.
+ * Nothing is sent on saving: invitations go out with a wave (slice 1A.7). A guardian whose email the
+ * school knows is linked, not duplicated (the server decides).
+ */
+@Component({
+  selector: 'sk-person-new-page',
+  imports: [RouterLink, Button, Field, Input, Icon],
+  templateUrl: './person-new.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PersonNewPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(PeopleApi);
+  private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
+
+  protected readonly grades = GRADES;
+  protected readonly languages = LANGUAGES;
+  protected readonly staffRoles = STAFF_ROLES;
+  protected readonly value = value;
+  protected readonly checked = checked;
+  /** Only the school admin adds staff and links guardians (PROFILES §3). */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+
+  protected readonly mode = signal<Mode>('student');
+  protected readonly classes = signal<readonly SchoolClass[]>([]);
+  protected readonly teachers = signal<readonly StaffRef[]>([]);
+
+  protected readonly firstName = signal('');
+  protected readonly lastName = signal('');
+  protected readonly birth = signal('');
+  protected readonly locale = signal<string>(LOCALES.includes(this.i18n.locale()) ? this.i18n.locale() : 'de-CH');
+  protected readonly email = signal('');
+  protected readonly grade = signal('');
+  protected readonly classId = signal('');
+  protected readonly coach = signal('');
+  protected readonly roles = signal<readonly Role[]>([]);
+
+  protected readonly guardians = signal<readonly NewGuardian[]>([]);
+  protected readonly gFirst = signal('');
+  protected readonly gLast = signal('');
+  protected readonly gEmail = signal('');
+  protected readonly gTried = signal(false);
+
+  protected readonly tried = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly serverError = signal<I18nKey | null>(null);
+  /** One key per form: a repeated click or a retry after a lost answer adds the person once. */
+  private readonly key = crypto.randomUUID();
+
+  protected readonly errors = computed(() => {
+    const staff = this.mode() === 'staff';
+    const e: FormErrors = {};
+    if (!this.firstName().trim()) e.firstName = 'people.error.firstName';
+    if (!this.lastName().trim()) e.lastName = 'people.error.lastName';
+    if (staff) {
+      if (!plausibleEmail(this.email())) e.email = 'people.error.email';
+      if (this.roles().length === 0) e.roles = 'people.error.roles';
+    } else {
+      if (this.birth().trim() && !parseDate(this.birth())) e.birth = 'people.error.date';
+      if (this.email().trim() && !plausibleEmail(this.email())) e.email = 'people.error.email';
+      if (!this.grade()) e.grade = 'people.error.grade';
+      if (!this.classId()) e.classId = 'people.error.class';
+    }
+    return e;
+  });
+  /** The new guardian's fields: both names and a plausible email, once anything is typed. */
+  protected readonly guardianErrors = computed(() => {
+    const e: GuardianErrors = {};
+    if (!this.gFirst().trim()) e.gFirst = 'people.error.firstName';
+    if (!this.gLast().trim()) e.gLast = 'people.error.lastName';
+    if (!plausibleEmail(this.gEmail())) e.gEmail = 'people.error.email';
+    return e;
+  });
+  protected readonly guardianStarted = computed(
+    () => !!(this.gFirst().trim() || this.gLast().trim() || this.gEmail().trim()),
+  );
+
+  /** The status line: what still needs a look, by field label. */
+  protected readonly problems = computed(() => {
+    const labels: Record<keyof FormErrors, I18nKey> = {
+      firstName: 'people.field.firstName',
+      lastName: 'people.field.lastName',
+      birth: 'people.field.birthDate',
+      email: 'people.field.email',
+      grade: 'people.field.grade',
+      classId: 'people.field.class',
+      roles: 'people.field.roles',
+    };
+    const list = (Object.keys(this.errors()) as (keyof FormErrors)[]).map((k) => this.i18n.t(labels[k]));
+    if (this.guardianStarted() && Object.keys(this.guardianErrors()).length > 0)
+      list.push(this.i18n.t('people.field.newGuardian'));
+    return list;
+  });
+
+  constructor() {
+    void this.api.classes().then(
+      (answer) => {
+        this.classes.set(answer.classes);
+        this.teachers.set(answer.teachers);
+      },
+      (error: unknown) => console.warn('the classes did not load', error),
+    );
+  }
+
+  protected setMode(mode: Mode): void {
+    this.mode.set(mode);
+    this.tried.set(false);
+    this.serverError.set(null);
+  }
+
+  protected gradeLabel(grade: number): string {
+    const g = gradeText(grade);
+    return this.i18n.t(g.key, g.params);
+  }
+
+  protected roleLabel(role: Role): string {
+    const key = ROLE_KEYS[role];
+    return key ? this.i18n.t(key) : '';
+  }
+
+  protected toggleRole(role: Role, on: boolean): void {
+    this.roles.update((roles) => (on ? [...roles.filter((r) => r !== role), role] : roles.filter((r) => r !== role)));
+  }
+
+  /** The class teacher of the chosen class: the coach without an own choice. */
+  protected readonly classTeacher = computed(
+    () => this.classes().find((c) => c.id === this.classId())?.classTeacherName ?? '',
+  );
+
+  /** Adds the typed guardian to the list; false when a field needs a correction. */
+  protected addGuardian(): boolean {
+    this.gTried.set(true);
+    if (Object.keys(this.guardianErrors()).length > 0) return false;
+    const email = this.gEmail().trim().toLowerCase();
+    if (!this.guardians().some((g) => g.email.toLowerCase() === email)) {
+      this.guardians.update((list) => [
+        ...list,
+        { firstName: this.gFirst().trim(), lastName: this.gLast().trim(), email },
+      ]);
+    }
+    this.clearGuardian();
+    return true;
+  }
+
+  protected clearGuardian(): void {
+    this.gFirst.set('');
+    this.gLast.set('');
+    this.gEmail.set('');
+    this.gTried.set(false);
+  }
+
+  protected removeGuardian(email: string): void {
+    this.guardians.update((list) => list.filter((g) => g.email !== email));
+  }
+
+  protected async save(): Promise<void> {
+    if (this.saving()) return;
+    this.tried.set(true);
+    this.serverError.set(null);
+    // A guardian typed but not added yet is added with the person.
+    if (this.mode() === 'student' && this.guardianStarted() && !this.addGuardian()) return;
+    if (Object.keys(this.errors()).length > 0) return;
+    this.saving.set(true);
+    try {
+      const id =
+        this.mode() === 'staff'
+          ? await this.api.createStaff({
+              idempotencyKey: this.key,
+              firstName: this.firstName().trim(),
+              lastName: this.lastName().trim(),
+              email: this.email().trim(),
+              locale: this.locale(),
+              roles: [...this.roles()],
+            })
+          : await this.api.createStudent({
+              idempotencyKey: this.key,
+              firstName: this.firstName().trim(),
+              lastName: this.lastName().trim(),
+              birthDate: this.birth().trim() ? parseDate(this.birth()) : undefined,
+              locale: this.locale(),
+              email: this.email().trim(),
+              grade: Number(this.grade()),
+              classId: this.classId(),
+              coachUserId: this.coach(),
+              guardians: [...this.guardians()],
+            });
+      await this.router.navigate(['/people', id]);
+    } catch (error) {
+      console.warn('saving the person failed', error);
+      this.serverError.set(
+        error instanceof GrpcError && error.code === GrpcStatus.ALREADY_EXISTS
+          ? 'people.error.emailTaken'
+          : 'people.error.save',
+      );
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}
