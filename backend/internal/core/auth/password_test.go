@@ -492,3 +492,123 @@ func TestPassword_changeNeedsTheCurrentOrARecentSignIn(t *testing.T) {
 		t.Fatalf("a session of 10 minutes: %v", err)
 	}
 }
+
+// A session refreshed after 11 minutes is still the session opened 11 minutes ago: a refresh is no
+// proof of presence, so it cannot replace the password without the current one.
+func TestPassword_aRefreshedSessionStaysOld(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.setPassword(t, seed.Mirjam, mirjamChoice)
+	_, tokens, err := f.svc.ConfirmLink(ctx, f.link(t, seed.Mirjam))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.clock.Advance(11 * time.Minute)
+	id, _, err := f.svc.Refresh(ctx, tokens.Refresh)
+	if err != nil || id.State != auth.StateFull {
+		t.Fatalf("refresh: %+v %v", id, err)
+	}
+	if err := f.svc.SetPassword(ctx, id, "Uebernahme-2027", ""); !errors.Is(err, auth.ErrCurrentPasswordRequired) {
+		t.Fatalf("a refreshed 11-minute-old session without the current password: %v", err)
+	}
+	if err := f.svc.SetPassword(ctx, id, "Uebernahme-2027", mirjamChoice); err != nil {
+		t.Fatalf("the same session with the current password: %v", err)
+	}
+}
+
+// ~20 parallel changes from a stale session with different current passwords, the right one among
+// them, on an address that has failed 4 times: every answer is a refusal, a lockout or (only the
+// right one) a success, and the password changed exactly when the right one succeeded.
+func TestPassword_parallelGuessesOfTheCurrentPassword(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.setPassword(t, seed.Mirjam, mirjamChoice)
+	stale := f.session(t, seed.Mirjam)
+	f.clock.Advance(11 * time.Minute)
+	for range 4 {
+		if _, _, err := f.svc.SignInWithPassword(ctx, seed.Mirjam.Email, "geraten"); !errors.Is(err, auth.ErrPasswordInvalid) {
+			t.Fatal(err)
+		}
+	}
+	var before string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords`).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	const right = 13
+	start := make(chan struct{})
+	errs := make([]error, 21)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			current := "geraten-" + string(rune('A'+i))
+			if i == right {
+				current = mirjamChoice
+			}
+			<-start
+			errs[i] = f.svc.SetPassword(ctx, stale, "Uebernahme-2027", current)
+		}()
+	}
+	close(start)
+	wg.Wait()
+	var locked *auth.LockedError
+	for i, err := range errs {
+		switch {
+		case err == nil && i == right:
+		case errors.Is(err, auth.ErrPasswordInvalid), errors.As(err, &locked), errors.Is(err, passwords.ErrBusy):
+		default:
+			t.Errorf("guess %d: %v", i, err)
+		}
+	}
+	var after string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords`).Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if (after != before) != (errs[right] == nil) {
+		t.Fatalf("changed %t, but the right guess answered %v", after != before, errs[right])
+	}
+}
+
+// The write of a changed password re-reads the lock of the address under FOR UPDATE: a current
+// password verified before parallel wrong guesses locked the address counts for nothing, the
+// interleaving of ~100 parallel POST /auth/password with different current values where the right
+// one is verified last. Deterministic: the lock appears between the check and the write.
+func TestPassword_aLockSetAfterTheCheckWins(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.setPassword(t, seed.Mirjam, mirjamChoice)
+	id := f.session(t, seed.Mirjam)
+	now := f.clock.Now()
+	var first string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords`).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	second, err := passwords.Hash(ctx, "Uebernahme-2027", passwords.DefaultParams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The current password was verified; meanwhile the fifth wrong guess locked the address.
+	for range 5 {
+		if err := f.svc.RecordFailureStep(ctx, seed.Mirjam.Email, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	err = f.svc.StorePasswordStep(ctx, id, second, first, true, now)
+	var locked *auth.LockedError
+	if !errors.As(err, &locked) || !locked.Until.Equal(now.Add(time.Minute)) {
+		t.Fatalf("the write after a lock: %v, want locked until a minute later", err)
+	}
+	var stored string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords`).Scan(&stored); err != nil || stored != first {
+		t.Fatalf("the password changed despite the lock: %v", err)
+	}
+	// After the lock, a proof against a hash that was replaced meanwhile is stale.
+	later := now.Add(time.Minute)
+	if err := f.svc.StorePasswordStep(ctx, id, second, second, true, later); !errors.Is(err, auth.ErrPasswordInvalid) {
+		t.Fatalf("a proof against a replaced hash: %v", err)
+	}
+	if err := f.svc.StorePasswordStep(ctx, id, second, first, true, later); err != nil {
+		t.Fatalf("after the lock: %v", err)
+	}
+}

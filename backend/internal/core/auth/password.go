@@ -133,8 +133,48 @@ func (s *Service) SetPassword(ctx context.Context, id Identity, password, curren
 	if err != nil {
 		return err
 	}
+	ended, err := s.storePassword(ctx, id, hash, existing, current != "", now)
+	if err != nil {
+		return err
+	}
+	for _, sessionID := range ended {
+		s.sessionEnded(sessionID)
+	}
+	s.wake()
+	return nil
+}
+
+// storePassword writes the new hash in one transaction and returns the sessions a change ended.
+// When the current password was typed (checked), the attempts row of the address is read again
+// under FOR UPDATE: if wrong guesses that ran at the same time locked the address meanwhile, the
+// right one that was verified before the lock counts for nothing (a *LockedError), as in a
+// sign-in. A replaced password is written only over the hash that was there before (existing):
+// otherwise someone changed it meanwhile and the proof is stale (ErrPasswordInvalid).
+func (s *Service) storePassword(ctx context.Context, id Identity, hash, existing string, checked bool, now time.Time) ([]string, error) {
 	var ended []string
-	err = s.withTx(ctx, func(tx dbtx) error {
+	var locked *LockedError
+	err := s.withTx(ctx, func(tx dbtx) error {
+		if checked {
+			var until *time.Time
+			err := tx.QueryRow(ctx, `SELECT locked_until FROM auth_password_attempts WHERE email = $1 FOR UPDATE`, id.Email).Scan(&until)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if until != nil && until.After(now) {
+				locked = &LockedError{Until: *until}
+				return errLockedMeanwhile
+			}
+		}
+		if existing != "" {
+			var stored string
+			err := tx.QueryRow(ctx, `SELECT hash FROM auth_passwords WHERE user_id = $1::uuid FOR UPDATE`, id.UserID).Scan(&stored)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if stored != existing {
+				return errPasswordChanged
+			}
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO auth_passwords (user_id, hash, set_at) VALUES ($1::uuid, $2, $3)
 			ON CONFLICT (user_id) DO UPDATE SET hash = EXCLUDED.hash, set_at = EXCLUDED.set_at`, id.UserID, hash, now); err != nil {
@@ -155,15 +195,20 @@ func (s *Service) SetPassword(ctx context.Context, id Identity, password, curren
 		}
 		return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobPasswordNotice, Payload: encodeUserJob(id.UserID)})
 	})
-	if err != nil {
-		return fmt.Errorf("auth: storing the password: %w", err)
+	switch {
+	case errors.Is(err, errLockedMeanwhile):
+		return nil, locked
+	case errors.Is(err, errPasswordChanged):
+		return nil, ErrPasswordInvalid
+	case err != nil:
+		return nil, fmt.Errorf("auth: storing the password: %w", err)
 	}
-	for _, sessionID := range ended {
-		s.sessionEnded(sessionID)
-	}
-	s.wake()
-	return nil
+	return ended, nil
 }
+
+// errLockedMeanwhile rolls back a password change whose address was locked out after its current
+// password was verified.
+var errLockedMeanwhile = errors.New("auth: the address was locked out meanwhile")
 
 // ErrCurrentPasswordRequired means an existing password may only be replaced with the current one
 // typed, or from a session opened within RecentSignIn.
