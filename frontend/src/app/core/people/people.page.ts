@@ -53,6 +53,7 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
   notInvited: PersonStatus.PERSON_STATUS_NOT_INVITED,
   noLogin: PersonStatus.PERSON_STATUS_NO_LOGIN,
   locked: PersonStatus.PERSON_STATUS_LOCKED,
+  undeliverable: PersonStatus.PERSON_STATUS_UNDELIVERABLE,
 };
 
 /**
@@ -150,6 +151,8 @@ export class PeoplePage {
     if (noLogin > 0) parts.push(this.i18n.t('people.invite.hint.noLogin', { n: noLogin }));
     const locked = n(PersonStatus.PERSON_STATUS_LOCKED);
     if (locked > 0) parts.push(this.i18n.t('people.invite.hint.locked', { n: locked }));
+    const undeliverable = n(PersonStatus.PERSON_STATUS_UNDELIVERABLE);
+    if (undeliverable > 0) parts.push(this.i18n.t('people.invite.hint.undeliverable', { n: undeliverable }));
     return parts.join(' ');
   });
 

@@ -40,6 +40,7 @@ export const STATUS: Readonly<Record<number, StatusLook>> = {
   [PersonStatus.PERSON_STATUS_NOT_INVITED]: { key: 'people.status.notInvited', tone: 'accent', icon: 'plus' },
   [PersonStatus.PERSON_STATUS_NO_LOGIN]: { key: 'people.status.noLogin', tone: 'neutral', icon: 'minus' },
   [PersonStatus.PERSON_STATUS_LOCKED]: { key: 'people.status.locked', tone: 'danger', icon: 'lock' },
+  [PersonStatus.PERSON_STATUS_UNDELIVERABLE]: { key: 'people.status.undeliverable', tone: 'warn', icon: 'alert' },
 };
 
 /** The filter values of the status select, in the order of the board. */
@@ -49,6 +50,7 @@ export const STATUS_FILTER: readonly PersonStatus[] = [
   PersonStatus.PERSON_STATUS_NOT_INVITED,
   PersonStatus.PERSON_STATUS_NO_LOGIN,
   PersonStatus.PERSON_STATUS_LOCKED,
+  PersonStatus.PERSON_STATUS_UNDELIVERABLE,
 ];
 
 /** The six rights of a guardian, in their fixed order (AGENTS.md §5). */

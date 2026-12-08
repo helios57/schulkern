@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Correction, GuardianFlags, Person, PersonKind, PersonStatus } from '../../../gen/schulkern/core/v1/people';
@@ -19,6 +20,7 @@ import {
   gradeText,
   languageKey,
   numericDate,
+  plausibleEmail,
   zurichDateTime,
   zurichDay,
 } from './labels';
@@ -60,6 +62,17 @@ export class PersonPage {
   protected readonly editing = signal<ReadonlySet<Role> | null>(null);
   protected readonly staffRoles = STAFF_ROLES;
   protected readonly locked = computed(() => this.person()?.account?.status === PersonStatus.PERSON_STATUS_LOCKED);
+  /** An open invitation the office can send again (*Erneut einladen*, UJ-17.S15). */
+  protected readonly invited = computed(() => this.person()?.account?.status === PersonStatus.PERSON_STATUS_INVITED);
+  /** The mail server refused the address (UJ-17.S16): the office corrects it here. */
+  protected readonly undeliverable = computed(
+    () => this.person()?.account?.status === PersonStatus.PERSON_STATUS_UNDELIVERABLE,
+  );
+  /** Shown after Erneut einladen: "Der neue Link gilt 7 Tage." */
+  protected readonly reinvited = signal(false);
+  /** The corrected address being typed, and why it was not saved (null when nothing is wrong). */
+  protected readonly newEmail = signal('');
+  protected readonly emailError = signal<{ key: I18nKey; params?: Record<string, string> } | null>(null);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
   });
@@ -144,6 +157,46 @@ export class PersonPage {
 
   protected setLocked(p: Person, locked: boolean): Promise<void> {
     return this.run(() => this.api.setLocked(p.id, locked));
+  }
+
+  /** Erneut einladen: a new link valid 7 days; the old one stops working (UJ-17.S15). */
+  protected async reinvite(p: Person): Promise<void> {
+    this.reinvited.set(false);
+    await this.run(() => this.api.resend({ personId: p.id }).then(() => undefined));
+    if (!this.failed()) this.reinvited.set(true);
+  }
+
+  /** Adresse korrigieren: the person is not yet invited again; the next wave reaches her (UJ-17.S16). */
+  protected async correctEmail(p: Person): Promise<void> {
+    const email = this.newEmail().trim();
+    if (!plausibleEmail(email)) {
+      this.emailError.set({ key: 'people.error.email' });
+      return;
+    }
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.emailError.set(null);
+    try {
+      await this.api.correctEmail(p.id, email);
+      this.newEmail.set('');
+    } catch (error) {
+      console.warn('the address was not corrected', error);
+      this.emailError.set(emailErrorOf(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** The invitation's wave with its dates (UJ-17.S15). */
+  protected waveText(p: Person): string {
+    const a = p.account;
+    if (!a || a.wave === 0) return this.i18n.t('people.account.noWave');
+    const params = { n: a.wave, sent: zurichDay(a.invitedAt), accepted: zurichDay(a.acceptedAt) };
+    return this.i18n.t(a.acceptedAt ? 'people.account.waveAccepted' : 'people.account.waveSent', params);
+  }
+
+  protected typed(event: Event): string {
+    return (event.target as HTMLInputElement).value;
   }
 
   /** Rollen bearbeiten: the office roles the person holds, as checkboxes. */
@@ -248,4 +301,15 @@ export class PersonPage {
     const key = ROLE_HINTS[role];
     return key ? this.i18n.t(key) : '';
   }
+}
+
+/** Why a corrected address was not saved: taken, outside the demo's domain, bad, or no answer. */
+function emailErrorOf(error: unknown): { key: I18nKey; params?: Record<string, string> } {
+  if (error instanceof GrpcError) {
+    if (error.code === GrpcStatus.ALREADY_EXISTS) return { key: 'people.error.emailTaken' };
+    if (error.code === GrpcStatus.INVALID_ARGUMENT) return { key: 'people.error.email' };
+    if (error.code === GrpcStatus.FAILED_PRECONDITION && error.message.startsWith('mail_domain:'))
+      return { key: 'people.error.mailDomain', params: { domain: error.message.slice('mail_domain:'.length) } };
+  }
+  return { key: 'people.person.actionFailed' };
 }

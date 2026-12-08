@@ -234,16 +234,25 @@ func TestSMTP_authenticatesOverTLS(t *testing.T) {
 func TestSMTP_refusalsOfTheServerAreRejections(t *testing.T) {
 	ctx := context.Background()
 	msg := notify.Message{To: []string{"mirjam@example.ch"}, Subject: "x", Text: "y"}
-	for name, opts := range map[string]serverOptions{
-		"the sender":    {refuse: "MAIL"},
-		"the recipient": {refuse: "RCPT"},
-		"the data":      {refuse: "DATA"},
-		"the message":   {refuse: "."},
+	for name, c := range map[string]struct {
+		opts  serverOptions
+		class string
+	}{
+		"the sender": {serverOptions{refuse: "MAIL"}, notify.ClassRejected},
+		// A 550 to RCPT TO is a hard bounce (UJ-17.S16): the address is wrong, not the server.
+		"the recipient":             {serverOptions{refuse: "RCPT"}, notify.ClassRecipientRejected},
+		"the recipient for a while": {serverOptions{refuse: "RCPT", temporary: true}, notify.ClassRejected},
+		"the data":                  {serverOptions{refuse: "DATA"}, notify.ClassRejected},
+		"the message":               {serverOptions{refuse: "."}, notify.ClassRejected},
 	} {
-		server := startSMTP(t, opts)
+		server := startSMTP(t, c.opts)
 		s := &notify.SMTP{Addr: server.addr, From: testfx.Sender, Clock: clocktest.NewFakeClock(instant), Log: quiet(), DeliverReserved: true}
-		if err := s.Send(ctx, msg); jobs.Class(err) != notify.ClassRejected {
-			t.Errorf("the server refuses %s: %v, want class %s", name, err, notify.ClassRejected)
+		err := s.Send(ctx, msg)
+		if jobs.Class(err) != c.class {
+			t.Errorf("the server refuses %s: %v, want class %s", name, err, c.class)
+		}
+		if notify.RecipientRejected(err) != (c.class == notify.ClassRecipientRejected) {
+			t.Errorf("the server refuses %s: RecipientRejected is %v", name, notify.RecipientRejected(err))
 		}
 		if got := server.messages(); len(got) != 0 {
 			t.Errorf("the server refuses %s, yet %d messages were delivered", name, len(got))
@@ -312,6 +321,8 @@ type serverOptions struct {
 	user     string // offer AUTH PLAIN and accept only this user and password
 	password string
 	refuse   string // "GREETING", "MAIL", "RCPT", "DATA" or "." (the end of the message)
+	// temporary refuses RCPT with a 4xx answer instead of 550.
+	temporary bool
 }
 
 type received struct {
@@ -430,6 +441,10 @@ func (s *smtpServer) serve(conn net.Conn, config *tls.Config, opts serverOptions
 			}
 			say("250 ok")
 		case "RCPT":
+			if refused && opts.temporary {
+				say("450 mailbox busy")
+				continue
+			}
 			if refused {
 				say("550 no such user")
 				continue

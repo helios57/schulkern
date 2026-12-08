@@ -93,6 +93,8 @@ type Service struct {
 	endMu      sync.Mutex
 	onEnd      func(sessionID string)
 	onAccepted Accepted
+	// onUndeliverable runs in the transaction that marks an invitation's address as rejected.
+	onUndeliverable Accepted
 }
 
 // Options are the parts of a Service.

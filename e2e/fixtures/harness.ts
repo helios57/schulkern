@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { type TestInfo, test as base, expect } from '@playwright/test';
 import { PROFILE_DIR, recordIdleRss } from './profile';
+import { type SmtpStub, startSmtpStub } from './smtp';
 
 export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /**
@@ -63,12 +64,18 @@ export interface HarnessOptions {
    * school, its year and its staff with their sessions; students, guardians and classes are removed.
    */
   fresh: boolean;
+  /**
+   * Seed addresses the server's mail server refuses with 550 (a hard bounce, UJ-17.S16): the server
+   * then sends through a local SMTP server of the test (fixtures/smtp.ts), which hands every other
+   * message on to Mailpit. Empty: straight to Mailpit.
+   */
+  refuseMail: readonly string[];
 }
 
 /** What a test asks of its server besides the features. */
 export type ServerOptions = Pick<
   HarnessOptions,
-  'env' | 'demo' | 'videosUrl' | 'mailDomain' | 'sessions' | 'saveSessions' | 'fresh'
+  'env' | 'demo' | 'videosUrl' | 'mailDomain' | 'sessions' | 'saveSessions' | 'fresh' | 'refuseMail'
 >;
 
 const NO_OPTIONS: ServerOptions = {
@@ -79,6 +86,7 @@ const NO_OPTIONS: ServerOptions = {
   sessions: false,
   saveSessions: false,
   fresh: false,
+  refuseMail: [],
 };
 
 /**
@@ -181,6 +189,7 @@ export function judgeLog(log: readonly string[]): string[] {
 async function start(
   features: string,
   options: ServerOptions,
+  smtpAddr?: string,
 ): Promise<{ child: ChildProcess; ready: Ready; log: string[] }> {
   const child = spawn(BINARY, [], {
     env: {
@@ -193,6 +202,7 @@ async function start(
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
       SCHULKERN_E2E_FRESH: options.fresh ? '1' : '',
       ...sessionEnv(options),
+      ...(smtpAddr ? { SCHULKERN_TEST_SMTP_ADDR: smtpAddr } : {}),
       ...(PROFILE_DIR ? { SCHULKERN_E2E_PROFILE_DIR: PROFILE_DIR + '/pprof' } : {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -220,7 +230,16 @@ export async function launchServer(
   testInfo: Pick<TestInfo, 'attach' | 'status' | 'expectedStatus'>,
   options: ServerOptions = NO_OPTIONS,
 ): Promise<{ server: Server; process: ChildProcess; close(): Promise<void> }> {
-  const { child, ready, log } = await start(features, options);
+  const smtp: SmtpStub | undefined =
+    options.refuseMail.length > 0 ? await startSmtpStub(options.refuseMail) : undefined;
+  let started: Awaited<ReturnType<typeof start>>;
+  try {
+    started = await start(features, options, smtp?.addr);
+  } catch (error) {
+    await smtp?.close();
+    throw error;
+  }
+  const { child, ready, log } = started;
 
   const control = async (method: string, path: string, body?: unknown): Promise<Response> => {
     const response = await fetch(ready.control + path, {
@@ -246,6 +265,7 @@ export async function launchServer(
     baseline = await stats();
   } catch (error) {
     if (running(child)) child.kill('SIGKILL');
+    await smtp?.close();
     throw error;
   }
   recordIdleRss(ready.database, baseline.rss_bytes);
@@ -324,6 +344,8 @@ export async function launchServer(
       const stopped = await stop();
       if (stopped !== undefined) failures.push(stopped);
     } finally {
+      // The server is gone: its mail server of the test goes too.
+      await smtp?.close();
       // Whatever happened above, also an error of the harness itself: the server's output is
       // judged and attached, because it is what explains a failure.
       failures.unshift(...judgeLog(log));
@@ -350,8 +372,9 @@ export const test = base.extend<
   sessions: [true, { option: true }],
   saveSessions: [false, { option: true }],
   fresh: [false, { option: true }],
+  refuseMail: [[], { option: true }],
 
-  server: async ({ features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh }, use, testInfo) => {
+  server: async ({ features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, refuseMail }, use, testInfo) => {
     const { server, close } = await launchServer(features, testInfo, {
       env,
       demo,
@@ -360,6 +383,7 @@ export const test = base.extend<
       sessions,
       saveSessions,
       fresh,
+      refuseMail,
     });
     try {
       await use(server);
@@ -370,7 +394,7 @@ export const test = base.extend<
 
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
-  launch: async ({ features, env, demo, videosUrl, mailDomain, sessions, fresh }, use, testInfo) => {
+  launch: async ({ features, env, demo, videosUrl, mailDomain, sessions, fresh, refuseMail }, use, testInfo) => {
     const extra: { close(): Promise<void> }[] = [];
     try {
       await use(async (options?: Partial<ServerOptions>) => {
@@ -382,6 +406,7 @@ export const test = base.extend<
           sessions,
           saveSessions: false,
           fresh,
+          refuseMail,
           ...options,
         });
         extra.push(started);

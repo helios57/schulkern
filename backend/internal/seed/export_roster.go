@@ -77,6 +77,19 @@ type exportedRoster struct {
 	Cast map[string]string `json:"cast"`
 	// Sync is the second export of the roster files (UJ-17.S11–S13, E2–E4).
 	Sync exportedSync `json:"sync"`
+	// Waves are the two sent invitation waves, newest first (slice 1A.7, UJ-17.S14–S16).
+	Waves []exportedWave `json:"waves"`
+}
+
+// exportedWave is a sent wave as the invitations page shows it.
+type exportedWave struct {
+	Number int `json:"number"`
+	// SentAt as the page shows it: "15.09.2026, 10:30".
+	SentAt        string `json:"sentAt"`
+	Sent          int    `json:"sent"`
+	Accepted      int    `json:"accepted"`
+	Open          int    `json:"open"`
+	Undeliverable int    `json:"undeliverable"`
 }
 
 // Cast names the roster students the journeys act on: Elin Bucher (her guardians, UJ-17.S8, S49),
@@ -128,6 +141,9 @@ func exportRoster() exportedRoster {
 		for _, g := range p.Parents {
 			first, last := g.name(p)
 			gs, address := status(g.Status), g.Address(p)
+			if g.Bounced {
+				gs = "UNDELIVERABLE"
+			}
 			if g.Persona != "" {
 				person, _ := ByPersona(g.Persona)
 				first, last, gs, address = person.FirstName, person.LastName, status(person.Status), person.Email
@@ -141,7 +157,7 @@ func exportRoster() exportedRoster {
 				Name: first + " " + last, Email: address, Children: p.FirstName + " " + p.LastName, Status: gs, Imported: !g.Manual,
 			})
 			switch gs {
-			case string(auth.StatusInvited):
+			case string(auth.StatusInvited), "UNDELIVERABLE":
 				out.InvitationsOpen++
 			case string(auth.StatusNotInvited):
 				out.NotInvited++
@@ -160,5 +176,37 @@ func exportRoster() exportedRoster {
 			out.Staff = append(out.Staff, exportedStaff{Name: p.Name(), Email: p.Email, Imported: imported[p.Name()]})
 		}
 	}
+	out.Waves = exportWaves(out)
 	return out
+}
+
+// exportWaves counts the seed's waves (writeWaves): wave 1 holds every student and guardian with an
+// account and the six teachers, wave 2 the secretary.
+func exportWaves(r exportedRoster) []exportedWave {
+	from, _, _ := SchoolYear(FixtureStart())
+	at := func(days, hour, minute int) string {
+		return waveAt(from, days, hour, minute, FixtureStart()).In(clock.Zurich).Format("02.01.2006, 15:04")
+	}
+	first := exportedWave{Number: 1, SentAt: at(29, 10, 30), Sent: len(Teachers), Accepted: len(Teachers)}
+	count := func(status string) {
+		switch status {
+		case string(auth.StatusActive):
+			first.Accepted++
+		case string(auth.StatusInvited):
+			first.Open++
+		case "UNDELIVERABLE":
+			first.Undeliverable++
+		default:
+			return
+		}
+		first.Sent++
+	}
+	for _, st := range r.Students {
+		count(st.Status)
+	}
+	for _, g := range r.Guardians {
+		count(g.Status)
+	}
+	second := exportedWave{Number: 2, SentAt: at(45, 9, 5), Sent: 1, Accepted: 1}
+	return []exportedWave{second, first}
 }

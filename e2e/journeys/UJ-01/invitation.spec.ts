@@ -82,9 +82,7 @@ test.describe('UJ-01 invitation', () => {
       'Noch nicht eingeladen',
     );
     await page.getByTestId('people.list.row').getByTestId('people.list.select').check();
-    await expect(page.getByTestId('people.list.selection.hint')).toHaveText(
-      '1 Einladung geht raus; ein früherer Link gilt dann nicht mehr.',
-    );
+    await expect(page.getByTestId('people.list.selection.hint')).toHaveText('1 Einladung geht als neue Welle raus.');
     await shot('UJ-01.S1', 'People');
     await page.getByTestId('people.list.invite').click();
     await expect(page.getByTestId('people.list.sent')).toHaveText('1 Einladung gesendet');

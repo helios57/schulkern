@@ -6,6 +6,8 @@
 @import './settings.css';
 /* Classes and coaches (slice 1A.8): board Classes. */
 @import './classes.css';
+/* The invitation waves (slice 1A.7): board Invitations. */
+@import './invitations.css';
 html,
 body {
   height: 100%;

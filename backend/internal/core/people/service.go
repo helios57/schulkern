@@ -50,6 +50,8 @@ type Service struct {
 	// factsChanged tells the live streams of these accounts that their authorization facts changed
 	// (AuthzFactsChanged, REALTIME-AND-TRANSPORT §3), after a commit (OnFactsChanged).
 	factsChanged func(userIDs []string)
+	// preview renders the email preview of the invitations page (OnInvitationPreview).
+	preview Preview
 }
 
 // OnFactsChanged sets what runs after a change of roles, a lock or a guardian's link or rights
@@ -124,7 +126,7 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	if err != nil {
 		return nil, s.internal("the dashboard")
 	}
-	out := &corev1.GetDashboardResponse{InvitationsOpen: int32(a.InvitationsOpen), NotInvited: int32(a.NotInvited)}
+	out := &corev1.GetDashboardResponse{InvitationsOpen: int32(a.InvitationsOpen), NotInvited: int32(a.NotInvited), Undeliverable: int32(a.Undeliverable)}
 	if !authz.Allow(subject(p), authz.ActionAuditRead) {
 		return out, nil
 	}
@@ -185,6 +187,9 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		return nil, s.internal("a person")
 	}
 	out := personProto(p)
+	if err := s.invitationProto(ctx, p.ID, out.Account); err != nil {
+		return nil, s.internal("the invitation")
+	}
 	if p.Kind == KindStudent {
 		found, err := corrections(ctx, s.pool, p)
 		if err != nil {

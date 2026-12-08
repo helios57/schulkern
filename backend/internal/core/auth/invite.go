@@ -52,6 +52,15 @@ func (s *Service) OnInvitationAccepted(fn Accepted) {
 	s.onAccepted = fn
 }
 
+// OnInvitationUndeliverable sets what runs in the transaction that records a hard bounce of an
+// invitation (UJ-17.S16): internal/core/people announces it to the office's open pages. Set it before
+// the first request; nil does nothing.
+func (s *Service) OnInvitationUndeliverable(fn Accepted) {
+	s.endMu.Lock()
+	defer s.endMu.Unlock()
+	s.onUndeliverable = fn
+}
+
 // EnqueueInvitation queues the job that mails userID's invitation, in db's transaction (the caller
 // has set the account to INVITED). invitedBy is the account that sends it ("" for none).
 func EnqueueInvitation(ctx context.Context, db jobs.DB, now time.Time, userID, invitedBy string) error {
@@ -143,14 +152,17 @@ func (s *Service) sendInvitation(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
-	l := i18n.Parse(locale)
-	until := now.In(clock.Zurich).Add(InvitationTTL).Format("02.01.2006")
-	params := map[string]string{"first_name": firstName, "school": school.Name, "link": s.baseURL + InvitePath + "#" + token, "until": until}
-	err = s.mailer.Send(ctx, notify.Message{
-		To:      []string{email},
-		Subject: i18n.T(l, i18n.MailInvitationSubject, params),
-		Text:    i18n.T(l, i18n.MailInvitationBody, params),
-	})
+	subject, text := invitationMail(i18n.Parse(locale), firstName, school.Name, s.baseURL+InvitePath+"#"+token, now)
+	err = s.mailer.Send(ctx, notify.Message{To: []string{email}, Subject: subject, Text: text})
+	if notify.RecipientRejected(err) {
+		// A hard bounce (UJ-17.S16): sending again cannot help until the office corrects the address.
+		recordErr := s.undeliverable(context.WithoutCancel(ctx), userID, hash)
+		if recordErr == nil {
+			return nil
+		}
+		// Not recorded: the job runs again, and the unsent link must not stay valid meanwhile.
+		err = jobs.Classify("database", recordErr)
+	}
 	if err != nil {
 		// The link never left: its token must not stay valid. The next attempt makes a new one.
 		if _, delErr := s.pool.Exec(context.WithoutCancel(ctx), `DELETE FROM invitations WHERE token_hash = $1`, hash); delErr != nil {
@@ -158,7 +170,58 @@ func (s *Service) sendInvitation(ctx context.Context, job jobs.Job) error {
 		}
 		return err
 	}
+	_, err = s.pool.Exec(context.WithoutCancel(ctx), `
+		INSERT INTO email_delivery_status (user_id, status, updated_at) VALUES ($1::uuid, 'SENT', $2)
+		ON CONFLICT (user_id) DO UPDATE SET status = 'SENT', updated_at = EXCLUDED.updated_at`, userID, s.clock.Now())
+	if err != nil {
+		// The link has left; the next send records the delivery again.
+		s.log.Error("auth: the delivery of an invitation could not be recorded", "class", "database")
+	}
 	return nil
+}
+
+// undeliverable records that the mail server refused userID's address: the unsent link's token
+// goes, the account's delivery status is REJECTED, and the office's open pages are told, in one
+// transaction. Nothing of the address or the server's answer is stored or logged.
+func (s *Service) undeliverable(ctx context.Context, userID string, hash []byte) error {
+	now := s.clock.Now()
+	return s.withTx(ctx, func(tx dbtx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM invitations WHERE token_hash = $1`, hash); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO email_delivery_status (user_id, status, updated_at) VALUES ($1::uuid, 'REJECTED', $2)
+			ON CONFLICT (user_id) DO UPDATE SET status = 'REJECTED', updated_at = EXCLUDED.updated_at`, userID, now); err != nil {
+			return err
+		}
+		s.endMu.Lock()
+		fn := s.onUndeliverable
+		s.endMu.Unlock()
+		if fn == nil {
+			return nil
+		}
+		return fn(ctx, tx, now, userID)
+	})
+}
+
+// invitationMail is the invitation email in language l: the subject and the text with the link,
+// valid for InvitationTTL from now.
+func invitationMail(l i18n.Locale, firstName, school, link string, now time.Time) (string, string) {
+	until := now.In(clock.Zurich).Add(InvitationTTL).Format("02.01.2006")
+	params := map[string]string{"first_name": firstName, "school": school, "link": link, "until": until}
+	return i18n.T(l, i18n.MailInvitationSubject, params), i18n.T(l, i18n.MailInvitationBody, params)
+}
+
+// InvitationPreview is the invitation email as firstName would get it in language l now, with the
+// link's secret left out (board Invitations: the office reads the text of each language before a
+// wave leaves, UJ-17.S14).
+func (s *Service) InvitationPreview(ctx context.Context, l i18n.Locale, firstName string) (subject, text string, err error) {
+	school, err := settings.ReadSchool(ctx, s.pool)
+	if err != nil {
+		return "", "", fmt.Errorf("auth: reading the school for a preview: %w", err)
+	}
+	subject, text = invitationMail(l, firstName, school.Name, s.baseURL+InvitePath+"#…", s.clock.Now())
+	return subject, text, nil
 }
 
 // Invitation is what the invitation page shows before it is accepted (board Invite, step 1).

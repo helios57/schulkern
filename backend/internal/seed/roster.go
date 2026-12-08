@@ -58,6 +58,9 @@ type Parent struct {
 	Status    auth.Status
 	Locale    i18n.Locale // "" for de-CH
 	Manual    bool        // added by hand, not by the roster
+	// Bounced: the mail server refused the address of the invitation of wave 1 (UJ-17 preconditions,
+	// slice 1A.7); the guardian is invited and "E-Mail unzustellbar".
+	Bounced bool
 }
 
 // Pupil is a student of the roster. Grade is HarmoS 1–11; Coach is a teacher's last name; Status is
@@ -84,6 +87,9 @@ const (
 
 func p(first string, status auth.Status) Parent { return Parent{FirstName: first, Status: status} }
 
+// bounced is an invited guardian whose address the mail server refused.
+func bounced(first string) Parent { return Parent{FirstName: first, Status: invited, Bounced: true} }
+
 // Pupils are the 55 students, in the order of the People board.
 var Pupils = []Pupil{
 	{FirstName: "Ben", LastName: "Aeschlimann", Grade: 2, Class: "Basisstufe", Coach: "Hofer", ExternalID: "S-1001", Parents: []Parent{p("Daniela", active), p("Marco", active)}},
@@ -109,7 +115,7 @@ var Pupils = []Pupil{
 	{FirstName: "Emma", LastName: "Vogel", Grade: 8, Class: "5./6. Klasse", Coach: "Lang", ExternalID: "S-1020", Parents: []Parent{p("Silvia", active), p("Markus", active)}},
 	{FirstName: "Levin", LastName: "Kaufmann", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1019", Parents: []Parent{p("Nicole", active), p("Peter", active)}},
 	{FirstName: "Julia", LastName: "Widmer", Grade: 8, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1022", Parents: []Parent{p("Katrin", active)}},
-	{FirstName: "Dario", LastName: "Zaugg", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1023", Parents: []Parent{p("Thomas", invited), p("Simone", active)}},
+	{FirstName: "Dario", LastName: "Zaugg", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1023", Parents: []Parent{bounced("Thomas"), p("Simone", active)}},
 	{FirstName: "Ben", LastName: "Kaufmann", Grade: 8, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1024", Parents: []Parent{p("Nicole", active), p("Peter", active)}},
 	{FirstName: "Marco", LastName: "Bieri", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1025", Parents: []Parent{p("Doris", active), p("Walter", active)}},
 	{FirstName: "Laura", LastName: "Dubach", Grade: 8, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1026", Parents: []Parent{p("Gabriela", active)}},
@@ -148,7 +154,7 @@ var Pupils = []Pupil{
 		Parents: []Parent{{FirstName: "Giulia", Status: active, Locale: i18n.ItCH}, {FirstName: "Paolo", Status: active, Locale: i18n.ItCH}}},
 	{FirstName: "Olivia", LastName: "Nyffeler", Grade: 10, Class: "OS 8/9", Coach: "Hunziker", ExternalID: "S-1052", Status: active, Parents: []Parent{p("Regina", active), p("Fritz", active)}},
 	{FirstName: "Robin", LastName: "Portmann", Grade: 11, Class: "OS 8/9", Coach: "Hunziker", ExternalID: "S-1053", Status: active, Parents: []Parent{p("Sibylle", active)}},
-	{FirstName: "Sara", LastName: "Ramadani", Grade: 11, Class: "OS 8/9", Coach: "Hunziker", ExternalID: "S-1054", Status: active, Parents: []Parent{p("Fatime", active), p("Agim", invited)}},
+	{FirstName: "Sara", LastName: "Ramadani", Grade: 11, Class: "OS 8/9", Coach: "Hunziker", ExternalID: "S-1054", Status: active, Parents: []Parent{p("Fatime", active), bounced("Agim")}},
 	{FirstName: "Valentin", LastName: "Sigrist", Grade: 10, Class: "OS 8/9", Coach: "Hunziker", ExternalID: "S-1055", Status: active, Parents: []Parent{p("Margrit", active)}},
 }
 
@@ -307,12 +313,22 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 			} else if !g.Manual {
 				ng.External = imported(onDomain(g.Address(pupil), domain))
 			}
-			if _, _, _, err := people.LinkGuardian(ctx, db, now, today, studentID, ng); err != nil {
+			guardianID, _, _, err := people.LinkGuardian(ctx, db, now, today, studentID, ng)
+			if err != nil {
 				return fmt.Errorf("guardian of %s: %w", pupil.ExternalID, err)
+			}
+			if g.Bounced {
+				var userID string
+				if err := db.QueryRow(ctx, `SELECT user_id::text FROM guardians WHERE guardian_id = $1::uuid`, guardianID).Scan(&userID); err != nil {
+					return fmt.Errorf("guardian of %s: %w", pupil.ExternalID, err)
+				}
+				if err := people.MarkUndeliverable(ctx, db, now, userID); err != nil {
+					return err
+				}
 			}
 		}
 	}
-	return nil
+	return writeWaves(ctx, db, now, accounts)
 }
 
 // personaEmail is a persona's seed address (the roster knows her by it, also when a tester's

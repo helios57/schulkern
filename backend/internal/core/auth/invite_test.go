@@ -369,3 +369,96 @@ func TestInvitation_databaseErrorsAreNotMistakenForRefusals(t *testing.T) {
 		t.Errorf("PeekInvitation without the classes = %v", err)
 	}
 }
+
+// UJ-17.S16 (Go): a hard bounce (550 to RCPT TO) is recorded, never tried again, and its link
+// never works; the office's pages are told in the same transaction.
+func TestInvitation_aRefusedAddressIsRecordedNotRetried(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.use(refusing(t, f.box, f.clock, seed.Nora.Email))
+	var told []string
+	f.svc.OnInvitationUndeliverable(func(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
+		told = append(told, userID)
+		_, err := db.Exec(ctx, `SELECT 1`)
+		return err
+	})
+	nora := f.userID(t, seed.Nora.Email)
+	if err := auth.EnqueueInvitation(ctx, f.pool, f.clock.Now(), nora, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.count(t, `SELECT count(*) FROM email_delivery_status WHERE user_id = $1::uuid AND status = 'REJECTED' AND updated_at = $2`, nora, f.clock.Now()); got != 1 {
+		t.Errorf("%d rejections recorded", got)
+	}
+	if got := f.count(t, `SELECT count(*) FROM invitations`); got != 0 {
+		t.Errorf("%d invitations of a refused address", got)
+	}
+	if got := f.count(t, `SELECT count(*) FROM background_jobs WHERE status = 'DONE'`); got != 1 {
+		t.Errorf("%d finished jobs, want the job done (no retry)", got)
+	}
+	if len(told) != 1 || told[0] != nora {
+		t.Errorf("told %v", told)
+	}
+	if got := len(f.box.To(t, seed.Nora.Email)); got != 0 {
+		t.Errorf("%d mails", got)
+	}
+
+	// The office's hook fails: nothing is recorded, and the job is tried again.
+	f.svc.OnInvitationUndeliverable(func(context.Context, jobs.DB, time.Time, string) error { return errors.New("down") })
+	if _, err := f.pool.Exec(ctx, `DELETE FROM email_delivery_status`); err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.EnqueueInvitation(ctx, f.pool, f.clock.Now(), nora, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.count(t, `SELECT count(*) FROM email_delivery_status`); got != 0 {
+		t.Errorf("%d rejections recorded after a failed hook", got)
+	}
+	if got := f.count(t, `SELECT count(*) FROM invitations`); got != 0 {
+		t.Errorf("%d invitations of an unsent link after a failed hook", got)
+	}
+	if got := f.count(t, `SELECT count(*) FROM background_jobs WHERE status = 'QUEUED' AND last_error = 'database'`); got != 1 {
+		t.Errorf("%d queued jobs, want the retry", got)
+	}
+	// Without a hook the rejection is still recorded.
+	f.svc.OnInvitationUndeliverable(nil)
+	f.clock.Advance(time.Hour)
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.count(t, `SELECT count(*) FROM email_delivery_status WHERE status = 'REJECTED'`); got != 1 {
+		t.Errorf("%d rejections recorded without a hook", got)
+	}
+}
+
+// A delivered invitation is recorded as SENT (REQ-TECH-DB-007): no body, no token, no address.
+func TestInvitation_aDeliveryIsRecorded(t *testing.T) {
+	f := setup(t)
+	f.invite(t, seed.Nora.Email)
+	if got := f.count(t, `SELECT count(*) FROM email_delivery_status WHERE user_id = $1::uuid AND status = 'SENT'`, f.userID(t, seed.Nora.Email)); got != 1 {
+		t.Errorf("%d deliveries recorded", got)
+	}
+}
+
+// The preview of the invitations page is the email itself, in the person's language, with the
+// link's secret left out (UJ-17.S14).
+func TestInvitationPreview(t *testing.T) {
+	f := setup(t)
+	subject, text, err := f.svc.InvitationPreview(context.Background(), i18n.FrCH, "Hélène")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if subject != "Invitation à Spiel-Schule" || !strings.HasPrefix(text, "Bonjour Hélène") || !strings.Contains(text, baseURL+"/invite#…") ||
+		!strings.Contains(text, "18.01.2027") {
+		t.Errorf("preview: %q\n%s", subject, text)
+	}
+	f.pool.Close()
+	if _, _, err := f.svc.InvitationPreview(context.Background(), i18n.DeCH, "Petra"); err == nil {
+		t.Error("a preview without a database")
+	}
+}

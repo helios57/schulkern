@@ -20,6 +20,7 @@ import (
 	"mime/quotedprintable"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
 
@@ -50,7 +51,13 @@ const (
 	ClassUnavailable = "smtp_unavailable" // no connection, a timeout, a temporary answer: try again
 	ClassRejected    = "smtp_rejected"    // the server refused the sender, a recipient or the message
 	ClassInvalid     = "mail_invalid"     // the message itself cannot be sent
+	// ClassRecipientRejected: the server refused a recipient for good (a 5xx answer to RCPT TO, a
+	// hard bounce): sending again cannot help until the address changes (UJ-17.S16).
+	ClassRecipientRejected = "smtp_recipient_rejected"
 )
+
+// RecipientRejected reports whether err is a hard bounce: the server refused the address for good.
+func RecipientRejected(err error) bool { return jobs.Class(err) == ClassRecipientRejected }
 
 // SMTP is the mailer of the release binary.
 type SMTP struct {
@@ -211,6 +218,10 @@ func (s *SMTP) deliver(conn net.Conn, host string, msg Message, raw []byte) erro
 	}
 	for _, to := range msg.To {
 		if err := client.Rcpt(to); err != nil {
+			var answer *textproto.Error
+			if errors.As(err, &answer) && answer.Code >= 500 {
+				return jobs.Classify(ClassRecipientRejected, err)
+			}
 			return jobs.Classify(ClassRejected, err)
 		}
 	}

@@ -6,6 +6,7 @@ import {
   CreateStudentRequest,
   GetCoachingResponse,
   GetDashboardResponse,
+  GetInvitationsResponse,
   InvitePeopleResponse,
   LinkGuardianRequest,
   ListClassesResponse,
@@ -13,6 +14,7 @@ import {
   ListPeopleResponse,
   MasterDataServiceDefinition,
   Person,
+  ResendInvitationsResponse,
   SetGuardianFlagsRequest,
   UpdateStudentRequest,
 } from '../../../gen/schulkern/core/v1/people';
@@ -97,6 +99,33 @@ export class PeopleApi {
       this.transport.request(this.service, this.service.methods.invitePeople, {
         idempotencyKey: crypto.randomUUID(),
         ids: [...ids],
+      }),
+    );
+  }
+
+  /** The invitations page (slice 1A.7): who waits, the email per language, the sent waves. */
+  invitations(): Promise<GetInvitationsResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.getInvitations, {}));
+  }
+
+  /** Erneut senden (a wave) or Erneut einladen (a person): the open invitations get a new link. */
+  resend(target: { waveId: string } | { personId: string }): Promise<ResendInvitationsResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.resendInvitations, {
+        idempotencyKey: crypto.randomUUID(),
+        waveId: 'waveId' in target ? target.waveId : '',
+        personId: 'personId' in target ? target.personId : '',
+      }),
+    );
+  }
+
+  /** Adresse korrigieren: an address the mail server refused (UJ-17.S16). */
+  async correctEmail(id: string, email: string): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.correctEmail, {
+        idempotencyKey: crypto.randomUUID(),
+        id,
+        email,
       }),
     );
   }

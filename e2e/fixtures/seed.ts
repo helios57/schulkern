@@ -50,8 +50,20 @@ export interface RosterGuardian {
   email: string;
   /** The names joined by ", ". */
   children: string;
-  status: 'NOT_INVITED' | 'INVITED' | 'ACTIVE';
+  /** UNDELIVERABLE: invited, and the mail server refused the address (slice 1A.7). */
+  status: 'NOT_INVITED' | 'INVITED' | 'ACTIVE' | 'UNDELIVERABLE';
   imported: boolean;
+}
+
+/** A sent invitation wave as the invitations page shows it (slice 1A.7). */
+export interface SeedWave {
+  number: number;
+  /** "15.09.2026, 10:30" */
+  sentAt: string;
+  sent: number;
+  accepted: number;
+  open: number;
+  undeliverable: number;
 }
 
 /** A difference of the second roster export. */
@@ -124,6 +136,8 @@ export interface Seed {
       missing: RosterStudent;
       missingRow: string;
     };
+    /** The sent invitation waves, newest first (UJ-17 preconditions, slice 1A.7). */
+    waves: SeedWave[];
   };
 }
 

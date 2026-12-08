@@ -11,7 +11,9 @@ const texts = { texts: () => inject(I18n).register('people', peopleDictionary) }
 
 /**
  * The office's area (slice 1A.1): the dashboard (board Dashboard) and the people (boards People,
- * PersonDetail, PersonEdit), the roster import (board RosterImport, slice 1A.4) and the classes and coaches (board Classes, slice 1A.8). Loaded lazily and only for the office's view (labels.ts, officeOnly).
+ * PersonDetail, PersonEdit), the roster import (board RosterImport, slice 1A.4), the invitation waves
+ * (board Invitations, slice 1A.7) and the classes and coaches (board Classes, slice 1A.8). Loaded lazily
+ * and only for the office's view (labels.ts, officeOnly).
  */
 export const overviewRoutes: Routes = [
   {
@@ -32,6 +34,7 @@ export const peopleRoutes: Routes = [
       { path: 'new', loadComponent: () => import('./person-new.page').then((m) => m.PersonNewPage) },
       { path: 'import', loadComponent: () => import('./roster-import.page').then((m) => m.RosterImportPage) },
       { path: 'classes', loadComponent: () => import('./classes.page').then((m) => m.ClassesPage) },
+      { path: 'invitations', loadComponent: () => import('./invitations.page').then((m) => m.InvitationsPage) },
       { path: ':id', loadComponent: () => import('./person.page').then((m) => m.PersonPage) },
       { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },
       {

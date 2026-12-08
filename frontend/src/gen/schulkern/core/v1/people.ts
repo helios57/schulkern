@@ -76,6 +76,8 @@ export enum PersonStatus {
   /** PERSON_STATUS_NO_LOGIN - A student below the login grade: the guardians act for the child. */
   PERSON_STATUS_NO_LOGIN = 4,
   PERSON_STATUS_LOCKED = 5,
+  /** PERSON_STATUS_UNDELIVERABLE - Invited, and the mail server refused the address (slice 1A.7, UJ-17.S16). */
+  PERSON_STATUS_UNDELIVERABLE = 6,
   UNRECOGNIZED = -1,
 }
 
@@ -99,6 +101,9 @@ export function personStatusFromJSON(object: any): PersonStatus {
     case 5:
     case "PERSON_STATUS_LOCKED":
       return PersonStatus.PERSON_STATUS_LOCKED;
+    case 6:
+    case "PERSON_STATUS_UNDELIVERABLE":
+      return PersonStatus.PERSON_STATUS_UNDELIVERABLE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -120,7 +125,63 @@ export function personStatusToJSON(object: PersonStatus): string {
       return "PERSON_STATUS_NO_LOGIN";
     case PersonStatus.PERSON_STATUS_LOCKED:
       return "PERSON_STATUS_LOCKED";
+    case PersonStatus.PERSON_STATUS_UNDELIVERABLE:
+      return "PERSON_STATUS_UNDELIVERABLE";
     case PersonStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** The groups of the invitations page. */
+export enum InvitationGroup {
+  INVITATION_GROUP_UNSPECIFIED = 0,
+  /** INVITATION_GROUP_STUDENTS - Students from the login grade on. */
+  INVITATION_GROUP_STUDENTS = 1,
+  INVITATION_GROUP_GUARDIANS = 2,
+  INVITATION_GROUP_TEACHERS = 3,
+  /** INVITATION_GROUP_STAFF - The other staff. */
+  INVITATION_GROUP_STAFF = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function invitationGroupFromJSON(object: any): InvitationGroup {
+  switch (object) {
+    case 0:
+    case "INVITATION_GROUP_UNSPECIFIED":
+      return InvitationGroup.INVITATION_GROUP_UNSPECIFIED;
+    case 1:
+    case "INVITATION_GROUP_STUDENTS":
+      return InvitationGroup.INVITATION_GROUP_STUDENTS;
+    case 2:
+    case "INVITATION_GROUP_GUARDIANS":
+      return InvitationGroup.INVITATION_GROUP_GUARDIANS;
+    case 3:
+    case "INVITATION_GROUP_TEACHERS":
+      return InvitationGroup.INVITATION_GROUP_TEACHERS;
+    case 4:
+    case "INVITATION_GROUP_STAFF":
+      return InvitationGroup.INVITATION_GROUP_STAFF;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return InvitationGroup.UNRECOGNIZED;
+  }
+}
+
+export function invitationGroupToJSON(object: InvitationGroup): string {
+  switch (object) {
+    case InvitationGroup.INVITATION_GROUP_UNSPECIFIED:
+      return "INVITATION_GROUP_UNSPECIFIED";
+    case InvitationGroup.INVITATION_GROUP_STUDENTS:
+      return "INVITATION_GROUP_STUDENTS";
+    case InvitationGroup.INVITATION_GROUP_GUARDIANS:
+      return "INVITATION_GROUP_GUARDIANS";
+    case InvitationGroup.INVITATION_GROUP_TEACHERS:
+      return "INVITATION_GROUP_TEACHERS";
+    case InvitationGroup.INVITATION_GROUP_STAFF:
+      return "INVITATION_GROUP_STAFF";
+    case InvitationGroup.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -148,6 +209,8 @@ export interface GetDashboardResponse {
   recentAudit: AuditEntry[];
   /** Whether the caller may read the audit trail (the section is shown only then). */
   auditVisible: boolean;
+  /** Invited people whose address the mail server refused (slice 1A.7, UJ-17.S16). */
+  undeliverable: number;
 }
 
 /** An entry of the administrative audit trail with the names as they are now. */
@@ -325,6 +388,13 @@ export interface Account {
    * invitation has none).
    */
   hasAccount: boolean;
+  /**
+   * The wave that last invited the person (0 for none), when its link last left and when she
+   * accepted it (slice 1A.7, UJ-17.S15).
+   */
+  wave: number;
+  invitedAt: Date | undefined;
+  acceptedAt: Date | undefined;
 }
 
 export interface GuardianLink {
@@ -601,16 +671,94 @@ export interface InvitePeopleResponse {
   /** How many invitations were sent. */
   sent: number;
   skipped: InviteSkipped[];
+  /** The number of the wave they went out with; 0 when none was sent. */
+  wave: number;
 }
 
 /**
  * A person who got no invitation, and why: "active" (signs in already), "locked", "no_login" (a
  * student below the login grade), "no_email" (a student without an address) or "shared_email" (a
- * student whose address another account uses).
+ * student whose address another account uses) or "undeliverable" (the mail server refused the
+ * address; slice 1A.7).
  */
 export interface InviteSkipped {
   id: string;
   reason: string;
+}
+
+export interface GetInvitationsRequest {
+}
+
+export interface GetInvitationsResponse {
+  /** Who waits for an invitation, by group and last name. */
+  waiting: WaitingPerson[];
+  /** The number the next wave gets. */
+  nextWave: number;
+  /** The sent waves, newest first. */
+  waves: InvitationWave[];
+  /** The invitation email in each language of the people waiting (the link's secret left out). */
+  previews: InvitationPreview[];
+}
+
+/** A person without an invitation. */
+export interface WaitingPerson {
+  /** The student's, guardian's or staff member's ID. */
+  id: string;
+  group: InvitationGroup;
+  name: string;
+  email: string;
+  /** de-CH, fr-CH, it-CH or en: the language of her email. */
+  locale: string;
+  /**
+   * A student whose address another account uses, or who has none: "Keine eigene Anmeldeadresse",
+   * she gets no invitation.
+   */
+  noOwnAddress: boolean;
+}
+
+export interface InvitationWave {
+  id: string;
+  number: number;
+  sentAt: Date | undefined;
+  groups: InvitationGroup[];
+  /** How many invitations left with it. */
+  sent: number;
+  /** Its invitations as they are now. */
+  accepted: number;
+  open: number;
+  /** Refused by the mail server. */
+  undeliverable: number;
+  /** Its open invitations were sent again, less than 7 days ago. */
+  resent: boolean;
+}
+
+export interface InvitationPreview {
+  locale: string;
+  subject: string;
+  text: string;
+}
+
+export interface ResendInvitationsRequest {
+  idempotencyKey: string;
+  /** One of them: a wave, or a person (a student's, guardian's or staff member's ID). */
+  waveId: string;
+  personId: string;
+}
+
+export interface ResendInvitationsResponse {
+  sent: number;
+  /** Open invitations left out because the mail server refused their address. */
+  undeliverable: number;
+}
+
+export interface CorrectEmailRequest {
+  idempotencyKey: string;
+  /** The person: a student's, guardian's or staff member's ID. */
+  id: string;
+  email: string;
+}
+
+export interface CorrectEmailResponse {
 }
 
 function createBaseGuardianFlags(): GuardianFlags {
@@ -834,7 +982,7 @@ export const GetDashboardRequest: MessageFns<GetDashboardRequest> = {
 };
 
 function createBaseGetDashboardResponse(): GetDashboardResponse {
-  return { invitationsOpen: 0, notInvited: 0, recentAudit: [], auditVisible: false };
+  return { invitationsOpen: 0, notInvited: 0, recentAudit: [], auditVisible: false, undeliverable: 0 };
 }
 
 export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
@@ -850,6 +998,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     }
     if (message.auditVisible !== false) {
       writer.uint32(32).bool(message.auditVisible);
+    }
+    if (message.undeliverable !== 0) {
+      writer.uint32(40).int32(message.undeliverable);
     }
     return writer;
   },
@@ -899,6 +1050,14 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
             message.auditVisible = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.undeliverable = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -933,6 +1092,7 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
         : isSet(object.audit_visible)
         ? globalThis.Boolean(object.audit_visible)
         : false,
+      undeliverable: isSet(object.undeliverable) ? globalThis.Number(object.undeliverable) : 0,
     };
   },
 
@@ -950,6 +1110,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     if (message.auditVisible !== false) {
       obj.auditVisible = message.auditVisible;
     }
+    if (message.undeliverable !== 0) {
+      obj.undeliverable = Math.round(message.undeliverable);
+    }
     return obj;
   },
 
@@ -962,6 +1125,7 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     message.notInvited = object.notInvited ?? 0;
     message.recentAudit = object.recentAudit?.map((e) => AuditEntry.fromPartial(e)) || [];
     message.auditVisible = object.auditVisible ?? false;
+    message.undeliverable = object.undeliverable ?? 0;
     return message;
   },
 };
@@ -2939,6 +3103,9 @@ function createBaseAccount(): Account {
     signInLink: false,
     lastSignInAt: undefined,
     hasAccount: false,
+    wave: 0,
+    invitedAt: undefined,
+    acceptedAt: undefined,
   };
 }
 
@@ -2961,6 +3128,15 @@ export const Account: MessageFns<Account> = {
     }
     if (message.hasAccount !== false) {
       writer.uint32(48).bool(message.hasAccount);
+    }
+    if (message.wave !== 0) {
+      writer.uint32(56).int32(message.wave);
+    }
+    if (message.invitedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.invitedAt), writer.uint32(66).fork()).join();
+    }
+    if (message.acceptedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.acceptedAt), writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -3026,6 +3202,30 @@ export const Account: MessageFns<Account> = {
             message.hasAccount = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.wave = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.invitedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.acceptedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3066,6 +3266,17 @@ export const Account: MessageFns<Account> = {
         : isSet(object.has_account)
         ? globalThis.Boolean(object.has_account)
         : false,
+      wave: isSet(object.wave) ? globalThis.Number(object.wave) : 0,
+      invitedAt: isSet(object.invitedAt)
+        ? fromJsonTimestamp(object.invitedAt)
+        : isSet(object.invited_at)
+        ? fromJsonTimestamp(object.invited_at)
+        : undefined,
+      acceptedAt: isSet(object.acceptedAt)
+        ? fromJsonTimestamp(object.acceptedAt)
+        : isSet(object.accepted_at)
+        ? fromJsonTimestamp(object.accepted_at)
+        : undefined,
     };
   },
 
@@ -3089,6 +3300,15 @@ export const Account: MessageFns<Account> = {
     if (message.hasAccount !== false) {
       obj.hasAccount = message.hasAccount;
     }
+    if (message.wave !== 0) {
+      obj.wave = Math.round(message.wave);
+    }
+    if (message.invitedAt !== undefined) {
+      obj.invitedAt = message.invitedAt.toISOString();
+    }
+    if (message.acceptedAt !== undefined) {
+      obj.acceptedAt = message.acceptedAt.toISOString();
+    }
     return obj;
   },
 
@@ -3103,6 +3323,9 @@ export const Account: MessageFns<Account> = {
     message.signInLink = object.signInLink ?? false;
     message.lastSignInAt = object.lastSignInAt ?? undefined;
     message.hasAccount = object.hasAccount ?? false;
+    message.wave = object.wave ?? 0;
+    message.invitedAt = object.invitedAt ?? undefined;
+    message.acceptedAt = object.acceptedAt ?? undefined;
     return message;
   },
 };
@@ -7127,7 +7350,7 @@ export const InvitePeopleRequest: MessageFns<InvitePeopleRequest> = {
 };
 
 function createBaseInvitePeopleResponse(): InvitePeopleResponse {
-  return { sent: 0, skipped: [] };
+  return { sent: 0, skipped: [], wave: 0 };
 }
 
 export const InvitePeopleResponse: MessageFns<InvitePeopleResponse> = {
@@ -7137,6 +7360,9 @@ export const InvitePeopleResponse: MessageFns<InvitePeopleResponse> = {
     }
     for (const v of message.skipped) {
       InviteSkipped.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.wave !== 0) {
+      writer.uint32(24).int32(message.wave);
     }
     return writer;
   },
@@ -7170,6 +7396,14 @@ export const InvitePeopleResponse: MessageFns<InvitePeopleResponse> = {
             message.skipped.push(InviteSkipped.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.wave = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7188,6 +7422,7 @@ export const InvitePeopleResponse: MessageFns<InvitePeopleResponse> = {
       skipped: globalThis.Array.isArray(object?.skipped)
         ? object.skipped.map((e: any) => InviteSkipped.fromJSON(e))
         : [],
+      wave: isSet(object.wave) ? globalThis.Number(object.wave) : 0,
     };
   },
 
@@ -7199,6 +7434,9 @@ export const InvitePeopleResponse: MessageFns<InvitePeopleResponse> = {
     if (message.skipped?.length) {
       obj.skipped = message.skipped.map((e) => InviteSkipped.toJSON(e));
     }
+    if (message.wave !== 0) {
+      obj.wave = Math.round(message.wave);
+    }
     return obj;
   },
 
@@ -7209,6 +7447,7 @@ export const InvitePeopleResponse: MessageFns<InvitePeopleResponse> = {
     const message = createBaseInvitePeopleResponse();
     message.sent = object.sent ?? 0;
     message.skipped = object.skipped?.map((e) => InviteSkipped.fromPartial(e)) || [];
+    message.wave = object.wave ?? 0;
     return message;
   },
 };
@@ -7294,6 +7533,1017 @@ export const InviteSkipped: MessageFns<InviteSkipped> = {
     const message = createBaseInviteSkipped();
     message.id = object.id ?? "";
     message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseGetInvitationsRequest(): GetInvitationsRequest {
+  return {};
+}
+
+export const GetInvitationsRequest: MessageFns<GetInvitationsRequest> = {
+  encode(_: GetInvitationsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetInvitationsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetInvitationsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetInvitationsRequest {
+    return {};
+  },
+
+  toJSON(_: GetInvitationsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetInvitationsRequest>): GetInvitationsRequest {
+    return GetInvitationsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetInvitationsRequest>): GetInvitationsRequest {
+    const message = createBaseGetInvitationsRequest();
+    return message;
+  },
+};
+
+function createBaseGetInvitationsResponse(): GetInvitationsResponse {
+  return { waiting: [], nextWave: 0, waves: [], previews: [] };
+}
+
+export const GetInvitationsResponse: MessageFns<GetInvitationsResponse> = {
+  encode(message: GetInvitationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.waiting) {
+      WaitingPerson.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.nextWave !== 0) {
+      writer.uint32(16).int32(message.nextWave);
+    }
+    for (const v of message.waves) {
+      InvitationWave.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.previews) {
+      InvitationPreview.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetInvitationsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetInvitationsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.waiting.push(WaitingPerson.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.nextWave = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.waves.push(InvitationWave.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.previews.push(InvitationPreview.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetInvitationsResponse {
+    return {
+      waiting: globalThis.Array.isArray(object?.waiting)
+        ? object.waiting.map((e: any) => WaitingPerson.fromJSON(e))
+        : [],
+      nextWave: isSet(object.nextWave)
+        ? globalThis.Number(object.nextWave)
+        : isSet(object.next_wave)
+        ? globalThis.Number(object.next_wave)
+        : 0,
+      waves: globalThis.Array.isArray(object?.waves) ? object.waves.map((e: any) => InvitationWave.fromJSON(e)) : [],
+      previews: globalThis.Array.isArray(object?.previews)
+        ? object.previews.map((e: any) => InvitationPreview.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetInvitationsResponse): unknown {
+    const obj: any = {};
+    if (message.waiting?.length) {
+      obj.waiting = message.waiting.map((e) => WaitingPerson.toJSON(e));
+    }
+    if (message.nextWave !== 0) {
+      obj.nextWave = Math.round(message.nextWave);
+    }
+    if (message.waves?.length) {
+      obj.waves = message.waves.map((e) => InvitationWave.toJSON(e));
+    }
+    if (message.previews?.length) {
+      obj.previews = message.previews.map((e) => InvitationPreview.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetInvitationsResponse>): GetInvitationsResponse {
+    return GetInvitationsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetInvitationsResponse>): GetInvitationsResponse {
+    const message = createBaseGetInvitationsResponse();
+    message.waiting = object.waiting?.map((e) => WaitingPerson.fromPartial(e)) || [];
+    message.nextWave = object.nextWave ?? 0;
+    message.waves = object.waves?.map((e) => InvitationWave.fromPartial(e)) || [];
+    message.previews = object.previews?.map((e) => InvitationPreview.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseWaitingPerson(): WaitingPerson {
+  return { id: "", group: 0, name: "", email: "", locale: "", noOwnAddress: false };
+}
+
+export const WaitingPerson: MessageFns<WaitingPerson> = {
+  encode(message: WaitingPerson, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.group !== 0) {
+      writer.uint32(16).int32(message.group);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.email !== "") {
+      writer.uint32(34).string(message.email);
+    }
+    if (message.locale !== "") {
+      writer.uint32(42).string(message.locale);
+    }
+    if (message.noOwnAddress !== false) {
+      writer.uint32(48).bool(message.noOwnAddress);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WaitingPerson {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWaitingPerson();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.group = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.locale = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.noOwnAddress = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WaitingPerson {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      group: isSet(object.group) ? invitationGroupFromJSON(object.group) : 0,
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
+      noOwnAddress: isSet(object.noOwnAddress)
+        ? globalThis.Boolean(object.noOwnAddress)
+        : isSet(object.no_own_address)
+        ? globalThis.Boolean(object.no_own_address)
+        : false,
+    };
+  },
+
+  toJSON(message: WaitingPerson): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.group !== 0) {
+      obj.group = invitationGroupToJSON(message.group);
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.locale !== "") {
+      obj.locale = message.locale;
+    }
+    if (message.noOwnAddress !== false) {
+      obj.noOwnAddress = message.noOwnAddress;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WaitingPerson>): WaitingPerson {
+    return WaitingPerson.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WaitingPerson>): WaitingPerson {
+    const message = createBaseWaitingPerson();
+    message.id = object.id ?? "";
+    message.group = object.group ?? 0;
+    message.name = object.name ?? "";
+    message.email = object.email ?? "";
+    message.locale = object.locale ?? "";
+    message.noOwnAddress = object.noOwnAddress ?? false;
+    return message;
+  },
+};
+
+function createBaseInvitationWave(): InvitationWave {
+  return {
+    id: "",
+    number: 0,
+    sentAt: undefined,
+    groups: [],
+    sent: 0,
+    accepted: 0,
+    open: 0,
+    undeliverable: 0,
+    resent: false,
+  };
+}
+
+export const InvitationWave: MessageFns<InvitationWave> = {
+  encode(message: InvitationWave, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.number !== 0) {
+      writer.uint32(16).int32(message.number);
+    }
+    if (message.sentAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.sentAt), writer.uint32(26).fork()).join();
+    }
+    if (message.groups.length !== 0) {
+      writer.uint32(34).fork();
+      for (const v of message.groups) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.sent !== 0) {
+      writer.uint32(40).int32(message.sent);
+    }
+    if (message.accepted !== 0) {
+      writer.uint32(48).int32(message.accepted);
+    }
+    if (message.open !== 0) {
+      writer.uint32(56).int32(message.open);
+    }
+    if (message.undeliverable !== 0) {
+      writer.uint32(64).int32(message.undeliverable);
+    }
+    if (message.resent !== false) {
+      writer.uint32(72).bool(message.resent);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): InvitationWave {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseInvitationWave();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.sentAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag === 32) {
+              message.groups.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 34) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.groups.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.sent = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.accepted = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.open = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.undeliverable = reader.int32();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.resent = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): InvitationWave {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
+      sentAt: isSet(object.sentAt)
+        ? fromJsonTimestamp(object.sentAt)
+        : isSet(object.sent_at)
+        ? fromJsonTimestamp(object.sent_at)
+        : undefined,
+      groups: globalThis.Array.isArray(object?.groups) ? object.groups.map((e: any) => invitationGroupFromJSON(e)) : [],
+      sent: isSet(object.sent) ? globalThis.Number(object.sent) : 0,
+      accepted: isSet(object.accepted) ? globalThis.Number(object.accepted) : 0,
+      open: isSet(object.open) ? globalThis.Number(object.open) : 0,
+      undeliverable: isSet(object.undeliverable) ? globalThis.Number(object.undeliverable) : 0,
+      resent: isSet(object.resent) ? globalThis.Boolean(object.resent) : false,
+    };
+  },
+
+  toJSON(message: InvitationWave): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
+    if (message.sentAt !== undefined) {
+      obj.sentAt = message.sentAt.toISOString();
+    }
+    if (message.groups?.length) {
+      obj.groups = message.groups.map((e) => invitationGroupToJSON(e));
+    }
+    if (message.sent !== 0) {
+      obj.sent = Math.round(message.sent);
+    }
+    if (message.accepted !== 0) {
+      obj.accepted = Math.round(message.accepted);
+    }
+    if (message.open !== 0) {
+      obj.open = Math.round(message.open);
+    }
+    if (message.undeliverable !== 0) {
+      obj.undeliverable = Math.round(message.undeliverable);
+    }
+    if (message.resent !== false) {
+      obj.resent = message.resent;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<InvitationWave>): InvitationWave {
+    return InvitationWave.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<InvitationWave>): InvitationWave {
+    const message = createBaseInvitationWave();
+    message.id = object.id ?? "";
+    message.number = object.number ?? 0;
+    message.sentAt = object.sentAt ?? undefined;
+    message.groups = object.groups?.map((e) => e) || [];
+    message.sent = object.sent ?? 0;
+    message.accepted = object.accepted ?? 0;
+    message.open = object.open ?? 0;
+    message.undeliverable = object.undeliverable ?? 0;
+    message.resent = object.resent ?? false;
+    return message;
+  },
+};
+
+function createBaseInvitationPreview(): InvitationPreview {
+  return { locale: "", subject: "", text: "" };
+}
+
+export const InvitationPreview: MessageFns<InvitationPreview> = {
+  encode(message: InvitationPreview, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.locale !== "") {
+      writer.uint32(10).string(message.locale);
+    }
+    if (message.subject !== "") {
+      writer.uint32(18).string(message.subject);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): InvitationPreview {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseInvitationPreview();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.locale = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.subject = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): InvitationPreview {
+    return {
+      locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
+      subject: isSet(object.subject) ? globalThis.String(object.subject) : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: InvitationPreview): unknown {
+    const obj: any = {};
+    if (message.locale !== "") {
+      obj.locale = message.locale;
+    }
+    if (message.subject !== "") {
+      obj.subject = message.subject;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<InvitationPreview>): InvitationPreview {
+    return InvitationPreview.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<InvitationPreview>): InvitationPreview {
+    const message = createBaseInvitationPreview();
+    message.locale = object.locale ?? "";
+    message.subject = object.subject ?? "";
+    message.text = object.text ?? "";
+    return message;
+  },
+};
+
+function createBaseResendInvitationsRequest(): ResendInvitationsRequest {
+  return { idempotencyKey: "", waveId: "", personId: "" };
+}
+
+export const ResendInvitationsRequest: MessageFns<ResendInvitationsRequest> = {
+  encode(message: ResendInvitationsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.waveId !== "") {
+      writer.uint32(18).string(message.waveId);
+    }
+    if (message.personId !== "") {
+      writer.uint32(26).string(message.personId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResendInvitationsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseResendInvitationsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.waveId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.personId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ResendInvitationsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      waveId: isSet(object.waveId)
+        ? globalThis.String(object.waveId)
+        : isSet(object.wave_id)
+        ? globalThis.String(object.wave_id)
+        : "",
+      personId: isSet(object.personId)
+        ? globalThis.String(object.personId)
+        : isSet(object.person_id)
+        ? globalThis.String(object.person_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ResendInvitationsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.waveId !== "") {
+      obj.waveId = message.waveId;
+    }
+    if (message.personId !== "") {
+      obj.personId = message.personId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ResendInvitationsRequest>): ResendInvitationsRequest {
+    return ResendInvitationsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ResendInvitationsRequest>): ResendInvitationsRequest {
+    const message = createBaseResendInvitationsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.waveId = object.waveId ?? "";
+    message.personId = object.personId ?? "";
+    return message;
+  },
+};
+
+function createBaseResendInvitationsResponse(): ResendInvitationsResponse {
+  return { sent: 0, undeliverable: 0 };
+}
+
+export const ResendInvitationsResponse: MessageFns<ResendInvitationsResponse> = {
+  encode(message: ResendInvitationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sent !== 0) {
+      writer.uint32(8).int32(message.sent);
+    }
+    if (message.undeliverable !== 0) {
+      writer.uint32(16).int32(message.undeliverable);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResendInvitationsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseResendInvitationsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.sent = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.undeliverable = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ResendInvitationsResponse {
+    return {
+      sent: isSet(object.sent) ? globalThis.Number(object.sent) : 0,
+      undeliverable: isSet(object.undeliverable) ? globalThis.Number(object.undeliverable) : 0,
+    };
+  },
+
+  toJSON(message: ResendInvitationsResponse): unknown {
+    const obj: any = {};
+    if (message.sent !== 0) {
+      obj.sent = Math.round(message.sent);
+    }
+    if (message.undeliverable !== 0) {
+      obj.undeliverable = Math.round(message.undeliverable);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ResendInvitationsResponse>): ResendInvitationsResponse {
+    return ResendInvitationsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ResendInvitationsResponse>): ResendInvitationsResponse {
+    const message = createBaseResendInvitationsResponse();
+    message.sent = object.sent ?? 0;
+    message.undeliverable = object.undeliverable ?? 0;
+    return message;
+  },
+};
+
+function createBaseCorrectEmailRequest(): CorrectEmailRequest {
+  return { idempotencyKey: "", id: "", email: "" };
+}
+
+export const CorrectEmailRequest: MessageFns<CorrectEmailRequest> = {
+  encode(message: CorrectEmailRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.email !== "") {
+      writer.uint32(26).string(message.email);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CorrectEmailRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCorrectEmailRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CorrectEmailRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+    };
+  },
+
+  toJSON(message: CorrectEmailRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CorrectEmailRequest>): CorrectEmailRequest {
+    return CorrectEmailRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CorrectEmailRequest>): CorrectEmailRequest {
+    const message = createBaseCorrectEmailRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    message.email = object.email ?? "";
+    return message;
+  },
+};
+
+function createBaseCorrectEmailResponse(): CorrectEmailResponse {
+  return {};
+}
+
+export const CorrectEmailResponse: MessageFns<CorrectEmailResponse> = {
+  encode(_: CorrectEmailResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CorrectEmailResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCorrectEmailResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): CorrectEmailResponse {
+    return {};
+  },
+
+  toJSON(_: CorrectEmailResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<CorrectEmailResponse>): CorrectEmailResponse {
+    return CorrectEmailResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<CorrectEmailResponse>): CorrectEmailResponse {
+    const message = createBaseCorrectEmailResponse();
     return message;
   },
 };
@@ -7505,12 +8755,56 @@ export const MasterDataServiceDefinition = {
      * working). A student from the login grade on gets her own account here, only with an address no
      * other account uses. A person who cannot be invited is skipped with the reason; the others are
      * sent. Every invitation is audited; the office's pages follow live.
+     *
+     * The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
+     * invitations page or from the people list; a person whose address the mail server refused is
+     * skipped ("undeliverable") until the address is corrected.
      */
     invitePeople: {
       name: "InvitePeople",
       requestType: InvitePeopleRequest as typeof InvitePeopleRequest,
       requestStream: false,
       responseType: InvitePeopleResponse as typeof InvitePeopleResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
+     * the invitation email in each language of them, and the sent waves with what became of them.
+     */
+    getInvitations: {
+      name: "GetInvitations",
+      requestType: GetInvitationsRequest as typeof GetInvitationsRequest,
+      requestStream: false,
+      responseType: GetInvitationsResponse as typeof GetInvitationsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
+     * days, the old one stops working; accepted invitations and addresses the mail server refused are
+     * left out. NOT_FOUND for an unknown wave or person, FAILED_PRECONDITION "not_invited" when the
+     * person's invitation is not open.
+     */
+    resendInvitations: {
+      name: "ResendInvitations",
+      requestType: ResendInvitationsRequest as typeof ResendInvitationsRequest,
+      requestStream: false,
+      responseType: ResendInvitationsResponse as typeof ResendInvitationsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
+     * again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
+     * "deliverable" when the address was not refused, ALREADY_EXISTS "email" when another account has
+     * it, INVALID_ARGUMENT "email" for a bad address.
+     */
+    correctEmail: {
+      name: "CorrectEmail",
+      requestType: CorrectEmailRequest as typeof CorrectEmailRequest,
+      requestStream: false,
+      responseType: CorrectEmailResponse as typeof CorrectEmailResponse,
       responseStream: false,
       options: {},
     },

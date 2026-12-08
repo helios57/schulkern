@@ -35,6 +35,8 @@ const (
 	SkipNoLogin     = "no_login"
 	SkipNoEmail     = "no_email"
 	SkipSharedEmail = "shared_email"
+	// SkipUndeliverable: the mail server refused the address; it must be corrected first (UJ-17.S16).
+	SkipUndeliverable = "undeliverable"
 )
 
 // MaxInvite is the most people one command invites (a page of the list holds fewer).
@@ -43,77 +45,110 @@ const MaxInvite = 500
 // Skipped is a person who got no invitation.
 type Skipped struct{ ID, Reason string }
 
-// Invite sends the people with these IDs their invitation. It returns how many were sent and who
-// was skipped; ErrNotFound for an ID that is no person. now is the instant of the injected clock,
-// today the school's date.
-func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids []string) (int, []Skipped, error) {
-	sent := 0
+// Wave is a sent invitation wave (slice 1A.7): its number and how many invitations left with it.
+// Number is 0 when nobody was invited (no wave is made then).
+type Wave struct{ Number, Sent int }
+
+// Invite sends the people with these IDs their invitation, as one new wave (slice 1A.7, UJ-17.S14,
+// E11). It returns the wave and who was skipped; ErrNotFound for an ID that is no person. now is the
+// instant of the injected clock, today the school's date.
+func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids []string) (Wave, []Skipped, error) {
+	var wave Wave
+	var waveID string
 	var skipped []Skipped
+	groups := map[Group]bool{}
 	seen := map[string]bool{}
 	for _, id := range ids {
 		if seen[id] {
 			continue
 		}
 		seen[id] = true
-		reason, err := inviteOne(ctx, db, now, today, actor, id)
+		reason, userID, group, err := inviteOne(ctx, db, now, today, actor, id)
 		if err != nil {
-			return 0, nil, err
+			return Wave{}, nil, err
 		}
 		if reason != "" {
 			skipped = append(skipped, Skipped{ID: id, Reason: reason})
 			continue
 		}
-		sent++
+		if waveID == "" {
+			if waveID, wave.Number, err = newWave(ctx, db, now, actor.UserID); err != nil {
+				return Wave{}, nil, err
+			}
+		}
+		if err := joinWave(ctx, db, now, waveID, userID); err != nil {
+			return Wave{}, nil, err
+		}
+		groups[group] = true
+		wave.Sent++
 	}
-	return sent, skipped, nil
+	if waveID != "" {
+		var names []string
+		for _, g := range allGroups {
+			if groups[g] {
+				names = append(names, string(g))
+			}
+		}
+		if _, err := db.Exec(ctx, `UPDATE invitation_waves SET sent = $2, groups = $3 WHERE wave_id = $1::uuid`, waveID, wave.Sent, names); err != nil {
+			return Wave{}, nil, fmt.Errorf("people: counting a wave: %w", err)
+		}
+	}
+	return wave, skipped, nil
 }
 
-// inviteOne invites one person, or returns why not.
-func inviteOne(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string) (string, error) {
+// inviteOne invites one person, or returns why not. It returns the account and the person's group.
+func inviteOne(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string) (string, string, Group, error) {
 	if !isUUID(id) {
-		return "", ErrNotFound
+		return "", "", "", ErrNotFound
 	}
 	var kind string
+	var roles int32
 	var userID, email *string
 	err := db.QueryRow(ctx, `
-		SELECT 'STUDENT', user_id::text, email::text FROM students WHERE student_id = $1::uuid
-		UNION ALL SELECT 'GUARDIAN', user_id::text, NULL FROM guardians WHERE guardian_id = $1::uuid
-		UNION ALL SELECT 'STAFF', user_id::text, NULL FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0
-		LIMIT 1`, id, int32(staffMask)).Scan(&kind, &userID, &email)
+		SELECT 'STUDENT', user_id::text, email::text, 0 FROM students WHERE student_id = $1::uuid
+		UNION ALL SELECT 'GUARDIAN', user_id::text, NULL, 0 FROM guardians WHERE guardian_id = $1::uuid
+		UNION ALL SELECT 'STAFF', user_id::text, NULL, roles FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0
+		LIMIT 1`, id, int32(staffMask)).Scan(&kind, &userID, &email, &roles)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrNotFound
+		return "", "", "", ErrNotFound
 	}
 	if err != nil {
-		return "", fmt.Errorf("people: reading a person to invite: %w", err)
+		return "", "", "", fmt.Errorf("people: reading a person to invite: %w", err)
 	}
+	group := groupOf(Kind(kind), authz.Role(roles))
 	before := ""
 	if userID == nil {
 		// A student without an account: hers is created with the invitation.
 		created, reason, err := studentAccount(ctx, db, now, today, id, email)
 		if err != nil || reason != "" {
-			return reason, err
+			return reason, "", "", err
 		}
 		userID = &created
 	} else {
-		err := db.QueryRow(ctx, `SELECT status FROM users WHERE user_id = $1::uuid FOR UPDATE`, *userID).Scan(&before)
+		var rejected bool
+		err := db.QueryRow(ctx, `
+			SELECT status, EXISTS (SELECT 1 FROM email_delivery_status d WHERE d.user_id = u.user_id AND d.status = 'REJECTED')
+			FROM users u WHERE user_id = $1::uuid FOR UPDATE`, *userID).Scan(&before, &rejected)
 		if err != nil {
-			return "", fmt.Errorf("people: reading an account to invite: %w", err)
+			return "", "", "", fmt.Errorf("people: reading an account to invite: %w", err)
 		}
-		switch before {
-		case "ACTIVE":
-			return SkipActive, nil
-		case "LOCKED":
-			return SkipLocked, nil
+		switch {
+		case before == "ACTIVE":
+			return SkipActive, "", "", nil
+		case before == "LOCKED":
+			return SkipLocked, "", "", nil
+		case rejected:
+			return SkipUndeliverable, "", "", nil
 		}
 		if _, err := db.Exec(ctx, `UPDATE users SET status = 'INVITED', updated_at = $2 WHERE user_id = $1::uuid`, *userID, now); err != nil {
-			return "", fmt.Errorf("people: inviting an account: %w", err)
+			return "", "", "", fmt.Errorf("people: inviting an account: %w", err)
 		}
 	}
 	if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.InvitationSent,
 		SubjectKind: audit.Kind(kind), SubjectID: id, Field: "status", Before: before, After: "INVITED"}); err != nil {
-		return "", err
+		return "", "", "", err
 	}
-	return "", auth.EnqueueInvitation(ctx, db, now, *userID, actor.UserID)
+	return "", *userID, group, auth.EnqueueInvitation(ctx, db, now, *userID, actor.UserID)
 }
 
 // studentAccount creates the own account of a student who has none: from the login grade on, with
@@ -170,11 +205,11 @@ func (s *Service) InvitePeople(ctx context.Context, req *corev1.InvitePeopleRequ
 	}
 	out := &corev1.InvitePeopleResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "InvitePeople", out, func(tx pgx.Tx, now time.Time) error {
-		sent, skipped, err := Invite(ctx, tx, now, s.today(), actorOf(p), ids)
+		wave, skipped, err := Invite(ctx, tx, now, s.today(), actorOf(p), ids)
 		if err != nil {
 			return err
 		}
-		out.Sent = int32(sent)
+		out.Sent, out.Wave = int32(wave.Sent), int32(wave.Number)
 		for _, k := range skipped {
 			out.Skipped = append(out.Skipped, &corev1.InviteSkipped{Id: k.ID, Reason: k.Reason})
 		}
@@ -195,9 +230,23 @@ func (s *Service) InvitePeople(ctx context.Context, req *corev1.InvitePeopleRequ
 }
 
 // InvitationAccepted announces an accepted invitation to the office's open pages (the dashboard's
-// open invitations, the person's status): internal/core/auth runs it in the transaction of the
-// acceptance (auth.Service.OnInvitationAccepted). Nobody is told personally.
+// open invitations, the person's status) and marks it accepted in its wave: internal/core/auth runs it
+// in the transaction of the acceptance (auth.Service.OnInvitationAccepted). Nobody is told personally.
 func InvitationAccepted(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
+	if _, err := db.Exec(ctx, `UPDATE invitation_wave_members SET accepted_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
+		return fmt.Errorf("people: marking an invitation accepted: %w", err)
+	}
+	return accountChanged(ctx, db, now, userID)
+}
+
+// InvitationUndeliverable announces a hard bounce of an invitation to the office's open pages (the
+// wave's count, the person's status, the dashboard): internal/core/auth runs it in the transaction
+// that records it (auth.Service.OnInvitationUndeliverable, UJ-17.S16).
+func InvitationUndeliverable(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
+	return accountChanged(ctx, db, now, userID)
+}
+
+func accountChanged(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
 	payload, err := proto.Marshal(&corev1.PeopleChanged{})
 	if err != nil {
 		return err

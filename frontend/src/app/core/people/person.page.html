@@ -294,7 +294,62 @@
           <dd data-e2e="people.person.account.secondFactor">{{ secondFactor(p) }}</dd>
           <dt>{{ i18n.t('people.account.lastSignIn') }}</dt>
           <dd class="sk-num" data-e2e="people.person.account.lastSignIn">{{ lastSignIn(p) }}</dd>
+          <dt>{{ i18n.t('people.account.wave') }}</dt>
+          <dd class="sk-num" data-e2e="people.person.account.wave">{{ waveText(p) }}</dd>
         </dl>
+        @if (invited()) {
+          <div class="sk-vstack sk-vstack--tight">
+            <div>
+              <button skButton [disabled]="busy()" (click)="reinvite(p)" data-e2e="people.person.reinvite">
+                <sk-icon name="send" />{{ i18n.t('people.person.reinvite') }}
+              </button>
+            </div>
+            @if (reinvited()) {
+              <span class="sk-sm sk-muted" role="status" data-e2e="people.person.reinvited">{{
+                i18n.t('people.person.reinvited')
+              }}</span>
+            }
+          </div>
+        }
+        @if (undeliverable()) {
+          <form
+            class="sk-vstack sk-vstack--tight"
+            (submit)="$event.preventDefault(); correctEmail(p)"
+            data-e2e="people.person.correctEmail"
+          >
+            <p class="sk-sm sk-m0">{{ i18n.t('people.person.correctEmailLead', { email: p.email }) }}</p>
+            <div class="sk-field">
+              <label class="sk-label" for="pd-email">{{ i18n.t('people.person.newEmail') }}</label>
+              <input
+                class="sk-input"
+                id="pd-email"
+                type="email"
+                autocomplete="off"
+                [value]="newEmail()"
+                (input)="newEmail.set(typed($event))"
+                [attr.aria-invalid]="emailError() ? 'true' : null"
+                [attr.aria-describedby]="emailError() ? 'pd-email-e' : null"
+                data-e2e="people.person.newEmail"
+              />
+              @if (emailError(); as e) {
+                <div class="sk-error" id="pd-email-e" data-e2e="people.person.newEmail.error">
+                  <sk-icon name="alert" />{{ i18n.t(e.key, e.params) }}
+                </div>
+              }
+            </div>
+            <div>
+              <button
+                skButton
+                variant="primary"
+                type="submit"
+                [disabled]="busy()"
+                data-e2e="people.person.correctEmail.save"
+              >
+                {{ i18n.t('people.person.correctEmailSave') }}
+              </button>
+            </div>
+          </form>
+        }
       </section>
 
       @if (student()) {

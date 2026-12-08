@@ -79,7 +79,24 @@ service MasterDataService {
   // working). A student from the login grade on gets her own account here, only with an address no
   // other account uses. A person who cannot be invited is skipped with the reason; the others are
   // sent. Every invitation is audited; the office's pages follow live.
+  //
+  // The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
+  // invitations page or from the people list; a person whose address the mail server refused is
+  // skipped ("undeliverable") until the address is corrected.
   rpc InvitePeople(InvitePeopleRequest) returns (InvitePeopleResponse);
+  // The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
+  // the invitation email in each language of them, and the sent waves with what became of them.
+  rpc GetInvitations(GetInvitationsRequest) returns (GetInvitationsResponse);
+  // Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
+  // days, the old one stops working; accepted invitations and addresses the mail server refused are
+  // left out. NOT_FOUND for an unknown wave or person, FAILED_PRECONDITION "not_invited" when the
+  // person's invitation is not open.
+  rpc ResendInvitations(ResendInvitationsRequest) returns (ResendInvitationsResponse);
+  // Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
+  // again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
+  // "deliverable" when the address was not refused, ALREADY_EXISTS "email" when another account has
+  // it, INVALID_ARGUMENT "email" for a bad address.
+  rpc CorrectEmail(CorrectEmailRequest) returns (CorrectEmailResponse);
 }
 
 // The three groups of the people list.
@@ -100,6 +117,8 @@ enum PersonStatus {
   // A student below the login grade: the guardians act for the child.
   PERSON_STATUS_NO_LOGIN = 4;
   PERSON_STATUS_LOCKED = 5;
+  // Invited, and the mail server refused the address (slice 1A.7, UJ-17.S16).
+  PERSON_STATUS_UNDELIVERABLE = 6;
 }
 
 // The rights of a guardian for one child (AGENTS.md §5).
@@ -123,6 +142,8 @@ message GetDashboardResponse {
   repeated AuditEntry recent_audit = 3;
   // Whether the caller may read the audit trail (the section is shown only then).
   bool audit_visible = 4;
+  // Invited people whose address the mail server refused (slice 1A.7, UJ-17.S16).
+  int32 undeliverable = 5;
 }
 
 // An entry of the administrative audit trail with the names as they are now.
@@ -282,6 +303,11 @@ message Account {
   // The person has an account that can be locked (a student below the login grade or before her
   // invitation has none).
   bool has_account = 6;
+  // The wave that last invited the person (0 for none), when its link last left and when she
+  // accepted it (slice 1A.7, UJ-17.S15).
+  int32 wave = 7;
+  google.protobuf.Timestamp invited_at = 8;
+  google.protobuf.Timestamp accepted_at = 9;
 }
 
 message GuardianLink {
@@ -536,12 +562,97 @@ message InvitePeopleResponse {
   // How many invitations were sent.
   int32 sent = 1;
   repeated InviteSkipped skipped = 2;
+  // The number of the wave they went out with; 0 when none was sent.
+  int32 wave = 3;
 }
 
 // A person who got no invitation, and why: "active" (signs in already), "locked", "no_login" (a
 // student below the login grade), "no_email" (a student without an address) or "shared_email" (a
-// student whose address another account uses).
+// student whose address another account uses) or "undeliverable" (the mail server refused the
+// address; slice 1A.7).
 message InviteSkipped {
   string id = 1;
   string reason = 2;
 }
+
+// The groups of the invitations page.
+enum InvitationGroup {
+  INVITATION_GROUP_UNSPECIFIED = 0;
+  // Students from the login grade on.
+  INVITATION_GROUP_STUDENTS = 1;
+  INVITATION_GROUP_GUARDIANS = 2;
+  INVITATION_GROUP_TEACHERS = 3;
+  // The other staff.
+  INVITATION_GROUP_STAFF = 4;
+}
+
+message GetInvitationsRequest {}
+
+message GetInvitationsResponse {
+  // Who waits for an invitation, by group and last name.
+  repeated WaitingPerson waiting = 1;
+  // The number the next wave gets.
+  int32 next_wave = 2;
+  // The sent waves, newest first.
+  repeated InvitationWave waves = 3;
+  // The invitation email in each language of the people waiting (the link's secret left out).
+  repeated InvitationPreview previews = 4;
+}
+
+// A person without an invitation.
+message WaitingPerson {
+  // The student's, guardian's or staff member's ID.
+  string id = 1;
+  InvitationGroup group = 2;
+  string name = 3;
+  string email = 4;
+  // de-CH, fr-CH, it-CH or en: the language of her email.
+  string locale = 5;
+  // A student whose address another account uses, or who has none: "Keine eigene Anmeldeadresse",
+  // she gets no invitation.
+  bool no_own_address = 6;
+}
+
+message InvitationWave {
+  string id = 1;
+  int32 number = 2;
+  google.protobuf.Timestamp sent_at = 3;
+  repeated InvitationGroup groups = 4;
+  // How many invitations left with it.
+  int32 sent = 5;
+  // Its invitations as they are now.
+  int32 accepted = 6;
+  int32 open = 7;
+  // Refused by the mail server.
+  int32 undeliverable = 8;
+  // Its open invitations were sent again, less than 7 days ago.
+  bool resent = 9;
+}
+
+message InvitationPreview {
+  string locale = 1;
+  string subject = 2;
+  string text = 3;
+}
+
+message ResendInvitationsRequest {
+  string idempotency_key = 1;
+  // One of them: a wave, or a person (a student's, guardian's or staff member's ID).
+  string wave_id = 2;
+  string person_id = 3;
+}
+
+message ResendInvitationsResponse {
+  int32 sent = 1;
+  // Open invitations left out because the mail server refused their address.
+  int32 undeliverable = 2;
+}
+
+message CorrectEmailRequest {
+  string idempotency_key = 1;
+  // The person: a student's, guardian's or staff member's ID.
+  string id = 2;
+  string email = 3;
+}
+
+message CorrectEmailResponse {}

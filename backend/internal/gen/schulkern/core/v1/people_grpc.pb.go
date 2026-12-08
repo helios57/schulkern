@@ -23,23 +23,26 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MasterDataService_GetDashboard_FullMethodName     = "/schulkern.core.v1.MasterDataService/GetDashboard"
-	MasterDataService_ListPeople_FullMethodName       = "/schulkern.core.v1.MasterDataService/ListPeople"
-	MasterDataService_GetPerson_FullMethodName        = "/schulkern.core.v1.MasterDataService/GetPerson"
-	MasterDataService_ListClasses_FullMethodName      = "/schulkern.core.v1.MasterDataService/ListClasses"
-	MasterDataService_GetCoaching_FullMethodName      = "/schulkern.core.v1.MasterDataService/GetCoaching"
-	MasterDataService_MoveCoachees_FullMethodName     = "/schulkern.core.v1.MasterDataService/MoveCoachees"
-	MasterDataService_CreateStudent_FullMethodName    = "/schulkern.core.v1.MasterDataService/CreateStudent"
-	MasterDataService_CreateStaff_FullMethodName      = "/schulkern.core.v1.MasterDataService/CreateStaff"
-	MasterDataService_UpdateStudent_FullMethodName    = "/schulkern.core.v1.MasterDataService/UpdateStudent"
-	MasterDataService_RemoveCorrection_FullMethodName = "/schulkern.core.v1.MasterDataService/RemoveCorrection"
-	MasterDataService_LinkGuardian_FullMethodName     = "/schulkern.core.v1.MasterDataService/LinkGuardian"
-	MasterDataService_SetGuardianFlags_FullMethodName = "/schulkern.core.v1.MasterDataService/SetGuardianFlags"
-	MasterDataService_UnlinkGuardian_FullMethodName   = "/schulkern.core.v1.MasterDataService/UnlinkGuardian"
-	MasterDataService_LockAccount_FullMethodName      = "/schulkern.core.v1.MasterDataService/LockAccount"
-	MasterDataService_UnlockAccount_FullMethodName    = "/schulkern.core.v1.MasterDataService/UnlockAccount"
-	MasterDataService_SetRoles_FullMethodName         = "/schulkern.core.v1.MasterDataService/SetRoles"
-	MasterDataService_InvitePeople_FullMethodName     = "/schulkern.core.v1.MasterDataService/InvitePeople"
+	MasterDataService_GetDashboard_FullMethodName      = "/schulkern.core.v1.MasterDataService/GetDashboard"
+	MasterDataService_ListPeople_FullMethodName        = "/schulkern.core.v1.MasterDataService/ListPeople"
+	MasterDataService_GetPerson_FullMethodName         = "/schulkern.core.v1.MasterDataService/GetPerson"
+	MasterDataService_ListClasses_FullMethodName       = "/schulkern.core.v1.MasterDataService/ListClasses"
+	MasterDataService_GetCoaching_FullMethodName       = "/schulkern.core.v1.MasterDataService/GetCoaching"
+	MasterDataService_MoveCoachees_FullMethodName      = "/schulkern.core.v1.MasterDataService/MoveCoachees"
+	MasterDataService_CreateStudent_FullMethodName     = "/schulkern.core.v1.MasterDataService/CreateStudent"
+	MasterDataService_CreateStaff_FullMethodName       = "/schulkern.core.v1.MasterDataService/CreateStaff"
+	MasterDataService_UpdateStudent_FullMethodName     = "/schulkern.core.v1.MasterDataService/UpdateStudent"
+	MasterDataService_RemoveCorrection_FullMethodName  = "/schulkern.core.v1.MasterDataService/RemoveCorrection"
+	MasterDataService_LinkGuardian_FullMethodName      = "/schulkern.core.v1.MasterDataService/LinkGuardian"
+	MasterDataService_SetGuardianFlags_FullMethodName  = "/schulkern.core.v1.MasterDataService/SetGuardianFlags"
+	MasterDataService_UnlinkGuardian_FullMethodName    = "/schulkern.core.v1.MasterDataService/UnlinkGuardian"
+	MasterDataService_LockAccount_FullMethodName       = "/schulkern.core.v1.MasterDataService/LockAccount"
+	MasterDataService_UnlockAccount_FullMethodName     = "/schulkern.core.v1.MasterDataService/UnlockAccount"
+	MasterDataService_SetRoles_FullMethodName          = "/schulkern.core.v1.MasterDataService/SetRoles"
+	MasterDataService_InvitePeople_FullMethodName      = "/schulkern.core.v1.MasterDataService/InvitePeople"
+	MasterDataService_GetInvitations_FullMethodName    = "/schulkern.core.v1.MasterDataService/GetInvitations"
+	MasterDataService_ResendInvitations_FullMethodName = "/schulkern.core.v1.MasterDataService/ResendInvitations"
+	MasterDataService_CorrectEmail_FullMethodName      = "/schulkern.core.v1.MasterDataService/CorrectEmail"
 )
 
 // MasterDataServiceClient is the client API for MasterDataService service.
@@ -114,7 +117,24 @@ type MasterDataServiceClient interface {
 	// working). A student from the login grade on gets her own account here, only with an address no
 	// other account uses. A person who cannot be invited is skipped with the reason; the others are
 	// sent. Every invitation is audited; the office's pages follow live.
+	//
+	// The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
+	// invitations page or from the people list; a person whose address the mail server refused is
+	// skipped ("undeliverable") until the address is corrected.
 	InvitePeople(ctx context.Context, in *InvitePeopleRequest, opts ...grpc.CallOption) (*InvitePeopleResponse, error)
+	// The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
+	// the invitation email in each language of them, and the sent waves with what became of them.
+	GetInvitations(ctx context.Context, in *GetInvitationsRequest, opts ...grpc.CallOption) (*GetInvitationsResponse, error)
+	// Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
+	// days, the old one stops working; accepted invitations and addresses the mail server refused are
+	// left out. NOT_FOUND for an unknown wave or person, FAILED_PRECONDITION "not_invited" when the
+	// person's invitation is not open.
+	ResendInvitations(ctx context.Context, in *ResendInvitationsRequest, opts ...grpc.CallOption) (*ResendInvitationsResponse, error)
+	// Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
+	// again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
+	// "deliverable" when the address was not refused, ALREADY_EXISTS "email" when another account has
+	// it, INVALID_ARGUMENT "email" for a bad address.
+	CorrectEmail(ctx context.Context, in *CorrectEmailRequest, opts ...grpc.CallOption) (*CorrectEmailResponse, error)
 }
 
 type masterDataServiceClient struct {
@@ -295,6 +315,36 @@ func (c *masterDataServiceClient) InvitePeople(ctx context.Context, in *InvitePe
 	return out, nil
 }
 
+func (c *masterDataServiceClient) GetInvitations(ctx context.Context, in *GetInvitationsRequest, opts ...grpc.CallOption) (*GetInvitationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetInvitationsResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_GetInvitations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) ResendInvitations(ctx context.Context, in *ResendInvitationsRequest, opts ...grpc.CallOption) (*ResendInvitationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResendInvitationsResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_ResendInvitations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) CorrectEmail(ctx context.Context, in *CorrectEmailRequest, opts ...grpc.CallOption) (*CorrectEmailResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CorrectEmailResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_CorrectEmail_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MasterDataServiceServer is the server API for MasterDataService service.
 // All implementations must embed UnimplementedMasterDataServiceServer
 // for forward compatibility.
@@ -367,7 +417,24 @@ type MasterDataServiceServer interface {
 	// working). A student from the login grade on gets her own account here, only with an address no
 	// other account uses. A person who cannot be invited is skipped with the reason; the others are
 	// sent. Every invitation is audited; the office's pages follow live.
+	//
+	// The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
+	// invitations page or from the people list; a person whose address the mail server refused is
+	// skipped ("undeliverable") until the address is corrected.
 	InvitePeople(context.Context, *InvitePeopleRequest) (*InvitePeopleResponse, error)
+	// The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
+	// the invitation email in each language of them, and the sent waves with what became of them.
+	GetInvitations(context.Context, *GetInvitationsRequest) (*GetInvitationsResponse, error)
+	// Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
+	// days, the old one stops working; accepted invitations and addresses the mail server refused are
+	// left out. NOT_FOUND for an unknown wave or person, FAILED_PRECONDITION "not_invited" when the
+	// person's invitation is not open.
+	ResendInvitations(context.Context, *ResendInvitationsRequest) (*ResendInvitationsResponse, error)
+	// Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
+	// again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
+	// "deliverable" when the address was not refused, ALREADY_EXISTS "email" when another account has
+	// it, INVALID_ARGUMENT "email" for a bad address.
+	CorrectEmail(context.Context, *CorrectEmailRequest) (*CorrectEmailResponse, error)
 	mustEmbedUnimplementedMasterDataServiceServer()
 }
 
@@ -428,6 +495,15 @@ func (UnimplementedMasterDataServiceServer) SetRoles(context.Context, *SetRolesR
 }
 func (UnimplementedMasterDataServiceServer) InvitePeople(context.Context, *InvitePeopleRequest) (*InvitePeopleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method InvitePeople not implemented")
+}
+func (UnimplementedMasterDataServiceServer) GetInvitations(context.Context, *GetInvitationsRequest) (*GetInvitationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetInvitations not implemented")
+}
+func (UnimplementedMasterDataServiceServer) ResendInvitations(context.Context, *ResendInvitationsRequest) (*ResendInvitationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResendInvitations not implemented")
+}
+func (UnimplementedMasterDataServiceServer) CorrectEmail(context.Context, *CorrectEmailRequest) (*CorrectEmailResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CorrectEmail not implemented")
 }
 func (UnimplementedMasterDataServiceServer) mustEmbedUnimplementedMasterDataServiceServer() {}
 func (UnimplementedMasterDataServiceServer) testEmbeddedByValue()                           {}
@@ -756,6 +832,60 @@ func _MasterDataService_InvitePeople_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MasterDataService_GetInvitations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInvitationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).GetInvitations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_GetInvitations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).GetInvitations(ctx, req.(*GetInvitationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_ResendInvitations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResendInvitationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).ResendInvitations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_ResendInvitations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).ResendInvitations(ctx, req.(*ResendInvitationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_CorrectEmail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CorrectEmailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).CorrectEmail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_CorrectEmail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).CorrectEmail(ctx, req.(*CorrectEmailRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MasterDataService_ServiceDesc is the grpc.ServiceDesc for MasterDataService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -830,6 +960,18 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "InvitePeople",
 			Handler:    _MasterDataService_InvitePeople_Handler,
+		},
+		{
+			MethodName: "GetInvitations",
+			Handler:    _MasterDataService_GetInvitations_Handler,
+		},
+		{
+			MethodName: "ResendInvitations",
+			Handler:    _MasterDataService_ResendInvitations_Handler,
+		},
+		{
+			MethodName: "CorrectEmail",
+			Handler:    _MasterDataService_CorrectEmail_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -49,7 +49,33 @@
                 <sk-icon name="chevron" />
               </a>
             </li>
-          } @else if (!importIssue()) {
+          }
+          @if (undeliverable() > 0) {
+            <li>
+              <a
+                class="sk-row sk-db-row"
+                routerLink="/people"
+                [queryParams]="{ status: 'undeliverable', kind: 'guardians' }"
+                data-e2e="people.dashboard.undeliverable"
+              >
+                <sk-icon name="alert" class="sk-db-warn" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.dashboard.undeliverable.title">{{
+                    i18n.t(
+                      undeliverable() === 1
+                        ? 'people.dashboard.undeliverable.one'
+                        : 'people.dashboard.undeliverable.other',
+                      { n: undeliverable() }
+                    )
+                  }}</span>
+                  <span class="sk-xs sk-muted sk-block">{{ i18n.t('people.dashboard.undeliverable.hint') }}</span>
+                </span>
+                <span class="sk-live" role="img" [attr.aria-label]="i18n.t('people.live')"></span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
+          @if (!invitations() && !importIssue() && undeliverable() === 0) {
             <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
           }
         </ul>
@@ -64,6 +90,9 @@
         >
         <a skButton routerLink="/people" data-e2e="people.dashboard.people"
           ><sk-icon name="people" />{{ i18n.t('people.dashboard.people') }}</a
+        >
+        <a skButton routerLink="/people/invitations" data-e2e="people.dashboard.invitationsShortcut"
+          ><sk-icon name="send" />{{ i18n.t('people.dashboard.invitationsShortcut') }}</a
         >
         <a skButton routerLink="/people/import" data-e2e="people.dashboard.importShortcut"
           ><sk-icon name="import" />{{ i18n.t('people.dashboard.importShortcut') }}</a

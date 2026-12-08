@@ -1,0 +1,328 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="people.invitations.title">{{ i18n.t('people.invitations.title') }}</h1>
+    <div class="sk-sm sk-muted">{{ i18n.t('people.invitations.lead') }}</div>
+  </div>
+</header>
+
+<nav class="sk-tabs" [attr.aria-label]="i18n.t('people.tabs')">
+  <a class="sk-btn sk-btn--ghost" routerLink="/people" data-e2e="people.tab.list">{{ i18n.t('people.tab.list') }}</a>
+  <a
+    class="sk-btn sk-btn--ghost"
+    routerLink="/people/invitations"
+    aria-current="page"
+    data-e2e="people.tab.invitations"
+    >{{ i18n.t('people.tab.invitations') }}</a
+  >
+  <a class="sk-btn sk-btn--ghost" routerLink="/people/import" data-e2e="people.tab.import">{{
+    i18n.t('people.tab.import')
+  }}</a>
+</nav>
+
+@if (failed() && !data()) {
+  <p class="sk-error" role="alert">{{ i18n.t('people.loadFailed') }}</p>
+}
+
+@if (data(); as d) {
+  <section skCard class="sk-iv-new" aria-labelledby="iv-new" data-e2e="people.invitations.new">
+    <h2 class="sk-h2 sk-m0" id="iv-new" data-e2e="people.invitations.newTitle">
+      {{ i18n.t('people.invitations.new', { n: d.nextWave }) }}
+    </h2>
+
+    @if (sent(); as s) {
+      <div>
+        <span class="sk-toast" role="status" data-e2e="people.invitations.sent"
+          ><sk-icon name="check" />{{
+            i18n.t(s.count === 1 ? 'people.invitations.sent.one' : 'people.invitations.sent.other', {
+              n: s.wave,
+              count: s.count,
+            })
+          }}</span
+        >
+      </div>
+    }
+
+    <div class="sk-cols">
+      <fieldset class="sk-iv-groups">
+        <legend class="sk-h3 sk-iv-legend">{{ i18n.t('people.invitations.groups') }}</legend>
+        @for (g of groups(); track g.group) {
+          <div class="sk-iv-group" [attr.data-e2e]="`people.invitations.group.${g.param}`">
+            @if (g.pending > 0) {
+              <label class="sk-check sk-iv-check">
+                <input
+                  type="checkbox"
+                  [checked]="on().has(g.group)"
+                  (change)="toggle(g.group)"
+                  [attr.data-e2e]="`people.invitations.pick.${g.param}`"
+                />
+                <span class="sk-iv-label">{{ i18n.t(g.key) }}</span>
+                <span skChip tone="accent" data-e2e="people.invitations.pending"
+                  ><sk-icon name="plus" />{{ i18n.t('people.invitations.pending', { n: g.pending }) }}</span
+                >
+              </label>
+            } @else {
+              <div class="sk-check sk-iv-check sk-iv-done">
+                <span class="sk-iv-gap" aria-hidden="true"></span>
+                <span class="sk-iv-label sk-muted">{{ i18n.t(g.key) }}</span>
+                @if (g.noOwnAddress.length === 0) {
+                  <span skChip tone="ok" data-e2e="people.invitations.allInvited"
+                    ><sk-icon name="check" />{{ i18n.t('people.invitations.allInvited') }}</span
+                  >
+                }
+              </div>
+            }
+            @for (p of g.noOwnAddress; track p.id) {
+              <div class="sk-iv-noaddress" data-e2e="people.invitations.noOwnAddress">
+                <a class="sk-sm" [routerLink]="['/people', p.id]" data-e2e="people.invitations.noOwnAddress.name">{{
+                  p.name
+                }}</a>
+                <span skChip tone="warn" data-e2e="people.invitations.noOwnAddress.chip"
+                  ><sk-icon name="alert" />{{ i18n.t('people.invitations.noOwnAddress') }}</span
+                >
+              </div>
+            }
+          </div>
+        }
+        <div class="sk-help">{{ i18n.t('people.invitations.groupsHelp') }}</div>
+      </fieldset>
+
+      <div class="sk-iv-side">
+        @if (recipients().length > 0) {
+          <section class="sk-vstack" aria-labelledby="iv-prev" data-e2e="people.invitations.recipients">
+            <div class="sk-cluster">
+              <h3 class="sk-h3 sk-m0 sk-grow" id="iv-prev" data-e2e="people.invitations.recipients.title">
+                {{
+                  i18n.t(
+                    recipients().length === 1
+                      ? 'people.invitations.recipients.one'
+                      : 'people.invitations.recipients.other',
+                    { n: recipients().length }
+                  )
+                }}
+              </h3>
+              @for (l of languages(); track l.locale) {
+                <span skChip data-e2e="people.invitations.langCount">{{ l.name }} {{ l.count }}</span>
+              }
+            </div>
+            <table class="sk-table sk-table--cards">
+              <thead>
+                <tr>
+                  <th scope="col">{{ i18n.t('people.invitations.col.name') }}</th>
+                  <th scope="col">{{ i18n.t('people.invitations.col.group') }}</th>
+                  <th scope="col">{{ i18n.t('people.invitations.col.email') }}</th>
+                  <th scope="col">{{ i18n.t('people.invitations.col.language') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of recipients(); track p.id) {
+                  <tr data-e2e="people.invitations.recipient">
+                    <td data-e2e="people.invitations.recipient.name">{{ p.name }}</td>
+                    <td
+                      [attr.data-label]="i18n.t('people.invitations.col.group')"
+                      data-e2e="people.invitations.recipient.group"
+                    >
+                      {{ groupName(p.group) }}
+                    </td>
+                    <td
+                      class="sk-wrap-anywhere"
+                      [attr.data-label]="i18n.t('people.invitations.col.email')"
+                      data-e2e="people.invitations.recipient.email"
+                    >
+                      {{ p.email }}
+                    </td>
+                    <td
+                      [attr.data-label]="i18n.t('people.invitations.col.language')"
+                      data-e2e="people.invitations.recipient.language"
+                    >
+                      {{ languageName(p) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+
+          <section class="sk-vstack" aria-labelledby="iv-mail" data-e2e="people.invitations.mail">
+            <div class="sk-cluster">
+              <h3 class="sk-h3 sk-m0 sk-grow" id="iv-mail">{{ i18n.t('people.invitations.mail') }}</h3>
+              <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('people.invitations.mailLanguage')">
+                @for (l of languages(); track l.locale) {
+                  <button
+                    type="button"
+                    [attr.lang]="l.locale"
+                    [attr.aria-pressed]="previewLocale() === l.locale"
+                    (click)="lang.set(l.locale)"
+                    [attr.data-e2e]="`people.invitations.mailLanguage.${l.locale}`"
+                  >
+                    {{ l.name }}
+                  </button>
+                }
+              </div>
+            </div>
+            @if (preview(); as m) {
+              <figure
+                class="sk-iv-preview"
+                [attr.lang]="m.locale"
+                [attr.aria-label]="i18n.t('people.invitations.mailPreview')"
+                data-e2e="people.invitations.preview"
+              >
+                <div class="sk-sm">
+                  <span class="sk-muted">{{ i18n.t('people.invitations.subject') }}</span>
+                  <span class="sk-strong" data-e2e="people.invitations.preview.subject">{{ m.subject }}</span>
+                </div>
+                <div class="sk-sm sk-iv-text sk-wrap-anywhere" data-e2e="people.invitations.preview.text">
+                  {{ m.text }}
+                </div>
+              </figure>
+            }
+            <div class="sk-help sk-m0">{{ i18n.t('people.invitations.mailHelp') }}</div>
+          </section>
+
+          <div class="sk-actions sk-iv-send">
+            <button
+              skButton
+              variant="primary"
+              [disabled]="sending()"
+              [attr.aria-busy]="sending() ? 'true' : null"
+              (click)="send()"
+              data-e2e="people.invitations.send"
+            >
+              <sk-icon name="send" />{{
+                i18n.t('people.invitations.send', { n: d.nextWave, count: recipients().length })
+              }}
+            </button>
+          </div>
+        }
+
+        @if (pickFirst()) {
+          <div class="sk-empty" data-e2e="people.invitations.pickFirst">
+            <sk-icon name="mail" />
+            <div>{{ i18n.t('people.invitations.pickFirst') }}</div>
+          </div>
+        }
+
+        @if (allDone()) {
+          <div class="sk-empty" data-e2e="people.invitations.allDone">
+            <sk-icon name="check" />
+            <div>
+              <span data-e2e="people.invitations.allDone.text">{{ i18n.t('people.invitations.allDone') }}</span>
+              {{ i18n.t('people.invitations.allDoneHint') }}
+            </div>
+            <a skButton routerLink="/people/import" data-e2e="people.invitations.import"
+              ><sk-icon name="import" />{{ i18n.t('people.invitations.import') }}</a
+            >
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (actionFailed()) {
+    <p class="sk-error" role="alert" data-e2e="people.invitations.failed">{{ i18n.t('people.invitations.failed') }}</p>
+  }
+
+  <section class="sk-vstack" aria-labelledby="iv-sent" data-e2e="people.invitations.waves">
+    <h2 class="sk-h2 sk-m0" id="iv-sent">{{ i18n.t('people.invitations.waves') }}</h2>
+    @if (d.waves.length === 0) {
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.invitations.noWaves') }}</p>
+    } @else {
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('people.invitations.col.wave') }}</th>
+            <th scope="col">{{ i18n.t('people.invitations.col.groups') }}</th>
+            <th scope="col">{{ i18n.t('people.invitations.col.sent') }}</th>
+            <th scope="col">{{ i18n.t('people.invitations.col.accepted') }}</th>
+            <th scope="col">{{ i18n.t('people.invitations.col.open') }}</th>
+            <th scope="col">{{ i18n.t('people.invitations.col.undeliverable') }}</th>
+            <th scope="col">{{ i18n.t('people.invitations.col.action') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (w of d.waves; track w.id) {
+            <tr data-e2e="people.invitations.wave">
+              <td>
+                <span class="sk-min0">
+                  <span class="sk-block" data-e2e="people.invitations.wave.name">{{
+                    i18n.t('people.invitations.wave', { n: w.number })
+                  }}</span>
+                  <span class="sk-xs sk-muted sk-num sk-block sk-iv-date" data-e2e="people.invitations.wave.date">{{
+                    when(w)
+                  }}</span>
+                </span>
+              </td>
+              <td [attr.data-label]="i18n.t('people.invitations.col.groups')" data-e2e="people.invitations.wave.groups">
+                {{ waveGroups(w) }}
+              </td>
+              <td
+                class="sk-num"
+                [attr.data-label]="i18n.t('people.invitations.col.sent')"
+                data-e2e="people.invitations.wave.sent"
+              >
+                {{ w.sent }}
+              </td>
+              <td [attr.data-label]="i18n.t('people.invitations.col.accepted')">
+                <span class="sk-cluster sk-iv-accepted">
+                  <span class="sk-num" data-e2e="people.invitations.wave.accepted">{{ w.accepted }}</span>
+                  <span
+                    class="sk-meter sk-iv-meter"
+                    role="img"
+                    [attr.aria-label]="i18n.t('people.invitations.acceptedOf', { accepted: w.accepted, sent: w.sent })"
+                    ><span [style.width.%]="percent(w)"></span
+                  ></span>
+                </span>
+              </td>
+              <td
+                class="sk-num"
+                [attr.data-label]="i18n.t('people.invitations.col.open')"
+                data-e2e="people.invitations.wave.open"
+              >
+                {{ w.open }}
+              </td>
+              <td [attr.data-label]="i18n.t('people.invitations.col.undeliverable')">
+                @if (w.undeliverable > 0) {
+                  <span class="sk-cluster">
+                    <span skChip tone="warn" data-e2e="people.invitations.wave.undeliverable"
+                      ><sk-icon name="alert" />{{ w.undeliverable }}</span
+                    >
+                    <a
+                      class="sk-sm sk-iv-check-link"
+                      routerLink="/people"
+                      [queryParams]="{ status: 'undeliverable', kind: checkKind(w) }"
+                      data-e2e="people.invitations.wave.checkAddresses"
+                      >{{ i18n.t('people.invitations.checkAddresses') }}</a
+                    >
+                  </span>
+                } @else {
+                  <span class="sk-num" data-e2e="people.invitations.wave.undeliverable">{{ w.undeliverable }}</span>
+                }
+              </td>
+              <td [attr.data-label]="i18n.t('people.invitations.col.action')">
+                @if (w.resent) {
+                  <span skChip tone="ok" role="status" data-e2e="people.invitations.wave.resent"
+                    ><sk-icon name="check" />{{ i18n.t('people.invitations.resent') }}</span
+                  >
+                } @else if (w.open > 0) {
+                  <button
+                    skButton
+                    [disabled]="resending() !== ''"
+                    [attr.aria-busy]="resending() === w.id ? 'true' : null"
+                    (click)="resend(w)"
+                    data-e2e="people.invitations.wave.resend"
+                  >
+                    {{ i18n.t('people.invitations.resend', { n: w.open }) }}
+                  </button>
+                } @else {
+                  <span class="sk-muted" data-e2e="people.invitations.wave.done">{{
+                    i18n.t('people.invitations.allAccepted')
+                  }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('people.invitations.foot') }}</p>
+  </section>
+}

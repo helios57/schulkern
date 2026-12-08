@@ -28,8 +28,12 @@ const staffMask = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenSta
 // 1B.1) wins.
 const (
 	enrolledToday = `e.student_id = s.student_id AND e.active_period @> $1::date`
-	studentStatus = `CASE WHEN u.user_id IS NOT NULL THEN u.status
+	studentStatus = `CASE WHEN u.user_id IS NOT NULL THEN ` + accountStatus + `
 		WHEN e.grade >= ` + loginGrade + ` THEN 'NOT_INVITED' ELSE 'NO_LOGIN' END`
+	// accountStatus is the status of an account u as the office reads it: an invited account whose
+	// address the mail server refused is UNDELIVERABLE (slice 1A.7, UJ-17.S16).
+	accountStatus = `CASE WHEN u.status = 'INVITED' AND EXISTS (
+		SELECT 1 FROM email_delivery_status d WHERE d.user_id = u.user_id AND d.status = 'REJECTED') THEN 'UNDELIVERABLE' ELSE u.status END`
 	loginGrade = `coalesce((SELECT login_grade FROM school_settings), $2)`
 	// The coach: the own one, else the class teacher.
 	coachJoin = `LEFT JOIN users co ON co.user_id = coalesce(e.coach_user_id, c.class_teacher_user_id)`
@@ -164,7 +168,7 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 func listGuardians(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
 	rows, err := db.Query(ctx, `
 		WITH r AS (
-			SELECT g.guardian_id::text AS id, u.first_name, u.last_name, u.status, g.external_id IS NOT NULL AS imported,
+			SELECT g.guardian_id::text AS id, u.first_name, u.last_name, `+accountStatus+` AS status, g.external_id IS NOT NULL AS imported,
 			       u.email::text AS email
 			FROM guardians g JOIN users u USING (user_id)
 			WHERE EXISTS (SELECT 1 FROM student_guardians sg WHERE sg.guardian_id = g.guardian_id AND sg.valid_period @> $1::date)
@@ -247,7 +251,7 @@ const staffColumns = `u.roles,
 func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
 	rows, err := db.Query(ctx, `
 		WITH r AS (
-			SELECT u.user_id::text AS id, u.first_name, u.last_name, u.status, u.external_id IS NOT NULL AS imported,
+			SELECT u.user_id::text AS id, u.first_name, u.last_name, `+accountStatus+` AS status, u.external_id IS NOT NULL AS imported,
 			       u.email::text AS email, `+staffColumns+`
 			FROM users u
 			WHERE u.roles & $2 <> 0
@@ -374,7 +378,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	}
 	p.Status, p.Imported, p.LastSignInAt = Status(status), p.ExternalID != "", lastSignIn
 	rows, err := db.Query(ctx, `
-		SELECT g.guardian_id::text, u.first_name || ' ' || u.last_name, u.email::text, u.status,
+		SELECT g.guardian_id::text, u.first_name || ' ' || u.last_name, u.email::text, `+accountStatus+`,
 		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only
 		FROM student_guardians sg
 		JOIN guardians g USING (guardian_id)
@@ -399,7 +403,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 }
 
 // accountColumns are the account fields of a users row u, with who created it (cb).
-const accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, u.status,
+const accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, ` + accountStatus + `,
 	coalesce(u.external_id, ''), u.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), u.created_at,
 	u.last_sign_in_at, EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
 
@@ -512,6 +516,8 @@ type Attention struct {
 	// NotInvited: people who will get a login and have no invitation yet: accounts in NOT_INVITED and
 	// students from the login grade on without an account.
 	NotInvited int
+	// Undeliverable: invited accounts whose address the mail server refused (slice 1A.7, UJ-17.S16).
+	Undeliverable int
 }
 
 // CountAttention counts what needs attention today.
@@ -521,8 +527,10 @@ func CountAttention(ctx context.Context, db Querier, today time.Time) (Attention
 		SELECT (SELECT count(*) FROM users WHERE status = 'INVITED'),
 		       (SELECT count(*) FROM users WHERE status = 'NOT_INVITED')
 		     + (SELECT count(*) FROM students s JOIN student_enrollments e ON `+enrolledToday+`
-		        WHERE s.user_id IS NULL AND e.grade >= `+loginGrade+`)`,
-		today.Format(time.DateOnly), LoginGrade).Scan(&a.InvitationsOpen, &a.NotInvited)
+		        WHERE s.user_id IS NULL AND e.grade >= `+loginGrade+`),
+		       (SELECT count(*) FROM users u JOIN email_delivery_status d ON d.user_id = u.user_id AND d.status = 'REJECTED'
+		        WHERE u.status = 'INVITED')`,
+		today.Format(time.DateOnly), LoginGrade).Scan(&a.InvitationsOpen, &a.NotInvited, &a.Undeliverable)
 	if err != nil {
 		return Attention{}, fmt.Errorf("people: counting the dashboard: %w", err)
 	}

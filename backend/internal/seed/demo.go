@@ -155,7 +155,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The roster goes first (classes name their teachers, whose accounts go next); it is written
 		// again below, around the personas' accounts.
 		for _, table := range []string{"field_overrides", "guardian_link_history", "student_enrollments", "student_guardians", "students",
-			"guardians", "classes", "academic_years", "households", "time_windows", "subjects", "rooms", "sites"} {
+			"guardians", "classes", "academic_years", "households", "time_windows", "subjects", "rooms", "sites",
+			"invitation_waves", "email_delivery_status"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}

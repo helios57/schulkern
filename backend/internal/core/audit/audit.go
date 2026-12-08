@@ -82,6 +82,12 @@ const (
 	// CoachChanged: a student's coach (field "coach", before and after the coaches' names as they
 	// were then).
 	CoachChanged Action = "COACH_CHANGED"
+
+	// The actions of slice 1A.7.
+
+	// EmailCorrected: an address the mail server refused, corrected (field "email", before and after
+	// the addresses; UJ-17.S16).
+	EmailCorrected Action = "EMAIL_CORRECTED"
 )
 
 // Entry is one row to append.

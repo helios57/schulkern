@@ -17,7 +17,8 @@ import { RosterApi, problemKey } from './roster.api';
  * The office's dashboard (board Dashboard, UJ-17.S1): what needs attention (open invitations, people
  * without an invitation), quick links and, for the school admin, the newest entries of the audit
  * trail, and the rows the newest roster sync did not take over (UJ-17.S13). It loads again when the
- * people change (live). Undeliverable addresses and a feature's open work join with their slices.
+ * people change (live), with the addresses the mail server refused (slice 1A.7, UJ-17.S16). A
+ * feature's open work joins with its slice.
  */
 @Component({
   selector: 'sk-dashboard-page',
@@ -73,6 +74,9 @@ export class DashboardPage {
       } satisfies Text,
     };
   });
+
+  /** The undeliverable addresses (UJ-17.S16); 0 hides the row. */
+  protected readonly undeliverable = computed(() => this.data()?.undeliverable ?? 0);
 
   constructor() {
     let latest = 0;
@@ -130,6 +134,8 @@ export class DashboardPage {
         return this.i18n.t('people.audit.invited', { name });
       case 'COACH_CHANGED':
         return this.i18n.t('people.audit.coachChanged', { name, before: entry.before, after: entry.after });
+      case 'EMAIL_CORRECTED':
+        return this.i18n.t('people.audit.emailCorrected', { name, before: entry.before, after: entry.after });
       case 'ROLES_CHANGED':
         return this.i18n.t('people.audit.rolesChanged', {
           name,
