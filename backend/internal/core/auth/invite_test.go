@@ -462,3 +462,26 @@ func TestInvitationPreview(t *testing.T) {
 		t.Error("a preview without a database")
 	}
 }
+
+// A temporary refusal (4xx to RCPT TO) is no bounce: nothing is recorded, the unsent link goes, and
+// the job is tried again later (UJ-17.S16).
+func TestInvitation_aTemporaryRefusalIsRetried(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.use(busy(t, f.box, f.clock, seed.Nora.Email))
+	if err := auth.EnqueueInvitation(ctx, f.pool, f.clock.Now(), f.userID(t, seed.Nora.Email), ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.count(t, `SELECT count(*) FROM email_delivery_status WHERE user_id = $1::uuid`, f.userID(t, seed.Nora.Email)); got != 0 {
+		t.Errorf("%d deliveries recorded for a temporary refusal", got)
+	}
+	if got := f.count(t, `SELECT count(*) FROM invitations`); got != 0 {
+		t.Errorf("%d invitations of an unsent link", got)
+	}
+	if got := f.count(t, `SELECT count(*) FROM background_jobs WHERE status = 'QUEUED' AND attempts = 1 AND last_error = $1`, notify.ClassRejected); got != 1 {
+		t.Errorf("%d queued jobs, want the retry", got)
+	}
+}

@@ -280,8 +280,9 @@ func resend(ctx context.Context, db TxDB, now time.Time, actor Actor, where, arg
 	return r, nil
 }
 
-// ErrDeliverable means the address of the person was not refused by the mail server: only a refused
-// address is corrected here (UJ-17.S16); a student's address is corrected with her master data.
+// ErrDeliverable means the address of the person was not refused by the mail server, or her account
+// is active or locked: only the refused address of an invitation is corrected here (UJ-17.S16); a
+// student's address is corrected with her master data.
 var ErrDeliverable = errors.New("people: the address was not refused")
 
 // CorrectEmail corrects the address the mail server refused (UJ-17.S16): the account takes the new
@@ -300,7 +301,7 @@ func CorrectEmail(ctx context.Context, db TxDB, now time.Time, actor Actor, id, 
 	err = db.QueryRow(ctx, `
 		SELECT u.email::text
 		FROM users u JOIN email_delivery_status d ON d.user_id = u.user_id AND d.status = 'REJECTED'
-		WHERE u.user_id = $1::uuid
+		WHERE u.user_id = $1::uuid AND u.status IN ('INVITED', 'NOT_INVITED')
 		FOR UPDATE OF u`, userID).Scan(&before)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrDeliverable
@@ -323,20 +324,44 @@ func CorrectEmail(ctx context.Context, db TxDB, now time.Time, actor Actor, id, 
 			return "", fmt.Errorf("people: correcting an address: %w", err)
 		}
 	}
-	for _, q := range []string{
-		`DELETE FROM email_delivery_status WHERE user_id = $1::uuid`,
-		`DELETE FROM invitation_wave_members WHERE user_id = $1::uuid`,
-		`DELETE FROM invitations WHERE user_id = $1::uuid`,
-	} {
-		if _, err := db.Exec(ctx, q, userID); err != nil {
-			return "", fmt.Errorf("people: correcting an address: %w", err)
-		}
+	if err := keepCorrectedEmail(ctx, db, now, actor, kind, id, before); err != nil {
+		return "", err
+	}
+	// Out of its wave, without a link and without the refusal: the next wave reaches the new address.
+	if _, err := db.Exec(ctx, `
+		WITH refusal AS (DELETE FROM email_delivery_status WHERE user_id = $1::uuid),
+		     member AS (DELETE FROM invitation_wave_members WHERE user_id = $1::uuid)
+		DELETE FROM invitations WHERE user_id = $1::uuid`, userID); err != nil {
+		return "", fmt.Errorf("people: correcting an address: %w", err)
 	}
 	if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.EmailCorrected,
 		SubjectKind: kind, SubjectID: id, Field: "email", Before: before, After: email}); err != nil {
 		return "", err
 	}
 	return userID, accountChanged(ctx, db, now, userID)
+}
+
+// ReasonRefused is the reason of the local correction a corrected refused address leaves.
+const ReasonRefused = "Adresse vom Mailserver abgewiesen"
+
+// keepCorrectedEmail records the corrected address of an imported student or guardian as a local
+// correction (field_overrides, field email), so the next roster sync keeps it: for a student the
+// sync then leaves her address, for a guardian it reads the refused address in the files as hers.
+// An earlier correction keeps its source value. Records added by hand and staff (matched by their
+// external ID, their address is the school admin's) need none.
+func keepCorrectedEmail(ctx context.Context, db DB, now time.Time, actor Actor, kind audit.Kind, id, before string) error {
+	_, err := db.Exec(ctx, `
+		INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
+		SELECT $1, $2::uuid, 'email', $3, $4, NULLIF($5, '')::uuid, $6
+		WHERE EXISTS (SELECT 1 FROM students WHERE $1 = 'STUDENT' AND student_id = $2::uuid AND external_id IS NOT NULL)
+		   OR EXISTS (SELECT 1 FROM guardians WHERE $1 = 'GUARDIAN' AND guardian_id = $2::uuid AND external_id IS NOT NULL)
+		ON CONFLICT (entity, entity_id, field) DO UPDATE
+		SET reason = EXCLUDED.reason, created_by = EXCLUDED.created_by, created_at = EXCLUDED.created_at`,
+		string(kind), id, before, ReasonRefused, actor.UserID, now)
+	if err != nil {
+		return fmt.Errorf("people: storing a correction: %w", err)
+	}
+	return nil
 }
 
 // Invitation is what the person page shows of a person's invitation: her wave, when its link last

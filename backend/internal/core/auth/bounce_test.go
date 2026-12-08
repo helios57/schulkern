@@ -24,6 +24,17 @@ import (
 // stops with the test.
 func refusing(t *testing.T, box *testfx.Mailbox, c clock.Clock, seedAddresses ...string) notify.Mailer {
 	t.Helper()
+	return refusingWith(t, box, c, "550 5.1.1 no such user", seedAddresses...)
+}
+
+// busy is refusing with a temporary answer (450): the mailbox cannot take mail now.
+func busy(t *testing.T, box *testfx.Mailbox, c clock.Clock, seedAddresses ...string) notify.Mailer {
+	t.Helper()
+	return refusingWith(t, box, c, "450 4.2.1 mailbox busy", seedAddresses...)
+}
+
+func refusingWith(t *testing.T, box *testfx.Mailbox, c clock.Clock, answer string, seedAddresses ...string) notify.Mailer {
+	t.Helper()
 	refused := map[string]bool{}
 	for _, a := range seedAddresses {
 		refused[strings.ToLower(box.Address(a))] = true
@@ -32,7 +43,7 @@ func refusing(t *testing.T, box *testfx.Mailbox, c clock.Clock, seedAddresses ..
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := &bouncer{relay: os.Getenv(testfx.EnvSMTPAddr), refused: refused, conns: map[net.Conn]bool{}}
+	b := &bouncer{relay: os.Getenv(testfx.EnvSMTPAddr), refused: refused, answer: answer, conns: map[net.Conn]bool{}}
 	b.wg.Add(1)
 	go b.serve(ln)
 	t.Cleanup(func() {
@@ -66,6 +77,7 @@ func (m taggedVia) Send(ctx context.Context, msg notify.Message) error {
 type bouncer struct {
 	relay   string
 	refused map[string]bool
+	answer  string // the reply to RCPT TO of a refused address
 	wg      sync.WaitGroup
 	mu      sync.Mutex
 	conns   map[net.Conn]bool
@@ -123,7 +135,7 @@ func (b *bouncer) session(conn net.Conn) {
 		case "RCPT":
 			address := addressOf(line)
 			if b.refused[strings.ToLower(address)] {
-				answer = "550 5.1.1 no such user"
+				answer = b.answer
 				break
 			}
 			to = append(to, address)

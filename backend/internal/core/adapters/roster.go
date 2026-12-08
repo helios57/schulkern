@@ -61,6 +61,10 @@ type snapshot struct {
 	students map[string]*student
 	staff    map[string]*staffMember
 	accounts map[string]*account
+	// aliases maps a guardian's address the mail server refused to the address the office corrected
+	// it to (a field_overrides row of field email, people.CorrectEmail): the files still name the old
+	// one, and it is read as hers (slice 1A.7).
+	aliases map[string]string
 }
 
 type class struct {
@@ -95,7 +99,7 @@ type account struct {
 
 func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock bool) (*snapshot, error) {
 	s := &snapshot{today: today, classes: map[string]*class{}, students: map[string]*student{}, staff: map[string]*staffMember{},
-		accounts: map[string]*account{}}
+		accounts: map[string]*account{}, aliases: map[string]string{}}
 	day := today.Format(time.DateOnly)
 	forUpdate := ""
 	if lock {
@@ -180,6 +184,20 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("adapters: reading guardians: %w", err)
+	}
+	rows, err = db.Query(ctx, `
+		SELECT lower(o.source_value), lower(u.email::text)
+		FROM field_overrides o JOIN guardians g ON g.guardian_id = o.entity_id JOIN users u ON u.user_id = g.user_id
+		WHERE o.entity = 'GUARDIAN' AND o.field = 'email' AND o.source_value IS NOT NULL`)
+	if err != nil {
+		return nil, fmt.Errorf("adapters: reading corrected addresses: %w", err)
+	}
+	var from, to string
+	if _, err := pgx.ForEachRow(rows, []any{&from, &to}, func() error {
+		s.aliases[from] = to
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("adapters: reading corrected addresses: %w", err)
 	}
 	lockStaff := ""
 	if lock {
@@ -309,6 +327,9 @@ func runRoster(r *rosterRun, studentsCSV, staffCSV []byte) error {
 		for _, c := range []string{"guardian1_email", "guardian2_email"} {
 			if e, err := auth.NormalizeEmail(row.get(c)); err == nil {
 				emails = append(emails, e)
+				if corrected, ok := r.snap.aliases[e]; ok {
+					emails = append(emails, corrected)
+				}
 			}
 		}
 	}
@@ -433,6 +454,10 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 		email, ok := r.checkEmail(f, row.line, g.emailCol, in.externalID, raw)
 		if !ok {
 			continue
+		}
+		if corrected, ok := r.snap.aliases[email]; ok {
+			// The office corrected the address the mail server refused: the files' address is hers.
+			email = corrected
 		}
 		g.email = email
 		// Linking a guardian is the school admin's (PROFILES §3, "guardian links"): a row that would

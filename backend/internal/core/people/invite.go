@@ -236,6 +236,10 @@ func InvitationAccepted(ctx context.Context, db jobs.DB, now time.Time, userID s
 	if _, err := db.Exec(ctx, `UPDATE invitation_wave_members SET accepted_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
 		return fmt.Errorf("people: marking an invitation accepted: %w", err)
 	}
+	// The address works: a refusal recorded earlier is over.
+	if _, err := db.Exec(ctx, `DELETE FROM email_delivery_status WHERE user_id = $1::uuid AND status = 'REJECTED'`, userID); err != nil {
+		return fmt.Errorf("people: marking an invitation accepted: %w", err)
+	}
 	return accountChanged(ctx, db, now, userID)
 }
 

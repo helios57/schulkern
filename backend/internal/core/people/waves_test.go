@@ -317,12 +317,18 @@ func TestUndeliverableAddress(t *testing.T) {
 	}
 
 	carla, _ := s.guardian("carla.bianchi@example.ch")
+	// An active account whose address was refused once is not corrected here (its owner signs in).
+	mirjam, mirjamUser := s.guardian("mirjam@example.ch")
+	if err := people.MarkUndeliverable(bg, s.pool, s.clock.Now(), mirjamUser); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		name, id, email string
 		want            codes.Code
 		message         string
 	}{
 		{"an address that was not refused", carla, "carla.b@example.ch", codes.FailedPrecondition, "deliverable"},
+		{"an active account", mirjam, "mirjam.k@example.ch", codes.FailedPrecondition, "deliverable"},
 		{"another account's address", besim, "mirjam@example.ch", codes.AlreadyExists, "email"},
 		{"no address", besim, "besim", codes.InvalidArgument, "email"},
 		{"no person", "x", "b@example.ch", codes.NotFound, ""},
@@ -362,6 +368,17 @@ func TestUndeliverableAddress(t *testing.T) {
 	if got := s.person(besim).GetAccount().GetStatus(); got != corev1.PersonStatus_PERSON_STATUS_INVITED {
 		t.Errorf("Besim after wave 3: %s", got)
 	}
+	// He accepts: a refusal recorded for his account is over.
+	if err := people.MarkUndeliverable(bg, s.pool, s.clock.Now(), besimUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := people.InvitationAccepted(bg, s.pool, s.clock.Now(), besimUser); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM email_delivery_status WHERE user_id = $1::uuid AND status = 'REJECTED'`, besimUser); n != 0 {
+		t.Errorf("%d refusals after the acceptance", n)
+	}
+
 }
 
 // A student's refused address is her contact address too: the correction changes both.
@@ -500,5 +517,35 @@ func TestWaves_databaseDown(t *testing.T) {
 		if err := call(); err == nil {
 			t.Errorf("%s without a database", name)
 		}
+	}
+}
+
+// A record added by hand and a staff member keep no correction of a refused address: the roster
+// sync never matches them by address.
+func TestCorrectEmail_manualAndStaffKeepNoCorrection(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	helene, heleneUser := s.guardian("helene.favre@example.ch")
+	staff, err := s.svc.CreateStaff(ctx, &corev1.CreateStaffRequest{IdempotencyKey: key(160), FirstName: "Nadia", LastName: "Roethlisberger",
+		Email: "nadia.r@example.ch", Locale: "de-CH", Roles: []corev1.Role{corev1.Role_ROLE_SECRETARY}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, c := range []struct{ id, user, email string }{
+		{helene, heleneUser, "h.favre@example.ch"},
+		{staff.GetId(), staff.GetId(), "n.r@example.ch"},
+	} {
+		if err := people.MarkUndeliverable(bg, s.pool, s.clock.Now(), c.user); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.svc.CorrectEmail(ctx, &corev1.CorrectEmailRequest{IdempotencyKey: key(161 + i), Id: c.id, Email: c.email}); err != nil {
+			t.Fatal(err)
+		}
+		if got := s.id(`SELECT email::text FROM users WHERE user_id = $1::uuid`, c.user); got != c.email {
+			t.Errorf("address: %s", got)
+		}
+	}
+	if n := s.count(`SELECT count(*) FROM field_overrides WHERE field = 'email'`); n != 0 {
+		t.Errorf("%d corrections stored", n)
 	}
 }

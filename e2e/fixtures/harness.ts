@@ -374,7 +374,11 @@ export const test = base.extend<
   fresh: [false, { option: true }],
   refuseMail: [[], { option: true }],
 
-  server: async ({ features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, refuseMail }, use, testInfo) => {
+  server: async (
+    { features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, refuseMail },
+    use,
+    testInfo,
+  ) => {
     const { server, close } = await launchServer(features, testInfo, {
       env,
       demo,

@@ -669,3 +669,64 @@ func TestRoster_malformedRowKeepsItsPerson(t *testing.T) {
 		t.Fatalf("missing %d, issues %v", run.GetMissingCount(), run.GetIssues())
 	}
 }
+
+// UJ-17.S16 (Go): an address the mail server refused and the office corrected stays corrected
+// through the next sync: the files still name the old address, which is read as the guardian's (no
+// second guardian), and the student's corrected address is kept.
+func TestRoster_correctedRefusedAddressesStay(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	karin := people.Actor{UserID: s.str(`SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email), Roles: seed.Karin.Roles}
+	besim := s.str(`SELECT g.guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'besim.berisha@example.ch'`)
+	luca := s.str(`SELECT student_id::text FROM students WHERE external_id = 'S-1031'`)
+	for _, c := range []struct{ id, email string }{{besim, "b.berisha@example.ch"}, {luca, "luca.b@example.ch"}} {
+		err := pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error {
+			var userID string
+			if err := tx.QueryRow(bg, `SELECT coalesce((SELECT user_id::text FROM guardians WHERE guardian_id = $1::uuid),
+				(SELECT user_id::text FROM students WHERE student_id = $1::uuid))`, c.id).Scan(&userID); err != nil {
+				return err
+			}
+			// The mail server refused the address of the invitation.
+			if err := people.MarkUndeliverable(bg, tx, s.clock.Now(), userID); err != nil {
+				return err
+			}
+			_, err := people.CorrectEmail(bg, tx, s.clock.Now(), karin, c.id, c.email)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := s.num(`SELECT count(*) FROM field_overrides WHERE field = 'email' AND reason = $1
+		AND ((entity = 'GUARDIAN' AND entity_id = $2::uuid AND source_value = 'besim.berisha@example.ch')
+		  OR (entity = 'STUDENT' AND entity_id = $3::uuid AND source_value = 'luca.bianchi@example.ch'))`, people.ReasonRefused, besim, luca); n != 2 {
+		t.Fatalf("%d corrections stored", n)
+	}
+	guardians, users := s.num(`SELECT count(*) FROM guardians`), s.num(`SELECT count(*) FROM users`)
+
+	students, staff := seed.RosterFiles()
+	dry := s.dryRun(ctx, students, staff)
+	if c := change(dry, "Sofia Berisha", "guardian1"); c != nil {
+		t.Errorf("the dry run links a guardian to Sofia: %v", c)
+	}
+	if c := change(dry, "Sofia Berisha", "guardian2"); c != nil {
+		t.Errorf("the dry run links a guardian to Sofia: %v", c)
+	}
+	s.apply(ctx, dry.GetId())
+	if got := s.num(`SELECT count(*) FROM guardians`); got != guardians+1 {
+		// The second export adds Petra Gerber, and nobody else.
+		t.Errorf("%d guardians after the sync, want %d", got, guardians+1)
+	}
+	if got := s.num(`SELECT count(*) FROM users WHERE email = 'besim.berisha@example.ch'`); got != 0 {
+		t.Errorf("the refused address is back: %d accounts", got)
+	}
+	if got := s.str(`SELECT u.email::text FROM guardians g JOIN users u USING (user_id) WHERE g.guardian_id = $1::uuid`, besim); got != "b.berisha@example.ch" {
+		t.Errorf("Besim's address: %s", got)
+	}
+	if got := s.str(`SELECT coalesce(email::text, '') FROM students WHERE student_id = $1::uuid`, luca); got != "luca.b@example.ch" {
+		t.Errorf("Luca's address: %s", got)
+	}
+	if got := s.num(`SELECT count(*) FROM users`); got != users+1 {
+		t.Errorf("%d accounts after the sync, want %d", got, users+1)
+	}
+}
