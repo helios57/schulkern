@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**226 requirements (188 MUST · 33 SHOULD · 5 COULD) · 19 journeys · 619 steps · 15 personas**
+**226 requirements (190 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 620 steps · 15 personas**
 
 ## Journeys
 
@@ -45,7 +45,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-011` | MUST | School-year rollover (*Schuljahreswechsel*) | `UP-09` | `UJ-07.S3`, `UJ-07.E3`, `UJ-07.E5` |
 | `REQ-CUST-ACAD-012` | MUST | Changes & cancellations | `UP-09`, `UP-04`, `UP-03` | `UJ-02.S5`, `UJ-14.S16`, `UJ-17.S37`, `UJ-17.S40`, `UJ-17.S46`, `UJ-02.E6`, `UJ-14.E4`, `UJ-15.E2`, `UJ-17.E18`, `UJ-16.S1`, `UJ-17.S47`, `UJ-14.E12`, `UJ-15.E11`, `UJ-14.E13`, `UJ-16.S24` |
 | `REQ-CUST-ACAD-013` | MUST | Reject & withdraw | `UP-01`, `UP-09` | `UJ-02.S4`, `UJ-02.S14`, `UJ-02.E14` |
-| `REQ-CUST-ACAD-014` | SHOULD | Learning reports (*Lernberichte*) | `UP-04`, `UP-01`, `UP-14` | `UJ-02.S6`, `UJ-02.S17` |
+| `REQ-CUST-ACAD-014` | SHOULD | Learning reports (*Lernberichte*) | `UP-04`, `UP-01`, `UP-14` | `UJ-02.S6`, `UJ-02.S17`, `UJ-02.E16` |
 | `REQ-CUST-ACAD-015` | SHOULD | OS transition (*Übertritt*) | `UP-03`, `UP-01` | `UJ-09.E8` |
 | `REQ-CUST-ACAD-016` | SHOULD | Special needs (*Förderplanung*) | `UP-04`, `UP-01`, `UP-05`, `UP-08` | `UJ-02.S6`, `UJ-02.E8` |
 | `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
@@ -113,13 +113,13 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-FIN-004` | MUST | QR-bill PDF | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.E2` |
 | `REQ-CUST-FIN-005` | MUST | Type S addresses | `UP-02`, `UP-08` | `UJ-05.S1`, `UJ-07.S1`, `UJ-05.E11` |
 | `REQ-CUST-FIN-006` | MUST | Bank reconciliation | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S2`, `UJ-05.S17`, `UJ-05.E1`, `UJ-05.E5`, `UJ-05.E15` |
-| `REQ-CUST-FIN-007` | SHOULD | Dunning | `UP-08` | `UJ-05.S11`, `UJ-05.S6`, `UJ-05.S14`, `UJ-05.S20`, `UJ-05.E13`, `UJ-05.E21` |
+| `REQ-CUST-FIN-007` | MUST | Dunning | `UP-08` | `UJ-05.S11`, `UJ-05.S6`, `UJ-05.S14`, `UJ-05.S20`, `UJ-05.E13`, `UJ-05.E21` |
 | `REQ-CUST-FIN-008` | MUST | Accounting export | `UP-08` | `UJ-05.S3`, `UJ-05.E10` |
 | `REQ-CUST-FIN-009` | MUST | 10-year archive (GeBüV) | `UP-08`, `UP-09` | `UJ-05.S1`, `UJ-05.E3` |
 | `REQ-CUST-FIN-010` | MUST | Credit notes & exact splits | `UP-08`, `UP-02` | `UJ-05.S4`, `UJ-05.S9`, `UJ-05.E3` |
 | `REQ-CUST-FIN-011` | MUST | Fees & deposits | `UP-13`, `UP-08` | `UJ-08.S4`, `UJ-10.S4`, `UJ-10.E8` |
 | `REQ-CUST-FIN-012` | MUST | Pro rata & notice | `UP-01`, `UP-08` | `UJ-10.S4`, `UJ-03.S13`, `UJ-10.E7`, `UJ-05.E13` |
-| `REQ-CUST-FIN-013` | SHOULD | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.S16`, `UJ-05.E7`, `UJ-05.E18` |
+| `REQ-CUST-FIN-013` | MUST | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.S16`, `UJ-05.E7`, `UJ-05.E18` |
 | `REQ-CUST-FIN-014` | MUST | Income-based tuition | `UP-02`, `UP-08` | `UJ-05.S5`, `UJ-05.E22` |
 | `REQ-CUST-FIN-015` | SHOULD | Payment plans | `UP-08`, `UP-02` | `UJ-05.S6` |
 | `REQ-CUST-FIN-016` | MUST | Childcare cost certificate | `UP-01`, `UP-02` | `UJ-05.S7`, `UJ-05.E23` |

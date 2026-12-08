@@ -150,7 +150,7 @@
 2. **Expected:** A server PDF, A4 portrait, school logo and theme colour, in the reader's language: the header *Epoche 2 · 26.10.–18.12.2026*, then the released Epoch 2 offerings grouped by subject and sorted by title, each with kind, WS, weekday and time window or *Ohne feste Zeit*, room, teachers, description, learning goals and places free of the maximum (*Kochen: 3 von 8 frei*); no draft and no personal offering of another student; all text complete (PNG check). Nora's file is the same plus her own personal offering.
 
 ### `UJ-15.S35` — My Goal in the Week Plan
-1. **Action:** On `2026-11-02` (`clock.Clock`) `UP-03` opens *Meine Woche* for Epoch 2 and types in the field *Mein Ziel* *"Bis Ende der Epoche mein Werkstück fertig bauen."*; `UP-01` opens Nora's *Meine Woche*; on `2026-12-08` Nora clicks *Wochenplan als PDF*; on `2027-01-04` she opens the field again (screens: `MyWeek`).
+1. **Action:** On `2026-11-02` (`clock.Clock`) `UP-03` opens *Meine Woche* for Epoch 2 and types in the field *Mein Ziel* *"Bis Ende der Epoche mein Werkstück fertig bauen."*; `UP-01` opens Nora's *Meine Woche*; on `2026-12-08` Nora clicks *Wochenplan als PDF*; on `2027-01-04` she opens the field again (screens: `MyWeek`, `CoachPlans`).
 2. **Expected:** The goal is saved as she types (*Gespeichert*) and `UP-04` sees it live in Nora's plan under *Coachees*; Mirjam sees it read-only (Nora has her own login); nobody gets a notice. The week plan PDF of `UJ-15.S31` has no goal box and does not print the goal (PNG check). On `2027-01-04`, after the epoch ended, the field is read-only.
 ## Edge Cases
 
