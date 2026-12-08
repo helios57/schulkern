@@ -201,6 +201,11 @@ export class PersonPage {
     return this.i18n.t(languageKey(p.locale));
   }
 
+  /** The day the roster sync first missed the person. */
+  protected missingDay(p: Person): string {
+    return zurichDay(p.missingSince);
+  }
+
   protected source(p: Person): string {
     if (p.imported) return this.i18n.t('people.source.importedOn', { date: zurichDay(p.lastSyncedAt) });
     if (p.createdByName)

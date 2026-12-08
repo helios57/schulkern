@@ -33,6 +33,9 @@ const ICONS = {
   search: 'M11 5a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM16 16l4 4',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
   unlock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 5.8-1',
+  file: 'M7 3h7l4 4v14H7zM14 3v4h4',
+  download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
+  error: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM9 9l6 6M15 9l-6 6',
 } as const;
 
 export type IconName = keyof typeof ICONS;

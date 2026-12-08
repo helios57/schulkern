@@ -1,0 +1,7 @@
+external_id;first_name;last_name;email;roles;class
+P-101;Miriam;Hofer;miriam.hofer@example.ch;teacher;Basisstufe
+P-102;Ruth;Ammann;ruth.ammann@example.ch;teacher;
+P-103;Simon;Hunziker;simon.hunziker@example.ch;teacher;OS 8/9
+P-104;Lukas;Meier;lukas.meier@example.ch;teacher;3./4. Klasse
+P-105;Petra;Lang;petra.lang@example.ch;teacher;OS 7/8
+P-106;Daniel;Ryser;daniel.ryser@example.ch;teacher;5./6. Klasse

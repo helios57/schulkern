@@ -520,7 +520,7 @@ func personProto(p Person) *corev1.Person {
 			HasAccount:           p.HasAccount,
 		},
 		Children: childrenProto(p.Children), Roles: session.Roles(p.Roles), Coachees: int32(p.Coachees),
-		ClassTeacherOf: p.ClassTeacherOf, Imported: p.Imported, SignInEmail: p.SignInEmail,
+		ClassTeacherOf: p.ClassTeacherOf, Imported: p.Imported, SignInEmail: p.SignInEmail, MissingSince: timeProto(p.MissingSince),
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{

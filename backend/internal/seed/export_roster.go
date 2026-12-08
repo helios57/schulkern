@@ -75,6 +75,8 @@ type exportedRoster struct {
 	Additions       map[string]exportedAddition `json:"additions"`
 	// Cast names the roster students a journey acts on by their external IDs (UJ-17.S8, S10, S49).
 	Cast map[string]string `json:"cast"`
+	// Sync is the second export of the roster files (UJ-17.S11–S13, E2–E4).
+	Sync exportedSync `json:"sync"`
 }
 
 // Cast names the roster students the journeys act on: Elin Bucher (her guardians, UJ-17.S8, S49)
@@ -94,7 +96,7 @@ func exportRoster() exportedRoster {
 	for _, t := range Teachers {
 		names[t.LastName] = t.FirstName + " " + t.LastName
 	}
-	out := exportedRoster{SchoolYear: year, Additions: Additions, Cast: Cast}
+	out := exportedRoster{SchoolYear: year, Additions: Additions, Cast: Cast, Sync: exportSync()}
 	classTeacher := map[string]string{}
 	for _, c := range Classes {
 		classTeacher[c.Name] = names[c.ClassTeacher]

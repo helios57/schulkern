@@ -1,0 +1,583 @@
+package adapters_test
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"log/slog"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/adapters"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+type site struct {
+	t     *testing.T
+	pool  *pgxpool.Pool
+	clock *clocktest.FakeClock
+	svc   *adapters.Service
+}
+
+func newSite(t *testing.T) *site {
+	t.Helper()
+	pool := testfx.NewPool(t)
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	return &site{t: t, pool: pool, clock: clk, svc: adapters.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)), "")}
+}
+
+func (s *site) as(persona string) context.Context {
+	s.t.Helper()
+	p, _ := seed.ByPersona(persona)
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: s.str(`SELECT user_id::text FROM users WHERE email = $1`, p.Email),
+		SessionID: "s-" + persona, Roles: p.Roles})
+}
+
+func (s *site) str(sql string, args ...any) string {
+	s.t.Helper()
+	var out string
+	if err := s.pool.QueryRow(context.Background(), sql, args...).Scan(&out); err != nil {
+		s.t.Fatalf("%s: %v", sql, err)
+	}
+	return out
+}
+
+func (s *site) num(sql string, args ...any) int {
+	s.t.Helper()
+	var n int
+	if err := s.pool.QueryRow(context.Background(), sql, args...).Scan(&n); err != nil {
+		s.t.Fatalf("%s: %v", sql, err)
+	}
+	return n
+}
+
+// correctNora corrects Nora's first name locally, as the office does in UJ-17.S5.
+func (s *site) correctNora() {
+	s.t.Helper()
+	id := s.str(`SELECT student_id::text FROM students WHERE external_id = 'S-1042'`)
+	karin := s.str(`SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email)
+	birth := time.Date(2012, 3, 14, 0, 0, 0, 0, time.UTC)
+	err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		_, err := people.UpdateStudent(context.Background(), tx, s.clock.Now(), people.Actor{UserID: karin, Roles: seed.Karin.Roles}, id,
+			people.StudentChange{FirstName: "Nora", LastName: "Keller", BirthDate: &birth, Email: seed.Nora.Email, Locale: i18n.DeCH,
+				Reasons: map[string]string{"first_name": "Schreibweise gemäss Pass"}})
+		return err
+	})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func (s *site) dryRun(ctx context.Context, students, staff []byte) *corev1.SyncRun {
+	s.t.Helper()
+	got, err := s.svc.DryRunRoster(ctx, &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return got.GetRun()
+}
+
+func (s *site) apply(ctx context.Context, id string) *corev1.SyncRun {
+	s.t.Helper()
+	got, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: id})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return got.GetRun()
+}
+
+type counts struct{ new, changed, unchanged, missing, errors int32 }
+
+func countsOf(r *corev1.SyncRun) counts {
+	return counts{r.GetNewCount(), r.GetChangedCount(), r.GetUnchangedCount(), r.GetMissingCount(), r.GetErrorCount()}
+}
+
+// change finds the report's change of a person's field.
+func change(r *corev1.SyncRun, name, field string) *corev1.RosterChange {
+	for _, c := range r.GetChanges() {
+		if c.GetPersonName() == name && c.GetField() == field {
+			return c
+		}
+	}
+	return nil
+}
+
+// The state of the people the second export touches, to see that a dry run changes nothing.
+func (s *site) state() string {
+	return s.str(`
+		SELECT string_agg(x, '|' ORDER BY x) FROM (
+			SELECT s.external_id || ':' || s.first_name || ':' || coalesce(s.birth_date::text, '') || ':' || c.name || ':' ||
+			       (s.missing_since IS NOT NULL)::text || ':' || coalesce(s.external_synced_at::text, '') AS x
+			FROM students s JOIN student_enrollments e USING (student_id) JOIN classes c USING (class_id)
+			UNION ALL SELECT 'users:' || count(*)::text FROM users
+			UNION ALL SELECT 'links:' || count(*)::text FROM student_guardians
+			UNION ALL SELECT 'enrolments:' || count(*)::text FROM student_enrollments
+			UNION ALL SELECT 'overrides:' || string_agg(field || '=' || coalesce(source_value, ''), ',') FROM field_overrides
+		) t`)
+}
+
+// UJ-17.S12, S13 (Go): the dry run of the second export shows what the commit does and changes
+// nothing; the commit applies it in one transaction, keeps the correction, marks Levin and sends
+// nothing; committing again changes nothing.
+func TestRoster_dryRunAndCommit(t *testing.T) {
+	s := newSite(t)
+	s.correctNora()
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	before := s.state()
+	jobs := s.num(`SELECT count(*) FROM background_jobs`)
+
+	dry := s.dryRun(ctx, students, staff)
+	if got := countsOf(dry); got != (counts{0, 3, 57, 1, 1}) || !dry.GetCommittable() || dry.GetStatus() != corev1.SyncRunStatus_SYNC_RUN_STATUS_DRY_RUN {
+		t.Fatalf("dry run: %+v, committable %t, %v", got, dry.GetCommittable(), dry.GetStatus())
+	}
+	if dry.GetStudentsRows() != 55 || dry.GetStaffRows() != 6 || dry.GetCreatedByName() != seed.Karin.Name() || dry.GetAppliedAt() != nil {
+		t.Fatalf("rows %d/%d, by %q", dry.GetStudentsRows(), dry.GetStaffRows(), dry.GetCreatedByName())
+	}
+	if len(dry.GetIssues()) != 1 || dry.GetIssues()[0].GetFile() != "students.csv" || dry.GetIssues()[0].GetLine() != 38 ||
+		dry.GetIssues()[0].GetColumn() != "grade" || dry.GetIssues()[0].GetCode() != "grade_missing" || dry.GetIssues()[0].GetExternalId() != "S-1056" {
+		t.Fatalf("issues: %v", dry.GetIssues())
+	}
+	if c := change(dry, "Nora Keller", "class"); c == nil || c.GetBefore() != "OS 7/8" || c.GetAfter() != "OS 8/9" || c.GetResult() != corev1.RosterResult_ROSTER_RESULT_APPLY {
+		t.Errorf("Nora's class: %v", c)
+	}
+	if c := change(dry, "Nora Keller", "first_name"); c == nil || c.GetBefore() != "Nora" || c.GetAfter() != "Norah" ||
+		c.GetResult() != corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE || c.GetNote() != "Schreibweise gemäss Pass" {
+		t.Errorf("Nora's first name: %v", c)
+	}
+	if c := change(dry, "Tim Aebi", "birth_date"); c == nil || c.GetResult() != corev1.RosterResult_ROSTER_RESULT_APPLY || c.GetBefore() == c.GetAfter() {
+		t.Errorf("Tim's birth date: %v", c)
+	}
+	if c := change(dry, "Finn Gerber", "guardian2"); c == nil || c.GetBefore() != "" || c.GetAfter() != "Petra Gerber, petra.gerber@example.ch" ||
+		c.GetResult() != corev1.RosterResult_ROSTER_RESULT_NEW {
+		t.Errorf("Finn's guardian: %v", c)
+	}
+	if len(dry.GetChanges()) != 4 || dry.GetOverridesKept() != 1 || dry.GetGuardiansCreated() != 1 {
+		t.Errorf("%d changes, %d kept, %d guardians", len(dry.GetChanges()), dry.GetOverridesKept(), dry.GetGuardiansCreated())
+	}
+	if len(dry.GetMissing()) != 1 || dry.GetMissing()[0].GetName() != "Levin Kaufmann" || dry.GetMissing()[0].GetClassName() != "5./6. Klasse" ||
+		dry.GetMissing()[0].GetGrade() != 7 || dry.GetMissing()[0].GetKind() != "STUDENT" {
+		t.Errorf("missing: %v", dry.GetMissing())
+	}
+	if len(dry.GetNotInvited()) != 1 || dry.GetNotInvited()[0].GetName() != "Petra Gerber" || dry.GetNotInvited()[0].GetChildName() != "Finn Gerber" {
+		t.Errorf("not invited: %v", dry.GetNotInvited())
+	}
+	if s.state() != before {
+		t.Fatal("the dry run changed the people")
+	}
+
+	// The commit: one transaction, the report of what it did, who and when.
+	s.clock.Advance(2 * time.Minute)
+	done := s.apply(s.as("UP-12"), dry.GetId())
+	if got := countsOf(done); got != (counts{0, 3, 57, 1, 1}) || done.GetStatus() != corev1.SyncRunStatus_SYNC_RUN_STATUS_APPLIED ||
+		done.GetAppliedByName() != seed.Andrea.Name() || !done.GetAppliedAt().AsTime().Equal(s.clock.Now()) || len(done.GetIssues()) != 1 {
+		t.Fatalf("commit: %+v %v by %q", got, done.GetStatus(), done.GetAppliedByName())
+	}
+	if got := s.str(`SELECT c.name FROM students s JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> DATE '2027-01-11'
+		JOIN classes c USING (class_id) WHERE s.external_id = 'S-1042'`); got != "OS 8/9" {
+		t.Errorf("Nora's class: %s", got)
+	}
+	// Her old class stays in the history; her own coach stays.
+	if n := s.num(`SELECT count(*) FROM student_enrollments e JOIN students s USING (student_id) WHERE s.external_id = 'S-1042'`); n != 2 {
+		t.Errorf("Nora has %d enrolments", n)
+	}
+	if got := s.str(`SELECT u.last_name FROM students s JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> DATE '2027-01-11'
+		JOIN users u ON u.user_id = e.coach_user_id WHERE s.external_id = 'S-1042'`); got != "Meier" {
+		t.Errorf("Nora's coach: %s", got)
+	}
+	if got := s.str(`SELECT first_name || '/' || source_value FROM students s JOIN field_overrides o ON o.entity_id = s.student_id WHERE s.external_id = 'S-1042'`); got != "Nora/Norah" {
+		t.Errorf("Nora's correction: %s", got)
+	}
+	if got := s.str(`SELECT u.status || ':' || sg.custody || sg.academic_view || sg.billing || ':' || g.external_id
+		FROM users u JOIN guardians g USING (user_id) JOIN student_guardians sg USING (guardian_id) JOIN students s USING (student_id)
+		WHERE u.email = 'petra.gerber@example.ch' AND s.external_id = 'S-1033'`); got != "NOT_INVITED:truetruefalse:petra.gerber@example.ch" {
+		t.Errorf("Petra: %s", got)
+	}
+	if n := s.num(`SELECT count(*) FROM students WHERE external_id = 'S-1019' AND missing_since IS NOT NULL AND birth_date IS NOT NULL`); n != 1 {
+		t.Errorf("Levin is not marked: %d", n)
+	}
+	if n := s.num(`SELECT count(*) FROM students WHERE external_id = 'S-1056'`); n != 0 {
+		t.Errorf("the row with the error was imported")
+	}
+	// A sync tells nobody: no email and no notice leaves.
+	if n := s.num(`SELECT count(*) FROM background_jobs`); n != jobs {
+		t.Errorf("%d jobs were queued", n-jobs)
+	}
+	if n := s.num(`SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.PeopleChanged'`); n == 0 {
+		t.Error("the office's pages were not told")
+	}
+
+	// Committing the same run again answers with its report and changes nothing.
+	after := s.state()
+	again := s.apply(ctx, dry.GetId())
+	if again.GetAppliedByName() != seed.Andrea.Name() || countsOf(again) != countsOf(done) || s.state() != after {
+		t.Fatal("a second commit of the run changed something")
+	}
+	latest, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{})
+	if err != nil || latest.GetRun().GetId() != dry.GetId() || len(latest.GetRun().GetIssues()) != 1 {
+		t.Fatalf("latest: %v, %v", latest, err)
+	}
+
+	// UJ-17.E5 (the sync is repeatable): the same files again change nothing and keep the same
+	// problem and missing row.
+	second := s.dryRun(ctx, students, staff)
+	if got := countsOf(second); got != (counts{0, 0, 60, 1, 1}) || second.GetOverridesKept() != 1 {
+		t.Fatalf("second dry run: %+v, kept %d", got, second.GetOverridesKept())
+	}
+	users := s.num(`SELECT count(*) FROM users`)
+	s.apply(ctx, second.GetId())
+	if s.num(`SELECT count(*) FROM users`) != users {
+		t.Fatal("the second commit created an account")
+	}
+}
+
+// UJ-17.E2 (Go): both files are needed; a file without a required column is named and nothing can
+// be committed.
+func TestRoster_filesAndHeaders(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	for _, req := range []*corev1.DryRunRosterRequest{{StudentsCsv: students}, {StaffCsv: staff}} {
+		if _, err := s.svc.DryRunRoster(ctx, req); status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != "files" {
+			t.Errorf("one file: %v", err)
+		}
+	}
+	big := bytes.Repeat([]byte("x"), adapters.MaxFileBytes+1)
+	if _, err := s.svc.DryRunRoster(ctx, &corev1.DryRunRosterRequest{StudentsCsv: big, StaffCsv: staff}); status.Convert(err).Message() != "too_large" {
+		t.Errorf("too large: %v", err)
+	}
+	// staff.csv without its first column.
+	var cut []string
+	for _, line := range strings.Split(strings.TrimSuffix(string(staff), "\n"), "\n") {
+		_, rest, _ := strings.Cut(line, ";")
+		cut = append(cut, rest)
+	}
+	before := s.state()
+	run := s.dryRun(ctx, students, []byte(strings.Join(cut, "\n")+"\n"))
+	if run.GetCommittable() || len(run.GetIssues()) != 2 {
+		t.Fatalf("committable %t, issues %v", run.GetCommittable(), run.GetIssues())
+	}
+	if i := run.GetIssues()[1]; i.GetFile() != "staff.csv" || i.GetLine() != 1 || i.GetColumn() != "external_id" || i.GetCode() != "missing_column" {
+		t.Errorf("the missing column: %v", i)
+	}
+	// A file that cannot be read marks nobody of its kind as missing.
+	for _, m := range run.GetMissing() {
+		if m.GetKind() == "STAFF" {
+			t.Errorf("%s is missing", m.GetName())
+		}
+	}
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("commit: %v", err)
+	}
+	if s.state() != before {
+		t.Fatal("something changed")
+	}
+	// Not UTF-8: the file is named, nothing can be committed.
+	latin := s.dryRun(ctx, []byte("external_id;first_name\nS-1;J\xe9r\xf4me\n"), staff)
+	if latin.GetCommittable() || latin.GetIssues()[0].GetCode() != "encoding" {
+		t.Errorf("latin-1: %v", latin.GetIssues())
+	}
+	empty := s.dryRun(ctx, []byte("\xef\xbb\xbf"), staff)
+	if empty.GetCommittable() || empty.GetIssues()[0].GetCode() != "missing_column" {
+		t.Errorf("empty: %v", empty.GetIssues())
+	}
+}
+
+// UJ-17.E3 (Go): a student missing from the files keeps everything and carries the mark until the
+// files hold him again.
+func TestRoster_missingComesBack(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	levin := s.str(`SELECT student_id::text FROM students WHERE external_id = 'S-1019'`)
+	if s.num(`SELECT count(*) FROM student_guardians WHERE student_id = $1::uuid`, levin) != 2 {
+		t.Fatal("Levin lost his guardians")
+	}
+	s.clock.Advance(24 * time.Hour)
+	// A later sync that still misses him keeps the first day of the mark.
+	since := s.str(`SELECT missing_since::text FROM students WHERE student_id = $1::uuid`, levin)
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	if s.str(`SELECT missing_since::text FROM students WHERE student_id = $1::uuid`, levin) != since {
+		t.Fatal("the mark moved")
+	}
+
+	var row string
+	for i, p := range seed.Pupils {
+		if p.ExternalID == "S-1019" {
+			from, _, _ := seed.SchoolYear(seed.FixtureStart())
+			row = strings.Join([]string{p.ExternalID, p.FirstName, p.LastName, p.BirthDate(from, i).Format(time.DateOnly), "7", p.Class, "",
+				"Nicole", "Kaufmann", "nicole.kaufmann@example.ch", "Peter", "Kaufmann", "peter.kaufmann@example.ch"}, ";")
+		}
+	}
+	back := s.dryRun(ctx, append(slices.Clone(students), []byte(row+"\n")...), staff)
+	if c := change(back, "Levin Kaufmann", "missing"); c == nil || c.GetResult() != corev1.RosterResult_ROSTER_RESULT_BACK || back.GetMissingCount() != 0 || back.GetChangedCount() != 1 {
+		t.Fatalf("back: %v, %+v", c, countsOf(back))
+	}
+	s.apply(ctx, back.GetId())
+	if n := s.num(`SELECT count(*) FROM students WHERE student_id = $1::uuid AND missing_since IS NULL`, levin); n != 1 {
+		t.Fatal("the mark stayed")
+	}
+	p, err := people.Get(context.Background(), s.pool, time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC), levin)
+	if err != nil || p.MissingSince != nil {
+		t.Fatalf("%v, %v", p.MissingSince, err)
+	}
+}
+
+// UJ-17.E4 (Go): a student added by hand has no external ID; the sync neither changes him nor lists
+// him as missing.
+func TestRoster_manualRecordsAreNotTouched(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	class := s.str(`SELECT class_id::text FROM classes WHERE name = 'OS 8/9'`)
+	var milan string
+	err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		var err error
+		milan, err = people.AddStudent(context.Background(), tx, s.clock.Now(), people.NewStudent{FirstName: "Milan", LastName: "Kovac", Locale: i18n.DeCH,
+			Enrolment: people.Enrolment{From: time.Date(2026, 8, 17, 0, 0, 0, 0, time.UTC), To: time.Date(2027, 7, 3, 0, 0, 0, 0, time.UTC), Grade: 11, ClassID: class}})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	students, staff := seed.RosterFiles()
+	run := s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	for _, m := range run.GetMissing() {
+		if m.GetPersonId() == milan {
+			t.Fatal("Milan is listed as missing")
+		}
+	}
+	if n := s.num(`SELECT count(*) FROM students WHERE student_id = $1::uuid AND missing_since IS NULL AND external_synced_at IS NULL AND row_version = 1`, milan); n != 1 {
+		t.Fatal("Milan was touched")
+	}
+}
+
+// Day-1 import shapes: new students, guardians and staff, the comma, a BOM, a skipped column and
+// every problem of a row by file, line and column.
+func TestRoster_newPeopleAndProblems(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-12")
+	header := "\xef\xbb\xbfexternal_id,first_name,last_name,birth_date,grade,class,guardian1_first_name,guardian1_last_name,guardian1_email," +
+		"guardian2_first_name,guardian2_last_name,guardian2_email,password\n"
+	students := header + strings.Join([]string{
+		"S-2001,Aline,Neu,2015-04-01,6,Neue Klasse,Bea,Neu,bea.neu@example.ch,,,,geheim", // line 2: new, new class, new guardian
+		"S-2002,Bruno,Neu,2013-02-01,9,Neue Klasse,,,bea.neu@example.ch,,,,",             // 3: the same guardian, linked once
+		"S-2003,Carla,Falsch,2013-02-30,13,OS 7/8,,,,,,,",                                // 4: date and grade
+		"S-2004,Dora,Falsch,,x,,,,nora.keller@example.ch,Eva,,kein-mail,",                // 5: grade, class, student account, email
+		"S-2001,Aline,Doppelt,2015-04-01,6,Neue Klasse,,,,,,,",                           // 6: duplicate
+		",Ohne,Id,2015-04-01,6,Neue Klasse,,,,,,,",                                       // 7: no ID
+		"S-2005,Fritz,Unbekannt,2015-04-01,6,Neue Klasse,,,fritz.papa@example.ch,,,,",    // 8: unknown guardian without a name
+		"S-2006,Zu,Kurz", // 9: too few fields
+		"S-2007,Gina,Ohne,2015-04-01,6,Neue Klasse,Gabi,,,,,,", // 10: a guardian name without an email
+	}, "\n") + "\n"
+	staff := "external_id,first_name,last_name,email,roles,class\n" + strings.Join([]string{
+		"P-201,Hanna,Neu,hanna.neu@example.ch,teacher|secretary,Neue Klasse", // line 2: new staff, class teacher of the new class
+		"P-202,Ivo,Admin,ivo.admin@example.ch,school_admin,",                 // 3: a role a file may not grant
+		"P-203,Jon,Belegt,karin.tobler@example.ch,teacher,",                  // 4: the address of an account
+		"P-204,,,,,", // 5: everything missing
+		"P-101,Miriam,Hofer-Neu,miriam.hofer@example.ch,teacher,3./4. Klasse", // 6: a new name and a class
+	}, "\n") + "\n"
+	run := s.dryRun(ctx, []byte(students), []byte(staff))
+	type key struct {
+		file string
+		line int32
+		col  string
+		code string
+	}
+	var got []key
+	for _, i := range run.GetIssues() {
+		got = append(got, key{i.GetFile(), i.GetLine(), i.GetColumn(), i.GetCode()})
+	}
+	for _, want := range []key{
+		{"students.csv", 4, "birth_date", "date_invalid"}, {"students.csv", 4, "grade", "grade_invalid"},
+		{"students.csv", 5, "grade", "grade_invalid"}, {"students.csv", 5, "class", "value_missing"},
+		{"students.csv", 5, "guardian1_email", "email_taken"}, {"students.csv", 5, "guardian2_email", "email_invalid"},
+		{"students.csv", 6, "external_id", "duplicate_id"}, {"students.csv", 7, "external_id", "value_missing"},
+		{"students.csv", 8, "guardian1_first_name", "value_missing"}, {"students.csv", 9, "", "columns"},
+		{"students.csv", 10, "guardian1_email", "value_missing"},
+		{"staff.csv", 3, "roles", "roles_invalid"}, {"staff.csv", 4, "email", "email_taken"}, {"staff.csv", 5, "first_name", "value_missing"},
+		{"staff.csv", 5, "email", "value_missing"}, {"staff.csv", 5, "roles", "roles_invalid"},
+	} {
+		if !slices.Contains(got, want) {
+			t.Errorf("missing problem %v in %v", want, got)
+		}
+	}
+	if !slices.Equal(run.GetIgnoredColumns(), []string{"students.csv:password"}) {
+		t.Errorf("ignored: %v", run.GetIgnoredColumns())
+	}
+	if run.GetNewCount() != 3 || run.GetChangedCount() != 1 || run.GetErrorCount() != 10 || run.GetGuardiansCreated() != 1 || !run.GetCommittable() {
+		t.Errorf("%+v, guardians %d", countsOf(run), run.GetGuardiansCreated())
+	}
+	// Every other student and teacher of the roster is missing from these files.
+	if run.GetMissingCount() != 55+5 {
+		t.Errorf("missing %d", run.GetMissingCount())
+	}
+	if c := change(run, "Miriam Hofer", "last_name"); c == nil || c.GetAfter() != "Hofer-Neu" {
+		t.Errorf("Miriam: %v", c)
+	}
+
+	done := s.apply(ctx, run.GetId())
+	if countsOf(done) != countsOf(run) {
+		t.Errorf("commit %+v, dry run %+v", countsOf(done), countsOf(run))
+	}
+	if got := s.str(`SELECT string_agg(s.first_name || ':' || c.name || ':' || e.grade, ',' ORDER BY s.first_name)
+		FROM students s JOIN student_enrollments e USING (student_id) JOIN classes c USING (class_id) WHERE s.external_id LIKE 'S-20%'`); got != "Aline:Neue Klasse:6,Bruno:Neue Klasse:9" {
+		t.Errorf("new students: %s", got)
+	}
+	if n := s.num(`SELECT count(*) FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u USING (user_id) WHERE u.email = 'bea.neu@example.ch'`); n != 2 {
+		t.Errorf("Bea has %d links", n)
+	}
+	if got := s.str(`SELECT u.roles::text || ':' || u.status || ':' || c.name FROM users u JOIN classes c ON c.class_teacher_user_id = u.user_id WHERE u.external_id = 'P-201'`); got != "12:NOT_INVITED:Neue Klasse" {
+		t.Errorf("Hanna: %s", got)
+	}
+	if got := s.str(`SELECT u.last_name || ':' || string_agg(c.name, ',' ORDER BY c.name) FROM users u JOIN classes c ON c.class_teacher_user_id = u.user_id WHERE u.external_id = 'P-101' GROUP BY u.last_name`); got != "Hofer-Neu:3./4. Klasse,Basisstufe" {
+		t.Errorf("Miriam: %s", got)
+	}
+	if n := s.num(`SELECT count(*) FROM users WHERE external_id = 'P-104' AND missing_since IS NOT NULL`); n != 1 {
+		t.Error("Lukas is not marked as missing")
+	}
+	// A staff member back in the file loses the mark.
+	back := s.dryRun(ctx, []byte(students), []byte(staff+"P-104,Lukas,Meier,lukas.meier@example.ch,teacher,\n"))
+	if c := change(back, "Lukas Meier", "missing"); c == nil || c.GetResult() != corev1.RosterResult_ROSTER_RESULT_BACK {
+		t.Fatalf("Lukas: %v", back.GetChanges())
+	}
+	s.apply(ctx, back.GetId())
+	if n := s.num(`SELECT count(*) FROM users WHERE external_id = 'P-104' AND missing_since IS NULL`); n != 1 {
+		t.Error("Lukas is still marked")
+	}
+}
+
+// The commit of a day-1 import before the school year begins enrols from the year's first day.
+func TestRoster_beforeTheSchoolYear(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	s.clock.Set(time.Date(2026, 8, 3, 9, 0, 0, 0, time.UTC))
+	students := strings.Join(adapters.StudentColumns, ";") + "\nS-3001;Lou;Sommer;2016-01-01;5;Basisstufe;;;;;;;\n"
+	staff := strings.Join(adapters.StaffColumns, ";") + "\n"
+	run := s.apply(ctx, s.dryRun(ctx, []byte(students), []byte(staff)).GetId())
+	if run.GetNewCount() != 1 {
+		t.Fatalf("%+v %v", countsOf(run), run.GetIssues())
+	}
+	if got := s.str(`SELECT lower(e.active_period)::text FROM students s JOIN student_enrollments e USING (student_id) WHERE s.external_id = 'S-3001'`); got != "2026-08-17" {
+		t.Errorf("enrolled from %s", got)
+	}
+}
+
+// Who may run it, and unknown runs.
+func TestRoster_callsAndRuns(t *testing.T) {
+	s := newSite(t)
+	students, staff := seed.RosterFiles()
+	if _, err := s.svc.DryRunRoster(context.Background(), &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff}); status.Code(err) != codes.Unauthenticated {
+		t.Errorf("dry run without a session: %v", err)
+	}
+	if _, err := s.svc.ApplyRoster(context.Background(), &corev1.ApplyRosterRequest{RunId: "x"}); status.Code(err) != codes.Unauthenticated {
+		t.Errorf("commit without a session: %v", err)
+	}
+	ctx := s.as("UP-09")
+	for _, id := range []string{"x", "0190a3c4-0000-7000-8000-000000000000"} {
+		if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: id}); status.Code(err) != codes.NotFound {
+			t.Errorf("commit %s: %v", id, err)
+		}
+		if _, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{RunId: id}); status.Code(err) != codes.NotFound {
+			t.Errorf("get %s: %v", id, err)
+		}
+	}
+	none, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{})
+	if err != nil || none.GetRun() != nil {
+		t.Fatalf("no run yet: %v, %v", none, err)
+	}
+	// A newer dry run of the same person replaces her older one.
+	first := s.dryRun(ctx, students, staff)
+	second := s.dryRun(ctx, students, staff)
+	if _, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{RunId: first.GetId()}); status.Code(err) != codes.NotFound {
+		t.Errorf("the first dry run: %v", err)
+	}
+	got, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{RunId: second.GetId()})
+	if err != nil || got.GetRun().GetStatus() != corev1.SyncRunStatus_SYNC_RUN_STATUS_DRY_RUN {
+		t.Fatalf("%v, %v", got, err)
+	}
+}
+
+// Two commits of the same run at once: one applies, the other answers with its report.
+func TestRoster_concurrentCommits(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	run := s.dryRun(ctx, students, staff)
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i := range errs {
+		wg.Go(func() { _, errs[i] = s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}) })
+	}
+	wg.Wait()
+	if errs[0] != nil || errs[1] != nil {
+		t.Fatal(errs)
+	}
+	if n := s.num(`SELECT count(*) FROM users WHERE email = 'petra.gerber@example.ch'`); n != 1 {
+		t.Fatalf("%d accounts", n)
+	}
+}
+
+// On the public demo every address of the files must be on the demo's mail domain.
+func TestRoster_demoMailDomain(t *testing.T) {
+	s := newSite(t)
+	svc := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "demo.example.org")
+	students, staff := seed.RosterFiles()
+	got, err := svc.DryRunRoster(s.as("UP-09"), &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff})
+	if err != nil {
+		t.Fatal(err)
+	}
+	codes := map[string]int{}
+	for _, i := range got.GetRun().GetIssues() {
+		codes[i.GetCode()]++
+	}
+	if codes["mail_domain"] == 0 {
+		t.Fatalf("issues: %v", codes)
+	}
+}
+
+// Without its database every call answers INTERNAL and logs no name.
+func TestRoster_databaseDown(t *testing.T) {
+	s := newSite(t)
+	var log bytes.Buffer
+	s.svc = adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(&log, nil)), "")
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	s.pool.Close()
+	for name, call := range map[string]func() error{
+		"DryRunRoster": func() error {
+			_, err := s.svc.DryRunRoster(ctx, &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff})
+			return err
+		},
+		"ApplyRoster": func() error {
+			_, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: "0190a3c4-0000-7000-8000-000000000000"})
+			return err
+		},
+		"GetSyncRun latest": func() error { _, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{}); return err },
+		"GetSyncRun": func() error {
+			_, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{RunId: "0190a3c4-0000-7000-8000-000000000000"})
+			return err
+		},
+	} {
+		if err := call(); status.Code(err) != codes.Internal {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if strings.Contains(log.String(), "Keller") || !strings.Contains(log.String(), "adapters:") {
+		t.Errorf("log: %s", log.String())
+	}
+}

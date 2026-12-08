@@ -1,0 +1,827 @@
+package adapters
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// KindRoster is the import kind of the roster files.
+const KindRoster = "roster"
+
+// The two roster files.
+const (
+	FileStudents = "students.csv"
+	FileStaff    = "staff.csv"
+)
+
+// The columns of the roster files (DATA-MODEL, Roster files); the optional ones may be absent.
+var (
+	StudentColumns = []string{
+		"external_id", "first_name", "last_name", "birth_date", "grade", "class", "student_email",
+		"guardian1_first_name", "guardian1_last_name", "guardian1_email",
+		"guardian2_first_name", "guardian2_last_name", "guardian2_email",
+	}
+	StaffColumns = []string{"external_id", "first_name", "last_name", "email", "roles", "class"}
+
+	studentOptional = map[string]bool{"student_email": true}
+	staffOptional   = map[string]bool{"class": true}
+)
+
+// rosterRoles are the roles staff.csv may give a new staff member. Roles that open the school's
+// administration (school admin, DPO, finance) are given by the school admin by hand: a roster
+// upload, which the secretary may run, never grants them.
+const rosterRoles = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenStaff | authz.RoleCareStaff | authz.RoleBusDriver
+
+// The fields a student row writes, in the order of the report.
+var studentFields = []string{"first_name", "last_name", "birth_date", "email"}
+
+// snapshot is the school's people as the source knows them, read in the run's transaction (and
+// locked there when the run commits): the students and staff from the roster by external ID, their
+// classes, the corrections, the current guardian links and the accounts the files' addresses have.
+type snapshot struct {
+	today    time.Time
+	yearID   string
+	yearFrom time.Time
+	yearTo   time.Time
+	classes  map[string]*class
+	students map[string]*student
+	staff    map[string]*staffMember
+	accounts map[string]*account
+}
+
+type class struct {
+	id, teacherID string
+}
+
+type student struct {
+	id, externalID string
+	values         map[string]string // first_name, last_name, birth_date, email
+	grade          int
+	className      string
+	missing        bool
+	// corrections holds the source's value and the reason of each corrected field.
+	corrections map[string][2]string
+	guardians   map[string]bool // the addresses of the current guardians
+}
+
+func (s *student) name() string { return s.values["first_name"] + " " + s.values["last_name"] }
+
+type staffMember struct {
+	id, externalID, first, last string
+	missing                     bool
+}
+
+// account is an account an address of the files belongs to; planned accounts are those the run
+// creates (id "" until it does).
+type account struct {
+	id, name string
+	roles    authz.Role
+	planned  bool
+}
+
+func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock bool) (*snapshot, error) {
+	s := &snapshot{today: today, classes: map[string]*class{}, students: map[string]*student{}, staff: map[string]*staffMember{},
+		accounts: map[string]*account{}}
+	day := today.Format(time.DateOnly)
+	forUpdate := ""
+	if lock {
+		forUpdate = " FOR UPDATE OF s"
+	}
+	// The school year of today, else the next one (a day-1 import in the summer holidays).
+	err := db.QueryRow(ctx, `
+		SELECT academic_year_id::text, lower(period), upper(period) FROM academic_years
+		WHERE upper(period) > $1::date ORDER BY lower(period) LIMIT 1`, day).Scan(&s.yearID, &s.yearFrom, &s.yearTo)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("adapters: reading the school year: %w", err)
+	}
+	if s.yearID != "" {
+		rows, err := db.Query(ctx, `SELECT name, class_id::text, coalesce(class_teacher_user_id::text, '') FROM classes WHERE academic_year_id = $1::uuid`, s.yearID)
+		if err != nil {
+			return nil, fmt.Errorf("adapters: reading classes: %w", err)
+		}
+		var name string
+		var c class
+		if _, err := pgx.ForEachRow(rows, []any{&name, &c.id, &c.teacherID}, func() error {
+			copied := c
+			s.classes[name] = &copied
+			return nil
+		}); err != nil {
+			return nil, fmt.Errorf("adapters: reading classes: %w", err)
+		}
+	}
+	// The students first, in the order of their IDs: the lock order of every change of a student
+	// (people.UpdateStudent, people.WriteFromSource), then their corrections.
+	rows, err := db.Query(ctx, `
+		SELECT s.student_id::text, s.external_id, s.first_name, s.last_name, coalesce(s.birth_date::text, ''), coalesce(s.email::text, ''),
+		       coalesce(e.grade, -1), coalesce(c.name, ''), s.missing_since IS NOT NULL
+		FROM students s
+		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
+		LEFT JOIN classes c ON c.class_id = e.class_id
+		WHERE s.external_source = $1
+		ORDER BY s.student_id`+forUpdate, people.SourceRoster, day)
+	if err != nil {
+		return nil, fmt.Errorf("adapters: reading students: %w", err)
+	}
+	byID := map[string]*student{}
+	var st student
+	var first, last, birth, email string
+	if _, err := pgx.ForEachRow(rows, []any{&st.id, &st.externalID, &first, &last, &birth, &email, &st.grade, &st.className, &st.missing}, func() error {
+		copied := st
+		copied.values = map[string]string{"first_name": first, "last_name": last, "birth_date": birth, "email": email}
+		copied.corrections, copied.guardians = map[string][2]string{}, map[string]bool{}
+		s.students[copied.externalID] = &copied
+		byID[copied.id] = &copied
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("adapters: reading students: %w", err)
+	}
+	lockOverrides := ""
+	if lock {
+		lockOverrides = " FOR UPDATE"
+	}
+	rows, err = db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`+lockOverrides)
+	if err != nil {
+		return nil, fmt.Errorf("adapters: reading corrections: %w", err)
+	}
+	var id, field, source, reason string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &field, &source, &reason}, func() error {
+		if st := byID[id]; st != nil {
+			st.corrections[field] = [2]string{source, reason}
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("adapters: reading corrections: %w", err)
+	}
+	rows, err = db.Query(ctx, `
+		SELECT sg.student_id::text, u.email::text FROM student_guardians sg
+		JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
+		WHERE sg.valid_period @> $1::date`, day)
+	if err != nil {
+		return nil, fmt.Errorf("adapters: reading guardians: %w", err)
+	}
+	if _, err := pgx.ForEachRow(rows, []any{&id, &email}, func() error {
+		if st := byID[id]; st != nil {
+			st.guardians[strings.ToLower(email)] = true
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("adapters: reading guardians: %w", err)
+	}
+	lockStaff := ""
+	if lock {
+		lockStaff = " FOR UPDATE"
+	}
+	rows, err = db.Query(ctx, `
+		SELECT user_id::text, external_id, first_name, last_name, missing_since IS NOT NULL FROM users
+		WHERE external_source = $1 ORDER BY user_id`+lockStaff, people.SourceRoster)
+	if err != nil {
+		return nil, fmt.Errorf("adapters: reading staff: %w", err)
+	}
+	var m staffMember
+	if _, err := pgx.ForEachRow(rows, []any{&m.id, &m.externalID, &m.first, &m.last, &m.missing}, func() error {
+		copied := m
+		s.staff[copied.externalID] = &copied
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("adapters: reading staff: %w", err)
+	}
+	return s, nil
+}
+
+// readAccounts adds the accounts of the addresses to the snapshot.
+func (s *snapshot) readAccounts(ctx context.Context, db people.TxDB, emails []string) error {
+	if len(emails) == 0 {
+		return nil
+	}
+	rows, err := db.Query(ctx, `SELECT lower(email::text), user_id::text, first_name || ' ' || last_name, roles FROM users WHERE email = ANY($1::citext[])`, emails)
+	if err != nil {
+		return fmt.Errorf("adapters: reading accounts: %w", err)
+	}
+	var email string
+	var a account
+	var roles int32
+	_, err = pgx.ForEachRow(rows, []any{&email, &a.id, &a.name, &roles}, func() error {
+		copied := a
+		copied.roles = authz.Role(roles)
+		s.accounts[email] = &copied
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("adapters: reading accounts: %w", err)
+	}
+	return nil
+}
+
+// Actor is who runs the sync.
+type Actor struct {
+	UserID string
+	Roles  authz.Role
+}
+
+// rosterRun compares the files with the snapshot and, when write is set, applies what it found in
+// the caller's transaction. The report is the same either way: a dry run shows what the commit does.
+type rosterRun struct {
+	ctx    context.Context
+	tx     pgx.Tx
+	write  bool
+	now    time.Time
+	actor  Actor
+	domain notify.MailDomain
+	snap   *snapshot
+	report *corev1.SyncRun
+	issues []issue
+	// seen are the external IDs the files hold (also those of rows with an error).
+	seenStudents, seenStaff map[string]bool
+	// changedStudents are the students whose record the commit changed (announced live).
+	changedStudents []string
+}
+
+// guardianIn is a guardian of a student row.
+type guardianIn struct {
+	slot               string // guardian1, guardian2
+	first, last, email string
+	firstCol, emailCol string
+}
+
+// studentIn is a valid student row.
+type studentIn struct {
+	line       int
+	externalID string
+	values     map[string]string
+	grade      int
+	className  string
+	guardians  []guardianIn
+}
+
+func (r *rosterRun) problem(file string, line int, column, code, externalID string) {
+	r.issues = append(r.issues, issue{file: file, line: line, column: column, code: code, externalID: externalID})
+}
+
+// runRoster reads both files and compares them, writing when the run commits.
+func runRoster(r *rosterRun, studentsCSV, staffCSV []byte) error {
+	students := readTable(FileStudents, studentsCSV, StudentColumns, studentOptional)
+	staff := readTable(FileStaff, staffCSV, StaffColumns, staffOptional)
+	rep := &corev1.SyncRun{StudentsRows: int32(students.count), StaffRows: int32(staff.count), Committable: !students.fatal && !staff.fatal}
+	r.report = rep
+	rep.IgnoredColumns = append(append(rep.IgnoredColumns, students.ignored...), staff.ignored...)
+	r.seenStudents, r.seenStaff = map[string]bool{}, map[string]bool{}
+	errorRows := map[string]bool{}
+	tableIssues := func(t table) {
+		for _, i := range t.issues {
+			r.issues = append(r.issues, i)
+			if i.externalID != "" {
+				if t.file == FileStudents {
+					r.seenStudents[i.externalID] = true
+				} else {
+					r.seenStaff[i.externalID] = true
+				}
+			}
+			errorRows[t.file+":"+strconv.Itoa(i.line)] = true
+		}
+	}
+	tableIssues(students)
+	tableIssues(staff)
+
+	// Every address of both files, so that one query finds the accounts they belong to.
+	var emails []string
+	for _, row := range students.rows {
+		for _, c := range []string{"guardian1_email", "guardian2_email"} {
+			if e, err := auth.NormalizeEmail(row.get(c)); err == nil {
+				emails = append(emails, e)
+			}
+		}
+	}
+	for _, row := range staff.rows {
+		if e, err := auth.NormalizeEmail(row.get("email")); err == nil {
+			emails = append(emails, e)
+		}
+	}
+	if err := r.snap.readAccounts(r.ctx, r.tx, emails); err != nil {
+		return err
+	}
+
+	if !students.fatal {
+		if err := r.students(students); err != nil {
+			return err
+		}
+	}
+	if !staff.fatal {
+		if err := r.staffRows(staff); err != nil {
+			return err
+		}
+	}
+	// A record of the source that the files do not hold is marked, never deleted. A file that cannot
+	// be read says nothing about who is missing.
+	if !students.fatal {
+		if err := r.missingStudents(); err != nil {
+			return err
+		}
+	}
+	if !staff.fatal {
+		if err := r.missingStaff(); err != nil {
+			return err
+		}
+	}
+
+	sort.SliceStable(r.issues, func(i, j int) bool {
+		a, b := r.issues[i], r.issues[j]
+		if a.file != b.file {
+			return a.file == FileStudents
+		}
+		return a.line < b.line
+	})
+	for _, i := range r.issues {
+		rep.Issues = append(rep.Issues, &corev1.SyncIssue{File: i.file, Line: int32(i.line), Column: i.column, Code: i.code, ExternalId: i.externalID})
+		errorRows[i.file+":"+strconv.Itoa(i.line)] = true
+	}
+	rep.ErrorCount = int32(len(errorRows))
+	rep.MissingCount = int32(len(rep.Missing))
+	return nil
+}
+
+// checkEmail normalises an optional address; ok is false (and the problem recorded) for a bad one.
+func (r *rosterRun) checkEmail(file string, line int, column, externalID, raw string) (string, bool) {
+	if strings.TrimSpace(raw) == "" {
+		return "", true
+	}
+	e, err := auth.NormalizeEmail(raw)
+	if err != nil {
+		r.problem(file, line, column, "email_invalid", externalID)
+		return "", false
+	}
+	if !r.domain.Allows(e) {
+		r.problem(file, line, column, "mail_domain", externalID)
+		return "", false
+	}
+	return e, true
+}
+
+// studentRow checks a row of students.csv; ok is false when it has a problem (recorded).
+func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool) {
+	before := len(r.issues)
+	in := studentIn{line: row.line, externalID: row.get("external_id"), values: map[string]string{}}
+	f := FileStudents
+	if in.externalID == "" {
+		r.problem(f, row.line, "external_id", "value_missing", "")
+	} else {
+		r.seenStudents[in.externalID] = true
+		if ids[in.externalID] {
+			r.problem(f, row.line, "external_id", "duplicate_id", in.externalID)
+		}
+		ids[in.externalID] = true
+	}
+	for _, c := range []string{"first_name", "last_name"} {
+		if in.values[c] = row.get(c); in.values[c] == "" {
+			r.problem(f, row.line, c, "value_missing", in.externalID)
+		}
+	}
+	if birth := row.get("birth_date"); birth != "" {
+		if d, err := time.Parse(time.DateOnly, birth); err != nil || d.Year() < 1900 {
+			r.problem(f, row.line, "birth_date", "date_invalid", in.externalID)
+		}
+		in.values["birth_date"] = birth
+	} else {
+		in.values["birth_date"] = ""
+	}
+	switch grade := row.get("grade"); {
+	case grade == "":
+		r.problem(f, row.line, "grade", "grade_missing", in.externalID)
+	default:
+		n, err := strconv.Atoi(grade)
+		if err != nil || n < people.MinGrade || n > people.MaxGrade {
+			r.problem(f, row.line, "grade", "grade_invalid", in.externalID)
+		}
+		in.grade = n
+	}
+	if in.className = row.get("class"); in.className == "" {
+		r.problem(f, row.line, "class", "value_missing", in.externalID)
+	} else if r.snap.yearID == "" {
+		r.problem(f, row.line, "class", "class_unknown_year", in.externalID)
+	}
+	in.values["email"], _ = r.checkEmail(f, row.line, "student_email", in.externalID, row.get("student_email"))
+	for _, slot := range []string{"guardian1", "guardian2"} {
+		g := guardianIn{slot: slot, first: row.get(slot + "_first_name"), last: row.get(slot + "_last_name"),
+			firstCol: slot + "_first_name", emailCol: slot + "_email"}
+		raw := row.get(slot + "_email")
+		if raw == "" {
+			if g.first != "" || g.last != "" {
+				r.problem(f, row.line, g.emailCol, "value_missing", in.externalID)
+			}
+			continue
+		}
+		email, ok := r.checkEmail(f, row.line, g.emailCol, in.externalID, raw)
+		if !ok {
+			continue
+		}
+		g.email = email
+		switch a := r.snap.accounts[email]; {
+		case a != nil && a.roles.Has(authz.RoleStudentOS):
+			// A student's own sign-in account cannot be a guardian (people.LinkGuardian).
+			r.problem(f, row.line, g.emailCol, "email_taken", in.externalID)
+		case a == nil && (g.first == "" || g.last == ""):
+			r.problem(f, row.line, g.firstCol, "value_missing", in.externalID)
+		}
+		in.guardians = append(in.guardians, g)
+	}
+	return in, len(r.issues) == before
+}
+
+// students compares the rows of students.csv and writes the valid ones when the run commits.
+func (r *rosterRun) students(t table) error {
+	ids := map[string]bool{}
+	for _, row := range t.rows {
+		in, ok := r.studentRow(row, ids)
+		if !ok {
+			continue
+		}
+		known := r.snap.students[in.externalID]
+		var err error
+		if known == nil {
+			err = r.newStudent(in)
+		} else {
+			err = r.knownStudent(in, known)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *rosterRun) change(name, externalID, field, before, after string, result corev1.RosterResult, note string) {
+	r.report.Changes = append(r.report.Changes, &corev1.RosterChange{
+		PersonName: name, ExternalId: externalID, Field: field, Before: before, After: after, Result: result, Note: note,
+	})
+}
+
+// classID returns the class of the school year with the name; a class the school does not know yet
+// is created by the commit (the day-1 import brings the classes).
+func (r *rosterRun) classID(name string) (string, error) {
+	if c := r.snap.classes[name]; c != nil {
+		return c.id, nil
+	}
+	c := &class{}
+	if r.write {
+		id, err := people.AddClass(r.ctx, r.tx, r.snap.yearID, name, "")
+		if err != nil {
+			return "", err
+		}
+		c.id = id
+	}
+	r.snap.classes[name] = c
+	return c.id, nil
+}
+
+// enrolmentFrom is the first day of a new student's enrolment: today, or the first day of the
+// school year when it has not begun.
+func (r *rosterRun) enrolmentFrom() time.Time {
+	if r.snap.today.Before(r.snap.yearFrom) {
+		return r.snap.yearFrom
+	}
+	return r.snap.today
+}
+
+func (r *rosterRun) newStudent(in studentIn) error {
+	name := in.values["first_name"] + " " + in.values["last_name"]
+	r.report.NewCount++
+	r.change(name, in.externalID, "person", "", strconv.Itoa(in.grade)+" · "+in.className, corev1.RosterResult_ROSTER_RESULT_NEW, "")
+	if in.grade >= people.LoginGrade {
+		r.report.NotInvited = append(r.report.NotInvited, &corev1.RosterNewPerson{Name: name})
+	}
+	classID, err := r.classID(in.className)
+	if err != nil {
+		return err
+	}
+	st := &student{externalID: in.externalID, values: in.values, grade: in.grade, className: in.className,
+		corrections: map[string][2]string{}, guardians: map[string]bool{}}
+	if r.write {
+		var birth *time.Time
+		if d, err := time.Parse(time.DateOnly, in.values["birth_date"]); err == nil {
+			birth = &d
+		}
+		st.id, err = people.AddStudent(r.ctx, r.tx, r.now, people.NewStudent{
+			FirstName: in.values["first_name"], LastName: in.values["last_name"], BirthDate: birth, Email: in.values["email"],
+			Locale: i18n.DeCH, External: &people.External{Source: people.SourceRoster, ID: in.externalID, SyncedAt: r.now},
+			Enrolment: people.Enrolment{From: r.enrolmentFrom(), To: r.snap.yearTo, Grade: in.grade, ClassID: classID},
+		})
+		if err != nil {
+			return err
+		}
+		r.changedStudents = append(r.changedStudents, st.id)
+	}
+	r.snap.students[in.externalID] = st
+	return r.guardians(in, st, false)
+}
+
+func (r *rosterRun) knownStudent(in studentIn, st *student) error {
+	name := st.name()
+	changed := false
+	if st.missing {
+		changed = true
+		r.change(name, in.externalID, "missing", "", "", corev1.RosterResult_ROSTER_RESULT_BACK, "")
+		if r.write {
+			if err := people.SetMissing(r.ctx, r.tx, people.KindStudent, st.id, nil); err != nil {
+				return err
+			}
+		}
+	}
+	for _, f := range studentFields {
+		local, next := st.values[f], in.values[f]
+		corrected, hasCorrection := st.corrections[f]
+		switch {
+		case hasCorrection:
+			// The office's correction stands: the field keeps its value, the correction learns
+			// what the source says now.
+			if next != local {
+				r.report.OverridesKept++
+				r.change(name, in.externalID, f, local, next, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, corrected[1])
+			}
+			if next == corrected[0] {
+				continue
+			}
+		case next == local:
+			continue
+		default:
+			changed = true
+			r.change(name, in.externalID, f, local, next, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+		}
+		if r.write {
+			if _, err := people.WriteFromSource(r.ctx, r.tx, st.id, f, next); err != nil {
+				return err
+			}
+		}
+	}
+	if in.grade != st.grade || in.className != st.className {
+		changed = true
+		if in.grade != st.grade {
+			r.change(name, in.externalID, "grade", gradeText(st.grade), strconv.Itoa(in.grade), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+		}
+		if in.className != st.className {
+			r.change(name, in.externalID, "class", st.className, in.className, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+		}
+		classID, err := r.classID(in.className)
+		if err != nil {
+			return err
+		}
+		if r.write {
+			if err := people.SetEnrolment(r.ctx, r.tx, r.snap.today, st.id, in.grade, classID); err != nil {
+				return err
+			}
+		}
+	}
+	linked := len(r.report.Changes)
+	if err := r.guardians(in, st, true); err != nil {
+		return err
+	}
+	changed = changed || len(r.report.Changes) > linked
+	if changed {
+		r.report.ChangedCount++
+	} else {
+		r.report.UnchangedCount++
+	}
+	if r.write {
+		if err := people.MarkSynced(r.ctx, r.tx, people.KindStudent, st.id, r.now); err != nil {
+			return err
+		}
+		if changed {
+			if err := people.TouchStudent(r.ctx, r.tx, r.now, st.id); err != nil {
+				return err
+			}
+			r.changedStudents = append(r.changedStudents, st.id)
+		}
+	}
+	return nil
+}
+
+func gradeText(grade int) string {
+	if grade < 0 {
+		return ""
+	}
+	return strconv.Itoa(grade)
+}
+
+// guardians links the guardians of a row the student does not have yet: an address the school
+// knows is linked, never duplicated; an unknown one is a new guardian, not invited. A link the
+// files no longer name stays (the sync deletes nothing).
+func (r *rosterRun) guardians(in studentIn, st *student, listLinks bool) error {
+	for _, g := range in.guardians {
+		if st.guardians[g.email] {
+			continue
+		}
+		st.guardians[g.email] = true
+		a := r.snap.accounts[g.email]
+		label := g.first + " " + g.last
+		if a != nil && !a.planned {
+			label = a.name
+		}
+		result := corev1.RosterResult_ROSTER_RESULT_APPLY
+		if a == nil {
+			result = corev1.RosterResult_ROSTER_RESULT_NEW
+			r.report.GuardiansCreated++
+			r.report.NotInvited = append(r.report.NotInvited, &corev1.RosterNewPerson{Name: label, ChildName: in.values["first_name"] + " " + in.values["last_name"]})
+			a = &account{name: label, roles: authz.RoleGuardian, planned: true}
+			r.snap.accounts[g.email] = a
+		}
+		if listLinks {
+			r.change(st.name(), in.externalID, g.slot, "", label+", "+g.email, result, "")
+		}
+		if r.write {
+			if _, _, _, err := people.LinkGuardian(r.ctx, r.tx, r.now, r.snap.today, st.id, people.NewGuardian{
+				UserID: a.id, FirstName: g.first, LastName: g.last, Email: g.email, Locale: i18n.DeCH, Flags: people.DefaultFlags,
+				External: &people.External{Source: people.SourceRoster, ID: g.email, SyncedAt: r.now}, CreatedBy: r.actor.UserID,
+			}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (r *rosterRun) missingStudents() error {
+	ids := make([]string, 0, len(r.snap.students))
+	for id := range r.snap.students {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, ext := range ids {
+		st := r.snap.students[ext]
+		if r.seenStudents[ext] || st.id == "" {
+			continue
+		}
+		r.report.Missing = append(r.report.Missing, &corev1.RosterMissing{PersonId: st.id, Name: st.name(), ExternalId: ext,
+			Kind: string(people.KindStudent), Grade: int32(st.grade), ClassName: st.className})
+		if r.write && !st.missing {
+			if err := people.SetMissing(r.ctx, r.tx, people.KindStudent, st.id, &r.now); err != nil {
+				return err
+			}
+			r.changedStudents = append(r.changedStudents, st.id)
+		}
+	}
+	return nil
+}
+
+// staffRows compares the rows of staff.csv. A new staff member is created with the roles of the
+// file, not invited; a known one takes the source's name and, with a class, becomes its class
+// teacher. The sign-in address and the roles of a known account are not changed by a file: they
+// are the school admin's (PROFILES §3, "Roles, staff lifecycle").
+func (r *rosterRun) staffRows(t table) error {
+	ids := map[string]bool{}
+	f := FileStaff
+	for _, row := range t.rows {
+		before := len(r.issues)
+		ext := row.get("external_id")
+		if ext == "" {
+			r.problem(f, row.line, "external_id", "value_missing", "")
+		} else {
+			r.seenStaff[ext] = true
+			if ids[ext] {
+				r.problem(f, row.line, "external_id", "duplicate_id", ext)
+			}
+			ids[ext] = true
+		}
+		first, last := row.get("first_name"), row.get("last_name")
+		for c, v := range map[string]string{"first_name": first, "last_name": last} {
+			if v == "" {
+				r.problem(f, row.line, c, "value_missing", ext)
+			}
+		}
+		known := r.snap.staff[ext]
+		email := ""
+		if raw := row.get("email"); raw == "" {
+			r.problem(f, row.line, "email", "value_missing", ext)
+		} else if e, ok := r.checkEmail(f, row.line, "email", ext, raw); ok {
+			email = e
+			if a := r.snap.accounts[e]; known == nil && a != nil {
+				r.problem(f, row.line, "email", "email_taken", ext)
+			}
+		}
+		var roles authz.Role
+		for _, name := range strings.FieldsFunc(strings.ToUpper(row.get("roles")), func(c rune) bool { return c == '|' || c == ' ' || c == ',' || c == '+' }) {
+			one := authz.ParseRoles([]string{name})
+			if one == 0 || one&^rosterRoles != 0 {
+				roles = 0
+				break
+			}
+			roles |= one
+		}
+		if roles == 0 {
+			r.problem(f, row.line, "roles", "roles_invalid", ext)
+		}
+		className := row.get("class")
+		if className != "" && r.snap.yearID == "" {
+			r.problem(f, row.line, "class", "class_unknown_year", ext)
+		}
+		if len(r.issues) > before {
+			continue
+		}
+		name := first + " " + last
+		var id string
+		changed := false
+		if known == nil {
+			r.report.NewCount++
+			r.change(name, ext, "person", "", strings.Join(roles.Names(), ","), corev1.RosterResult_ROSTER_RESULT_NEW, "")
+			r.report.NotInvited = append(r.report.NotInvited, &corev1.RosterNewPerson{Name: name})
+			r.snap.accounts[email] = &account{name: name, roles: roles, planned: true}
+			if r.write {
+				var err error
+				id, err = people.AddStaff(r.ctx, r.tx, r.now, people.NewStaff{FirstName: first, LastName: last, Email: email, Locale: i18n.DeCH,
+					Roles: roles, External: &people.External{Source: people.SourceRoster, ID: ext, SyncedAt: r.now}, CreatedBy: r.actor.UserID})
+				if err != nil {
+					return err
+				}
+			}
+			r.snap.staff[ext] = &staffMember{id: id, externalID: ext, first: first, last: last}
+		} else {
+			id = known.id
+			was := known.first + " " + known.last
+			if known.missing {
+				changed = true
+				r.change(was, ext, "missing", "", "", corev1.RosterResult_ROSTER_RESULT_BACK, "")
+				if r.write {
+					if err := people.SetMissing(r.ctx, r.tx, people.KindStaff, id, nil); err != nil {
+						return err
+					}
+				}
+			}
+			for _, c := range [][3]string{{"first_name", known.first, first}, {"last_name", known.last, last}} {
+				if c[1] != c[2] {
+					changed = true
+					r.change(was, ext, c[0], c[1], c[2], corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+				}
+			}
+			if r.write && (known.first != first || known.last != last) {
+				if err := people.SetStaffName(r.ctx, r.tx, r.now, id, first, last); err != nil {
+					return err
+				}
+			}
+		}
+		if className != "" {
+			classID, err := r.classID(className)
+			if err != nil {
+				return err
+			}
+			c := r.snap.classes[className]
+			if known == nil || c.teacherID != id {
+				if known != nil {
+					changed = true
+					r.change(name, ext, "class", "", className, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+				}
+				c.teacherID = id
+				if r.write {
+					if err := people.SetClassTeacher(r.ctx, r.tx, classID, id); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if known != nil {
+			if changed {
+				r.report.ChangedCount++
+			} else {
+				r.report.UnchangedCount++
+			}
+		}
+		if r.write {
+			if err := people.MarkSynced(r.ctx, r.tx, people.KindStaff, id, r.now); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (r *rosterRun) missingStaff() error {
+	ids := make([]string, 0, len(r.snap.staff))
+	for id := range r.snap.staff {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, ext := range ids {
+		m := r.snap.staff[ext]
+		if r.seenStaff[ext] || m.id == "" {
+			continue
+		}
+		r.report.Missing = append(r.report.Missing, &corev1.RosterMissing{PersonId: m.id, Name: m.first + " " + m.last, ExternalId: ext,
+			Kind: string(people.KindStaff), Grade: -1})
+		if r.write && !m.missing {
+			if err := people.SetMissing(r.ctx, r.tx, people.KindStaff, m.id, &r.now); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

@@ -22,6 +22,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/account"
+	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -246,6 +247,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
 	// The school settings (slice 1B.1).
 	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))
+	// The roster sync (slice 1A.4): dry run, commit and report of the two roster files.
+	corev1.RegisterAdapterServiceServer(a.rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

@@ -1,0 +1,56 @@
+external_id;first_name;last_name;birth_date;grade;class;student_email;guardian1_first_name;guardian1_last_name;guardian1_email;guardian2_first_name;guardian2_last_name;guardian2_email
+S-1001;Ben;Aeschlimann;2020-01-01;2;Basisstufe;;Daniela;Aeschlimann;daniela.aeschlimann@example.ch;Marco;Aeschlimann;marco.aeschlimann@example.ch
+S-1002;Lia;Bachmann;2019-06-08;3;Basisstufe;;Sabine;Bachmann;sabine.bachmann@example.ch;;;
+S-1003;Noel;Christen;2018-11-15;4;Basisstufe;;Monika;Christen;monika.christen@example.ch;Urs;Christen;urs.christen@example.ch
+S-1004;Mara;Egli;2020-04-22;2;Basisstufe;;Barbara;Egli;barbara.egli@example.ch;Roman;Egli;roman.egli@example.ch
+S-1005;Jan;Fischer;2019-09-01;3;Basisstufe;;Nadine;Fischer;nadine.fischer@example.ch;;;
+S-1006;Zoe;Hug;2018-02-08;4;Basisstufe;;Corinne;Hug;corinne.hug@example.ch;Patrick;Hug;patrick.hug@example.ch
+S-1007;Nils;Jost;2020-07-15;2;Basisstufe;;Martina;Jost;martina.jost@example.ch;;;
+S-1008;Ida;Kälin;2019-12-22;3;Basisstufe;;Simone;Kälin;simone.kaelin@example.ch;Matthias;Kälin;matthias.kaelin@example.ch
+S-1009;Max;Lauber;2018-05-01;4;Basisstufe;;Franziska;Lauber;franziska.lauber@example.ch;Adrian;Lauber;adrian.lauber@example.ch
+S-1010;Ella;Mathys;2020-10-08;2;Basisstufe;;Jacqueline;Mathys;jacqueline.mathys@example.ch;;;
+S-1011;Leo;Keller;2017-03-15;5;3./4. Klasse;;Mirjam;Keller;mirjam@example.ch;;;
+S-1012;Mael;Wyss;2016-08-22;6;3./4. Klasse;;Reto;Wyss;reto@example.ch;Sandra;Wyss;sandra@example.ch
+S-1013;Anna;Nussbaum;2017-01-01;5;3./4. Klasse;;Esther;Nussbaum;esther.nussbaum@example.ch;Bruno;Nussbaum;bruno.nussbaum@example.ch
+S-1014;Rafael;Oberli;2016-06-08;6;3./4. Klasse;;Heidi;Oberli;heidi.oberli@example.ch;;;
+S-1015;Lea;Pfister;2017-11-15;5;3./4. Klasse;;Irene;Pfister;irene.pfister@example.ch;Michael;Pfister;michael.pfister@example.ch
+S-1016;Samuel;Rüegg;2016-04-22;6;3./4. Klasse;;Brigitte;Rüegg;brigitte.rueegg@example.ch;Hans;Rüegg;hans.rueegg@example.ch
+S-1017;Nina;Schär;2017-09-01;5;3./4. Klasse;;Yvonne;Schär;yvonne.schaer@example.ch;;;
+S-1018;Tobias;Suter;2016-02-08;6;3./4. Klasse;;Anita;Suter;anita.suter@example.ch;Rolf;Suter;rolf.suter@example.ch
+S-1021;Alina;Tanner;2017-07-15;5;3./4. Klasse;;Manuela;Tanner;manuela.tanner@example.ch;;;
+S-1020;Emma;Vogel;2014-12-22;8;5./6. Klasse;;Silvia;Vogel;silvia.vogel@example.ch;Markus;Vogel;markus.vogel@example.ch
+S-1022;Julia;Widmer;2014-10-08;8;5./6. Klasse;;Katrin;Widmer;katrin.widmer@example.ch;;;
+S-1023;Dario;Zaugg;2015-03-15;7;5./6. Klasse;;Thomas;Zaugg;thomas.zaugg@example.ch;Simone;Zaugg;simone.zaugg@example.ch
+S-1024;Ben;Kaufmann;2014-08-22;8;5./6. Klasse;;Nicole;Kaufmann;nicole.kaufmann@example.ch;Peter;Kaufmann;peter.kaufmann@example.ch
+S-1025;Marco;Bieri;2015-01-01;7;5./6. Klasse;;Doris;Bieri;doris.bieri@example.ch;Walter;Bieri;walter.bieri@example.ch
+S-1026;Laura;Dubach;2014-06-08;8;5./6. Klasse;;Gabriela;Dubach;gabriela.dubach@example.ch;;;
+S-1027;Simon;Eggenberger;2015-11-15;7;5./6. Klasse;;Tamara;Eggenberger;tamara.eggenberger@example.ch;Christian;Eggenberger;christian.eggenberger@example.ch
+S-1028;Chloé;Favre;2015-04-22;7;5./6. Klasse;;;;;;;
+S-1042;Norah;Keller;2012-03-14;10;OS 8/9;nora.keller@example.ch;Mirjam;Keller;mirjam@example.ch;;;
+S-1030;Jonas;Flury;2011-02-08;11;OS 8/9;jonas.flury@example.ch;Cornelia;Flury;cornelia.flury@example.ch;Roger;Flury;roger.flury@example.ch
+S-1031;Luca;Bianchi;2012-07-15;10;OS 7/8;luca.bianchi@example.ch;Carla;Bianchi;carla.bianchi@example.ch;;;
+S-1032;Elin;Bucher;2013-12-22;9;OS 7/8;elin.bucher@example.ch;Regula;Bucher;regula.bucher@example.ch;;;
+S-1033;Finn;Gerber;2012-05-01;10;OS 7/8;finn.gerber@example.ch;Martin;Gerber;martin.gerber@example.ch;Petra;Gerber;petra.gerber@example.ch
+S-1034;Lara;Wenger;2013-10-08;9;OS 7/8;lara.wenger@example.ch;Isabelle;Wenger;isabelle.wenger@example.ch;Philipp;Wenger;philipp.wenger@example.ch
+S-1035;Mia;Roth;2011-03-15;11;OS 8/9;mia.roth@example.ch;Sonja;Roth;sonja.roth@example.ch;Erich;Roth;erich.roth@example.ch
+S-1036;Tim;Aebi;2013-09-22;9;OS 7/8;tim.aebi@example.ch;Ursula;Aebi;ursula.aebi@example.ch;Bernhard;Aebi;bernhard.aebi@example.ch
+S-1037;Noah;Stucki;2013-01-01;9;OS 7/8;noah.stucki@example.ch;Erika;Stucki;erika.stucki@example.ch;Hansruedi;Stucki;hansruedi.stucki@example.ch
+S-1056;Lina;Hostettler;2014-09-17;;5./6. Klasse;;Barbara;Hostettler;barbara.hostettler@example.ch;;;
+S-1038;Yara;Sommer;2012-06-08;10;OS 8/9;yara.sommer@example.ch;Jasmin;Sommer;jasmin.sommer@example.ch;Oliver;Sommer;oliver.sommer@example.ch
+S-1039;Ronja;Zürcher;2013-11-15;9;OS 7/8;ronja.zuercher@example.ch;Evelyne;Zürcher;evelyne.zuercher@example.ch;;;
+S-1040;Selina;Liechti;2012-04-22;10;OS 7/8;selina.liechti@example.ch;Nadja;Liechti;nadja.liechti@example.ch;Kurt;Liechti;kurt.liechti@example.ch
+S-1041;Lena;Flückiger;2013-09-01;9;OS 7/8;lena.flueckiger@example.ch;Bettina;Flückiger;bettina.flueckiger@example.ch;;;
+S-1029;David;Gashi;2012-02-08;10;OS 7/8;david.gashi@example.ch;Arjeta;Gashi;arjeta.gashi@example.ch;Driton;Gashi;driton.gashi@example.ch
+S-1043;Élodie;Rochat;2013-07-15;9;OS 7/8;elodie.rochat@example.ch;Valérie;Rochat;valerie.rochat@example.ch;Pascal;Rochat;pascal.rochat@example.ch
+S-1044;Joel;Stalder;2012-12-22;10;OS 8/9;joel.stalder@example.ch;Ramona;Stalder;ramona.stalder@example.ch;;;
+S-1045;Mira;Wüthrich;2013-05-01;9;OS 7/8;mira.wuethrich@example.ch;Susanne;Wüthrich;susanne.wuethrich@example.ch;Ueli;Wüthrich;ueli.wuethrich@example.ch
+S-1046;Nico;Zbinden;2013-10-08;9;OS 7/8;nico.zbinden@example.ch;Denise;Zbinden;denise.zbinden@example.ch;;;
+S-1047;Sofia;Berisha;2011-03-15;11;OS 8/9;sofia.berisha@example.ch;Besim;Berisha;besim.berisha@example.ch;Arta;Berisha;arta.berisha@example.ch
+S-1048;Jana;Hofmann;2011-08-22;11;OS 8/9;jana.hofmann@example.ch;Monique;Hofmann;monique.hofmann@example.ch;;;
+S-1049;Kevin;Imhof;2011-01-01;11;OS 8/9;kevin.imhof@example.ch;Rita;Imhof;rita.imhof@example.ch;Werner;Imhof;werner.imhof@example.ch
+S-1050;Leonie;Käser;2011-06-08;11;OS 8/9;leonie.kaeser@example.ch;Christine;Käser;christine.kaeser@example.ch;;;
+S-1051;Matteo;Lombardi;2011-11-15;11;OS 8/9;matteo.lombardi@example.ch;Giulia;Lombardi;giulia.lombardi@example.ch;Paolo;Lombardi;paolo.lombardi@example.ch
+S-1052;Olivia;Nyffeler;2012-04-22;10;OS 8/9;olivia.nyffeler@example.ch;Regina;Nyffeler;regina.nyffeler@example.ch;Fritz;Nyffeler;fritz.nyffeler@example.ch
+S-1053;Robin;Portmann;2011-09-01;11;OS 8/9;robin.portmann@example.ch;Sibylle;Portmann;sibylle.portmann@example.ch;;;
+S-1054;Sara;Ramadani;2011-02-08;11;OS 8/9;sara.ramadani@example.ch;Fatime;Ramadani;fatime.ramadani@example.ch;Agim;Ramadani;agim.ramadani@example.ch
+S-1055;Valentin;Sigrist;2012-07-15;10;OS 8/9;valentin.sigrist@example.ch;Margrit;Sigrist;margrit.sigrist@example.ch;;;

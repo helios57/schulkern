@@ -1,10 +1,10 @@
-// Command seedexport writes the seed's values to e2e/fixtures/seed.json, where
-// the journey tests read them (AGENTS.md §6.8). Run it from backend/ after the
-// seed changed:
+// Command seedexport writes the seed's values to e2e/fixtures/seed.json and the
+// roster files of UJ-17 to e2e/fixtures/roster/, where the journey tests read
+// them (AGENTS.md §6.8). Run it from backend/ after the seed changed:
 //
 //	ci/dev.sh sh -c 'cd backend && go run ./tools/seedexport'
 //
-// A test of internal/seed fails while the committed file differs.
+// A test of internal/seed fails while a committed file differs.
 package main
 
 import (
@@ -15,10 +15,16 @@ import (
 )
 
 func main() {
-	const path = "../e2e/fixtures/seed.json"
-	if err := os.WriteFile(path, seed.Export(), 0o644); err != nil {
-		fmt.Fprintln(os.Stderr, "seedexport:", err)
-		os.Exit(1)
+	students, staff := seed.RosterFiles()
+	for path, data := range map[string][]byte{
+		"../e2e/fixtures/seed.json":           seed.Export(),
+		"../e2e/fixtures/roster/students.csv": students,
+		"../e2e/fixtures/roster/staff.csv":    staff,
+	} {
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "seedexport:", err)
+			os.Exit(1)
+		}
+		fmt.Println("seedexport: wrote", path)
 	}
-	fmt.Println("seedexport: wrote", path)
 }

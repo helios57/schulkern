@@ -16,6 +16,18 @@
       <h2 class="sk-h3 sk-m0" id="db-todo">{{ i18n.t('people.dashboard.attention') }}</h2>
       @if (data()) {
         <ul class="sk-db-list">
+          @if (importIssue(); as row) {
+            <li>
+              <a class="sk-row sk-db-row" routerLink="/people/import" data-e2e="people.dashboard.import">
+                <sk-icon name="alert" class="sk-db-warn" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.dashboard.import.title">{{ row.title }}</span>
+                  <span class="sk-xs sk-muted sk-block" data-e2e="people.dashboard.import.hint">{{ row.hint }}</span>
+                </span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
           @if (invitations(); as row) {
             <li>
               <a
@@ -37,7 +49,7 @@
                 <sk-icon name="chevron" />
               </a>
             </li>
-          } @else {
+          } @else if (!importIssue()) {
             <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
           }
         </ul>
@@ -52,6 +64,9 @@
         >
         <a skButton routerLink="/people" data-e2e="people.dashboard.people"
           ><sk-icon name="people" />{{ i18n.t('people.dashboard.people') }}</a
+        >
+        <a skButton routerLink="/people/import" data-e2e="people.dashboard.importShortcut"
+          ><sk-icon name="import" />{{ i18n.t('people.dashboard.importShortcut') }}</a
         >
       </div>
     </section>

@@ -228,6 +228,9 @@ message Person {
   // Students: the sign-in address of the own account ("" without one). email is the student's
   // contact address, which a correction changes; the sign-in address is not changed by it.
   string sign_in_email = 25;
+  // Students and staff from the roster: since when the committed syncs have not found the record in
+  // the files (Fehlt im Import, slice 1A.4); unset while the source has it. Nothing is deleted.
+  google.protobuf.Timestamp missing_since = 26;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.

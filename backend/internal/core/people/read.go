@@ -284,12 +284,14 @@ type Person struct {
 	Locale              string
 	ExternalID          string
 	LastSyncedAt        *time.Time
-	CreatedByName       string
-	CreatedAt           time.Time
-	HasAccount          bool
-	SecondFactor        bool
-	LastSignInAt        *time.Time
-	Guardians           []Guardian
+	// MissingSince is set while the committed roster syncs do not find the record (slice 1A.4).
+	MissingSince  *time.Time
+	CreatedByName string
+	CreatedAt     time.Time
+	HasAccount    bool
+	SecondFactor  bool
+	LastSignInAt  *time.Time
+	Guardians     []Guardian
 	// SignInEmail is a student's account address ("" without an account); Email is her contact
 	// address (DATA-MODEL §1.9), which a correction changes and the account's never.
 	SignInEmail string
@@ -340,7 +342,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	var lastSignIn *time.Time
 	err := db.QueryRow(ctx, `
 		SELECT s.first_name, s.last_name, s.birth_date, s.email::text, coalesce(u.email::text, ''), s.preferred_locale,
-		       coalesce(s.external_id, ''), s.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
+		       coalesce(s.external_id, ''), s.external_synced_at, s.missing_since, coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
 		       coalesce(e.grade, -1), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL,
 		       `+studentStatus+`, u.user_id IS NOT NULL, u.last_sign_in_at,
@@ -353,7 +355,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		LEFT JOIN users ct ON ct.user_id = c.class_teacher_user_id
 		`+coachJoin+`
 		WHERE s.student_id = $3::uuid`, today.Format(time.DateOnly), LoginGrade, id).Scan(
-		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.SignInEmail, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.CreatedByName, &p.CreatedAt,
+		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.SignInEmail, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.MissingSince, &p.CreatedByName, &p.CreatedAt,
 		&p.Grade, &p.ClassName, &p.ClassTeacherName, &p.CoachName, &p.CoachIsClassTeacher, &status, &p.HasAccount, &lastSignIn,
 		&p.SecondFactor)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -428,9 +430,9 @@ func getStaff(ctx context.Context, db Querier, today time.Time, id string) (Pers
 	p := Person{Row: Row{ID: id, Kind: KindStaff}}
 	var roles int32
 	err := p.scanAccount(db.QueryRow(ctx, `
-		SELECT `+accountColumns+`, `+staffColumns+`
+		SELECT `+accountColumns+`, `+staffColumns+`, u.missing_since
 		FROM users u LEFT JOIN users cb ON cb.user_id = u.created_by
-		WHERE u.user_id = $2::uuid`, today.Format(time.DateOnly), id), &roles, &p.Coachees, &p.ClassTeacherOf, &p.SecondFactor)
+		WHERE u.user_id = $2::uuid`, today.Format(time.DateOnly), id), &roles, &p.Coachees, &p.ClassTeacherOf, &p.SecondFactor, &p.MissingSince)
 	if err != nil {
 		return Person{}, fmt.Errorf("people: reading a staff member: %w", err)
 	}

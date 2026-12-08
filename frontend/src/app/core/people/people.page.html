@@ -14,6 +14,9 @@
 
 <nav class="sk-tabs" [attr.aria-label]="i18n.t('people.tabs')">
   <a class="sk-btn sk-btn--ghost" routerLink="/people" aria-current="page">{{ i18n.t('people.tab.list') }}</a>
+  <a class="sk-btn sk-btn--ghost" routerLink="/people/import" data-e2e="people.tab.import">{{
+    i18n.t('people.tab.import')
+  }}</a>
 </nav>
 
 <div class="sk-seg sk-pp-groups" role="group" [attr.aria-label]="i18n.t('people.group.label')">

@@ -1,0 +1,162 @@
+// AdapterService: the roster sync through two CSV files (PROTO-CONTRACTS §3, core.v1; DATA-MODEL,
+// Roster files). REQ-CUST-GOV-009, REQ-TECH-SYS-011, REQ-TECH-SYS-005; UJ-17.S11–S13, E2–E4.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization row (PROFILES §3, PROTO-CONTRACTS §5): "Roster import/sync, exports, pupil lists",
+// secretary and school admin. A sync tells nobody personally; the office's open pages follow live
+// and the office reads the stored report (PROFILES §3, Changes and who is informed).
+service AdapterService {
+  // Reads both roster files, compares them with the school's people and stores the run with the
+  // files and its report. Nothing else changes. INVALID_ARGUMENT "files" unless both files are
+  // there, "too_large" for a file over 120 KiB. A file the runner cannot read (encoding, a missing
+  // column) is no error: the report names the problem and the run cannot be committed.
+  rpc DryRunRoster(DryRunRosterRequest) returns (DryRunRosterResponse);
+  // Commits a dry run in one transaction: compared again with the people as they are now, valid
+  // rows applied, invalid rows not, missing records flagged and never deleted, local corrections
+  // kept. The run's ID is the command's idempotency key: committing a committed run answers with
+  // its report and changes nothing. NOT_FOUND for an unknown run, FAILED_PRECONDITION
+  // "not_committable" for a run whose files cannot be read.
+  rpc ApplyRoster(ApplyRosterRequest) returns (ApplyRosterResponse);
+  // A stored run with its report; without an ID the newest committed roster run (run unset when
+  // there is none). NOT_FOUND for an unknown ID.
+  rpc GetSyncRun(GetSyncRunRequest) returns (GetSyncRunResponse);
+}
+
+message DryRunRosterRequest {
+  // The two files as uploaded: UTF-8 (a BOM is tolerated), ";" or "," as the separator.
+  bytes students_csv = 1;
+  bytes staff_csv = 2;
+}
+
+message DryRunRosterResponse {
+  SyncRun run = 1;
+}
+
+message ApplyRosterRequest {
+  string run_id = 1;
+}
+
+message ApplyRosterResponse {
+  SyncRun run = 1;
+}
+
+message GetSyncRunRequest {
+  // Empty for the newest committed roster run.
+  string run_id = 1;
+}
+
+message GetSyncRunResponse {
+  // Unset when no roster run was committed yet.
+  SyncRun run = 1;
+}
+
+enum SyncRunStatus {
+  SYNC_RUN_STATUS_UNSPECIFIED = 0;
+  // A dry run: nothing has been changed.
+  SYNC_RUN_STATUS_DRY_RUN = 1;
+  // Committed.
+  SYNC_RUN_STATUS_APPLIED = 2;
+}
+
+// A run of the roster sync and its report.
+message SyncRun {
+  string id = 1;
+  SyncRunStatus status = 2;
+  google.protobuf.Timestamp created_at = 3;
+  // Who started the dry run and who committed it ("" when the account no longer exists).
+  string created_by_name = 4;
+  google.protobuf.Timestamp applied_at = 5;
+  string applied_by_name = 6;
+  // The files of the run (rows without the header line).
+  int32 students_rows = 7;
+  int32 staff_rows = 8;
+  // Rows per result: every row of both files is new, changed, unchanged or has an error.
+  int32 new_count = 9;
+  int32 changed_count = 10;
+  int32 unchanged_count = 11;
+  int32 error_count = 12;
+  // People of the source that are missing from the files (students and staff).
+  int32 missing_count = 13;
+  // False when a file cannot be read (encoding, a missing column): nothing can be committed.
+  bool committable = 14;
+  // Every problem by file, line and column, in file order.
+  repeated SyncIssue issues = 15;
+  // The changes per person and field, in file order.
+  repeated RosterChange changes = 16;
+  // The people missing from the files.
+  repeated RosterMissing missing = 17;
+  // Columns the runner does not know and skips ("students.csv:password").
+  repeated string ignored_columns = 18;
+  // Guardians created and linked, and local corrections the sync kept.
+  int32 guardians_created = 19;
+  int32 overrides_kept = 20;
+  // People the run creates (or created) who have no invitation yet.
+  repeated RosterNewPerson not_invited = 21;
+}
+
+// A problem of the files. code is one of: encoding, missing_column (column), columns (a row with
+// the wrong number of fields), value_missing (column), grade_missing, grade_invalid, date_invalid,
+// email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in
+// account or of another person), class_unknown_year (no school year today).
+message SyncIssue {
+  // students.csv or staff.csv.
+  string file = 1;
+  // The line in the file (the header is line 1); 0 for a problem of the whole file.
+  int32 line = 2;
+  string column = 3;
+  string code = 4;
+  // The row's external ID, "" when it has none.
+  string external_id = 5;
+}
+
+// What happens to a field of a person.
+enum RosterResult {
+  ROSTER_RESULT_UNSPECIFIED = 0;
+  // The source's value is taken over.
+  ROSTER_RESULT_APPLY = 1;
+  // A local correction stands: the field keeps the office's value (Ausnahme bleibt).
+  ROSTER_RESULT_KEEP_OVERRIDE = 2;
+  // A person the run creates, who is not invited yet.
+  ROSTER_RESULT_NEW = 3;
+  // A person who was missing from the files is in them again: the mark goes.
+  ROSTER_RESULT_BACK = 4;
+}
+
+message RosterChange {
+  // The person as she is called here, and her external ID (of the student for a guardian).
+  string person_name = 1;
+  string external_id = 2;
+  // first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, person (a new
+  // student or staff member) or missing.
+  string field = 3;
+  // The values as text ("" for none; a date as YYYY-MM-DD; a grade as its number; a guardian as
+  // "name, email").
+  string before = 4;
+  string after = 5;
+  RosterResult result = 6;
+  // The reason of the local correction that stands.
+  string note = 7;
+}
+
+message RosterMissing {
+  string person_id = 1;
+  string name = 2;
+  string external_id = 3;
+  // STUDENT or STAFF.
+  string kind = 4;
+  // Students: the grade (-1 without a current enrolment) and the class.
+  int32 grade = 5;
+  string class_name = 6;
+}
+
+message RosterNewPerson {
+  string name = 1;
+  // A guardian: the student she is linked to ("" for a student or staff member).
+  string child_name = 2;
+}

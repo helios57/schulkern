@@ -280,6 +280,11 @@ export interface Person {
    * contact address, which a correction changes; the sign-in address is not changed by it.
    */
   signInEmail: string;
+  /**
+   * Students and staff from the roster: since when the committed syncs have not found the record in
+   * the files (Fehlt im Import, slice 1A.4); unset while the source has it. Nothing is deleted.
+   */
+  missingSince: Date | undefined;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -2030,6 +2035,7 @@ function createBasePerson(): Person {
     imported: false,
     corrections: [],
     signInEmail: "",
+    missingSince: undefined,
   };
 }
 
@@ -2113,6 +2119,9 @@ export const Person: MessageFns<Person> = {
     }
     if (message.signInEmail !== "") {
       writer.uint32(202).string(message.signInEmail);
+    }
+    if (message.missingSince !== undefined) {
+      Timestamp.encode(toTimestamp(message.missingSince), writer.uint32(210).fork()).join();
     }
     return writer;
   },
@@ -2340,6 +2349,14 @@ export const Person: MessageFns<Person> = {
             message.signInEmail = reader.string();
             continue;
           }
+          case 26: {
+            if (tag !== 210) {
+              break;
+            }
+
+            message.missingSince = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2439,6 +2456,11 @@ export const Person: MessageFns<Person> = {
         : isSet(object.sign_in_email)
         ? globalThis.String(object.sign_in_email)
         : "",
+      missingSince: isSet(object.missingSince)
+        ? fromJsonTimestamp(object.missingSince)
+        : isSet(object.missing_since)
+        ? fromJsonTimestamp(object.missing_since)
+        : undefined,
     };
   },
 
@@ -2519,6 +2541,9 @@ export const Person: MessageFns<Person> = {
     if (message.signInEmail !== "") {
       obj.signInEmail = message.signInEmail;
     }
+    if (message.missingSince !== undefined) {
+      obj.missingSince = message.missingSince.toISOString();
+    }
     return obj;
   },
 
@@ -2556,6 +2581,7 @@ export const Person: MessageFns<Person> = {
     message.imported = object.imported ?? false;
     message.corrections = object.corrections?.map((e) => Correction.fromPartial(e)) || [];
     message.signInEmail = object.signInEmail ?? "";
+    message.missingSince = object.missingSince ?? undefined;
     return message;
   },
 };

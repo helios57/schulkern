@@ -1584,6 +1584,50 @@
     "cast": {
       "elin": "S-1032",
       "robin": "S-1053"
+    },
+    "sync": {
+      "studentRows": 55,
+      "staffRows": 6,
+      "class": {
+        "name": "Norah Keller",
+        "externalId": "S-1042",
+        "before": "OS 7/8",
+        "after": "OS 8/9"
+      },
+      "birthDate": {
+        "name": "Tim Aebi",
+        "externalId": "S-1036",
+        "before": "2013-08-22",
+        "after": "2013-09-22"
+      },
+      "guardian": {
+        "name": "Finn Gerber",
+        "externalId": "S-1033",
+        "before": "",
+        "after": "Petra Gerber, petra.gerber@example.ch"
+      },
+      "newGuardian": {
+        "firstName": "Petra",
+        "lastName": "Gerber",
+        "name": "Petra Gerber",
+        "email": "petra.gerber@example.ch"
+      },
+      "errorLine": 38,
+      "errorColumn": "grade",
+      "missing": {
+        "firstName": "Levin",
+        "lastName": "Kaufmann",
+        "name": "Levin Kaufmann",
+        "grade": 7,
+        "class": "5./6. Klasse",
+        "classTeacher": "",
+        "coach": "",
+        "email": "",
+        "externalId": "S-1019",
+        "birthDate": "2015-05-01",
+        "status": ""
+      },
+      "missingRow": "S-1019;Levin;Kaufmann;2015-05-01;7;5./6. Klasse;;Nicole;Kaufmann;nicole.kaufmann@example.ch;Peter;Kaufmann;peter.kaufmann@example.ch"
     }
   }
 }

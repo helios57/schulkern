@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SyncRun } from '../../../gen/schulkern/core/v1/adapters';
 import { AuditEntry, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
 import { roleFromJSON } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
@@ -9,8 +10,9 @@ import { longDate } from '../format/local-date';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { ROLE_KEYS } from '../shell/shell';
-import { FIELD_KEYS, Text, flagKeys, zurichDateTime } from './labels';
+import { FIELD_KEYS, Text, flagKeys, zurichDateTime, zurichDay } from './labels';
 import { PeopleApi } from './people.api';
+import { RosterApi, problemKey } from './roster.api';
 
 /** The sections of the school settings as an audit entry names them (slice 1B.1). */
 const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
@@ -22,8 +24,8 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
 /**
  * The office's dashboard (board Dashboard, UJ-17.S1): what needs attention (open invitations, people
  * without an invitation), quick links and, for the school admin, the newest entries of the audit
- * trail. It loads again when the people change (live). Import issues, undeliverable addresses and a
- * feature's open work join with their slices.
+ * trail, and the rows the newest roster sync did not take over (UJ-17.S13). It loads again when the
+ * people change (live). Undeliverable addresses and a feature's open work join with their slices.
  */
 @Component({
   selector: 'sk-dashboard-page',
@@ -36,9 +38,29 @@ export class DashboardPage {
   protected readonly i18n = inject(I18n);
   private readonly session = inject(SessionStore);
   private readonly api = inject(PeopleApi);
+  private readonly roster = inject(RosterApi);
 
   protected readonly data = signal<GetDashboardResponse | null>(null);
   protected readonly failed = signal(false);
+  /** The newest committed roster sync. */
+  protected readonly sync = signal<SyncRun | null>(null);
+  /** The row about the import: shown while the newest sync left rows out. */
+  protected readonly importIssue = computed(() => {
+    const run = this.sync();
+    const first = run?.issues[0];
+    if (!run || !first) return null;
+    return {
+      title: this.i18n.t(run.errorCount === 1 ? 'people.dashboard.import.one' : 'people.dashboard.import.other', {
+        n: run.errorCount,
+      }),
+      hint: this.i18n.t(first.line > 0 ? 'people.dashboard.import.hint' : 'people.dashboard.import.hintFile', {
+        date: zurichDay(run.appliedAt),
+        file: first.file,
+        line: first.line,
+        problem: this.i18n.t(problemKey(first.code), { column: first.column }),
+      }),
+    };
+  });
   protected readonly today = computed(() => {
     const today = this.session.me()?.today;
     return today ? longDate(today, this.i18n.locale()) : '';
@@ -65,6 +87,12 @@ export class DashboardPage {
     effect(() => {
       this.api.changes();
       const call = ++latest;
+      this.roster.latest().then(
+        (run) => {
+          if (call === latest) this.sync.set(run ?? null);
+        },
+        (error: unknown) => console.warn('the newest roster sync did not load', error),
+      );
       this.api.dashboard().then(
         (d) => {
           if (call === latest) this.data.set(d);

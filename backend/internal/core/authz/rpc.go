@@ -27,6 +27,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/UnlockAccount":    ActionStaffAndLinks,
 	// Roles (slice 1A.3): the school admin alone.
 	"/schulkern.core.v1.MasterDataService/SetRoles": ActionStaffAndLinks,
+	// The roster sync (slice 1A.4): the office.
+	"/schulkern.core.v1.AdapterService/DryRunRoster": ActionRosterSync,
+	"/schulkern.core.v1.AdapterService/ApplyRoster":  ActionRosterSync,
+	"/schulkern.core.v1.AdapterService/GetSyncRun":   ActionRosterSync,
 	// A guardian's own children on the start page: the caller's own links only (empty for others).
 	"/schulkern.core.v1.FamilyService/ListMyChildren": ActionOwnSession,
 	// The own appearance and language (slice 1C.2): always the caller's own account.

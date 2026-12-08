@@ -54,6 +54,14 @@ export interface RosterGuardian {
   imported: boolean;
 }
 
+/** A difference of the second roster export. */
+export interface RosterChange {
+  name: string;
+  externalId: string;
+  before: string;
+  after: string;
+}
+
 /** A person the journeys add by hand. */
 export interface Addition {
   firstName: string;
@@ -90,6 +98,23 @@ export interface Seed {
     additions: { milan: Addition; jana: Addition; nadia: Addition };
     /** The external IDs of the roster students a journey acts on. */
     cast: { elin: string; robin: string };
+    /** The second export of the roster files (fixtures/roster.ts; UJ-17.S11–S13, E2–E4). */
+    sync: {
+      studentRows: number;
+      staffRows: number;
+      /** A change of a student's field: the roster's name, before and after (a date as YYYY-MM-DD). */
+      class: RosterChange;
+      birthDate: RosterChange;
+      /** Finn's new guardian: after is "name, email". */
+      guardian: RosterChange;
+      newGuardian: Addition;
+      /** The line (the header is line 1) and column of the row without a grade. */
+      errorLine: number;
+      errorColumn: string;
+      /** The student no longer in the file, and his row as the next upload has it again. */
+      missing: RosterStudent;
+      missingRow: string;
+    };
   };
 }
 

@@ -21,6 +21,11 @@
             ><sk-icon name="edit" />{{ i18n.t('people.source.manual') }}</span
           >
         }
+        @if (p.missingSince) {
+          <span skChip tone="warn" data-e2e="people.person.missingImport"
+            ><sk-icon name="alert" />{{ i18n.t('people.person.missingImport') }}</span
+          >
+        }
         @if (p.corrections.length > 0) {
           <span skChip tone="warn" data-e2e="people.person.correctionCount"
             ><sk-icon name="alert" />{{
@@ -62,6 +67,11 @@
 }
 
 @if (person(); as p) {
+  @if (p.missingSince) {
+    <p class="sk-note" role="note" data-e2e="people.person.missingImport.hint">
+      {{ i18n.t('people.person.missingImport.hint', { date: missingDay(p) }) }}
+    </p>
+  }
   <div class="sk-cols">
     <div class="sk-pd-main">
       @if (staff()) {

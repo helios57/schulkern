@@ -82,6 +82,30 @@ func TestExport_theCommittedFileIsCurrent(t *testing.T) {
 	}
 }
 
+// e2e/fixtures/roster/ holds the roster files of UJ-17 (RosterFiles), written by seedexport too.
+func TestRosterFiles_theCommittedFilesAreCurrent(t *testing.T) {
+	students, staff := seed.RosterFiles()
+	for path, want := range map[string][]byte{"../../../e2e/fixtures/roster/students.csv": students, "../../../e2e/fixtures/roster/staff.csv": staff} {
+		committed, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("%v (write it: ci/dev.sh sh -c 'cd backend && go run ./tools/seedexport')", err)
+		}
+		if !bytes.Equal(bytes.ReplaceAll(committed, []byte("\r\n"), []byte("\n")), want) {
+			t.Errorf("%s differs from the seed (write it: ci/dev.sh sh -c 'cd backend && go run ./tools/seedexport')", path)
+		}
+	}
+	// 55 rows (54 pupils of the roster without Levin, and the new pupil without a grade); 6 teachers.
+	if n := bytes.Count(students, []byte("\n")) - 1; n != 55 {
+		t.Errorf("students.csv has %d rows", n)
+	}
+	if n := bytes.Count(staff, []byte("\n")) - 1; n != 6 {
+		t.Errorf("staff.csv has %d rows", n)
+	}
+	if lines := strings.Split(string(students), "\n"); !strings.HasPrefix(lines[37], "S-1056;") {
+		t.Errorf("line 38 is %q", lines[37])
+	}
+}
+
 func TestHash_followsTheData(t *testing.T) {
 	if len(seed.Hash()) != 64 || seed.Hash() != seed.Hash() {
 		t.Fatalf("the hash must be a stable SHA-256: %q", seed.Hash())

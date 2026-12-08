@@ -165,6 +165,10 @@ const ActionPeople Action = "people.office"
 // staff lifecycle, guardian links and flags, account locks", the school admin alone.
 const ActionStaffAndLinks Action = "people.staff_and_links"
 
+// ActionRosterSync is the roster import and sync (AdapterService): the PROFILES §3 row "Roster
+// import/sync, exports, pupil lists", secretary and school admin.
+const ActionRosterSync Action = "adapters.roster"
+
 // ActionAuditRead is reading the administrative audit trail: the PROFILES §3 row "Administrative
 // audit trail", school admin and DPO (read only).
 const ActionAuditRead Action = "audit.read"
@@ -189,7 +193,7 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople:
+	case ActionPeople, ActionRosterSync:
 		return s.Roles&Office != 0
 	case ActionStaffAndLinks, ActionSettings:
 		return s.Roles.Has(RoleSchoolAdmin)

@@ -1,0 +1,476 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="people.import.title">{{ i18n.t('people.import.title') }}</h1>
+    <div class="sk-sm sk-muted">{{ i18n.t('people.import.lead') }}</div>
+  </div>
+</header>
+
+<nav class="sk-tabs" [attr.aria-label]="i18n.t('people.tabs')">
+  <a class="sk-btn sk-btn--ghost" routerLink="/people" data-e2e="people.tab.list">{{ i18n.t('people.tab.list') }}</a>
+  <a class="sk-btn sk-btn--ghost" routerLink="/people/import" aria-current="page" data-e2e="people.tab.import">{{
+    i18n.t('people.tab.import')
+  }}</a>
+</nav>
+
+<ol class="sk-steps" [attr.aria-label]="i18n.t('people.import.steps')">
+  @for (s of steps(); track s.n) {
+    <li [attr.aria-current]="s.current ? 'step' : null" [attr.data-done]="s.done ? 'true' : null">
+      <button
+        type="button"
+        class="sk-ri-step"
+        [disabled]="!s.open"
+        [attr.aria-label]="
+          i18n.t(s.done ? 'people.import.stepAria.done' : 'people.import.stepAria', { n: s.n, name: i18n.t(s.key) })
+        "
+        (click)="go(s.n)"
+        [attr.data-e2e]="`people.import.step.${s.n}`"
+      >
+        {{ i18n.t('people.import.stepLabel', { n: s.n, name: i18n.t(s.key) }) }}
+      </button>
+    </li>
+  }
+</ol>
+
+@if (problem(); as p) {
+  <p class="sk-error" role="alert" data-e2e="people.import.failed">
+    {{ i18n.t(p === 'tooLarge' ? 'people.import.tooLarge' : 'people.import.failed') }}
+  </p>
+}
+
+@if (step() === 1) {
+  <section class="sk-vstack" aria-labelledby="ri-s1" data-e2e="people.import.files">
+    <div class="sk-vstack sk-vstack--tight">
+      <h2 class="sk-h2 sk-m0" id="ri-s1">{{ i18n.t('people.import.files.title') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.import.files.rules') }}</p>
+    </div>
+
+    @if (latest(); as l) {
+      <div class="sk-row sk-ri-latest" data-e2e="people.import.latest">
+        <sk-icon name="clock" />
+        <span class="sk-grow sk-min0 sk-sm">{{
+          i18n.t('people.import.latest', { when: when(l.appliedAt), name: l.appliedByName })
+        }}</span>
+        <button skButton variant="ghost" (click)="showLatest()" data-e2e="people.import.latest.open">
+          {{ i18n.t('people.import.latest.open') }}
+        </button>
+      </div>
+    }
+
+    <div class="sk-cols">
+      @for (f of files; track f.file) {
+        <section
+          class="sk-card sk-vstack sk-ri-file"
+          [attr.aria-labelledby]="`ri-${f.file}`"
+          [attr.data-e2e]="`people.import.file.${f.file}`"
+        >
+          <div class="sk-cluster">
+            <h3 class="sk-h3 sk-m0 sk-grow" [id]="`ri-${f.file}`">{{ f.file }}</h3>
+            @if (file(f.file)) {
+              <span skChip tone="ok" data-e2e="people.import.file.read"
+                ><sk-icon name="check" />{{ i18n.t('people.import.file.read') }}</span
+              >
+            } @else {
+              <span skChip data-e2e="people.import.file.missing"
+                ><sk-icon name="minus" />{{ i18n.t('people.import.file.missing') }}</span
+              >
+            }
+          </div>
+          <div class="sk-xs sk-muted">
+            {{ i18n.t(f.file === 'staff.csv' ? 'people.import.file.staffHint' : 'people.import.file.studentsHint') }}
+          </div>
+          <input
+            #input
+            type="file"
+            class="sk-vh"
+            tabindex="-1"
+            aria-hidden="true"
+            accept=".csv,text/csv"
+            (change)="pick(f.file, input)"
+            [attr.data-e2e]="`people.import.input.${f.file}`"
+          />
+          @if (file(f.file); as chosen) {
+            <div class="sk-row sk-ri-chosen" data-e2e="people.import.chosen">
+              <sk-icon name="file" />
+              <span class="sk-grow sk-min0">
+                <span class="sk-strong sk-block">{{ chosen.name }}</span>
+                <span class="sk-xs sk-muted sk-num sk-block" data-e2e="people.import.chosen.line">{{
+                  fileLine(chosen)
+                }}</span>
+              </span>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('people.import.remove', { file: f.file })"
+                (click)="remove(f.file)"
+                data-e2e="people.import.remove"
+              >
+                <sk-icon name="close" />
+              </button>
+            </div>
+          } @else {
+            <div class="sk-drop" (dragover)="over($event)" (drop)="drop(f.file, $event)">
+              <sk-icon name="file" />
+              <div>{{ i18n.t('people.import.dropHere', { file: f.file }) }}</div>
+              <button skButton (click)="input.click()" data-e2e="people.import.choose">
+                {{ i18n.t('people.import.choose') }}
+              </button>
+            </div>
+          }
+          <div>
+            <div class="sk-over" [id]="`ri-cols-${f.file}`">{{ i18n.t('people.import.columns') }}</div>
+            <ul class="sk-ri-columns" [attr.aria-labelledby]="`ri-cols-${f.file}`" data-e2e="people.import.columns">
+              @for (c of f.columns; track c) {
+                <li class="sk-chip" data-e2e="people.import.column">{{ columnLabel(f, c) }}</li>
+              }
+            </ul>
+          </div>
+          <div>
+            <a
+              skButton
+              variant="ghost"
+              class="sk-btn--flush"
+              [href]="template(f)"
+              [attr.download]="f.file"
+              data-e2e="people.import.template"
+              ><sk-icon name="download" />{{ i18n.t('people.import.template', { file: f.file }) }}</a
+            >
+          </div>
+        </section>
+      }
+    </div>
+
+    <div class="sk-cluster sk-ri-run">
+      <div
+        class="sk-sm sk-grow sk-min0"
+        [class.sk-muted]="!needBoth()"
+        [class.sk-error]="needBoth()"
+        role="status"
+        data-e2e="people.import.hint"
+      >
+        {{ i18n.t(ready() ? 'people.import.hint.ready' : 'people.import.hint.needBoth') }}
+      </div>
+      <div class="sk-actions">
+        <button
+          skButton
+          variant="primary"
+          [attr.aria-disabled]="ready() ? null : 'true'"
+          [class.sk-ri-blocked]="!ready()"
+          [disabled]="busy()"
+          (click)="dryRun()"
+          data-e2e="people.import.run"
+        >
+          {{ i18n.t('people.import.run') }}
+        </button>
+      </div>
+    </div>
+  </section>
+}
+
+@if (step() === 2) {
+  @if (run(); as r) {
+    <section class="sk-vstack" aria-labelledby="ri-s2" data-e2e="people.import.check">
+      <div class="sk-vstack sk-vstack--tight">
+        <h2 class="sk-h2 sk-m0" id="ri-s2">{{ i18n.t('people.import.check.title') }}</h2>
+        <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="people.import.check.lead">
+          {{
+            i18n.t('people.import.check.lead', {
+              when: when(r.createdAt),
+              students: r.studentsRows,
+              staff: r.staffRows,
+            })
+          }}
+          @if (!committed()) {
+            <span data-e2e="people.import.unchanged">{{ i18n.t('people.import.check.nothingChanged') }}</span>
+          }
+        </p>
+      </div>
+
+      <ul class="sk-ri-counts" [attr.aria-label]="i18n.t('people.import.counts')" data-e2e="people.import.counts">
+        <li class="sk-card sk-ri-count" data-e2e="people.import.count">
+          <div class="sk-sm sk-muted sk-cluster" data-e2e="people.import.count.label">
+            <sk-icon name="plus" />{{ i18n.t('people.import.count.new') }}
+          </div>
+          <div class="sk-num sk-ri-count-n" data-e2e="people.import.count.n">{{ r.newCount }}</div>
+        </li>
+        <li class="sk-card sk-ri-count" data-e2e="people.import.count">
+          <div class="sk-sm sk-muted sk-cluster" data-e2e="people.import.count.label">
+            <sk-icon name="edit" />{{ i18n.t('people.import.count.changed') }}
+          </div>
+          <div class="sk-num sk-ri-count-n" data-e2e="people.import.count.n">{{ r.changedCount }}</div>
+        </li>
+        <li class="sk-card sk-ri-count" data-e2e="people.import.count">
+          <div class="sk-sm sk-muted sk-cluster" data-e2e="people.import.count.label">
+            <sk-icon name="check" />{{ i18n.t('people.import.count.unchanged') }}
+          </div>
+          <div class="sk-num sk-ri-count-n" data-e2e="people.import.count.n">{{ r.unchangedCount }}</div>
+        </li>
+        <li class="sk-card sk-ri-count sk-ri-count--warn" data-e2e="people.import.count">
+          <div class="sk-sm sk-cluster" data-e2e="people.import.count.label">
+            <sk-icon name="alert" />{{ i18n.t('people.import.count.missing') }}
+          </div>
+          <div class="sk-num sk-ri-count-n" data-e2e="people.import.count.n">{{ r.missingCount }}</div>
+        </li>
+        <li class="sk-card sk-ri-count sk-ri-count--danger" data-e2e="people.import.count">
+          <div class="sk-sm sk-cluster" data-e2e="people.import.count.label">
+            <sk-icon name="error" />{{ i18n.t('people.import.count.errors') }}
+          </div>
+          <div class="sk-num sk-ri-count-n" data-e2e="people.import.count.n">{{ r.errorCount }}</div>
+        </li>
+      </ul>
+
+      @if (!r.committable) {
+        <p class="sk-error" role="alert" data-e2e="people.import.notCommittable">
+          {{ i18n.t('people.import.notCommittable') }}
+        </p>
+      }
+
+      @if (r.issues.length > 0) {
+        <section class="sk-vstack" aria-labelledby="ri-err" data-e2e="people.import.issues">
+          <h3 class="sk-h3 sk-m0" id="ri-err">
+            {{ texts(r).issues }}
+          </h3>
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('people.import.col.problem') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.file') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.line') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.column') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.todo') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (issue of r.issues; track $index) {
+                <tr data-e2e="people.import.issue">
+                  <td>
+                    <span class="sk-cluster">
+                      <span skChip tone="danger"><sk-icon name="error" />{{ i18n.t('people.import.error') }}</span>
+                      <span data-e2e="people.import.issue.problem">{{
+                        i18n.t(problemKey(issue), { column: issue.column })
+                      }}</span>
+                    </span>
+                  </td>
+                  <td [attr.data-label]="i18n.t('people.import.col.file')" data-e2e="people.import.issue.file">
+                    {{ issue.file }}
+                  </td>
+                  <td
+                    class="sk-num"
+                    [attr.data-label]="i18n.t('people.import.col.line')"
+                    data-e2e="people.import.issue.line"
+                  >
+                    {{ issue.line || '' }}
+                  </td>
+                  <td [attr.data-label]="i18n.t('people.import.col.column')" data-e2e="people.import.issue.column">
+                    {{ issue.column }}
+                  </td>
+                  <td [attr.data-label]="i18n.t('people.import.col.todo')" data-e2e="people.import.issue.todo">
+                    {{ i18n.t(todoKey(issue)) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @if (r.missing.length > 0) {
+        <section class="sk-vstack" aria-labelledby="ri-miss" data-e2e="people.import.missing">
+          <h3 class="sk-h3 sk-m0" id="ri-miss">
+            {{ texts(r).missing }}
+          </h3>
+          @for (m of r.missing; track m.personId) {
+            <div class="sk-card sk-cluster sk-ri-missing" data-e2e="people.import.missing.person">
+              <span class="sk-grow sk-min0">
+                <span class="sk-strong sk-block" data-e2e="people.import.missing.name">{{ m.name }}</span>
+                <span class="sk-xs sk-muted sk-num sk-block" data-e2e="people.import.missing.line">{{
+                  missingLine(m)
+                }}</span>
+              </span>
+              <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('people.import.missing.mark') }}</span>
+              <span class="sk-sm sk-muted sk-ri-full">{{ i18n.t('people.import.missing.hint') }}</span>
+            </div>
+          }
+        </section>
+      }
+
+      @if (r.changes.length > 0) {
+        <section class="sk-vstack" aria-labelledby="ri-chg" data-e2e="people.import.changes">
+          <h3 class="sk-h3 sk-m0" id="ri-chg">
+            {{ texts(r).changes }}
+          </h3>
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('people.import.col.person') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.field') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.before') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.after') }}</th>
+                <th scope="col">{{ i18n.t('people.import.col.result') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of r.changes; track $index) {
+                <tr data-e2e="people.import.change">
+                  <td>
+                    <span class="sk-min0">
+                      <span class="sk-block" data-e2e="people.import.change.name">{{ c.personName }}</span>
+                      <span class="sk-xs sk-muted sk-num sk-block sk-fw-normal">{{ c.externalId }}</span>
+                    </span>
+                  </td>
+                  <td [attr.data-label]="i18n.t('people.import.col.field')" data-e2e="people.import.change.field">
+                    {{ fieldLabel(c.field) }}
+                  </td>
+                  <td
+                    class="sk-wrap-anywhere"
+                    [attr.data-label]="i18n.t('people.import.col.before')"
+                    data-e2e="people.import.change.before"
+                  >
+                    {{ shown(c, c.before, true) }}
+                  </td>
+                  <td
+                    class="sk-wrap-anywhere"
+                    [attr.data-label]="i18n.t('people.import.col.after')"
+                    data-e2e="people.import.change.after"
+                  >
+                    {{ shown(c, c.after, false) }}
+                  </td>
+                  <td [attr.data-label]="i18n.t('people.import.col.result')">
+                    <span class="sk-ri-result">
+                      <span skChip [tone]="result(c).tone" data-e2e="people.import.change.result"
+                        ><sk-icon [name]="result(c).icon" />{{ i18n.t(result(c).key) }}</span
+                      >
+                      @if (c.note) {
+                        <span class="sk-xs sk-muted" data-e2e="people.import.change.note">{{ c.note }}</span>
+                      }
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @if (r.ignoredColumns.length > 0) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="people.import.ignored">
+          {{ i18n.t('people.import.ignored', { columns: r.ignoredColumns.join(', ') }) }}
+        </p>
+      }
+
+      <div class="sk-actions sk-ri-end">
+        <button skButton (click)="go(1)" data-e2e="people.import.toFiles">{{ i18n.t('people.import.toFiles') }}</button>
+        @if (r.committable) {
+          <button skButton variant="primary" (click)="go(3)" data-e2e="people.import.toCommit">
+            {{ i18n.t('people.import.toCommit') }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+}
+
+@if (step() === 3) {
+  @if (run(); as r) {
+    <section class="sk-vstack sk-ri-commit" aria-labelledby="ri-s3" data-e2e="people.import.commitStep">
+      <h2 class="sk-h2 sk-m0" id="ri-s3" data-e2e="people.import.commit.title">
+        {{ i18n.t(committed() ? 'people.import.commit.done' : 'people.import.commit.title') }}
+      </h2>
+
+      @if (!committed()) {
+        <div class="sk-card sk-vstack" data-e2e="people.import.preview">
+          <div class="sk-strong">{{ i18n.t('people.import.preview.title') }}</div>
+          <ul class="sk-sm sk-ri-points">
+            <li data-e2e="people.import.preview.changed">
+              {{ texts(r).previewChanged }}
+            </li>
+            @if (r.newCount > 0) {
+              <li>{{ texts(r).previewNew }}</li>
+            }
+            <li>{{ texts(r).previewKept }}</li>
+            <li>
+              {{ texts(r).previewMissing }}
+            </li>
+            <li>
+              {{ texts(r).previewErrors }}
+            </li>
+            <li>{{ i18n.t('people.import.preview.noInvitations') }}</li>
+          </ul>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.import.preview.atomic') }}</p>
+        </div>
+        <div class="sk-actions sk-ri-end">
+          <button skButton (click)="go(2)" data-e2e="people.import.toCheck">
+            {{ i18n.t('people.import.toCheck') }}
+          </button>
+          <button skButton variant="primary" [disabled]="busy()" (click)="commit()" data-e2e="people.import.commit">
+            {{ i18n.t('people.import.commit') }}
+          </button>
+        </div>
+      } @else {
+        <div class="sk-card sk-vstack sk-ri-done" role="status" data-e2e="people.import.summary">
+          <div class="sk-cluster">
+            <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('people.import.committed') }}</span>
+            <span class="sk-sm sk-muted sk-num" data-e2e="people.import.summary.by">{{
+              i18n.t('people.import.committedBy', { when: when(r.appliedAt), name: r.appliedByName })
+            }}</span>
+          </div>
+          <dl class="sk-kv" data-e2e="people.import.summary.facts">
+            <dt>{{ i18n.t('people.import.summary.changed') }}</dt>
+            <dd class="sk-num" data-e2e="people.import.summary.changed">
+              {{ texts(r).changedPeople }}
+            </dd>
+            <dt>{{ i18n.t('people.import.summary.new') }}</dt>
+            <dd class="sk-num" data-e2e="people.import.summary.new">
+              {{ texts(r).guardians }}
+              @if (r.newCount > 0) {
+                · {{ texts(r).newPeople }}
+              }
+            </dd>
+            <dt>{{ i18n.t('people.import.summary.kept') }}</dt>
+            <dd class="sk-num" data-e2e="people.import.summary.kept">
+              {{ texts(r).keptFields }}
+            </dd>
+            <dt>{{ i18n.t('people.import.summary.missing') }}</dt>
+            <dd class="sk-num" data-e2e="people.import.summary.missing">
+              {{ texts(r).missingPeople }}
+            </dd>
+            <dt>{{ i18n.t('people.import.summary.errors') }}</dt>
+            <dd class="sk-num" data-e2e="people.import.summary.errors">{{ notTaken(r) }}</dd>
+          </dl>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.import.summary.stored') }}</p>
+        </div>
+        @if (r.notInvited.length > 0) {
+          <div class="sk-card sk-cluster sk-ri-invite" data-e2e="people.import.notInvited">
+            <div class="sk-grow sk-min0">
+              <div class="sk-strong" data-e2e="people.import.notInvited.title">
+                {{ texts(r).notInvited }}
+              </div>
+              <div class="sk-sm" data-e2e="people.import.notInvited.who">
+                @for (p of r.notInvited; track $index) {
+                  {{ newPersonLine(p) }}.
+                }
+                {{ i18n.t('people.import.notInvited.waves') }}
+              </div>
+            </div>
+            <div class="sk-actions">
+              <a
+                skButton
+                variant="primary"
+                routerLink="/people"
+                [queryParams]="{ status: 'notInvited' }"
+                data-e2e="people.import.toInvitations"
+                ><sk-icon name="mail" />{{ i18n.t('people.import.toInvitations') }}</a
+              >
+            </div>
+          </div>
+        }
+        <div class="sk-actions">
+          <a skButton routerLink="/people" data-e2e="people.import.toPeople">{{ i18n.t('people.import.toPeople') }}</a>
+          <button skButton variant="ghost" (click)="restart()" data-e2e="people.import.restart">
+            {{ i18n.t('people.import.restart') }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+}
