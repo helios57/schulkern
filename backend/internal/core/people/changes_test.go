@@ -140,6 +140,15 @@ func TestCorrection_survivesAWriteFromTheSource(t *testing.T) {
 	if _, err := s.svc.RemoveCorrection(ctx, &corev1.RemoveCorrectionRequest{IdempotencyKey: key(4), Id: nora, Field: "grade"}); code(err) != codes.NotFound {
 		t.Fatalf("an unknown field: %v", err)
 	}
+	if _, err := s.svc.RemoveCorrection(ctx, &corev1.RemoveCorrectionRequest{IdempotencyKey: key(5), Id: key(88), Field: "first_name"}); code(err) != codes.NotFound {
+		t.Fatalf("an unknown student: %v", err)
+	}
+	if _, err := people.WriteFromSource(bg, s.pool, nora, "first_name", "Nora"); err != nil {
+		t.Fatalf("a source value without a transaction: %v", err)
+	}
+	if _, err := people.WriteFromSource(bg, s.pool, "x", "first_name", "Nora"); err == nil {
+		t.Fatal("a source value for no student")
+	}
 }
 
 // UJ-17.E1 (Go): a changed imported field without a reason and an empty last name save nothing.
@@ -698,5 +707,81 @@ func TestChanges_withoutASession(t *testing.T) {
 	// The secretary may not lock or unlock either (the service checks the rule too).
 	if _, err := s.svc.UnlockAccount(s.as("UP-12"), &corev1.UnlockAccountRequest{IdempotencyKey: key(1)}); code(err) != codes.PermissionDenied {
 		t.Fatalf("the secretary unlocks: %v", err)
+	}
+}
+
+// Removing a correction while the roster sync and a correction run on the same student: every
+// change locks the student before her corrections, so the second waits and none deadlocks. With
+// the corrections locked first, the removal would hold the correction while waiting for the
+// student, and the correction below would wait for it: PostgreSQL would abort one of them.
+func TestCorrections_lockTheStudentFirst(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	nora := s.nora()
+	actor := people.Actor{UserID: s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)}
+	req := norahUpdate(1, "Nora", map[string]string{"first_name": "Pass"})
+	req.Id = nora
+	if _, err := s.svc.UpdateStudent(s.as("UP-09"), req); err != nil {
+		t.Fatal(err)
+	}
+
+	// The sync holds the student.
+	sync, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = sync.Rollback(bg) }()
+	if _, err := people.WriteFromSource(bg, sync, nora, "last_name", "Keller-Graf"); err != nil {
+		t.Fatal(err)
+	}
+
+	// The removal starts meanwhile and waits for the student.
+	removal, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pid int
+	if err := removal.QueryRow(bg, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+		t.Fatal(err)
+	}
+	removed := make(chan error, 1)
+	var result error
+	received := false
+	// On a failure the sync's rollback frees the student; the removal ends before its own rollback.
+	defer func() {
+		_ = sync.Rollback(bg)
+		if !received {
+			<-removed
+		}
+		_ = removal.Rollback(bg)
+	}()
+	go func() {
+		err := people.RemoveCorrection(bg, removal, s.clock.Now(), actor, nora, "first_name")
+		if err == nil {
+			err = removal.Commit(bg)
+		}
+		removed <- err
+	}()
+	testfx.Eventually(t, "the removal waits for a lock", func() bool {
+		var waiting bool
+		err := s.pool.QueryRow(bg, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = $1 AND wait_event_type = 'Lock')`, pid).Scan(&waiting)
+		return err == nil && waiting
+	})
+
+	// The sync goes on with a correction of the same student and commits.
+	birth := time.Date(2012, 3, 14, 0, 0, 0, 0, time.UTC)
+	if _, err := people.UpdateStudent(bg, sync, s.clock.Now(), actor, nora, people.StudentChange{FirstName: "Norà", LastName: "Keller-Graf",
+		BirthDate: &birth, Email: "nora.keller@example.ch", Locale: "de-CH", Reasons: map[string]string{"first_name": "Akzent"}}); err != nil {
+		t.Fatalf("the correction during the removal: %v", err)
+	}
+	if err := sync.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	result, received = <-removed, true
+	if result != nil {
+		t.Fatalf("the removal: %v", result)
+	}
+	if p := s.person(nora); p.GetFirstName() != "Norah" || len(p.GetCorrections()) != 0 || p.GetLastName() != "Keller-Graf" {
+		t.Fatalf("after both: %v", p)
 	}
 }

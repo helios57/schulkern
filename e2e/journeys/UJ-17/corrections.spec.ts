@@ -200,6 +200,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await shot('UJ-17.S8', 'PersonDetail');
     // His open session follows live.
     await expect(child.getByTestId('shell.child.infoOnly')).toHaveText('Nur Information');
+    await shot('UJ-17.S8', 'Home', home);
 
     // One audit row with before and after.
     const entry = await newestAudit(page);
@@ -254,6 +255,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await shot('UJ-17.S49', 'PersonDetail');
     // Live, she no longer sees Elin.
     await expect(names).toHaveText(own);
+    await shot('UJ-17.S49', 'Home', home);
 
     // One audit row; Elin's other guardians are not told.
     const entry = await newestAudit(page);
@@ -264,11 +266,17 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
   });
 
   test('a locked account is unlocked; the neutral email @UJ-17.S10', async ({ page, newPage, server, mail, shot }) => {
+    // Robin is signed in.
+    const robinPage = await newPage();
+    await signIn(robinPage, server, mail, robin.email);
+
     await signIn(page, server, mail, karin.email);
     await openStudent(page, robin.name);
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Aktiv');
     await page.getByTestId('people.person.lock').click();
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Gesperrt');
+    // His open session ends: the socket is closed (1008), and his page lands on the login page.
+    await expect(robinPage).toHaveURL('/login');
     await expect(page.getByTestId('people.person.unlock')).toBeVisible();
     // His data is unchanged.
     await expect(page.getByTestId('people.person.class')).toHaveText(
@@ -276,8 +284,10 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     );
     await shot('UJ-17.S10', 'PersonDetail');
     await server.quiesce();
+    // The newest mail is the neutral one; the older is his sign-in link.
     const locked = await mail.to(robin.email);
-    expect(locked.map((m) => m.subject)).toEqual(['Konto gesperrt']);
+    expect(locked).toHaveLength(2);
+    expect(locked[0]!.subject).toBe('Konto gesperrt');
     expect(locked[0]!.text).not.toContain(karin.name);
 
     // The people list shows Gesperrt.
@@ -287,14 +297,13 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await shot('UJ-17.S10', 'People');
 
     // While locked, the sign-in form answers as for any address, but no email is sent.
-    const robinPage = await newPage();
     await robinPage.goto('/login');
     await robinPage.getByTestId('auth.login.email').fill(robin.email);
     await robinPage.getByTestId('auth.login.send').click();
     await expect(robinPage).toHaveURL('/login/sent');
     await shot('UJ-17.S10', 'LoginSent', robinPage);
     await server.quiesce();
-    expect(await mail.to(robin.email)).toHaveLength(1);
+    expect(await mail.to(robin.email)).toHaveLength(2);
 
     // Unlocked: the neutral email, and he signs in again.
     await page.getByTestId('people.list.name').click();
@@ -302,7 +311,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Aktiv');
     await server.quiesce();
     const unlocked = await mail.to(robin.email);
-    expect(unlocked.map((m) => m.subject)).toEqual(['Konto entsperrt', 'Konto gesperrt']);
+    expect(unlocked.map((m) => m.subject).slice(0, 2)).toEqual(['Konto entsperrt', 'Konto gesperrt']);
     await signIn(robinPage, server, mail, robin.email);
 
     // Lock and unlock are both in the audit trail.

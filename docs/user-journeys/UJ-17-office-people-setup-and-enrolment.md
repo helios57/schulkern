@@ -32,7 +32,7 @@
 
 ### `UJ-17.S5` — Correct an Imported Field with a Reason
 1. **Action:** `UP-09` edits Nora (import says *Norah*), sets the first name to *Nora*, enters the reason *"Schreibweise gemäss Pass"* and clicks *Mit Korrektur speichern* (screens: `PersonDetail`, `PersonEdit`, `Dashboard`).
-2. **Expected:** The form says *"1 Feld weicht vom Import ab."* and asks for a reason per changed field. Saved: the person page shows *Nora* with the *Override* chip and, under *Lokale Korrekturen*, the import value, the reason, who and when; one audit row. The dashboard's newest audit entry is the correction with the *Override* chip and its reason (`UJ-17.S1`). The external ID is shown and not editable.
+2. **Expected:** The form says *"1 Feld weicht vom Import ab."* and asks for a reason per changed field. Saved: the person page shows *Nora* with the *Override* chip and, under *Lokale Korrekturen*, the import value, the reason, who and when; one audit row. The dashboard's newest audit entry is the correction with the *Override* chip and its reason (`UJ-17.S1`). The external ID is shown and not editable. A corrected email is the student's contact address; the sign-in address of her account does not change.
 
 ### `UJ-17.S6` — Remove a Local Correction
 1. **Action:** `UP-09` clicks *Korrektur aufheben* on Nora's first name (screens: `PersonDetail`).
@@ -43,7 +43,7 @@
 2. **Expected:** Milan exists with source *Manuell*, no external ID, the class teacher as coach and status *Noch nicht eingeladen*. Jana Kovac is created with `custody` + `academic_view`; Mirjam Keller is recognised by her email and only linked (no duplicate: 86 guardians, and her row lists Leo, Milan and Nora). No invitation is sent on saving. Her notice that Milan is now linked to her account is `UJ-11.E18`.
 
 ### `UJ-17.S8` — Guardian Rights
-1. **Action:** `UP-09` opens *Rechte bearbeiten* for Stefan Bucher (father of Elin) from Elin's person page, unticks *Sorgerecht* and *Schulisches*, ticks *Nur Information* and saves; Stefan is signed in (screens: `PersonEdit`, `PersonDetail`).
+1. **Action:** `UP-09` opens *Rechte bearbeiten* for Stefan Bucher (father of Elin) from Elin's person page, unticks *Sorgerecht* and *Schulisches*, ticks *Nur Information* and saves; Stefan is signed in (screens: `PersonEdit`, `PersonDetail`, `Home`).
 2. **Expected:** The six rights (*Sorgerecht*, *Schulisches*, *Rechnungen*, *Abholen*, *Einwilligungen*, *Nur Information*) are shown per child. Stefan's open session follows live: his start page shows Elin with *Nur Information*. Stefan gets a notice with his rights before and after and who changed them; Elin's mother gets none. One audit row (before, after). *Elternteil verknüpfen* on the person page opens the same form with an empty guardian.
 
 ### `UJ-17.S9` — Add a Staff Member
@@ -205,7 +205,7 @@
 2. **Expected:** Step 1 lists the expected columns and offers both templates. The dry run changes nothing and shows the counts (*Module: Neu 38 · Fehler 2*; *Angebote: Neu 68 · Fehler 4*) and every problem with file, row, column and what to do (kind not one of the five; subject *Astronomie* not in the school's list; teacher `L-99` unknown; time window *Mo 6* does not exist; two offerings whose module was not imported). The commit is one transaction: 38 modules with generated codes, their four text blocks and their `external_id`s, and 68 `DRAFT` offerings in Epoch 3 with topic, time, room, teachers and places. No student sees them; each teacher named in the files finds theirs as *Entwurf* in *Meine Module* and gets one portal notice (*"Karin Tobler hat 12 Angebote für dich importiert. Bitte prüfen und freigeben."*). The report is stored and stays retrievable.
 
 ### `UJ-17.S49` — Remove a Guardian Link
-1. **Action:** `UP-09` clicks *Verknüpfung lösen* for a guardian who was linked to Elin Bucher by mistake and is signed in (screens: `PersonDetail`).
+1. **Action:** `UP-09` clicks *Verknüpfung lösen* for a guardian who was linked to Elin Bucher by mistake and is signed in (screens: `PersonDetail`, `Home`).
 2. **Expected:** Live, the guardian no longer sees Elin; she gets a notice that the link was removed, and earlier notices about Elin are gone from her list (`UJ-11.E14`). Elin's other guardians are not told. One audit row (before, after).
 
 ### `UJ-17.S50` — Rooms

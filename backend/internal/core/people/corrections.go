@@ -180,8 +180,18 @@ func RemoveCorrection(ctx context.Context, db TxDB, now time.Time, actor Actor, 
 	if _, ok := studentColumns[field]; !ok || !isUUID(id) {
 		return ErrNotFound
 	}
+	// The student first, then her corrections: the order of every change here (UpdateStudent,
+	// WriteFromSource), so two of them never wait for each other.
+	var local string
+	err := db.QueryRow(ctx, `SELECT coalesce(`+field+`::text, '') FROM students WHERE student_id = $1::uuid FOR UPDATE`, id).Scan(&local)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("people: reading a student: %w", err)
+	}
 	var source *string
-	err := db.QueryRow(ctx, `
+	err = db.QueryRow(ctx, `
 		DELETE FROM field_overrides WHERE entity = 'STUDENT' AND entity_id = $1::uuid AND field = $2
 		RETURNING source_value`, id, field).Scan(&source)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -189,10 +199,6 @@ func RemoveCorrection(ctx context.Context, db TxDB, now time.Time, actor Actor, 
 	}
 	if err != nil {
 		return fmt.Errorf("people: removing a correction: %w", err)
-	}
-	var local string
-	if err := db.QueryRow(ctx, `SELECT coalesce(`+field+`::text, '') FROM students WHERE student_id = $1::uuid FOR UPDATE`, id).Scan(&local); err != nil {
-		return fmt.Errorf("people: reading a student: %w", err)
 	}
 	value := ""
 	if source != nil {
@@ -214,6 +220,10 @@ func RemoveCorrection(ctx context.Context, db TxDB, now time.Time, actor Actor, 
 func WriteFromSource(ctx context.Context, db DB, id, field, value string) (kept bool, err error) {
 	if _, ok := studentColumns[field]; !ok {
 		return false, invalid("field")
+	}
+	// The student first, then her corrections (the order of UpdateStudent and RemoveCorrection).
+	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR UPDATE`, id); err != nil {
+		return false, fmt.Errorf("people: writing a source value: %w", err)
 	}
 	tag, err := db.Exec(ctx, `
 		UPDATE field_overrides SET source_value = NULLIF($3, '')

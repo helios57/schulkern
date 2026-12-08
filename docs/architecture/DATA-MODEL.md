@@ -12,7 +12,7 @@ Rationale: [ADR-02, ADR-06, ADR-07, ADR-09, ADR-23, ADR-24, ADR-28](../DECISIONS
 6. **Concurrency:** editable aggregates carry `row_version`; stale writes return `ABORTED`.
 7. **Overrides:** records with soft rules carry `override_reason`, `override_by`, `override_at` (normally `NULL`); soft `CHECK`s accept the row when `override_reason IS NOT NULL`. A request from someone who may not override is stored in `override_requests` ([PROTO §4](PROTO-CONTRACTS.md)); an `epochs` enrolment with a warning is stored as `PENDING` instead (§4).
 8. **Ownership:** every table belongs to core or to exactly one feature. Feature tables reference only core tables, never another feature's. What features need from each other goes through core ([OVERVIEW](OVERVIEW.md)).
-9. **External records:** imported records (core people, and `modules` and `module_offerings` from the catalog import) carry `external_source` + `external_id` (`UNIQUE` together). A local correction of an imported field is a `field_overrides` row and survives the next sync.
+9. **External records:** imported records (core people, and `modules` and `module_offerings` from the catalog import) carry `external_source` + `external_id` (`UNIQUE` together). A local correction of an imported field is a `field_overrides` row and survives the next sync. A student's `email` is a contact address: correcting it never changes the sign-in address (`users.email`) of her account.
 10. **Retention:** every personal-data table registers a category in `retention_policies` (§5). Retention, DSAR and key-rotation hooks of every feature run even when the feature is disabled.
 
 ## 2. Families and People
