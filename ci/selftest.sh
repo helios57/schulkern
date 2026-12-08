@@ -1137,7 +1137,7 @@ rm -f "$T/docs/zebra${f}ink-geheim.md"
 PG="$TMP/privgit"
 mkdir -p "$PG"
 pgit() { (cd "$PG" && unset GIT_DIR GIT_WORK_TREE && git -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false "$@" > /dev/null 2>&1); }
-privacy_staged() { (cd "$PG" && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs" --staged); }
+privacy_staged() { (cd "$PG" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs" --staged); }
 pgit init -q
 echo 'harmless' > "$PG/plain.txt"
 pgit add . && pgit commit -q -m base
@@ -1157,7 +1157,7 @@ must_fail "privacy --staged: a denylisted term inside a binary file" 'privacy: b
 pgit reset -q --hard
 echo 'harmless' > "$T/docs/zebra${f}ink-geheim.md"
 echo "$term" >> "$T/docs/zebra${f}ink-geheim.md"
-must_fail "privacy: a denylisted path does not print its name with the content hit" 'privacy: \(file #[0-9]+\):1: denylist pattern #1$' privacy "$privacy_list"
+must_fail "privacy: a denylisted path does not print its name with the content hit" 'privacy: \(file #[0-9]+\):2: denylist pattern #1$' privacy "$privacy_list"
 if grep -qi "zebra${f}ink-geheim" "$TMP/out.txt"; then
   echo "selftest: privacy prints a denylisted path with a content hit"
   bad=1

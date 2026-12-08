@@ -277,7 +277,19 @@ let scope;
 if (args.includes('--staged')) {
   // --no-renames: a rename is a delete plus an add; --text: a binary file's bytes are judged as
   // lines too (a pattern that spans no line break is found in them as in text).
-  judgePatch(git('-c', 'core.quotepath=false', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-renames', '--text', '-U0'));
+  judgePatch(
+    git(
+      '-c',
+      'core.quotepath=false',
+      'diff',
+      '--cached',
+      '--no-color',
+      '--no-ext-diff',
+      '--no-renames',
+      '--text',
+      '-U0',
+    ),
+  );
   scope = 'the staged diff';
 } else if (opt('--patch') !== undefined) {
   const f = opt('--patch');
