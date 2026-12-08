@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**226 requirements (190 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 625 steps · 15 personas**
+**226 requirements (190 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 626 steps · 15 personas**
 
 ## Journeys
 
@@ -68,7 +68,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-034` | MUST | Day sheet *Blockzeiten* (PDF) | `UP-12`, `UP-09` | `UJ-17.S65`, `UJ-17.E32`, `UJ-17.E34` |
 | `REQ-CUST-ACAD-035` | MUST | Marking *nicht da* per child, day and window | `UP-12`, `UP-09`, `UP-04` | `UJ-17.S64`, `UJ-17.E32`, `UJ-17.E33` |
 | `REQ-CUST-ACAD-036` | MUST | Subject colours | `UP-09`, `UP-03` | `UJ-17.S63`, `UJ-17.E31` |
-| `REQ-CUST-ACAD-037` | MUST | My goal (*Mein Ziel*) in the week plan | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S35`, `UJ-15.E19` |
+| `REQ-CUST-ACAD-037` | MUST | My goal (*Mein Ziel*) in the week plan | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S35`, `UJ-15.E19`, `UJ-15.E21` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.E6`, `UJ-03.E12` |
