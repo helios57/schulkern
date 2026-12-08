@@ -207,6 +207,37 @@ function judgeNfc(where, line, author) {
   judgeLong(where, line, author);
   const nfc = line.normalize('NFC');
   if (nfc !== line) judgeLong(where, nfc, author);
+  // Characters that are invisible (a soft hyphen, a zero-width space or joiner) are dropped and
+  // every Unicode space becomes a plain one: a term split by them reads the same to a person.
+  const plain = nfc.replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/\p{Zs}/gu, ' ');
+  if (plain !== nfc) judgeLong(where, plain, author);
+}
+
+// A term wrapped over two lines: the pair joined by a space is judged against the patterns, and a
+// hit counts only when neither line showed it alone (so one term is one hit).
+let joining = false;
+function judgePair(whereA, textA, whereB, textB) {
+  if (textA.length > 2000 || textB.length > 2000) return;
+  const a = textA.trimEnd();
+  const b = textB.trimStart();
+  if (!a || !b) return;
+  const start = hits.length;
+  joining = true;
+  judgeLine(whereA, `${a} ${b}`);
+  joining = false;
+  const same = (x, y) => (x.id ?? x.file) === (y.id ?? y.file);
+  const fresh = hits
+    .splice(start)
+    .filter(
+      (h) =>
+        !hits.some(
+          (o) =>
+            o.what === h.what &&
+            same(o.where, whereA) &&
+            (o.where.line === whereA.line || o.where.line === whereB.line),
+        ),
+    );
+  hits.push(...fresh);
 }
 
 // One hit per pattern or shape and line, however many windows or views it showed up in.
@@ -236,6 +267,7 @@ function judgeWindow(where, line, author) {
       }
     }
   }
+  if (joining) return; // a joined pair of lines is judged against the patterns only
   for (const { name, re, bad } of SHAPES) {
     re.lastIndex = 0;
     for (const m of line.matchAll(re)) {
@@ -248,7 +280,10 @@ function judgeWindow(where, line, author) {
 }
 
 function judgeText(file, content) {
-  content.split(/\r?\n/).forEach((line, i) => judgeLine({ file, line: i + 1 }, line));
+  const lines = content.split(/\r?\n/);
+  lines.forEach((line, i) => judgeLine({ file, line: i + 1 }, line));
+  for (let i = 0; i + 1 < lines.length; i++)
+    judgePair({ file, line: i + 1 }, lines[i], { file, line: i + 2 }, lines[i + 1]);
 }
 
 const isText = (buf) => !buf.subarray(0, 8000).includes(0);
@@ -278,12 +313,22 @@ function judgeBuffer(file, buf) {
   }
   wide = false;
 }
+// The paths of a patch are decided per position over all views: a path that hits in one view (its
+// UTF-8 reading) is a hit path in every view, and the hits of its content, found in a view where
+// its name reads as mojibake, carry the position instead of the name.
+let patchPathHits = new Set();
 function judgePatchBuffer(buf) {
+  const start = hits.length;
+  patchPathHits = new Set();
   for (const [view, isWide] of views(buf)) {
     wide = isWide;
     judgePatch(view);
   }
   wide = false;
+  for (const h of hits.slice(start)) {
+    const n = h.where.id?.startsWith('patch ') ? Number(h.where.id.slice(6)) : 0;
+    if (n && patchPathHits.has(n)) h.where.file = `(a path in the patch #${n})`;
+  }
 }
 
 // A path that hits is named by its number, so the log never shows its text.
@@ -336,6 +381,7 @@ function judgePatch(patch) {
   // `---` and `+++` are file headers only between `diff --git` and the first hunk: later, a file
   // line that starts with `++` shows up as `+++ …` and is an added line like any other.
   let inHeader = false;
+  let prev = null; // the previous added line of this hunk, for a term wrapped over two lines
   const flush = () => {
     if (header === null) return;
     if (deleted) {
@@ -343,6 +389,7 @@ function judgePatch(patch) {
       file = '(file in the patch)';
     } else {
       pathHit = judgePath(header, ++paths, 'a path in the patch');
+      if (pathHit) patchPathHits.add(paths);
       file = pathHit ? `(a path in the patch #${paths})` : '(file in the patch)';
     }
     header = null;
@@ -383,10 +430,17 @@ function judgePatch(patch) {
     if (inDiff && (h || /^(Binary files |GIT binary patch)/.test(line))) inHeader = false;
     if (inDiff && h) {
       lineNo = Number(h[1]);
+      prev = null;
       continue;
     }
     if (inDiff) {
-      if (line.startsWith('+')) judgeLine({ file, line: lineNo, id: `patch ${paths}` }, line.slice(1));
+      if (line.startsWith('+')) {
+        const where = { file, line: lineNo, id: `patch ${paths}` };
+        judgeLine(where, line.slice(1));
+        if (prev && prev.where.line === lineNo - 1 && prev.where.id === where.id)
+          judgePair(prev.where, prev.text, where, line.slice(1));
+        prev = { where, text: line.slice(1) };
+      } else prev = null;
       if (line.startsWith('+') || line.startsWith(' ')) lineNo++;
       continue;
     }
@@ -454,7 +508,7 @@ if (args.includes('--staged')) {
   for (const entry of log.split('\0').filter(Boolean)) {
     const [sha, ...body] = entry.split('\n');
     messages++;
-    body.forEach((l, i) => judgeLine({ file: `(message of ${sha.slice(0, 12)})`, line: i + 1 }, l));
+    judgeText(`(message of ${sha.slice(0, 12)})`, body.join('\n'));
   }
   // The author and committer lines of the commits not yet on origin/main.
   let authors = 'no origin/main, authors not judged';
@@ -466,7 +520,24 @@ if (args.includes('--staged')) {
       judgeLine({ file: `(author of ${sha.slice(0, 12)})`, line: 0 }, author, true);
       judgeLine({ file: `(committer of ${sha.slice(0, 12)})`, line: 0 }, committer, true);
     }
-    authors = `${own.length} unpushed commits' authors`;
+    authors = `${own.length} unpushed commits' authors and changes`;
+    // What the unpushed commits added, one by one: a term added and removed again stays in the
+    // history that a push publishes.
+    judgePatchBuffer(
+      gitBuffer(
+        '-c',
+        'core.quotepath=false',
+        'log',
+        '-p',
+        '--no-renames',
+        '--text',
+        '--no-textconv',
+        '--no-ext-diff',
+        '-U0',
+        '--format=',
+        'origin/main..HEAD',
+      ),
+    );
   }
   scope = `${judged} files, ${messages} commit messages, ${authors}`;
 }

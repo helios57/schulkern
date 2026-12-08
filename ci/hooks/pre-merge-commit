@@ -1,0 +1,5 @@
+#!/bin/sh
+# git runs this before it records a merge commit (pre-commit does not run then): the same privacy
+# check of the staged diff. Installed by ci/install-hooks.sh.
+set -eu
+exec sh "$(dirname "$0")/pre-commit" "$@"

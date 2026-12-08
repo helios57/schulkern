@@ -1303,7 +1303,7 @@ pgit reset -q --hard
 rm -f "$PG/gr${uml}n.txt"
 # The commit-msg hook judges the message git keeps: not the template's comments, not the diff of
 # `commit -v` below the scissors line.
-printf 'feat: remove a file\n\n# On branch main\n#\tdeleted:    %s.txt\n# ------------------------ >8 ------------------------\n# Do not modify or remove the line above.\ndiff --git a/%s.txt b/%s.txt\n-%s\n' "zebra${f}ink-geheim" "zebra${f}ink-geheim" "zebra${f}ink-geheim" "$term" > "$TMP/msg.txt"
+printf 'feat: remove a file\n\n# Please enter the commit message for your changes.\n# On branch main\n#\tdeleted:    %s.txt\n# ------------------------ >8 ------------------------\n# Do not modify or remove the line above.\ndiff --git a/%s.txt b/%s.txt\n-%s\n' "zebra${f}ink-geheim" "zebra${f}ink-geheim" "zebra${f}ink-geheim" "$term" > "$TMP/msg.txt"
 must_pass "privacy commit-msg: comments and the diff below the scissors line are not judged" privacy_msg "$privacy_list"
 printf 'feat: x\n\nabout %s\n\n# a comment\n' "$term" > "$TMP/msg.txt"
 must_fail "privacy commit-msg: a term in the real text still fails" 'privacy: \(commit message\):3: denylist pattern #1$' privacy_msg "$privacy_list"
@@ -1314,6 +1314,67 @@ pfgit add -f ".worktrees/gr${uml}n.txt"
 must_fail "gitleaks paths: a tracked non-ASCII file under .worktrees/" 'tracked files in locations' check_gl_paths
 pfgit reset -q --hard
 rm -rf "$PF/.worktrees"
+# A commit made with -m or -F keeps its `#` lines: they are judged (only an editor's template is cut).
+printf 'fix: x\n\n# %s\n' "$term" > "$TMP/msg.txt"
+must_fail "privacy commit-msg: a term in a # line of a -m message" 'privacy: \(commit message\):3: denylist pattern #1$' privacy_msg "$privacy_list"
+# pre-merge-commit runs the same check of the staged diff.
+privacy_merge() { (cd "$PG" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" sh "$T/ci/hooks/pre-merge-commit"); }
+must_pass "privacy pre-merge-commit: nothing staged" privacy_merge "$privacy_list"
+echo "$term" > "$PG/merged.txt"
+pgit add .
+must_fail "privacy pre-merge-commit: a staged term" 'privacy: merged\.txt:1: denylist pattern #1$' privacy_merge "$privacy_list"
+pgit reset -q --hard
+rm -f "$PG/merged.txt"
+# A path that hits is a hit path in every view of the bytes: the content hit that only the
+# Windows-1252 view finds names the position, not the path (which reads as mojibake there).
+printf 'a;gr\374n-geheim;b\n' > "$PG/gr${uml}n-geheim.csv"
+pgit add .
+must_fail "privacy --staged: a Windows-1252 content hit in a file whose name hits" 'privacy: \(a path in the patch #[0-9]+\):1: denylist pattern #2$' privacy_staged "$umlist"
+if grep -qi "geheim" "$TMP/out.txt"; then
+  echo "selftest: privacy --staged prints a denylisted path (or term) in some view"
+  bad=1
+fi
+pgit reset -q --hard
+rm -f "$PG/gr${uml}n-geheim.csv"
+# The changes of the unpushed commits are judged: a term added in one commit and removed in the next.
+PF2="$TMP/privfull2"
+mkdir -p "$PF2"
+pf2git() { (cd "$PF2" && unset GIT_DIR GIT_WORK_TREE && git -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false "$@" > /dev/null 2>&1); }
+pf2git init -q
+echo harmless > "$PF2/a.txt"
+pf2git add . && pf2git commit -q -m base
+pf2git update-ref refs/remotes/origin/main HEAD
+privacy_full2() { (cd "$PF2" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs"); }
+must_pass "privacy: unpushed commits without a term" privacy_full2 "$privacy_list"
+echo "$term" > "$PF2/leak.txt"
+pf2git add . && pf2git commit -q --no-verify -m "add a file"
+pf2git rm -q leak.txt && pf2git commit -q --no-verify -m "remove the file"
+must_fail "privacy: a term added and removed again in unpushed commits" 'privacy: leak\.txt:1: denylist pattern #1$' privacy_full2 "$privacy_list"
+# Invisible characters and Unicode spaces inside a term.
+shy=$(printf '\302\255')
+nbsp=$(printf '\302\240')
+echo "Die Schule heisst zebra${f}${shy}ink geheim." > "$T/docs/selftest-shy.md"
+must_fail "privacy: a soft hyphen inside a term" 'privacy: docs/selftest-shy\.md:1: denylist pattern #1$' privacy "$privacy_list"
+echo "Die Schule heisst zebra${f}ink${nbsp}geheim." > "$T/docs/selftest-shy.md"
+must_fail "privacy: a no-break space inside a term" 'privacy: docs/selftest-shy\.md:1: denylist pattern #1$' privacy "$privacy_list"
+rm -f "$T/docs/selftest-shy.md"
+# A term wrapped over two lines is one hit, in a file and in a patch.
+printf 'Die Schule heisst zebra%sink\ngeheim und so weiter.\n' "$f" > "$T/docs/selftest-wrap.md"
+must_fail "privacy: a term wrapped over two lines" 'privacy: docs/selftest-wrap\.md:1: denylist pattern #1$' privacy "$privacy_list"
+if [ "$(grep -c 'denylist pattern #1$' "$TMP/out.txt")" -ne 1 ]; then
+  echo "selftest: a wrapped term is not reported as exactly one hit"
+  bad=1
+fi
+rm -f "$T/docs/selftest-wrap.md"
+printf 'Die Schule heisst zebra%sink\ngeheim und so weiter.\n' "$f" > "$PG/wrap.txt"
+pgit add .
+must_fail "privacy --staged: a term wrapped over two added lines" 'privacy: wrap\.txt:1: denylist pattern #1$' privacy_staged "$privacy_list"
+if [ "$(grep -c 'denylist pattern #1$' "$TMP/out.txt")" -ne 1 ]; then
+  echo "selftest: a wrapped term in a patch is not reported as exactly one hit"
+  bad=1
+fi
+pgit reset -q --hard
+rm -f "$PG/wrap.txt"
 must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 cc=CH

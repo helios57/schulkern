@@ -1,13 +1,21 @@
 #!/bin/sh
 # The privacy gate on the commit message (AGENTS.md §9); git passes the message file as $1.
-# Installed by ci/install-hooks.sh. Only the message git will keep is judged: the comment lines of
-# the editor template and everything after the scissors line (`commit -v` puts the staged diff
-# there, and a deletion of a denylisted path may show up in it) are cut first.
+# Installed by ci/install-hooks.sh. Everything git keeps is judged. With an editor git adds a
+# template of comment lines ("Please enter the commit message ...") and, with `commit -v`, the
+# staged diff below a scissors line; those are cut, because a deletion of a denylisted path may show
+# up in them. With -m or -F (no template) git keeps `#` lines, so they are judged like any other.
 set -eu
 . "$(dirname "$0")/common.sh"
+cc=$(git config core.commentChar 2> /dev/null || true)
+case "$cc" in '' | auto) cc='#' ;; esac
+esc=$(printf '%s' "$cc" | sed 's/[][\.*^$/]/\&/g')
 msg=$(mktemp)
 trap 'rm -f "$msg"' EXIT
-sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments > "$msg"
+sed "/^$esc -* >8 -*\$/,\$d" "$1" > "$msg"
+if grep -q "^$esc Please enter" "$msg"; then
+  git stripspace --strip-comments < "$msg" > "$msg.s"
+  mv "$msg.s" "$msg"
+fi
 if have_node; then
   exec node "$root/ci/check-privacy.mjs" --message - < "$msg"
 fi

@@ -4,4 +4,4 @@
 set -eu
 cd "$(dirname "$0")/.."
 git config core.hooksPath ci/hooks
-echo "git hooks: core.hooksPath = ci/hooks (pre-commit: the staged diff; commit-msg: the message)"
+echo "git hooks: core.hooksPath = ci/hooks (pre-commit and pre-merge-commit: the staged diff; commit-msg: the message)"
