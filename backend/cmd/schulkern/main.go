@@ -1,6 +1,8 @@
 // Command schulkern is the release binary: one process per school.
 //
 //	schulkern serve                                     run the installation (the default)
+//	schulkern bootstrap                                 the database roles, as superuser (idempotent, versioned)
+//	schulkern init --school-name … --admin-email …      initialise the installation, once
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
 //
@@ -22,18 +24,37 @@ import (
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
-	if len(os.Args) >= 2 && os.Args[1] == "feedback" {
-		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
-		err := app.FeedbackCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
-		stop()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "schulkern:", err)
-			os.Exit(1)
+	if len(os.Args) >= 2 {
+		var command func(ctx context.Context) error
+		switch os.Args[1] {
+		case "feedback":
+			command = func(ctx context.Context) error {
+				return app.FeedbackCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
+		case "init":
+			command = func(ctx context.Context) error {
+				return app.InitCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
+		case "bootstrap":
+			if len(os.Args) == 2 {
+				command = func(ctx context.Context) error {
+					return app.BootstrapCommand(ctx, os.Getenv, clock.SystemClock{}, os.Stdout)
+				}
+			}
 		}
-		return
+		if command != nil {
+			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+			err := command(ctx)
+			stop()
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "schulkern:", err)
+				os.Exit(1)
+			}
+			return
+		}
 	}
 	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "serve") {
-		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       "+app.FeedbackUsage)
+		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       schulkern bootstrap\n       "+app.InitUsage+"\n       "+app.FeedbackUsage)
 		os.Exit(2)
 	}
 	if err := serve(); err != nil {

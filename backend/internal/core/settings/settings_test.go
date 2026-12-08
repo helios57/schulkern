@@ -2,6 +2,7 @@ package settings_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -54,6 +55,29 @@ func TestSchool_seededRenamedAndMissing(t *testing.T) {
 	}
 	if css, err := settings.ThemeCSS(ctx, pool); err != nil || css != settings.DefaultThemeCSS {
 		t.Fatalf("theme without a row: %q, %v", css, err)
+	}
+}
+
+// `schulkern init` writes the row once; a second run finds it and changes nothing.
+func TestInitialise_writesTheRowOnce(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	if _, err := pool.Exec(ctx, `DELETE FROM school_settings`); err != nil {
+		t.Fatal(err)
+	}
+	if err := settings.Initialise(ctx, pool, now, settings.School{Name: "  ", ShortName: "See"}); err == nil || errors.Is(err, settings.ErrInitialised) {
+		t.Fatalf("a school without a name: %v", err)
+	}
+	if err := settings.Initialise(ctx, pool, now, settings.School{Name: " Schule am See ", ShortName: "See"}); err != nil {
+		t.Fatal(err)
+	}
+	err := settings.Initialise(ctx, pool, now.Add(time.Hour), settings.School{Name: "Andere Schule", ShortName: "Andere"})
+	if !errors.Is(err, settings.ErrInitialised) {
+		t.Fatalf("second run: %v; want ErrInitialised", err)
+	}
+	got, err := settings.ReadSchool(ctx, pool)
+	if err != nil || got != (settings.School{Name: "Schule am See", ShortName: "See"}) {
+		t.Fatalf("after the second run: %+v, %v", got, err)
 	}
 }
 

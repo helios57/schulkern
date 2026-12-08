@@ -62,6 +62,7 @@ func TestLoadConfig(t *testing.T) {
 		t.Fatalf("test: %+v, %v", cfg, err)
 	}
 	vars["SCHULKERN_ENV"] = "production"
+	vars["SCHULKERN_FIELD_KEYS"] = "v1:" + strings.Repeat("1", 64)
 	if cfg, err := LoadConfig(env(vars)); err != nil || cfg.Feedback() || cfg.FeedbackToken != "" {
 		t.Fatalf("production: %+v, %v", cfg, err)
 	}
@@ -75,6 +76,8 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 		"SMTP_HOST":          "smtp.example.ch",
 		"SMTP_FROM":          "schule@example.ch",
 		"SCHULKERN_BLOB_DIR": "/data/blobs",
+		// A key that looks like a password, so the leak check below also covers it.
+		"SCHULKERN_FIELD_KEYS": "v1:" + strings.Repeat("1", 64),
 	}
 	cases := []struct {
 		name, key, value, want string
@@ -97,6 +100,7 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 		{"no blob directory", "SCHULKERN_BLOB_DIR", "", "SCHULKERN_BLOB_DIR is required"},
 		{"no feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "", "SCHULKERN_FEEDBACK_TOKEN is required on the test instance"},
 		{"a short feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "hunter2", "SCHULKERN_FEEDBACK_TOKEN must have at least 32 characters"},
+		{"no field keys in production", "SCHULKERN_FIELD_KEYS", "", "SCHULKERN_FIELD_KEYS is required in production"},
 		{"field keys that are no keys", "SCHULKERN_FIELD_KEYS", "v1:hunter2", "SCHULKERN_FIELD_KEYS: key v1 must be 64 hex digits"},
 	}
 	for _, tc := range cases {

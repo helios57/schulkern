@@ -58,6 +58,29 @@ func SetSchool(ctx context.Context, db DB, now time.Time, s School) error {
 	return nil
 }
 
+// ErrInitialised means the installation has its school already: `schulkern init` runs once.
+var ErrInitialised = errors.New("settings: the installation is already initialised")
+
+// Initialise creates the school's row and refuses with ErrInitialised when it exists. Two runs at
+// once cannot both succeed: the second waits for the first's row and then finds it. now is the
+// instant of the injected clock.
+func Initialise(ctx context.Context, db DB, now time.Time, s School) error {
+	s.Name, s.ShortName = strings.TrimSpace(s.Name), strings.TrimSpace(s.ShortName)
+	if s.Name == "" || s.ShortName == "" {
+		return errors.New("settings: a school needs a name and a short name")
+	}
+	tag, err := db.Exec(ctx, `
+		INSERT INTO school_settings (name, short_name, updated_at) VALUES ($1, $2, $3)
+		ON CONFLICT (id) DO NOTHING`, s.Name, s.ShortName, now)
+	if err != nil {
+		return fmt.Errorf("settings: writing the school: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrInitialised
+	}
+	return nil
+}
+
 // DefaultThemeCSS is what GET /theme.css serves while the school has not chosen
 // a theme: the five theme values of the preset "Aare" (design/README §3), the
 // same as the defaults of tokens.css. It is unlayered, so it wins over the

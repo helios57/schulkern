@@ -81,9 +81,13 @@ func (h *HTTP) Register(mux *http.ServeMux) {
 	mux.Handle("GET /feedback/{number}/image", h.guard(h.image))
 }
 
-// Disabled answers 404 for everything under /feedback/: production has no feedback (UJ-13.E4).
+// Disabled answers 404 for the methods of the feedback routes under /feedback/: production has no
+// feedback (UJ-13.E4). The patterns name their method: one without would conflict with the
+// frontend's "GET /" on the same mux, and the release binary would not start (UJ-12.E1 found it).
 func Disabled(mux *http.ServeMux) {
-	mux.HandleFunc("/feedback/", func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
+	notFound := func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) }
+	mux.HandleFunc("GET /feedback/", notFound)
+	mux.HandleFunc("POST /feedback/", notFound)
 }
 
 func (h *HTTP) guard(next http.HandlerFunc) http.Handler {

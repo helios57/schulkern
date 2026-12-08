@@ -312,8 +312,10 @@ func TestHTTP_tokenUnknownItemsAndTheImage(t *testing.T) {
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("without a configured token: %d", rec.Code)
 	}
+	// On the mux of the installation, beside the frontend's pattern (internal/httpapi).
 	off := http.NewServeMux()
 	feedback.Disabled(off)
+	off.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	for _, call := range [][2]string{{"GET", "/feedback/export"}, {"POST", "/feedback/1/close"}} {
 		rec := httptest.NewRecorder()
 		off.ServeHTTP(rec, httptest.NewRequest(call[0], call[1], nil))

@@ -1,0 +1,177 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+)
+
+// The database roles of OPERATIONS-AND-DEPLOYMENT §1.
+const (
+	AppRole        = "schulkern_app"
+	AuditOwnerRole = "schulkern_audit_owner"
+)
+
+// bootstrapLock serialises two bootstrap Jobs on one database (an advisory lock of its own; the
+// migrations use another key).
+const bootstrapLock int64 = 0x5343484b424f4f54 // "SCHKBOOT"
+
+// bootstrapStep is one version of the superuser part of an installation. A step runs once per
+// database, in the transaction that records its version; a later version is a new step at the end,
+// a step never changes once released (like a migration).
+type bootstrapStep func(ctx context.Context, tx pgx.Tx, target bootstrapTarget) error
+
+type bootstrapTarget struct {
+	database    string
+	appPassword string // empty: the app signs in without one (a Unix socket on an own VM)
+}
+
+// bootstrapSteps are the versions, from 1. Version 1: the roles. The `audit` DDL is version 2 and
+// arrives with the health tier (Phase 4).
+var bootstrapSteps = []bootstrapStep{bootstrapRoles}
+
+// BootstrapVersion is the version a run brings the database to.
+var BootstrapVersion = len(bootstrapSteps)
+
+// BootstrapCommand is `schulkern bootstrap` (REQ-TECH-OPS-001, OPERATIONS-AND-DEPLOYMENT §4.4): the
+// bootstrap Job runs it before every start of a new image. It connects with the superuser DSN
+// SCHULKERN_BOOTSTRAP_DB_URL and takes the app's role, password and database from SCHULKERN_DB_URL,
+// the app's own DSN, so both always agree. It applies the versions the database lacks and records
+// each; at the current version it changes nothing. The output names versions only, never a
+// password or a DSN.
+func BootstrapCommand(ctx context.Context, getenv func(string) string, c clock.Clock, out io.Writer) error {
+	var problems []string
+	superDSN, appDSN := getenv("SCHULKERN_BOOTSTRAP_DB_URL"), getenv("SCHULKERN_DB_URL")
+	if superDSN == "" {
+		problems = append(problems, "SCHULKERN_BOOTSTRAP_DB_URL (the superuser's DSN) is required")
+	}
+	if appDSN == "" {
+		problems = append(problems, "SCHULKERN_DB_URL (the app's DSN) is required")
+	}
+	if len(problems) > 0 {
+		return errors.New("bootstrap: " + strings.Join(problems, "; "))
+	}
+	superCfg, err := pgx.ParseConfig(superDSN)
+	if err != nil {
+		return errors.New("bootstrap: SCHULKERN_BOOTSTRAP_DB_URL is not a valid PostgreSQL connection string")
+	}
+	appCfg, err := pgx.ParseConfig(appDSN)
+	if err != nil {
+		return errors.New("bootstrap: SCHULKERN_DB_URL is not a valid PostgreSQL connection string")
+	}
+	switch {
+	case appCfg.User != AppRole:
+		return fmt.Errorf("bootstrap: SCHULKERN_DB_URL must sign in as %s (the app never runs as another role)", AppRole)
+	case superCfg.User == AppRole:
+		return errors.New("bootstrap: SCHULKERN_BOOTSTRAP_DB_URL must be the superuser's DSN, not the app's")
+	case superCfg.Database != appCfg.Database:
+		return errors.New("bootstrap: SCHULKERN_BOOTSTRAP_DB_URL and SCHULKERN_DB_URL must name the same database")
+	}
+
+	conn, err := pgx.ConnectConfig(ctx, superCfg)
+	if err != nil {
+		return errors.New("bootstrap: the database cannot be reached with SCHULKERN_BOOTSTRAP_DB_URL")
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	from, to, err := bootstrap(ctx, conn, c.Now(), bootstrapTarget{database: superCfg.Database, appPassword: appCfg.Password})
+	if err != nil {
+		return err
+	}
+	if from == to {
+		_, err = fmt.Fprintf(out, "schulkern bootstrap: version %d is current; nothing changed.\n", to)
+	} else {
+		_, err = fmt.Fprintf(out, "schulkern bootstrap: version %d → %d.\n", from, to)
+	}
+	return err
+}
+
+// bootstrap brings the database to BootstrapVersion and returns the versions before and after.
+func bootstrap(ctx context.Context, conn *pgx.Conn, now time.Time, target bootstrapTarget) (from, to int, err error) {
+	var super bool
+	if err := conn.QueryRow(ctx, `SELECT rolsuper FROM pg_roles WHERE rolname = current_user`).Scan(&super); err != nil {
+		return 0, 0, fmt.Errorf("bootstrap: reading the signed-in role: %w", err)
+	}
+	if !super {
+		return 0, 0, errors.New("bootstrap: SCHULKERN_BOOTSTRAP_DB_URL must sign in as a superuser")
+	}
+	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, bootstrapLock); err != nil {
+			return err
+		}
+		// The record of the versions; superuser only, the app has no right on it.
+		if _, err := tx.Exec(ctx, `
+			CREATE SCHEMA IF NOT EXISTS bootstrap;
+			CREATE TABLE IF NOT EXISTS bootstrap.versions (version integer PRIMARY KEY, applied_at timestamptz NOT NULL);
+			COMMENT ON TABLE bootstrap.versions IS 'retention: NONE (no personal data)'`); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT coalesce(max(version), 0) FROM bootstrap.versions`).Scan(&from); err != nil {
+			return err
+		}
+		if from > len(bootstrapSteps) {
+			// A rollback to the previous image: the newer version stays (like the migrations).
+			to = from
+			return nil
+		}
+		for v := from + 1; v <= len(bootstrapSteps); v++ {
+			if err := bootstrapSteps[v-1](ctx, tx, target); err != nil {
+				return fmt.Errorf("version %d: %w", v, err)
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO bootstrap.versions (version, applied_at) VALUES ($1, $2)`, v, now); err != nil {
+				return err
+			}
+		}
+		to = len(bootstrapSteps)
+		return nil
+	})
+	if err != nil {
+		// A PostgreSQL error names objects, never the password (it travels as a literal of its own).
+		return 0, 0, fmt.Errorf("bootstrap: %w", err)
+	}
+	return from, to, nil
+}
+
+// bootstrapRoles is version 1: the app's login role, which owns the installation's database (so
+// its migrations create the schema and the trusted extensions btree_gist and citext), and the
+// owner of the `audit` schema, which never signs in.
+func bootstrapRoles(ctx context.Context, tx pgx.Tx, target bootstrapTarget) error {
+	password := "NULL"
+	if target.appPassword != "" {
+		escaped, err := tx.Conn().PgConn().EscapeString(target.appPassword)
+		if err != nil {
+			return errors.New("the app's password cannot be quoted")
+		}
+		password = "'" + escaped + "'"
+	}
+	app := pgx.Identifier{AppRole}.Sanitize()
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1)`, AppRole).Scan(&exists); err != nil {
+		return err
+	}
+	verb := "CREATE"
+	if exists {
+		// Another database of the same server was bootstrapped first (roles belong to the server).
+		verb = "ALTER"
+	}
+	if _, err := tx.Exec(ctx, verb+" ROLE "+app+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD "+password); err != nil {
+		return errors.New("creating the role " + AppRole + " failed")
+	}
+	if _, err := tx.Exec(ctx, `
+		DO $$BEGIN
+			CREATE ROLE `+pgx.Identifier{AuditOwnerRole}.Sanitize()+` NOLOGIN;
+		EXCEPTION WHEN duplicate_object THEN NULL;
+		END$$`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `ALTER DATABASE `+pgx.Identifier{target.database}.Sanitize()+` OWNER TO `+app); err != nil {
+		return err
+	}
+	return nil
+}

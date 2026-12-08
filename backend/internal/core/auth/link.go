@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protowire"
@@ -20,19 +21,26 @@ import (
 // nothing about who has an account (anti-enumeration). The caller has applied
 // the rate limit per address (internal/httpapi).
 func (s *Service) RequestLink(ctx context.Context, address string) error {
-	email, err := NormalizeEmail(address)
-	if err != nil {
-		return err
-	}
-	if err := jobs.Enqueue(ctx, s.pool, s.clock.Now(), jobs.New{
-		Feature: jobs.FeatureCore,
-		Kind:    JobMagicLink,
-		Payload: encodeLinkJob(email),
-	}); err != nil {
+	if err := EnqueueLink(ctx, s.pool, s.clock.Now(), address); err != nil {
 		return err
 	}
 	s.wake()
 	return nil
+}
+
+// EnqueueLink queues the job that mails a sign-in link to address, in db's transaction: the
+// running installation's job runner sends it (also for `schulkern init`, whose first admin gets
+// the link by email, never in the command's output). now is the instant of the injected clock.
+func EnqueueLink(ctx context.Context, db jobs.DB, now time.Time, address string) error {
+	email, err := NormalizeEmail(address)
+	if err != nil {
+		return err
+	}
+	return jobs.Enqueue(ctx, db, now, jobs.New{
+		Feature: jobs.FeatureCore,
+		Kind:    JobMagicLink,
+		Payload: encodeLinkJob(email),
+	})
 }
 
 // The payload of JobMagicLink in Protobuf wire format (AGENTS.md §5: no

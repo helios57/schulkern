@@ -36,8 +36,8 @@ type Config struct {
 	// production, which has no feedback.
 	FeedbackToken string
 	// FieldKeys encrypt the TOTP secrets and later the health tier (SCHULKERN_FIELD_KEYS, "v2:<hex>,v1:<hex>":
-	// the first encrypts, all decrypt). Without it no second factor can be set up; slice K6 makes it
-	// required in production (UJ-12.E1).
+	// the first encrypts, all decrypt). Required in production (UJ-12.E1); elsewhere, without it no
+	// second factor can be set up.
 	FieldKeys *crypto.Keys
 }
 
@@ -127,7 +127,11 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		}
 	}
 
-	if spec := getenv("SCHULKERN_FIELD_KEYS"); spec != "" {
+	// Production refuses to start without its keys (UJ-12.E1): staff could not set up their second
+	// factor, and later the health tier could not be written.
+	if spec := getenv("SCHULKERN_FIELD_KEYS"); spec == "" && cfg.Env == EnvProduction {
+		problems = append(problems, "SCHULKERN_FIELD_KEYS is required in production (generate it once, keep it in the secret store and an offline copy)")
+	} else if spec != "" {
 		keys, err := crypto.ParseKeys(spec)
 		if err != nil {
 			problems = append(problems, "SCHULKERN_FIELD_KEYS: "+strings.TrimPrefix(err.Error(), "crypto: "))
