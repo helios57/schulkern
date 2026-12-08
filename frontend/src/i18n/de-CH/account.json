@@ -51,5 +51,10 @@
   "signin.password.saved": "Passwort gespeichert. Wir haben dir eine E-Mail geschickt.",
   "signin.password.tooShort": "Das Passwort braucht mindestens {min} Zeichen.",
   "signin.password.tooLong": "Das Passwort darf höchstens {max} Zeichen haben.",
-  "signin.failed": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+  "signin.failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+  "signin.password.current": "Aktuelles Passwort",
+  "signin.password.current.help": "Nicht nötig, wenn du dich in den letzten 10 Minuten angemeldet hast.",
+  "signin.password.current.required": "Gib dein aktuelles Passwort ein.",
+  "signin.password.current.wrong": "Das aktuelle Passwort stimmt nicht.",
+  "signin.password.current.locked": "Zu viele Fehlversuche. Versuche es ab {time} wieder."
 }

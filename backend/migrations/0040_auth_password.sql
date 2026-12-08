@@ -14,7 +14,7 @@ CREATE TABLE auth_passwords (
 -- 5th for 1 minute, the 10th for 5, the 15th for 15, the 20th for 1 hour, from the 25th 24 hours). Keyed by the address that was typed, never by the
 -- network address (a school is one NAT), and kept for addresses without an account too, so the
 -- lockout tells nobody whether an account exists. A row goes after a successful sign-in, a new
--- password, and 24 hours after its last failure once its lock has run out.
+-- password, and 24 hours after its last failure or the end of its lock, whichever is later.
 CREATE TABLE auth_password_attempts (
     email          citext      PRIMARY KEY,
     failures       integer     NOT NULL CHECK (failures > 0),

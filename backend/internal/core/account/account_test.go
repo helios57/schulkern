@@ -274,7 +274,7 @@ func TestGetSignInMethods_listsThePasswordOnceSet(t *testing.T) {
 		t.Fatalf("before: %v %v", res, err)
 	}
 	f.clock.Advance(time.Hour)
-	if err := f.auth.SetPassword(context.Background(), id, "Sonnenblume-2027"); err != nil {
+	if err := f.auth.SetPassword(context.Background(), id, "Sonnenblume-2027", ""); err != nil {
 		t.Fatal(err)
 	}
 	res, err = f.svc.GetSignInMethods(ctx, &accountv1.GetSignInMethodsRequest{})

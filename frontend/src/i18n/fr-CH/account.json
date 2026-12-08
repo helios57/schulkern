@@ -51,5 +51,10 @@
   "signin.password.saved": "Mot de passe enregistré. Nous t’avons envoyé un e-mail.",
   "signin.password.tooShort": "Le mot de passe doit compter au moins {min} caractères.",
   "signin.password.tooLong": "Le mot de passe peut compter au plus {max} caractères.",
-  "signin.failed": "Cela n’a pas fonctionné. Réessaie, s’il te plaît."
+  "signin.failed": "Cela n’a pas fonctionné. Réessaie, s’il te plaît.",
+  "signin.password.current": "Mot de passe actuel",
+  "signin.password.current.help": "Pas nécessaire si tu t’es connecté·e ces 10 dernières minutes.",
+  "signin.password.current.required": "Saisis ton mot de passe actuel.",
+  "signin.password.current.wrong": "Le mot de passe actuel est incorrect.",
+  "signin.password.current.locked": "Trop d’essais manqués. Réessaie dès {time}."
 }

@@ -5,6 +5,8 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -81,5 +83,52 @@ func TestPassword_wrongGuessesFromThreeAddressesLockOnlyThatAccount(t *testing.T
 	h.call("POST", "/clock", `{"advance":"1m"}`)
 	if code, _, _, state := h.passwordSignIn(seed.Andrea, andrea, nat[2]); code != http.StatusOK || state != "MFA_REQUIRED" {
 		t.Fatalf("Andrea after the lockout: %d %q, want 200 MFA_REQUIRED", code, state)
+	}
+}
+
+// 24 sign-ins at once on the real binary: every answer is a sign-in, a refusal, a lockout or a 503
+// with Retry-After when every Argon2id slot stayed taken for passwords.SlotWait; the server keeps
+// answering afterwards.
+func TestPassword_twentyFourConcurrentSignInsAllGetAnAnswer(t *testing.T) {
+	h := socketHarness(t)
+	const right = "Holzwerkstatt-2027"
+	h.setPassword(h.fullSession(seed.Mirjam), right)
+	var wg sync.WaitGroup
+	type answer struct {
+		code       int
+		retryAfter string
+	}
+	answers := make([]answer, 24)
+	for i := range 24 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			body := `{"email":"` + seed.Mirjam.Email + `","password":"` + right + `"}`
+			if i%2 == 1 {
+				body = `{"email":"fremd@example.ch","password":"falsch-` + right + `"}`
+			}
+			req, _ := http.NewRequest("POST", h.ready.URL+"/auth/password/sign-in", strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			res.Body.Close()
+			answers[i] = answer{res.StatusCode, res.Header.Get("Retry-After")}
+		}()
+	}
+	wg.Wait()
+	for i, a := range answers {
+		switch {
+		case a.code == http.StatusServiceUnavailable && a.retryAfter == "2":
+		case i%2 == 0 && a.code == http.StatusOK:
+		case i%2 == 1 && (a.code == http.StatusUnauthorized || a.code == http.StatusTooManyRequests):
+		default:
+			t.Errorf("request %d: %d (Retry-After %q)", i, a.code, a.retryAfter)
+		}
+	}
+	if code, _, _, _ := h.passwordSignIn(seed.Mirjam, right, "192.0.2.10"); code != http.StatusOK {
+		t.Fatalf("after the burst: %d", code)
 	}
 }

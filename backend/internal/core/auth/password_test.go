@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -39,7 +40,7 @@ func (f *fixture) session(t *testing.T, p seed.Person) auth.Identity {
 // setPassword sets a person's password from a fresh session and runs the notice job.
 func (f *fixture) setPassword(t *testing.T, p seed.Person, password string) {
 	t.Helper()
-	if err := f.svc.SetPassword(context.Background(), f.session(t, p), password); err != nil {
+	if err := f.svc.SetPassword(context.Background(), f.session(t, p), password, ""); err != nil {
 		t.Fatalf("SetPassword(%s): %v", p.Email, err)
 	}
 	if _, err := f.runner.RunDue(context.Background()); err != nil {
@@ -90,7 +91,7 @@ func TestPassword_setThenSignInLikeAfterALink(t *testing.T) {
 	if staff.State != auth.StateSetupRequired {
 		t.Fatalf("Andrea's first session: %s", staff.State)
 	}
-	if err := f.svc.SetPassword(ctx, staff, andreaChoice); err != nil {
+	if err := f.svc.SetPassword(ctx, staff, andreaChoice, ""); err != nil {
 		t.Fatal(err)
 	}
 	if id, _, err := f.svc.SignInWithPassword(ctx, seed.Andrea.Email, andreaChoice); err != nil || id.State != auth.StateSetupRequired {
@@ -109,11 +110,11 @@ func TestPassword_refusedWithoutSaving(t *testing.T) {
 		"äöüäöüäöüäö":            auth.ErrPasswordTooShort, // 11 characters, 22 bytes
 		strings.Repeat("x", 257): auth.ErrPasswordTooLong,
 	} {
-		if err := f.svc.SetPassword(ctx, id, password); !errors.Is(err, want) {
+		if err := f.svc.SetPassword(ctx, id, password, ""); !errors.Is(err, want) {
 			t.Errorf("SetPassword(%d characters) = %v, want %v", len([]rune(password)), err, want)
 		}
 	}
-	if err := f.svc.SetPassword(ctx, id, "äöüäöüäöüäöü"); err != nil {
+	if err := f.svc.SetPassword(ctx, id, "äöüäöüäöüäöü", ""); err != nil {
 		t.Fatalf("12 characters: %v", err)
 	}
 	if n := f.count(t, `SELECT count(*) FROM auth_passwords`); n != 1 {
@@ -125,12 +126,12 @@ func TestPassword_refusedWithoutSaving(t *testing.T) {
 
 	waiting := id
 	waiting.State = auth.StateRequired
-	if err := f.svc.SetPassword(ctx, waiting, andreaChoice); !errors.Is(err, auth.ErrWrongState) {
+	if err := f.svc.SetPassword(ctx, waiting, andreaChoice, ""); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("a session owing its second factor: %v", err)
 	}
 	gone := id
 	gone.SessionID = "00000000-0000-0000-0000-000000000000"
-	if err := f.svc.SetPassword(ctx, gone, andreaChoice); !errors.Is(err, auth.ErrNoSession) {
+	if err := f.svc.SetPassword(ctx, gone, andreaChoice, ""); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("an ended session: %v", err)
 	}
 
@@ -138,7 +139,7 @@ func TestPassword_refusedWithoutSaving(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.SetPassword(ctx, demo, andreaChoice); !errors.Is(err, auth.ErrDemoSession) {
+	if err := f.svc.SetPassword(ctx, demo, andreaChoice, ""); !errors.Is(err, auth.ErrDemoSession) {
 		t.Fatalf("a demo session: %v", err)
 	}
 	if n := f.count(t, `SELECT count(*) FROM auth_passwords`); n != 1 {
@@ -232,8 +233,9 @@ func TestPassword_lockoutPerAddressOnTheClock(t *testing.T) {
 func TestPassword_lockoutReachesADay(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	// After a day without a failure, the count starts anew.
-	want := []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 24 * time.Hour, time.Minute}
+	// The day-long lock does not reset the count: the quiet day is counted from the end of the lock,
+	// so the next five failures right after it lock for another day.
+	want := []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 24 * time.Hour, 24 * time.Hour}
 	for _, d := range want {
 		for range 5 {
 			_, _, _ = f.svc.SignInWithPassword(ctx, "probe@example.ch", "falsches-Passwort")
@@ -244,6 +246,21 @@ func TestPassword_lockoutReachesADay(t *testing.T) {
 			t.Fatalf("lock %v, want %s", err, d)
 		}
 		f.clock.Advance(d)
+	}
+	// A failure right after the last lock ran out is the 31st, not a first one.
+	if _, _, err := f.svc.SignInWithPassword(ctx, "probe@example.ch", "falsches-Passwort"); !errors.Is(err, auth.ErrPasswordInvalid) {
+		t.Fatalf("after the last lock: %v", err)
+	}
+	if n := f.count(t, `SELECT failures FROM auth_password_attempts WHERE email = 'probe@example.ch'`); n != 31 {
+		t.Fatalf("failures = %d, want 31: the count was reset", n)
+	}
+	// A day after the end of the lock, quiet, the count starts anew.
+	f.clock.Advance(24 * time.Hour)
+	if _, _, err := f.svc.SignInWithPassword(ctx, "probe@example.ch", "falsches-Passwort"); !errors.Is(err, auth.ErrPasswordInvalid) {
+		t.Fatal(err)
+	}
+	if n := f.count(t, `SELECT failures FROM auth_password_attempts WHERE email = 'probe@example.ch'`); n != 1 {
+		t.Fatalf("failures = %d after a quiet day, want 1", n)
 	}
 }
 
@@ -305,17 +322,17 @@ func TestPassword_movesOntoThePolicyAtSignIn(t *testing.T) {
 	}
 }
 
-// The semaphore (AGENTS.md §3) under 20 sign-ins at once: never more than 4 Argon2id computations
+// The semaphore (AGENTS.md §3) under 24 sign-ins at once: never more than 4 Argon2id computations
 // run together, every right one opens a session, every wrong one is refused.
-func TestPassword_twentyConcurrentSignInsShareFourSlots(t *testing.T) {
+func TestPassword_twentyFourConcurrentSignInsShareFourSlots(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	f.setPassword(t, seed.Mirjam, mirjamChoice)
 	passwords.ResetPeak()
 	start := make(chan struct{})
 	var wg sync.WaitGroup
-	errs := make([]error, 20)
-	for i := range 20 {
+	errs := make([]error, 24)
+	for i := range 24 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -334,6 +351,8 @@ func TestPassword_twentyConcurrentSignInsShareFourSlots(t *testing.T) {
 	var locked *auth.LockedError
 	for i, err := range errs {
 		switch {
+		case errors.Is(err, passwords.ErrBusy):
+			// A request that found every slot taken for passwords.SlotWait gives up (503 on HTTP).
 		case i%2 == 0 && err != nil:
 			t.Errorf("sign-in %d with the right password: %v", i, err)
 		case i%2 == 1 && !errors.Is(err, auth.ErrPasswordInvalid) && !errors.As(err, &locked):
@@ -379,5 +398,97 @@ func TestPasswordNoticeJob_payloads(t *testing.T) {
 	}
 	if (&auth.LockedError{}).Error() == "" {
 		t.Fatal("LockedError has no text")
+	}
+}
+
+// Replacing a password: a stolen session older than 10 minutes cannot do it without the current
+// password; a wrong current one counts in the lockout; a change ends every other session of the
+// account (its tickets go, its sockets are closed through OnSessionEnd).
+func TestPassword_changeNeedsTheCurrentOrARecentSignIn(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	var endedMu sync.Mutex
+	var ended []string
+	f.svc.OnSessionEnd(func(id string) { endedMu.Lock(); ended = append(ended, id); endedMu.Unlock() })
+
+	laptop := f.session(t, seed.Mirjam)
+	if err := f.svc.SetPassword(ctx, laptop, mirjamChoice, ""); err != nil {
+		t.Fatalf("the first password needs nothing more: %v", err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	phone := f.session(t, seed.Mirjam)
+	if _, err := f.svc.IssueTicket(ctx, phone); err != nil {
+		t.Fatal(err)
+	}
+	var before string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords`).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+
+	// Eleven minutes later the laptop's session is no proof of presence any more.
+	f.clock.Advance(11 * time.Minute)
+	if err := f.svc.SetPassword(ctx, laptop, "Uebernahme-2027", ""); !errors.Is(err, auth.ErrCurrentPasswordRequired) {
+		t.Fatalf("an older session without the current password: %v", err)
+	}
+	for i := range 5 {
+		err := f.svc.SetPassword(ctx, laptop, "Uebernahme-2027", "geraten-"+mirjamChoice)
+		var l *auth.LockedError
+		if (i < 4 && !errors.Is(err, auth.ErrPasswordInvalid)) || (i == 4 && !errors.As(err, &l)) {
+			t.Fatalf("wrong current password %d: %v", i+1, err)
+		}
+	}
+	// Locked: also the right current password and the sign-in wait, without any Argon2id work.
+	work := passwords.Stats().Total
+	var l *auth.LockedError
+	if err := f.svc.SetPassword(ctx, laptop, "Uebernahme-2027", mirjamChoice); !errors.As(err, &l) {
+		t.Fatalf("the right current password during the lockout: %v", err)
+	}
+	if _, _, err := f.svc.SignInWithPassword(ctx, seed.Mirjam.Email, mirjamChoice); !errors.As(err, &l) {
+		t.Fatalf("a sign-in during the lockout: %v", err)
+	}
+	if passwords.Stats().Total != work {
+		t.Fatal("a locked address ran Argon2id")
+	}
+	var after string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords`).Scan(&after); err != nil || after != before {
+		t.Fatalf("the password changed without proof: %v", err)
+	}
+	if len(ended) != 0 {
+		t.Fatalf("sessions ended by refused changes: %v", ended)
+	}
+
+	// With the current password it works: the phone's session and ticket end, the laptop stays.
+	f.clock.Advance(time.Minute)
+	if err := f.svc.SetPassword(ctx, laptop, "Neues-Passwort-2027", mirjamChoice); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.SessionIdentity(ctx, phone.SessionID); err == nil {
+		t.Fatal("the phone's session survived the change")
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_ws_tickets WHERE session_id = $1::uuid`, phone.SessionID); n != 0 {
+		t.Fatalf("%d tickets of the ended session", n)
+	}
+	if _, err := f.svc.SessionIdentity(ctx, laptop.SessionID); err != nil {
+		t.Fatalf("the changing session ended: %v", err)
+	}
+	endedMu.Lock()
+	if !slices.Equal(ended, []string{phone.SessionID}) {
+		t.Fatalf("ended sessions %v, want the phone's only", ended)
+	}
+	endedMu.Unlock()
+	if _, _, err := f.svc.SignInWithPassword(ctx, seed.Mirjam.Email, "Neues-Passwort-2027"); err != nil {
+		t.Fatalf("the new password: %v", err)
+	}
+
+	// A session opened within the last 10 minutes changes it without the current one.
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	fresh := f.session(t, seed.Mirjam)
+	f.clock.Advance(10 * time.Minute)
+	if err := f.svc.SetPassword(ctx, fresh, "Frisch-angemeldet-2027", ""); err != nil {
+		t.Fatalf("a session of 10 minutes: %v", err)
 	}
 }

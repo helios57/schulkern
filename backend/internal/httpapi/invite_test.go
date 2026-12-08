@@ -1,7 +1,10 @@
 package httpapi
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
@@ -23,5 +26,14 @@ func TestViewOf_offersOnlyMethodsThatWork(t *testing.T) {
 		if v.Children == nil || v.InviterRoles == nil {
 			t.Errorf("%v: nil lists are encoded as null", roles)
 		}
+	}
+}
+
+// A request that found every Argon2id slot taken gets 503 with the seconds to wait.
+func TestAnswerBusy_is503WithRetryAfter(t *testing.T) {
+	rec := httptest.NewRecorder()
+	answerBusy(rec)
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != "2" || !strings.Contains(rec.Body.String(), `"busy"`) {
+		t.Fatalf("%d %q %s", rec.Code, rec.Header().Get("Retry-After"), rec.Body.String())
 	}
 }

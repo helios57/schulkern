@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
 
@@ -58,6 +59,8 @@ func (a *authAPI) answerSecondFactor(w http.ResponseWriter, r *http.Request, err
 		writeJSON(w, http.StatusConflict, problem{Error: "wrong_state"})
 	case errors.Is(err, auth.ErrCodeInvalid):
 		writeJSON(w, http.StatusUnprocessableEntity, problem{Error: "code_invalid"})
+	case errors.Is(err, passwords.ErrBusy):
+		answerBusy(w)
 	default:
 		a.internalError(w, r, what)
 	}

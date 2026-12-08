@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -68,14 +69,35 @@ func Stats() Usage { return Usage{Busy: busy.Load(), Peak: peak.Load(), Total: t
 // ResetPeak starts a new measurement of the peak.
 func ResetPeak() { peak.Store(busy.Load()) }
 
-// withSlot runs fn when one of the Slots is free, or returns the context's error first.
-func withSlot(ctx context.Context, fn func()) error {
+// withSlot runs fn in one of the process's Slots (inSlot).
+func withSlot(ctx context.Context, fn func()) error { return inSlot(ctx, slots, SlotWait, fn) }
+
+// SlotWait is the longest a computation waits for a free slot. A request that would wait longer
+// gets ErrBusy (the HTTP side answers 503 with Retry-After): under a flood the queue stays short and
+// no request holds its connection while everyone else hashes.
+const SlotWait = 2 * time.Second
+
+// ErrBusy means every slot stayed taken for SlotWait: the caller may try again shortly.
+var ErrBusy = errors.New("passwords: every Argon2id slot is busy")
+
+// inSlot runs fn when one of the semaphore's slots is free, waiting at most wait (a time limit as a
+// context, AGENTS.md §5). The end of the caller's own context wins over ErrBusy.
+func inSlot(ctx context.Context, sem chan struct{}, wait time.Duration, fn func()) error {
 	select {
-	case slots <- struct{}{}:
-	case <-ctx.Done():
-		return ctx.Err()
+	case sem <- struct{}{}:
+	default:
+		waitCtx, cancel := context.WithTimeout(ctx, wait)
+		defer cancel()
+		select {
+		case sem <- struct{}{}:
+		case <-waitCtx.Done():
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			return ErrBusy
+		}
 	}
-	defer func() { <-slots }()
+	defer func() { <-sem }()
 	n := busy.Add(1)
 	for {
 		p := peak.Load()

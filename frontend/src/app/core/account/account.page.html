@@ -70,6 +70,24 @@
           }
           @if (editing()) {
             <form class="sk-form sk-method-form" novalidate (submit)="save($event)" data-e2e="account.password.form">
+              @if (m.password) {
+                <sk-field
+                  [label]="i18n.t('account.signin.password.current')"
+                  [help]="i18n.t('account.signin.password.current.help')"
+                  [error]="currentError()"
+                >
+                  <input
+                    #old
+                    skInput
+                    type="password"
+                    name="current-password"
+                    autocomplete="current-password"
+                    [value]="current()"
+                    (input)="current.set(old.value)"
+                    data-e2e="account.password.current"
+                  />
+                </sk-field>
+              }
               <sk-field
                 [label]="i18n.t('account.signin.password.new')"
                 [help]="i18n.t('account.signin.password.help', { min: min })"

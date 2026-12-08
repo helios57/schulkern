@@ -78,12 +78,22 @@ func lockoutAfter(failures int) time.Duration {
 	return 0
 }
 
+// RecentSignIn is how old a session may be to change an existing password without typing the
+// current one: as long as a step-up counts (AUTH-AND-SECURITY §1, second factor ≤ 10 min).
+const RecentSignIn = 10 * time.Minute
+
 // SetPassword sets (or replaces) the password of the session's account and mails the person
 // about it. A full session may do it, and so may a staff session that has no second factor yet
 // (the invitation's method step comes before the set-up); a session that still has to enter its
 // second factor may not (ErrWrongState), nor may a demo session (ErrDemoSession): its persona is
 // shared by every visitor. A new password ends the lockout of the account's address.
-func (s *Service) SetPassword(ctx context.Context, id Identity, password string) error {
+//
+// Replacing an existing password needs proof that the person is at the keyboard: the current
+// password (checked like a sign-in, counted in the same lockout), or a session opened within
+// RecentSignIn; else ErrCurrentPasswordRequired. A stolen older session cannot take the account
+// over. After a change, every other session of the account ends (its tickets go with it, and
+// OnSessionEnd closes its sockets with 1008).
+func (s *Service) SetPassword(ctx context.Context, id Identity, password, current string) error {
 	if id.State != StateFull && id.State != StateSetupRequired {
 		return ErrWrongState
 	}
@@ -94,7 +104,8 @@ func (s *Service) SetPassword(ctx context.Context, id Identity, password string)
 		return ErrPasswordTooLong
 	}
 	var method string
-	if err := s.pool.QueryRow(ctx, `SELECT method FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID).Scan(&method); err != nil {
+	var opened time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT method, created_at FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID).Scan(&method, &opened); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoSession
 		}
@@ -103,11 +114,26 @@ func (s *Service) SetPassword(ctx context.Context, id Identity, password string)
 	if method == "DEMO" {
 		return ErrDemoSession
 	}
+	now := s.clock.Now()
+	existing, _, err := storedPassword(ctx, s.pool, id.UserID)
+	if err != nil {
+		return err
+	}
+	if existing != "" {
+		switch {
+		case current != "":
+			if err := s.checkCurrent(ctx, id.Email, existing, current, now); err != nil {
+				return err
+			}
+		case opened.Before(now.Add(-RecentSignIn)):
+			return ErrCurrentPasswordRequired
+		}
+	}
 	hash, err := passwords.Hash(ctx, password, passwords.DefaultParams)
 	if err != nil {
 		return err
 	}
-	now := s.clock.Now()
+	var ended []string
 	err = s.withTx(ctx, func(tx dbtx) error {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO auth_passwords (user_id, hash, set_at) VALUES ($1::uuid, $2, $3)
@@ -117,13 +143,121 @@ func (s *Service) SetPassword(ctx context.Context, id Identity, password string)
 		if _, err := tx.Exec(ctx, `DELETE FROM auth_password_attempts WHERE email = $1`, id.Email); err != nil {
 			return err
 		}
+		if existing != "" {
+			// A changed password ends the account's other sessions; their tickets go with them.
+			if err := tx.QueryRow(ctx, `
+				WITH gone AS (
+					DELETE FROM auth_sessions WHERE user_id = $1::uuid AND session_id <> $2::uuid RETURNING session_id)
+				SELECT coalesce(array_agg(session_id::text), '{}') FROM gone`,
+				id.UserID, id.SessionID).Scan(&ended); err != nil {
+				return err
+			}
+		}
 		return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobPasswordNotice, Payload: encodeUserJob(id.UserID)})
 	})
 	if err != nil {
 		return fmt.Errorf("auth: storing the password: %w", err)
 	}
+	for _, sessionID := range ended {
+		s.sessionEnded(sessionID)
+	}
 	s.wake()
 	return nil
+}
+
+// ErrCurrentPasswordRequired means an existing password may only be replaced with the current one
+// typed, or from a session opened within RecentSignIn.
+var ErrCurrentPasswordRequired = errors.New("auth: the current password is required")
+
+// checkCurrent verifies the current password typed to replace it, as a sign-in does: refused at
+// once while the address is locked out, and a wrong one counts as a failure of the address.
+func (s *Service) checkCurrent(ctx context.Context, email, stored, current string, now time.Time) error {
+	if locked, err := s.lockedOut(ctx, email, now); err != nil || locked != nil {
+		if err != nil {
+			return err
+		}
+		return locked
+	}
+	right := false
+	if utf8.RuneCountInString(current) <= PasswordMaxLength {
+		ok, err := passwords.Verify(ctx, stored, current)
+		if err != nil {
+			return err
+		}
+		right = ok
+	}
+	if right {
+		return nil
+	}
+	var locked *LockedError
+	err := s.withTx(ctx, func(tx dbtx) error {
+		var err error
+		locked, err = recordFailure(ctx, tx, email, now)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("auth: recording a failed password: %w", err)
+	}
+	if locked != nil {
+		return locked
+	}
+	return ErrPasswordInvalid
+}
+
+// storedPassword reads the account's PHC string; "" without a password.
+func storedPassword(ctx context.Context, db dbtx, userID string) (hash string, setAt time.Time, err error) {
+	err = db.QueryRow(ctx, `SELECT hash, set_at FROM auth_passwords WHERE user_id = $1::uuid`, userID).Scan(&hash, &setAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", time.Time{}, nil
+	}
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("auth: reading the password: %w", err)
+	}
+	return hash, setAt, nil
+}
+
+// lockedOut returns the lock of an address that is locked out at now, or nil.
+func (s *Service) lockedOut(ctx context.Context, email string, now time.Time) (*LockedError, error) {
+	var until *time.Time
+	err := s.pool.QueryRow(ctx, `SELECT locked_until FROM auth_password_attempts WHERE email = $1`, email).Scan(&until)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("auth: reading the attempts: %w", err)
+	}
+	if until != nil && until.After(now) {
+		return &LockedError{Until: *until}, nil
+	}
+	return nil, nil
+}
+
+// quietSince is the SQL of when an attempts row last did anything: its last failure, or the end of
+// its lock when that is later. A day after it, the row is forgotten.
+const quietSince = `GREATEST(auth_password_attempts.last_failed_at, COALESCE(auth_password_attempts.locked_until, auth_password_attempts.last_failed_at))`
+
+// recordFailure counts a failed password of an address in tx and locks it on every fifth failure;
+// it returns the lock it set. A count quiet for attemptsKept (after its last failure or the end of
+// its lock, whichever is later) starts anew; such rows of other addresses are cleared in passing.
+func recordFailure(ctx context.Context, tx dbtx, email string, now time.Time) (*LockedError, error) {
+	cutoff := now.Add(-attemptsKept)
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM auth_password_attempts WHERE `+quietSince+` <= $1 AND email <> $2`, cutoff, email); err != nil {
+		return nil, err
+	}
+	var failures int
+	if err := tx.QueryRow(ctx, `
+		INSERT INTO auth_password_attempts (email, failures, last_failed_at) VALUES ($1, 1, $2)
+		ON CONFLICT (email) DO UPDATE SET
+			failures = CASE WHEN `+quietSince+` <= $3 THEN 1 ELSE auth_password_attempts.failures + 1 END,
+			last_failed_at = EXCLUDED.last_failed_at
+		RETURNING failures`, email, now, cutoff).Scan(&failures); err != nil {
+		return nil, err
+	}
+	d := lockoutAfter(failures)
+	if d == 0 {
+		return nil, nil
+	}
+	locked := &LockedError{Until: now.Add(d)}
+	_, err := tx.Exec(ctx, `UPDATE auth_password_attempts SET locked_until = $2 WHERE email = $1`, email, locked.Until)
+	return locked, err
 }
 
 // PasswordSetAt returns when the account's password was set; ok is false without one.
@@ -148,13 +282,11 @@ func (s *Service) SignInWithPassword(ctx context.Context, address, password stri
 	}
 	now := s.clock.Now()
 	// A locked address is refused before any Argon2id work: guessing costs the server nothing.
-	var lockedUntil *time.Time
-	err = s.pool.QueryRow(ctx, `SELECT locked_until FROM auth_password_attempts WHERE email = $1`, email).Scan(&lockedUntil)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return Identity{}, Tokens{}, fmt.Errorf("auth: reading the attempts: %w", err)
-	}
-	if lockedUntil != nil && lockedUntil.After(now) {
-		return Identity{}, Tokens{}, &LockedError{Until: *lockedUntil}
+	if locked, err := s.lockedOut(ctx, email, now); err != nil || locked != nil {
+		if err != nil {
+			return Identity{}, Tokens{}, err
+		}
+		return Identity{}, Tokens{}, locked
 	}
 
 	var userID, stored string
@@ -174,6 +306,17 @@ func (s *Service) SignInWithPassword(ctx context.Context, address, password stri
 		return Identity{}, Tokens{}, fmt.Errorf("auth: verifying a password: %w", err)
 	}
 	right = right && known && check == stored
+	// Onto the current policy, the one moment the password is known, hashed before the transaction
+	// so no row lock waits for Argon2id (lernja: best effort; a failure here costs nobody the
+	// sign-in). The transaction writes it only if the stored hash is still the one verified.
+	migrated := ""
+	if right {
+		if updated, ok, err := passwords.MigrateOnLogin(ctx, stored, password, passwords.DefaultParams); err != nil {
+			s.log.Warn("auth: a password could not be moved onto the policy", "class", "rehash")
+		} else if ok {
+			migrated = updated
+		}
+	}
 
 	var id Identity
 	var tokens Tokens
@@ -194,27 +337,8 @@ func (s *Service) SignInWithPassword(ctx context.Context, address, password stri
 			return nil
 		}
 		if !right {
-			// Housekeeping in passing: addresses quiet for a day whose lock has run out.
-			if _, err := tx.Exec(ctx, `
-				DELETE FROM auth_password_attempts
-				WHERE last_failed_at <= $1 AND (locked_until IS NULL OR locked_until <= $2) AND email <> $3`,
-				now.Add(-attemptsKept), now, email); err != nil {
-				return err
-			}
-			if err := tx.QueryRow(ctx, `
-				INSERT INTO auth_password_attempts (email, failures, last_failed_at) VALUES ($1, 1, $2)
-				ON CONFLICT (email) DO UPDATE SET
-					failures = CASE WHEN auth_password_attempts.last_failed_at <= $3 THEN 1 ELSE auth_password_attempts.failures + 1 END,
-					last_failed_at = EXCLUDED.last_failed_at
-				RETURNING failures`, email, now, now.Add(-attemptsKept)).Scan(&failures); err != nil {
-				return err
-			}
-			if d := lockoutAfter(failures); d > 0 {
-				locked = &LockedError{Until: now.Add(d)}
-				_, err := tx.Exec(ctx, `UPDATE auth_password_attempts SET locked_until = $2 WHERE email = $1`, email, locked.Until)
-				return err
-			}
-			return nil
+			locked, err = recordFailure(ctx, tx, email, now)
+			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM auth_password_attempts WHERE email = $1`, email); err != nil {
 			return err
@@ -229,12 +353,9 @@ func (s *Service) SignInWithPassword(ctx context.Context, address, password stri
 		if current != stored {
 			return errPasswordChanged
 		}
-		// Onto the current policy, the one moment the password is known (lernja: best effort; a
-		// failure here costs nobody the sign-in that has already succeeded).
-		if updated, ok, err := passwords.MigrateOnLogin(ctx, stored, password, passwords.DefaultParams); err != nil {
-			s.log.Warn("auth: a password could not be moved onto the policy", "class", "rehash")
-		} else if ok {
-			if _, err := tx.Exec(ctx, `UPDATE auth_passwords SET hash = $2 WHERE user_id = $1::uuid`, userID, updated); err != nil {
+		if migrated != "" {
+			// Compare and swap: only over the hash that was verified.
+			if _, err := tx.Exec(ctx, `UPDATE auth_passwords SET hash = $3 WHERE user_id = $1::uuid AND hash = $2`, userID, stored, migrated); err != nil {
 				return err
 			}
 		}

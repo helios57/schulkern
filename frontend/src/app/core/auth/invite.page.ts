@@ -212,8 +212,13 @@ export class InvitePage {
     this.passwordProblem.set(null);
     try {
       const answer = await this.auth.setPassword(this.password());
-      if (answer !== 'saved') {
+      if (answer === 'too_short' || answer === 'too_long') {
         this.passwordProblem.set(answer);
+        return;
+      }
+      // A fresh account has no password to replace: any other refusal is unexpected here.
+      if (answer !== 'saved') {
+        this.passwordProblem.set('failed');
         return;
       }
       await this.router.navigateByUrl(this.person ? homeOf(this.person) : '/', { replaceUrl: true });

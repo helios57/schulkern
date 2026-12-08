@@ -73,7 +73,15 @@ export type PasswordAnswer =
   { ok: true; person: Person } | { ok: false; problem: 'wrong' } | { ok: false; problem: 'limited'; nextAt: string };
 
 /** The answer to setting a password: saved, or the rule it breaks (nothing was saved). */
-export type SetPasswordAnswer = 'saved' | 'too_short' | 'too_long';
+export type SetPasswordAnswer =
+  | 'saved'
+  | 'too_short'
+  | 'too_long'
+  /** An existing password is replaced from a session older than 10 minutes: type the current one. */
+  | 'current_required'
+  | 'wrong_current'
+  /** Too many wrong current passwords: locked out until a time (RFC 3339). */
+  | { limited: string };
 
 /** The shortest password, in characters (the server checks it too). */
 export const PASSWORD_MIN = 12;
@@ -245,14 +253,15 @@ export class AuthService {
   }
 
   /** POST /auth/password: sets the password of the signed-in account; the server mails the person. */
-  async setPassword(password: string): Promise<SetPasswordAnswer> {
-    const response = await this.post('/auth/password', { password });
-    if (response.status === 422) {
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      return body.error === 'too_long' ? 'too_long' : 'too_short';
-    }
-    if (!response.ok) throw new AuthError('UNAVAILABLE', `The server answered `);
-    return 'saved';
+  async setPassword(password: string, current = ''): Promise<SetPasswordAnswer> {
+    const response = await this.post('/auth/password', { password, current });
+    if (response.ok) return 'saved';
+    const body = (await response.json().catch(() => ({}))) as { error?: string; next_at?: string };
+    if (response.status === 422) return body.error === 'too_long' ? 'too_long' : 'too_short';
+    if (response.status === 403 && body.error === 'current_required') return 'current_required';
+    if (response.status === 401 && body.error === 'invalid_credentials') return 'wrong_current';
+    if (response.status === 429) return { limited: body.next_at ?? '' };
+    throw new AuthError('UNAVAILABLE', `The server answered ${response.status}`);
   }
 
   /** The demo profiles of a demo instance (UJ-13.S11). */

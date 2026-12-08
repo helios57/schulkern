@@ -69,6 +69,10 @@ test.describe('UJ-11 password', () => {
     await expect(page.getByTestId('account.signin.password.meta')).toHaveText('Festgelegt am 11.01.2027');
     await expect(page.getByTestId('account.signin.password.open')).toHaveText('Ändern');
     await shot('UJ-11.S14', 'Account');
+    // Changing it later asks for the current one (not needed within 10 minutes of signing in).
+    await page.getByTestId('account.signin.password.open').click();
+    await expect(page.getByTestId('account.password.current')).toBeVisible();
+    await page.getByTestId('account.password.cancel').click();
 
     // An email tells her about the new method; it never holds the password.
     await server.quiesce();

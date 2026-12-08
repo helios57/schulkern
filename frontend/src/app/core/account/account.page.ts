@@ -9,7 +9,7 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { AuthService, PASSWORD_MAX, PASSWORD_MIN } from '../auth/auth.service';
-import { zurichDay } from '../format/zurich-time';
+import { zurichDay, zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey, Locale } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 
@@ -21,7 +21,7 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
   en: 'shell.lang.name.en',
 };
 
-type Problem = 'too_short' | 'too_long' | 'failed';
+type Problem = 'too_short' | 'too_long' | 'current_required' | 'wrong_current' | 'limited' | 'failed';
 
 /**
  * Konto (board Account; slice 1C.1): the profile and the sign-in methods. The sign-in link is
@@ -49,6 +49,10 @@ export class AccountPage {
   /** Whether the password form is open. */
   protected readonly editing = signal(false);
   protected readonly password = signal('');
+  /** The current password, asked when one exists (the server needs it unless the sign-in is recent). */
+  protected readonly current = signal('');
+  /** When a locked-out address may try again (HH:MM). */
+  protected readonly freeAt = signal('');
   protected readonly busy = signal(false);
   protected readonly problem = signal<Problem | null>(null);
   protected readonly saved = signal(false);
@@ -68,6 +72,18 @@ export class AccountPage {
         return this.i18n.t('account.signin.password.tooShort', { min: this.min });
       case 'too_long':
         return this.i18n.t('account.signin.password.tooLong', { max: this.max });
+      default:
+        return undefined;
+    }
+  });
+  protected readonly currentError = computed(() => {
+    switch (this.problem()) {
+      case 'current_required':
+        return this.i18n.t('account.signin.password.current.required');
+      case 'wrong_current':
+        return this.i18n.t('account.signin.password.current.wrong');
+      case 'limited':
+        return this.i18n.t('account.signin.password.current.locked', { time: this.freeAt() });
       default:
         return undefined;
     }
@@ -93,12 +109,14 @@ export class AccountPage {
     this.editing.set(true);
     this.saved.set(false);
     this.password.set('');
+    this.current.set('');
     this.problem.set(null);
   }
 
   protected cancel(): void {
     this.editing.set(false);
     this.password.set('');
+    this.current.set('');
     this.problem.set(null);
   }
 
@@ -119,13 +137,19 @@ export class AccountPage {
     this.busy.set(true);
     this.problem.set(null);
     try {
-      const answer = await this.auth.setPassword(password);
+      const answer = await this.auth.setPassword(password, this.current());
+      if (typeof answer === 'object') {
+        this.freeAt.set(answer.limited ? zurichTime(answer.limited) : '');
+        this.problem.set('limited');
+        return;
+      }
       if (answer !== 'saved') {
         this.problem.set(answer);
         return;
       }
       this.editing.set(false);
       this.password.set('');
+      this.current.set('');
       this.saved.set(true);
       await this.load();
     } catch {
