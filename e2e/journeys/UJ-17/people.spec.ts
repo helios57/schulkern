@@ -190,6 +190,12 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(karin.getByTestId('people.list.source')).toHaveText('Manuell');
     await expect(karin.getByTestId('people.list.status.chip')).toHaveText('Aktiv');
     await shot('UJ-17.S2', 'People');
+
+    // After a reload nothing has focus yet: the page keys still scroll the content (only .sk-main scrolls).
+    await page.goto('/people');
+    await expect(rows).toHaveCount(10);
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => page.getByTestId('shell.main').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   });
 
   test('search and filters combine; no match offers a reset @UJ-17.S3 @phone', async ({ page, shot }) => {
