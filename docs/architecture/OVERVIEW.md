@@ -26,7 +26,7 @@ flowchart LR
     B <--> DB[("PostgreSQL 18")]
 ```
 
-**Each feature registers itself** at startup only if listed in `SCHULKERN_FEATURES`: its RPC services, HTTP routes, jobs, fact handlers and interface implementations. A disabled feature costs no memory, goroutines or bundle bytes; its RPCs answer `UNIMPLEMENTED`. Features never import each other. They meet only through core:
+**Each feature registers itself** at startup only if listed in `SCHULKERN_FEATURES`: its RPC services, HTTP routes, jobs, fact handlers and interface implementations. A disabled feature costs no memory, goroutines or bundle bytes; its RPCs answer `UNIMPLEMENTED` before authorization, for everyone. A feature's services are named `schulkern.<feature>.*` and its job, notice and import kinds `<feature>.*` (`internal/core/feature` refuses the start otherwise). Features never import each other, core never imports a feature, and only the composition roots (`internal/app`, `internal/seed`, `cmd`, `tools`) import features; the `import-graph` gate checks this. They meet only through core:
 
 | Need | Mechanism in core | Default when the owning feature is off |
 | :--- | :--- | :--- |
