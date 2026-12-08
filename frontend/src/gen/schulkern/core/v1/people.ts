@@ -178,6 +178,8 @@ export interface ListPeopleRequest {
   status: PersonStatus;
   /** At most this many rows (the list shows 10 more per click). */
   limit: number;
+  /** Students only: the site of their class (slice 1B.2, UJ-17.S62); empty for all. */
+  siteId: string;
 }
 
 export interface ListPeopleResponse {
@@ -333,6 +335,8 @@ export interface ListClassesResponse {
   classes: SchoolClass[];
   /** The teachers, by last name: the possible coaches. */
   teachers: StaffRef[];
+  /** The school's sites, by name (slice 1B.2): the lists offer the filter Standort from two on. */
+  sites: SiteRef[];
 }
 
 export interface SchoolClass {
@@ -340,6 +344,13 @@ export interface SchoolClass {
   name: string;
   classTeacherId: string;
   classTeacherName: string;
+  /** Its site; empty while the school has no site (a class without one is at the first site). */
+  siteId: string;
+}
+
+export interface SiteRef {
+  id: string;
+  name: string;
 }
 
 export interface StaffRef {
@@ -1129,7 +1140,7 @@ export const AuditEntry: MessageFns<AuditEntry> = {
 };
 
 function createBaseListPeopleRequest(): ListPeopleRequest {
-  return { kind: 0, query: "", classId: "", status: 0, limit: 0 };
+  return { kind: 0, query: "", classId: "", status: 0, limit: 0, siteId: "" };
 }
 
 export const ListPeopleRequest: MessageFns<ListPeopleRequest> = {
@@ -1148,6 +1159,9 @@ export const ListPeopleRequest: MessageFns<ListPeopleRequest> = {
     }
     if (message.limit !== 0) {
       writer.uint32(40).int32(message.limit);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(50).string(message.siteId);
     }
     return writer;
   },
@@ -1205,6 +1219,14 @@ export const ListPeopleRequest: MessageFns<ListPeopleRequest> = {
             message.limit = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1228,6 +1250,11 @@ export const ListPeopleRequest: MessageFns<ListPeopleRequest> = {
         : "",
       status: isSet(object.status) ? personStatusFromJSON(object.status) : 0,
       limit: isSet(object.limit) ? globalThis.Number(object.limit) : 0,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
     };
   },
 
@@ -1248,6 +1275,9 @@ export const ListPeopleRequest: MessageFns<ListPeopleRequest> = {
     if (message.limit !== 0) {
       obj.limit = Math.round(message.limit);
     }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
     return obj;
   },
 
@@ -1261,6 +1291,7 @@ export const ListPeopleRequest: MessageFns<ListPeopleRequest> = {
     message.classId = object.classId ?? "";
     message.status = object.status ?? 0;
     message.limit = object.limit ?? 0;
+    message.siteId = object.siteId ?? "";
     return message;
   },
 };
@@ -3111,7 +3142,7 @@ export const ListClassesRequest: MessageFns<ListClassesRequest> = {
 };
 
 function createBaseListClassesResponse(): ListClassesResponse {
-  return { classes: [], teachers: [] };
+  return { classes: [], teachers: [], sites: [] };
 }
 
 export const ListClassesResponse: MessageFns<ListClassesResponse> = {
@@ -3121,6 +3152,9 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
     }
     for (const v of message.teachers) {
       StaffRef.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.sites) {
+      SiteRef.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -3154,6 +3188,14 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
             message.teachers.push(StaffRef.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.sites.push(SiteRef.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3170,6 +3212,7 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
     return {
       classes: globalThis.Array.isArray(object?.classes) ? object.classes.map((e: any) => SchoolClass.fromJSON(e)) : [],
       teachers: globalThis.Array.isArray(object?.teachers) ? object.teachers.map((e: any) => StaffRef.fromJSON(e)) : [],
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => SiteRef.fromJSON(e)) : [],
     };
   },
 
@@ -3181,6 +3224,9 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
     if (message.teachers?.length) {
       obj.teachers = message.teachers.map((e) => StaffRef.toJSON(e));
     }
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => SiteRef.toJSON(e));
+    }
     return obj;
   },
 
@@ -3191,12 +3237,13 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
     const message = createBaseListClassesResponse();
     message.classes = object.classes?.map((e) => SchoolClass.fromPartial(e)) || [];
     message.teachers = object.teachers?.map((e) => StaffRef.fromPartial(e)) || [];
+    message.sites = object.sites?.map((e) => SiteRef.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseSchoolClass(): SchoolClass {
-  return { id: "", name: "", classTeacherId: "", classTeacherName: "" };
+  return { id: "", name: "", classTeacherId: "", classTeacherName: "", siteId: "" };
 }
 
 export const SchoolClass: MessageFns<SchoolClass> = {
@@ -3212,6 +3259,9 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     }
     if (message.classTeacherName !== "") {
       writer.uint32(34).string(message.classTeacherName);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(42).string(message.siteId);
     }
     return writer;
   },
@@ -3261,6 +3311,14 @@ export const SchoolClass: MessageFns<SchoolClass> = {
             message.classTeacherName = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3287,6 +3345,11 @@ export const SchoolClass: MessageFns<SchoolClass> = {
         : isSet(object.class_teacher_name)
         ? globalThis.String(object.class_teacher_name)
         : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
     };
   },
 
@@ -3304,6 +3367,9 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     if (message.classTeacherName !== "") {
       obj.classTeacherName = message.classTeacherName;
     }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
     return obj;
   },
 
@@ -3316,6 +3382,92 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     message.name = object.name ?? "";
     message.classTeacherId = object.classTeacherId ?? "";
     message.classTeacherName = object.classTeacherName ?? "";
+    message.siteId = object.siteId ?? "";
+    return message;
+  },
+};
+
+function createBaseSiteRef(): SiteRef {
+  return { id: "", name: "" };
+}
+
+export const SiteRef: MessageFns<SiteRef> = {
+  encode(message: SiteRef, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteRef {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteRef();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SiteRef {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: SiteRef): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SiteRef>): SiteRef {
+    return SiteRef.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SiteRef>): SiteRef {
+    const message = createBaseSiteRef();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
     return message;
   },
 };

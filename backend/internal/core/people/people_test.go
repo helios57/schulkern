@@ -171,6 +171,60 @@ func TestListPeople(t *testing.T) {
 	if _, err := s.svc.ListPeople(ctx, &corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STUDENT, ClassId: "x"}); code(err) != codes.InvalidArgument {
 		t.Fatalf("bad class: %v", err)
 	}
+	if _, err := s.svc.ListPeople(ctx, &corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STUDENT, SiteId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("bad site: %v", err)
+	}
+}
+
+// UJ-17.S62: the classes carry their site (the first one for a class without one), the sites come
+// with the classes, and the students filter by their class's site.
+func TestListPeople_bySite(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-12")
+	classes, err := s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
+	if err != nil || len(classes.GetSites()) != 0 || classes.GetClasses()[0].GetSiteId() != "" {
+		t.Fatalf("no sites: %v %v", classes, err)
+	}
+	main := s.id(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
+	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET site_id = $1::uuid WHERE name = 'Basisstufe'`, pavilion); err != nil {
+		t.Fatal(err)
+	}
+	classes, err = s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
+	if err != nil || len(classes.GetSites()) != 2 || classes.GetSites()[0].GetName() != "Hauptgebäude" {
+		t.Fatalf("sites %v %v", classes.GetSites(), err)
+	}
+	for _, c := range classes.GetClasses() {
+		if want := map[bool]string{true: pavilion, false: main}[c.GetName() == "Basisstufe"]; c.GetSiteId() != want {
+			t.Fatalf("%s at %s", c.GetName(), c.GetSiteId())
+		}
+	}
+	list := func(site string) *corev1.ListPeopleResponse {
+		out, err := s.svc.ListPeople(ctx, &corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STUDENT, SiteId: site, Limit: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	at, rest := list(pavilion), list(main)
+	if at.GetMatched() == 0 || at.GetMatched()+rest.GetMatched() != at.GetStudents() {
+		t.Fatalf("Pavillon %d, Hauptgebäude %d of %d", at.GetMatched(), rest.GetMatched(), at.GetStudents())
+	}
+	for _, r := range at.GetRows() {
+		if r.GetClassName() != "Basisstufe" {
+			t.Fatalf("Pavillon lists %s of %s", r.GetLastName(), r.GetClassName())
+		}
+	}
+	// The sites cannot be read: the classes fail too.
+	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE sites RENAME TO gone`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.ListClasses(ctx, &corev1.ListClassesRequest{}); code(err) != codes.Internal {
+		t.Fatalf("without sites: %v", err)
+	}
+	if _, err := people.Sites(context.Background(), s.pool); err == nil {
+		t.Fatal("read the sites of a missing table")
+	}
 }
 
 // UJ-17.S4: a student's page; a guardian's and a staff member's.

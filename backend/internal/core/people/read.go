@@ -61,6 +61,7 @@ type Filter struct {
 	Kind    Kind
 	Query   string // part of the name
 	ClassID string // students only
+	SiteID  string // students only: the site of their class (slice 1B.2)
 	Status  Status // "" for all
 	Limit   int
 }
@@ -126,6 +127,7 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 		WITH r AS (
 			SELECT s.student_id::text AS id, s.first_name, s.last_name, `+studentStatus+` AS status,
 			       s.external_id IS NOT NULL AS imported, e.grade, c.class_id::text AS class_id, c.name AS class_name,
+			       coalesce(c.site_id, `+firstSite+`)::text AS site_id,
 			       coalesce(co.first_name || ' ' || co.last_name, '') AS coach_name
 			FROM students s
 			JOIN student_enrollments e ON `+enrolledToday+`
@@ -138,9 +140,10 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 		WHERE ($3 = '' OR (first_name || ' ' || last_name) ILIKE $3)
 		  AND ($4 = '' OR class_id = $4)
 		  AND ($5 = '' OR status = $5)
+		  AND ($7 = '' OR site_id = $7)
 		ORDER BY `+byName+`
 		LIMIT $6`,
-		today.Format(time.DateOnly), LoginGrade, pattern(f.Query), f.ClassID, string(f.Status), f.Limit)
+		today.Format(time.DateOnly), LoginGrade, pattern(f.Query), f.ClassID, string(f.Status), f.Limit, f.SiteID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("people: listing students: %w", err)
 	}
@@ -446,6 +449,24 @@ type Class struct {
 	Name             string
 	ClassTeacherID   string
 	ClassTeacherName string
+	// SiteID is the class's site; "" while the school has no site (slice 1B.2).
+	SiteID string
+}
+
+// firstSite is the site a class without one belongs to: the first one created (settings, slice 1B.2).
+const firstSite = `(SELECT site_id FROM sites ORDER BY site_id LIMIT 1)`
+
+// Sites returns the school's sites by name (slice 1B.2): the lists offer the filter Standort from two on.
+func Sites(ctx context.Context, db Querier) ([]Ref, error) {
+	rows, err := db.Query(ctx, `SELECT site_id::text, name FROM sites ORDER BY name COLLATE "und-x-icu", site_id`)
+	if err != nil {
+		return nil, fmt.Errorf("people: listing sites: %w", err)
+	}
+	sites, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Ref])
+	if err != nil {
+		return nil, fmt.Errorf("people: listing sites: %w", err)
+	}
+	return sites, nil
 }
 
 // Ref names a person.
@@ -455,7 +476,8 @@ type Ref struct{ ID, Name string }
 // coaches), by last name.
 func Classes(ctx context.Context, db Querier, today time.Time) ([]Class, []Ref, error) {
 	rows, err := db.Query(ctx, `
-		SELECT c.class_id::text, c.name, coalesce(t.user_id::text, ''), coalesce(t.first_name || ' ' || t.last_name, '')
+		SELECT c.class_id::text, c.name, coalesce(t.user_id::text, ''), coalesce(t.first_name || ' ' || t.last_name, ''),
+		       coalesce(coalesce(c.site_id, `+firstSite+`)::text, '')
 		FROM classes c JOIN academic_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
 		WHERE y.period @> $1::date

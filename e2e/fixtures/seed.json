@@ -49,6 +49,198 @@
       }
     ]
   },
+  "lists": {
+    "rooms": [
+      "Aula",
+      "Küche",
+      "Labor",
+      "Lernraum",
+      "Werkraum",
+      "Zimmer 2",
+      "Zimmer 3",
+      "Zimmer 4",
+      "Zimmer 5",
+      "Zimmer 9"
+    ],
+    "subjects": [
+      {
+        "name": "Deutsch",
+        "prefix": "DEU"
+      },
+      {
+        "name": "Englisch",
+        "prefix": "ENG"
+      },
+      {
+        "name": "Französisch",
+        "prefix": "FRA"
+      },
+      {
+        "name": "Geografie",
+        "prefix": "GEO"
+      },
+      {
+        "name": "Geschichte",
+        "prefix": "GES"
+      },
+      {
+        "name": "Gestalten",
+        "prefix": "GST"
+      },
+      {
+        "name": "Mathematik",
+        "prefix": "MAT"
+      },
+      {
+        "name": "Naturlehre",
+        "prefix": "NAT"
+      },
+      {
+        "name": "Sport",
+        "prefix": "SPO"
+      },
+      {
+        "name": "Technik",
+        "prefix": "TEC"
+      },
+      {
+        "name": "Theater",
+        "prefix": "THE"
+      },
+      {
+        "name": "Werken",
+        "prefix": "WER"
+      }
+    ],
+    "timeWindows": [
+      {
+        "weekday": 1,
+        "start": "08:30",
+        "end": "09:30",
+        "label": ""
+      },
+      {
+        "weekday": 1,
+        "start": "09:45",
+        "end": "10:45",
+        "label": ""
+      },
+      {
+        "weekday": 1,
+        "start": "11:00",
+        "end": "12:00",
+        "label": ""
+      },
+      {
+        "weekday": 1,
+        "start": "13:30",
+        "end": "14:30",
+        "label": ""
+      },
+      {
+        "weekday": 1,
+        "start": "14:45",
+        "end": "15:45",
+        "label": ""
+      },
+      {
+        "weekday": 2,
+        "start": "08:30",
+        "end": "09:30",
+        "label": ""
+      },
+      {
+        "weekday": 2,
+        "start": "09:45",
+        "end": "10:45",
+        "label": ""
+      },
+      {
+        "weekday": 2,
+        "start": "11:00",
+        "end": "12:00",
+        "label": ""
+      },
+      {
+        "weekday": 2,
+        "start": "13:30",
+        "end": "14:30",
+        "label": ""
+      },
+      {
+        "weekday": 2,
+        "start": "14:45",
+        "end": "15:45",
+        "label": ""
+      },
+      {
+        "weekday": 3,
+        "start": "08:45",
+        "end": "09:45",
+        "label": ""
+      },
+      {
+        "weekday": 3,
+        "start": "10:00",
+        "end": "11:00",
+        "label": ""
+      },
+      {
+        "weekday": 3,
+        "start": "11:00",
+        "end": "11:45",
+        "label": "Coaching"
+      },
+      {
+        "weekday": 4,
+        "start": "08:30",
+        "end": "09:30",
+        "label": ""
+      },
+      {
+        "weekday": 4,
+        "start": "09:45",
+        "end": "10:45",
+        "label": ""
+      },
+      {
+        "weekday": 4,
+        "start": "11:00",
+        "end": "12:00",
+        "label": ""
+      },
+      {
+        "weekday": 4,
+        "start": "13:30",
+        "end": "14:30",
+        "label": ""
+      },
+      {
+        "weekday": 4,
+        "start": "14:45",
+        "end": "15:45",
+        "label": ""
+      },
+      {
+        "weekday": 5,
+        "start": "08:45",
+        "end": "09:45",
+        "label": ""
+      },
+      {
+        "weekday": 5,
+        "start": "10:00",
+        "end": "11:00",
+        "label": ""
+      },
+      {
+        "weekday": 5,
+        "start": "11:00",
+        "end": "11:45",
+        "label": "Coaching"
+      }
+    ]
+  },
   "people": {
     "mirjam": {
       "persona": "UP-01",

@@ -142,6 +142,9 @@ func Fill(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 	if err := writeRoster(ctx, tx, now, accounts, ""); err != nil {
 		return fmt.Errorf("seed: roster: %w", err)
 	}
+	if err := writeLists(ctx, tx); err != nil {
+		return fmt.Errorf("seed: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("seed: %w", err)
 	}
@@ -201,9 +204,33 @@ func Export() []byte {
 	for _, h := range Holidays(from, to) {
 		cal.Holidays = append(cal.Holidays, holiday{Name: h.Name, FirstDay: h.First.Format(time.DateOnly), LastDay: h.Last.Format(time.DateOnly)})
 	}
+	// The lists of the settings (seed v3, slice 1B.2).
+	type window struct {
+		Weekday int    `json:"weekday"`
+		Start   string `json:"start"`
+		End     string `json:"end"`
+		Label   string `json:"label"`
+	}
+	type subject struct {
+		Name   string `json:"name"`
+		Prefix string `json:"prefix"`
+	}
+	type lists struct {
+		Rooms       []string  `json:"rooms"`
+		Subjects    []subject `json:"subjects"`
+		TimeWindows []window  `json:"timeWindows"`
+	}
+	ls := lists{Rooms: Rooms}
+	for _, s := range Subjects {
+		ls.Subjects = append(ls.Subjects, subject{s.Name, s.Prefix})
+	}
+	for _, w := range Windows() {
+		ls.TimeWindows = append(ls.TimeWindows, window{w.Weekday, w.Start, w.End, w.Label})
+	}
 	out, err := json.MarshalIndent(struct {
 		School       school         `json:"school"`
 		Calendar     calendar       `json:"calendar"`
+		Lists        lists          `json:"lists"`
 		People       people         `json:"people"`
 		UnknownEmail string         `json:"unknownEmail"`
 		Roster       exportedRoster `json:"roster"`
@@ -211,6 +238,7 @@ func Export() []byte {
 		Roster:   exportRoster(),
 		School:   school{Name: SchoolName, ShortName: SchoolShortName},
 		Calendar: cal,
+		Lists:    ls,
 		People: people{Mirjam: exported(Mirjam), Nora: exported(Nora), Lukas: exported(Lukas), Elena: exported(Elena), Beat: exported(Beat),
 			Claudia: exported(Claudia), Thomas: exported(Thomas), Karin: exported(Karin), Marc: exported(Marc), Andrea: exported(Andrea)},
 		UnknownEmail: UnknownEmail,

@@ -155,7 +155,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The roster goes first (classes name their teachers, whose accounts go next); it is written
 		// again below, around the personas' accounts.
 		for _, table := range []string{"field_overrides", "guardian_link_history", "student_enrollments", "student_guardians", "students",
-			"guardians", "classes", "academic_years", "households"} {
+			"guardians", "classes", "academic_years", "households", "time_windows", "subjects", "rooms", "sites"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}
@@ -198,6 +198,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if err := writeRoster(ctx, tx, now, accounts, domain); err != nil {
 			return fmt.Errorf("roster: %w", err)
+		}
+		if err := writeLists(ctx, tx); err != nil {
+			return err
 		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
 		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {

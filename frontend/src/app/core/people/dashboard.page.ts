@@ -19,7 +19,42 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   school: 'people.audit.settings.school',
   calendar: 'people.audit.settings.calendar',
   sign_in: 'people.audit.settings.sign_in',
+  time_windows: 'people.audit.settings.time_windows',
 };
+
+/** The lists of the settings (slice 1B.2): an entry added, renamed or removed. */
+const LIST_ENTRIES: Readonly<Record<string, { added: I18nKey; renamed: I18nKey; removed: I18nKey }>> = {
+  room: {
+    added: 'people.audit.room.added',
+    renamed: 'people.audit.room.renamed',
+    removed: 'people.audit.room.removed',
+  },
+  subject: {
+    added: 'people.audit.subject.added',
+    renamed: 'people.audit.subject.renamed',
+    removed: 'people.audit.subject.removed',
+  },
+  site: {
+    added: 'people.audit.site.added',
+    renamed: 'people.audit.site.renamed',
+    removed: 'people.audit.site.removed',
+  },
+};
+
+/** A class or a room moved to another site: its name and the site before or after. */
+const MOVED: Readonly<Record<string, I18nKey>> = {
+  class_site: 'people.audit.classSite',
+  room_site: 'people.audit.roomSite',
+};
+
+function placed(value: string): { name: string; site: string } {
+  try {
+    const parsed = JSON.parse(value) as { name?: unknown; site?: unknown };
+    return { name: String(parsed.name ?? ''), site: String(parsed.site ?? '') };
+  } catch {
+    return { name: '', site: value };
+  }
+}
 
 /**
  * The office's dashboard (board Dashboard, UJ-17.S1): what needs attention (open invitations, people
@@ -171,7 +206,19 @@ export class DashboardPage {
         });
     }
     if (entry.action === 'SETTINGS_CHANGED') {
-      // field is the section saved (slice 1B.1): school, calendar or sign_in.
+      const list = LIST_ENTRIES[entry.field];
+      if (list) {
+        if (!entry.before) return this.i18n.t(list.added, { name: entry.after });
+        if (!entry.after) return this.i18n.t(list.removed, { name: entry.before });
+        return this.i18n.t(list.renamed, { before: entry.before, after: entry.after });
+      }
+      const moved = MOVED[entry.field];
+      if (moved) {
+        const was = placed(entry.before);
+        const is = placed(entry.after);
+        return this.i18n.t(moved, { name: is.name || was.name, before: was.site, after: is.site });
+      }
+      // field is the section saved (slice 1B.1): school, calendar or sign_in; time_windows (1B.2).
       const section = SETTINGS_SECTIONS[entry.field];
       return this.i18n.t('people.audit.settings', { section: section ? this.i18n.t(section) : entry.field });
     }

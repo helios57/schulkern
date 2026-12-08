@@ -136,6 +136,8 @@ message ListPeopleRequest {
   PersonStatus status = 4;
   // At most this many rows (the list shows 10 more per click).
   int32 limit = 5;
+  // Students only: the site of their class (slice 1B.2, UJ-17.S62); empty for all.
+  string site_id = 6;
 }
 
 message ListPeopleResponse {
@@ -274,6 +276,8 @@ message ListClassesResponse {
   repeated SchoolClass classes = 1;
   // The teachers, by last name: the possible coaches.
   repeated StaffRef teachers = 2;
+  // The school's sites, by name (slice 1B.2): the lists offer the filter Standort from two on.
+  repeated SiteRef sites = 3;
 }
 
 message SchoolClass {
@@ -281,6 +285,13 @@ message SchoolClass {
   string name = 2;
   string class_teacher_id = 3;
   string class_teacher_name = 4;
+  // Its site; empty while the school has no site (a class without one is at the first site).
+  string site_id = 5;
+}
+
+message SiteRef {
+  string id = 1;
+  string name = 2;
 }
 
 message StaffRef {

@@ -76,6 +76,13 @@ export interface Seed {
   school: { name: string; shortName: string };
   /** The school year of the fixture instant with its holidays (seed v3, slice 1B.1); days as YYYY-MM-DD. */
   calendar: { firstDay: string; lastDay: string; holidays: { name: string; firstDay: string; lastDay: string }[] };
+  /** The lists of the settings (seed v3, slice 1B.2): rooms and subjects by name, the weekly grid by
+   * weekday (1 Monday … 5 Friday) and start; a fixed block has a label. The school has no site yet. */
+  lists: {
+    rooms: string[];
+    subjects: { name: string; prefix: string }[];
+    timeWindows: { weekday: number; start: string; end: string; label: string }[];
+  };
   people: {
     mirjam: SeedPerson;
     nora: SeedPerson;

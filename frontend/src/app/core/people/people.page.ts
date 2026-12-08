@@ -6,6 +6,7 @@ import {
   PersonRow,
   PersonStatus,
   SchoolClass,
+  SiteRef,
 } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
@@ -55,7 +56,8 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
 
 /**
  * The people list (board People, UJ-17.S2, S3): students, guardians and staff, sorted by last name,
- * 10 rows and 10 more per click, with search and the class and status filters, which combine. Every
+ * 10 rows and 10 more per click, with search and the class, site (from two sites on) and status filters,
+ * which combine. Every
  * row has its status and its source. The list loads again when the people change (live).
  */
 @Component({
@@ -77,10 +79,13 @@ export class PeoplePage {
   protected readonly group = signal<(typeof GROUPS)[number]>(GROUPS[0]);
   protected readonly query = signal('');
   protected readonly classId = signal('');
+  /** The site of the students' classes (slice 1B.2); offered from two sites on. */
+  protected readonly siteId = signal('');
   protected readonly statusFilter = signal<PersonStatus>(PersonStatus.PERSON_STATUS_UNSPECIFIED);
   protected readonly limit = signal(PAGE);
 
   protected readonly classes = signal<readonly SchoolClass[]>([]);
+  protected readonly sites = signal<readonly SiteRef[]>([]);
   protected readonly answer = signal<ListPeopleResponse | null>(null);
   protected readonly failed = signal(false);
 
@@ -89,7 +94,7 @@ export class PeoplePage {
     () =>
       this.query().trim() !== '' ||
       this.statusFilter() !== PersonStatus.PERSON_STATUS_UNSPECIFIED ||
-      (this.students() && this.classId() !== ''),
+      (this.students() && (this.classId() !== '' || this.siteId() !== '')),
   );
   protected readonly total = computed(() => {
     const a = this.answer();
@@ -119,7 +124,10 @@ export class PeoplePage {
     this.statusFilter.set(STATUS_PARAMS[params.get('status') ?? ''] ?? PersonStatus.PERSON_STATUS_UNSPECIFIED);
 
     void this.api.classes().then(
-      (answer) => this.classes.set(answer.classes),
+      (answer) => {
+        this.classes.set(answer.classes);
+        this.sites.set(answer.sites);
+      },
       (error: unknown) => console.warn('the classes did not load', error),
     );
     let latest = 0;
@@ -129,6 +137,7 @@ export class PeoplePage {
         kind: this.group().kind,
         query: this.query(),
         classId: this.students() ? this.classId() : '',
+        siteId: this.students() ? this.siteId() : '',
         status: this.statusFilter(),
         limit: this.limit(),
       };
@@ -153,6 +162,7 @@ export class PeoplePage {
     this.group.set(group);
     this.query.set('');
     this.classId.set('');
+    this.siteId.set('');
     this.statusFilter.set(PersonStatus.PERSON_STATUS_UNSPECIFIED);
     this.limit.set(PAGE);
   }
@@ -167,6 +177,11 @@ export class PeoplePage {
     this.limit.set(PAGE);
   }
 
+  protected chooseSite(value: string): void {
+    this.siteId.set(value);
+    this.limit.set(PAGE);
+  }
+
   protected chooseStatus(value: string): void {
     this.statusFilter.set(Number(value) as PersonStatus);
     this.limit.set(PAGE);
@@ -175,6 +190,7 @@ export class PeoplePage {
   protected reset(): void {
     this.query.set('');
     this.classId.set('');
+    this.siteId.set('');
     this.statusFilter.set(PersonStatus.PERSON_STATUS_UNSPECIFIED);
     this.limit.set(PAGE);
   }

@@ -373,5 +373,19 @@
   "import.notInvited.waves": "Einladungen gehen nur mit einer Welle raus.",
   "import.toInvitations": "Zu den Einladungen",
   "import.toPeople": "Zur Personenliste",
-  "import.restart": "Neuen Abgleich starten"
+  "import.restart": "Neuen Abgleich starten",
+  "filter.site": "Standort",
+  "filter.allSites": "Alle Standorte",
+  "audit.settings.time_windows": "Zeitfenster",
+  "audit.room.added": "Raum hinzugefügt: {name}",
+  "audit.room.renamed": "Raum umbenannt: {before} → {after}",
+  "audit.room.removed": "Raum entfernt: {name}",
+  "audit.subject.added": "Fach hinzugefügt: {name}",
+  "audit.subject.renamed": "Fach umbenannt: {before} → {after}",
+  "audit.subject.removed": "Fach entfernt: {name}",
+  "audit.site.added": "Standort hinzugefügt: {name}",
+  "audit.site.renamed": "Standort umbenannt: {before} → {after}",
+  "audit.site.removed": "Standort entfernt: {name}",
+  "audit.classSite": "Klasse {name}: Standort {before} → {after}",
+  "audit.roomSite": "Raum {name}: Standort {before} → {after}"
 }

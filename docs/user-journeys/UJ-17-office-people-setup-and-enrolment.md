@@ -80,7 +80,7 @@
 
 ### `UJ-17.S17` — Classes and Coaches
 1. **Action:** `UP-09` opens *Klassen und Coaches* and selects the coach Lukas Meier (screens: `Classes`).
-2. **Expected:** *"5 Klassen · 6 Lehrpersonen · 55 Schülerinnen und Schüler"*; the classes with grades, class teacher and size (from the import). One card per teacher with the number of coachees; the numbers sum to 55. The selected coach's coachees are listed with grade and class. Without an own assignment the class teacher is the coach. A teacher's person page leads here with *Coachees ansehen*, a student's with *Coach wechseln*.
+2. **Expected:** *"5 Klassen · 6 Lehrpersonen · 55 Schülerinnen und Schüler"*; the classes with grades, class teacher and size (from the import). One card per teacher with the number of coachees; the numbers sum to 55. The selected coach's coachees are listed with grade and class. Without an own assignment the class teacher is the coach. A teacher's person page leads here with *Coachees ansehen*, a student's with *Coach wechseln*. From two sites on (`UJ-17.S62`) the list offers the filter *Standort*.
 
 ### `UJ-17.S18` — Move Coachees to Another Coach
 1. **Action:** `UP-09` ticks Lara Wenger and Tim Aebi under Lukas Meier, chooses *Petra Lang* and clicks *Verschieben (2)* (screens: `Classes`, `PersonDetail`, `AuditTrail`).
@@ -107,8 +107,8 @@
 2. **Expected:** The lowest value is the minimum (*"Minimum 15 WS"*); a fixed value shows as *28 WS*. Coaches choose among these three bands; a plan with `15.5 WS` no longer shows the minimum warning. Plans keep the band already set on them. Without `epochs` the section is not shown.
 
 ### `UJ-17.S24` — Time Windows: Add, Change, Copy a Day, Fixed Block
-1. **Action:** On a school without offerings yet, `UP-09` opens *Zeitfenster*, adds a sixth window on Monday (`16:00–17:00`), changes Monday's fifth to `14:45–15:50`, ticks *Dienstag* and *Donnerstag* under *Montag auf andere Tage kopieren*, adds the fixed block *Coaching* on Wednesday and Friday `11:00–11:45` and saves (screens: `SettingsSchool`, `TimeWindows`).
-2. **Expected:** Each row shows start, end and *Noch nicht genutzt*; new rows are marked *Neu*. A fixed block has a label instead of a number and takes no offerings. The week preview follows every edit and shows *Coaching* with its label; the header counts the windows per week. After *Kopieren* the three days are equal. Unsaved state reads *Nicht gespeichert*; *Speichern* needs no reason; *Änderungen verwerfen* restores the saved grid.
+1. **Action:** On a school without offerings yet, whose grid already has the fixed block *Coaching* on Wednesday and Friday `11:00–11:45` (seed), `UP-09` opens *Zeitfenster*, adds a sixth window on Monday (`16:00–17:00`), changes Monday's fifth to `14:45–15:50`, ticks *Dienstag* and *Donnerstag* under *Montag auf andere Tage kopieren*, adds the fixed block *Morgenkreis* on Wednesday and Friday `08:00–08:30` and saves (screens: `SettingsSchool`, `TimeWindows`).
+2. **Expected:** Each row shows start, end and *Noch nicht genutzt*; new rows are marked *Neu*. A fixed block has a label instead of a number and takes no offerings. The week preview follows every edit and shows *Coaching* and *Morgenkreis* with their labels; the header counts the windows per week. After *Kopieren* the three days are equal. Unsaved state reads *Nicht gespeichert*; *Speichern* needs no reason; *Änderungen verwerfen* restores the saved grid.
 
 ### `UJ-17.S25` — The Audit Trail
 1. **Action:** `UP-09` opens *Protokoll*, filters the period `01.10.–27.10.2026`, the person *Karin Tobler* and the action *Override*, then clicks *CSV exportieren* (screens: `AuditTrail`).
@@ -217,8 +217,8 @@
 2. **Expected:** Each subject has a name and a prefix of three letters; the prefix is proposed from the name and cannot be changed once saved. The new subject and the new name are saved; the duplicate prefix gets *"Dieses Kürzel ist schon vergeben."* next to the field. One audit row per change; nobody is notified.
 
 ### `UJ-17.S62` — Sites
-1. **Action:** `UP-09` opens *Standorte* in the settings, adds the sites *Hauptgebäude* and *Pavillon*, assigns class *Unterstufe B* and the room *Atelier* to *Pavillon*, then secretary `UP-12` filters *Personen* by *Pavillon* (screens: `SettingsSchool`, `People`).
-2. **Expected:** Both sites are saved; every existing class and room starts at *Hauptgebäude*; *Unterstufe B* and *Atelier* show *Pavillon*. The people list and the class list offer the filter *Standort*, and *Pavillon* shows only the students of *Unterstufe B*. With a single site the settings and lists show nothing about sites. One audit row per change; nobody is notified.
+1. **Action:** `UP-09` opens *Standorte* in the settings, adds the sites *Hauptgebäude* and *Pavillon*, then assigns class *Basisstufe* and the room *Werkraum* to *Pavillon*, then secretary `UP-12` filters *Personen* by *Pavillon* (screens: `SettingsSchool`, `People`).
+2. **Expected:** Both sites are saved; every existing class and room starts at *Hauptgebäude* (the first site); *Basisstufe* and *Werkraum* show *Pavillon*. The people list offers the filter *Standort* (the class list too, `UJ-17.S17`), and *Pavillon* shows only the students of *Basisstufe*. With a single site the lists show nothing about sites, and the settings say so. One audit row per change; nobody is notified.
 
 ### `UJ-17.S58` — A Student's Data for the Official Statistics
 1. **Action:** `UP-09` clicks *Bearbeiten* on Nora Keller's person page and fills *Angaben für die Statistik*, which the import left empty: sex *weiblich*, nationality *Schweiz*, first language *Deutsch*, AHV number `756.1234.5678.97`, curriculum *Regulärer Lehrplan*; she saves (screens: `PersonEdit`, `PersonDetail`).

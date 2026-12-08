@@ -859,3 +859,74 @@ sk-icon {
 .sk-db-warn {
   color: var(--sk-warn);
 }
+
+/* The week grid, preview variant (ui/week-grid.ts, slice 1B.2): an hour axis and one column per
+   weekday; the blocks are placed through the CSSOM (top, height). */
+.sk-wg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-wg-head,
+.sk-wg-cols {
+  display: grid;
+  grid-template-columns: 36px repeat(5, minmax(0, 1fr));
+}
+
+.sk-wg-head {
+  text-align: center;
+  color: var(--sk-muted);
+}
+
+.sk-wg-head .sk-wg-today {
+  color: var(--sk-primary-text);
+}
+
+.sk-wg-body {
+  position: relative;
+  margin-top: 10px;
+}
+
+.sk-wg-hour {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+}
+
+.sk-wg-line {
+  position: absolute;
+  left: 36px;
+  right: 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-wg-cols {
+  position: absolute;
+  inset: 0;
+}
+
+.sk-wg-col {
+  position: relative;
+  grid-column: span 1;
+}
+
+.sk-wg-cols > .sk-wg-col:first-child {
+  grid-column-start: 2;
+}
+
+.sk-wg-block {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  min-height: 0;
+  padding: 2px;
+  align-items: center;
+  text-align: center;
+}
+
+.sk-wg-fixed {
+  border: 1px dashed var(--sk-border-strong);
+  background: var(--sk-surface);
+  color: var(--sk-text);
+}

@@ -2,8 +2,8 @@
 // year in academic_years with its school_holidays). Slice K2 brought the name and the default theme;
 // slice 1B.1 the short name, the privacy notice address, the school year and holidays, the sign-in
 // methods and the login grade (REQ-CUST-GOV-024, ADR-22: calendar and holidays are settings, never
-// code). The RPC service, the audit and the live event are in settingsrpc. Rooms, subjects, time
-// windows and the theme studio follow in their slices.
+// code). Slice 1B.2 adds the sites, rooms, subjects and time windows (lists.go). The RPC service, the
+// audit and the live event are in settingsrpc. The theme studio follows in its slice.
 package settings
 
 import (
@@ -151,11 +151,16 @@ type SignIn struct {
 	LoginGrade        int
 }
 
-// All is every setting of slice 1B.1 and the version of the row.
+// All is every setting of slices 1B.1 and 1B.2 and the version of the row.
 type All struct {
 	School   School
 	Calendar Calendar
 	SignIn   SignIn
+	// The lists (slice 1B.2), each sorted by name; the time windows by weekday and position.
+	Sites    []Site
+	Rooms    []Room
+	Subjects []Subject
+	Windows  []TimeWindow
 	Version  int64
 }
 
@@ -176,6 +181,9 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	}
 	if err != nil {
 		return All{}, fmt.Errorf("settings: reading: %w", err)
+	}
+	if err := readLists(ctx, db, &a); err != nil {
+		return All{}, err
 	}
 	id, err := yearOf(ctx, db, today, &a.Calendar)
 	a.Calendar.YearID = id

@@ -57,6 +57,17 @@
       </select>
     </div>
   }
+  @if (students() && sites().length >= 2) {
+    <div class="sk-field sk-pp-select">
+      <label class="sk-label" for="pp-site">{{ i18n.t('people.filter.site') }}</label>
+      <select class="sk-input" id="pp-site" (change)="chooseSite(value($event))" data-e2e="people.list.site">
+        <option value="" [selected]="siteId() === ''">{{ i18n.t('people.filter.allSites') }}</option>
+        @for (x of sites(); track x.id) {
+          <option [value]="x.id" [selected]="siteId() === x.id">{{ x.name }}</option>
+        }
+      </select>
+    </div>
+  }
   <div class="sk-field sk-pp-select">
     <label class="sk-label" for="pp-status">{{ i18n.t('people.filter.status') }}</label>
     <select class="sk-input" id="pp-status" (change)="chooseStatus(value($event))" data-e2e="people.list.status">

@@ -1,6 +1,7 @@
 // SettingsService: the school's settings (PROTO-CONTRACTS §3, core.v1). REQ-CUST-GOV-024, ADR-22;
 // slice 1B.1 brings the school, the school year with its holidays and the sign-in (UJ-17.S19, S20,
-// S22). Rooms, subjects, time windows and the theme join with their slices.
+// S22); slice 1B.2 the sites, rooms, subjects and the weekly grid of time windows (REQ-CUST-ACAD-006,
+// ADR-27; UJ-17.S24, S50, S51, S62, E10). The theme joins with its slice.
 syntax = "proto3";
 
 package schulkern.core.v1;
@@ -25,7 +26,19 @@ service SettingsService {
   // INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
   // login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
   // outside the demo's domain.
+  // The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
+  // moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
+  // "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
+  // letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
+  // site_duplicate, site_in_use; room_name, subject_name, site_name and site_unknown without a name.
   rpc SaveSchoolSettings(SaveSchoolSettingsRequest) returns (SaveSchoolSettingsResponse);
+  // Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is
+  // removed; each day is sorted by start and numbered. One audit row; live like the other settings;
+  // nobody gets a notice while no window is in use (PROFILES §3, "unused time windows").
+  // INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
+  // that ends before it begins or overlaps another of its day, or a fixed block without a label.
+  // ABORTED "stale" as for SaveSchoolSettings.
+  rpc SaveTimeWindows(SaveTimeWindowsRequest) returns (SaveTimeWindowsResponse);
 }
 
 // The school as every page, email and printout names it.
@@ -64,12 +77,96 @@ message SignInSettings {
   int32 login_grade = 3;
 }
 
+// A site of the school (*Standort*). A school with fewer than two sites shows nothing about them.
+message Site {
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  // A class or a room belongs to it: it cannot be removed.
+  bool in_use = 3;
+}
+
+// A room, offered wherever a room is picked.
+message Room {
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  // Its site; empty while the school has no site. A new room belongs to the first site.
+  string site_id = 3;
+  // An offering uses it (Phase 2): it can be renamed, not removed.
+  bool in_use = 4;
+}
+
+// A subject with the three-letter prefix of its module codes (WER-002).
+message Subject {
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  // Three letters A–Z; fixed once saved.
+  string prefix = 3;
+  // A module uses it (Phase 2): it can be renamed, not removed.
+  bool in_use = 4;
+}
+
+enum TimeWindowKind {
+  TIME_WINDOW_KIND_UNSPECIFIED = 0;
+  // Takes offerings.
+  TIME_WINDOW_KIND_MODULE = 1;
+  // A labelled block such as Coaching: takes no offerings, shown in every week grid.
+  TIME_WINDOW_KIND_FIXED = 2;
+}
+
+// A window of the weekly grid.
+message TimeWindow {
+  // Empty for a new one.
+  string id = 1;
+  // 1 Monday … 5 Friday.
+  int32 weekday = 2;
+  // 1, 2, … by start within its day (set by the server).
+  int32 position = 3;
+  // "HH:MM".
+  string starts_at = 4;
+  string ends_at = 5;
+  TimeWindowKind kind = 6;
+  // A fixed block's label; empty for a module window.
+  string label = 7;
+  // An offering uses it (Phase 2).
+  bool in_use = 8;
+}
+
 message SchoolSettings {
   SchoolIdentity school = 1;
   SchoolCalendar calendar = 2;
   SignInSettings sign_in = 3;
   // Counts the changes: a client drops a live change that is not newer than what it holds.
   int64 version = 4;
+  // By name.
+  repeated Site sites = 5;
+  repeated Room rooms = 6;
+  repeated Subject subjects = 7;
+  // By weekday and position.
+  repeated TimeWindow time_windows = 8;
+}
+
+message RoomList {
+  repeated Room rooms = 1;
+}
+
+message SubjectList {
+  repeated Subject subjects = 1;
+}
+
+// Puts a class (of the current school year) or a room on a saved site.
+message SiteAssignment {
+  string id = 1;
+  string site_id = 2;
+}
+
+// The sites, and the classes and rooms that move to another (saved) site.
+message SiteList {
+  repeated Site sites = 1;
+  repeated SiteAssignment classes = 2;
+  repeated SiteAssignment rooms = 3;
 }
 
 message GetSchoolSettingsRequest {}
@@ -90,12 +187,29 @@ message SaveSchoolSettingsRequest {
     // Entries without a name or a first day are left out; a last day before the first is the first.
     SchoolCalendar calendar = 3;
     SignInSettings sign_in = 4;
+    // The whole list of each (slice 1B.2).
+    RoomList rooms = 6;
+    SubjectList subjects = 7;
+    SiteList sites = 8;
   }
 }
 
 message SaveSchoolSettingsResponse {
   SchoolSettings settings = 1;
   // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+message SaveTimeWindowsRequest {
+  // As in SaveSchoolSettingsRequest.
+  string idempotency_key = 1;
+  int64 expected_version = 2;
+  // The whole grid.
+  repeated TimeWindow time_windows = 3;
+}
+
+message SaveTimeWindowsResponse {
+  SchoolSettings settings = 1;
   google.protobuf.Timestamp saved_at = 2;
 }
 

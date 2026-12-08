@@ -1,0 +1,209 @@
+import { TimeWindow, TimeWindowKind } from '../../../gen/schulkern/core/v1/settings';
+import type { I18nKey } from '../i18n/i18n';
+
+/** The short and long names of the weekdays 1–5. */
+export const DAY_SHORT: Readonly<Record<number, I18nKey>> = {
+  1: 'settings.day.short.1',
+  2: 'settings.day.short.2',
+  3: 'settings.day.short.3',
+  4: 'settings.day.short.4',
+  5: 'settings.day.short.5',
+};
+export const DAY_LONG: Readonly<Record<number, I18nKey>> = {
+  1: 'settings.day.long.1',
+  2: 'settings.day.long.2',
+  3: 'settings.day.long.3',
+  4: 'settings.day.long.4',
+  5: 'settings.day.long.5',
+};
+
+/** The school days of the grid: 1 Monday … 5 Friday. */
+export const WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
+
+/** A window as the form edits it: `key` tells rows apart, `id` is the saved window ('' for a new one). */
+export interface WindowDraft {
+  key: number;
+  id: string;
+  start: string;
+  end: string;
+  fixed: boolean;
+  label: string;
+  inUse: boolean;
+}
+
+/** The grid as the form edits it: the windows of each weekday in the order shown. */
+export type GridDraft = Readonly<Record<number, readonly WindowDraft[]>>;
+
+/** What is wrong with a row, for the message at it. */
+export type RowProblem =
+  | { kind: 'order' }
+  | { kind: 'label' }
+  | { kind: 'overlapWindow'; n: number }
+  | { kind: 'overlapBlock'; label: string };
+
+let nextKey = 1;
+
+/** A fresh key for a new row. */
+export function newKey(): number {
+  return nextKey++;
+}
+
+/** The saved windows as a draft, each day by position. */
+export function draftOf(windows: readonly TimeWindow[]): GridDraft {
+  const grid: Record<number, WindowDraft[]> = {};
+  for (const day of WEEKDAYS) grid[day] = [];
+  for (const w of [...windows].sort((a, b) => a.weekday - b.weekday || a.position - b.position)) {
+    grid[w.weekday]?.push({
+      key: newKey(),
+      id: w.id,
+      start: w.startsAt,
+      end: w.endsAt,
+      fixed: w.kind === TimeWindowKind.TIME_WINDOW_KIND_FIXED,
+      label: w.label,
+      inUse: w.inUse,
+    });
+  }
+  return grid;
+}
+
+/** "HH:MM" as minutes; null for anything else. */
+export function minutesOf(time: string): number | null {
+  const m = /^(\d\d):(\d\d)$/.exec(time);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? h * 60 + min : null;
+}
+
+/** Minutes as "HH:MM" (at most 23:59). */
+export function timeOf(minutes: number): string {
+  const m = Math.max(0, Math.min(minutes, 23 * 60 + 59));
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+function span(w: WindowDraft): [number, number] | null {
+  const s = minutesOf(w.start);
+  const e = minutesOf(w.end);
+  return s === null || e === null || e <= s ? null : [s, e];
+}
+
+/** The number a window shows on its day: module windows count 1, 2, …; a fixed block has none. */
+export function numbers(day: readonly WindowDraft[]): readonly (number | null)[] {
+  let n = 0;
+  return day.map((w) => (w.fixed ? null : ++n));
+}
+
+/** The problem of each row of a day (null for none): an end before the start, a fixed block without a
+ * label, or an overlap with another window of the day (windows may touch). */
+export function problems(day: readonly WindowDraft[]): readonly (RowProblem | null)[] {
+  const nums = numbers(day);
+  return day.map((w, i) => {
+    const own = span(w);
+    if (!own) return { kind: 'order' };
+    if (w.fixed && !w.label.trim()) return { kind: 'label' };
+    for (let j = 0; j < day.length; j++) {
+      const other = j === i ? null : span(day[j]!);
+      if (other && other[0] < own[1] && own[0] < other[1]) {
+        const n = nums[j];
+        return n === null || n === undefined
+          ? { kind: 'overlapBlock', label: day[j]!.label.trim() }
+          : { kind: 'overlapWindow', n };
+      }
+    }
+    return null;
+  });
+}
+
+/** The weekdays that have a row to correct. */
+export function invalidDays(grid: GridDraft): readonly number[] {
+  return WEEKDAYS.filter((d) => problems(grid[d] ?? []).some((p) => p !== null));
+}
+
+/** A new window after the last one of the day: 15 minutes later, 60 minutes long. */
+export function appended(day: readonly WindowDraft[], fixed: boolean): WindowDraft {
+  const ends = day.map(span).filter((s): s is [number, number] => s !== null);
+  const last = ends.length ? Math.max(...ends.map((s) => s[1])) : 8 * 60 + 15;
+  return { key: newKey(), id: '', start: timeOf(last + 15), end: timeOf(last + 75), fixed, label: '', inUse: false };
+}
+
+/**
+ * Copies a day onto others: each target takes the source's rows in order and keeps its own saved
+ * windows by place (so their IDs stay); a target's further window stays only when it is in use.
+ */
+export function copied(grid: GridDraft, from: number, to: readonly number[]): GridDraft {
+  const source = grid[from] ?? [];
+  const out: Record<number, readonly WindowDraft[]> = { ...grid };
+  for (const day of to) {
+    if (day === from) continue;
+    const old = grid[day] ?? [];
+    const next: WindowDraft[] = source.map((w, i) => ({
+      ...w,
+      key: newKey(),
+      id: old[i]?.id ?? '',
+      inUse: old[i]?.inUse ?? false,
+    }));
+    for (const w of old.slice(source.length)) if (w.inUse) next.push(w);
+    out[day] = next;
+  }
+  return out;
+}
+
+/** The comparable content of a grid: each day sorted by start, without the row keys. */
+export function signature(grid: GridDraft): string {
+  return JSON.stringify(
+    WEEKDAYS.map((d) =>
+      [...(grid[d] ?? [])]
+        .map((w) => [w.id, w.start, w.end, w.fixed, w.fixed ? w.label.trim() : ''])
+        .sort((a, b) => String(a[1]).localeCompare(String(b[1]))),
+    ),
+  );
+}
+
+/** The grid as the server takes it. */
+export function windowsOf(grid: GridDraft): TimeWindow[] {
+  return WEEKDAYS.flatMap((day) =>
+    (grid[day] ?? []).map((w) => ({
+      id: w.id,
+      weekday: day,
+      position: 0,
+      startsAt: w.start,
+      endsAt: w.end,
+      kind: w.fixed ? TimeWindowKind.TIME_WINDOW_KIND_FIXED : TimeWindowKind.TIME_WINDOW_KIND_MODULE,
+      label: w.fixed ? w.label.trim() : '',
+      inUse: false,
+    })),
+  );
+}
+
+/** How many windows and blocks the week has. */
+export function total(grid: GridDraft): number {
+  return WEEKDAYS.reduce((n, d) => n + (grid[d]?.length ?? 0), 0);
+}
+
+/** A day's first start and last end over its valid rows; null without one. */
+export function dayRange(day: readonly WindowDraft[]): { first: string; last: string } | null {
+  const spans = day.map(span).filter((s): s is [number, number] => s !== null);
+  if (!spans.length) return null;
+  return { first: timeOf(Math.min(...spans.map((s) => s[0]))), last: timeOf(Math.max(...spans.map((s) => s[1]))) };
+}
+
+/**
+ * The grid in one line, days with the same windows together: "Mo, Di, Do: 5 · Mi, Fr: 2 und Coaching".
+ * `day` names a weekday shortly; `entry` words a day's module count and its fixed blocks.
+ */
+export function gridSummary(
+  windows: readonly TimeWindow[],
+  day: (weekday: number) => string,
+  entry: (count: number, blocks: readonly string[]) => string,
+): string {
+  const groups = new Map<string, number[]>();
+  for (const d of WEEKDAYS) {
+    const own = windows.filter((w) => w.weekday === d).sort((a, b) => a.position - b.position);
+    if (!own.length) continue;
+    const count = own.filter((w) => w.kind !== TimeWindowKind.TIME_WINDOW_KIND_FIXED).length;
+    const blocks = own.filter((w) => w.kind === TimeWindowKind.TIME_WINDOW_KIND_FIXED).map((w) => w.label);
+    const text = entry(count, blocks);
+    groups.set(text, [...(groups.get(text) ?? []), d]);
+  }
+  return [...groups.entries()].map(([text, days]) => `${days.map(day).join(', ')}: ${text}`).join(' · ');
+}

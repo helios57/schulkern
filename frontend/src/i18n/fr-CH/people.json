@@ -373,5 +373,19 @@
   "import.notInvited.waves": "Les invitations partent uniquement par vague.",
   "import.toInvitations": "Vers les invitations",
   "import.toPeople": "Vers la liste des personnes",
-  "import.restart": "Nouvelle synchronisation"
+  "import.restart": "Nouvelle synchronisation",
+  "filter.site": "Site",
+  "filter.allSites": "Tous les sites",
+  "audit.settings.time_windows": "Plages horaires",
+  "audit.room.added": "Salle ajoutée : {name}",
+  "audit.room.renamed": "Salle renommée : {before} → {after}",
+  "audit.room.removed": "Salle supprimée : {name}",
+  "audit.subject.added": "Branche ajoutée : {name}",
+  "audit.subject.renamed": "Branche renommée : {before} → {after}",
+  "audit.subject.removed": "Branche supprimée : {name}",
+  "audit.site.added": "Site ajouté : {name}",
+  "audit.site.renamed": "Site renommé : {before} → {after}",
+  "audit.site.removed": "Site supprimé : {name}",
+  "audit.classSite": "Classe {name} : site {before} → {after}",
+  "audit.roomSite": "Salle {name} : site {before} → {after}"
 }

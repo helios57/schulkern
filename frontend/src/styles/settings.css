@@ -111,3 +111,191 @@
 .sk-auth-privacy {
   margin-left: auto;
 }
+
+/* Lists of the settings (slice 1B.2): rooms, subjects, sites. */
+.sk-st-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sk-st-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 12px;
+}
+
+/* An entry as edited: name (and prefix or site), then its state or the remove button. */
+.sk-st-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sk-st-entry > .sk-field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.sk-st-entry > .sk-st-prefix {
+  flex: 0 0 88px;
+}
+
+.sk-st-entry > .sk-st-use {
+  flex: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.sk-st-prefix input {
+  text-transform: uppercase;
+}
+
+.sk-st-edit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The link to the time windows at the top of the settings. */
+.sk-st-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.sk-st-link {
+  min-height: 60px;
+  text-decoration: none;
+}
+
+/* The time windows (board TimeWindows). */
+.sk-tw-col {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-tw-days {
+  display: flex;
+}
+
+.sk-tw-days > button {
+  padding: 0 6px;
+}
+
+.sk-tw-dayhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-bottom: 8px;
+}
+
+.sk-tw-dayhead > h2 {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.sk-tw-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-tw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-tw-row > .sk-rank {
+  margin-bottom: 8px;
+}
+
+.sk-tw-times {
+  flex: 2 1 200px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sk-tw-times .sk-input {
+  padding: 0 8px;
+}
+
+.sk-tw-label {
+  flex: 1 1 100%;
+}
+
+.sk-tw-state {
+  flex: 1 1 110px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.sk-tw-state > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.sk-tw-row > .sk-error {
+  flex: 1 1 100%;
+  margin-top: 0;
+}
+
+.sk-tw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.sk-tw-copy {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.sk-tw-copy > legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.sk-tw-copy-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.sk-tw-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

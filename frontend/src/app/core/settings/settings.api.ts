@@ -1,9 +1,12 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { ListClassesResponse, MasterDataServiceDefinition } from '../../../gen/schulkern/core/v1/people';
 import {
   SaveSchoolSettingsRequest,
   SaveSchoolSettingsResponse,
+  SaveTimeWindowsRequest,
+  SaveTimeWindowsResponse,
   SchoolSettings,
   SchoolSettingsChanged,
   SettingsServiceDefinition,
@@ -12,7 +15,7 @@ import { EventStream } from '../rpc/events';
 import { SETTINGS_CHANGED } from '../rpc/session.store';
 
 /**
- * The school settings (SettingsService) for the settings page. `settings` holds the newest version
+ * The school settings (SettingsService) for the settings pages (the settings and the time windows). `settings` holds the newest version
  * this page knows: its own saves, the live changes of another admin, and a reload after a gap.
  */
 @Injectable()
@@ -48,6 +51,20 @@ export class SettingsApi {
     );
     if (answer.settings) this.take(answer.settings);
     return answer;
+  }
+
+  async saveTimeWindows(request: SaveTimeWindowsRequest): Promise<SaveTimeWindowsResponse> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveTimeWindows, request),
+    );
+    if (answer.settings) this.take(answer.settings);
+    return answer;
+  }
+
+  /** The classes of the current school year with their sites (the school admin's Standorte, slice 1B.2). */
+  classes(): Promise<ListClassesResponse> {
+    const people = MasterDataServiceDefinition;
+    return firstValueFrom(this.transport.request(people, people.methods.listClasses, {}));
   }
 
   /** Keeps the newer of two versions: a live change older than what the page holds is dropped. */

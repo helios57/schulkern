@@ -1,0 +1,653 @@
+package settings
+
+// The lists of the school settings (slice 1B.2; REQ-CUST-GOV-024, REQ-CUST-ACAD-006; UJ-17.S24, S50,
+// S51, S62, E10): the sites, the rooms, the subjects with their code prefix and the weekly grid of time
+// windows (ADR-27). A save replaces a whole list: an entry with an ID is kept (and renamed), one
+// without is new, a saved one missing from the list is removed. Each save returns its changes, one per
+// entry, for the audit trail.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// Site is a site of the school (*Standort*). InUse: a class or a room belongs to it.
+type Site struct {
+	ID, Name string
+	InUse    bool
+}
+
+// Room is a room; SiteID is its site ("" while the school has no site).
+type Room struct {
+	ID, Name, SiteID string
+	InUse            bool
+}
+
+// Subject is a subject with the three-letter prefix of its module codes.
+type Subject struct {
+	ID, Name, Prefix string
+	InUse            bool
+}
+
+// WindowKind is what a time window is for.
+type WindowKind string
+
+const (
+	// WindowModule takes offerings.
+	WindowModule WindowKind = "MODULE"
+	// WindowFixed is a labelled block such as Coaching: it takes no offerings.
+	WindowFixed WindowKind = "FIXED"
+)
+
+// TimeWindow is a window of the weekly grid. Weekday is 1 (Monday) to 5 (Friday); Position counts the
+// windows of the day by their start (the server sets it); Start and End are "HH:MM".
+type TimeWindow struct {
+	ID         string
+	Weekday    int
+	Position   int
+	Start, End string
+	Kind       WindowKind
+	Label      string
+	InUse      bool
+}
+
+// Assignment puts a class or a room on a site.
+type Assignment struct{ ID, SiteID string }
+
+// Change is one changed entry of a list, as the audit trail stores it: Before is empty for a new
+// entry, After for a removed one.
+type Change struct {
+	Field, Before, After string
+}
+
+// Limits of the lists.
+const (
+	maxListName  = 60
+	maxLabel     = 40
+	maxListItems = 200
+	// MaxWindowsPerDay is the most windows (and blocks) a day may have.
+	MaxWindowsPerDay = 20
+	// Weekdays is the number of school days of the grid (Monday to Friday).
+	Weekdays = 5
+)
+
+// cleanName tidies a list entry's name; ok is false for an empty, too long or control-character name.
+func cleanName(s string, limit int) (string, bool) {
+	s = strings.Join(strings.Fields(s), " ")
+	return s, s != "" && utf8.RuneCountInString(s) <= limit && !hasControl(s)
+}
+
+// fold is the form two names are compared in: "Atelier" and "atelier " are the same room.
+func fold(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+
+// defaultSite is the site a class or room without one belongs to: the first one created.
+const defaultSite = `(SELECT site_id FROM sites ORDER BY site_id LIMIT 1)`
+
+// collect reads the rows of a query into T by position.
+func collect[T any](ctx context.Context, db Querier, what, sql string) ([]T, error) {
+	rows, err := db.Query(ctx, sql)
+	if err == nil {
+		var out []T
+		if out, err = pgx.CollectRows(rows, pgx.RowToStructByPos[T]); err == nil {
+			return out, nil
+		}
+	}
+	return nil, fmt.Errorf("settings: reading the %s: %w", what, err)
+}
+
+// readLists fills the lists of a.
+func readLists(ctx context.Context, db Querier, a *All) (err error) {
+	if a.Sites, err = collect[Site](ctx, db, "sites", `
+		SELECT s.site_id::text, s.name,
+		       EXISTS (SELECT 1 FROM classes c WHERE c.site_id = s.site_id) OR EXISTS (SELECT 1 FROM rooms r WHERE r.site_id = s.site_id)
+		FROM sites s ORDER BY s.name COLLATE "und-x-icu", s.site_id`); err != nil {
+		return err
+	}
+	if a.Rooms, err = collect[Room](ctx, db, "rooms", `
+		SELECT room_id::text, name, coalesce(coalesce(site_id, `+defaultSite+`)::text, ''), false
+		FROM rooms ORDER BY name COLLATE "und-x-icu", room_id`); err != nil {
+		return err
+	}
+	if a.Subjects, err = collect[Subject](ctx, db, "subjects", `
+		SELECT subject_id::text, name, prefix, false FROM subjects ORDER BY name COLLATE "und-x-icu", subject_id`); err != nil {
+		return err
+	}
+	a.Windows, err = readWindows(ctx, db)
+	return err
+}
+
+func readWindows(ctx context.Context, db Querier) ([]TimeWindow, error) {
+	return collect[TimeWindow](ctx, db, "time windows", `
+		SELECT time_window_id::text, weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind,
+		       coalesce(label, ''), false
+		FROM time_windows ORDER BY weekday, position`)
+}
+
+// isUnique reports a unique violation (a name another entry has).
+func isUnique(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+// CleanRooms checks the rooms as the form does: each needs a name, and no two have the same one
+// (INVALID_ARGUMENT "room_duplicate:<name>").
+func CleanRooms(rooms []Room) ([]Room, error) {
+	if len(rooms) > maxListItems {
+		return nil, invalid("rooms")
+	}
+	seen := map[string]bool{}
+	out := make([]Room, 0, len(rooms))
+	for _, r := range rooms {
+		name, ok := cleanName(r.Name, maxListName)
+		if !ok {
+			return nil, invalid("room_name")
+		}
+		if seen[fold(name)] {
+			return nil, invalid("room_duplicate:" + name)
+		}
+		seen[fold(name)] = true
+		out = append(out, Room{ID: r.ID, Name: name})
+	}
+	return out, nil
+}
+
+// named is the saved names of a list by ID.
+func named(ctx context.Context, tx Querier, what, sql string) (map[string]string, error) {
+	list, err := collect[struct{ ID, Name string }](ctx, tx, what, sql)
+	out := map[string]string{}
+	for _, x := range list {
+		out[x.ID] = x.Name
+	}
+	return out, err
+}
+
+// SaveRooms replaces the rooms (CleanRooms first). A new room belongs to the first site. A room in use
+// cannot be removed (INVALID_ARGUMENT "room_in_use:<name>"); an ID that is not saved (any more) means
+// the form is stale.
+func SaveRooms(ctx context.Context, tx Querier, rooms []Room) ([]Change, error) {
+	rooms, err := CleanRooms(rooms)
+	if err != nil {
+		return nil, err
+	}
+	saved, err := named(ctx, tx, "rooms", `SELECT room_id::text, name FROM rooms`)
+	if err != nil {
+		return nil, err
+	}
+	keep := map[string]bool{}
+	for _, r := range rooms {
+		if r.ID == "" {
+			continue
+		}
+		if _, ok := saved[r.ID]; !ok {
+			return nil, ErrStale
+		}
+		keep[r.ID] = true
+	}
+	var changes []Change
+	for _, id := range sortedKeys(saved) {
+		if keep[id] {
+			continue
+		}
+		// Offerings (Phase 2) will reference rooms; until then no room is in use.
+		if _, err := tx.Exec(ctx, `DELETE FROM rooms WHERE room_id = $1::uuid`, id); err != nil {
+			return nil, fmt.Errorf("settings: removing a room: %w", err)
+		}
+		changes = append(changes, Change{Field: "room", Before: saved[id]})
+	}
+	for _, r := range rooms {
+		switch {
+		case r.ID == "":
+			_, err = tx.Exec(ctx, `INSERT INTO rooms (name, site_id) VALUES ($1, `+defaultSite+`)`, r.Name)
+			changes = append(changes, Change{Field: "room", After: r.Name})
+		case saved[r.ID] != r.Name:
+			_, err = tx.Exec(ctx, `UPDATE rooms SET name = $2 WHERE room_id = $1::uuid`, r.ID, r.Name)
+			changes = append(changes, Change{Field: "room", Before: saved[r.ID], After: r.Name})
+		}
+		if isUnique(err) {
+			return nil, invalid("room_duplicate:" + r.Name)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("settings: writing a room: %w", err)
+		}
+	}
+	return changes, nil
+}
+
+// ProposePrefix is the prefix the form proposes for a subject's name: its first three letters,
+// without accents, in capitals ("Robotik" → "ROB", "Ölbild" → "OLB"); shorter when the name has fewer.
+func ProposePrefix(name string) string {
+	var b strings.Builder
+	for _, r := range accents.Replace(name) {
+		r = unicode.ToUpper(r)
+		if r >= 'A' && r <= 'Z' {
+			b.WriteRune(r)
+			if b.Len() == 3 {
+				break
+			}
+		}
+	}
+	return b.String()
+}
+
+// accents maps the accented letters of the four languages to their base letter.
+var accents = strings.NewReplacer(
+	"ä", "a", "à", "a", "â", "a", "á", "a", "Ä", "A", "À", "A", "Â", "A", "Á", "A",
+	"é", "e", "è", "e", "ê", "e", "ë", "e", "É", "E", "È", "E", "Ê", "E", "Ë", "E",
+	"ï", "i", "î", "i", "ì", "i", "í", "i", "Ï", "I", "Î", "I", "Ì", "I", "Í", "I",
+	"ö", "o", "ô", "o", "ò", "o", "ó", "o", "Ö", "O", "Ô", "O", "Ò", "O", "Ó", "O",
+	"ü", "u", "û", "u", "ù", "u", "ú", "u", "Ü", "U", "Û", "U", "Ù", "U", "Ú", "U",
+	"ç", "c", "Ç", "C", "ñ", "n", "Ñ", "N",
+)
+
+func validPrefix(p string) bool {
+	if len(p) != 3 {
+		return false
+	}
+	for _, r := range p {
+		if r < 'A' || r > 'Z' {
+			return false
+		}
+	}
+	return true
+}
+
+// CleanSubjects checks the subjects as the form does: each needs a name and a prefix of three letters
+// A–Z (taken in capitals), and no two share a name or a prefix (INVALID_ARGUMENT
+// "subject_duplicate:<name>", "subject_prefix_duplicate:<prefix>").
+func CleanSubjects(subjects []Subject) ([]Subject, error) {
+	if len(subjects) > maxListItems {
+		return nil, invalid("subjects")
+	}
+	names, prefixes := map[string]bool{}, map[string]bool{}
+	out := make([]Subject, 0, len(subjects))
+	for _, s := range subjects {
+		name, ok := cleanName(s.Name, maxListName)
+		if !ok {
+			return nil, invalid("subject_name")
+		}
+		prefix := strings.ToUpper(strings.TrimSpace(s.Prefix))
+		if !validPrefix(prefix) {
+			return nil, invalid("subject_prefix:" + name)
+		}
+		if names[fold(name)] {
+			return nil, invalid("subject_duplicate:" + name)
+		}
+		if prefixes[prefix] {
+			return nil, invalid("subject_prefix_duplicate:" + prefix)
+		}
+		names[fold(name)], prefixes[prefix] = true, true
+		out = append(out, Subject{ID: s.ID, Name: name, Prefix: prefix})
+	}
+	return out, nil
+}
+
+// SaveSubjects replaces the subjects (CleanSubjects first). A saved subject keeps its prefix
+// (INVALID_ARGUMENT "subject_prefix_fixed:<name>" for another one). Only an unused subject can be
+// removed, so its prefix is in no module code and a new subject may take it.
+func SaveSubjects(ctx context.Context, tx Querier, subjects []Subject) ([]Change, error) {
+	subjects, err := CleanSubjects(subjects)
+	if err != nil {
+		return nil, err
+	}
+	list, err := collect[Subject](ctx, tx, "subjects", `SELECT subject_id::text, name, prefix, false FROM subjects`)
+	if err != nil {
+		return nil, err
+	}
+	saved := map[string]Subject{}
+	ids := make([]string, 0, len(list))
+	for _, s := range list {
+		saved[s.ID] = s
+		ids = append(ids, s.ID)
+	}
+	sort.Strings(ids)
+	keep := map[string]bool{}
+	for _, s := range subjects {
+		if s.ID == "" {
+			continue
+		}
+		old, ok := saved[s.ID]
+		if !ok {
+			return nil, ErrStale
+		}
+		if old.Prefix != s.Prefix {
+			return nil, invalid("subject_prefix_fixed:" + s.Name)
+		}
+		keep[s.ID] = true
+	}
+	label := func(s Subject) string { return s.Name + " (" + s.Prefix + ")" }
+	var changes []Change
+	for _, id := range ids {
+		if keep[id] {
+			continue
+		}
+		// Modules (Phase 2) will reference subjects; until then no subject is in use.
+		if _, err := tx.Exec(ctx, `DELETE FROM subjects WHERE subject_id = $1::uuid`, id); err != nil {
+			return nil, fmt.Errorf("settings: removing a subject: %w", err)
+		}
+		changes = append(changes, Change{Field: "subject", Before: label(saved[id])})
+	}
+	for _, s := range subjects {
+		switch {
+		case s.ID == "":
+			_, err = tx.Exec(ctx, `INSERT INTO subjects (name, prefix) VALUES ($1, $2)`, s.Name, s.Prefix)
+			changes = append(changes, Change{Field: "subject", After: label(s)})
+		case saved[s.ID].Name != s.Name:
+			_, err = tx.Exec(ctx, `UPDATE subjects SET name = $2 WHERE subject_id = $1::uuid`, s.ID, s.Name)
+			changes = append(changes, Change{Field: "subject", Before: label(saved[s.ID]), After: label(s)})
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			if pgErr.ConstraintName == "subjects_prefix_key" {
+				return nil, invalid("subject_prefix_duplicate:" + s.Prefix)
+			}
+			return nil, invalid("subject_duplicate:" + s.Name)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("settings: writing a subject: %w", err)
+		}
+	}
+	return changes, nil
+}
+
+// CleanSites checks the sites as the form does: each needs a name, and no two have the same one
+// (INVALID_ARGUMENT "site_duplicate:<name>").
+func CleanSites(sites []Site) ([]Site, error) {
+	if len(sites) > maxListItems {
+		return nil, invalid("sites")
+	}
+	seen := map[string]bool{}
+	out := make([]Site, 0, len(sites))
+	for _, s := range sites {
+		name, ok := cleanName(s.Name, maxListName)
+		if !ok {
+			return nil, invalid("site_name")
+		}
+		if seen[fold(name)] {
+			return nil, invalid("site_duplicate:" + name)
+		}
+		seen[fold(name)] = true
+		out = append(out, Site{ID: s.ID, Name: name})
+	}
+	return out, nil
+}
+
+// siteJSON is how the audit trail stores a class's or a room's site.
+func siteJSON(name, site string) string {
+	b, _ := json.Marshal(struct {
+		Name string `json:"name"`
+		Site string `json:"site"`
+	}{name, site}) // two strings always marshal
+	return string(b)
+}
+
+// SaveSites replaces the sites (CleanSites first; new ones in the order given) and moves classes and
+// rooms to the sites named in classes and rooms, which must be saved sites (INVALID_ARGUMENT
+// "site_unknown"). A class or room without a site belongs to the first site from then on. A site in use
+// cannot be removed (INVALID_ARGUMENT "site_in_use:<name>"). An unknown site, class or room ID means
+// the form is stale.
+func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []Assignment) ([]Change, error) {
+	sites, err := CleanSites(sites)
+	if err != nil {
+		return nil, err
+	}
+	saved, err := named(ctx, tx, "sites", `SELECT site_id::text, name FROM sites`)
+	if err != nil {
+		return nil, err
+	}
+	keep := map[string]bool{}
+	for _, s := range sites {
+		if s.ID == "" {
+			continue
+		}
+		if _, ok := saved[s.ID]; !ok {
+			return nil, ErrStale
+		}
+		keep[s.ID] = true
+	}
+	var changes []Change
+	// Renamed and new sites first, so the classes and rooms can move before a site goes.
+	for _, s := range sites {
+		switch {
+		case s.ID == "":
+			_, err = tx.Exec(ctx, `INSERT INTO sites (name) VALUES ($1)`, s.Name)
+			changes = append(changes, Change{Field: "site", After: s.Name})
+		case saved[s.ID] != s.Name:
+			_, err = tx.Exec(ctx, `UPDATE sites SET name = $2 WHERE site_id = $1::uuid`, s.ID, s.Name)
+			changes = append(changes, Change{Field: "site", Before: saved[s.ID], After: s.Name})
+		}
+		if isUnique(err) {
+			return nil, invalid("site_duplicate:" + s.Name)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("settings: writing a site: %w", err)
+		}
+	}
+	// Every class and room without a site starts at the first one.
+	for _, table := range []string{"classes", "rooms"} {
+		if _, err := tx.Exec(ctx, `UPDATE `+table+` SET site_id = `+defaultSite+` WHERE site_id IS NULL`); err != nil {
+			return nil, fmt.Errorf("settings: placing the %s: %w", table, err)
+		}
+	}
+	names := map[string]string{}
+	for id := range keep {
+		names[id] = saved[id]
+	}
+	for _, s := range sites {
+		if s.ID != "" {
+			names[s.ID] = s.Name
+		}
+	}
+	for _, m := range []struct {
+		field, table, key string
+		list              []Assignment
+	}{{"class_site", "classes", "class_id", classes}, {"room_site", "rooms", "room_id", rooms}} {
+		for _, a := range m.list {
+			to, ok := names[a.SiteID]
+			if !ok {
+				return nil, invalid("site_unknown")
+			}
+			var name, from string
+			err := tx.QueryRow(ctx, `
+				SELECT x.name, coalesce(s.name, '') FROM `+m.table+` x LEFT JOIN sites s ON s.site_id = x.site_id
+				WHERE x.`+m.key+` = $1::uuid FOR UPDATE OF x`, a.ID).Scan(&name, &from)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, ErrStale
+			}
+			if err != nil {
+				return nil, fmt.Errorf("settings: reading a site's %s: %w", m.table, err)
+			}
+			if from == to {
+				continue
+			}
+			if _, err := tx.Exec(ctx, `UPDATE `+m.table+` SET site_id = $2::uuid WHERE `+m.key+` = $1::uuid`, a.ID, a.SiteID); err != nil {
+				return nil, fmt.Errorf("settings: moving a %s: %w", m.table, err)
+			}
+			changes = append(changes, Change{Field: m.field, Before: siteJSON(name, from), After: siteJSON(name, to)})
+		}
+	}
+	for _, id := range sortedKeys(saved) {
+		if keep[id] {
+			continue
+		}
+		var used bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM classes WHERE site_id = $1::uuid) OR EXISTS (SELECT 1 FROM rooms WHERE site_id = $1::uuid)`,
+			id).Scan(&used); err != nil {
+			return nil, fmt.Errorf("settings: checking a site: %w", err)
+		}
+		if used {
+			return nil, invalid("site_in_use:" + saved[id])
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM sites WHERE site_id = $1::uuid`, id); err != nil {
+			return nil, fmt.Errorf("settings: removing a site: %w", err)
+		}
+		changes = append(changes, Change{Field: "site", Before: saved[id]})
+	}
+	return changes, nil
+}
+
+func sortedKeys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// minutes reads "HH:MM" (00:00–23:59).
+func minutes(s string) (int, bool) {
+	if len(s) != 5 || s[2] != ':' {
+		return 0, false
+	}
+	h, err1 := strconv.Atoi(s[:2])
+	m, err2 := strconv.Atoi(s[3:])
+	if err1 != nil || err2 != nil || h < 0 || h > 23 || m < 0 || m > 59 {
+		return 0, false
+	}
+	return h*60 + m, true
+}
+
+// CleanWindows checks the grid as the form does and sorts each day by start, numbering its windows
+// (Position). A window that ends before it begins, overlaps another of its day (they may touch), has
+// a bad time, or a fixed block without a label refuses the save: INVALID_ARGUMENT
+// "time_windows:<weekdays>" names the days to correct ("time_windows:1,3").
+func CleanWindows(windows []TimeWindow) ([]TimeWindow, error) {
+	byDay := map[int][]TimeWindow{}
+	bad := map[int]bool{}
+	for _, w := range windows {
+		if w.Weekday < 1 || w.Weekday > Weekdays {
+			return nil, invalid("time_windows")
+		}
+		w.Label = strings.Join(strings.Fields(w.Label), " ")
+		start, ok1 := minutes(w.Start)
+		end, ok2 := minutes(w.End)
+		switch {
+		case !ok1 || !ok2 || end <= start:
+			bad[w.Weekday] = true
+		case w.Kind == WindowModule && w.Label != "":
+			bad[w.Weekday] = true
+		case w.Kind == WindowFixed && (w.Label == "" || utf8.RuneCountInString(w.Label) > maxLabel || hasControl(w.Label)):
+			bad[w.Weekday] = true
+		case w.Kind != WindowModule && w.Kind != WindowFixed:
+			return nil, invalid("time_windows")
+		}
+		w.InUse = false
+		byDay[w.Weekday] = append(byDay[w.Weekday], w)
+	}
+	out := make([]TimeWindow, 0, len(windows))
+	for day := 1; day <= Weekdays; day++ {
+		ws := byDay[day]
+		if len(ws) > MaxWindowsPerDay {
+			bad[day] = true
+		}
+		if bad[day] {
+			continue
+		}
+		sort.SliceStable(ws, func(i, j int) bool { return ws[i].Start < ws[j].Start })
+		for i := range ws {
+			if i > 0 && ws[i].Start < ws[i-1].End {
+				bad[day] = true
+			}
+			ws[i].Position = i + 1
+		}
+		out = append(out, ws...)
+	}
+	if len(bad) > 0 {
+		days := make([]string, 0, len(bad))
+		for day := 1; day <= Weekdays; day++ {
+			if bad[day] {
+				days = append(days, strconv.Itoa(day))
+			}
+		}
+		return nil, invalid("time_windows:" + strings.Join(days, ","))
+	}
+	return out, nil
+}
+
+// GridJSON is the grid as the audit trail stores it before and after a change.
+func GridJSON(ws []TimeWindow) string {
+	type window struct {
+		Weekday int    `json:"weekday"`
+		Start   string `json:"start"`
+		End     string `json:"end"`
+		Label   string `json:"label,omitempty"`
+	}
+	out := make([]window, 0, len(ws))
+	for _, w := range ws {
+		out = append(out, window{w.Weekday, w.Start, w.End, w.Label})
+	}
+	b, _ := json.Marshal(out) // plain structs always marshal
+	return string(b)
+}
+
+// SaveWindows replaces the weekly grid (CleanWindows first). An ID that is not saved (any more) means
+// the form is stale. It returns the grid before and after.
+func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow) (before, after []TimeWindow, err error) {
+	windows, err = CleanWindows(windows)
+	if err != nil {
+		return nil, nil, err
+	}
+	if before, err = readWindows(ctx, tx); err != nil {
+		return nil, nil, err
+	}
+	saved := map[string]bool{}
+	for _, w := range before {
+		saved[w.ID] = true
+	}
+	keep := map[string]bool{}
+	for _, w := range windows {
+		if w.ID == "" {
+			continue
+		}
+		if !saved[w.ID] || keep[w.ID] {
+			return nil, nil, ErrStale
+		}
+		keep[w.ID] = true
+	}
+	for _, w := range before {
+		if keep[w.ID] {
+			continue
+		}
+		// Offerings (Phase 2) will use windows; until then none is in use.
+		if _, err := tx.Exec(ctx, `DELETE FROM time_windows WHERE time_window_id = $1::uuid`, w.ID); err != nil {
+			return nil, nil, fmt.Errorf("settings: removing a time window: %w", err)
+		}
+	}
+	for _, w := range windows {
+		var label *string
+		if w.Kind == WindowFixed {
+			label = &w.Label
+		}
+		if w.ID == "" {
+			_, err = tx.Exec(ctx, `
+				INSERT INTO time_windows (weekday, position, starts_at, ends_at, kind, label)
+				VALUES ($1, $2, $3::time, $4::time, $5, $6)`, w.Weekday, w.Position, w.Start, w.End, string(w.Kind), label)
+		} else {
+			_, err = tx.Exec(ctx, `
+				UPDATE time_windows SET weekday = $2, position = $3, starts_at = $4::time, ends_at = $5::time, kind = $6, label = $7
+				WHERE time_window_id = $1::uuid`, w.ID, w.Weekday, w.Position, w.Start, w.End, string(w.Kind), label)
+		}
+		if err != nil {
+			return nil, nil, fmt.Errorf("settings: writing a time window: %w", err)
+		}
+	}
+	// The deferred checks run now, so a violation is this save's error, not the commit's.
+	if _, err := tx.Exec(ctx, `SET CONSTRAINTS time_windows_position_key, time_windows_no_overlap IMMEDIATE`); err != nil {
+		return nil, nil, fmt.Errorf("settings: checking the time windows: %w", err)
+	}
+	if after, err = readWindows(ctx, tx); err != nil {
+		return nil, nil, err
+	}
+	return before, after, nil
+}

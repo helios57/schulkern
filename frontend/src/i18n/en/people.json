@@ -373,5 +373,19 @@
   "import.notInvited.waves": "Invitations go out only with a wave.",
   "import.toInvitations": "To the invitations",
   "import.toPeople": "To the people list",
-  "import.restart": "Start a new sync"
+  "import.restart": "Start a new sync",
+  "filter.site": "Site",
+  "filter.allSites": "All sites",
+  "audit.settings.time_windows": "Time windows",
+  "audit.room.added": "Room added: {name}",
+  "audit.room.renamed": "Room renamed: {before} → {after}",
+  "audit.room.removed": "Room removed: {name}",
+  "audit.subject.added": "Subject added: {name}",
+  "audit.subject.renamed": "Subject renamed: {before} → {after}",
+  "audit.subject.removed": "Subject removed: {name}",
+  "audit.site.added": "Site added: {name}",
+  "audit.site.renamed": "Site renamed: {before} → {after}",
+  "audit.site.removed": "Site removed: {name}",
+  "audit.classSite": "Class {name}: site {before} → {after}",
+  "audit.roomSite": "Room {name}: site {before} → {after}"
 }

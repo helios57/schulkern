@@ -1,0 +1,271 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Field, Input } from '../../ui/field';
+import { Icon } from '../../ui/icon';
+import { WeekBlock, WeekGrid } from '../../ui/week-grid';
+import { zurichTime } from '../format/zurich-time';
+import { I18n } from '../i18n/i18n';
+import { value } from '../people/labels';
+import { SettingsApi } from './settings.api';
+import {
+  GridDraft,
+  RowProblem,
+  WEEKDAYS,
+  WindowDraft,
+  DAY_LONG,
+  DAY_SHORT,
+  appended,
+  copied,
+  dayRange,
+  draftOf,
+  invalidDays,
+  minutesOf,
+  numbers,
+  problems,
+  signature,
+  total,
+  windowsOf,
+} from './time-windows';
+
+/** The longest label of a fixed block the server takes. */
+export const MAX_LABEL = 40;
+
+/**
+ * The weekly grid of time windows (board TimeWindows, slice 1B.2; UJ-17.S24, E10): per weekday the
+ * windows with start and end, new ones marked *Neu*; a fixed block (Coaching) has a label instead of a
+ * number and takes no offerings. A day can be copied onto others. The week preview follows every edit.
+ * *Speichern* saves the whole grid at once, *Änderungen verwerfen* restores the saved one; a day with
+ * a row to correct saves nothing. Windows in use (Phase 2) cannot be removed.
+ */
+@Component({
+  selector: 'sk-time-windows-page',
+  imports: [RouterLink, Button, Chip, Field, Icon, Input, WeekGrid],
+  templateUrl: './time-windows.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TimeWindowsPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(SettingsApi);
+
+  protected readonly value = value;
+  protected readonly weekdays = WEEKDAYS;
+  protected readonly maxLabel = MAX_LABEL;
+
+  protected readonly settings = this.api.settings;
+  protected readonly failed = signal(false);
+  /** The grid the draft started from (the saved one) and the draft. */
+  private readonly base = signal<GridDraft>({});
+  protected readonly draft = signal<GridDraft>({});
+  protected readonly day = signal(1);
+  protected readonly copyTo = signal<ReadonlySet<number>>(new Set());
+  protected readonly copyNote = signal('');
+  protected readonly saveNote = signal('');
+  protected readonly saveError = signal('');
+  protected readonly saving = signal(false);
+  private key = crypto.randomUUID();
+  private openedVersion = 0n;
+
+  protected readonly dirty = computed(() => signature(this.draft()) !== signature(this.base()));
+  protected readonly total = computed(() => total(this.draft()));
+  protected readonly rows = computed(() => {
+    const list = this.draft()[this.day()] ?? [];
+    const nums = numbers(list);
+    const found = problems(list);
+    return list.map((w, i) => ({ w, n: nums[i] ?? null, problem: found[i] ?? null }));
+  });
+  protected readonly dayTitle = computed(() => this.i18n.t(DAY_LONG[this.day()]!));
+  protected readonly daySummary = computed(() => this.summary(this.day()));
+  protected readonly dayNames = computed(() => WEEKDAYS.map((d) => this.i18n.t(DAY_SHORT[d]!)));
+  protected readonly blocks = computed<WeekBlock[]>(() => {
+    const out: WeekBlock[] = [];
+    for (const d of WEEKDAYS) {
+      for (const w of this.draft()[d] ?? []) {
+        const start = minutesOf(w.start);
+        const end = minutesOf(w.end);
+        if (start === null || end === null || end <= start) continue;
+        out.push({
+          column: d - 1,
+          start,
+          end,
+          label: w.fixed ? w.label.trim() : '',
+          tone: w.fixed ? 'fixed' : !w.id ? 'added' : d === this.day() ? 'selected' : 'neutral',
+        });
+      }
+    }
+    return out;
+  });
+  protected readonly previewLabel = computed(() =>
+    this.i18n.t('settings.tw.preview.alt', {
+      days: WEEKDAYS.map((d) => `${this.i18n.t(DAY_LONG[d]!)}: ${this.summary(d)}`).join('. '),
+    }),
+  );
+
+  constructor() {
+    this.api.load().catch((error: unknown) => {
+      console.warn('the settings did not load', error);
+      this.failed.set(true);
+    });
+    // The saved grid, also a live change of another admin, replaces a draft without changes.
+    effect(() => {
+      const s = this.settings();
+      if (!s) return;
+      untracked(() => {
+        if (this.dirty() && this.openedVersion !== 0n) return;
+        this.reset();
+      });
+    });
+  }
+
+  private reset(): void {
+    const s = this.settings();
+    if (!s) return;
+    const grid = draftOf(s.timeWindows);
+    this.base.set(grid);
+    this.draft.set(grid);
+    this.openedVersion = s.version;
+    this.key = crypto.randomUUID();
+  }
+
+  private summary(day: number): string {
+    const list = this.draft()[day] ?? [];
+    const range = dayRange(list);
+    return range
+      ? this.i18n.t('settings.tw.day.summary', { n: list.length, first: range.first, last: range.last })
+      : this.i18n.t('settings.tw.day.count', { n: list.length });
+  }
+
+  protected dayLong(day: number): string {
+    return this.i18n.t(DAY_LONG[day]!);
+  }
+
+  protected dayShort(day: number): string {
+    return this.i18n.t(DAY_SHORT[day]!);
+  }
+
+  protected pick(day: number): void {
+    this.day.set(day);
+    this.copyTo.set(new Set());
+    this.copyNote.set('');
+  }
+
+  private edit(change: (list: readonly WindowDraft[]) => readonly WindowDraft[]): void {
+    const day = this.day();
+    this.draft.update((g) => ({ ...g, [day]: change(g[day] ?? []) }));
+    this.copyNote.set('');
+    this.saveNote.set('');
+  }
+
+  protected set(key: number, patch: Partial<WindowDraft>): void {
+    this.edit((list) => list.map((w) => (w.key === key ? { ...w, ...patch } : w)));
+  }
+
+  protected add(fixed: boolean): void {
+    this.edit((list) => [...list, appended(list, fixed)]);
+  }
+
+  protected remove(key: number): void {
+    this.edit((list) => list.filter((w) => w.key !== key || w.inUse));
+  }
+
+  protected toggleCopy(day: number): void {
+    this.copyTo.update((set) => {
+      const next = new Set(set);
+      if (next.has(day)) next.delete(day);
+      else next.add(day);
+      return next;
+    });
+    this.copyNote.set('');
+  }
+
+  protected copy(): void {
+    const targets = WEEKDAYS.filter((d) => d !== this.day() && this.copyTo().has(d));
+    if (!targets.length) {
+      this.copyNote.set(this.i18n.t('settings.tw.copy.none'));
+      return;
+    }
+    this.draft.update((g) => copied(g, this.day(), targets));
+    this.copyTo.set(new Set());
+    this.copyNote.set(
+      this.i18n.t('settings.tw.copy.done', {
+        from: this.dayLong(this.day()),
+        to: targets.map((d) => this.dayLong(d)).join(', '),
+      }),
+    );
+  }
+
+  protected problemText(problem: RowProblem): string {
+    switch (problem.kind) {
+      case 'order':
+        return this.i18n.t('settings.tw.error.order');
+      case 'label':
+        return this.i18n.t('settings.tw.error.label');
+      case 'overlapWindow':
+        return this.i18n.t('settings.tw.error.overlap', { n: problem.n });
+      case 'overlapBlock':
+        return this.i18n.t('settings.tw.error.overlapBlock', { label: problem.label });
+    }
+  }
+
+  protected rowLabel(n: number | null, w: WindowDraft): string {
+    return n === null
+      ? this.i18n.t('settings.tw.row.block', { label: w.label.trim() || this.i18n.t('settings.tw.row.blockNew') })
+      : this.i18n.t('settings.tw.row.window', { n });
+  }
+
+  protected discard(): void {
+    this.draft.set(this.base());
+    this.copyTo.set(new Set());
+    this.copyNote.set('');
+    this.saveError.set('');
+    this.saveNote.set(this.i18n.t('settings.tw.discarded'));
+  }
+
+  protected async save(): Promise<void> {
+    this.saveNote.set('');
+    this.saveError.set('');
+    const bad = invalidDays(this.draft());
+    if (bad.length) {
+      this.saveError.set(this.i18n.t('settings.tw.error.days', { days: bad.map((d) => this.dayShort(d)).join(', ') }));
+      return;
+    }
+    if (this.saving()) return;
+    this.saving.set(true);
+    try {
+      const answer = await this.api.saveTimeWindows({
+        idempotencyKey: this.key,
+        expectedVersion: this.openedVersion,
+        timeWindows: windowsOf(this.draft()),
+      });
+      this.reset();
+      this.saveNote.set(
+        this.i18n.t('settings.tw.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
+      );
+    } catch (error) {
+      console.warn('saving the time windows failed', error);
+      if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
+        // Someone changed the settings meanwhile: the saved grid is shown again.
+        await this.api.load().catch(() => undefined);
+        this.reset();
+        this.saveError.set(this.i18n.t('settings.error.stale'));
+      } else if (
+        error instanceof GrpcError &&
+        error.code === GrpcStatus.INVALID_ARGUMENT &&
+        error.message.startsWith('time_windows:')
+      ) {
+        const days = error.message
+          .slice('time_windows:'.length)
+          .split(',')
+          .map((d) => this.dayShort(Number(d)));
+        this.saveError.set(this.i18n.t('settings.tw.error.days', { days: days.join(', ') }));
+      } else {
+        this.saveError.set(this.i18n.t('settings.error.save'));
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

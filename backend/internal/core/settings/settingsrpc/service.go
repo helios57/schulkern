@@ -40,6 +40,9 @@ const (
 	SectionSchool   = "school"
 	SectionCalendar = "calendar"
 	SectionSignIn   = "sign_in"
+	// SectionTimeWindows is the weekly grid (slice 1B.2). The lists audit one row per entry, with the
+	// field room, subject, site, class_site or room_site (settings.Change).
+	SectionTimeWindows = "time_windows"
 )
 
 // Service implements SettingsService.
@@ -91,28 +94,90 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
-	key := req.GetIdempotencyKey()
-	if _, err := uuid.Parse(key); err != nil {
-		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
-	}
-	section, apply, err := s.section(req)
+	w, err := s.section(req)
 	if err != nil {
 		return nil, err
 	}
+	out := &corev1.SaveSchoolSettingsResponse{}
+	err = s.commit(ctx, p, req.GetIdempotencyKey(), "SaveSchoolSettings", req.GetExpectedVersion(), w, out,
+		func(a *corev1.SchoolSettings, at *timestamppb.Timestamp) { out.Settings, out.SavedAt = a, at })
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SaveTimeWindows saves the weekly grid once per idempotency key: one audit row and live when it
+// changed something.
+func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindowsRequest) (*corev1.SaveTimeWindowsResponse, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	windows := make([]settings.TimeWindow, 0, len(req.GetTimeWindows()))
+	for _, w := range req.GetTimeWindows() {
+		if _, err := uuid.Parse(w.GetId()); w.GetId() != "" && err != nil {
+			return nil, status.Error(codes.InvalidArgument, "id")
+		}
+		kind := settings.WindowModule
+		switch w.GetKind() {
+		case corev1.TimeWindowKind_TIME_WINDOW_KIND_MODULE:
+		case corev1.TimeWindowKind_TIME_WINDOW_KIND_FIXED:
+			kind = settings.WindowFixed
+		default:
+			return nil, status.Error(codes.InvalidArgument, "time_windows")
+		}
+		windows = append(windows, settings.TimeWindow{
+			ID: w.GetId(), Weekday: int(w.GetWeekday()), Start: w.GetStartsAt(), End: w.GetEndsAt(), Kind: kind, Label: w.GetLabel(),
+		})
+	}
+	if _, err := settings.CleanWindows(windows); err != nil {
+		return nil, invalidArgument(err)
+	}
+	out := &corev1.SaveTimeWindowsResponse{}
+	err := s.commit(ctx, p, req.GetIdempotencyKey(), "SaveTimeWindows", req.GetExpectedVersion(),
+		func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			before, after, err := settings.SaveWindows(ctx, tx, windows)
+			if err != nil {
+				return nil, err
+			}
+			if was, is := settings.GridJSON(before), settings.GridJSON(after); was != is {
+				return []settings.Change{{Field: SectionTimeWindows, Before: was, After: is}}, nil
+			}
+			return nil, nil
+		}, out,
+		func(a *corev1.SchoolSettings, at *timestamppb.Timestamp) { out.Settings, out.SavedAt = a, at })
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// write applies a save inside its transaction and returns its changes, one audit row each.
+type write func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error)
+
+// commit runs a save once per idempotency key: under the settings row's lock and only over the
+// version the form opened with; each change is one audit row, and any change counts a version and
+// reaches every open client live. fill takes the settings after it and when it was saved; out is the
+// response stored for a repeated key.
+func (s *Service) commit(ctx context.Context, p session.Principal, key, method string, expected int64, w write, out proto.Message,
+	fill func(*corev1.SchoolSettings, *timestamppb.Timestamp)) error {
+	if _, err := uuid.Parse(key); err != nil {
+		return status.Error(codes.InvalidArgument, "idempotency_key")
+	}
 	now := s.clock.Now()
 	today := s.today()
-	out := &corev1.SaveSchoolSettingsResponse{}
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		// Two requests with one key run one after the other.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
 		}
 		var stored []byte
-		var owner, method string
+		var owner, done string
 		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
-			Scan(&stored, &owner, &method)
+			Scan(&stored, &owner, &done)
 		if err == nil {
-			if owner != p.UserID || method != "SaveSchoolSettings" {
+			if owner != p.UserID || done != method {
 				return errKeyReused
 			}
 			return proto.Unmarshal(stored, out)
@@ -120,30 +185,28 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if err := settings.Lock(ctx, tx, req.GetExpectedVersion()); err != nil {
+		if err := settings.Lock(ctx, tx, expected); err != nil {
 			return err
 		}
-		before, err := settings.Read(ctx, tx, today)
+		changes, err := w(ctx, tx, now, today)
 		if err != nil {
-			return err
-		}
-		if err := apply(ctx, tx, now, today); err != nil {
 			return err
 		}
 		after, err := settings.Read(ctx, tx, today)
 		if err != nil {
 			return err
 		}
-		was, is := sectionJSON(before, section), sectionJSON(after, section)
-		if was != is {
+		if len(changes) > 0 {
 			if after.Version, err = settings.Bump(ctx, tx, now); err != nil {
 				return err
 			}
-			if err := audit.Append(ctx, tx, now, audit.Entry{
-				ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
-				SubjectID: audit.SchoolID, Field: section, Before: was, After: is,
-			}); err != nil {
-				return err
+			for _, c := range changes {
+				if err := audit.Append(ctx, tx, now, audit.Entry{
+					ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
+					SubjectID: audit.SchoolID, Field: c.Field, Before: c.Before, After: c.After,
+				}); err != nil {
+					return err
+				}
 			}
 			payload, err := proto.Marshal(&corev1.SchoolSettingsChanged{Settings: Proto(after)})
 			if err != nil {
@@ -155,84 +218,180 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 				return err
 			}
 		}
-		out.Settings, out.SavedAt = Proto(after), timestamppb.New(now)
+		fill(Proto(after), timestamppb.New(now))
 		response, err := proto.Marshal(out)
 		if err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `
 			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
-			VALUES ($1::uuid, $2::uuid, 'SaveSchoolSettings', $3, $4)`, key, p.UserID, response, now)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5)`, key, p.UserID, method, response, now)
 		return err
 	})
 	switch {
 	case err == nil:
-		return out, nil
+		return nil
 	case errors.Is(err, settings.ErrInvalid):
-		return nil, status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), settings.ErrInvalid.Error()+": "))
+		return invalidArgument(err)
 	case errors.Is(err, settings.ErrStale):
-		return nil, status.Error(codes.Aborted, "stale")
+		return status.Error(codes.Aborted, "stale")
 	case errors.Is(err, errKeyReused):
-		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
+		return status.Error(codes.InvalidArgument, "idempotency_key")
 	case errors.Is(err, settings.ErrNotInitialised):
-		return nil, status.Error(codes.FailedPrecondition, "not initialised")
+		return status.Error(codes.FailedPrecondition, "not initialised")
 	}
-	return nil, s.internal("saving")
+	return s.internal("saving")
+}
+
+// invalidArgument is INVALID_ARGUMENT with the field (and entry) the settings refused.
+func invalidArgument(err error) error {
+	return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), settings.ErrInvalid.Error()+": "))
 }
 
 var errKeyReused = errors.New("settingsrpc: the idempotency key belongs to another command")
 
-// section checks the request before any transaction and returns the section's name and its write.
-func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (string, func(context.Context, pgx.Tx, time.Time, time.Time) error, error) {
+// section checks the request before any transaction and returns its write.
+func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) {
 	switch sec := req.GetSection().(type) {
 	case *corev1.SaveSchoolSettingsRequest_School:
 		school := settings.School{Name: sec.School.GetName(), ShortName: sec.School.GetShortName(), PrivacyURL: sec.School.GetPrivacyUrl()}
 		clean, err := settings.CleanSchool(school)
 		if err != nil {
-			return "", nil, status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), settings.ErrInvalid.Error()+": "))
+			return nil, invalidArgument(err)
 		}
 		if clean.PrivacyURL != "" && s.domain != "" && !onDomain(clean.PrivacyURL, string(s.domain)) {
-			return "", nil, status.Error(codes.FailedPrecondition, "link_domain:"+string(s.domain))
+			return nil, status.Error(codes.FailedPrecondition, "link_domain:"+string(s.domain))
 		}
-		return SectionSchool, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
+		return compared(SectionSchool, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
 			return settings.SaveSchool(ctx, tx, now, clean)
-		}, nil
+		}), nil
 	case *corev1.SaveSchoolSettingsRequest_Calendar:
 		c := settings.Calendar{YearID: sec.Calendar.GetYearId()}
 		if _, err := uuid.Parse(c.YearID); c.YearID != "" && err != nil {
-			return "", nil, status.Error(codes.InvalidArgument, "year_id")
+			return nil, status.Error(codes.InvalidArgument, "year_id")
 		}
 		var ok bool
 		if c.First, ok = day(sec.Calendar.GetFirstDay()); !ok {
-			return "", nil, status.Error(codes.InvalidArgument, "first_day")
+			return nil, status.Error(codes.InvalidArgument, "first_day")
 		}
 		if c.Last, ok = day(sec.Calendar.GetLastDay()); !ok {
-			return "", nil, status.Error(codes.InvalidArgument, "last_day")
+			return nil, status.Error(codes.InvalidArgument, "last_day")
 		}
 		for _, h := range sec.Calendar.GetHolidays() {
 			first, ok1 := day(h.GetFirstDay())
 			last, ok2 := day(h.GetLastDay())
 			if !ok1 || !ok2 {
-				return "", nil, status.Error(codes.InvalidArgument, "holiday")
+				return nil, status.Error(codes.InvalidArgument, "holiday")
 			}
 			c.Holidays = append(c.Holidays, settings.Holiday{Name: h.GetName(), First: first, Last: last})
 		}
 		if _, err := settings.CleanCalendar(c); err != nil {
-			return "", nil, status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), settings.ErrInvalid.Error()+": "))
+			return nil, invalidArgument(err)
 		}
-		return SectionCalendar, func(ctx context.Context, tx pgx.Tx, _, today time.Time) error {
+		return compared(SectionCalendar, func(ctx context.Context, tx pgx.Tx, _, today time.Time) error {
 			return settings.SaveCalendar(ctx, tx, today, c)
-		}, nil
+		}), nil
 	case *corev1.SaveSchoolSettingsRequest_SignIn:
 		in := settings.SignIn{Microsoft: sec.SignIn.GetMicrosoft(), Google: sec.SignIn.GetGoogle(), LoginGrade: int(sec.SignIn.GetLoginGrade())}
 		if in.LoginGrade < 1 || in.LoginGrade > 12 {
-			return "", nil, status.Error(codes.InvalidArgument, "login_grade")
+			return nil, status.Error(codes.InvalidArgument, "login_grade")
 		}
-		return SectionSignIn, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
+		return compared(SectionSignIn, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
 			return settings.SaveSignIn(ctx, tx, now, in)
+		}), nil
+	case *corev1.SaveSchoolSettingsRequest_Rooms:
+		rooms := make([]settings.Room, 0, len(sec.Rooms.GetRooms()))
+		for _, r := range sec.Rooms.GetRooms() {
+			if !optionalID(r.GetId()) {
+				return nil, status.Error(codes.InvalidArgument, "id")
+			}
+			rooms = append(rooms, settings.Room{ID: r.GetId(), Name: r.GetName()})
+		}
+		if _, err := settings.CleanRooms(rooms); err != nil {
+			return nil, invalidArgument(err)
+		}
+		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			return settings.SaveRooms(ctx, tx, rooms)
+		}, nil
+	case *corev1.SaveSchoolSettingsRequest_Subjects:
+		subjects := make([]settings.Subject, 0, len(sec.Subjects.GetSubjects()))
+		for _, x := range sec.Subjects.GetSubjects() {
+			if !optionalID(x.GetId()) {
+				return nil, status.Error(codes.InvalidArgument, "id")
+			}
+			subjects = append(subjects, settings.Subject{ID: x.GetId(), Name: x.GetName(), Prefix: x.GetPrefix()})
+		}
+		if _, err := settings.CleanSubjects(subjects); err != nil {
+			return nil, invalidArgument(err)
+		}
+		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			return settings.SaveSubjects(ctx, tx, subjects)
+		}, nil
+	case *corev1.SaveSchoolSettingsRequest_Sites:
+		sites := make([]settings.Site, 0, len(sec.Sites.GetSites()))
+		for _, x := range sec.Sites.GetSites() {
+			if !optionalID(x.GetId()) {
+				return nil, status.Error(codes.InvalidArgument, "id")
+			}
+			sites = append(sites, settings.Site{ID: x.GetId(), Name: x.GetName()})
+		}
+		if _, err := settings.CleanSites(sites); err != nil {
+			return nil, invalidArgument(err)
+		}
+		assignments := func(list []*corev1.SiteAssignment) ([]settings.Assignment, bool) {
+			out := make([]settings.Assignment, 0, len(list))
+			for _, a := range list {
+				if _, err := uuid.Parse(a.GetId()); err != nil {
+					return nil, false
+				}
+				if _, err := uuid.Parse(a.GetSiteId()); err != nil {
+					return nil, false
+				}
+				out = append(out, settings.Assignment{ID: a.GetId(), SiteID: a.GetSiteId()})
+			}
+			return out, true
+		}
+		classes, ok1 := assignments(sec.Sites.GetClasses())
+		rooms, ok2 := assignments(sec.Sites.GetRooms())
+		if !ok1 || !ok2 {
+			return nil, status.Error(codes.InvalidArgument, "site_unknown")
+		}
+		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			return settings.SaveSites(ctx, tx, sites, classes, rooms)
 		}, nil
 	}
-	return "", nil, status.Error(codes.InvalidArgument, "section")
+	return nil, status.Error(codes.InvalidArgument, "section")
+}
+
+// compared is the write of a section of slice 1B.1: one audit row with the section's values before and
+// after, when they differ.
+func compared(section string, apply func(context.Context, pgx.Tx, time.Time, time.Time) error) write {
+	return func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error) {
+		before, err := settings.Read(ctx, tx, today)
+		if err != nil {
+			return nil, err
+		}
+		if err := apply(ctx, tx, now, today); err != nil {
+			return nil, err
+		}
+		after, err := settings.Read(ctx, tx, today)
+		if err != nil {
+			return nil, err
+		}
+		if was, is := sectionJSON(before, section), sectionJSON(after, section); was != is {
+			return []settings.Change{{Field: section, Before: was, After: is}}, nil
+		}
+		return nil, nil
+	}
+}
+
+// optionalID accepts an empty ID (a new entry) or a UUID.
+func optionalID(id string) bool {
+	if id == "" {
+		return true
+	}
+	_, err := uuid.Parse(id)
+	return err == nil
 }
 
 // onDomain reports whether the address's host is the domain or one of its subdomains.
@@ -272,6 +431,24 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 	}
 	for _, h := range a.Calendar.Holidays {
 		out.Calendar.Holidays = append(out.Calendar.Holidays, &corev1.Holiday{Name: h.Name, FirstDay: dateProto(h.First), LastDay: dateProto(h.Last)})
+	}
+	for _, x := range a.Sites {
+		out.Sites = append(out.Sites, &corev1.Site{Id: x.ID, Name: x.Name, InUse: x.InUse})
+	}
+	for _, x := range a.Rooms {
+		out.Rooms = append(out.Rooms, &corev1.Room{Id: x.ID, Name: x.Name, SiteId: x.SiteID, InUse: x.InUse})
+	}
+	for _, x := range a.Subjects {
+		out.Subjects = append(out.Subjects, &corev1.Subject{Id: x.ID, Name: x.Name, Prefix: x.Prefix, InUse: x.InUse})
+	}
+	for _, w := range a.Windows {
+		kind := corev1.TimeWindowKind_TIME_WINDOW_KIND_MODULE
+		if w.Kind == settings.WindowFixed {
+			kind = corev1.TimeWindowKind_TIME_WINDOW_KIND_FIXED
+		}
+		out.TimeWindows = append(out.TimeWindows, &corev1.TimeWindow{
+			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse,
+		})
 	}
 	return out
 }

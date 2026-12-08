@@ -1,0 +1,175 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings" data-e2e="tw.back">
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('settings.tw.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('settings.tw.lead') }}</p>
+    <div class="sk-tw-chips">
+      @if (dirty()) {
+        <span skChip tone="primary" data-e2e="tw.state"><sk-icon name="edit" />{{ i18n.t('settings.tw.dirty') }}</span>
+      } @else {
+        <span skChip tone="ok" data-e2e="tw.state"><sk-icon name="check" />{{ i18n.t('settings.tw.clean') }}</span>
+      }
+      <span skChip class="sk-num" data-e2e="tw.total">{{ i18n.t('settings.tw.total', { n: total() }) }}</span>
+    </div>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="tw.failed"><sk-icon name="alert" />{{ i18n.t('settings.error.load') }}</p>
+}
+
+@if (settings()) {
+  <div class="sk-cols">
+    <div class="sk-tw-col">
+      <div class="sk-seg sk-tw-days" role="group" [attr.aria-label]="i18n.t('settings.tw.weekday')">
+        @for (d of weekdays; track d) {
+          <button type="button" [attr.aria-pressed]="day() === d" (click)="pick(d)" [attr.data-e2e]="`tw.day.${d}`">
+            <span aria-hidden="true">{{ dayShort(d) }}</span><span class="sk-vh">{{ dayLong(d) }}</span>
+          </button>
+        }
+      </div>
+
+      <section class="sk-card sk-st-card" aria-labelledby="tw-t-day" data-e2e="tw.dayCard">
+        <div class="sk-tw-dayhead">
+          <h2 class="sk-h3" id="tw-t-day" data-e2e="tw.day.title">{{ dayTitle() }}</h2>
+          <span class="sk-sm sk-muted sk-num" data-e2e="tw.day.summary">{{ daySummary() }}</span>
+        </div>
+        <div class="sk-tw-rows">
+          @for (r of rows(); track r.w.key) {
+            <div class="sk-tw-row" role="group" [attr.aria-label]="rowLabel(r.n, r.w)" data-e2e="tw.row">
+              @if (r.n !== null) {
+                <span class="sk-rank sk-rank--soft" aria-hidden="true" data-e2e="tw.row.number">{{ r.n }}</span>
+              } @else {
+                <sk-field [label]="i18n.t('settings.tw.label')" class="sk-tw-label">
+                  <input
+                    skInput
+                    type="text"
+                    autocomplete="off"
+                    [attr.maxlength]="maxLabel"
+                    [value]="r.w.label"
+                    (input)="set(r.w.key, { label: value($event) })"
+                    data-e2e="tw.row.label"
+                  />
+                </sk-field>
+              }
+              <div class="sk-tw-times">
+                <sk-field [label]="i18n.t('settings.tw.start')">
+                  <input
+                    skInput
+                    class="sk-num"
+                    type="time"
+                    [value]="r.w.start"
+                    (input)="set(r.w.key, { start: value($event) })"
+                    data-e2e="tw.row.start"
+                  />
+                </sk-field>
+                <sk-field [label]="i18n.t('settings.tw.end')">
+                  <input
+                    skInput
+                    class="sk-num"
+                    type="time"
+                    [value]="r.w.end"
+                    (input)="set(r.w.key, { end: value($event) })"
+                    data-e2e="tw.row.end"
+                  />
+                </sk-field>
+              </div>
+              <div class="sk-tw-state">
+                <span>
+                  <span class="sk-xs sk-muted" data-e2e="tw.row.use">{{
+                    i18n.t(
+                      r.w.inUse ? 'settings.tw.used' : r.n === null ? 'settings.tw.fixedUse' : 'settings.tw.unused'
+                    )
+                  }}</span>
+                  @if (!r.w.id) {
+                    <span skChip tone="accent" data-e2e="tw.row.new"
+                      ><sk-icon name="plus" />{{ i18n.t('settings.tw.new') }}</span
+                    >
+                  }
+                </span>
+                @if (!r.w.inUse) {
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--icon"
+                    [attr.aria-label]="i18n.t('settings.tw.remove', { what: rowLabel(r.n, r.w) })"
+                    (click)="remove(r.w.key)"
+                    data-e2e="tw.row.remove"
+                  >
+                    <sk-icon name="trash" />
+                  </button>
+                }
+              </div>
+              @if (r.problem; as p) {
+                <div class="sk-error" role="alert" data-e2e="tw.row.error">
+                  <sk-icon name="alert" />{{ problemText(p) }}
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (rows().length === 0) {
+          <div class="sk-empty" data-e2e="tw.day.empty">{{ i18n.t('settings.tw.day.empty') }}</div>
+        }
+        <div class="sk-tw-adds">
+          <button skButton (click)="add(false)" data-e2e="tw.add">
+            <sk-icon name="plus" />{{ i18n.t('settings.tw.add') }}
+          </button>
+          <button skButton (click)="add(true)" data-e2e="tw.addFixed">
+            <sk-icon name="plus" />{{ i18n.t('settings.tw.addFixed') }}
+          </button>
+        </div>
+        <p class="sk-help sk-m0">{{ i18n.t('settings.tw.fixedHelp') }}</p>
+      </section>
+
+      <section class="sk-card sk-st-card" data-e2e="tw.copyCard">
+        <fieldset class="sk-tw-copy">
+          <legend class="sk-h3">{{ i18n.t('settings.tw.copy.legend', { day: dayTitle() }) }}</legend>
+          <div class="sk-tw-copy-days">
+            @for (d of weekdays; track d) {
+              @if (d !== day()) {
+                <label class="sk-check" data-e2e="tw.copy.day">
+                  <input type="checkbox" [checked]="copyTo().has(d)" (change)="toggleCopy(d)" />{{ dayLong(d) }}
+                </label>
+              }
+            }
+          </div>
+        </fieldset>
+        <p class="sk-help sk-m0">{{ i18n.t('settings.tw.copy.help') }}</p>
+        <button skButton class="sk-self-start" (click)="copy()" data-e2e="tw.copy">
+          <sk-icon name="copy" />{{ i18n.t('settings.tw.copy.action') }}
+        </button>
+        @if (copyNote()) {
+          <div class="sk-sm sk-strong" role="status" data-e2e="tw.copy.note">{{ copyNote() }}</div>
+        }
+      </section>
+    </div>
+
+    <div class="sk-tw-col">
+      <section class="sk-card sk-st-card" aria-labelledby="tw-t-prev" data-e2e="tw.preview">
+        <h2 class="sk-h3 sk-m0" id="tw-t-prev">{{ i18n.t('settings.tw.preview') }}</h2>
+        <sk-week-grid [days]="dayNames()" [blocks]="blocks()" [selected]="day() - 1" [label]="previewLabel()" />
+        <p class="sk-help sk-m0">{{ i18n.t('settings.tw.preview.help') }}</p>
+      </section>
+
+      <section class="sk-vstack" [attr.aria-label]="i18n.t('settings.save')" data-e2e="tw.saveBar">
+        @if (dirty()) {
+          <div class="sk-actions">
+            <button skButton (click)="discard()" data-e2e="tw.discard">{{ i18n.t('settings.tw.discard') }}</button>
+            <button skButton variant="primary" [disabled]="saving()" (click)="save()" data-e2e="tw.save">
+              {{ i18n.t('settings.save') }}
+            </button>
+          </div>
+        } @else {
+          <div class="sk-sm sk-muted" data-e2e="tw.clean">{{ i18n.t('settings.tw.nothing') }}</div>
+        }
+        @if (saveError()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="tw.error">{{ saveError() }}</p>
+        }
+        <div class="sk-sm sk-strong" role="status" data-e2e="tw.note">{{ saveNote() }}</div>
+      </section>
+    </div>
+  </div>
+}

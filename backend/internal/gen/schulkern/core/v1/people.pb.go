@@ -479,7 +479,9 @@ type ListPeopleRequest struct {
 	// UNSPECIFIED for all.
 	Status PersonStatus `protobuf:"varint,4,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
 	// At most this many rows (the list shows 10 more per click).
-	Limit         int32 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit int32 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Students only: the site of their class (slice 1B.2, UJ-17.S62); empty for all.
+	SiteId        string `protobuf:"bytes,6,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -547,6 +549,13 @@ func (x *ListPeopleRequest) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *ListPeopleRequest) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
 }
 
 type ListPeopleResponse struct {
@@ -1499,7 +1508,9 @@ type ListClassesResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Classes []*SchoolClass         `protobuf:"bytes,1,rep,name=classes,proto3" json:"classes,omitempty"`
 	// The teachers, by last name: the possible coaches.
-	Teachers      []*StaffRef `protobuf:"bytes,2,rep,name=teachers,proto3" json:"teachers,omitempty"`
+	Teachers []*StaffRef `protobuf:"bytes,2,rep,name=teachers,proto3" json:"teachers,omitempty"`
+	// The school's sites, by name (slice 1B.2): the lists offer the filter Standort from two on.
+	Sites         []*SiteRef `protobuf:"bytes,3,rep,name=sites,proto3" json:"sites,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1548,14 +1559,23 @@ func (x *ListClassesResponse) GetTeachers() []*StaffRef {
 	return nil
 }
 
+func (x *ListClassesResponse) GetSites() []*SiteRef {
+	if x != nil {
+		return x.Sites
+	}
+	return nil
+}
+
 type SchoolClass struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	ClassTeacherId   string                 `protobuf:"bytes,3,opt,name=class_teacher_id,json=classTeacherId,proto3" json:"class_teacher_id,omitempty"`
 	ClassTeacherName string                 `protobuf:"bytes,4,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Its site; empty while the school has no site (a class without one is at the first site).
+	SiteId        string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SchoolClass) Reset() {
@@ -1616,6 +1636,65 @@ func (x *SchoolClass) GetClassTeacherName() string {
 	return ""
 }
 
+func (x *SchoolClass) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+type SiteRef struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteRef) Reset() {
+	*x = SiteRef{}
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteRef) ProtoMessage() {}
+
+func (x *SiteRef) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteRef.ProtoReflect.Descriptor instead.
+func (*SiteRef) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SiteRef) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SiteRef) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type StaffRef struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1626,7 +1705,7 @@ type StaffRef struct {
 
 func (x *StaffRef) Reset() {
 	*x = StaffRef{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1638,7 +1717,7 @@ func (x *StaffRef) String() string {
 func (*StaffRef) ProtoMessage() {}
 
 func (x *StaffRef) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1651,7 +1730,7 @@ func (x *StaffRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StaffRef.ProtoReflect.Descriptor instead.
 func (*StaffRef) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *StaffRef) GetId() string {
@@ -1693,7 +1772,7 @@ type CreateStudentRequest struct {
 
 func (x *CreateStudentRequest) Reset() {
 	*x = CreateStudentRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1705,7 +1784,7 @@ func (x *CreateStudentRequest) String() string {
 func (*CreateStudentRequest) ProtoMessage() {}
 
 func (x *CreateStudentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1718,7 +1797,7 @@ func (x *CreateStudentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateStudentRequest.ProtoReflect.Descriptor instead.
 func (*CreateStudentRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CreateStudentRequest) GetIdempotencyKey() string {
@@ -1802,7 +1881,7 @@ type NewGuardian struct {
 
 func (x *NewGuardian) Reset() {
 	*x = NewGuardian{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1814,7 +1893,7 @@ func (x *NewGuardian) String() string {
 func (*NewGuardian) ProtoMessage() {}
 
 func (x *NewGuardian) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1827,7 +1906,7 @@ func (x *NewGuardian) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewGuardian.ProtoReflect.Descriptor instead.
 func (*NewGuardian) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *NewGuardian) GetFirstName() string {
@@ -1860,7 +1939,7 @@ type CreateStudentResponse struct {
 
 func (x *CreateStudentResponse) Reset() {
 	*x = CreateStudentResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1872,7 +1951,7 @@ func (x *CreateStudentResponse) String() string {
 func (*CreateStudentResponse) ProtoMessage() {}
 
 func (x *CreateStudentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1885,7 +1964,7 @@ func (x *CreateStudentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateStudentResponse.ProtoReflect.Descriptor instead.
 func (*CreateStudentResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CreateStudentResponse) GetId() string {
@@ -1912,7 +1991,7 @@ type CreateStaffRequest struct {
 
 func (x *CreateStaffRequest) Reset() {
 	*x = CreateStaffRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1924,7 +2003,7 @@ func (x *CreateStaffRequest) String() string {
 func (*CreateStaffRequest) ProtoMessage() {}
 
 func (x *CreateStaffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1937,7 +2016,7 @@ func (x *CreateStaffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateStaffRequest.ProtoReflect.Descriptor instead.
 func (*CreateStaffRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CreateStaffRequest) GetIdempotencyKey() string {
@@ -1991,7 +2070,7 @@ type CreateStaffResponse struct {
 
 func (x *CreateStaffResponse) Reset() {
 	*x = CreateStaffResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2003,7 +2082,7 @@ func (x *CreateStaffResponse) String() string {
 func (*CreateStaffResponse) ProtoMessage() {}
 
 func (x *CreateStaffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2016,7 +2095,7 @@ func (x *CreateStaffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateStaffResponse.ProtoReflect.Descriptor instead.
 func (*CreateStaffResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CreateStaffResponse) GetId() string {
@@ -2048,7 +2127,7 @@ type UpdateStudentRequest struct {
 
 func (x *UpdateStudentRequest) Reset() {
 	*x = UpdateStudentRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2060,7 +2139,7 @@ func (x *UpdateStudentRequest) String() string {
 func (*UpdateStudentRequest) ProtoMessage() {}
 
 func (x *UpdateStudentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2073,7 +2152,7 @@ func (x *UpdateStudentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateStudentRequest.ProtoReflect.Descriptor instead.
 func (*UpdateStudentRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UpdateStudentRequest) GetIdempotencyKey() string {
@@ -2140,7 +2219,7 @@ type UpdateStudentResponse struct {
 
 func (x *UpdateStudentResponse) Reset() {
 	*x = UpdateStudentResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2152,7 +2231,7 @@ func (x *UpdateStudentResponse) String() string {
 func (*UpdateStudentResponse) ProtoMessage() {}
 
 func (x *UpdateStudentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2165,7 +2244,7 @@ func (x *UpdateStudentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateStudentResponse.ProtoReflect.Descriptor instead.
 func (*UpdateStudentResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{25}
 }
 
 type RemoveCorrectionRequest struct {
@@ -2180,7 +2259,7 @@ type RemoveCorrectionRequest struct {
 
 func (x *RemoveCorrectionRequest) Reset() {
 	*x = RemoveCorrectionRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2192,7 +2271,7 @@ func (x *RemoveCorrectionRequest) String() string {
 func (*RemoveCorrectionRequest) ProtoMessage() {}
 
 func (x *RemoveCorrectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2205,7 +2284,7 @@ func (x *RemoveCorrectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveCorrectionRequest.ProtoReflect.Descriptor instead.
 func (*RemoveCorrectionRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RemoveCorrectionRequest) GetIdempotencyKey() string {
@@ -2237,7 +2316,7 @@ type RemoveCorrectionResponse struct {
 
 func (x *RemoveCorrectionResponse) Reset() {
 	*x = RemoveCorrectionResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2249,7 +2328,7 @@ func (x *RemoveCorrectionResponse) String() string {
 func (*RemoveCorrectionResponse) ProtoMessage() {}
 
 func (x *RemoveCorrectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2262,7 +2341,7 @@ func (x *RemoveCorrectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveCorrectionResponse.ProtoReflect.Descriptor instead.
 func (*RemoveCorrectionResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{27}
 }
 
 type LinkGuardianRequest struct {
@@ -2279,7 +2358,7 @@ type LinkGuardianRequest struct {
 
 func (x *LinkGuardianRequest) Reset() {
 	*x = LinkGuardianRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2291,7 +2370,7 @@ func (x *LinkGuardianRequest) String() string {
 func (*LinkGuardianRequest) ProtoMessage() {}
 
 func (x *LinkGuardianRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2304,7 +2383,7 @@ func (x *LinkGuardianRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkGuardianRequest.ProtoReflect.Descriptor instead.
 func (*LinkGuardianRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *LinkGuardianRequest) GetIdempotencyKey() string {
@@ -2358,7 +2437,7 @@ type LinkGuardianResponse struct {
 
 func (x *LinkGuardianResponse) Reset() {
 	*x = LinkGuardianResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2370,7 +2449,7 @@ func (x *LinkGuardianResponse) String() string {
 func (*LinkGuardianResponse) ProtoMessage() {}
 
 func (x *LinkGuardianResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2383,7 +2462,7 @@ func (x *LinkGuardianResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkGuardianResponse.ProtoReflect.Descriptor instead.
 func (*LinkGuardianResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *LinkGuardianResponse) GetGuardianId() string {
@@ -2405,7 +2484,7 @@ type SetGuardianFlagsRequest struct {
 
 func (x *SetGuardianFlagsRequest) Reset() {
 	*x = SetGuardianFlagsRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2417,7 +2496,7 @@ func (x *SetGuardianFlagsRequest) String() string {
 func (*SetGuardianFlagsRequest) ProtoMessage() {}
 
 func (x *SetGuardianFlagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2430,7 +2509,7 @@ func (x *SetGuardianFlagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuardianFlagsRequest.ProtoReflect.Descriptor instead.
 func (*SetGuardianFlagsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SetGuardianFlagsRequest) GetIdempotencyKey() string {
@@ -2469,7 +2548,7 @@ type SetGuardianFlagsResponse struct {
 
 func (x *SetGuardianFlagsResponse) Reset() {
 	*x = SetGuardianFlagsResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2481,7 +2560,7 @@ func (x *SetGuardianFlagsResponse) String() string {
 func (*SetGuardianFlagsResponse) ProtoMessage() {}
 
 func (x *SetGuardianFlagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2494,7 +2573,7 @@ func (x *SetGuardianFlagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuardianFlagsResponse.ProtoReflect.Descriptor instead.
 func (*SetGuardianFlagsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{31}
 }
 
 type UnlinkGuardianRequest struct {
@@ -2508,7 +2587,7 @@ type UnlinkGuardianRequest struct {
 
 func (x *UnlinkGuardianRequest) Reset() {
 	*x = UnlinkGuardianRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2520,7 +2599,7 @@ func (x *UnlinkGuardianRequest) String() string {
 func (*UnlinkGuardianRequest) ProtoMessage() {}
 
 func (x *UnlinkGuardianRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2533,7 +2612,7 @@ func (x *UnlinkGuardianRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkGuardianRequest.ProtoReflect.Descriptor instead.
 func (*UnlinkGuardianRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *UnlinkGuardianRequest) GetIdempotencyKey() string {
@@ -2565,7 +2644,7 @@ type UnlinkGuardianResponse struct {
 
 func (x *UnlinkGuardianResponse) Reset() {
 	*x = UnlinkGuardianResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2577,7 +2656,7 @@ func (x *UnlinkGuardianResponse) String() string {
 func (*UnlinkGuardianResponse) ProtoMessage() {}
 
 func (x *UnlinkGuardianResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2590,7 +2669,7 @@ func (x *UnlinkGuardianResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkGuardianResponse.ProtoReflect.Descriptor instead.
 func (*UnlinkGuardianResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{33}
 }
 
 type LockAccountRequest struct {
@@ -2604,7 +2683,7 @@ type LockAccountRequest struct {
 
 func (x *LockAccountRequest) Reset() {
 	*x = LockAccountRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[33]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2616,7 +2695,7 @@ func (x *LockAccountRequest) String() string {
 func (*LockAccountRequest) ProtoMessage() {}
 
 func (x *LockAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[33]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2629,7 +2708,7 @@ func (x *LockAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockAccountRequest.ProtoReflect.Descriptor instead.
 func (*LockAccountRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *LockAccountRequest) GetIdempotencyKey() string {
@@ -2654,7 +2733,7 @@ type LockAccountResponse struct {
 
 func (x *LockAccountResponse) Reset() {
 	*x = LockAccountResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[34]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2666,7 +2745,7 @@ func (x *LockAccountResponse) String() string {
 func (*LockAccountResponse) ProtoMessage() {}
 
 func (x *LockAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[34]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2679,7 +2758,7 @@ func (x *LockAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockAccountResponse.ProtoReflect.Descriptor instead.
 func (*LockAccountResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{35}
 }
 
 type UnlockAccountRequest struct {
@@ -2692,7 +2771,7 @@ type UnlockAccountRequest struct {
 
 func (x *UnlockAccountRequest) Reset() {
 	*x = UnlockAccountRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[35]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2704,7 +2783,7 @@ func (x *UnlockAccountRequest) String() string {
 func (*UnlockAccountRequest) ProtoMessage() {}
 
 func (x *UnlockAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[35]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2717,7 +2796,7 @@ func (x *UnlockAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlockAccountRequest.ProtoReflect.Descriptor instead.
 func (*UnlockAccountRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *UnlockAccountRequest) GetIdempotencyKey() string {
@@ -2742,7 +2821,7 @@ type UnlockAccountResponse struct {
 
 func (x *UnlockAccountResponse) Reset() {
 	*x = UnlockAccountResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[36]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2754,7 +2833,7 @@ func (x *UnlockAccountResponse) String() string {
 func (*UnlockAccountResponse) ProtoMessage() {}
 
 func (x *UnlockAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[36]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2767,7 +2846,7 @@ func (x *UnlockAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlockAccountResponse.ProtoReflect.Descriptor instead.
 func (*UnlockAccountResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{37}
 }
 
 type SetRolesRequest struct {
@@ -2783,7 +2862,7 @@ type SetRolesRequest struct {
 
 func (x *SetRolesRequest) Reset() {
 	*x = SetRolesRequest{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[37]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2795,7 +2874,7 @@ func (x *SetRolesRequest) String() string {
 func (*SetRolesRequest) ProtoMessage() {}
 
 func (x *SetRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[37]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2808,7 +2887,7 @@ func (x *SetRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetRolesRequest.ProtoReflect.Descriptor instead.
 func (*SetRolesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SetRolesRequest) GetIdempotencyKey() string {
@@ -2840,7 +2919,7 @@ type SetRolesResponse struct {
 
 func (x *SetRolesResponse) Reset() {
 	*x = SetRolesResponse{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[38]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2852,7 +2931,7 @@ func (x *SetRolesResponse) String() string {
 func (*SetRolesResponse) ProtoMessage() {}
 
 func (x *SetRolesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[38]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2865,7 +2944,7 @@ func (x *SetRolesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetRolesResponse.ProtoReflect.Descriptor instead.
 func (*SetRolesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{38}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{39}
 }
 
 // The live event of a change to the people of the school (scope "office"): its entity is the
@@ -2878,7 +2957,7 @@ type PeopleChanged struct {
 
 func (x *PeopleChanged) Reset() {
 	*x = PeopleChanged{}
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[39]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2890,7 +2969,7 @@ func (x *PeopleChanged) String() string {
 func (*PeopleChanged) ProtoMessage() {}
 
 func (x *PeopleChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_people_proto_msgTypes[39]
+	mi := &file_schulkern_core_v1_people_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2903,7 +2982,7 @@ func (x *PeopleChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeopleChanged.ProtoReflect.Descriptor instead.
 func (*PeopleChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{39}
+	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{40}
 }
 
 var File_schulkern_core_v1_people_proto protoreflect.FileDescriptor
@@ -2940,13 +3019,14 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x05after\x18\n" +
 	" \x01(\tR\x05after\x12\x16\n" +
 	"\x06reason\x18\v \x01(\tR\x06reason\x12\x1a\n" +
-	"\boverride\x18\f \x01(\bR\boverride\"\xc6\x01\n" +
+	"\boverride\x18\f \x01(\bR\boverride\"\xdf\x01\n" +
 	"\x11ListPeopleRequest\x121\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1d.schulkern.core.v1.PersonKindR\x04kind\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x19\n" +
 	"\bclass_id\x18\x03 \x01(\tR\aclassId\x127\n" +
 	"\x06status\x18\x04 \x01(\x0e2\x1f.schulkern.core.v1.PersonStatusR\x06status\x12\x14\n" +
-	"\x05limit\x18\x05 \x01(\x05R\x05limit\"\xb0\x01\n" +
+	"\x05limit\x18\x05 \x01(\x05R\x05limit\x12\x17\n" +
+	"\asite_id\x18\x06 \x01(\tR\x06siteId\"\xb0\x01\n" +
 	"\x12ListPeopleResponse\x120\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1c.schulkern.core.v1.PersonRowR\x04rows\x12\x18\n" +
 	"\amatched\x18\x02 \x01(\x05R\amatched\x12\x1a\n" +
@@ -3041,15 +3121,20 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x127\n" +
 	"\x06status\x18\x04 \x01(\x0e2\x1f.schulkern.core.v1.PersonStatusR\x06status\x126\n" +
 	"\x05flags\x18\x05 \x01(\v2 .schulkern.core.v1.GuardianFlagsR\x05flags\"\x14\n" +
-	"\x12ListClassesRequest\"\x88\x01\n" +
+	"\x12ListClassesRequest\"\xba\x01\n" +
 	"\x13ListClassesResponse\x128\n" +
 	"\aclasses\x18\x01 \x03(\v2\x1e.schulkern.core.v1.SchoolClassR\aclasses\x127\n" +
-	"\bteachers\x18\x02 \x03(\v2\x1b.schulkern.core.v1.StaffRefR\bteachers\"\x89\x01\n" +
+	"\bteachers\x18\x02 \x03(\v2\x1b.schulkern.core.v1.StaffRefR\bteachers\x120\n" +
+	"\x05sites\x18\x03 \x03(\v2\x1a.schulkern.core.v1.SiteRefR\x05sites\"\xa2\x01\n" +
 	"\vSchoolClass\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12(\n" +
 	"\x10class_teacher_id\x18\x03 \x01(\tR\x0eclassTeacherId\x12,\n" +
-	"\x12class_teacher_name\x18\x04 \x01(\tR\x10classTeacherName\".\n" +
+	"\x12class_teacher_name\x18\x04 \x01(\tR\x10classTeacherName\x12\x17\n" +
+	"\asite_id\x18\x05 \x01(\tR\x06siteId\"-\n" +
+	"\aSiteRef\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\".\n" +
 	"\bStaffRef\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\xfb\x02\n" +
@@ -3189,7 +3274,7 @@ func file_schulkern_core_v1_people_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_core_v1_people_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_core_v1_people_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
+var file_schulkern_core_v1_people_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_schulkern_core_v1_people_proto_goTypes = []any{
 	(PersonKind)(0),                  // 0: schulkern.core.v1.PersonKind
 	(PersonStatus)(0),                // 1: schulkern.core.v1.PersonStatus
@@ -3210,37 +3295,38 @@ var file_schulkern_core_v1_people_proto_goTypes = []any{
 	(*ListClassesRequest)(nil),       // 16: schulkern.core.v1.ListClassesRequest
 	(*ListClassesResponse)(nil),      // 17: schulkern.core.v1.ListClassesResponse
 	(*SchoolClass)(nil),              // 18: schulkern.core.v1.SchoolClass
-	(*StaffRef)(nil),                 // 19: schulkern.core.v1.StaffRef
-	(*CreateStudentRequest)(nil),     // 20: schulkern.core.v1.CreateStudentRequest
-	(*NewGuardian)(nil),              // 21: schulkern.core.v1.NewGuardian
-	(*CreateStudentResponse)(nil),    // 22: schulkern.core.v1.CreateStudentResponse
-	(*CreateStaffRequest)(nil),       // 23: schulkern.core.v1.CreateStaffRequest
-	(*CreateStaffResponse)(nil),      // 24: schulkern.core.v1.CreateStaffResponse
-	(*UpdateStudentRequest)(nil),     // 25: schulkern.core.v1.UpdateStudentRequest
-	(*UpdateStudentResponse)(nil),    // 26: schulkern.core.v1.UpdateStudentResponse
-	(*RemoveCorrectionRequest)(nil),  // 27: schulkern.core.v1.RemoveCorrectionRequest
-	(*RemoveCorrectionResponse)(nil), // 28: schulkern.core.v1.RemoveCorrectionResponse
-	(*LinkGuardianRequest)(nil),      // 29: schulkern.core.v1.LinkGuardianRequest
-	(*LinkGuardianResponse)(nil),     // 30: schulkern.core.v1.LinkGuardianResponse
-	(*SetGuardianFlagsRequest)(nil),  // 31: schulkern.core.v1.SetGuardianFlagsRequest
-	(*SetGuardianFlagsResponse)(nil), // 32: schulkern.core.v1.SetGuardianFlagsResponse
-	(*UnlinkGuardianRequest)(nil),    // 33: schulkern.core.v1.UnlinkGuardianRequest
-	(*UnlinkGuardianResponse)(nil),   // 34: schulkern.core.v1.UnlinkGuardianResponse
-	(*LockAccountRequest)(nil),       // 35: schulkern.core.v1.LockAccountRequest
-	(*LockAccountResponse)(nil),      // 36: schulkern.core.v1.LockAccountResponse
-	(*UnlockAccountRequest)(nil),     // 37: schulkern.core.v1.UnlockAccountRequest
-	(*UnlockAccountResponse)(nil),    // 38: schulkern.core.v1.UnlockAccountResponse
-	(*SetRolesRequest)(nil),          // 39: schulkern.core.v1.SetRolesRequest
-	(*SetRolesResponse)(nil),         // 40: schulkern.core.v1.SetRolesResponse
-	(*PeopleChanged)(nil),            // 41: schulkern.core.v1.PeopleChanged
-	nil,                              // 42: schulkern.core.v1.UpdateStudentRequest.ReasonsEntry
-	(*timestamppb.Timestamp)(nil),    // 43: google.protobuf.Timestamp
-	(Role)(0),                        // 44: schulkern.core.v1.Role
-	(*v1.LocalDate)(nil),             // 45: schulkern.common.v1.LocalDate
+	(*SiteRef)(nil),                  // 19: schulkern.core.v1.SiteRef
+	(*StaffRef)(nil),                 // 20: schulkern.core.v1.StaffRef
+	(*CreateStudentRequest)(nil),     // 21: schulkern.core.v1.CreateStudentRequest
+	(*NewGuardian)(nil),              // 22: schulkern.core.v1.NewGuardian
+	(*CreateStudentResponse)(nil),    // 23: schulkern.core.v1.CreateStudentResponse
+	(*CreateStaffRequest)(nil),       // 24: schulkern.core.v1.CreateStaffRequest
+	(*CreateStaffResponse)(nil),      // 25: schulkern.core.v1.CreateStaffResponse
+	(*UpdateStudentRequest)(nil),     // 26: schulkern.core.v1.UpdateStudentRequest
+	(*UpdateStudentResponse)(nil),    // 27: schulkern.core.v1.UpdateStudentResponse
+	(*RemoveCorrectionRequest)(nil),  // 28: schulkern.core.v1.RemoveCorrectionRequest
+	(*RemoveCorrectionResponse)(nil), // 29: schulkern.core.v1.RemoveCorrectionResponse
+	(*LinkGuardianRequest)(nil),      // 30: schulkern.core.v1.LinkGuardianRequest
+	(*LinkGuardianResponse)(nil),     // 31: schulkern.core.v1.LinkGuardianResponse
+	(*SetGuardianFlagsRequest)(nil),  // 32: schulkern.core.v1.SetGuardianFlagsRequest
+	(*SetGuardianFlagsResponse)(nil), // 33: schulkern.core.v1.SetGuardianFlagsResponse
+	(*UnlinkGuardianRequest)(nil),    // 34: schulkern.core.v1.UnlinkGuardianRequest
+	(*UnlinkGuardianResponse)(nil),   // 35: schulkern.core.v1.UnlinkGuardianResponse
+	(*LockAccountRequest)(nil),       // 36: schulkern.core.v1.LockAccountRequest
+	(*LockAccountResponse)(nil),      // 37: schulkern.core.v1.LockAccountResponse
+	(*UnlockAccountRequest)(nil),     // 38: schulkern.core.v1.UnlockAccountRequest
+	(*UnlockAccountResponse)(nil),    // 39: schulkern.core.v1.UnlockAccountResponse
+	(*SetRolesRequest)(nil),          // 40: schulkern.core.v1.SetRolesRequest
+	(*SetRolesResponse)(nil),         // 41: schulkern.core.v1.SetRolesResponse
+	(*PeopleChanged)(nil),            // 42: schulkern.core.v1.PeopleChanged
+	nil,                              // 43: schulkern.core.v1.UpdateStudentRequest.ReasonsEntry
+	(*timestamppb.Timestamp)(nil),    // 44: google.protobuf.Timestamp
+	(Role)(0),                        // 45: schulkern.core.v1.Role
+	(*v1.LocalDate)(nil),             // 46: schulkern.common.v1.LocalDate
 }
 var file_schulkern_core_v1_people_proto_depIdxs = []int32{
 	5,  // 0: schulkern.core.v1.GetDashboardResponse.recent_audit:type_name -> schulkern.core.v1.AuditEntry
-	43, // 1: schulkern.core.v1.AuditEntry.at:type_name -> google.protobuf.Timestamp
+	44, // 1: schulkern.core.v1.AuditEntry.at:type_name -> google.protobuf.Timestamp
 	0,  // 2: schulkern.core.v1.AuditEntry.subject_kind:type_name -> schulkern.core.v1.PersonKind
 	0,  // 3: schulkern.core.v1.ListPeopleRequest.kind:type_name -> schulkern.core.v1.PersonKind
 	1,  // 4: schulkern.core.v1.ListPeopleRequest.status:type_name -> schulkern.core.v1.PersonStatus
@@ -3248,67 +3334,68 @@ var file_schulkern_core_v1_people_proto_depIdxs = []int32{
 	0,  // 6: schulkern.core.v1.PersonRow.kind:type_name -> schulkern.core.v1.PersonKind
 	1,  // 7: schulkern.core.v1.PersonRow.status:type_name -> schulkern.core.v1.PersonStatus
 	9,  // 8: schulkern.core.v1.PersonRow.children:type_name -> schulkern.core.v1.ChildLink
-	44, // 9: schulkern.core.v1.PersonRow.roles:type_name -> schulkern.core.v1.Role
+	45, // 9: schulkern.core.v1.PersonRow.roles:type_name -> schulkern.core.v1.Role
 	2,  // 10: schulkern.core.v1.ChildLink.flags:type_name -> schulkern.core.v1.GuardianFlags
 	12, // 11: schulkern.core.v1.GetPersonResponse.person:type_name -> schulkern.core.v1.Person
 	0,  // 12: schulkern.core.v1.Person.kind:type_name -> schulkern.core.v1.PersonKind
-	45, // 13: schulkern.core.v1.Person.birth_date:type_name -> schulkern.common.v1.LocalDate
-	43, // 14: schulkern.core.v1.Person.last_synced_at:type_name -> google.protobuf.Timestamp
-	43, // 15: schulkern.core.v1.Person.created_at:type_name -> google.protobuf.Timestamp
+	46, // 13: schulkern.core.v1.Person.birth_date:type_name -> schulkern.common.v1.LocalDate
+	44, // 14: schulkern.core.v1.Person.last_synced_at:type_name -> google.protobuf.Timestamp
+	44, // 15: schulkern.core.v1.Person.created_at:type_name -> google.protobuf.Timestamp
 	14, // 16: schulkern.core.v1.Person.account:type_name -> schulkern.core.v1.Account
 	15, // 17: schulkern.core.v1.Person.guardians:type_name -> schulkern.core.v1.GuardianLink
 	9,  // 18: schulkern.core.v1.Person.children:type_name -> schulkern.core.v1.ChildLink
-	44, // 19: schulkern.core.v1.Person.roles:type_name -> schulkern.core.v1.Role
+	45, // 19: schulkern.core.v1.Person.roles:type_name -> schulkern.core.v1.Role
 	13, // 20: schulkern.core.v1.Person.corrections:type_name -> schulkern.core.v1.Correction
-	43, // 21: schulkern.core.v1.Person.missing_since:type_name -> google.protobuf.Timestamp
-	43, // 22: schulkern.core.v1.Correction.at:type_name -> google.protobuf.Timestamp
+	44, // 21: schulkern.core.v1.Person.missing_since:type_name -> google.protobuf.Timestamp
+	44, // 22: schulkern.core.v1.Correction.at:type_name -> google.protobuf.Timestamp
 	1,  // 23: schulkern.core.v1.Account.status:type_name -> schulkern.core.v1.PersonStatus
-	43, // 24: schulkern.core.v1.Account.last_sign_in_at:type_name -> google.protobuf.Timestamp
+	44, // 24: schulkern.core.v1.Account.last_sign_in_at:type_name -> google.protobuf.Timestamp
 	1,  // 25: schulkern.core.v1.GuardianLink.status:type_name -> schulkern.core.v1.PersonStatus
 	2,  // 26: schulkern.core.v1.GuardianLink.flags:type_name -> schulkern.core.v1.GuardianFlags
 	18, // 27: schulkern.core.v1.ListClassesResponse.classes:type_name -> schulkern.core.v1.SchoolClass
-	19, // 28: schulkern.core.v1.ListClassesResponse.teachers:type_name -> schulkern.core.v1.StaffRef
-	45, // 29: schulkern.core.v1.CreateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
-	21, // 30: schulkern.core.v1.CreateStudentRequest.guardians:type_name -> schulkern.core.v1.NewGuardian
-	44, // 31: schulkern.core.v1.CreateStaffRequest.roles:type_name -> schulkern.core.v1.Role
-	45, // 32: schulkern.core.v1.UpdateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
-	42, // 33: schulkern.core.v1.UpdateStudentRequest.reasons:type_name -> schulkern.core.v1.UpdateStudentRequest.ReasonsEntry
-	2,  // 34: schulkern.core.v1.LinkGuardianRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
-	2,  // 35: schulkern.core.v1.SetGuardianFlagsRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
-	44, // 36: schulkern.core.v1.SetRolesRequest.roles:type_name -> schulkern.core.v1.Role
-	3,  // 37: schulkern.core.v1.MasterDataService.GetDashboard:input_type -> schulkern.core.v1.GetDashboardRequest
-	6,  // 38: schulkern.core.v1.MasterDataService.ListPeople:input_type -> schulkern.core.v1.ListPeopleRequest
-	10, // 39: schulkern.core.v1.MasterDataService.GetPerson:input_type -> schulkern.core.v1.GetPersonRequest
-	16, // 40: schulkern.core.v1.MasterDataService.ListClasses:input_type -> schulkern.core.v1.ListClassesRequest
-	20, // 41: schulkern.core.v1.MasterDataService.CreateStudent:input_type -> schulkern.core.v1.CreateStudentRequest
-	23, // 42: schulkern.core.v1.MasterDataService.CreateStaff:input_type -> schulkern.core.v1.CreateStaffRequest
-	25, // 43: schulkern.core.v1.MasterDataService.UpdateStudent:input_type -> schulkern.core.v1.UpdateStudentRequest
-	27, // 44: schulkern.core.v1.MasterDataService.RemoveCorrection:input_type -> schulkern.core.v1.RemoveCorrectionRequest
-	29, // 45: schulkern.core.v1.MasterDataService.LinkGuardian:input_type -> schulkern.core.v1.LinkGuardianRequest
-	31, // 46: schulkern.core.v1.MasterDataService.SetGuardianFlags:input_type -> schulkern.core.v1.SetGuardianFlagsRequest
-	33, // 47: schulkern.core.v1.MasterDataService.UnlinkGuardian:input_type -> schulkern.core.v1.UnlinkGuardianRequest
-	35, // 48: schulkern.core.v1.MasterDataService.LockAccount:input_type -> schulkern.core.v1.LockAccountRequest
-	37, // 49: schulkern.core.v1.MasterDataService.UnlockAccount:input_type -> schulkern.core.v1.UnlockAccountRequest
-	39, // 50: schulkern.core.v1.MasterDataService.SetRoles:input_type -> schulkern.core.v1.SetRolesRequest
-	4,  // 51: schulkern.core.v1.MasterDataService.GetDashboard:output_type -> schulkern.core.v1.GetDashboardResponse
-	7,  // 52: schulkern.core.v1.MasterDataService.ListPeople:output_type -> schulkern.core.v1.ListPeopleResponse
-	11, // 53: schulkern.core.v1.MasterDataService.GetPerson:output_type -> schulkern.core.v1.GetPersonResponse
-	17, // 54: schulkern.core.v1.MasterDataService.ListClasses:output_type -> schulkern.core.v1.ListClassesResponse
-	22, // 55: schulkern.core.v1.MasterDataService.CreateStudent:output_type -> schulkern.core.v1.CreateStudentResponse
-	24, // 56: schulkern.core.v1.MasterDataService.CreateStaff:output_type -> schulkern.core.v1.CreateStaffResponse
-	26, // 57: schulkern.core.v1.MasterDataService.UpdateStudent:output_type -> schulkern.core.v1.UpdateStudentResponse
-	28, // 58: schulkern.core.v1.MasterDataService.RemoveCorrection:output_type -> schulkern.core.v1.RemoveCorrectionResponse
-	30, // 59: schulkern.core.v1.MasterDataService.LinkGuardian:output_type -> schulkern.core.v1.LinkGuardianResponse
-	32, // 60: schulkern.core.v1.MasterDataService.SetGuardianFlags:output_type -> schulkern.core.v1.SetGuardianFlagsResponse
-	34, // 61: schulkern.core.v1.MasterDataService.UnlinkGuardian:output_type -> schulkern.core.v1.UnlinkGuardianResponse
-	36, // 62: schulkern.core.v1.MasterDataService.LockAccount:output_type -> schulkern.core.v1.LockAccountResponse
-	38, // 63: schulkern.core.v1.MasterDataService.UnlockAccount:output_type -> schulkern.core.v1.UnlockAccountResponse
-	40, // 64: schulkern.core.v1.MasterDataService.SetRoles:output_type -> schulkern.core.v1.SetRolesResponse
-	51, // [51:65] is the sub-list for method output_type
-	37, // [37:51] is the sub-list for method input_type
-	37, // [37:37] is the sub-list for extension type_name
-	37, // [37:37] is the sub-list for extension extendee
-	0,  // [0:37] is the sub-list for field type_name
+	20, // 28: schulkern.core.v1.ListClassesResponse.teachers:type_name -> schulkern.core.v1.StaffRef
+	19, // 29: schulkern.core.v1.ListClassesResponse.sites:type_name -> schulkern.core.v1.SiteRef
+	46, // 30: schulkern.core.v1.CreateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
+	22, // 31: schulkern.core.v1.CreateStudentRequest.guardians:type_name -> schulkern.core.v1.NewGuardian
+	45, // 32: schulkern.core.v1.CreateStaffRequest.roles:type_name -> schulkern.core.v1.Role
+	46, // 33: schulkern.core.v1.UpdateStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
+	43, // 34: schulkern.core.v1.UpdateStudentRequest.reasons:type_name -> schulkern.core.v1.UpdateStudentRequest.ReasonsEntry
+	2,  // 35: schulkern.core.v1.LinkGuardianRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
+	2,  // 36: schulkern.core.v1.SetGuardianFlagsRequest.flags:type_name -> schulkern.core.v1.GuardianFlags
+	45, // 37: schulkern.core.v1.SetRolesRequest.roles:type_name -> schulkern.core.v1.Role
+	3,  // 38: schulkern.core.v1.MasterDataService.GetDashboard:input_type -> schulkern.core.v1.GetDashboardRequest
+	6,  // 39: schulkern.core.v1.MasterDataService.ListPeople:input_type -> schulkern.core.v1.ListPeopleRequest
+	10, // 40: schulkern.core.v1.MasterDataService.GetPerson:input_type -> schulkern.core.v1.GetPersonRequest
+	16, // 41: schulkern.core.v1.MasterDataService.ListClasses:input_type -> schulkern.core.v1.ListClassesRequest
+	21, // 42: schulkern.core.v1.MasterDataService.CreateStudent:input_type -> schulkern.core.v1.CreateStudentRequest
+	24, // 43: schulkern.core.v1.MasterDataService.CreateStaff:input_type -> schulkern.core.v1.CreateStaffRequest
+	26, // 44: schulkern.core.v1.MasterDataService.UpdateStudent:input_type -> schulkern.core.v1.UpdateStudentRequest
+	28, // 45: schulkern.core.v1.MasterDataService.RemoveCorrection:input_type -> schulkern.core.v1.RemoveCorrectionRequest
+	30, // 46: schulkern.core.v1.MasterDataService.LinkGuardian:input_type -> schulkern.core.v1.LinkGuardianRequest
+	32, // 47: schulkern.core.v1.MasterDataService.SetGuardianFlags:input_type -> schulkern.core.v1.SetGuardianFlagsRequest
+	34, // 48: schulkern.core.v1.MasterDataService.UnlinkGuardian:input_type -> schulkern.core.v1.UnlinkGuardianRequest
+	36, // 49: schulkern.core.v1.MasterDataService.LockAccount:input_type -> schulkern.core.v1.LockAccountRequest
+	38, // 50: schulkern.core.v1.MasterDataService.UnlockAccount:input_type -> schulkern.core.v1.UnlockAccountRequest
+	40, // 51: schulkern.core.v1.MasterDataService.SetRoles:input_type -> schulkern.core.v1.SetRolesRequest
+	4,  // 52: schulkern.core.v1.MasterDataService.GetDashboard:output_type -> schulkern.core.v1.GetDashboardResponse
+	7,  // 53: schulkern.core.v1.MasterDataService.ListPeople:output_type -> schulkern.core.v1.ListPeopleResponse
+	11, // 54: schulkern.core.v1.MasterDataService.GetPerson:output_type -> schulkern.core.v1.GetPersonResponse
+	17, // 55: schulkern.core.v1.MasterDataService.ListClasses:output_type -> schulkern.core.v1.ListClassesResponse
+	23, // 56: schulkern.core.v1.MasterDataService.CreateStudent:output_type -> schulkern.core.v1.CreateStudentResponse
+	25, // 57: schulkern.core.v1.MasterDataService.CreateStaff:output_type -> schulkern.core.v1.CreateStaffResponse
+	27, // 58: schulkern.core.v1.MasterDataService.UpdateStudent:output_type -> schulkern.core.v1.UpdateStudentResponse
+	29, // 59: schulkern.core.v1.MasterDataService.RemoveCorrection:output_type -> schulkern.core.v1.RemoveCorrectionResponse
+	31, // 60: schulkern.core.v1.MasterDataService.LinkGuardian:output_type -> schulkern.core.v1.LinkGuardianResponse
+	33, // 61: schulkern.core.v1.MasterDataService.SetGuardianFlags:output_type -> schulkern.core.v1.SetGuardianFlagsResponse
+	35, // 62: schulkern.core.v1.MasterDataService.UnlinkGuardian:output_type -> schulkern.core.v1.UnlinkGuardianResponse
+	37, // 63: schulkern.core.v1.MasterDataService.LockAccount:output_type -> schulkern.core.v1.LockAccountResponse
+	39, // 64: schulkern.core.v1.MasterDataService.UnlockAccount:output_type -> schulkern.core.v1.UnlockAccountResponse
+	41, // 65: schulkern.core.v1.MasterDataService.SetRoles:output_type -> schulkern.core.v1.SetRolesResponse
+	52, // [52:66] is the sub-list for method output_type
+	38, // [38:52] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_people_proto_init() }
@@ -3323,7 +3410,7 @@ func file_schulkern_core_v1_people_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_people_proto_rawDesc), len(file_schulkern_core_v1_people_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   41,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

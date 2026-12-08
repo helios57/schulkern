@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import type { SchoolClass } from '../../../gen/schulkern/core/v1/people';
 import type { SaveSchoolSettingsRequest } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -9,9 +11,20 @@ import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { checked, value } from '../people/labels';
 import { CalendarDraft, CalendarErrors, checkCalendar, draftOf, holidayDates, yearDates, yearLabel } from './calendar';
+import {
+  MAX_LIST_NAME,
+  NameDraft,
+  SubjectDraft,
+  listKey,
+  nameErrors,
+  proposePrefix,
+  rowNamed,
+  subjectErrors,
+} from './lists';
 import { SettingsApi } from './settings.api';
+import { DAY_SHORT, gridSummary } from './time-windows';
 
-type Section = 'school' | 'calendar' | 'signIn';
+type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites';
 
 /** The grades the login can start from (HarmoS): 5. to 9. Klasse; 9 is OS 7, the default. */
 export const LOGIN_GRADES: readonly number[] = [7, 8, 9, 10, 11];
@@ -44,11 +57,15 @@ interface SignInDraft {
   grade: number;
 }
 
-/** A refusal of the server as the form shows it: at its field, or below the form. */
+/** A refusal of the server as the form shows it: at its field, at a list's row, or below the form. */
 interface ServerError {
   key: I18nKey;
   params?: Readonly<Record<string, string>>;
   field?: FormField;
+  /** The row of a list the refusal names. */
+  row?: number;
+  /** At a subject's prefix rather than its name. */
+  prefix?: boolean;
 }
 
 /**
@@ -56,12 +73,13 @@ interface ServerError {
  * short name and privacy notice; the school year with its holidays; the sign-in methods and the grade
  * from which students get their own login. Each card is read first and edited after *Bearbeiten*; one
  * card is edited at a time, *Abbrechen* drops the edit, *Speichern* saves that section and says when.
- * The languages, rooms, subjects, workload bands and the links to the time windows, the theme and the
- * audit trail join with their slices.
+ * Slice 1B.2 adds the rooms, the subjects with their code prefix, the sites with the classes and rooms
+ * on each (UJ-17.S50, S51, S62) and the link to the time windows. The languages, workload bands and the
+ * links to the theme and the audit trail join with their slices.
  */
 @Component({
   selector: 'sk-settings-page',
-  imports: [Button, Chip, Field, Icon, Input],
+  imports: [RouterLink, Button, Chip, Field, Icon, Input],
   templateUrl: './settings.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +94,7 @@ export class SettingsPage {
   protected readonly maxName = MAX_NAME;
   protected readonly maxShortName = MAX_SHORT_NAME;
   protected readonly holidayDates = holidayDates;
+  protected readonly maxListName = MAX_LIST_NAME;
 
   protected readonly settings = this.api.settings;
   protected readonly failed = signal(false);
@@ -122,6 +141,35 @@ export class SettingsPage {
       e.privacyUrl = 'settings.error.privacy';
     return e;
   });
+  protected readonly rooms = signal<readonly NameDraft[]>([]);
+  protected readonly subjects = signal<readonly SubjectDraft[]>([]);
+  protected readonly sites = signal<readonly NameDraft[]>([]);
+  /** The site chosen for each class and room (by ID) in the sites form. */
+  protected readonly classSites = signal<Readonly<Record<string, string>>>({});
+  protected readonly roomSites = signal<Readonly<Record<string, string>>>({});
+  /** The classes of the current school year with their sites. */
+  protected readonly classes = signal<readonly SchoolClass[]>([]);
+  /** Sites are shown from two on (REQ-CUST-GOV-024). */
+  protected readonly multiSite = computed(() => (this.settings()?.sites.length ?? 0) >= 2);
+  protected readonly siteName = computed(() => {
+    const names = new Map((this.settings()?.sites ?? []).map((x) => [x.id, x.name]));
+    return (id: string) => names.get(id) ?? '';
+  });
+  protected readonly roomErrors = computed(() => nameErrors(this.rooms(), this.tried(), 'settings.rooms.duplicate'));
+  protected readonly siteErrors = computed(() => nameErrors(this.sites(), this.tried(), 'settings.sites.duplicate'));
+  protected readonly subjectCheck = computed(() => subjectErrors(this.subjects(), this.tried()));
+  /** The weekly grid in one line for the link to the time windows. */
+  protected readonly gridLine = computed(() => {
+    const windows = this.settings()?.timeWindows ?? [];
+    if (!windows.length) return this.i18n.t('settings.tw.none');
+    return gridSummary(
+      windows,
+      (d) => this.i18n.t(DAY_SHORT[d]!),
+      (n, blocks) =>
+        blocks.length ? this.i18n.t('settings.tw.line.blocks', { n, blocks: blocks.join(', ') }) : String(n),
+    );
+  });
+
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
 
@@ -130,6 +178,19 @@ export class SettingsPage {
       console.warn('the settings did not load', error);
       this.failed.set(true);
     });
+    // The classes and their sites: again whenever the settings change (a site save moves classes).
+    effect(() => {
+      if (!this.settings()) return;
+      untracked(() => void this.loadClasses());
+    });
+  }
+
+  private async loadClasses(): Promise<void> {
+    try {
+      this.classes.set((await this.api.classes()).classes);
+    } catch (error) {
+      console.warn('the classes did not load', error);
+    }
   }
 
   /** The error at a field: the form's own check once saving was tried, else what the server refused. */
@@ -152,8 +213,18 @@ export class SettingsPage {
   /** A refusal of the server that has no field of its own: below the form. */
   protected readonly formError = computed(() => {
     const server = this.serverError();
-    return server && !server.field ? server : null;
+    return server && !server.field && server.row === undefined ? server : null;
   });
+
+  /** The error at a row of a list: the form's own check, else the server's refusal of that row. */
+  protected rowError(errors: Readonly<Record<number, I18nKey>>, key: number, prefix = false): string | undefined {
+    const own = errors[key];
+    if (own) return this.i18n.t(own);
+    const server = this.serverError();
+    return server && server.row === key && !!server.prefix === prefix
+      ? this.i18n.t(server.key, server.params)
+      : undefined;
+  }
 
   protected gradeLabel(grade: number): string {
     return grade === OS_START
@@ -180,14 +251,92 @@ export class SettingsPage {
       const draft = draftOf(s.calendar);
       this.nextHoliday = draft.holidays.length + 1;
       this.calendar.set(draft);
-    } else {
+    } else if (section === 'signIn') {
       this.signIn.set({
         microsoft: !!s.signIn?.microsoft,
         google: !!s.signIn?.google,
         grade: s.signIn?.loginGrade || OS_START,
       });
+    } else if (section === 'rooms') {
+      this.rooms.set(s.rooms.map((r) => ({ key: listKey(), id: r.id, name: r.name, inUse: r.inUse })));
+    } else if (section === 'subjects') {
+      this.subjects.set(
+        s.subjects.map((x) => ({
+          key: listKey(),
+          id: x.id,
+          name: x.name,
+          prefix: x.prefix,
+          touched: true,
+          inUse: x.inUse,
+        })),
+      );
+    } else {
+      this.sites.set(s.sites.map((x) => ({ key: listKey(), id: x.id, name: x.name, inUse: x.inUse })));
+      this.classSites.set(Object.fromEntries(this.classes().map((c) => [c.id, c.siteId])));
+      this.roomSites.set(Object.fromEntries(s.rooms.map((r) => [r.id, r.siteId])));
     }
     this.editing.set(section);
+  }
+
+  protected setRoom(key: number, name: string): void {
+    this.rooms.update((rows) => rows.map((r) => (r.key === key ? { ...r, name } : r)));
+    this.serverError.set(null);
+  }
+
+  protected addRoom(): void {
+    this.rooms.update((rows) => [...rows, { key: listKey(), id: '', name: '', inUse: false }]);
+  }
+
+  protected removeRoom(key: number): void {
+    this.rooms.update((rows) => rows.filter((r) => r.key !== key || r.inUse));
+  }
+
+  protected setSubject(key: number, patch: { name?: string; prefix?: string }): void {
+    this.subjects.update((rows) =>
+      rows.map((r) => {
+        if (r.key !== key) return r;
+        if (patch.prefix !== undefined) return { ...r, prefix: patch.prefix.toUpperCase(), touched: true };
+        const name = patch.name ?? r.name;
+        return { ...r, name, prefix: r.id || r.touched ? r.prefix : proposePrefix(name) };
+      }),
+    );
+    this.serverError.set(null);
+  }
+
+  protected addSubject(): void {
+    this.subjects.update((rows) => [
+      ...rows,
+      { key: listKey(), id: '', name: '', prefix: '', touched: false, inUse: false },
+    ]);
+  }
+
+  protected removeSubject(key: number): void {
+    this.subjects.update((rows) => rows.filter((r) => r.key !== key || r.inUse));
+  }
+
+  protected setSite(key: number, name: string): void {
+    this.sites.update((rows) => rows.map((r) => (r.key === key ? { ...r, name } : r)));
+    this.serverError.set(null);
+  }
+
+  protected addSite(): void {
+    this.sites.update((rows) => [...rows, { key: listKey(), id: '', name: '', inUse: false }]);
+  }
+
+  protected removeSite(key: number): void {
+    this.sites.update((rows) => rows.filter((r) => r.key !== key || r.inUse));
+  }
+
+  protected placeClass(id: string, site: string): void {
+    this.classSites.update((m) => ({ ...m, [id]: site }));
+  }
+
+  protected placeRoom(id: string, site: string): void {
+    this.roomSites.update((m) => ({ ...m, [id]: site }));
+  }
+
+  protected entryLabel(name: string, fallback: I18nKey): string {
+    return name.trim() || this.i18n.t(fallback);
   }
 
   protected cancel(): void {
@@ -248,12 +397,74 @@ export class SettingsPage {
         section: { $case: 'calendar', calendar },
       });
     }
+    if (section === 'rooms') {
+      if (Object.keys(this.roomErrors()).length > 0) return Promise.resolve();
+      const rooms = this.rooms().map((r) => ({ id: r.id, name: r.name.trim(), siteId: '', inUse: false }));
+      return this.send(section, {
+        idempotencyKey: this.key,
+        expectedVersion: this.openedVersion,
+        section: { $case: 'rooms', rooms: { rooms } },
+      });
+    }
+    if (section === 'subjects') {
+      const check = this.subjectCheck();
+      if (Object.keys(check.name).length > 0 || Object.keys(check.prefix).length > 0) return Promise.resolve();
+      const subjects = this.subjects().map((x) => ({
+        id: x.id,
+        name: x.name.trim(),
+        prefix: x.prefix.trim().toUpperCase(),
+        inUse: false,
+      }));
+      return this.send(section, {
+        idempotencyKey: this.key,
+        expectedVersion: this.openedVersion,
+        section: { $case: 'subjects', subjects: { subjects } },
+      });
+    }
+    if (section === 'sites') {
+      if (Object.keys(this.siteErrors()).length > 0) return Promise.resolve();
+      const s = this.settings();
+      const saved = new Set((s?.sites ?? []).map((x) => x.id));
+      const kept = new Set(this.sites().map((x) => x.id));
+      const moved = (chosen: Readonly<Record<string, string>>, current: (id: string) => string) =>
+        Object.entries(chosen)
+          .filter(([id, site]) => site && saved.has(site) && kept.has(site) && site !== current(id))
+          .map(([id, siteId]) => ({ id, siteId }));
+      const classSite = new Map(this.classes().map((c) => [c.id, c.siteId]));
+      const roomSite = new Map((s?.rooms ?? []).map((r) => [r.id, r.siteId]));
+      return this.send(section, {
+        idempotencyKey: this.key,
+        expectedVersion: this.openedVersion,
+        section: {
+          $case: 'sites',
+          sites: {
+            sites: this.sites().map((x) => ({ id: x.id, name: x.name.trim(), inUse: false })),
+            classes: moved(this.classSites(), (id) => classSite.get(id) ?? ''),
+            rooms: moved(this.roomSites(), (id) => roomSite.get(id) ?? ''),
+          },
+        },
+      });
+    }
     const d = this.signIn();
     return this.send(section, {
       idempotencyKey: this.key,
       expectedVersion: this.openedVersion,
       section: { $case: 'signIn', signIn: { microsoft: d.microsoft, google: d.google, loginGrade: d.grade } },
     });
+  }
+
+  /** A list refusal that names an entry goes to that entry's row. */
+  private atRow(fallback: ServerError, error: unknown): ServerError {
+    if (!(error instanceof GrpcError) || error.code !== GrpcStatus.INVALID_ARGUMENT) return fallback;
+    const [what, ...rest] = error.message.split(':');
+    const found = ROW_ERRORS[what ?? ''];
+    if (!found) return fallback;
+    const name = rest.join(':');
+    const rows: readonly NameDraft[] =
+      found.list === 'rooms' ? this.rooms() : found.list === 'subjects' ? this.subjects() : this.sites();
+    const prefixRow = found.prefix ? this.subjects().find((x) => x.prefix.toUpperCase() === name) : undefined;
+    const row = prefixRow ?? rowNamed(rows, name);
+    return row ? { key: found.key, row: row.key, prefix: found.prefix } : { key: found.key };
   }
 
   private async send(section: Section, request: SaveSchoolSettingsRequest): Promise<void> {
@@ -272,13 +483,24 @@ export class SettingsPage {
         this.stale.set(section);
         await this.api.load().catch(() => undefined);
       } else {
-        this.serverError.set(serverErrorOf(error));
+        this.serverError.set(this.atRow(serverErrorOf(error), error));
       }
     } finally {
       this.saving.set(false);
     }
   }
 }
+
+/** The list refusals that name an entry ("room_duplicate:Atelier"): the message and where it goes. */
+const ROW_ERRORS: Readonly<Record<string, { key: I18nKey; list: 'rooms' | 'subjects' | 'sites'; prefix?: boolean }>> = {
+  room_duplicate: { key: 'settings.rooms.duplicate', list: 'rooms' },
+  subject_duplicate: { key: 'settings.subjects.duplicate', list: 'subjects' },
+  subject_prefix: { key: 'settings.subjects.prefixFormat', list: 'subjects', prefix: true },
+  subject_prefix_duplicate: { key: 'settings.subjects.prefixTaken', list: 'subjects', prefix: true },
+  subject_prefix_fixed: { key: 'settings.subjects.prefixFixed', list: 'subjects', prefix: true },
+  site_duplicate: { key: 'settings.sites.duplicate', list: 'sites' },
+  site_in_use: { key: 'settings.sites.inUse', list: 'sites' },
+};
 
 /** What the form says to a refusal of the server, by the field it names (INVALID_ARGUMENT). */
 const FIELD_ERRORS: Readonly<Record<string, ServerError>> = {

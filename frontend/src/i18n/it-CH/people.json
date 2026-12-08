@@ -373,5 +373,19 @@
   "import.notInvited.waves": "Gli inviti partono solo con un'ondata.",
   "import.toInvitations": "Agli inviti",
   "import.toPeople": "All'elenco delle persone",
-  "import.restart": "Nuova sincronizzazione"
+  "import.restart": "Nuova sincronizzazione",
+  "filter.site": "Sede",
+  "filter.allSites": "Tutte le sedi",
+  "audit.settings.time_windows": "Fasce orarie",
+  "audit.room.added": "Aula aggiunta: {name}",
+  "audit.room.renamed": "Aula rinominata: {before} → {after}",
+  "audit.room.removed": "Aula rimossa: {name}",
+  "audit.subject.added": "Materia aggiunta: {name}",
+  "audit.subject.renamed": "Materia rinominata: {before} → {after}",
+  "audit.subject.removed": "Materia rimossa: {name}",
+  "audit.site.added": "Sede aggiunta: {name}",
+  "audit.site.renamed": "Sede rinominata: {before} → {after}",
+  "audit.site.removed": "Sede rimossa: {name}",
+  "audit.classSite": "Classe {name}: sede {before} → {after}",
+  "audit.roomSite": "Aula {name}: sede {before} → {after}"
 }

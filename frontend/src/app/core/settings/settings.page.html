@@ -14,6 +14,17 @@
 }
 
 @if (settings(); as s) {
+  <nav class="sk-st-links" [attr.aria-label]="i18n.t('settings.more')">
+    <a class="sk-row sk-st-link" routerLink="/settings/time-windows" data-e2e="settings.timeWindows">
+      <sk-icon name="clock" />
+      <span class="sk-grow">
+        <span class="sk-strong sk-block">{{ i18n.t('settings.tw.title') }}</span>
+        <span class="sk-xs sk-muted sk-block" data-e2e="settings.timeWindows.summary">{{ gridLine() }}</span>
+      </span>
+      <sk-icon name="chevron" />
+    </a>
+  </nav>
+
   <div class="sk-cols">
     <div class="sk-st-col">
       <!-- Schule -->
@@ -396,6 +407,364 @@
             {{ i18n.t('settings.saved', { time: saved()!.time }) }}
           }
         </div>
+      </section>
+
+      <!-- Räume -->
+      <section class="sk-card sk-st-card" aria-labelledby="st-t-rooms" data-e2e="settings.rooms">
+        <div class="sk-st-head">
+          <h2 class="sk-h3" id="st-t-rooms">{{ i18n.t('settings.rooms.title') }}</h2>
+          @if (editing() !== 'rooms') {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-st-edit"
+              [attr.aria-label]="i18n.t('settings.rooms.edit')"
+              [disabled]="editing() !== null"
+              (click)="open('rooms')"
+              data-e2e="settings.rooms.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          }
+        </div>
+        @if (editing() === 'rooms') {
+          <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('rooms')">
+            <ul class="sk-st-edit-list" [attr.aria-label]="i18n.t('settings.rooms.edit')">
+              @for (r of rooms(); track r.key) {
+                <li class="sk-st-entry" data-e2e="settings.room">
+                  <sk-field [label]="i18n.t('settings.rooms.name')" [error]="rowError(roomErrors(), r.key)">
+                    <input
+                      skInput
+                      type="text"
+                      autocomplete="off"
+                      [attr.maxlength]="maxListName"
+                      [value]="r.name"
+                      (input)="setRoom(r.key, value($event))"
+                      data-e2e="settings.room.name"
+                    />
+                  </sk-field>
+                  <span class="sk-st-use">
+                    @if (r.inUse) {
+                      <span class="sk-xs sk-muted">{{ i18n.t('settings.list.inUse') }}</span>
+                    } @else {
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--icon"
+                        [attr.aria-label]="
+                          i18n.t('settings.list.remove', { name: entryLabel(r.name, 'settings.rooms.new') })
+                        "
+                        (click)="removeRoom(r.key)"
+                        data-e2e="settings.room.remove"
+                      >
+                        <sk-icon name="trash" />
+                      </button>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+            <button skButton class="sk-self-start" (click)="addRoom()" data-e2e="settings.rooms.add">
+              <sk-icon name="plus" />{{ i18n.t('settings.rooms.add') }}
+            </button>
+            <div class="sk-notice-line" role="note">
+              <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
+            </div>
+            @if (formError(); as e) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.rooms.failed">{{ i18n.t(e.key, e.params) }}</p>
+            }
+            <div class="sk-actions">
+              <button skButton (click)="cancel()" data-e2e="settings.rooms.cancel">
+                {{ i18n.t('settings.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.rooms.save">
+                {{ i18n.t('settings.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          @if (s.rooms.length) {
+            <ul class="sk-st-chips" [attr.aria-label]="i18n.t('settings.rooms.title')">
+              @for (r of s.rooms; track r.id) {
+                <li skChip data-e2e="settings.rooms.item">{{ r.name }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="settings.rooms.none">{{ i18n.t('settings.rooms.none') }}</p>
+          }
+        }
+        @if (stale() === 'rooms') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.rooms.stale">
+            {{ i18n.t('settings.error.stale') }}
+          </p>
+        }
+        <div class="sk-xs sk-muted" role="status" data-e2e="settings.rooms.saved">
+          @if (saved()?.section === 'rooms') {
+            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
+          }
+        </div>
+        <p class="sk-help sk-m0">{{ i18n.t('settings.rooms.help') }}</p>
+      </section>
+
+      <!-- Fächer -->
+      <section class="sk-card sk-st-card" aria-labelledby="st-t-subjects" data-e2e="settings.subjects">
+        <div class="sk-st-head">
+          <h2 class="sk-h3" id="st-t-subjects">{{ i18n.t('settings.subjects.title') }}</h2>
+          @if (editing() !== 'subjects') {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-st-edit"
+              [attr.aria-label]="i18n.t('settings.subjects.edit')"
+              [disabled]="editing() !== null"
+              (click)="open('subjects')"
+              data-e2e="settings.subjects.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          }
+        </div>
+        @if (editing() === 'subjects') {
+          <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('subjects')">
+            <ul class="sk-st-edit-list" [attr.aria-label]="i18n.t('settings.subjects.edit')">
+              @for (x of subjects(); track x.key) {
+                <li class="sk-st-entry" data-e2e="settings.subject">
+                  <sk-field [label]="i18n.t('settings.subjects.name')" [error]="rowError(subjectCheck().name, x.key)">
+                    <input
+                      skInput
+                      type="text"
+                      autocomplete="off"
+                      [attr.maxlength]="maxListName"
+                      [value]="x.name"
+                      (input)="setSubject(x.key, { name: value($event) })"
+                      data-e2e="settings.subject.name"
+                    />
+                  </sk-field>
+                  <sk-field
+                    class="sk-st-prefix"
+                    [label]="i18n.t('settings.subjects.prefix')"
+                    [error]="rowError(subjectCheck().prefix, x.key, true)"
+                  >
+                    <input
+                      skInput
+                      class="sk-num"
+                      type="text"
+                      autocomplete="off"
+                      maxlength="3"
+                      [readOnly]="!!x.id"
+                      [value]="x.prefix"
+                      (input)="setSubject(x.key, { prefix: value($event) })"
+                      data-e2e="settings.subject.prefix"
+                    />
+                  </sk-field>
+                  <span class="sk-st-use">
+                    @if (x.inUse) {
+                      <span class="sk-xs sk-muted">{{ i18n.t('settings.list.inUse') }}</span>
+                    } @else {
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--icon"
+                        [attr.aria-label]="
+                          i18n.t('settings.list.remove', { name: entryLabel(x.name, 'settings.subjects.new') })
+                        "
+                        (click)="removeSubject(x.key)"
+                        data-e2e="settings.subject.remove"
+                      >
+                        <sk-icon name="trash" />
+                      </button>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+            <p class="sk-help sk-m0">{{ i18n.t('settings.subjects.fixed') }}</p>
+            <button skButton class="sk-self-start" (click)="addSubject()" data-e2e="settings.subjects.add">
+              <sk-icon name="plus" />{{ i18n.t('settings.subjects.add') }}
+            </button>
+            <div class="sk-notice-line" role="note">
+              <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
+            </div>
+            @if (formError(); as e) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.subjects.failed">
+                {{ i18n.t(e.key, e.params) }}
+              </p>
+            }
+            <div class="sk-actions">
+              <button skButton (click)="cancel()" data-e2e="settings.subjects.cancel">
+                {{ i18n.t('settings.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.subjects.save">
+                {{ i18n.t('settings.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          @if (s.subjects.length) {
+            <ul class="sk-st-grid sk-sm" [attr.aria-label]="i18n.t('settings.subjects.list')">
+              @for (x of s.subjects; track x.id) {
+                <li data-e2e="settings.subjects.item">
+                  <span data-e2e="settings.subjects.item.name">{{ x.name }}</span> ·
+                  <span class="sk-strong sk-num" data-e2e="settings.subjects.item.prefix">{{ x.prefix }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="settings.subjects.none">{{ i18n.t('settings.subjects.none') }}</p>
+          }
+        }
+        @if (stale() === 'subjects') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.subjects.stale">
+            {{ i18n.t('settings.error.stale') }}
+          </p>
+        }
+        <div class="sk-xs sk-muted" role="status" data-e2e="settings.subjects.saved">
+          @if (saved()?.section === 'subjects') {
+            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
+          }
+        </div>
+        <p class="sk-help sk-m0">{{ i18n.t('settings.subjects.help') }}</p>
+      </section>
+
+      <!-- Standorte -->
+      <section class="sk-card sk-st-card" aria-labelledby="st-t-sites" data-e2e="settings.sites">
+        <div class="sk-st-head">
+          <h2 class="sk-h3" id="st-t-sites">{{ i18n.t('settings.sites.title') }}</h2>
+          @if (editing() !== 'sites') {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-st-edit"
+              [attr.aria-label]="i18n.t('settings.sites.edit')"
+              [disabled]="editing() !== null"
+              (click)="open('sites')"
+              data-e2e="settings.sites.edit"
+            >
+              {{ i18n.t('settings.edit') }}
+            </button>
+          }
+        </div>
+        @if (editing() === 'sites') {
+          <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('sites')">
+            <ul class="sk-st-edit-list" [attr.aria-label]="i18n.t('settings.sites.edit')">
+              @for (x of sites(); track x.key) {
+                <li class="sk-st-entry" data-e2e="settings.site">
+                  <sk-field [label]="i18n.t('settings.sites.name')" [error]="rowError(siteErrors(), x.key)">
+                    <input
+                      skInput
+                      type="text"
+                      autocomplete="off"
+                      [attr.maxlength]="maxListName"
+                      [value]="x.name"
+                      (input)="setSite(x.key, value($event))"
+                      data-e2e="settings.site.name"
+                    />
+                  </sk-field>
+                  <span class="sk-st-use">
+                    @if (x.inUse) {
+                      <span class="sk-xs sk-muted">{{ i18n.t('settings.list.inUse') }}</span>
+                    } @else {
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--icon"
+                        [attr.aria-label]="
+                          i18n.t('settings.list.remove', { name: entryLabel(x.name, 'settings.sites.new') })
+                        "
+                        (click)="removeSite(x.key)"
+                        data-e2e="settings.site.remove"
+                      >
+                        <sk-icon name="trash" />
+                      </button>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+            <button skButton class="sk-self-start" (click)="addSite()" data-e2e="settings.sites.add">
+              <sk-icon name="plus" />{{ i18n.t('settings.sites.add') }}
+            </button>
+            @if (multiSite()) {
+              <fieldset class="sk-st-set" data-e2e="settings.sites.classes">
+                <legend class="sk-label">{{ i18n.t('settings.sites.classes') }}</legend>
+                <ul class="sk-st-edit-list">
+                  @for (c of classes(); track c.id) {
+                    <li data-e2e="settings.sites.class">
+                      <sk-field [label]="c.name">
+                        <select skInput (change)="placeClass(c.id, value($event))" data-e2e="settings.sites.class.site">
+                          @for (x of s.sites; track x.id) {
+                            <option [value]="x.id" [selected]="classSites()[c.id] === x.id">{{ x.name }}</option>
+                          }
+                        </select>
+                      </sk-field>
+                    </li>
+                  }
+                </ul>
+              </fieldset>
+              <fieldset class="sk-st-set" data-e2e="settings.sites.rooms">
+                <legend class="sk-label">{{ i18n.t('settings.sites.rooms') }}</legend>
+                <ul class="sk-st-edit-list">
+                  @for (r of s.rooms; track r.id) {
+                    <li data-e2e="settings.sites.room">
+                      <sk-field [label]="r.name">
+                        <select skInput (change)="placeRoom(r.id, value($event))" data-e2e="settings.sites.room.site">
+                          @for (x of s.sites; track x.id) {
+                            <option [value]="x.id" [selected]="roomSites()[r.id] === x.id">{{ x.name }}</option>
+                          }
+                        </select>
+                      </sk-field>
+                    </li>
+                  }
+                </ul>
+              </fieldset>
+            }
+            <div class="sk-notice-line" role="note">
+              <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
+            </div>
+            @if (formError(); as e) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.sites.failed">{{ i18n.t(e.key, e.params) }}</p>
+            }
+            <div class="sk-actions">
+              <button skButton (click)="cancel()" data-e2e="settings.sites.cancel">
+                {{ i18n.t('settings.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.sites.save">
+                {{ i18n.t('settings.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          @if (multiSite()) {
+            <ul class="sk-st-chips" [attr.aria-label]="i18n.t('settings.sites.title')">
+              @for (x of s.sites; track x.id) {
+                <li skChip data-e2e="settings.sites.item">{{ x.name }}</li>
+              }
+            </ul>
+            <dl class="sk-kv">
+              @for (c of classes(); track c.id) {
+                <dt data-e2e="settings.sites.class.name">{{ c.name }}</dt>
+                <dd data-e2e="settings.sites.class.value">{{ siteName()(c.siteId) }}</dd>
+              }
+              @for (r of s.rooms; track r.id) {
+                <dt data-e2e="settings.sites.room.name">{{ r.name }}</dt>
+                <dd data-e2e="settings.sites.room.value">{{ siteName()(r.siteId) }}</dd>
+              }
+            </dl>
+          } @else {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="settings.sites.single">{{ i18n.t('settings.sites.single') }}</p>
+          }
+        }
+        @if (stale() === 'sites') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.sites.stale">
+            {{ i18n.t('settings.error.stale') }}
+          </p>
+        }
+        <div class="sk-xs sk-muted" role="status" data-e2e="settings.sites.saved">
+          @if (saved()?.section === 'sites') {
+            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
+          }
+        </div>
+        <p class="sk-help sk-m0">{{ i18n.t('settings.sites.help') }}</p>
       </section>
     </div>
   </div>

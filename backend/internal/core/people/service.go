@@ -152,9 +152,12 @@ func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest)
 	if req.GetClassId() != "" && !isUUID(req.GetClassId()) {
 		return nil, status.Error(codes.InvalidArgument, "class_id")
 	}
+	if req.GetSiteId() != "" && !isUUID(req.GetSiteId()) {
+		return nil, status.Error(codes.InvalidArgument, "site_id")
+	}
 	today := s.today()
 	rows, matched, err := List(ctx, s.pool, today, Filter{
-		Kind: kind, Query: req.GetQuery(), ClassID: req.GetClassId(), Status: statusOf(req.GetStatus()), Limit: int(req.GetLimit()),
+		Kind: kind, Query: req.GetQuery(), ClassID: req.GetClassId(), SiteID: req.GetSiteId(), Status: statusOf(req.GetStatus()), Limit: int(req.GetLimit()),
 	})
 	if err != nil {
 		return nil, s.internal("the people list")
@@ -202,9 +205,16 @@ func (s *Service) ListClasses(ctx context.Context, _ *corev1.ListClassesRequest)
 	if err != nil {
 		return nil, s.internal("the classes")
 	}
+	sites, err := Sites(ctx, s.pool)
+	if err != nil {
+		return nil, s.internal("the sites")
+	}
 	out := &corev1.ListClassesResponse{}
 	for _, c := range classes {
-		out.Classes = append(out.Classes, &corev1.SchoolClass{Id: c.ID, Name: c.Name, ClassTeacherId: c.ClassTeacherID, ClassTeacherName: c.ClassTeacherName})
+		out.Classes = append(out.Classes, &corev1.SchoolClass{Id: c.ID, Name: c.Name, ClassTeacherId: c.ClassTeacherID, ClassTeacherName: c.ClassTeacherName, SiteId: c.SiteID})
+	}
+	for _, x := range sites {
+		out.Sites = append(out.Sites, &corev1.SiteRef{Id: x.ID, Name: x.Name})
 	}
 	for _, t := range teachers {
 		out.Teachers = append(out.Teachers, &corev1.StaffRef{Id: t.ID, Name: t.Name})

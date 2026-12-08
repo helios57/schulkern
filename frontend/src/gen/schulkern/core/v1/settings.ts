@@ -16,8 +16,50 @@ export const protobufFileName = "schulkern/core/v1/settings.proto";
 /**
  * SettingsService: the school's settings (PROTO-CONTRACTS §3, core.v1). REQ-CUST-GOV-024, ADR-22;
  * slice 1B.1 brings the school, the school year with its holidays and the sign-in (UJ-17.S19, S20,
- * S22). Rooms, subjects, time windows and the theme join with their slices.
+ * S22); slice 1B.2 the sites, rooms, subjects and the weekly grid of time windows (REQ-CUST-ACAD-006,
+ * ADR-27; UJ-17.S24, S50, S51, S62, E10). The theme joins with its slice.
  */
+
+export enum TimeWindowKind {
+  TIME_WINDOW_KIND_UNSPECIFIED = 0,
+  /** TIME_WINDOW_KIND_MODULE - Takes offerings. */
+  TIME_WINDOW_KIND_MODULE = 1,
+  /** TIME_WINDOW_KIND_FIXED - A labelled block such as Coaching: takes no offerings, shown in every week grid. */
+  TIME_WINDOW_KIND_FIXED = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function timeWindowKindFromJSON(object: any): TimeWindowKind {
+  switch (object) {
+    case 0:
+    case "TIME_WINDOW_KIND_UNSPECIFIED":
+      return TimeWindowKind.TIME_WINDOW_KIND_UNSPECIFIED;
+    case 1:
+    case "TIME_WINDOW_KIND_MODULE":
+      return TimeWindowKind.TIME_WINDOW_KIND_MODULE;
+    case 2:
+    case "TIME_WINDOW_KIND_FIXED":
+      return TimeWindowKind.TIME_WINDOW_KIND_FIXED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return TimeWindowKind.UNRECOGNIZED;
+  }
+}
+
+export function timeWindowKindToJSON(object: TimeWindowKind): string {
+  switch (object) {
+    case TimeWindowKind.TIME_WINDOW_KIND_UNSPECIFIED:
+      return "TIME_WINDOW_KIND_UNSPECIFIED";
+    case TimeWindowKind.TIME_WINDOW_KIND_MODULE:
+      return "TIME_WINDOW_KIND_MODULE";
+    case TimeWindowKind.TIME_WINDOW_KIND_FIXED:
+      return "TIME_WINDOW_KIND_FIXED";
+    case TimeWindowKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
 
 /** The school as every page, email and printout names it. */
 export interface SchoolIdentity {
@@ -57,6 +99,55 @@ export interface SignInSettings {
   loginGrade: number;
 }
 
+/** A site of the school (*Standort*). A school with fewer than two sites shows nothing about them. */
+export interface Site {
+  /** Empty for a new one. */
+  id: string;
+  name: string;
+  /** A class or a room belongs to it: it cannot be removed. */
+  inUse: boolean;
+}
+
+/** A room, offered wherever a room is picked. */
+export interface Room {
+  /** Empty for a new one. */
+  id: string;
+  name: string;
+  /** Its site; empty while the school has no site. A new room belongs to the first site. */
+  siteId: string;
+  /** An offering uses it (Phase 2): it can be renamed, not removed. */
+  inUse: boolean;
+}
+
+/** A subject with the three-letter prefix of its module codes (WER-002). */
+export interface Subject {
+  /** Empty for a new one. */
+  id: string;
+  name: string;
+  /** Three letters A–Z; fixed once saved. */
+  prefix: string;
+  /** A module uses it (Phase 2): it can be renamed, not removed. */
+  inUse: boolean;
+}
+
+/** A window of the weekly grid. */
+export interface TimeWindow {
+  /** Empty for a new one. */
+  id: string;
+  /** 1 Monday … 5 Friday. */
+  weekday: number;
+  /** 1, 2, … by start within its day (set by the server). */
+  position: number;
+  /** "HH:MM". */
+  startsAt: string;
+  endsAt: string;
+  kind: TimeWindowKind;
+  /** A fixed block's label; empty for a module window. */
+  label: string;
+  /** An offering uses it (Phase 2). */
+  inUse: boolean;
+}
+
 export interface SchoolSettings {
   school: SchoolIdentity | undefined;
   calendar: SchoolCalendar | undefined;
@@ -65,6 +156,33 @@ export interface SchoolSettings {
     | undefined;
   /** Counts the changes: a client drops a live change that is not newer than what it holds. */
   version: bigint;
+  /** By name. */
+  sites: Site[];
+  rooms: Room[];
+  subjects: Subject[];
+  /** By weekday and position. */
+  timeWindows: TimeWindow[];
+}
+
+export interface RoomList {
+  rooms: Room[];
+}
+
+export interface SubjectList {
+  subjects: Subject[];
+}
+
+/** Puts a class (of the current school year) or a room on a saved site. */
+export interface SiteAssignment {
+  id: string;
+  siteId: string;
+}
+
+/** The sites, and the classes and rooms that move to another (saved) site. */
+export interface SiteList {
+  sites: Site[];
+  classes: SiteAssignment[];
+  rooms: SiteAssignment[];
 }
 
 export interface GetSchoolSettingsRequest {
@@ -89,6 +207,11 @@ export interface SaveSchoolSettingsRequest {
     /** Entries without a name or a first day are left out; a last day before the first is the first. */
     { $case: "calendar"; calendar: SchoolCalendar }
     | { $case: "signIn"; signIn: SignInSettings }
+    | //
+    /** The whole list of each (slice 1B.2). */
+    { $case: "rooms"; rooms: RoomList }
+    | { $case: "subjects"; subjects: SubjectList }
+    | { $case: "sites"; sites: SiteList }
     | undefined;
 }
 
@@ -97,6 +220,19 @@ export interface SaveSchoolSettingsResponse {
     | SchoolSettings
     | undefined;
   /** When the change was saved (the clock of the server). */
+  savedAt: Date | undefined;
+}
+
+export interface SaveTimeWindowsRequest {
+  /** As in SaveSchoolSettingsRequest. */
+  idempotencyKey: string;
+  expectedVersion: bigint;
+  /** The whole grid. */
+  timeWindows: TimeWindow[];
+}
+
+export interface SaveTimeWindowsResponse {
+  settings: SchoolSettings | undefined;
   savedAt: Date | undefined;
 }
 
@@ -568,8 +704,561 @@ export const SignInSettings: MessageFns<SignInSettings> = {
   },
 };
 
+function createBaseSite(): Site {
+  return { id: "", name: "", inUse: false };
+}
+
+export const Site: MessageFns<Site> = {
+  encode(message: Site, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.inUse !== false) {
+      writer.uint32(24).bool(message.inUse);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Site {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSite();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.inUse = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Site {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      inUse: isSet(object.inUse)
+        ? globalThis.Boolean(object.inUse)
+        : isSet(object.in_use)
+        ? globalThis.Boolean(object.in_use)
+        : false,
+    };
+  },
+
+  toJSON(message: Site): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.inUse !== false) {
+      obj.inUse = message.inUse;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Site>): Site {
+    return Site.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Site>): Site {
+    const message = createBaseSite();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.inUse = object.inUse ?? false;
+    return message;
+  },
+};
+
+function createBaseRoom(): Room {
+  return { id: "", name: "", siteId: "", inUse: false };
+}
+
+export const Room: MessageFns<Room> = {
+  encode(message: Room, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(26).string(message.siteId);
+    }
+    if (message.inUse !== false) {
+      writer.uint32(32).bool(message.inUse);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Room {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRoom();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.inUse = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Room {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      inUse: isSet(object.inUse)
+        ? globalThis.Boolean(object.inUse)
+        : isSet(object.in_use)
+        ? globalThis.Boolean(object.in_use)
+        : false,
+    };
+  },
+
+  toJSON(message: Room): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.inUse !== false) {
+      obj.inUse = message.inUse;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Room>): Room {
+    return Room.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Room>): Room {
+    const message = createBaseRoom();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.siteId = object.siteId ?? "";
+    message.inUse = object.inUse ?? false;
+    return message;
+  },
+};
+
+function createBaseSubject(): Subject {
+  return { id: "", name: "", prefix: "", inUse: false };
+}
+
+export const Subject: MessageFns<Subject> = {
+  encode(message: Subject, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.prefix !== "") {
+      writer.uint32(26).string(message.prefix);
+    }
+    if (message.inUse !== false) {
+      writer.uint32(32).bool(message.inUse);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Subject {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubject();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.prefix = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.inUse = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Subject {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      prefix: isSet(object.prefix) ? globalThis.String(object.prefix) : "",
+      inUse: isSet(object.inUse)
+        ? globalThis.Boolean(object.inUse)
+        : isSet(object.in_use)
+        ? globalThis.Boolean(object.in_use)
+        : false,
+    };
+  },
+
+  toJSON(message: Subject): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.prefix !== "") {
+      obj.prefix = message.prefix;
+    }
+    if (message.inUse !== false) {
+      obj.inUse = message.inUse;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Subject>): Subject {
+    return Subject.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Subject>): Subject {
+    const message = createBaseSubject();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.prefix = object.prefix ?? "";
+    message.inUse = object.inUse ?? false;
+    return message;
+  },
+};
+
+function createBaseTimeWindow(): TimeWindow {
+  return { id: "", weekday: 0, position: 0, startsAt: "", endsAt: "", kind: 0, label: "", inUse: false };
+}
+
+export const TimeWindow: MessageFns<TimeWindow> = {
+  encode(message: TimeWindow, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(16).int32(message.weekday);
+    }
+    if (message.position !== 0) {
+      writer.uint32(24).int32(message.position);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(34).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(42).string(message.endsAt);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(48).int32(message.kind);
+    }
+    if (message.label !== "") {
+      writer.uint32(58).string(message.label);
+    }
+    if (message.inUse !== false) {
+      writer.uint32(64).bool(message.inUse);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TimeWindow {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTimeWindow();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.inUse = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TimeWindow {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+      kind: isSet(object.kind) ? timeWindowKindFromJSON(object.kind) : 0,
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      inUse: isSet(object.inUse)
+        ? globalThis.Boolean(object.inUse)
+        : isSet(object.in_use)
+        ? globalThis.Boolean(object.in_use)
+        : false,
+    };
+  },
+
+  toJSON(message: TimeWindow): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    if (message.kind !== 0) {
+      obj.kind = timeWindowKindToJSON(message.kind);
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.inUse !== false) {
+      obj.inUse = message.inUse;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TimeWindow>): TimeWindow {
+    return TimeWindow.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TimeWindow>): TimeWindow {
+    const message = createBaseTimeWindow();
+    message.id = object.id ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.position = object.position ?? 0;
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
+    message.kind = object.kind ?? 0;
+    message.label = object.label ?? "";
+    message.inUse = object.inUse ?? false;
+    return message;
+  },
+};
+
 function createBaseSchoolSettings(): SchoolSettings {
-  return { school: undefined, calendar: undefined, signIn: undefined, version: 0n };
+  return {
+    school: undefined,
+    calendar: undefined,
+    signIn: undefined,
+    version: 0n,
+    sites: [],
+    rooms: [],
+    subjects: [],
+    timeWindows: [],
+  };
 }
 
 export const SchoolSettings: MessageFns<SchoolSettings> = {
@@ -588,6 +1277,18 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         throw new globalThis.Error("value provided for field message.version of type int64 too large");
       }
       writer.uint32(32).int64(message.version);
+    }
+    for (const v of message.sites) {
+      Site.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.rooms) {
+      Room.encode(v!, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.subjects) {
+      Subject.encode(v!, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.timeWindows) {
+      TimeWindow.encode(v!, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -637,6 +1338,38 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.version = reader.int64() as bigint;
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.sites.push(Site.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.rooms.push(Room.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.subjects.push(Subject.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.timeWindows.push(TimeWindow.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -659,6 +1392,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         ? SignInSettings.fromJSON(object.sign_in)
         : undefined,
       version: isSet(object.version) ? BigInt(object.version) : 0n,
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => Site.fromJSON(e)) : [],
+      rooms: globalThis.Array.isArray(object?.rooms) ? object.rooms.map((e: any) => Room.fromJSON(e)) : [],
+      subjects: globalThis.Array.isArray(object?.subjects) ? object.subjects.map((e: any) => Subject.fromJSON(e)) : [],
+      timeWindows: globalThis.Array.isArray(object?.timeWindows)
+        ? object.timeWindows.map((e: any) => TimeWindow.fromJSON(e))
+        : globalThis.Array.isArray(object?.time_windows)
+        ? object.time_windows.map((e: any) => TimeWindow.fromJSON(e))
+        : [],
     };
   },
 
@@ -675,6 +1416,18 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     if (message.version !== 0n) {
       obj.version = message.version.toString();
+    }
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => Site.toJSON(e));
+    }
+    if (message.rooms?.length) {
+      obj.rooms = message.rooms.map((e) => Room.toJSON(e));
+    }
+    if (message.subjects?.length) {
+      obj.subjects = message.subjects.map((e) => Subject.toJSON(e));
+    }
+    if (message.timeWindows?.length) {
+      obj.timeWindows = message.timeWindows.map((e) => TimeWindow.toJSON(e));
     }
     return obj;
   },
@@ -694,6 +1447,338 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
       ? SignInSettings.fromPartial(object.signIn)
       : undefined;
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    message.sites = object.sites?.map((e) => Site.fromPartial(e)) || [];
+    message.rooms = object.rooms?.map((e) => Room.fromPartial(e)) || [];
+    message.subjects = object.subjects?.map((e) => Subject.fromPartial(e)) || [];
+    message.timeWindows = object.timeWindows?.map((e) => TimeWindow.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseRoomList(): RoomList {
+  return { rooms: [] };
+}
+
+export const RoomList: MessageFns<RoomList> = {
+  encode(message: RoomList, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rooms) {
+      Room.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RoomList {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRoomList();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rooms.push(Room.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RoomList {
+    return { rooms: globalThis.Array.isArray(object?.rooms) ? object.rooms.map((e: any) => Room.fromJSON(e)) : [] };
+  },
+
+  toJSON(message: RoomList): unknown {
+    const obj: any = {};
+    if (message.rooms?.length) {
+      obj.rooms = message.rooms.map((e) => Room.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RoomList>): RoomList {
+    return RoomList.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RoomList>): RoomList {
+    const message = createBaseRoomList();
+    message.rooms = object.rooms?.map((e) => Room.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSubjectList(): SubjectList {
+  return { subjects: [] };
+}
+
+export const SubjectList: MessageFns<SubjectList> = {
+  encode(message: SubjectList, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.subjects) {
+      Subject.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubjectList {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubjectList();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.subjects.push(Subject.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubjectList {
+    return {
+      subjects: globalThis.Array.isArray(object?.subjects) ? object.subjects.map((e: any) => Subject.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SubjectList): unknown {
+    const obj: any = {};
+    if (message.subjects?.length) {
+      obj.subjects = message.subjects.map((e) => Subject.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SubjectList>): SubjectList {
+    return SubjectList.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SubjectList>): SubjectList {
+    const message = createBaseSubjectList();
+    message.subjects = object.subjects?.map((e) => Subject.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSiteAssignment(): SiteAssignment {
+  return { id: "", siteId: "" };
+}
+
+export const SiteAssignment: MessageFns<SiteAssignment> = {
+  encode(message: SiteAssignment, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(18).string(message.siteId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteAssignment {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteAssignment();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SiteAssignment {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SiteAssignment): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SiteAssignment>): SiteAssignment {
+    return SiteAssignment.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SiteAssignment>): SiteAssignment {
+    const message = createBaseSiteAssignment();
+    message.id = object.id ?? "";
+    message.siteId = object.siteId ?? "";
+    return message;
+  },
+};
+
+function createBaseSiteList(): SiteList {
+  return { sites: [], classes: [], rooms: [] };
+}
+
+export const SiteList: MessageFns<SiteList> = {
+  encode(message: SiteList, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.sites) {
+      Site.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.classes) {
+      SiteAssignment.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.rooms) {
+      SiteAssignment.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteList {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteList();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.sites.push(Site.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.classes.push(SiteAssignment.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rooms.push(SiteAssignment.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SiteList {
+    return {
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => Site.fromJSON(e)) : [],
+      classes: globalThis.Array.isArray(object?.classes)
+        ? object.classes.map((e: any) => SiteAssignment.fromJSON(e))
+        : [],
+      rooms: globalThis.Array.isArray(object?.rooms) ? object.rooms.map((e: any) => SiteAssignment.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SiteList): unknown {
+    const obj: any = {};
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => Site.toJSON(e));
+    }
+    if (message.classes?.length) {
+      obj.classes = message.classes.map((e) => SiteAssignment.toJSON(e));
+    }
+    if (message.rooms?.length) {
+      obj.rooms = message.rooms.map((e) => SiteAssignment.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SiteList>): SiteList {
+    return SiteList.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SiteList>): SiteList {
+    const message = createBaseSiteList();
+    message.sites = object.sites?.map((e) => Site.fromPartial(e)) || [];
+    message.classes = object.classes?.map((e) => SiteAssignment.fromPartial(e)) || [];
+    message.rooms = object.rooms?.map((e) => SiteAssignment.fromPartial(e)) || [];
     return message;
   },
 };
@@ -844,6 +1929,15 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "signIn":
         SignInSettings.encode(message.section.signIn, writer.uint32(34).fork()).join();
         break;
+      case "rooms":
+        RoomList.encode(message.section.rooms, writer.uint32(50).fork()).join();
+        break;
+      case "subjects":
+        SubjectList.encode(message.section.subjects, writer.uint32(58).fork()).join();
+        break;
+      case "sites":
+        SiteList.encode(message.section.sites, writer.uint32(66).fork()).join();
+        break;
     }
     return writer;
   },
@@ -901,6 +1995,30 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "signIn", signIn: SignInSettings.decode(reader, reader.uint32()) };
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.section = { $case: "rooms", rooms: RoomList.decode(reader, reader.uint32()) };
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.section = { $case: "subjects", subjects: SubjectList.decode(reader, reader.uint32()) };
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.section = { $case: "sites", sites: SiteList.decode(reader, reader.uint32()) };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -933,6 +2051,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "signIn", signIn: SignInSettings.fromJSON(object.signIn) }
         : isSet(object.sign_in)
         ? { $case: "signIn", signIn: SignInSettings.fromJSON(object.sign_in) }
+        : isSet(object.rooms)
+        ? { $case: "rooms", rooms: RoomList.fromJSON(object.rooms) }
+        : isSet(object.subjects)
+        ? { $case: "subjects", subjects: SubjectList.fromJSON(object.subjects) }
+        : isSet(object.sites)
+        ? { $case: "sites", sites: SiteList.fromJSON(object.sites) }
         : undefined,
     };
   },
@@ -951,6 +2075,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.calendar = SchoolCalendar.toJSON(message.section.calendar);
     } else if (message.section?.$case === "signIn") {
       obj.signIn = SignInSettings.toJSON(message.section.signIn);
+    } else if (message.section?.$case === "rooms") {
+      obj.rooms = RoomList.toJSON(message.section.rooms);
+    } else if (message.section?.$case === "subjects") {
+      obj.subjects = SubjectList.toJSON(message.section.subjects);
+    } else if (message.section?.$case === "sites") {
+      obj.sites = SiteList.toJSON(message.section.sites);
     }
     return obj;
   },
@@ -980,6 +2110,24 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "signIn": {
         if (object.section?.signIn !== undefined && object.section?.signIn !== null) {
           message.section = { $case: "signIn", signIn: SignInSettings.fromPartial(object.section.signIn) };
+        }
+        break;
+      }
+      case "rooms": {
+        if (object.section?.rooms !== undefined && object.section?.rooms !== null) {
+          message.section = { $case: "rooms", rooms: RoomList.fromPartial(object.section.rooms) };
+        }
+        break;
+      }
+      case "subjects": {
+        if (object.section?.subjects !== undefined && object.section?.subjects !== null) {
+          message.section = { $case: "subjects", subjects: SubjectList.fromPartial(object.section.subjects) };
+        }
+        break;
+      }
+      case "sites": {
+        if (object.section?.sites !== undefined && object.section?.sites !== null) {
+          message.section = { $case: "sites", sites: SiteList.fromPartial(object.section.sites) };
         }
         break;
       }
@@ -1071,6 +2219,215 @@ export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> 
   },
   fromPartial(object: DeepPartial<SaveSchoolSettingsResponse>): SaveSchoolSettingsResponse {
     const message = createBaseSaveSchoolSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? SchoolSettings.fromPartial(object.settings)
+      : undefined;
+    message.savedAt = object.savedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseSaveTimeWindowsRequest(): SaveTimeWindowsRequest {
+  return { idempotencyKey: "", expectedVersion: 0n, timeWindows: [] };
+}
+
+export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
+  encode(message: SaveTimeWindowsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.expectedVersion !== 0n) {
+      if (BigInt.asIntN(64, message.expectedVersion) !== message.expectedVersion) {
+        throw new globalThis.Error("value provided for field message.expectedVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.expectedVersion);
+    }
+    for (const v of message.timeWindows) {
+      TimeWindow.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveTimeWindowsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveTimeWindowsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.expectedVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.timeWindows.push(TimeWindow.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveTimeWindowsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? BigInt(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? BigInt(object.expected_version)
+        : 0n,
+      timeWindows: globalThis.Array.isArray(object?.timeWindows)
+        ? object.timeWindows.map((e: any) => TimeWindow.fromJSON(e))
+        : globalThis.Array.isArray(object?.time_windows)
+        ? object.time_windows.map((e: any) => TimeWindow.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: SaveTimeWindowsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.expectedVersion !== 0n) {
+      obj.expectedVersion = message.expectedVersion.toString();
+    }
+    if (message.timeWindows?.length) {
+      obj.timeWindows = message.timeWindows.map((e) => TimeWindow.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveTimeWindowsRequest>): SaveTimeWindowsRequest {
+    return SaveTimeWindowsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveTimeWindowsRequest>): SaveTimeWindowsRequest {
+    const message = createBaseSaveTimeWindowsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.expectedVersion = (object.expectedVersion !== undefined && object.expectedVersion !== null)
+      ? BigInt(object.expectedVersion)
+      : 0n;
+    message.timeWindows = object.timeWindows?.map((e) => TimeWindow.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveTimeWindowsResponse(): SaveTimeWindowsResponse {
+  return { settings: undefined, savedAt: undefined };
+}
+
+export const SaveTimeWindowsResponse: MessageFns<SaveTimeWindowsResponse> = {
+  encode(message: SaveTimeWindowsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      SchoolSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveTimeWindowsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveTimeWindowsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = SchoolSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveTimeWindowsResponse {
+    return {
+      settings: isSet(object.settings) ? SchoolSettings.fromJSON(object.settings) : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SaveTimeWindowsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = SchoolSettings.toJSON(message.settings);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveTimeWindowsResponse>): SaveTimeWindowsResponse {
+    return SaveTimeWindowsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveTimeWindowsResponse>): SaveTimeWindowsResponse {
+    const message = createBaseSaveTimeWindowsResponse();
     message.settings = (object.settings !== undefined && object.settings !== null)
       ? SchoolSettings.fromPartial(object.settings)
       : undefined;
@@ -1177,12 +2534,33 @@ export const SettingsServiceDefinition = {
      * INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
      * login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
      * outside the demo's domain.
+     * The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
+     * moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
+     * "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
+     * letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
+     * site_duplicate, site_in_use; room_name, subject_name, site_name and site_unknown without a name.
      */
     saveSchoolSettings: {
       name: "SaveSchoolSettings",
       requestType: SaveSchoolSettingsRequest as typeof SaveSchoolSettingsRequest,
       requestStream: false,
       responseType: SaveSchoolSettingsResponse as typeof SaveSchoolSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is
+     * removed; each day is sorted by start and numbered. One audit row; live like the other settings;
+     * nobody gets a notice while no window is in use (PROFILES §3, "unused time windows").
+     * INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
+     * that ends before it begins or overlaps another of its day, or a fixed block without a label.
+     * ABORTED "stale" as for SaveSchoolSettings.
+     */
+    saveTimeWindows: {
+      name: "SaveTimeWindows",
+      requestType: SaveTimeWindowsRequest as typeof SaveTimeWindowsRequest,
+      requestStream: false,
+      responseType: SaveTimeWindowsResponse as typeof SaveTimeWindowsResponse,
       responseStream: false,
       options: {},
     },

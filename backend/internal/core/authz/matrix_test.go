@@ -95,6 +95,7 @@ var matrix = map[string]map[string]bool{
 	// ✓ school admin, – everyone else.
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  everyone,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": schoolAdmin,
+	"/schulkern.core.v1.SettingsService/SaveTimeWindows":    schoolAdmin,
 }
 
 // office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).
