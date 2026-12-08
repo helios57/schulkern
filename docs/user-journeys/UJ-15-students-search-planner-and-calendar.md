@@ -10,7 +10,7 @@
   4. For `UJ-15.E20`: the released Epoch 3 offerings *Schulgarten* (Simon Hunziker, Thu W4 `13:30–14:30`, 1 WS, no maximum), *Holzwerkstatt III* (Lukas Meier, Thu `13:45–15:15`, own time) and *Zeichnen* (Ruth Ammann, Thu `14:30–15:00`, own time, subject *Gestalten*, `GST`); Nora's Epoch 3 plan holds *Schulgarten* only (a `CONFIRMED` enrolment: no warning and no maximum, so it is confirmed at once; the plan itself stays a `DRAFT`).
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S32, S33 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S32, S33, S35 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
