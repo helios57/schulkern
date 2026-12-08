@@ -59,14 +59,17 @@ jobs:
         if: env.REGISTRY != '' && env.REGISTRY_USER != '' && env.REGISTRY_TOKEN != ''
         run: |
           version="${{ steps.version.outputs.version }}"
-          printf '%s' "$REGISTRY_TOKEN" | docker login "${REGISTRY%%/*}" -u "$REGISTRY_USER" --password-stdin
+          # The repository is public, and so are its logs: mask the registry host itself (only the
+          # whole secret is masked by default), and keep docker login/logout quiet.
+          echo "::add-mask::${REGISTRY%%/*}"
+          printf '%s' "$REGISTRY_TOKEN" | docker login "${REGISTRY%%/*}" -u "$REGISTRY_USER" --password-stdin > /dev/null 2>&1
           docker tag "schulkern:$version" "$REGISTRY:$version"
           docker push "$REGISTRY:$version"
           digest=$(docker image inspect "$REGISTRY:$version" --format '{{index .RepoDigests 0}}')
           docker tag "schulkern:$version-test" "$REGISTRY:$version-test"
           docker push "$REGISTRY:$version-test"
           test_digest=$(docker image inspect "$REGISTRY:$version-test" --format '{{index .RepoDigests 0}}')
-          docker logout "${REGISTRY%%/*}"
+          docker logout "${REGISTRY%%/*}" > /dev/null 2>&1
           {
             echo "### Release image"
             echo
