@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // identity signs a person in and returns the identity of the new session, as the ticket endpoint
@@ -337,5 +339,154 @@ func TestTickets_redeemRefusesASessionThatNeedsItsSecondFactor(t *testing.T) {
 	}
 	if _, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{SessionID: id.SessionID, Roles: []string{"GUARDIAN"}}, 0); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("Issue for an expired session: %v", err)
+	}
+}
+
+// EndAllSessions from a session that holds a ticket against the activation of a second factor, which
+// deletes that ticket and then marks its own session: both take the account's row first, so neither
+// waits on the other's session or ticket rows in the opposite order (40P01). Either order is fine for
+// the outcome: the sign-out commits, or it asks for the code the activation just made necessary.
+func TestTickets_endAllSessionsAndTheActivationDoNotDeadlock(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	p := seed.Mirjam
+	for round := 0; round < 20; round++ {
+		mine, _ := f.signInOn(t, p, chromeUA)
+		caller, _ := f.signInOn(t, p, iPadUA)
+		if _, err := f.svc.IssueTicket(ctx, caller); err != nil {
+			t.Fatal(err)
+		}
+		setup, err := f.svc.BeginTOTP(ctx, mine, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := f.code(t, setup.Secret)
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var activateErr, endErr error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, activateErr = f.svc.ActivateTOTP(ctx, mine, code, "")
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			endErr = f.svc.EndAllSessions(ctx, caller.UserID, caller.SessionID, fmt.Sprintf("00000000-0000-7000-8000-%012d", round))
+		}()
+		close(start)
+		wg.Wait()
+		if activateErr != nil && !errors.Is(activateErr, auth.ErrNoSession) {
+			t.Fatalf("round %d: ActivateTOTP: %v", round, activateErr)
+		}
+		if endErr != nil && !errors.Is(endErr, auth.ErrStepUpRequired) {
+			t.Fatalf("round %d: EndAllSessions: %v", round, endErr)
+		}
+		if _, err := f.runner.RunDue(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range []string{`DELETE FROM auth_totp`, `DELETE FROM auth_recovery_codes`, `DELETE FROM auth_sessions`} {
+			if _, err := f.pool.Exec(ctx, q); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
+// A ticket written as its session is deleted: the answer is "no session" (or the ticket), never the
+// second factor's 403 and never a foreign-key error.
+func TestTickets_issueAsTheSessionEndsAnswersNoSession(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	for round := 0; round < 20; round++ {
+		id, _ := f.signInOn(t, seed.Mirjam, chromeUA)
+		start := make(chan struct{})
+		stop := make(chan struct{})
+		var wg sync.WaitGroup
+		var bad []error
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			for {
+				_, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{SessionID: id.SessionID, Roles: []string{"GUARDIAN"}}, 0)
+				if err != nil && !errors.Is(err, auth.ErrNoSession) {
+					bad = append(bad, err)
+				}
+				if errors.Is(err, auth.ErrNoSession) {
+					return
+				}
+				select {
+				case <-stop:
+					return
+				default:
+				}
+			}
+		}()
+		close(start)
+		if _, err := f.pool.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID); err != nil {
+			t.Fatal(err)
+		}
+		close(stop)
+		wg.Wait()
+		if len(bad) != 0 {
+			t.Fatalf("round %d: %v", round, bad)
+		}
+		if _, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{SessionID: id.SessionID, Roles: []string{"GUARDIAN"}}, 0); !errors.Is(err, auth.ErrNoSession) {
+			t.Fatalf("round %d: Issue after the deletion: %v", round, err)
+		}
+	}
+}
+
+// Every command that ends sessions takes the account's row before any session or ticket row (the
+// order of Tickets.Issue and the activation of a second factor), so none can wait on a row the other
+// holds while it holds one the other wants. Proved without a race: while the account's row is held,
+// the command waits at it and has locked no session yet.
+func TestSessions_endingCommandsLockTheAccountFirst(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	for name, run := range map[string]func(caller, other auth.Identity) error{
+		"EndSession": func(caller, other auth.Identity) error {
+			return f.svc.EndSession(ctx, caller.UserID, caller.SessionID, "00000000-0000-7000-8000-000000000001", other.SessionID)
+		},
+		"EndAllSessions": func(caller, other auth.Identity) error {
+			return f.svc.EndAllSessions(ctx, caller.UserID, caller.SessionID, "00000000-0000-7000-8000-000000000002")
+		},
+	} {
+		caller, _ := f.signInOn(t, seed.Mirjam, chromeUA)
+		other, _ := f.signInOn(t, seed.Mirjam, iPadUA)
+		tx, err := f.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, caller.UserID); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- run(caller, other) }()
+		testfx.Eventually(t, name+" waits for the account's row", func() bool {
+			var waiting int
+			if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			return waiting > 0
+		})
+		// It holds no session row yet: this would fail at once if it did.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM auth_sessions WHERE user_id = $1::uuid FOR UPDATE NOWAIT`, caller.UserID); err != nil {
+			t.Fatalf("%s locked a session before the account's row: %v", name, err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if _, err := f.runner.RunDue(ctx); err != nil { // the notice of the ended session leaves
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(ctx, `DELETE FROM auth_sessions`); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

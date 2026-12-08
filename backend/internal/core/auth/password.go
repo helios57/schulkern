@@ -188,6 +188,9 @@ func (s *Service) storePassword(ctx context.Context, id Identity, hash, existing
 		}
 		if existing != "" {
 			// A changed password ends the account's other sessions; their tickets go with them.
+			if err := lockAccount(ctx, tx, id.UserID); err != nil {
+				return err
+			}
 			if err := tx.QueryRow(ctx, `
 				WITH gone AS (
 					DELETE FROM auth_sessions WHERE user_id = $1::uuid AND session_id <> $2::uuid RETURNING session_id)

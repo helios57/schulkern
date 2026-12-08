@@ -175,6 +175,15 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 	return list, hasFactor, nil
 }
 
+// lockAccount takes the account's row FOR NO KEY UPDATE, the first lock of every command that ends
+// sessions or changes what its sessions may do (ActivateTOTP, EndSession, EndAllSessions, a changed password, RecoverAdmin),
+// and the order Tickets.Issue follows (the account, then the session, then its tickets): two of them
+// never wait on each other's rows in opposite orders (the deletion of a session cascades to its tickets).
+func lockAccount(ctx context.Context, tx dbtx, userID string) error {
+	_, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, userID)
+	return err
+}
+
 // ErrSessionNotFound means the person has no such session (it ended already, or it is another
 // person's: which of the two is not told).
 var ErrSessionNotFound = errors.New("auth: no such session of this person")
@@ -228,6 +237,9 @@ func (s *Service) EndSession(ctx context.Context, userID, currentID, key, sessio
 		return err
 	}
 	done, err := s.command(ctx, userID, key, "EndSession", func(tx pgx.Tx, now time.Time) error {
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid AND user_id = $2::uuid AND `+ownScope("$3"), sessionID, userID, currentID)
 		if err != nil {
 			return err
@@ -260,6 +272,9 @@ func (s *Service) EndSession(ctx context.Context, userID, currentID, key, sessio
 func (s *Service) EndAllSessions(ctx context.Context, userID, currentID, key string) error {
 	var ended []string
 	_, err := s.command(ctx, userID, key, "EndAllSessions", func(tx pgx.Tx, now time.Time) error {
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
 		if err := StepUp(ctx, tx, currentID, now); err != nil {
 			return err
 		}

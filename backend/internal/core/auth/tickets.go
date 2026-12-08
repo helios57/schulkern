@@ -8,6 +8,7 @@ import (
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
@@ -63,9 +64,19 @@ func (t Tickets) Issue(ctx context.Context, claims wsgrpc.TicketClaims, ttl time
 		// opposite orders. A session that has ended, expired or whose account is not active is no session.
 		var locked string
 		err := tx.QueryRow(ctx, `
-			SELECT u.user_id::text FROM auth_sessions s JOIN users u USING (user_id)
-			WHERE s.session_id = $1::uuid AND u.status = 'ACTIVE' AND s.refresh_expires_at > $2 FOR SHARE OF u`,
-			claims.SessionID, now).Scan(&locked)
+			SELECT u.user_id::text FROM users u
+			WHERE u.user_id = (SELECT user_id FROM auth_sessions WHERE session_id = $1::uuid AND refresh_expires_at > $2)
+			  AND u.status = 'ACTIVE' FOR SHARE`, claims.SessionID, now).Scan(&locked)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoSession
+		}
+		if err != nil {
+			return err
+		}
+		// Then the session itself (users first, then the session: the order of every command that ends
+		// sessions): it cannot be deleted until this commits, so the insert below finds it.
+		var held string
+		err = tx.QueryRow(ctx, `SELECT session_id::text FROM auth_sessions WHERE session_id = $1::uuid FOR KEY SHARE`, claims.SessionID).Scan(&held)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoSession
 		}
@@ -89,10 +100,25 @@ func (t Tickets) Issue(ctx context.Context, claims wsgrpc.TicketClaims, ttl time
 			return err
 		}
 		if tag.RowsAffected() != 1 {
+			// Not full, or no session any more (the account was locked since the lock above): which one?
+			var alive bool
+			if err := tx.QueryRow(ctx, `
+				SELECT EXISTS (SELECT 1 FROM auth_sessions s JOIN users u USING (user_id)
+				               WHERE s.session_id = $1::uuid AND u.status = 'ACTIVE' AND s.refresh_expires_at > $2)`,
+				claims.SessionID, now).Scan(&alive); err != nil {
+				return err
+			}
+			if !alive {
+				return ErrNoSession
+			}
 			return ErrSecondFactorRequired
 		}
 		return nil
 	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+		return "", ErrNoSession // the session was deleted as the ticket was written
+	}
 	if errors.Is(err, ErrSecondFactorRequired) || errors.Is(err, ErrNoSession) {
 		return "", err
 	}
