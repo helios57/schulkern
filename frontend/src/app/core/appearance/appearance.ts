@@ -13,6 +13,9 @@ export interface Prefs {
   locale: Locale;
 }
 
+/** Saves the person's choice on the server and answers the version it was stored with. */
+export type SaveAppearance = (prefs: Prefs) => Promise<bigint>;
+
 const SCHEMES: readonly Scheme[] = ['device', 'light', 'dark'];
 const CONTRASTS: readonly Contrast[] = ['normal', 'high'];
 const SIZES: readonly TextSize[] = ['100', '112', '125'];
@@ -75,6 +78,10 @@ export class Appearance {
   private readonly systemMore = signal(false);
   /** The version of the person's stored choice that this device holds (WhoAmI, AppearanceChanged). */
   private version = -1n;
+  /** Choices of this device that no save has confirmed yet: they win over any stored choice. */
+  private pending: Partial<Prefs> = {};
+  private saving = false;
+  private queue: Promise<void> = Promise.resolve();
 
   /** The choices as the person made them. */
   readonly prefs = this.state.asReadonly();
@@ -106,32 +113,72 @@ export class Appearance {
   }
 
   /** Changes the choice on this device at once; the language loads first, then everything switches. */
-  async choose(change: Partial<Prefs>): Promise<void> {
-    const next = { ...this.state(), ...change };
-    if (next.locale !== this.i18n.locale()) await this.i18n.use(next.locale);
-    this.state.set(next);
-    this.paint();
-    writeMirror(this.storage, next);
+  choose(change: Partial<Prefs>): Promise<void> {
+    return this.apply(() => ({ ...this.state(), ...change }));
   }
 
   /**
-   * Takes the person's stored choice (WhoAmI, a live change, the answer of a save). A version that is
-   * not newer than the one held is dropped, so an old event never undoes a newer choice.
+   * Applies one change after the ones before it, so a slow language load never overwrites a later
+   * choice. The next state is computed when its turn comes.
+   */
+  private apply(next: () => Prefs): Promise<void> {
+    const run = this.queue.then(async () => {
+      const prefs = next();
+      if (prefs.locale !== this.i18n.locale()) await this.i18n.use(prefs.locale);
+      this.state.set(prefs);
+      this.paint();
+      writeMirror(this.storage, prefs);
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * Takes the person's stored choice (WhoAmI, a live change). A version that is not newer than the
+   * one held is dropped, so an old event never undoes a newer choice; choices of this device that
+   * are not saved yet stay on top of it and are saved next.
    */
   async adopt(prefs: Prefs, version: bigint): Promise<void> {
     if (version <= this.version) return;
     this.version = version;
-    await this.choose(prefs);
+    await this.apply(() => ({ ...prefs, ...this.pending }));
   }
 
-  /** Marks a version as held without applying it: the answer to this device's own save. */
-  hold(version: bigint): void {
-    if (version > this.version) this.version = version;
+  /**
+   * A choice of the person on the Appearance page: it applies at once and is then saved with her
+   * (send). A choice made while a save runs is sent when that save is done; the last one wins.
+   * Resolves 'queued' when a running save takes it over.
+   */
+  async want(change: Partial<Prefs>, send: SaveAppearance): Promise<'saved' | 'failed' | 'queued'> {
+    this.pending = { ...this.pending, ...change };
+    await this.choose(change);
+    if (this.saving) return 'queued';
+    this.saving = true;
+    try {
+      while (Object.keys(this.pending).length > 0) {
+        const sent = { ...this.state(), ...this.pending };
+        const version = await send(sent);
+        if (version > this.version) this.version = version;
+        // Only what was sent is saved; a newer choice made meanwhile stays pending.
+        for (const key of Object.keys(this.pending) as (keyof Prefs)[]) {
+          if (this.pending[key] === sent[key]) delete this.pending[key];
+        }
+      }
+      return 'saved';
+    } catch (error) {
+      console.warn('The appearance was not saved', error);
+      // The choice stays on this device; the person's stored choice applies again with its next change.
+      this.pending = {};
+      return 'failed';
+    } finally {
+      this.saving = false;
+    }
   }
 
-  /** Forgets the person's version (signed out); the choices stay on the device. */
+  /** Forgets the person's version and unsaved choices (signed out); the choices stay on the device. */
   release(): void {
     this.version = -1n;
+    this.pending = {};
   }
 
   private follow(view: Window | null, query: string, into: ReturnType<typeof signal<boolean>>): void {

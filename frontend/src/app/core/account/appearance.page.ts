@@ -27,7 +27,7 @@ const SIZES: readonly { value: TextSize; key: I18nKey }[] = [
  * Darstellung (board Appearance; UJ-11.S8, S13, E9): scheme, high contrast, text size and language.
  * A choice applies at once on this device and is then saved with the person
  * (AccountService.SetAppearance), so her other devices follow live and every new one starts with it.
- * Choices made while a save runs are sent together afterwards; the last one wins.
+ * Choices made while a save runs are sent together afterwards; the last one wins (Appearance.want).
  */
 @Component({
   selector: 'sk-appearance-page',
@@ -43,8 +43,6 @@ export class AppearancePage {
   protected readonly modes = MODES;
   protected readonly sizes = SIZES;
   protected readonly status = signal<'idle' | 'saved' | 'failed'>('idle');
-  private saving = false;
-  private dirty = false;
 
   protected scheme(scheme: Scheme): Promise<void> {
     return this.set({ scheme });
@@ -64,35 +62,14 @@ export class AppearancePage {
   }
 
   private async set(change: Partial<Prefs>): Promise<void> {
-    await this.appearance.choose(change);
-    await this.save();
+    const result = await this.appearance.want(change, (prefs) => this.send(prefs));
+    if (result !== 'queued') this.status.set(result);
   }
 
-  /** Saves what applies now; a save that is running sends the newest choice when it is done. */
-  private async save(): Promise<void> {
-    if (this.saving) {
-      this.dirty = true;
-      return;
-    }
-    this.saving = true;
-    try {
-      do {
-        this.dirty = false;
-        const answer = await firstValueFrom(
-          this.transport.request(
-            AccountServiceDefinition,
-            AccountServiceDefinition.methods.setAppearance,
-            toWire(this.appearance.prefs()),
-          ),
-        );
-        this.appearance.hold(answer.saved?.version ?? 0n);
-      } while (this.dirty);
-      this.status.set('saved');
-    } catch (error) {
-      console.warn('The appearance was not saved', error);
-      this.status.set('failed');
-    } finally {
-      this.saving = false;
-    }
+  private async send(prefs: Prefs): Promise<bigint> {
+    const answer = await firstValueFrom(
+      this.transport.request(AccountServiceDefinition, AccountServiceDefinition.methods.setAppearance, toWire(prefs)),
+    );
+    return answer.saved?.version ?? 0n;
   }
 }

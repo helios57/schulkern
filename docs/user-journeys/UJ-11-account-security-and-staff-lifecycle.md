@@ -40,7 +40,7 @@
 
 ### `UJ-11.S8` — Personal Appearance on Every Device
 1. **Action:** On her phone `UP-01` sets *Dunkel*, *Hoher Kontrast* and text size *Sehr gross* (`125 %`) (screens: `Appearance`).
-2. **Expected:** Applied at once (*"Gespeichert und sofort angewendet"*), also in the preview card; her open desktop session switches live; after signing in on a fresh browser the same appearance loads with her account. `axe-core` passes with contrast `>= 7:1`, and there is no horizontal overflow at `320 px` with `125 %`. Other users and the school colours are unaffected; the paired kitchen tablet keeps its own setting.
+2. **Expected:** Applied at once (*"Gespeichert und sofort angewendet"*), also in the preview card; her open desktop session switches live; after signing in on a fresh browser the same appearance loads with her account. `axe-core` passes with contrast `>= 7:1`, and there is no horizontal overflow at `320 px` with `125 %`. Other users and the school colours are unaffected; the paired kitchen tablet keeps its own setting (checked from the device pairing slice of Phase 3, the first paired device).
 
 ### `UJ-11.S9` — Sign Out Everywhere
 1. **Action:** `UP-01` clicks *Überall abmelden* and confirms (screens: `Account`, `Login`).
@@ -60,7 +60,7 @@
 
 ### `UJ-11.S13` — Language Follows the User
 1. **Action:** `UP-01` switches the language to *IT* under *Darstellung* (screens: `Appearance`, `Account`).
-2. **Expected:** The whole UI is Italian at once, on her other open device too; dates stay `dd.MM.yyyy`. The next email to her and the next PDF she exports are Italian (the PDF from the first PDF export, the epoch report of Phase 2). Other users are unaffected.
+2. **Expected:** The whole UI is Italian at once, on her other open device too; dates stay `dd.MM.yyyy` (checked from slice 1C.3, whose session list on `Account` is the first screen with such a date that she sees). The next email to her and the next PDF she exports are Italian (the PDF from the first PDF export, the epoch report of Phase 2). Other users are unaffected.
 
 ### `UJ-11.S14` — Set a Password from the Account Page
 1. **Action:** `UP-01` sets a password of 14 characters under *Anmeldemethoden*, signs out and signs in with *Mit Passwort anmelden* (screens: `Account`, `Login`).
@@ -94,7 +94,7 @@
 | `UJ-11.E6` | The kitchen tablet requests a health profile, finance or messaging. | `PERMISSION_DENIED`; *Sign in personally* offered (own login + MFA). |
 | `UJ-11.E7` | `UP-09` uploads a 1 MB logo (screens: `ThemeStudio`). | Warning naming the 200 KB limit; the old logo stays and nothing else in the form is lost. |
 | `UJ-11.E8` | `UP-09` changes the preset to *Beere* without saving, then clicks *Zurücksetzen* (screens: `ThemeStudio`). | While unsaved (*"Nicht gespeichert …"*) only her preview changes; `UP-01`'s open client and `/theme.css` stay as they were. *Zurücksetzen* restores the saved values; no audit row. |
-| `UJ-11.E9` | `UP-03` keeps *Wie das Gerät*; the browser's `prefers-color-scheme` switches from light to dark (screens: `Appearance`). | The app follows without reload. With *Hell* chosen it stays light. |
+| `UJ-11.E9` | `UP-01` keeps *Wie das Gerät*; the browser's `prefers-color-scheme` switches from light to dark (screens: `Appearance`). | The app follows without reload. With *Hell* chosen it stays light. |
 | `UJ-11.E10` | `UP-01` sets *Module und Einschreibung* to *Täglich*; two of Nora's pending enrolments are decided at `10:00` and `14:00` (screens: `Account`). | No email at those times; one digest at `18:00` (`clock.Clock`) lists both, naming no child and no module. The portal showed both live. |
 | `UJ-11.E11` | `UP-01` sets a password of 11 characters (screens: `Account`). | Field error naming the minimum of 12; nothing saved. |
 | `UJ-11.E12` | In the step-up prompt `UP-09` enters a wrong code, then clicks *Abbrechen* (screens: `Totp`). | The error text of `UJ-01.E9`; after *Abbrechen* the role change is not saved and the form keeps her input. |

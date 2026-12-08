@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Contrast, Scheme } from '../../../gen/schulkern/core/v1/session';
 import { I18n, MIRROR_KEY, mirroredLocale } from '../i18n/i18n';
-import { Appearance, readMirror } from './appearance';
+import { Appearance, Prefs, readMirror } from './appearance';
 import { fromWire, toWire } from './wire';
 
 /** A media query of the system that the test can switch, like a person changing her OS setting. */
@@ -14,6 +14,32 @@ class SystemQuery {
   set(matches: boolean): void {
     this.matches = matches;
     for (const listener of this.listeners) listener({ matches });
+  }
+}
+
+/** One SetAppearance call as the server receives it; the test decides when it answers. */
+interface Call {
+  prefs: Prefs;
+  answer(version: bigint): void;
+}
+
+/** The server side of SetAppearance: calls wait until the test answers them, in order. */
+class Server {
+  private readonly calls: Call[] = [];
+  private readonly waiting: ((call: Call) => void)[] = [];
+  readonly send = (prefs: Prefs): Promise<bigint> =>
+    new Promise<bigint>((resolve) => {
+      const call = { prefs, answer: resolve };
+      const waiter = this.waiting.shift();
+      if (waiter) waiter(call);
+      else this.calls.push(call);
+    });
+  next(): Promise<Call> {
+    const call = this.calls.shift();
+    return call ? Promise.resolve(call) : new Promise((resolve) => this.waiting.push(resolve));
+  }
+  pending(): number {
+    return this.calls.length;
   }
 }
 
@@ -90,17 +116,65 @@ describe('Appearance', () => {
     await appearance.adopt({ ...base, scheme: 'light' }, 2n);
     await appearance.adopt({ ...base, scheme: 'light' }, 3n);
     expect(appearance.prefs().scheme).toBe('dark');
-    // The answer to the device's own save: held, not applied again.
-    appearance.hold(5n);
-    appearance.hold(4n);
-    await appearance.adopt({ ...base, text: '125' }, 5n);
-    expect(appearance.prefs().text).toBe('100');
+    // The answer to the device's own save: held, so its own event is not applied again.
+    expect(await appearance.want({ text: '112' }, () => Promise.resolve(5n))).toBe('saved');
+    await appearance.adopt({ ...base, scheme: 'dark', text: '125' }, 5n);
+    expect(appearance.prefs().text).toBe('112');
     await appearance.adopt({ ...base, text: '125' }, 6n);
     expect(appearance.prefs().text).toBe('125');
     // Signed out: the next person's WhoAmI applies, whatever its version.
     appearance.release();
     await appearance.adopt({ ...base, scheme: 'light' }, 0n);
     expect(appearance.prefs().scheme).toBe('light');
+  });
+
+  it('keeps a choice made while a save runs, even when the first save comes back live first (UJ-11.S8)', async () => {
+    const appearance = TestBed.inject(Appearance);
+    const server = new Server();
+    const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;
+    await appearance.adopt(base, 1n);
+
+    // Mirjam clicks "Dunkel": save 1 is sent.
+    const first = appearance.want({ scheme: 'dark' }, server.send);
+    const save1 = await server.next();
+    expect(save1.prefs).toEqual({ ...base, scheme: 'dark' });
+
+    // Before save 1 answers she clicks "Sehr gross": it applies at once and waits for save 1.
+    expect(await appearance.want({ text: '125' }, server.send)).toBe('queued');
+    expect(appearance.prefs()).toEqual({ ...base, scheme: 'dark', text: '125' });
+
+    // Save 1's own live event, then a WhoAmI after a reconnect, arrive before its answer.
+    await appearance.adopt({ ...base, scheme: 'dark' }, 2n);
+    expect(appearance.prefs()).toEqual({ ...base, scheme: 'dark', text: '125' });
+    await appearance.adopt({ ...base, scheme: 'dark' }, 2n);
+    TestBed.tick();
+    expect(shown()).toEqual({ scheme: 'dark', contrast: 'normal', text: '125' });
+
+    // Save 1 answers; save 2 sends both choices, and only then is the page "Gespeichert".
+    save1.answer(2n);
+    const save2 = await server.next();
+    expect(save2.prefs).toEqual({ ...base, scheme: 'dark', text: '125' });
+    save2.answer(3n);
+    expect(await first).toBe('saved');
+    expect(server.pending()).toBe(0);
+    expect(appearance.prefs()).toEqual({ ...base, scheme: 'dark', text: '125' });
+
+    // Saved: a newer choice from another device applies again.
+    await appearance.adopt({ ...base, text: '112' }, 4n);
+    expect(appearance.prefs()).toEqual({ ...base, text: '112' });
+  });
+
+  it('reports a failed save and lets the stored choice apply again', async () => {
+    const appearance = TestBed.inject(Appearance);
+    const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;
+    await appearance.adopt(base, 1n);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await appearance.want({ scheme: 'light' }, () => Promise.reject(new Error('offline')))).toBe('failed');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+    expect(appearance.prefs().scheme).toBe('light');
+    await appearance.adopt({ ...base, scheme: 'dark' }, 2n);
+    expect(appearance.prefs().scheme).toBe('dark');
   });
 
   it('reads only known values from the mirror, and nothing from blocked storage', () => {
