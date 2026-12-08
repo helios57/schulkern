@@ -203,6 +203,9 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity, current string) (S
 				return errLockedMeanwhile
 			}
 		}
+		if err := lockAccount(ctx, tx, id.UserID); err != nil {
+			return err
+		}
 		sealed, err := s.keys.Seal(newTOTPSecret(), crypto.AAD(id.UserID, totpField))
 		if err != nil {
 			return err

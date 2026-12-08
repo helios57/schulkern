@@ -95,6 +95,11 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if school && !seeded {
 			return ErrNotDemo
 		}
+		// The lock order of the auth tables starts with the attempts rows: they go first, before any
+		// account, credential or session row of the reset.
+		if _, err := tx.Exec(ctx, `DELETE FROM auth_password_attempts`); err != nil {
+			return err
+		}
 		// Marked as a demo instance's database first: the audit trail refuses TRUNCATE on any other
 		// (migration 0029), also on the first run on an empty database.
 		if _, err := tx.Exec(ctx, `
@@ -217,10 +222,6 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE NOT (user_id = ANY($1::uuid[]))`, bound); err != nil {
 				return err
 			}
-		}
-		// A password cannot be set in a demo session; a tester's lockout of the day goes too (slice 1C.1).
-		if _, err := tx.Exec(ctx, `DELETE FROM auth_password_attempts`); err != nil {
-			return err
 		}
 		return nil
 	})

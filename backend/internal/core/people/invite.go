@@ -57,6 +57,22 @@ func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids
 	var waveID string
 	var skipped []Skipped
 	groups := map[Group]bool{}
+	// The invitees' accounts are locked first, in key order (the lock order of the auth tables): two waves
+	// that share people then cannot each hold one of them and wait for the other.
+	var valid []string
+	for _, id := range ids {
+		if isUUID(id) {
+			valid = append(valid, id)
+		}
+	}
+	if _, err := db.Exec(ctx, `
+		SELECT 1 FROM users WHERE user_id IN (
+			SELECT user_id FROM students WHERE student_id = ANY($1::uuid[]) AND user_id IS NOT NULL
+			UNION SELECT user_id FROM guardians WHERE guardian_id = ANY($1::uuid[]) AND user_id IS NOT NULL
+			UNION SELECT user_id FROM users WHERE user_id = ANY($1::uuid[]))
+		ORDER BY user_id FOR NO KEY UPDATE`, valid); err != nil {
+		return Wave{}, nil, fmt.Errorf("people: locking the invitees: %w", err)
+	}
 	seen := map[string]bool{}
 	for _, id := range ids {
 		if seen[id] {
@@ -128,7 +144,7 @@ func inviteOne(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		var rejected bool
 		err := db.QueryRow(ctx, `
 			SELECT status, EXISTS (SELECT 1 FROM email_delivery_status d WHERE d.user_id = u.user_id AND d.status = 'REJECTED')
-			FROM users u WHERE user_id = $1::uuid FOR UPDATE`, *userID).Scan(&before, &rejected)
+			FROM users u WHERE user_id = $1::uuid FOR NO KEY UPDATE`, *userID).Scan(&before, &rejected)
 		if err != nil {
 			return "", "", "", fmt.Errorf("people: reading an account to invite: %w", err)
 		}

@@ -41,13 +41,25 @@ type Querier interface {
 // passed it at most StepUpWindow ago; ErrStepUpRequired otherwise; ErrNoSession for a session that
 // has ended.
 func StepUp(ctx context.Context, db Querier, sessionID string, now time.Time) error {
+	return stepUp(ctx, db, sessionID, now, "")
+}
+
+// StepUpHeld is StepUp that also holds the session's row FOR KEY SHARE until the transaction ends: the
+// session cannot be deleted (every deletion waits) before the command commits. A command that writes
+// on the strength of the step-up takes it last, after the account and credential rows it wrote
+// (the lock order, lockAccount).
+func StepUpHeld(ctx context.Context, tx Querier, sessionID string, now time.Time) error {
+	return stepUp(ctx, tx, sessionID, now, " FOR KEY SHARE OF s")
+}
+
+func stepUp(ctx context.Context, db Querier, sessionID string, now time.Time, lock string) error {
 	var at *time.Time
 	var hasFactor bool
 	err := db.QueryRow(ctx, `
 		SELECT s.second_factor_at,
 		       EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = s.user_id AND t.confirmed_at IS NOT NULL)
 		FROM auth_sessions s JOIN users u USING (user_id)
-		WHERE s.session_id = NULLIF($1, '')::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`,
+		WHERE s.session_id = NULLIF($1, '')::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`+lock,
 		sessionID, now).Scan(&at, &hasFactor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNoSession
@@ -181,16 +193,18 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 //
 //  1. the command's advisory lock (command),
 //  2. the address's auth_password_attempts row (FOR UPDATE),
-//  3. the account's users row (lockAccount, FOR NO KEY UPDATE; FOR SHARE for Tickets.Issue),
+//  3. the account's users row (lockAccount, FOR NO KEY UPDATE or stronger; FOR SHARE for Tickets.Issue),
 //  4. the credential rows: auth_passwords, auth_totp, auth_recovery_codes, auth_oauth_links,
 //     auth_email_tokens, invitations,
-//  5. auth_sessions (the deletion of a session cascades to its tickets),
-//  6. auth_ws_tickets.
+//  5. auth_sessions (the deletion of a session cascades to its tickets and to its auth_oauth_states),
+//  6. auth_ws_tickets and auth_oauth_states, the cascade children of a session.
 //
 // A statement that waits holds nothing that a holder of a later row of the list could want, so no cycle
-// can form. A transaction that takes a single row and nothing after it (Redeem, Refresh's first
-// statement, the clean-up of an unsent token) cannot be part of one and takes no account lock. Sweeps
-// of rows of other accounts (expired tickets and tokens) skip rows that are locked (SKIP LOCKED).
+// can form. A transaction that locks one session or ticket row and nothing before or after it (Redeem,
+// Refresh, the clean-up of an unsent token) cannot be part of one and takes no account lock. Sweeps of
+// rows of other accounts (expired tickets, tokens, OAuth states, attempts rows) skip rows that are
+// locked (SKIP LOCKED). StepUpHeld takes a session row FOR KEY SHARE last, so a command that wrote on
+// the strength of a step-up commits while that session still exists.
 //
 // lockAccount takes the account's row FOR NO KEY UPDATE: step 3 of the order, which every transaction
 // that deletes the account's sessions or changes what they may do takes before any credential,

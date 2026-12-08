@@ -660,3 +660,77 @@ func TestLockOrder_passwordSignInAndPasswordChange(t *testing.T) {
 		}
 	}
 }
+
+// The same proof for SignOut, Tickets.Issue and ActivateTOTP: while the account's row is held, each
+// waits at it and has locked no credential, session or ticket row yet (the holder's NOWAIT probes of
+// the later rows succeed). The sign-in sweep, EndSession and EndAllSessions are proved above.
+func TestLockOrder_signOutIssueAndActivation(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	for _, c := range []struct {
+		name string
+		run  func(id auth.Identity, tokens auth.Tokens, code string) error
+	}{
+		{"SignOut", func(id auth.Identity, tokens auth.Tokens, _ string) error {
+			return f.svc.SignOut(ctx, tokens.Session, tokens.Refresh)
+		}},
+		{"Issue", func(id auth.Identity, _ auth.Tokens, _ string) error {
+			_, err := f.svc.IssueTicket(ctx, id)
+			return err
+		}},
+		{"ActivateTOTP", func(id auth.Identity, _ auth.Tokens, code string) error {
+			_, err := f.svc.ActivateTOTP(ctx, id, code, "")
+			return err
+		}},
+	} {
+		id, tokens := f.signInOn(t, seed.Mirjam, chromeUA)
+		code := ""
+		if c.name == "ActivateTOTP" {
+			setup, err := f.svc.BeginTOTP(ctx, id, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			code = f.code(t, setup.Secret)
+		}
+		tx, err := f.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, fmt.Sprintf(`SELECT 1 FROM users WHERE user_id = '%s'::uuid FOR NO KEY UPDATE`, id.UserID)); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- c.run(id, tokens, code) }()
+		testfx.Eventually(t, c.name+" waits for the account's row", func() bool {
+			var waiting int
+			if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			return waiting > 0
+		})
+		for _, probe := range []string{
+			`SELECT 1 FROM auth_totp WHERE user_id = '%s'::uuid FOR UPDATE NOWAIT`,
+			`SELECT 1 FROM auth_recovery_codes WHERE user_id = '%s'::uuid FOR UPDATE NOWAIT`,
+			`SELECT 1 FROM auth_sessions WHERE user_id = '%s'::uuid FOR UPDATE NOWAIT`,
+			`SELECT 1 FROM auth_ws_tickets t JOIN auth_sessions s USING (session_id) WHERE s.user_id = '%s'::uuid FOR UPDATE OF t NOWAIT`,
+		} {
+			if _, err := tx.Exec(ctx, fmt.Sprintf(probe, id.UserID)); err != nil {
+				t.Fatalf("%s already held a row after the account's: %v", c.name, err)
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if _, err := f.runner.RunDue(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range []string{`DELETE FROM auth_totp`, `DELETE FROM auth_recovery_codes`, `DELETE FROM auth_sessions`} {
+			if _, err := f.pool.Exec(ctx, q); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}

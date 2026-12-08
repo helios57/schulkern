@@ -293,8 +293,11 @@ const quietSince = `GREATEST(auth_password_attempts.last_failed_at, COALESCE(aut
 // its lock, whichever is later) starts anew; such rows of other addresses are cleared in passing.
 func recordFailure(ctx context.Context, tx dbtx, email string, now time.Time) (*LockedError, error) {
 	cutoff := now.Add(-attemptsKept)
+	// Rows of other addresses that another transaction holds are left to it (SKIP LOCKED): two failures
+	// of different addresses sweeping each other's rows could otherwise wait on one another.
 	if _, err := tx.Exec(ctx, `
-		DELETE FROM auth_password_attempts WHERE `+quietSince+` <= $1 AND email <> $2`, cutoff, email); err != nil {
+		DELETE FROM auth_password_attempts WHERE email IN (
+			SELECT email FROM auth_password_attempts WHERE `+quietSince+` <= $1 AND email <> $2 FOR UPDATE SKIP LOCKED)`, cutoff, email); err != nil {
 		return nil, err
 	}
 	var failures int

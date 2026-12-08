@@ -143,7 +143,9 @@ func (s *Service) StartOAuth(ctx context.Context, name string, link *Identity) (
 	now := s.clock.Now()
 	err = s.withTx(ctx, func(tx dbtx) error {
 		// Attempts nobody finished go in passing: the table holds at most 10 minutes of starts.
-		if _, err := tx.Exec(ctx, `DELETE FROM auth_oauth_states WHERE expires_at <= $1`, now); err != nil {
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM auth_oauth_states WHERE state_hash IN (
+				SELECT state_hash FROM auth_oauth_states WHERE expires_at <= $1 FOR UPDATE SKIP LOCKED)`, now); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `

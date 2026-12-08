@@ -373,12 +373,6 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 	}
 	out := &corev1.CreateStaffResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
-		if roles != 0 {
-			// Still her session, still within the step-up, as this transaction commits.
-			if err := auth.StepUp(ctx, tx, p.SessionID, now); err != nil {
-				return err
-			}
-		}
 		id, err := AddStaff(ctx, tx, now, NewStaff{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
 			Roles: roles, CreatedBy: p.UserID,
@@ -390,7 +384,14 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 			return err
 		}
 		out.Id = id
-		return changed(ctx, tx, now, id)
+		if err := changed(ctx, tx, now, id); err != nil {
+			return err
+		}
+		if roles == 0 {
+			return nil
+		}
+		// Last (the lock order): still her session, still within the step-up, and held until the commit.
+		return auth.StepUpHeld(ctx, tx, p.SessionID, now)
 	})
 	if err != nil {
 		return nil, s.commandError(err, "adding a staff member")
