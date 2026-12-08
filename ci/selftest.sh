@@ -1425,6 +1425,30 @@ if [ "$(grep -c 'denylist pattern #1$' "$TMP/out.txt")" -ne 1 ]; then
   bad=1
 fi
 pgit reset -q --hard HEAD~1
+# The same with the second half replacing a line: context, -old, +new.
+printf 'Die Schule heisst zebra%sink\nalt\n' "$f" > "$PG/ctx2.txt"
+pgit add . && pgit commit -q -m ctx2
+printf 'Die Schule heisst zebra%sink\ngeheim und so weiter\n' "$f" > "$PG/ctx2.txt"
+pgit add .
+must_fail "privacy --staged: a term continued in a line that replaces another" 'privacy: ctx2\.txt:1: denylist pattern #1$' privacy_staged "$privacy_list"
+if [ "$(grep -c 'denylist pattern #1$' "$TMP/out.txt")" -ne 1 ]; then
+  echo "selftest: a term continued in a replacing line is not reported as exactly one hit"
+  bad=1
+fi
+pgit reset -q --hard HEAD~1
+PF4="$TMP/privfull4"
+mkdir -p "$PF4"
+pf4git() { (cd "$PF4" && unset GIT_DIR GIT_WORK_TREE && git -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false "$@" > /dev/null 2>&1); }
+pf4git init -q
+printf 'Die Schule heisst zebra%sink\nalt\n' "$f" > "$PF4/ctx2.txt"
+pf4git add . && pf4git commit -q -m base
+pf4git update-ref refs/remotes/origin/main HEAD
+printf 'Die Schule heisst zebra%sink\ngeheim und so weiter\n' "$f" > "$PF4/ctx2.txt"
+pf4git commit -q --no-verify -am replaced
+printf 'Die Schule heisst zebra%sink\nalt\n' "$f" > "$PF4/ctx2.txt"
+pf4git commit -q --no-verify -am restored
+privacy_full4() { (cd "$PF4" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs"); }
+must_fail "privacy: a term completed by a replacing line in an unpushed commit, restored later" 'privacy: ctx2\.txt:1: denylist pattern #1$' privacy_full4 "$privacy_list"
 # A name in Windows-1252 (not valid UTF-8) is judged through that view, and not printed.
 oe=$(printf '\374')
 : > "$T/docs/gr${oe}n-geheim.md"

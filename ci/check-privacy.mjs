@@ -472,7 +472,7 @@ function judgePatch(patch) {
         if (prev && prev.where.line === lineNo - 1)
           judgePair(prev.where, prev.text, where, line.slice(1), prev.context, true);
         prev = { where, text: line.slice(1), context: true };
-      } else prev = null;
+      } else if (!line.startsWith('-')) prev = null;
       if (line.startsWith('+') || line.startsWith(' ')) lineNo++;
       continue;
     }
