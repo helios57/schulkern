@@ -259,12 +259,13 @@ func (s *Service) EndAllSessions(ctx context.Context, userID, currentID, key str
 }
 
 // The payload of the jobs that mail one account (JobSessionEnded, JobRecoveryLink, JobAdminRecovered)
-// in Protobuf wire format: message UserJob { string user_id = 1; repeated string ended_session_ids = 2; }.
+// in Protobuf wire format: message UserJob { string user_id = 1; repeated string ended_session_ids = 3; }. Field 2 is the provider of a
+// ProviderNoticeJob, deployed by slice 1C.4 (oauth.go), and stays there.
 // The recovery link's job carries the sessions the operator's command ended: the running
 // installation closes their sockets with 1008 when it runs the job (the command is another process).
 const (
 	userJobID    protowire.Number = 1
-	userJobEnded protowire.Number = 2
+	userJobEnded protowire.Number = 3
 )
 
 func encodeUserJob(userID string, ended ...string) []byte {

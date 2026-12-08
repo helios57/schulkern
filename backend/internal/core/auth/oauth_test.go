@@ -3,6 +3,7 @@ package auth_test
 import (
 	"context"
 	"errors"
+	"google.golang.org/protobuf/encoding/protowire"
 	"net/http"
 	"net/url"
 	"strings"
@@ -477,5 +478,34 @@ func TestOAuth_providerUnreachable(t *testing.T) {
 	}
 	if o.links(t) != 0 {
 		t.Fatal("connected")
+	}
+}
+
+// A notice job queued by slice 1C.4 before the upgrade has the user in field 1, the provider in
+// field 2 and no field 3: written here byte by byte as that code wrote it, it must still decode and
+// send, and its provider must not be read as an ended session.
+func TestOAuth_noticeJobOfSlice1C4StillSends(t *testing.T) {
+	o := setupOAuth(t)
+	me := o.session(t, seed.Mirjam)
+	var payload []byte
+	payload = protowire.AppendTag(payload, 1, protowire.BytesType)
+	payload = protowire.AppendString(payload, me.UserID)
+	payload = protowire.AppendTag(payload, 2, protowire.BytesType)
+	payload = protowire.AppendString(payload, oidc.Microsoft)
+	if err := o.svc.SendProviderNoticeStep(context.Background(), payload); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, m := range o.box.To(t, seed.Mirjam.Email) {
+		if m.Subject == "Neue Anmeldemethode: Schulkonto (Microsoft)" && strings.Contains(m.Text, "jetzt mit deinem Schulkonto (Microsoft) verbunden") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("the notice of the 1C.4 job was not sent")
+	}
+	// What the current code writes is the same bytes.
+	if got := auth.EncodeProviderJob(me.UserID, oidc.Microsoft); string(got) != string(payload) {
+		t.Fatalf("the encoder writes %x, slice 1C.4 wrote %x", got, payload)
 	}
 }
