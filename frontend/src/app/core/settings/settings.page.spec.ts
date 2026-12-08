@@ -10,7 +10,7 @@ describe('the settings form and the refusals of the server', () => {
     expect(at('short_name')).toEqual({ key: 'settings.error.shortLong', field: 'shortName' });
     expect(at('privacy_url')).toEqual({ key: 'settings.error.privacy', field: 'privacyUrl' });
     expect(at('first_day')).toEqual({ key: 'settings.error.yearOverlap', field: 'from' });
-    expect(at('last_day')).toEqual({ key: 'settings.error.yearOrder', field: 'to' });
+    expect(at('last_day')).toEqual({ key: 'settings.error.lastPast', field: 'to' });
     expect(at('login_grade')).toEqual({ key: 'settings.error.grade', field: 'grade' });
     // A holiday or anything unknown has no field of its own: below the form.
     expect(at('holiday')).toEqual({ key: 'settings.error.holiday' });

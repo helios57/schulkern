@@ -481,3 +481,28 @@ func TestSettings_notInitialisedAndDatabaseErrors(t *testing.T) {
 		t.Errorf("save before init: %v", err)
 	}
 }
+
+// A typo puts the last school day before today (05.01.2027 for 05.07.2027, on 11.01.2027): refused
+// at the field, for the year being edited and for a new one, and the year stays as it is. Saved, the
+// year would end at once and could be neither edited nor entered again.
+func TestSaveCalendar_aLastSchoolDayBeforeTodayIsRefused(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	before := s.get()
+	year := before.GetCalendar().GetYearId()
+	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
+		"the year":   calendar(year, d(2026, 8, 17), d(2027, 1, 10)),
+		"a new year": calendar("", d(2026, 8, 17), d(2027, 1, 10)),
+	} {
+		if _, err := s.save(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "last_day" {
+			t.Errorf("%s: %v, want INVALID_ARGUMENT last_day", what, err)
+		}
+	}
+	if after := s.get(); !proto.Equal(after, before) || s.audits() != 0 {
+		t.Fatalf("the year changed: %v → %v", before.GetCalendar(), after.GetCalendar())
+	}
+	// Today itself is still a school day.
+	if _, err := s.save(ctx, calendar(year, d(2026, 8, 17), d(2027, 1, 11))); err != nil {
+		t.Fatalf("the last school day today: %v", err)
+	}
+}

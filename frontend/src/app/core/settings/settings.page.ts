@@ -287,7 +287,8 @@ const FIELD_ERRORS: Readonly<Record<string, ServerError>> = {
   short_name: { key: 'settings.error.shortLong', field: 'shortName' },
   privacy_url: { key: 'settings.error.privacy', field: 'privacyUrl' },
   first_day: { key: 'settings.error.yearOverlap', field: 'from' },
-  last_day: { key: 'settings.error.yearOrder', field: 'to' },
+  // The form checks the order itself; the server's refusal is then a last school day before today.
+  last_day: { key: 'settings.error.lastPast', field: 'to' },
   login_grade: { key: 'settings.error.grade', field: 'grade' },
   holiday: { key: 'settings.error.holiday' },
 };

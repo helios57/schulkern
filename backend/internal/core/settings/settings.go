@@ -336,11 +336,15 @@ func holidayBefore(a, b Holiday) bool {
 // SaveCalendar writes the school year c.YearID, or a new one when it is "", and replaces its
 // holidays (CleanCalendar first). A year that has ended (or no longer exists) is never changed: its
 // classes and enrolments stay with it, so ErrStale, and the form reloads and offers the next year. A
-// year that would overlap another is refused on first_day.
+// year that would overlap another is refused on first_day, and a last school day before today on
+// last_day: the year would end at once and could then be neither edited nor entered again.
 func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error {
 	c, err := CleanCalendar(c)
 	if err != nil {
 		return err
+	}
+	if c.Last.Before(today) {
+		return invalid("last_day")
 	}
 	id := c.YearID
 	if id != "" {

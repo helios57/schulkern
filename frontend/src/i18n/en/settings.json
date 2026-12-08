@@ -52,6 +52,7 @@
   "error.linkDomain": "On the demo, only addresses of {domain} are possible.",
   "error.date": "Please enter the date as DD.MM.YYYY.",
   "error.yearOrder": "The last school day must come after the first.",
+  "error.lastPast": "The last school day is before today. Please check the date.",
   "error.yearOverlap": "The school year overlaps another school year.",
   "error.holiday": "An entry is too long, or there are too many.",
   "error.grade": "This grade is not possible. Please choose one from the list.",

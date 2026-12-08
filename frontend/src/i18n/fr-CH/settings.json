@@ -52,6 +52,7 @@
   "error.linkDomain": "Sur la démo, seules les adresses de {domain} sont possibles.",
   "error.date": "Saisir la date au format JJ.MM.AAAA.",
   "error.yearOrder": "Le dernier jour d’école doit suivre le premier.",
+  "error.lastPast": "Le dernier jour d’école est antérieur à aujourd’hui. Vérifier la date.",
   "error.yearOverlap": "L’année scolaire chevauche une autre année scolaire.",
   "error.holiday": "Une entrée est trop longue ou il y en a trop.",
   "error.grade": "Cette année n’est pas possible. Choisir une année de la liste.",

@@ -131,6 +131,11 @@ func TestWrites_refusalsAndDatabaseErrors(t *testing.T) {
 	if err := settings.Lock(ctx, pool, a.Version-1); !errors.Is(err, settings.ErrStale) {
 		t.Fatalf("an older version: %v", err)
 	}
+	// A last school day before today would end the year at once.
+	past := settings.Calendar{YearID: a.Calendar.YearID, First: day(2026, 8, 17), Last: day(2027, 1, 10)}
+	if err := settings.SaveCalendar(ctx, pool, day(2027, 1, 11), past); !errors.Is(err, settings.ErrInvalid) || !strings.HasSuffix(err.Error(), "last_day") {
+		t.Fatalf("a last day before today: %v", err)
+	}
 	// A year that has ended, or one that does not exist, is never written.
 	ended := settings.Calendar{YearID: a.Calendar.YearID, First: day(2027, 8, 16), Last: day(2028, 6, 30)}
 	if err := settings.SaveCalendar(ctx, pool, day(2027, 7, 10), ended); !errors.Is(err, settings.ErrStale) {
