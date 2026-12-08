@@ -161,14 +161,8 @@ test.describe('UJ-01 invitation', () => {
     const luca = student(carla.children);
     expect(carla.status).toBe('INVITED');
 
-    // The school has Google switched on; it sends Carla her invitation.
+    // The school admin sends Carla her invitation.
     await useSession(page, 'karin');
-    await page.goto('/settings');
-    const card = page.getByTestId('settings.signin');
-    await card.getByTestId('settings.signin.edit').click();
-    await card.getByTestId('settings.signin.google.switch').click();
-    await card.getByTestId('settings.signin.save').click();
-    await expect(card.getByTestId('settings.signin.saved')).toHaveText('Gespeichert um 08:00');
     await sendInvitation(page, carla.name, 'Eingeladen');
     const link = inviteLinkIn(await newestInvitation(server, mail, carla.email, 1));
 
@@ -195,14 +189,11 @@ test.describe('UJ-01 invitation', () => {
     await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr-CH');
     await visitor.getByTestId('auth.invite.accept').click();
 
-    // Step 2: the sign-in link and Google for a guardian; she keeps the sign-in link.
+    // Step 2: the sign-in link, already chosen; she keeps it.
     await expect(visitor.getByTestId('auth.invite.methodTitle')).toHaveText(
       'Comment te connecteras-tu la prochaine fois ?',
     );
-    await expect(visitor.getByTestId('auth.invite.method.title')).toHaveText([
-      'Lien de connexion par e-mail',
-      'Compte Google',
-    ]);
+    await expect(visitor.getByTestId('auth.invite.method.title')).toHaveText(['Lien de connexion par e-mail']);
     await expect(visitor.getByTestId('auth.invite.method.LINK')).toHaveAttribute('aria-pressed', 'true');
     await expect(visitor.getByTestId('auth.invite.finish')).toHaveText('Terminé');
     await shot('UJ-01.S5', 'Invite', visitor);

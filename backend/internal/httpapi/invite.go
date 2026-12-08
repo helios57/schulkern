@@ -16,6 +16,11 @@ import (
 // and sets the session's cookies on the device that clicked. Both answer 410 alike for every link
 // that does not work, and say nothing about the account then.
 
+// OAuthRoutes says whether the routes /auth/oauth/{google,microsoft}/start exist. Slice 1C.4 sets it
+// when it registers them; until then step 2 offers no provider, even one the school switched on,
+// since connecting it would end on a page that does not exist.
+const OAuthRoutes = false
+
 // invitationView is the answer of POST /auth/invite/check.
 type invitationView struct {
 	FirstName string   `json:"first_name"`
@@ -55,11 +60,11 @@ func viewOf(inv auth.Invitation) invitationView {
 		v.Children = append(v.Children, invitedChild{Name: c.Name, Grade: c.Grade})
 	}
 	student := inv.Roles.Has(authz.RoleStudentOS)
-	if student && inv.Microsoft {
+	if student && inv.Microsoft && OAuthRoutes {
 		v.Methods = append(v.Methods, "MICROSOFT")
 	}
 	v.Methods = append(v.Methods, "LINK")
-	if !student && inv.Google {
+	if !student && inv.Google && OAuthRoutes {
 		v.Methods = append(v.Methods, "GOOGLE")
 	}
 	return v

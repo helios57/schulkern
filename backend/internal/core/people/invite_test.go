@@ -164,3 +164,28 @@ func TestInvitationAccepted_tellsTheOffice(t *testing.T) {
 		t.Errorf("%d events", n)
 	}
 }
+
+// A lock ends the account's open invitation: after unlocking, the old link stays dead.
+func TestLock_endsTheOpenInvitation(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	carla, carlaUser := s.guardian("carla.bianchi@example.ch")
+	if _, err := s.pool.Exec(bg, `INSERT INTO invitations (user_id, token_hash, created_at, expires_at) VALUES ($1::uuid, '\x01', $2, $3)`,
+		carlaUser, s.clock.Now(), s.clock.Now().Add(auth.InvitationTTL)); err != nil {
+		t.Fatal(err)
+	}
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	s.svc.Attach(testfx.NewMailbox(t, clk), jobs.NewRunner(s.pool, clk, quietLog()), nil)
+	if _, err := s.svc.LockAccount(s.as("UP-09"), &corev1.LockAccountRequest{IdempotencyKey: key(70), Id: carla}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM invitations WHERE user_id = $1::uuid`, carlaUser); n != 0 {
+		t.Fatalf("%d invitations after the lock", n)
+	}
+	if _, err := s.svc.UnlockAccount(s.as("UP-09"), &corev1.UnlockAccountRequest{IdempotencyKey: key(71), Id: carla}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.status("carla.bianchi@example.ch"); got != "INVITED" || s.count(`SELECT count(*) FROM invitations`) != 0 {
+		t.Fatalf("after unlocking: %s with %d invitations", got, s.count(`SELECT count(*) FROM invitations`))
+	}
+}

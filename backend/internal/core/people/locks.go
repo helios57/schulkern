@@ -84,6 +84,10 @@ func Lock(ctx context.Context, db TxDB, now time.Time, actor Actor, id string) (
 		userID, before, now); err != nil {
 		return nil, false, fmt.Errorf("people: locking an account: %w", err)
 	}
+	// An open invitation stops working: unlocking gives back the state, not the old link.
+	if _, err := db.Exec(ctx, `DELETE FROM invitations WHERE user_id = $1::uuid`, userID); err != nil {
+		return nil, false, fmt.Errorf("people: ending an invitation: %w", err)
+	}
 	rows, err := db.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
 	if err != nil {
 		return nil, false, fmt.Errorf("people: ending sessions: %w", err)

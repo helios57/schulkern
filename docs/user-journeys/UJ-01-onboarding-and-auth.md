@@ -17,8 +17,8 @@
 4. **Expected:** `__Host-session` (15 min) + `__Host-refresh` (7 d) set; one 30 s ticket is fetched and consumed by the socket; connection state `connected`; Chloé is listed as her child; her status reads *Aktiv*. On `UP-09`'s dashboard the count of invitations not yet accepted drops by 1 live (moved here from `UJ-17.S1`).
 
 ### `UJ-01.S2` — Google Login with PKCE (`UP-02` Reto)
-1. **Action:** Invited Reto (`reto@example.ch`) clicks *Mit Google anmelden* (screens: `Login`).
-2. **Expected:** `state`, `nonce` and PKCE `S256` checked; the ID token is verified via JWKS; `email_verified` is required; `(google, sub)` is linked to Reto's invited user; session open, Mael visible.
+1. **Action:** Invited Reto (`reto@example.ch`) accepts his invitation and chooses *Google-Konto* on step 2 → *Mit Google verbinden*; the next day he clicks *Mit Google anmelden* (screens: `Invite`, `Login`).
+2. **Expected:** Step 2 offers *Anmeldelink per E-Mail* and *Google-Konto* for guardians (a student gets *Schulkonto (Microsoft)* first, `UJ-01.S7`); neither provider is offered while the school has it switched off. `state`, `nonce` and PKCE `S256` checked; the ID token is verified via JWKS; `email_verified` is required; `(google, sub)` is linked to Reto's invited user; session open, Mael visible.
 
 ### `UJ-01.S3` — Mandatory Staff MFA (`UP-04`)
 1. **Action:** Invited teacher `UP-04` accepts his invitation with a sign-in link (screens: `Invite`, `Totp`). In Phase 0 he is seeded active and signs in with a sign-in link instead; the invitation arrives in slice 1A.6.
@@ -30,7 +30,7 @@
 
 ### `UJ-01.S5` — Invitation: Language and Next Sign-In Method
 1. **Action:** Guardian Carla Bianchi (`carla.bianchi@example.ch`, mother of Luca) opens her invitation, switches the language to *FR*, clicks *Einladung annehmen* and keeps *Anmeldelink per E-Mail* (screens: `Invite`, `Home`).
-2. **Expected:** Step 1 shows who invited her (*Karin Tobler, Schulleitung*), her role *Elternteil*, her child (*Luca Bianchi (OS 8)*), her account email and *Gültig bis* (*18.01.2027*, 7 days after sending); the language starts as the one the school has for her and switches the page at once. Step 2 offers *Anmeldelink per E-Mail* and *Google-Konto* for guardians (a student gets *Schulkonto (Microsoft)* first). *Fertig* opens her start page in French: the child overview with Luca, his class and his coach. The next email to her is French.
+2. **Expected:** Step 1 shows who invited her (*Karin Tobler, Schulleitung*), her role *Elternteil*, her child (*Luca Bianchi (OS 8)*), her account email and *Gültig bis* (*18.01.2027*, 7 days after sending); the language starts as the one the school has for her and switches the page at once. Step 2 offers *Anmeldelink per E-Mail*, already chosen (the providers on this step are `UJ-01.S2` and `UJ-01.S7`). *Fertig* opens her start page in French: the child overview with Luca, his class and his coach. The next email to her is French.
 
 ### `UJ-01.S6` — Sign-In Link: Sent, Confirm, Signed In
 1. **Action:** `UP-01` (active account) enters `mirjam@example.ch` on the login page and clicks *Anmeldelink senden*; she opens the link from the email and clicks *Anmelden* (screens: `Login`, `LoginSent`).
