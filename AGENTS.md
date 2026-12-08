@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-226 requirements (168 MUST · 53 SHOULD · 5 COULD) · 15 personas · 19 journeys with 612 steps · 28 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+226 requirements (178 MUST · 43 SHOULD · 5 COULD) · 15 personas · 19 journeys with 614 steps · 28 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -210,6 +210,7 @@ done | while read -r board id; do grep -E "^\| \`$board\` \|" design/README.md |
 - **Stay in the repository folder** (owner, 2026-12-08): agents create nothing outside `C:\workspace\Schulkern`, no sibling directories and no clones next to it. A git worktree for a parallel slice goes to `.worktrees/<name>` inside the repository (ignored by git and the image build); temporary files go to the session's scratchpad.
 - **Toolchain in Docker** (owner, 2026-12-07): nothing is installed on a developer machine or CI runner besides Docker and a POSIX shell. Go, Node, buf, Playwright, PostgreSQL and Mailpit run as pinned images through `ci/gates.sh` and `deploy/compose.yaml`. **Own services per working copy** (owner, 2026-12-08): `ci/compose.sh` gives every checkout and git worktree its own compose project (`schulkern-<checksum of its path>`; `COMPOSE_PROJECT_NAME` overrides) with its own PostgreSQL and Mailpit; only the Go module cache and the build cache are shared volumes. The services stop with the working copy's last run; a run is a `compose run` container or one recorded by `start_run`, never a plain `docker run` of the toolchain image, which `ci/clean.sh` also leaves alone.
 - **The partner school's current system is inspiration for requirements, not a template** (owner, 2026-12-07): it is disliked and tedious to use. Take over what the school needs (data, rules, workflows), never its screens or interaction. No screenshots, texts, module lists or names from it in the repository; findings enter only as anonymised requirement changes.
+- **Every function of the partner school's current system is `MUST` unless the owner drops it** (owner, 2026-12-08); only its screens and interaction are not a template. A function the owner explicitly set to `SHOULD` stays `SHOULD` (e.g. *Taggeld mit Netto-Ausgleich*, staff meals).
 - **Privacy gate** (owner, 2026-12-08: no confidential data in the repository): `ci/check-privacy.mjs` judges every tracked file, every commit message and the authors of unpushed commits against a denylist (the school's real name, people and places, its current software, internal hosts and paths) and flags real IBANs, AHV numbers and Swiss phone numbers (only published examples pass). The denylist lives outside the repository: locally in `~/.config/schulkern/making-of-denylist.txt`, in CI as the secret `SCHULKERN_PRIVACY_DENYLIST` (CI fails without it). Syntax in the checker's header (`allow:`, `allow-author:`, `transcript:` for shapes only `ci/making-of.mjs` uses). It never prints a match or a pattern, only file, line and the entry's number. It runs as the gate `privacy` and, after `sh ci/install-hooks.sh`, as the pre-commit hook on the staged diff and the commit-msg hook on the message.
 
 ## 10. Working Mode for Agents

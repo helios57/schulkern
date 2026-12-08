@@ -120,7 +120,7 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
 | *Kulanz* waiver, refund above the balance, debtor without an accepted share | Finance |
-| Approving a payroll run with warnings (no IBAN, an hourly person without hours, no AHV number) | School admin |
+| Approving a payroll run with warnings (no IBAN, an hourly person without hours, no AHV number, the BVG entry threshold reached without a BVG deduction, a birth year that contradicts the AHV status, a *Taggeld* line without daily sickness benefit insurance) | School admin |
 
 A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`, and their request goes to that owner. A teacher's request to cancel an own offering that has enrolments goes to the school admin; changing it (time, room, teachers, places) is the teacher's own right, also with enrolments.
 
@@ -189,7 +189,7 @@ Every change, decision, cancellation or override that affects other people write
 | Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
 | **`payroll`** ([ADR-28](../DECISIONS.md)) | |
 | Payroll run or correction run approved (payslip ready); salary certificate issued or re-issued | Each person paid in it, about the own payslip or certificate only; the notice and the email carry no amount |
-| Run started, recomputed or sent back; one-off lines, hours, rates or pay profiles changed | Live only (finance and the school admin; the person sees the result on the next payslip, the salary itself is agreed outside the system) |
+| Run started or recomputed (until it is approved); one-off lines, hours, rates or pay profiles changed | Live only (finance and the school admin; the person sees the result on the next payslip, the salary itself is agreed outside the system) |
 
 ### Notes
 
