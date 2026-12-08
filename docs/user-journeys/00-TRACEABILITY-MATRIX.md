@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**215 requirements (162 MUST · 48 SHOULD · 5 COULD) · 18 journeys · 551 steps · 15 personas**
+**216 requirements (162 MUST · 49 SHOULD · 5 COULD) · 18 journeys · 561 steps · 15 personas**
 
 ## Journeys
 
@@ -75,7 +75,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-OPS-011` | MUST | Pickup verification | `UP-07`, `UP-09` | `UJ-03.S4`, `UJ-03.E3` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
-| `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04` | `UJ-03.S9` |
+| `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20` |
 | `REQ-CUST-OPS-015` | SHOULD | Bus delay notice | `UP-06`, `UP-02`, `UP-01` | `UJ-03.S6` |
 | `REQ-CUST-OPS-016` | MUST | Printable fallbacks | `UP-12`, `UP-05`, `UP-06` | `UJ-03.S7`, `UJ-09.S5`, `UJ-03.E10` |
 | `REQ-CUST-OPS-017` | SHOULD | Ad-hoc & holiday care | `UP-01`, `UP-07` | `UJ-03.S10` |
@@ -103,7 +103,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-FIN-004` | MUST | QR-bill PDF | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.E2` |
 | `REQ-CUST-FIN-005` | MUST | Type S addresses | `UP-02`, `UP-08` | `UJ-05.S1`, `UJ-07.S1`, `UJ-05.E11` |
 | `REQ-CUST-FIN-006` | MUST | Bank reconciliation | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S2`, `UJ-05.S17`, `UJ-05.E1`, `UJ-05.E5`, `UJ-05.E15` |
-| `REQ-CUST-FIN-007` | SHOULD | Dunning | `UP-08` | `UJ-05.S11`, `UJ-05.S6`, `UJ-05.S14`, `UJ-05.E13` |
+| `REQ-CUST-FIN-007` | SHOULD | Dunning | `UP-08` | `UJ-05.S11`, `UJ-05.S6`, `UJ-05.S14`, `UJ-05.S20`, `UJ-05.E13`, `UJ-05.E21` |
 | `REQ-CUST-FIN-008` | MUST | Accounting export | `UP-08` | `UJ-05.S3`, `UJ-05.E10` |
 | `REQ-CUST-FIN-009` | MUST | 10-year archive (GeBüV) | `UP-08`, `UP-09` | `UJ-05.S1`, `UJ-05.E3` |
 | `REQ-CUST-FIN-010` | MUST | Credit notes & exact splits | `UP-08`, `UP-02` | `UJ-05.S4`, `UJ-05.S9`, `UJ-05.E3` |
@@ -166,10 +166,10 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-SAFE-010` | SHOULD | Medication | `UP-07`, `UP-01` | `UJ-09.S12` |
 | `REQ-CUST-SAFE-011` | SHOULD | Excursion mode | `UP-04` | `UJ-09.S9` |
 | `REQ-CUST-SAFE-012` | MUST | Pickup restrictions | `UP-07`, `UP-14`, `UP-09` | `UJ-09.S8`, `UJ-10.S3`, `UJ-03.E3` |
-| `REQ-CUST-PAY-001` | MUST | Pay profile per staff member | `UP-08`, `UP-04`, `UP-11` | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S17`, `UJ-18.E7`, `UJ-18.E11`, `UJ-18.E15` |
-| `REQ-CUST-PAY-002` | MUST | Rates as settings, per calendar year | `UP-08` | `UJ-18.S1`, `UJ-18.S7`, `UJ-18.S17`, `UJ-18.E6` |
-| `REQ-CUST-PAY-003` | MUST | Monthly payroll run | `UP-08` | `UJ-18.S4`, `UJ-18.S9`, `UJ-18.S10`, `UJ-18.S12`, `UJ-18.S17`, `UJ-18.S18`, `UJ-18.E3`, `UJ-18.E8` |
-| `REQ-CUST-PAY-004` | MUST | Approval and payslips | `UP-09`, `UP-04` | `UJ-18.S5`, `UJ-18.S6`, `UJ-18.S17`, `UJ-18.S18`, `UJ-18.E4`, `UJ-18.E9` |
+| `REQ-CUST-PAY-001` | MUST | Pay profile per staff member | `UP-08`, `UP-04`, `UP-11` | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S17`, `UJ-18.S22`, `UJ-18.E7`, `UJ-18.E11`, `UJ-18.E15`, `UJ-18.E19` |
+| `REQ-CUST-PAY-002` | MUST | Rates as settings, per calendar year | `UP-08` | `UJ-18.S1`, `UJ-18.S7`, `UJ-18.S17`, `UJ-18.S21`, `UJ-18.E6` |
+| `REQ-CUST-PAY-003` | MUST | Monthly payroll run | `UP-08` | `UJ-18.S4`, `UJ-18.S9`, `UJ-18.S10`, `UJ-18.S12`, `UJ-18.S17`, `UJ-18.S18`, `UJ-18.S21`, `UJ-18.S22`, `UJ-18.E3`, `UJ-18.E8`, `UJ-18.E18`, `UJ-18.E19` |
+| `REQ-CUST-PAY-004` | MUST | Approval and payslips | `UP-09`, `UP-04` | `UJ-18.S5`, `UJ-18.S6`, `UJ-18.S17`, `UJ-18.S18`, `UJ-18.S20`, `UJ-18.E4`, `UJ-18.E9` |
 | `REQ-CUST-PAY-005` | MUST | Payment file | `UP-08` | `UJ-18.S7`, `UJ-18.S10`, `UJ-18.E7` |
 | `REQ-CUST-PAY-006` | MUST | Approved means final; correction runs | `UP-08`, `UP-09`, `UP-12` | `UJ-18.S11`, `UJ-18.E5`, `UJ-18.E12` |
 | `REQ-CUST-PAY-007` | MUST | Salary certificate (form 11) | `UP-08`, `UP-04`, `UP-05` | `UJ-18.S13`, `UJ-18.E10` |
@@ -179,6 +179,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-PAY-011` | SHOULD | Accounting export | `UP-08` | `UJ-18.S15`, `UJ-18.S17` |
 | `REQ-CUST-PAY-012` | MUST | One-time import of the pay profiles | `UP-08` | `UJ-18.S16`, `UJ-18.E13`, `UJ-18.E14` |
 | `REQ-CUST-PAY-013` | SHOULD | Annual list for the accident and sickness insurers | `UP-08` | `UJ-18.S19`, `UJ-18.E16` |
+| `REQ-CUST-PAY-014` | SHOULD | Daily benefit with net compensation | `UP-08`, `UP-09` | `UJ-18.S20`, `UJ-18.E17` |
 
 ## Technical Requirements
 

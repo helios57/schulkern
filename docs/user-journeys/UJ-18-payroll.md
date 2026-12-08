@@ -1,7 +1,7 @@
 # User Journey `UJ-18`: Monthly Payroll, Payslips, Salary Payments and the Year End
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-09` (School admin Karin), `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-05` (Kitchen Elena), `UP-06` (Bus driver Beat), `UP-07` (Care Claudia), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc)
-- **Requirements:** `REQ-CUST-PAY-001`–`REQ-CUST-PAY-013`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-010`
+- **Requirements:** `REQ-CUST-PAY-001`–`REQ-CUST-PAY-014`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-010`
 - **Features:** core + `payroll` for every step (Phase 4, [ADR-28](../DECISIONS.md)); no other feature is needed.
 - **Boards:** the payroll boards are drawn before Phase 4 starts ([design/README §6](../../design/README.md), *Boards to draw*): `PayrollSettings`, `StaffPay`, `PayrollRuns`, `PayrollRun`, `MyPayslips`, `PayslipPdf`, `SalaryCertificatePdf`, `PayrollYearEnd`. Until then the steps name them as *new boards*, and `(screens: …)` names only boards that exist.
 - **Phone (390 px):** S6 also runs in the phone project.
@@ -87,7 +87,7 @@
 
 ### `UJ-18.S17` — Profile with Holiday Pay, Two 13th-Salary Payments, Sickness Benefit Insurance and Cost Centre
 1. **Action:** On `2027-11-02` `UP-08` adds the daily sickness benefit rates `0.50 %` + `0.50 %` to the rate set 2027 and the cost centre *Sekundarstufe I* to the payroll settings, enters the profile of the new teacher Marco Brun from `2027-11-01`: monthly CHF 7,500.00 at 100 %, employment 80 %, holiday pay 8.33 %, 13th salary in two payments (June and November), BVG CHF 300.00, NBU and sickness benefit insured, pay grade *Stufe 5*, cost centre *Sekundarstufe I*; he starts the November 2027 run, `UP-09` approves it and `UP-08` exports the booking CSV (new boards: PayrollSettings, StaffPay, PayrollRun).
-2. **Expected:** Marco's payslip: monthly salary 6,000.00, holiday pay 8.33 % 499.80, 13th salary (first half) 3,000.00, gross 9,499.80; AHV/IV/EO 503.50, ALV 104.50, NBU 114.00, sickness benefit insurance 47.50, BVG 300.00; net 8,430.30; the employer's sickness benefit share 47.50 is among the employer contributions. The PDF shows *Lohnstufe Stufe 5* and *Grundlohn 7,500.00 bei 80 %*. His lines in the booking CSV carry the cost centre *Sekundarstufe I*.
+2. **Expected:** Marco's payslip: monthly salary 6,000.00, holiday pay 8.33 % 499.80 (on the monthly salary only, not on the 13th salary of 3,000.00), 13th salary (first half) 3,000.00, gross 9,499.80; AHV/IV/EO 503.50, ALV 104.50, NBU 114.00, sickness benefit insurance 47.50, BVG 300.00; net 8,430.30; the employer's sickness benefit share 47.50 is among the employer contributions. The PDF shows *Lohnstufe Stufe 5* and *Grundlohn 7,500.00 bei 80 %*. His lines in the booking CSV carry the cost centre *Sekundarstufe I*.
 
 ### `UJ-18.S18` — Run Overview
 1. **Action:** After the approval of September `UP-08` opens the overview of the run and downloads it as PDF and CSV (new boards: PayrollRun).
@@ -96,6 +96,18 @@
 ### `UJ-18.S19` — Annual List for the Accident and Sickness Insurers
 1. **Action:** On `2028-01-10` `UP-08` downloads the insurers' list 2027 (new boards: PayrollYearEnd).
 2. **Expected:** CSV and A4 portrait PDF, one row per person with name, AHV number, AHV-subject salary, capped salary, NBU and sickness benefit insured, employment percentage: Lukas 83,200.00 / 83,200.00, NBU yes, sickness benefit no, 80 %; Karin 169,000.00 / 148,200.00, yes, no, 100 %; Marco 9,499.80 / 9,499.80, yes, yes, 80 %; totals at the end; no gender column; the download is in the audit trail.
+
+### `UJ-18.S20` — Daily Benefit with Net Compensation
+1. **Action:** In December 2027 Marco is ill from `2027-12-06` for ten working days. `UP-08` enters on his December draft the line *Taggeld* with 10 days at `CHF 150.00` and, from the insurer's statement, the net amount `CHF 1'450.00`, and recomputes (new boards: PayrollRun).
+2. **Expected:** The draft shows *Taggeld* 1,500.00 (subject to AHV and ALV) with AHV/IV/EO 79.50 and ALV 16.50, and *Netto-Ausgleich* 46.00 (no deduction), so the two lines net to 1,450.00; the employer's AHV and ALV shares are counted on 1,500.00 only. After the approval Marco's payslip PDF carries both lines.
+
+### `UJ-18.S21` — Warning: BVG Entry Threshold Reached without a BVG Deduction
+1. **Action:** On `2027-11-03` `UP-08` enters the profile of the kitchen aide Nina Roos from `2027-11-01`: AHV status *regular*, monthly CHF 3,500.00 at 100 %, no 13th salary, BVG `0.00`; the rate set 2027 holds the entry threshold `23,040.00`. He recomputes the November draft; `UP-09` approves (new boards: PayrollSettings, StaffPay, PayrollRun).
+2. **Expected:** The draft warns *Nina Roos: BVG-Eintrittsschwelle (23,040.00) erreicht, aber kein BVG-Abzug* (yearly pay 42,000.00); the approval asks for a reason (*Aufnahme in die Pensionskasse ab Januar*), which is stored; the run is not blocked and Nina's payslip has no BVG line.
+
+### `UJ-18.S22` — Warning: Birth Year Contradicts the AHV Status
+1. **Action:** In the same November draft `UP-08` has the profile of the kitchen helper Rosa Kunz (born 1961, monthly CHF 1,800.00 at 100 %, no BVG, AHV status *regular*). He sets her status to *past the reference age* and recomputes (new boards: StaffPay, PayrollRun).
+2. **Expected:** Before the change the draft warns *Rosa Kunz: Jahrgang 1961, Rentenalter erreicht, AHV-Status ist «regulär»* (AHV/IV/EO 95.40, ALV 19.80 as set); after it the warning is gone and the payslip shows AHV/IV/EO 21.20 (only the part above the allowance of 1,400.00) and no ALV. Her profile has no BVG warning (yearly pay 21,600.00 is below the threshold).
 
 ## Edge Cases
 
@@ -117,3 +129,6 @@
 | `UJ-18.E14` | `UP-08` uploads `pay_profiles.csv` with three new rows: AHV number `7561234567897` (no dots, valid) with bank text *Kantonalbank, Konto 12-345*; AHV number `7561234567890` (wrong check digit) with a valid IBAN; a valid row with the cost centre *Sek I*, which the settings do not hold. | Dry run: *0 neu, 3 Fehler*; the errors name file, line and column (*IBAN ungültig*; *AHV-Nummer: Prüfziffer*; *Kostenstelle unbekannt*) without showing an IBAN or AHV number; nothing is guessed or imported (new boards: StaffPay). |
 | `UJ-18.E15` | `UP-08` sets Marco's two 13th-salary months both to *November*. | Refused: *Bitte zwei verschiedene Monate wählen.*; nothing saved (new boards: StaffPay). |
 | `UJ-18.E16` | `UP-08` requests the insurers' list for 2029, for which no run is approved. | Refused: *Für 2029 gibt es keinen abgeschlossenen Lauf.*, with a link to the runs (new boards: PayrollYearEnd). |
+| `UJ-18.E17` | `UP-08` enters a *Taggeld* line of 2 days at `CHF 150.00` for Lukas, who is not insured for the daily sickness benefit. | Warning *Lukas: nicht bei der Taggeldversicherung versichert*; the line stays; the approval needs a reason (new boards: PayrollRun). |
+| `UJ-18.E18` | The November draft holds Andrea (BVG `140.00`, yearly pay 41,600.00) and the student helper Jonas Rey (monthly CHF 1,500.00, yearly 18,000.00, no BVG, born 2010). | No BVG warning for either: Andrea has a deduction, Jonas is below the threshold; Beat (*past the reference age*, no BVG) is not warned either (new boards: PayrollRun). |
+| `UJ-18.E19` | In the November 2027 draft Jonas Rey (born 2010) has AHV status *regular*. | Warning *Jonas Rey: Jahrgang 2010, AHV-pflichtig erst ab 2028*; `UP-09` approves with a reason; nothing is refused and nothing is computed from the age (new boards: PayrollRun). |

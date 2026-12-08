@@ -159,7 +159,7 @@ Every change, decision, cancellation or override that affects other people write
 | Substitution set or ended | The substitute and the person replaced |
 | Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
 | Event changed or cancelled | The registered families |
-| Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only |
+| Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only (a staff member who is the debtor of her staff meals: herself); a statement sent by email with the PDF attached goes to each of them |
 | Manual payment entered; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
 | Opening balances or meal subscriptions imported | Nobody (the office reads the import report, like a roster sync) |
 | Tuition level, a contract's monthly amount or its first or last billed month set by finance | Guardians with `billing` of that contract |

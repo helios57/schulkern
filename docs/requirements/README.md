@@ -2,7 +2,7 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 215 Requirements (162 MUST · 48 SHOULD · 5 COULD)
+## Catalogue: 216 Requirements (162 MUST · 49 SHOULD · 5 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
@@ -13,7 +13,7 @@
 | Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 25 |
 | Admissions & lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 11 |
 | Attendance, safety, emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 12 |
-| Payroll (staff salaries) | `REQ-CUST-PAY` | [customer/08](customer/08-payroll.md) | 13 |
+| Payroll (staff salaries) | `REQ-CUST-PAY` | [customer/08](customer/08-payroll.md) | 14 |
 | Runtime, footprint, dependencies | `REQ-TECH-SYS` | [technical/01](technical/01-runtime-hardware-and-kiss.md) | 11 |
 | Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 12 |
 | Database, jobs, storage | `REQ-TECH-DB` | [technical/03](technical/03-database-jobs-and-storage.md) | 9 |
@@ -48,7 +48,7 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 | :--- | :--- |
 | Multi-tenancy, school federations | One installation per school ([ADR-02](../DECISIONS.md)) |
 | Swissdec transmission (ELM), cantonal withholding tax tables, BVG and UVG computation | The small `payroll` feature: monthly salaries with rates from the settings, withholding tax by a rate entered by hand, printed or uploaded declarations ([ADR-28](../DECISIONS.md)); a school that needs more uses certified payroll software |
-| HR (recruiting, appraisals, staff absences and leave), time tracking | Outside Schulkern; hourly staff hand in their hours, finance enters them in the run; staff meals are exported only |
+| HR (recruiting, appraisals, staff absences and leave), time tracking | Outside Schulkern; hourly staff hand in their hours, finance enters them in the run; staff meals are billed like any other meal |
 | Lesson-level timetable solver | Half-days; module offerings that the school places in time windows ([ADR-27](../DECISIONS.md)) |
 | Learning platform (assignments, quizzes) | Microsoft Teams for OS students ([ADR-17](../DECISIONS.md)) |
 | Numeric grade books with weighting | Module completion with optional percentages (`REQ-CUST-ACAD-018`); optional OS grades inside learning reports |

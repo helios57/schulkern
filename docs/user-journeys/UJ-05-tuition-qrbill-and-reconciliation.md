@@ -1,8 +1,8 @@
 # User Journey `UJ-05`: Split-Household Tuition, SIX IG 2.4 QR-Billing & `camt.054` Reconciliation
 
-- **Actors:** `UP-08` (Finance Thomas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
-- **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-012`–`REQ-CUST-FIN-021`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-011`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
-- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S7 is Phase 3: the care share of the tuition and paid meals; paid *Hort* and holiday care join once `care` is on (Phase 6).
+- **Actors:** `UP-08` (Finance Thomas), `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
+- **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-012`–`REQ-CUST-FIN-021`, `REQ-CUST-GOV-021`, `REQ-CUST-OPS-014`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-011`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
+- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S19 also needs `meals` (Phase 3). S7 is Phase 3: the care share of the tuition and paid meals; paid *Hort* and holiday care join once `care` is on (Phase 6).
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
   2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines (bus and care lines once those features are on).
@@ -82,6 +82,14 @@
 1. **Action:** Before the first billing run `UP-08` uploads `opening_balances.csv` from the old fee and lunch-money databases with three rows: Odermatt, `2026-10`, `1265.00`, paid `0.00`, text *Schulgeld Oktober*; Odermatt, `2026-11`, `1265.00`, paid `1265.00` on `2026-11-20`, *Schulgeld November*; Graf, `2026-11`, `-40.00`, paid `0.00`, *Guthaben Mittagstisch*; he checks the dry run and imports.
 2. **Expected:** Dry run: *3 neu, 0 schon vorhanden, 0 Fehler*. After the import Odermatt's account shows an open item of `CHF 1'265.00` (October) and a paid item (November), Anna Graf's a credit of `CHF 40.00`, all marked *Eröffnungssaldo* and without an edit button; the next statement and the deferral report count them; nobody gets a notice.
 
+### `UJ-05.S19` — Staff Meals Are Invoiced
+1. **Action:** With `finance` and `meals` on, `UP-04` (Lukas) has three staff meals in November 2026 (`2026-11-03`, `-10`, `-17`; the staff price is half the pupils' `CHF 9.50`). On `2026-12-01` `UP-08` creates the invoices of the month; Lukas has his own billing account with his address.
+2. **Expected:** One invoice for `UP-04` as debtor: three lines *Personalessen* at `CHF 4.75`, total `CHF 14.25`, with a QR-bill that goes to Lukas (no guardian is involved); the lines are marked consumed. A second run finds *0 neue Positionen*. Lukas finds the invoice in his account; the guest meal of `UJ-03.S9` is on no invoice.
+
+### `UJ-05.S20` — Statement of Account by Email with the PDF Attached
+1. **Action:** For the Odermatt household of S14 (Petra and Marc, both with `billing`) `UP-08` chooses *per E-Mail mit PDF* instead of the notice with a link and sends the statement.
+2. **Expected:** Petra and Marc each get one email (Mailpit) in their language with the PDF attached (`kontoauszug-odermatt-2026-12.pdf`, the archived A4 portrait statement with the total open `CHF 2'530.00`, same `sha256` as in S14); the text of the email names no amount. The audit trail records the sending with two recipients and no amount.
+
 ## Edge Cases
 
 | ID | Trigger | Expected |
@@ -105,3 +113,5 @@
 | `UJ-05.E17` | Nico (no class yet, so no site) has an invoice paid in December. | The overview lists him under *ohne Standort* with the warning *1 Person ohne Standort*; the totals include him. |
 | `UJ-05.E18` | `UP-08` creates the invoices of `2027/28` twice, then once more after Reto paid the two old invoices. | The second run gets `ALREADY_EXISTS`; no carry-over line is added twice; the third run (after the payment) carries nothing over. |
 | `UJ-05.E19` | `UP-08` sets Finn's last billed month to *September 2026* and his first to *Oktober 2026*. | Refused: *Der erste Monat liegt nach dem letzten.*; nothing saved. |
+| `UJ-05.E20` | `UP-08` looks for the guest meal of `UJ-03.S9` among the billable lines and invoices November again. | The guest meal is listed with the school cost centre and no debtor; no invoice is created for it; the second November run gets *0 neue Positionen*. |
+| `UJ-05.E21` | Before S20 Marc's `billing` flag is removed (he keeps `custody`); `UP-08` sends the statement by email again. | Only Petra gets the email with the PDF; Marc gets nothing, and nobody is told about it; the audit trail lists one recipient. |

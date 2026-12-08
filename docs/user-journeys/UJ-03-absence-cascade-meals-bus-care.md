@@ -46,7 +46,7 @@
 
 ### `UJ-03.S9` — Staff & Guest Meals (`REQ-CUST-OPS-014`, `SHOULD`)
 1. **Action:** `UP-04` adds himself and a guest speaker as staff/guest meals for Tuesday.
-2. **Expected:** Vegetarian +2 on the kitchen list (name and menu only). The month-end staff export lists `UP-04`'s meal at the staff price (half the pupils' price in the seed); the guest meal goes to the school cost centre. Limited to the site *Hauptgebäude* the export lists both meals, limited to *Pavillon* none.
+2. **Expected:** Vegetarian +2 on the kitchen list (name and menu only). The staff and guest overview lists `UP-04`'s meal at the staff price (half the pupils' price in the seed, `CHF 4.75`) as a billable line with `UP-04` as debtor (invoiced in `UJ-05.S19`); the guest meal is booked to the school cost centre and is billed to no one. Limited to the site *Hauptgebäude* the overview lists both meals, limited to *Pavillon* none.
 
 ### `UJ-03.S10` — Same-Day Care & Holiday Care Week
 1. **Action:** `11:00`, `UP-01` books an extra *Hort* afternoon today (lead time `2 h`, 1 place left) and 3 days of the autumn holiday care week.
