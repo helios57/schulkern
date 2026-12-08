@@ -15,8 +15,9 @@ import (
 // before slice K3 builds on it. If NgGoRPC renames one, this file stops
 // compiling.
 //
-// The ticket store here is wsgrpc's own in-memory one; the PostgreSQL
-// TicketStore (DELETE … RETURNING) arrives in K3 behind the same interface.
+// The ticket store here is wsgrpc's own in-memory one; the installation uses
+// the PostgreSQL store of internal/core/auth (tickets.go) behind the same
+// interface, with the same options (NewRPCServer, rpc.go).
 func TestWsgrpcV2_optionsOfAgentsSection5Exist(t *testing.T) {
 	var store wsgrpc.TicketStore = wsgrpc.NewMemoryTicketStore()
 

@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -23,7 +24,9 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/migrate"
 	"github.com/helios57/schulkern/backend/migrations"
@@ -50,6 +53,7 @@ type App struct {
 	log        *slog.Logger
 	pool       *pgxpool.Pool
 	http       *http.Server
+	rpc        *wsgrpc.Server
 	listener   net.Listener
 	jobs       *jobs.Runner
 	stopJobs   context.CancelFunc
@@ -64,8 +68,12 @@ type App struct {
 // Stats are the figures the leak check reads after every test (AGENTS.md §6.6).
 type Stats struct {
 	Connections int64 `json:"connections"` // open connections with a request or a socket on them
-	Streams     int64 `json:"streams"`     // open RPC streams (slice K3)
+	Streams     int64 `json:"streams"`     // open RPC streams
 	Subscribers int64 `json:"subscribers"` // event subscribers (slice K4)
+	// Refused socket handshakes since the start: by the ticket check (AuthRejected) and by the
+	// Origin policy (ConnectionsRejected); UJ-01.E2 and E3 read them.
+	AuthRejected        uint64 `json:"auth_rejected"`
+	ConnectionsRejected uint64 `json:"connections_rejected"`
 }
 
 // Start connects to the database, applies pending migrations and serves. It
@@ -138,6 +146,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake})
 	sessions.Register(a.jobs)
 
+	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
+	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets())
+	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, nil))
+	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
+	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
+
 	if a.listener == nil {
 		// The one place under internal/ that opens a listening socket (gate in ci/gates-inner.sh).
 		if a.listener, err = net.Listen("tcp", cfg.ListenAddr); err != nil {
@@ -147,7 +161,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.http = &http.Server{
 		Handler: httpapi.NewHandler(httpapi.Options{
 			Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL,
-			Auth: sessions, Clock: a.clock, Log: a.log,
+			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc,
 			School: httpapi.SchoolSource{
 				School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
 				ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
@@ -190,14 +204,14 @@ func (a *App) migrate(ctx context.Context, db *pgx.ConnConfig) error {
 	return nil
 }
 
-// trackConn counts connections that carry a request (or, from K3, a socket).
+// trackConn counts connections that carry a request; sockets are counted by wsgrpc.
 func (a *App) trackConn(c net.Conn, state http.ConnState) {
 	a.busyMu.Lock()
 	defer a.busyMu.Unlock()
 	if state == http.StateActive {
 		a.busy[c] = struct{}{}
 	} else {
-		// Idle, closed or hijacked (a hijacked socket is counted by wsgrpc from slice K3).
+		// Idle, closed or hijacked (a hijacked socket is counted by wsgrpc).
 		delete(a.busy, c)
 	}
 }
@@ -237,9 +251,16 @@ func (a *App) Quiesce(ctx context.Context) error {
 
 // Stats returns the live counters.
 func (a *App) Stats() Stats {
+	var rpc wsgrpc.ServerStats
+	if a.rpc != nil {
+		rpc = a.rpc.Stats()
+	}
 	a.busyMu.Lock()
 	defer a.busyMu.Unlock()
-	return Stats{Connections: int64(len(a.busy))}
+	return Stats{
+		Connections: int64(len(a.busy)) + rpc.ActiveConnections, Streams: rpc.ActiveStreams,
+		AuthRejected: rpc.AuthRejected, ConnectionsRejected: rpc.ConnectionsRejected,
+	}
 }
 
 // Shutdown stops accepting, lets running requests finish, stops the job runner
@@ -249,9 +270,14 @@ func (a *App) Stats() Stats {
 // connection that is still borrowed (the pool then closes in the background
 // once it is returned). It may be called again, and after the server ended by
 // itself; it then returns at once with the error that ended the server, if any.
-// From slice K3 it calls wsgrpcSrv.Shutdown before httpSrv.Shutdown (AGENTS.md §5).
+// It calls wsgrpcSrv.Shutdown before httpSrv.Shutdown (AGENTS.md §5): the sockets' streams end
+// with UNAVAILABLE (the client resumes after the restart), then the HTTP server stops.
 func (a *App) Shutdown(ctx context.Context) error {
+	rpcErr := a.rpc.Shutdown(ctx)
 	err := a.http.Shutdown(ctx)
+	if err == nil {
+		err = rpcErr
+	}
 	if err != nil {
 		// Requests that outlive the grace period must not keep the process (and its pool) alive.
 		_ = a.http.Close()

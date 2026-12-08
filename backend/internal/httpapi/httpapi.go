@@ -1,7 +1,7 @@
 // Package httpapi is the HTTP surface on the one shared http.ServeMux: probes,
 // the embedded frontend, the security headers, the auth endpoints with their
-// cookies and rate limit, and the public school theme. Slice K3 adds the
-// NgGoRPC upgrade here.
+// cookies and rate limit, the public school theme and the NgGoRPC upgrade
+// (rpc.go).
 package httpapi
 
 import (
@@ -13,6 +13,8 @@ import (
 	"path"
 	"strconv"
 	"strings"
+
+	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
@@ -34,6 +36,8 @@ type Options struct {
 	Log   *slog.Logger
 	// School serves GET /theme.css and GET /school.json; the zero value registers neither.
 	School SchoolSource
+	// RPC is the NgGoRPC server (NewRPCServer); with it the socket upgrades at RPCPath.
+	RPC *wsgrpc.Server
 }
 
 // NewHandler returns the handler for the whole surface.
@@ -58,6 +62,9 @@ func NewHandler(opts Options) http.Handler {
 	})
 	if opts.Auth != nil {
 		(&authAPI{auth: opts.Auth, clock: opts.Clock, log: opts.Log}).register(mux)
+	}
+	if opts.RPC != nil {
+		mux.Handle("GET "+RPCPath, rpcHandler(opts.RPC))
 	}
 	if opts.School.School != nil && opts.School.ThemeCSS != nil {
 		opts.School.register(mux)

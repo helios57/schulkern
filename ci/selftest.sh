@@ -591,7 +591,8 @@ must_fail "no Vitest report" 'not measured' node "$T/ci/vitest-report.mjs" "$TMP
 # --- step gate (ci/steps.mjs) ---------------------------------------------------------------------
 # In the copy the slices K2 and K3 count as finished, so their six steps need tests that passed.
 # The section plants its own tests of those steps and removes, breaks and skips them one by one,
-# so the real tests of slice K2 (e2e/journeys/UJ-01) are set aside in the copy for its length:
+# so the real tests of slices K2 (e2e/journeys/UJ-01) and K3 (cmd/schulkern-e2e/socket_test.go)
+# are set aside in the copy for its length:
 # with them every planted tag would be a second test of its step.
 must_pass "steps (sources, untouched)" node "$T/ci/steps.mjs" check --root="$T"
 REAL_K2=e2e/journeys/UJ-01
@@ -600,6 +601,13 @@ if ! grep -rq '@UJ-01\.S6' "$T/$REAL_K2"; then
   bad=1
 fi
 rm -rf "${T:?}/$REAL_K2"
+# The same for the real Go tests of slice K3 (UJ-01.E2–E4).
+REAL_K3=backend/cmd/schulkern-e2e/socket_test.go
+if ! grep -q '^// @UJ-01\.E2$' "$T/$REAL_K3"; then
+  echo "selftest: BROKEN: $REAL_K3 no longer holds the test of UJ-01.E2; the step-gate section sets the wrong file aside"
+  bad=1
+fi
+rm -f "${T:?}/$REAL_K3"
 sed 's/^| \*\*Next slice\*\* | K[0-9]*/| **Next slice** | K4/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
 if ! grep -q '^| \*\*Next slice\*\* | K4' "$T/docs/PLAN.md"; then
   echo "selftest: BROKEN: the Status table of docs/PLAN.md has no row \"Next slice\" that names a slice K<n>"

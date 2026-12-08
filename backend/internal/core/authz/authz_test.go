@@ -48,3 +48,42 @@ func TestAllow_deniesByDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestRole_namesRoundTrip(t *testing.T) {
+	both := RoleTeacher | RoleGuardian
+	if got := both.Names(); len(got) != 2 || got[0] != "GUARDIAN" || got[1] != "TEACHER" {
+		t.Fatalf("Names = %v", got)
+	}
+	if ParseRoles(both.Names()) != both || ParseRoles(Role(allRoles).Names()) != allRoles {
+		t.Fatal("ParseRoles does not invert Names")
+	}
+	for _, bad := range [][]string{nil, {}, {"KING"}, {"GUARDIAN", "guardian"}} {
+		if ParseRoles(bad) != 0 {
+			t.Errorf("ParseRoles(%v) must be 0", bad)
+		}
+	}
+	if RoleSchoolAdmin.String() != "SCHOOL_ADMIN" || both.String() != "GUARDIAN|TEACHER" || Role(0).String() != "Role(0)" {
+		t.Fatalf("String: %s, %s, %s", RoleSchoolAdmin, both, Role(0))
+	}
+	if Role(0).Each() != nil || len(Role(allRoles).Each()) != len(roleNames) {
+		t.Fatal("Each")
+	}
+}
+
+func TestAllowRPC_deniesAnRPCWithoutARule(t *testing.T) {
+	karin := Subject{UserID: "0199", Roles: RoleSchoolAdmin}
+	if !AllowRPC(karin, "/schulkern.core.v1.SessionService/WhoAmI") {
+		t.Fatal("WhoAmI is for every signed-in person")
+	}
+	for _, method := range []string{"", "/schulkern.core.v1.SessionService/Unknown", "/schulkern.core.v1.PeopleService/List"} {
+		if AllowRPC(karin, method) {
+			t.Errorf("%q has no rule and must be denied, also to the school admin", method)
+		}
+		if _, ok := RPCAction(method); ok {
+			t.Errorf("RPCAction(%q) found a rule", method)
+		}
+	}
+	if AllowRPC(Subject{}, "/schulkern.core.v1.SessionService/WhoAmI") {
+		t.Fatal("nobody gets WhoAmI")
+	}
+}

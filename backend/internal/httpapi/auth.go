@@ -47,6 +47,7 @@ func (a *authAPI) register(mux *http.ServeMux) {
 	post("/auth/magic-link/confirm", a.confirmLink)
 	post("/auth/refresh", a.refreshSession)
 	post("/auth/logout", a.logout)
+	post("/auth/ws-ticket", a.wsTicket)
 	mux.Handle("GET /auth/session", noStore(a.session))
 }
 

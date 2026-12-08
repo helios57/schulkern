@@ -1,17 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-/** The bare shell (not signed in): one main region. The signed-in shell with navigation follows in slice K3. */
+/** The root: the bare shell before sign-in (core/shell/bare.ts), the signed-in shell after (core/shell/shell.ts). */
 @Component({
   selector: 'sk-root',
   imports: [RouterOutlet],
-  template: `
-    <div class="sk-app sk-app--bare">
-      <main class="sk-main" data-e2e="shell.main">
-        <router-outlet />
-      </main>
-    </div>
-  `,
+  template: `<router-outlet />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {}

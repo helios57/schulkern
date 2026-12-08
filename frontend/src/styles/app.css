@@ -167,3 +167,23 @@ sk-icon {
   flex-direction: column;
   gap: 8px;
 }
+
+/* The signed-in shell (core/shell/shell.html). The role switcher in the account menu is a list of
+   buttons; the chosen view is marked like the boards' current link, and the others keep its indent. */
+.sk-account button[aria-current='true'] {
+  font-weight: 650;
+  color: var(--sk-primary-text);
+}
+
+.sk-account-spacer {
+  width: 20px;
+  flex: none;
+}
+
+/* The start page of the core (board Home): a column of sections under the page head. */
+.sk-home {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}

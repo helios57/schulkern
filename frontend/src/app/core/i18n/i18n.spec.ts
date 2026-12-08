@@ -58,7 +58,7 @@ describe('I18n', () => {
       await i18n.use(locale);
       expect(i18n.locale()).toBe(locale);
       expect(i18n.t(demo('demo.plain'))).toBe(plain);
-      expect(i18n.t('shell.start.signout')).toBe(signOut);
+      expect(i18n.t('shell.account.signout')).toBe(signOut);
       expect(document.documentElement.lang).toBe(locale);
     }
   });
@@ -145,7 +145,7 @@ describe('I18n', () => {
     for (const locale of LOCALES) {
       const dictionary = await shellDictionary(locale);
       expect(dictionary['start.title']).toContain('{name}');
-      expect(dictionary['start.signout']).toBeTruthy();
+      expect(dictionary['account.signout']).toBeTruthy();
     }
   });
 });

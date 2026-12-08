@@ -1,13 +1,12 @@
-<section skCard class="sk-vstack sk-center" data-e2e="shell.start.card">
-  <div class="sk-logo sk-logo--lg"><sk-icon name="logo" /></div>
-  <h1 class="sk-h1" data-e2e="shell.start.title">
-    {{ i18n.t('shell.start.title', { name: auth.person()?.name ?? '' }) }}
-  </h1>
-  <p class="sk-muted sk-m0" data-e2e="shell.start.lead">
-    {{ i18n.t('shell.start.lead', { school: school.name() }) }}
-  </p>
-  <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="shell.start.email">{{ auth.person()?.email }}</p>
-  <button skButton block [disabled]="leaving()" (click)="signOut()" data-e2e="shell.start.signout">
-    {{ i18n.t('shell.start.signout') }}
-  </button>
-</section>
+<div class="sk-home">
+  <header class="sk-pagehead">
+    <div>
+      <div class="sk-over" data-e2e="shell.start.today">{{ today() }}</div>
+      <h1 class="sk-h1" data-e2e="shell.start.title">{{ i18n.t('shell.start.title', { name: session.name() }) }}</h1>
+    </div>
+  </header>
+  <section skCard class="sk-vstack" data-e2e="shell.start.card">
+    <p class="sk-m0" data-e2e="shell.start.lead">{{ i18n.t('shell.start.lead', { school: school.name() }) }}</p>
+    <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="shell.start.email">{{ session.me()?.email }}</p>
+  </section>
+</div>

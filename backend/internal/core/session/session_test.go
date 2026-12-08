@@ -1,0 +1,118 @@
+package session_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"regexp"
+	"slices"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+var linkInMail = regexp.MustCompile(`/login/confirm#([A-Za-z0-9_-]{43})(\s|$)`)
+
+// signIn opens a real session with a sign-in link and returns its identity.
+func signIn(t *testing.T, svc *auth.Service, runner *jobs.Runner, box *testfx.Mailbox, p seed.Person) auth.Identity {
+	t.Helper()
+	ctx := context.Background()
+	if err := svc.RequestLink(ctx, p.Email); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	mails := box.To(t, p.Email)
+	if len(mails) == 0 {
+		t.Fatal("no mail")
+	}
+	m := linkInMail.FindStringSubmatch(mails[0].Text)
+	if m == nil {
+		t.Fatalf("no link in the mail:\n%s", mails[0].Text)
+	}
+	id, _, err := svc.ConfirmLink(ctx, m[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func TestWhoAmI_answersFromTheSessionWithTodayOfTheServer(t *testing.T) {
+	pool := testfx.NewPool(t)
+	// Late in the evening in Zurich, already the next day in UTC: today is Zurich's.
+	clk := clocktest.NewFakeClock(time.Date(2027, 1, 11, 23, 30, 0, 0, time.UTC))
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	box := testfx.NewMailbox(t, clk)
+	runner := jobs.NewRunner(pool, clk, log)
+	svc := auth.New(auth.Options{Pool: pool, Clock: clk, Log: log, Mailer: box, BaseURL: "https://schule.example.ch"})
+	svc.Register(runner)
+	id := signIn(t, svc, runner, box, seed.Mirjam)
+
+	who := session.New(svc, clk, nil)
+	ctx := session.WithPrincipal(context.Background(), session.Principal{UserID: id.UserID, SessionID: id.SessionID, Roles: id.Roles})
+	got, err := who.WhoAmI(ctx, &corev1.WhoAmIRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.UserId != id.UserID || got.FirstName != "Mirjam" || got.LastName != "Keller" || got.Email != seed.Mirjam.Email ||
+		got.Locale != "de-CH" || !slices.Equal(got.Roles, []corev1.Role{corev1.Role_ROLE_GUARDIAN}) || len(got.Features) != 0 {
+		t.Fatalf("WhoAmI = %+v", got)
+	}
+	if d := got.Today; d.Year != 2027 || d.Month != 1 || d.Day != 12 {
+		t.Fatalf("today = %v, want 2027-01-12 (Zurich)", d)
+	}
+	if a := got.Appearance; a.Scheme != corev1.Scheme_SCHEME_DEVICE || a.Contrast != corev1.Contrast_CONTRAST_NORMAL || a.TextSize != 100 {
+		t.Fatalf("appearance = %v", a)
+	}
+	withFeatures := session.New(svc, clk, func() []string { return []string{"epochs"} })
+	if got, err := withFeatures.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || !slices.Equal(got.Features, []string{"epochs"}) {
+		t.Fatalf("features: %v, %v", got, err)
+	}
+
+	// A database that fails is INTERNAL, not a signed-out session.
+	broken, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := who.WhoAmI(broken, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
+		t.Fatalf("without the database: %v", err)
+	}
+
+	// No principal, or a session that has ended since the socket opened: UNAUTHENTICATED.
+	if _, err := who.WhoAmI(context.Background(), &corev1.WhoAmIRequest{}); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("without a principal: %v", err)
+	}
+	if _, err := pool.Exec(context.Background(), `DELETE FROM auth_sessions`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := who.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("after the session ended: %v", err)
+	}
+}
+
+func TestRoles_inBitOrder(t *testing.T) {
+	got := session.Roles(authz.RoleSchoolAdmin | authz.RoleTeacher | authz.RoleGuardian)
+	want := []corev1.Role{corev1.Role_ROLE_GUARDIAN, corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SCHOOL_ADMIN}
+	if !slices.Equal(got, want) {
+		t.Fatalf("Roles = %v, want %v", got, want)
+	}
+	// Every role of authz has its enum value with the same name.
+	for _, r := range authz.Role(1<<10 - 1).Each() {
+		if v := session.Roles(r); len(v) != 1 || v[0].String() != "ROLE_"+r.String() {
+			t.Errorf("%s maps to %v", r, v)
+		}
+	}
+	if _, ok := session.PrincipalFrom(session.WithPrincipal(context.Background(), session.Principal{UserID: "u"})); ok {
+		t.Fatal("a principal without a session is none")
+	}
+}

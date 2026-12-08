@@ -1,5 +1,20 @@
 {
   "start.title": "Ciao {name}",
   "start.lead": "Hai effettuato l’accesso a {school}.",
-  "start.signout": "Esci"
+  "nav.label": "Navigazione principale",
+  "nav.start": "Inizio",
+  "account.label": "Account di {name}",
+  "account.view": "Vista",
+  "account.signout": "Esci",
+  "connection.lost": "Connessione interrotta. È in corso il ripristino …",
+  "role.GUARDIAN": "Genitore",
+  "role.STUDENT_OS": "Allieva o allievo",
+  "role.TEACHER": "Docente",
+  "role.SECRETARY": "Segreteria",
+  "role.KITCHEN_STAFF": "Cucina",
+  "role.CARE_STAFF": "Accoglienza",
+  "role.BUS_DRIVER": "Trasporto scolastico",
+  "role.FINANCE_ADMIN": "Finanze",
+  "role.SCHOOL_ADMIN": "Direzione",
+  "role.DPO_AUDITOR": "Protezione dei dati"
 }

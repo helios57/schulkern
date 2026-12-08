@@ -1,5 +1,20 @@
 {
   "start.title": "Bonjour {name}",
   "start.lead": "Tu es connecté·e à {school}.",
-  "start.signout": "Se déconnecter"
+  "nav.label": "Navigation principale",
+  "nav.start": "Accueil",
+  "account.label": "Compte de {name}",
+  "account.view": "Vue",
+  "account.signout": "Se déconnecter",
+  "connection.lost": "Connexion interrompue. Elle est en cours de rétablissement …",
+  "role.GUARDIAN": "Parent",
+  "role.STUDENT_OS": "Élève",
+  "role.TEACHER": "Enseignant·e",
+  "role.SECRETARY": "Secrétariat",
+  "role.KITCHEN_STAFF": "Cuisine",
+  "role.CARE_STAFF": "Accueil extrascolaire",
+  "role.BUS_DRIVER": "Transport scolaire",
+  "role.FINANCE_ADMIN": "Finances",
+  "role.SCHOOL_ADMIN": "Direction",
+  "role.DPO_AUDITOR": "Protection des données"
 }

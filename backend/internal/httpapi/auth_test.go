@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
@@ -36,6 +38,9 @@ type site struct {
 	clock   *clocktest.FakeClock
 	runner  *jobs.Runner
 	box     *testfx.Mailbox
+	// The NgGoRPC server on the handler; sign-out closes a session's sockets.
+	rpc      *wsgrpc.Server
+	sessions *auth.Service
 }
 
 func newSite(t *testing.T) *site {
@@ -46,8 +51,12 @@ func newSite(t *testing.T) *site {
 	s.runner = jobs.NewRunner(s.pool, s.clock, log)
 	sessions := auth.New(auth.Options{Pool: s.pool, Clock: s.clock, Log: log, Mailer: s.box, BaseURL: "https://schule.example.ch"})
 	sessions.Register(s.runner)
+	s.sessions = sessions
+	base, _ := url.Parse("https://schule.example.ch")
+	s.rpc = NewRPCServer(base, sessions.Tickets())
+	sessions.OnSessionEnd(func(id string) { CloseSession(s.rpc, id) })
 	s.handler = NewHandler(Options{
-		Web: build, Auth: sessions, Clock: s.clock, Log: log,
+		Web: build, Auth: sessions, Clock: s.clock, Log: log, RPC: s.rpc,
 		School: SchoolSource{
 			School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, s.pool) },
 			ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, s.pool) },

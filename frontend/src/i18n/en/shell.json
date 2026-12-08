@@ -1,5 +1,20 @@
 {
   "start.title": "Hello {name}",
   "start.lead": "You are signed in to {school}.",
-  "start.signout": "Sign out"
+  "nav.label": "Main navigation",
+  "nav.start": "Start",
+  "account.label": "Account of {name}",
+  "account.view": "View",
+  "account.signout": "Sign out",
+  "connection.lost": "Connection lost. It is being restored …",
+  "role.GUARDIAN": "Parent",
+  "role.STUDENT_OS": "Student",
+  "role.TEACHER": "Teacher",
+  "role.SECRETARY": "Office",
+  "role.KITCHEN_STAFF": "Kitchen",
+  "role.CARE_STAFF": "Care",
+  "role.BUS_DRIVER": "School bus",
+  "role.FINANCE_ADMIN": "Finance",
+  "role.SCHOOL_ADMIN": "School leadership",
+  "role.DPO_AUDITOR": "Data protection"
 }

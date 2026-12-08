@@ -1,0 +1,72 @@
+// SessionService: who is signed in (PROTO-CONTRACTS §3, core.v1). REQ-TECH-RPC-001, REQ-TECH-SYS-007.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// The session of the socket the call arrives on. Authorization row: "Own account and
+// notifications" (PROFILES §3).
+service SessionService {
+  // The signed-in person, the roles, the enabled features, today on the server's clock and the
+  // personal appearance. UNAUTHENTICATED when the session has ended.
+  rpc WhoAmI(WhoAmIRequest) returns (WhoAmIResponse);
+}
+
+message WhoAmIRequest {}
+
+message WhoAmIResponse {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string email = 4;
+  // In bit order of users.roles; a person may hold several (the role switcher).
+  repeated Role roles = 5;
+  // The features enabled in this installation (SCHULKERN_FEATURES, slice K7); empty in core.
+  repeated string features = 6;
+  // Today in Europe/Zurich on the server's clock: the UI never takes the date from the browser.
+  schulkern.common.v1.LocalDate today = 7;
+  Appearance appearance = 8;
+  // de-CH, fr-CH, it-CH or en.
+  string locale = 9;
+}
+
+// The roles of AUTH-AND-SECURITY §3 (internal/core/authz).
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_GUARDIAN = 1;
+  ROLE_STUDENT_OS = 2;
+  ROLE_TEACHER = 3;
+  ROLE_SECRETARY = 4;
+  ROLE_KITCHEN_STAFF = 5;
+  ROLE_CARE_STAFF = 6;
+  ROLE_BUS_DRIVER = 7;
+  ROLE_FINANCE_ADMIN = 8;
+  ROLE_SCHOOL_ADMIN = 9;
+  ROLE_DPO_AUDITOR = 10;
+}
+
+// Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
+// Stored per person from slice 1C.2; until then every person has the defaults.
+message Appearance {
+  Scheme scheme = 1;
+  Contrast contrast = 2;
+  // 100, 112 or 125 (percent).
+  int32 text_size = 3;
+}
+
+enum Scheme {
+  SCHEME_UNSPECIFIED = 0;
+  // Follows prefers-color-scheme.
+  SCHEME_DEVICE = 1;
+  SCHEME_LIGHT = 2;
+  SCHEME_DARK = 3;
+}
+
+enum Contrast {
+  CONTRAST_UNSPECIFIED = 0;
+  CONTRAST_NORMAL = 1;
+  CONTRAST_HIGH = 2;
+}

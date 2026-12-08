@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
 
 // Tokens are the two secrets of a session as the browser holds them
@@ -40,11 +42,11 @@ func sessionToken(refresh string, generation int) string {
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
-// openSession stores a new session of the user and returns its tokens. It also
+// openSession stores a new session of the user and returns its tokens and its ID. It also
 // deletes the user's sessions whose refresh token has expired.
-func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method string) (Tokens, error) {
+func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method string) (Tokens, string, error) {
 	if _, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid AND refresh_expires_at <= $2`, userID, now); err != nil {
-		return Tokens{}, err
+		return Tokens{}, "", err
 	}
 	refresh := newToken()
 	t := Tokens{
@@ -53,23 +55,25 @@ func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method str
 		Refresh:        refresh,
 		RefreshExpires: now.Add(RefreshTTL),
 	}
-	_, err := tx.Exec(ctx, `
+	var sessionID string
+	err := tx.QueryRow(ctx, `
 		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at,
 		                           generation, method, created_at, last_seen_at)
-		VALUES ($1::uuid, $2, $3, $4, $5, 1, $6, $7, $7)`,
-		userID, hashToken(t.Session), t.SessionExpires, hashToken(t.Refresh), t.RefreshExpires, method, now)
-	return t, err
+		VALUES ($1::uuid, $2, $3, $4, $5, 1, $6, $7, $7)
+		RETURNING session_id::text`,
+		userID, hashToken(t.Session), t.SessionExpires, hashToken(t.Refresh), t.RefreshExpires, method, now).Scan(&sessionID)
+	return t, sessionID, err
 }
 
-// Authenticate returns who a session token belongs to. It returns ErrNoSession
+// Authenticate returns who a session token belongs to, with the session's ID. It returns ErrNoSession
 // for an unknown, expired or ended session and for an account that is not
 // active any more.
 func (s *Service) Authenticate(ctx context.Context, session string) (Identity, error) {
 	if len(session) != tokenLength {
 		return Identity{}, ErrNoSession
 	}
-	id, err := scanIdentity(s.pool.QueryRow(ctx, `
-		SELECT `+identityColumns+`
+	id, err := scanSessionIdentity(s.pool.QueryRow(ctx, `
+		SELECT `+identityColumns+`, s.session_id::text
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_hash = $1 AND s.session_expires_at > $2 AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`,
 		hashToken(session), s.clock.Now()))
@@ -114,6 +118,7 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 		if err != nil {
 			return err
 		}
+		id.SessionID = sessionID
 		// A new token only when the current one has used up half of its life (or all of it): a
 		// second refresh right after the first hands out the same token again.
 		if sessionExpires.Sub(now) < SessionTTL/2 {
@@ -146,11 +151,30 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 // SignOut ends the session that either token belongs to; a browser whose
 // session cookie has expired still holds the refresh cookie. Unknown tokens
 // end nothing and are no error.
+//
+// Its WebSocket tickets go with it (ON DELETE CASCADE), and the hook set with
+// OnSessionEnd closes its open sockets (REQ-TECH-SEC-003).
 func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
-	_, err := s.pool.Exec(ctx, `DELETE FROM auth_sessions WHERE session_hash = $1 OR refresh_hash = $2`,
+	rows, err := s.pool.Query(ctx, `DELETE FROM auth_sessions WHERE session_hash = $1 OR refresh_hash = $2 RETURNING session_id::text`,
 		hashToken(session), hashToken(refresh))
 	if err != nil {
 		return fmt.Errorf("auth: ending the session: %w", err)
 	}
+	ended, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("auth: ending the session: %w", err)
+	}
+	for _, id := range ended {
+		s.sessionEnded(id)
+	}
 	return nil
+}
+
+// scanSessionIdentity reads identityColumns followed by the session's ID.
+func scanSessionIdentity(row pgx.Row) (Identity, error) {
+	var id Identity
+	var roles int32
+	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID)
+	id.Roles = authz.Role(roles)
+	return id, err
 }

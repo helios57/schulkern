@@ -19,6 +19,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -63,6 +64,9 @@ type Identity struct {
 	LastName  string
 	Roles     authz.Role
 	Locale    string
+	// SessionID is the session the identity was read from (empty for a sign-in link that is only
+	// looked at). WebSocket tickets are bound to it.
+	SessionID string
 }
 
 // DisplayName is the name as the person is addressed on a page: "Mirjam Keller".
@@ -79,6 +83,9 @@ type Service struct {
 	mailer  notify.Mailer
 	baseURL string
 	wake    func()
+
+	endMu sync.Mutex
+	onEnd func(sessionID string)
 }
 
 // Options are the parts of a Service.
@@ -100,6 +107,23 @@ func New(o Options) *Service {
 		wake = func() {}
 	}
 	return &Service{pool: o.Pool, clock: o.Clock, log: o.Log, mailer: o.Mailer, baseURL: strings.TrimSuffix(o.BaseURL, "/"), wake: wake}
+}
+
+// OnSessionEnd sets what runs after a session ended (sign-out): internal/httpapi closes the
+// session's sockets with 1008. Set before the first request; nil does nothing.
+func (s *Service) OnSessionEnd(fn func(sessionID string)) {
+	s.endMu.Lock()
+	defer s.endMu.Unlock()
+	s.onEnd = fn
+}
+
+func (s *Service) sessionEnded(sessionID string) {
+	s.endMu.Lock()
+	fn := s.onEnd
+	s.endMu.Unlock()
+	if fn != nil {
+		fn(sessionID)
+	}
 }
 
 // Register adds the package's job handlers to the runner.

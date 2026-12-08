@@ -1,0 +1,71 @@
+<div class="sk-app" data-e2e="shell.app">
+  <header class="sk-brand">
+    <div class="sk-logo"><sk-icon name="logo" /></div>
+    <span data-e2e="shell.brand.school">{{ school.name() }}</span>
+    <details class="sk-acct" #menu data-e2e="shell.account">
+      <summary data-e2e="shell.account.open">
+        <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="sk-vh">{{ i18n.t('shell.account.label', { name: session.name() }) }}</span>
+      </summary>
+      <div class="sk-account">
+        <div class="sk-account-head">
+          <strong data-e2e="shell.account.name">{{ session.name() }}</strong>
+          <span class="sk-xs sk-muted" data-e2e="shell.account.role">{{ roleLabel() }}</span>
+        </div>
+        @if (session.roles().length > 1) {
+          <span class="sk-account-label" data-e2e="shell.account.view">{{ i18n.t('shell.account.view') }}</span>
+          @for (role of session.roles(); track role) {
+            <button
+              type="button"
+              [attr.aria-current]="role === session.view() ? 'true' : null"
+              (click)="choose(role)"
+              [attr.data-e2e]="`shell.account.role-${role}`"
+            >
+              @if (role === session.view()) {
+                <sk-icon name="check" />
+              } @else {
+                <span class="sk-account-spacer"></span>
+              }
+              {{ label(role) }}
+            </button>
+          }
+          <span class="sk-account-sep" role="separator"></span>
+        }
+        <button type="button" [disabled]="leaving()" (click)="signOut()" data-e2e="shell.account.signout">
+          {{ i18n.t('shell.account.signout') }}
+        </button>
+      </div>
+    </details>
+    <div class="sk-vh" role="status" aria-live="polite" data-e2e="shell.connection.live">
+      @if (lost()) {
+        {{ i18n.t('shell.connection.lost') }}
+      }
+    </div>
+  </header>
+  <nav class="sk-menu" [attr.aria-label]="i18n.t('shell.nav.label')">
+    <a
+      routerLink="/"
+      routerLinkActive
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: true }"
+      data-e2e="shell.nav.start"
+    >
+      <sk-icon name="home" />{{ i18n.t('shell.nav.start') }}
+    </a>
+  </nav>
+  <div class="sk-me" aria-hidden="true">
+    <span class="sk-avatar">{{ initials() }}</span>
+    <span>
+      <strong>{{ session.name() }}</strong>
+      <span class="sk-xs sk-muted">{{ roleLabel() }}</span>
+    </span>
+  </div>
+  <main class="sk-main" data-e2e="shell.main">
+    @if (lost()) {
+      <div class="sk-sysbar" data-e2e="shell.connection.lost">
+        <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}
+      </div>
+    }
+    <router-outlet />
+  </main>
+</div>

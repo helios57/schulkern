@@ -1,0 +1,15 @@
+// Wire primitives shared by every package (PROTO-CONTRACTS §2).
+syntax = "proto3";
+
+package schulkern.common.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1;commonv1";
+
+// A calendar day in Europe/Zurich (DATE in PostgreSQL).
+message LocalDate {
+  int32 year = 1;
+  // 1–12.
+  int32 month = 2;
+  // 1–31.
+  int32 day = 3;
+}

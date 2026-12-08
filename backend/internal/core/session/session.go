@@ -1,0 +1,94 @@
+// Package session serves schulkern.core.v1.SessionService: who is signed in on
+// the socket a call arrives on (PROTO-CONTRACTS §3, REQ-TECH-RPC-001). The
+// shell builds its navigation from the answer and takes "today" from it, never
+// from the browser (REQ-TECH-SYS-007).
+package session
+
+import (
+	"context"
+	"errors"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+)
+
+// Principal is who the socket of a call belongs to: the session its ticket was issued for. The
+// transport (internal/httpapi) puts it into the call's context.
+type Principal struct {
+	UserID    string
+	SessionID string
+	Roles     authz.Role
+}
+
+type principalKey struct{}
+
+// WithPrincipal returns ctx carrying p.
+func WithPrincipal(ctx context.Context, p Principal) context.Context {
+	return context.WithValue(ctx, principalKey{}, p)
+}
+
+// PrincipalFrom returns the principal of a call; ok is false for a call without one.
+func PrincipalFrom(ctx context.Context) (Principal, bool) {
+	p, ok := ctx.Value(principalKey{}).(Principal)
+	return p, ok && p.SessionID != ""
+}
+
+// Service implements SessionService.
+type Service struct {
+	corev1.UnimplementedSessionServiceServer
+	auth     *auth.Service
+	clock    clock.Clock
+	features func() []string
+}
+
+// New returns the service. features lists the enabled features (slice K7); nil means none.
+func New(a *auth.Service, c clock.Clock, features func() []string) *Service {
+	if features == nil {
+		features = func() []string { return nil }
+	}
+	return &Service{auth: a, clock: c, features: features}
+}
+
+// WhoAmI answers from the session of the socket, read again on every call: a session that has
+// ended since the socket opened is UNAUTHENTICATED.
+func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.WhoAmIResponse, error) {
+	p, ok := PrincipalFrom(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	id, err := s.auth.SessionIdentity(ctx, p.SessionID)
+	if errors.Is(err, auth.ErrNoSession) {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	if err != nil {
+		return nil, status.Error(codes.Internal, "internal")
+	}
+	today := s.clock.Now().In(clock.Zurich)
+	return &corev1.WhoAmIResponse{
+		UserId:    id.UserID,
+		FirstName: id.FirstName,
+		LastName:  id.LastName,
+		Email:     id.Email,
+		Roles:     Roles(id.Roles),
+		Features:  s.features(),
+		Today:     &commonv1.LocalDate{Year: int32(today.Year()), Month: int32(today.Month()), Day: int32(today.Day())},
+		// Stored per person from slice 1C.2 (users.appearance); until then the defaults.
+		Appearance: &corev1.Appearance{Scheme: corev1.Scheme_SCHEME_DEVICE, Contrast: corev1.Contrast_CONTRAST_NORMAL, TextSize: 100},
+		Locale:     id.Locale,
+	}, nil
+}
+
+// Roles maps a role mask to the enum of the wire, in bit order (ROLE_<name> = bit index + 1).
+func Roles(r authz.Role) []corev1.Role {
+	var out []corev1.Role
+	for _, single := range r.Each() {
+		out = append(out, corev1.Role(corev1.Role_value["ROLE_"+single.String()]))
+	}
+	return out
+}

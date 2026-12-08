@@ -263,8 +263,17 @@ release_binary() {
   fi
   go list -deps ./cmd/schulkern > "$OUT/release-deps.txt"
   [ -s "$OUT/release-deps.txt" ] || { echo "release binary: not measured: go list named no package"; return 1; }
-  if grep -E 'schulkern-e2e|internal/testfx|internal/clock/clocktest|^net/http/pprof$|^runtime/pprof$' "$OUT/release-deps.txt"; then
+  if grep -E 'schulkern-e2e|internal/testfx|internal/clock/clocktest|^net/http/pprof$' "$OUT/release-deps.txt"; then
     echo "the release binary links the test build, the test fixtures, the settable clock or profiling (above)"
+    return 1
+  fi
+  # runtime/pprof comes with google.golang.org/grpc (which wsgrpc and the generated services need;
+  # it sets goroutine labels, it serves nothing). No other package may import it: profiling is the
+  # test build's (AGENTS.md §10).
+  go list -deps -f '{{.ImportPath}}{{range .Imports}} {{.}}{{end}}' ./cmd/schulkern > "$OUT/release-imports.txt"
+  [ -s "$OUT/release-imports.txt" ] || { echo "release binary: not measured: go list named no import"; return 1; }
+  if grep -E ' runtime/pprof( |$)' "$OUT/release-imports.txt" | grep -v '^google\.golang\.org/grpc '; then
+    echo "the release binary has a package that imports runtime/pprof (above); only google.golang.org/grpc may"
     return 1
   fi
   # wsgrpc lists quic-go and webtransport-go in its go.mod; they must never be linked (AGENTS.md §4).

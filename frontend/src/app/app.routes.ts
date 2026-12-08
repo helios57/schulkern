@@ -1,18 +1,29 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
+import { CanMatchFn, Router, Routes } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
-import { StartPage } from './core/shell/start.page';
+import { Bare } from './core/shell/bare';
 
-/** Only for someone who is signed in; everyone else goes to the login page. */
-const signedIn: CanActivateFn = async () => {
+/**
+ * Only for someone who is signed in; everyone else goes to the login page. A match guard, so that
+ * someone who is not signed in does not even download the signed-in shell and its RPC client.
+ */
+const signedIn: CanMatchFn = async () => {
   const router = inject(Router);
   return (await inject(AuthService).session()) ? true : router.createUrlTree(['/login']);
 };
 
-// Each area is a lazy route tree (FRONTEND-AND-UX §1). The start page is what a signed-in person
-// sees until the signed-in shell arrives (slice K3).
+// Each area is a lazy route tree (FRONTEND-AND-UX §1): the sign-in pages in the bare shell, and the
+// signed-in shell with the RPC client, which someone who is not signed in never downloads.
 export const routes: Routes = [
-  { path: '', component: StartPage, pathMatch: 'full', canActivate: [signedIn] },
-  { path: 'login', loadChildren: () => import('./core/auth/auth.routes').then((m) => m.authRoutes) },
+  {
+    path: 'login',
+    component: Bare,
+    loadChildren: () => import('./core/auth/auth.routes').then((m) => m.authRoutes),
+  },
+  {
+    path: '',
+    canMatch: [signedIn],
+    loadChildren: () => import('./core/shell/shell.routes').then((m) => m.shellRoutes),
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -184,7 +184,7 @@ func (s *Service) ConfirmLink(ctx context.Context, token string) (Identity, Toke
 		if err != nil {
 			return err
 		}
-		tokens, err = openSession(ctx, tx, now, userID, "MAGIC_LINK")
+		tokens, id.SessionID, err = openSession(ctx, tx, now, userID, "MAGIC_LINK")
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

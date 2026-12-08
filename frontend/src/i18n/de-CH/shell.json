@@ -1,5 +1,20 @@
 {
   "start.title": "Hallo {name}",
   "start.lead": "Du bist bei {school} angemeldet.",
-  "start.signout": "Abmelden"
+  "nav.label": "Hauptnavigation",
+  "nav.start": "Start",
+  "account.label": "Konto von {name}",
+  "account.view": "Ansicht",
+  "account.signout": "Abmelden",
+  "connection.lost": "Verbindung unterbrochen. Sie wird wiederhergestellt …",
+  "role.GUARDIAN": "Elternteil",
+  "role.STUDENT_OS": "Schülerin oder Schüler",
+  "role.TEACHER": "Lehrperson",
+  "role.SECRETARY": "Sekretariat",
+  "role.KITCHEN_STAFF": "Küche",
+  "role.CARE_STAFF": "Betreuung",
+  "role.BUS_DRIVER": "Busfahrdienst",
+  "role.FINANCE_ADMIN": "Finanzen",
+  "role.SCHOOL_ADMIN": "Schulleitung",
+  "role.DPO_AUDITOR": "Datenschutz"
 }

@@ -1,38 +1,49 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthService } from '../auth/auth.service';
+import { provideNgGoRpc } from 'nggorpc';
+import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { shellDictionary } from './shell.i18n';
 import { StartPage } from './start.page';
 
+/** WhoAmI as the server answers it for Mirjam (seed UP-01) on the fixtures' day. */
+const mirjam: WhoAmIResponse = {
+  userId: '0198',
+  firstName: 'Mirjam',
+  lastName: 'Keller',
+  email: 'mirjam@example.ch',
+  roles: [Role.ROLE_GUARDIAN],
+  features: [],
+  today: { year: 2027, month: 1, day: 11 },
+  appearance: undefined,
+  locale: 'de-CH',
+};
+
 describe('StartPage', () => {
-  it('greets the signed-in person in the current language and offers the way out', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'login', children: [] }])] });
+  it('greets the person of WhoAmI with the server day, in the current language', async () => {
+    // The real client, never connected: the page reads only the store.
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideNgGoRpc(), SessionStore] });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('shell', shellDictionary);
     TestBed.inject(School).name.set('Spiel-Schule');
-    const auth = TestBed.inject(AuthService);
-    auth.person.set({ name: 'Mirjam Keller', email: 'mirjam@example.ch', locale: 'de-CH' });
+    TestBed.inject(SessionStore).me.set(mirjam);
 
     const fixture = TestBed.createComponent(StartPage);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     const text = (id: string) => el.querySelector(`[data-e2e="${id}"]`)!.textContent!.trim();
 
+    expect(text('shell.start.today')).toBe('Montag, 11. Januar 2027');
     expect(text('shell.start.title')).toBe('Hallo Mirjam Keller');
     expect(text('shell.start.lead')).toBe('Du bist bei Spiel-Schule angemeldet.');
     expect(text('shell.start.email')).toBe('mirjam@example.ch');
-    expect(text('shell.start.signout')).toBe('Abmelden');
 
     await i18n.use('fr-CH');
     await fixture.whenStable();
     expect(text('shell.start.title')).toBe('Bonjour Mirjam Keller');
-    expect(text('shell.start.signout')).toBe('Se déconnecter');
-
-    // The Vitest server has no /auth/logout: the request fails, and the page forgets the person anyway.
-    el.querySelector<HTMLButtonElement>('[data-e2e="shell.start.signout"]')!.click();
-    await expect.poll(() => auth.person()).toBeNull();
+    expect(text('shell.start.today')).toContain('janvier 2027');
   });
 });

@@ -1,34 +1,38 @@
 # Numbers of the last accepted slice, written by ci/profile.sh --write-baseline (orchestrator only).
 # Later slices compare against them (AGENTS.md §10 "Profile every slice").
 metric	value	unit	detail
-binary_bytes	12386464	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
-bundle_initial_gzip_bytes	74431	bytes	initial JS + CSS + one locale
-idle_rss_bytes	14352384	bytes	median of 21 server processes right after start
-idle_rss_max_bytes	15335424	bytes	largest of them
-tests	18	count	journey and smoke tests in the run
-tests_total_ms	13279	ms	sum of the test durations, one worker
-slowest_test_ms	3360	ms	a sign-in link is sent, confirmed with a click and signs in the device that opened it @UJ-01.S6 @phone
-smoke_shell_ms	980	ms	smoke: empty shell with shot() at 320 and 1280 px
-screen:UJ-01.S6:Login:transferred_bytes	135035	bytes	9 requests
-screen:UJ-01.S6:Login:load_ms	31	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 12 ms
-screen:UJ-01.S6:LoginSent:transferred_bytes	136695	bytes	11 requests
-screen:UJ-01.S6:LoginSent:load_ms	31	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 16 ms
-screen:UJ-01.E6:LoginSent:transferred_bytes	138585	bytes	19 requests
+binary_bytes	18538656	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
+bundle_initial_gzip_bytes	78685	bytes	initial JS + CSS + one locale
+idle_rss_bytes	18874368	bytes	median of 23 server processes right after start
+idle_rss_max_bytes	19857408	bytes	largest of them
+tests	20	count	journey and smoke tests in the run
+tests_total_ms	17300	ms	sum of the test durations, one worker
+slowest_test_ms	3615	ms	a sign-in link is sent, confirmed with a click and signs in the device that opened it @UJ-01.S6 @phone
+smoke_shell_ms	1009	ms	smoke: empty shell with shot() at 320 and 1280 px
+screen:UJ-01.S6:Login:transferred_bytes	140959	bytes	10 requests
+screen:UJ-01.S6:Login:load_ms	30	ms	DOMContentLoaded 30 ms, first contentful paint 0 ms, script 14 ms
+screen:UJ-01.S6:LoginSent:transferred_bytes	142619	bytes	12 requests
+screen:UJ-01.S6:LoginSent:load_ms	30	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 18 ms
+screen:UJ-01.E6:LoginSent:transferred_bytes	144507	bytes	21 requests
 screen:UJ-01.E6:LoginSent:load_ms	10	ms	DOMContentLoaded 9 ms, first contentful paint 0 ms, script 4 ms
-screen:UJ-01.E7:LoginSent:transferred_bytes	138407	bytes	13 requests
-screen:UJ-01.E7:LoginSent:load_ms	30	ms	DOMContentLoaded 29 ms, first contentful paint 80 ms, script 18 ms
-screen:K1-smoke:Login:transferred_bytes	135035	bytes	9 requests
-screen:K1-smoke:Login:load_ms	31	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 11 ms
-cpu_total	230ms	pprof	CPU samples of all server processes
-cpu_top_1	compress/flate.(*compressor).findMatch	function	50ms flat (21.74%)
-cpu_top_2	internal/runtime/syscall/linux.Syscall6	function	40ms flat (17.39%)
-cpu_top_3	compress/flate.(*huffmanEncoder).bitLengthRaw (inline)	function	20ms flat (8.70%)
-cpu_top_4	compress/flate.(*compressor).deflateLazy	function	10ms flat (4.35%)
-cpu_top_5	compress/flate.(*huffmanBitWriter).writeTokens	function	10ms flat (4.35%)
-alloc_total	203.54MB	pprof	bytes allocated by all server processes
-alloc_top_1	runtime.mallocgc	function	46.72MB flat (22.95%)
-alloc_top_2	runtime/pprof.StartCPUProfile	function	24.26MB flat (11.92%)
-alloc_top_3	compress/flate.(*compressor).init	function	14.98MB flat (7.36%)
-alloc_top_4	compress/flate.NewWriter (inline)	function	7.04MB flat (3.46%)
-alloc_top_5	embed.FS.ReadFile	function	6.98MB flat (3.43%)
-sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_tpl_…"	statement	total 251.21 ms
+screen:UJ-01.E7:LoginSent:transferred_bytes	144331	bytes	14 requests
+screen:UJ-01.E7:LoginSent:load_ms	30	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 20 ms
+screen:K1-smoke:Login:transferred_bytes	140959	bytes	10 requests
+screen:K1-smoke:Login:load_ms	32	ms	DOMContentLoaded 31 ms, first contentful paint 80 ms, script 14 ms
+screen:K3-smoke:Home:transferred_bytes	170628	bytes	26 requests
+screen:K3-smoke:Home:load_ms	8	ms	DOMContentLoaded 8 ms, first contentful paint 48 ms, script 9 ms
+screen:K3-smoke:Home-account:transferred_bytes	170628	bytes	26 requests
+screen:K3-smoke:Home-account:load_ms	8	ms	DOMContentLoaded 8 ms, first contentful paint 48 ms, script 10 ms
+cpu_total	270ms	pprof	CPU samples of all server processes
+cpu_top_1	compress/flate.(*compressor).findMatch	function	70ms flat (25.93%)
+cpu_top_2	compress/flate.(*compressor).tryBetterMatchAtEnd	function	30ms flat (11.11%)
+cpu_top_3	compress/flate.(*huffmanEncoder).bitLengthRaw (inline)	function	20ms flat (7.41%)
+cpu_top_4	internal/runtime/syscall/linux.Syscall6	function	20ms flat (7.41%)
+cpu_top_5	runtime.futex	function	20ms flat (7.41%)
+alloc_total	218.82MB	pprof	bytes allocated by all server processes
+alloc_top_1	runtime.mallocgc	function	53.27MB flat (24.35%)
+alloc_top_2	runtime/pprof.StartCPUProfile	function	25.90MB flat (11.84%)
+alloc_top_3	compress/flate.(*compressor).init	function	13.75MB flat (6.29%)
+alloc_top_4	compress/flate.NewWriter (inline)	function	10.24MB flat (4.68%)
+alloc_top_5	compress/flate.(*fastGen).addBlock	function	8.07MB flat (3.69%)
+sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_tpl_…"	statement	total 281.33 ms

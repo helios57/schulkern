@@ -135,8 +135,9 @@ test.describe('UJ-01 sign-in link', () => {
     await page.goto('/');
     await expect(page).toHaveURL('/login');
 
-    // Signing out ends the session and returns to the login page.
-    await device.getByTestId('shell.start.signout').click();
+    // Signing out (account menu of the signed-in shell) ends the session and returns to the login page.
+    await device.getByTestId('shell.account.open').click();
+    await device.getByTestId('shell.account.signout').click();
     await expect(device).toHaveURL('/login');
     expect(await sessionCookies(device)).toEqual([]);
     expect(await sessionStatus(device)).toBe(401);

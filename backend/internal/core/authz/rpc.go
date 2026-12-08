@@ -1,0 +1,29 @@
+package authz
+
+// rpcRules maps every RPC, by its full gRPC method name, to the action it asks for: its row of
+// PROFILES §3 (PROTO-CONTRACTS §5). An RPC that is not listed here is refused for everyone, and
+// the matrix test (matrix_test.go) fails on every RPC of the generated code without a row.
+var rpcRules = map[string]Action{
+	"/schulkern.core.v1.SessionService/WhoAmI": ActionOwnSession,
+}
+
+// RPCAction returns the action of an RPC; ok is false for an RPC without a rule.
+func RPCAction(fullMethod string) (action Action, ok bool) {
+	action, ok = rpcRules[fullMethod]
+	return action, ok
+}
+
+// AllowRPC decides a call: deny by default, also for an RPC without a rule.
+func AllowRPC(s Subject, fullMethod string) bool {
+	action, ok := rpcRules[fullMethod]
+	return ok && Allow(s, action)
+}
+
+// RPCs lists the RPCs that have a rule (the matrix test compares them with the generated code).
+func RPCs() []string {
+	out := make([]string, 0, len(rpcRules))
+	for method := range rpcRules {
+		out = append(out, method)
+	}
+	return out
+}
