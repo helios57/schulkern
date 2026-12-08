@@ -13,6 +13,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -91,6 +92,7 @@ func readTable(file string, data []byte, columns []string, optional map[string]b
 	if t.fatal {
 		return t
 	}
+	idCol := slices.Index(header, columns[0]) // external_id, present (checked above)
 	for {
 		fields, err := r.Read()
 		if err != nil {
@@ -106,7 +108,12 @@ func readTable(file string, data []byte, columns []string, optional map[string]b
 		line, _ := r.FieldPos(0)
 		t.count++
 		if len(fields) != len(header) {
-			t.issues = append(t.issues, issue{file: file, line: line, code: "columns", externalID: strings.TrimSpace(fields[0])})
+			// The row's ID, if its column is among the fields: the row is in the file, its person not missing.
+			ext := ""
+			if idCol < len(fields) {
+				ext = strings.TrimSpace(fields[idCol])
+			}
+			t.issues = append(t.issues, issue{file: file, line: line, code: "columns", externalID: ext})
 			continue
 		}
 		values := make(map[string]string, len(header))

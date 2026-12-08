@@ -60,7 +60,7 @@
 
 ### `UJ-17.S12` — Roster Sync: Dry Run
 1. **Action:** `UP-09` clicks *Probelauf starten* (screens: `RosterImport`).
-2. **Expected:** *"Es wurde noch nichts geändert."* Counts: *Neu 0 · Geändert 3 · Unverändert 57 · Fehlt in der Datei 1 · Fehler 1*. The error is listed with problem, file, row, column and what to do (*Stufe fehlt · students.csv · 38 · grade*). Changes are listed per person and field with before, after and result: *Wird übernommen* (Nora's class, Tim's birth date), *Override bleibt* (Nora's first name), *Neu, noch nicht eingeladen* (Petra Gerber). The database is unchanged.
+2. **Expected:** *"Es wurde noch nichts geändert."* Counts: *Neu 0 · Geändert 3 · Unverändert 57 · Fehlt in der Datei 1 · Fehler 1*. The error is listed with problem, file, row, column and what to do (*Stufe fehlt · students.csv · 38 · grade*). Changes are listed per person and field with before, after and result: *Wird übernommen* (Nora's class, Tim's birth date), *Ausnahme bleibt* (Nora's first name), *Neu, noch nicht eingeladen* (Petra Gerber). The database is unchanged.
 
 ### `UJ-17.S13` — Roster Sync: Commit and Report
 1. **Action:** `UP-09` clicks *Weiter zum Übernehmen* and *Jetzt übernehmen* (screens: `RosterImport`, `Dashboard`).
@@ -266,7 +266,7 @@
 | :--- | :--- | :--- |
 | `UJ-17.E1` | `UP-09` changes Nora's imported first name and saves without a reason; she also clears the last name (screens: `PersonEdit`). | *"Begründung fehlt."* and *"Nachname fehlt."* next to the fields; status *"Noch nicht gespeichert. Bitte prüfen: …"*; nothing saved. |
 | `UJ-17.E2` | `UP-09` starts the dry run with only `students.csv`; then with a `staff.csv` whose header lacks `external_id` (screens: `RosterImport`). | With one file: *"Für den Probelauf braucht es beide Dateien."*, no dry run. With the wrong header: the dry run names the missing column, nothing can be committed. |
-| `UJ-17.E3` | After the commit of `UJ-17.S13`, `UP-09` opens Levin Kaufmann, who was not in the file; the next upload contains him again (screens: `PersonDetail`, `RosterImport`). | He keeps all data and enrolments and carries *Fehlt im Import* until the office has checked him; nothing is deleted. When he is in the file again, the mark is gone. |
+| `UJ-17.E3` | After the commit of `UJ-17.S13`, `UP-09` opens Levin Kaufmann, who was not in the file; the next upload contains him again (screens: `PersonDetail`, `RosterImport`). | He keeps all data and enrolments and carries *Fehlt im Import* until he is in the file again; nothing is deleted. When he is in the file again, the mark is gone. |
 | `UJ-17.E4` | The roster is uploaded again after Milan Kovac was added by hand (`UJ-17.S7`) (screens: `RosterImport`, `PersonDetail`). | Milan is neither changed nor listed as missing: manual records have no external ID and are not touched by the import. |
 | `UJ-17.E5` | `UP-09` commits the same two files twice in a row (screens: `RosterImport`). | The second dry run shows *Geändert 0* and the same error and missing rows; committing changes nothing and creates no duplicate. |
 | `UJ-17.E6` | Secretary `UP-12` opens *Einstellungen* and *Protokoll*, and calls a role change, `SaveSchoolSettings` and a guardian-rights change via raw RPC (screens: `People`). | In core she has *Übersicht* and *Personen* (list, edit, import, invitations); the other entries are not in her menu and every call answers `PERMISSION_DENIED`. |

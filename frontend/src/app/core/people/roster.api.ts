@@ -103,6 +103,7 @@ const PROBLEMS: Readonly<Record<string, readonly [I18nKey, I18nKey]>> = {
   email_taken: ['people.import.problem.email_taken', 'people.import.todo.email_taken'],
   class_unknown_year: ['people.import.problem.class_unknown_year', 'people.import.todo.class_unknown_year'],
   mail_domain: ['people.import.problem.mail_domain', 'people.import.todo.mail_domain'],
+  needs_admin: ['people.import.problem.needs_admin', 'people.import.todo.needs_admin'],
 };
 
 const problem = (code: string) => PROBLEMS[code] ?? PROBLEMS['columns']!;

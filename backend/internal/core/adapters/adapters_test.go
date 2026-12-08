@@ -182,9 +182,11 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 
 	// The commit: one transaction, the report of what it did, who and when.
 	s.clock.Advance(2 * time.Minute)
-	done := s.apply(s.as("UP-12"), dry.GetId())
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = ids })
+	done := s.apply(ctx, dry.GetId())
 	if got := countsOf(done); got != (counts{0, 3, 57, 1, 1}) || done.GetStatus() != corev1.SyncRunStatus_SYNC_RUN_STATUS_APPLIED ||
-		done.GetAppliedByName() != seed.Andrea.Name() || !done.GetAppliedAt().AsTime().Equal(s.clock.Now()) || len(done.GetIssues()) != 1 {
+		done.GetAppliedByName() != seed.Karin.Name() || !done.GetAppliedAt().AsTime().Equal(s.clock.Now()) || len(done.GetIssues()) != 1 {
 		t.Fatalf("commit: %+v %v by %q", got, done.GetStatus(), done.GetAppliedByName())
 	}
 	if got := s.str(`SELECT c.name FROM students s JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> DATE '2027-01-11'
@@ -207,6 +209,13 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 		WHERE u.email = 'petra.gerber@example.ch' AND s.external_id = 'S-1033'`); got != "NOT_INVITED:truetruefalse:petra.gerber@example.ch" {
 		t.Errorf("Petra: %s", got)
 	}
+	// The streams of the people whose facts changed are revised: Nora's own account and her old and
+	// new class teacher, Finn's new guardian.
+	for _, who := range []string{seed.Nora.Email, "petra.lang@example.ch", "simon.hunziker@example.ch", "petra.gerber@example.ch"} {
+		if id := s.str(`SELECT user_id::text FROM users WHERE email = $1`, who); !slices.Contains(facts, id) {
+			t.Errorf("%s is not among the changed facts", who)
+		}
+	}
 	if n := s.num(`SELECT count(*) FROM students WHERE external_id = 'S-1019' AND missing_since IS NOT NULL AND birth_date IS NOT NULL`); n != 1 {
 		t.Errorf("Levin is not marked: %d", n)
 	}
@@ -224,7 +233,7 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 	// Committing the same run again answers with its report and changes nothing.
 	after := s.state()
 	again := s.apply(ctx, dry.GetId())
-	if again.GetAppliedByName() != seed.Andrea.Name() || countsOf(again) != countsOf(done) || s.state() != after {
+	if again.GetAppliedByName() != seed.Karin.Name() || countsOf(again) != countsOf(done) || s.state() != after {
 		t.Fatal("a second commit of the run changed something")
 	}
 	latest, err := s.svc.GetSyncRun(ctx, &corev1.GetSyncRunRequest{})
@@ -370,7 +379,7 @@ func TestRoster_manualRecordsAreNotTouched(t *testing.T) {
 // every problem of a row by file, line and column.
 func TestRoster_newPeopleAndProblems(t *testing.T) {
 	s := newSite(t)
-	ctx := s.as("UP-12")
+	ctx := s.as("UP-09")
 	header := "\xef\xbb\xbfexternal_id,first_name,last_name,birth_date,grade,class,guardian1_first_name,guardian1_last_name,guardian1_email," +
 		"guardian2_first_name,guardian2_last_name,guardian2_email,password\n"
 	students := header + strings.Join([]string{
@@ -579,5 +588,62 @@ func TestRoster_databaseDown(t *testing.T) {
 	}
 	if strings.Contains(log.String(), "Keller") || !strings.Contains(log.String(), "adapters:") {
 		t.Errorf("log: %s", log.String())
+	}
+}
+
+// UJ-17.E6 (Go, the secretary's scope): adding staff and linking guardians are the school admin's. In
+// the secretary's sync such rows are problems (needs_admin) and nothing of them is written.
+func TestRoster_secretaryNeedsTheAdminForStaffAndLinks(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-12")
+	students, staff := seed.RosterFiles()
+	extra := "S-2001;Aline;Neu;2015-04-01;6;Basisstufe;;Bea;Neu;bea.neu@example.ch;;;\n" + // a new student with a guardian
+		"S-2002;Bruno;Neu;2015-04-01;6;Basisstufe;;;;;;;\n" + // a new student without one
+		"S-1001;Ben;Aeschlimann;2020-01-01;2;Basisstufe;;Daniela;Aeschlimann;daniela.aeschlimann@example.ch;Andrea;Brunner;andrea.brunner@example.ch\n"
+	students = append(slices.Clone(students), []byte(extra)...)
+	staff = append(slices.Clone(staff), []byte("P-201;Hanna;Neu;hanna.neu@example.ch;teacher;\n")...)
+	run := s.dryRun(ctx, students, staff)
+	var got []string
+	for _, i := range run.GetIssues() {
+		if i.GetCode() == "needs_admin" {
+			got = append(got, i.GetExternalId()+":"+i.GetColumn())
+		}
+	}
+	want := []string{"S-1033:guardian2_email", "S-1056:guardian1_email", "S-2001:guardian1_email", "S-1001:guardian2_email", "P-201:external_id"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("needs_admin: %v", got)
+	}
+	users := s.num(`SELECT count(*) FROM users`)
+	done := s.apply(ctx, run.GetId())
+	if done.GetNewCount() != 1 || s.num(`SELECT count(*) FROM users`) != users {
+		t.Fatalf("new %d; accounts %d → %d", done.GetNewCount(), users, s.num(`SELECT count(*) FROM users`))
+	}
+	if s.num(`SELECT count(*) FROM students WHERE external_id IN ('S-2001', 'S-2002')`) != 1 {
+		t.Fatal("the student with a guardian was imported")
+	}
+	// Nora's class change needs no school admin.
+	if got := s.str(`SELECT c.name FROM students s JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> DATE '2027-01-11'
+		JOIN classes c USING (class_id) WHERE s.external_id = 'S-1042'`); got != "OS 8/9" {
+		t.Errorf("Nora's class: %s", got)
+	}
+}
+
+// A row with the wrong number of fields counts as in the file by its external_id, wherever that
+// column stands: its person is not missing.
+func TestRoster_malformedRowKeepsItsPerson(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	cols := slices.Clone(adapters.StudentColumns)
+	cols[0], cols[1] = cols[1], cols[0] // first_name;external_id;…
+	file := strings.Join(cols, ";") + "\nLevin;S-1019;Kaufmann\n"
+	for _, line := range strings.Split(strings.TrimSpace(string(students)), "\n")[1:] {
+		f := strings.Split(line, ";")
+		f[0], f[1] = f[1], f[0]
+		file += strings.Join(f, ";") + "\n"
+	}
+	run := s.dryRun(ctx, []byte(file), staff)
+	if run.GetMissingCount() != 0 || run.GetIssues()[0].GetCode() != "columns" || run.GetIssues()[0].GetExternalId() != "S-1019" {
+		t.Fatalf("missing %d, issues %v", run.GetMissingCount(), run.GetIssues())
 	}
 }

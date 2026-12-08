@@ -184,7 +184,9 @@ export interface SyncRun {
  * A problem of the files. code is one of: encoding, missing_column (column), columns (a row with
  * the wrong number of fields), value_missing (column), grade_missing, grade_invalid, date_invalid,
  * email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in
- * account or of another person), class_unknown_year (no school year today).
+ * account or of another person), class_unknown_year (no school year today), mail_domain (outside
+ * the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin
+ * may: the row is not applied when someone else runs the sync).
  */
 export interface SyncIssue {
   /** students.csv or staff.csv. */

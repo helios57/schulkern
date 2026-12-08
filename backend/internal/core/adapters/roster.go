@@ -248,6 +248,9 @@ type rosterRun struct {
 	seenStudents, seenStaff map[string]bool
 	// changedStudents are the students whose record the commit changed (announced live).
 	changedStudents []string
+	// factUsers are accounts whose authorization facts the commit changed beyond those students
+	// (the old and the new class teacher of a class).
+	factUsers []string
 }
 
 // guardianIn is a guardian of a student row.
@@ -266,6 +269,10 @@ type studentIn struct {
 	className  string
 	guardians  []guardianIn
 }
+
+// admin reports whether the school admin runs the sync: only she adds staff and links guardians
+// (PROFILES §3, "Roles, staff lifecycle, guardian links and flags").
+func (r *rosterRun) admin() bool { return r.actor.Roles.Has(authz.RoleSchoolAdmin) }
 
 func (r *rosterRun) problem(file string, line int, column, code, externalID string) {
 	r.issues = append(r.issues, issue{file: file, line: line, column: column, code: code, externalID: externalID})
@@ -428,6 +435,11 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 			continue
 		}
 		g.email = email
+		// Linking a guardian is the school admin's (PROFILES §3, "guardian links"): a row that would
+		// link one is a problem when someone else runs the sync.
+		if known := r.snap.students[in.externalID]; !r.admin() && (known == nil || !known.guardians[email]) {
+			r.problem(f, row.line, g.emailCol, "needs_admin", in.externalID)
+		}
 		switch a := r.snap.accounts[email]; {
 		case a != nil && a.roles.Has(authz.RoleStudentOS):
 			// A student's own sign-in account cannot be a guardian (people.LinkGuardian).
@@ -709,17 +721,24 @@ func (r *rosterRun) staffRows(t table) error {
 				r.problem(f, row.line, "email", "email_taken", ext)
 			}
 		}
+		// The roles count only for a new staff member: a known account's roles are the school
+		// admin's, whatever the file says. Adding staff is the school admin's too.
 		var roles authz.Role
-		for _, name := range strings.FieldsFunc(strings.ToUpper(row.get("roles")), func(c rune) bool { return c == '|' || c == ' ' || c == ',' || c == '+' }) {
-			one := authz.ParseRoles([]string{name})
-			if one == 0 || one&^rosterRoles != 0 {
-				roles = 0
-				break
+		if known == nil {
+			for _, name := range strings.FieldsFunc(strings.ToUpper(row.get("roles")), func(c rune) bool { return c == '|' || c == ' ' || c == ',' || c == '+' }) {
+				one := authz.ParseRoles([]string{name})
+				if one == 0 || one&^rosterRoles != 0 {
+					roles = 0
+					break
+				}
+				roles |= one
 			}
-			roles |= one
-		}
-		if roles == 0 {
-			r.problem(f, row.line, "roles", "roles_invalid", ext)
+			if roles == 0 {
+				r.problem(f, row.line, "roles", "roles_invalid", ext)
+			}
+			if !r.admin() {
+				r.problem(f, row.line, "external_id", "needs_admin", ext)
+			}
 		}
 		className := row.get("class")
 		if className != "" && r.snap.yearID == "" {
@@ -780,6 +799,7 @@ func (r *rosterRun) staffRows(t table) error {
 					changed = true
 					r.change(name, ext, "class", "", className, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 				}
+				r.factUsers = append(r.factUsers, c.teacherID, id)
 				c.teacherID = id
 				if r.write {
 					if err := people.SetClassTeacher(r.ctx, r.tx, classID, id); err != nil {

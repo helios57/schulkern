@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 	"uuid"
 
@@ -33,11 +34,23 @@ type Service struct {
 	log   *slog.Logger
 	// domain is the public demo's mail domain ("" elsewhere): every address of the files must be on it.
 	domain notify.MailDomain
+	// factsChanged tells the live streams of these accounts that their authorization facts changed
+	// (AuthzFactsChanged), after a commit (OnFactsChanged).
+	factsChanged func(userIDs []string)
 }
 
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain}
+	return &Service{pool: pool, clock: c, log: log, domain: domain, factsChanged: func([]string) {}}
+}
+
+// OnFactsChanged sets what runs after a commit changed classes, class teachers or guardian links:
+// the live streams of the accounts concerned revise their scopes (events.Service.FactsChanged).
+func (s *Service) OnFactsChanged(fn func(userIDs []string)) *Service {
+	if fn != nil {
+		s.factsChanged = fn
+	}
+	return s
 }
 
 // today is the date of the school in Zurich on the injected clock.
@@ -102,8 +115,11 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 		return nil, status.Error(codes.NotFound, "no such run")
 	}
 	now, today := s.clock.Now(), s.today()
+	var facts []string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		return applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, now, today)
+		var err error
+		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, now, today)
+		return err
 	})
 	switch {
 	case errors.Is(err, errNotFound):
@@ -114,6 +130,9 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 		return nil, status.Error(codes.Aborted, "conflict")
 	case err != nil:
 		return nil, s.internal("committing a run")
+	}
+	if len(facts) > 0 {
+		s.factsChanged(facts)
 	}
 	run, err := s.load(ctx, s.pool, req.GetRunId())
 	if err != nil {
@@ -167,49 +186,74 @@ func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, fil
 
 // applyRun commits a dry run in the transaction: compared again with the people as they are now
 // (locked), written, the run marked committed, the open pages told. A committed run is left as it is.
-func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain notify.MailDomain, now, today time.Time) error {
+func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain notify.MailDomain, now, today time.Time) (facts []string, err error) {
 	// One sync at a time: two commits never interleave their writes.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('sync:' || $1))`, KindRoster); err != nil {
-		return err
+		return nil, err
 	}
 	var state string
 	var files []byte
 	var committable bool
-	err := tx.QueryRow(ctx, `SELECT status, files, committable FROM sync_runs WHERE run_id = $1::uuid AND kind = $2 FOR UPDATE`,
+	err = tx.QueryRow(ctx, `SELECT status, files, committable FROM sync_runs WHERE run_id = $1::uuid AND kind = $2 FOR UPDATE`,
 		id, KindRoster).Scan(&state, &files, &committable)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return errNotFound
+		return nil, errNotFound
 	case err != nil:
-		return err
+		return nil, err
 	case state == "APPLIED":
-		return nil // committed before: the same answer, nothing changes
+		return nil, nil // committed before: the same answer, nothing changes
 	case !committable:
-		return errNotCommittable
+		return nil, errNotCommittable
 	}
 	// The files are what the dry run read; the same files give the same readable result.
 	var in corev1.DryRunRosterRequest
 	if err := proto.Unmarshal(files, &in); err != nil {
-		return err
+		return nil, err
 	}
 	snap, err := readSnapshot(ctx, tx, today, true)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	run := &rosterRun{ctx: ctx, tx: tx, write: true, now: now, actor: actor, domain: domain, snap: snap}
 	if err := runRoster(run, in.GetStudentsCsv(), in.GetStaffCsv()); err != nil {
-		return err
+		return nil, err
 	}
 	if err := commitRun(ctx, tx, id, run.report, run.issues, actor.UserID, now); err != nil {
-		return err
+		return nil, err
 	}
 	// The office's pages and the families' start pages follow live; nobody is told personally.
 	for _, student := range run.changedStudents {
 		if err := people.AnnounceStudentChanged(ctx, tx, now, today, student); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return people.AnnounceChanged(ctx, tx, now, id)
+	if err := people.AnnounceChanged(ctx, tx, now, id); err != nil {
+		return nil, err
+	}
+	// A changed student's account, guardians, class teachers and coach may now see more or less
+	// (AuthzFactsChanged, REALTIME-AND-TRANSPORT §3); so may the old and new class teacher of a class.
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT u::text FROM students s
+		LEFT JOIN student_enrollments e ON e.student_id = s.student_id
+		LEFT JOIN classes c ON c.class_id = e.class_id
+		LEFT JOIN student_guardians sg ON sg.student_id = s.student_id
+		LEFT JOIN guardians g ON g.guardian_id = sg.guardian_id
+		CROSS JOIN LATERAL unnest(ARRAY[s.user_id, c.class_teacher_user_id, e.coach_user_id, g.user_id]) AS u
+		WHERE s.student_id = ANY($1::uuid[]) AND u IS NOT NULL`, run.changedStudents)
+	if err != nil {
+		return nil, err
+	}
+	facts, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	for _, u := range run.factUsers {
+		if u != "" && !slices.Contains(facts, u) {
+			facts = append(facts, u)
+		}
+	}
+	return facts, nil
 }
 
 var (
