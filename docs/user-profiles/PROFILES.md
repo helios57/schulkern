@@ -64,7 +64,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | School statistics (whole school, per subject, grade filter); a teacher's students of the year | – | – | – | ◐ own students of the year | – | – | – | – | – | – | ✓ | – | – | – |
 | Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
 | Surveys (`epochs`): open, remind, read who has answered (names) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Survey results after closing, whatever the number of answers (never who answered); the coach survey result only the coach and the school admin, for now | – | – | – | ◐ own offerings and own coach result | – | – | – | – | – | – | ✓ | – | – | – |
+| Survey results after closing, whatever the number of answers (never who answered); the coach survey result only the coach and the school admin, for now; the *Umgebung* comments go only to the school admin, in random order, also in the CSV and PDF | – | – | – | ◐ own offerings and own coach result | – | – | – | – | – | – | ✓ | – | – | – |
 | Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | R billable | ✓ | – | – | – |
 | Diet/allergen tags (minimised) | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
 | Full health profile & support plans | ◐ consent | – | ◐ own (OS) | ◐ consented, assigned | ◐ window | – | – | – | – | – | ◐ need-to-know | – | – | – |
@@ -149,7 +149,7 @@ Every change, decision, cancellation or override that affects other people write
 | A student assigned to or removed from a chore | Family; the class teacher when the school admin did it (a check is live only) |
 | A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
 | A school doctor or dentist round planned or its date changed | Families of the classes (kind and date only; no child, no class, no state) |
-| A check entry marked *erfolgt* by the office, *entschuldigt* by a guardian, or removed by a class change; added by a class change: the joining family gets the round's notice (kind and date only) | Marked, removed or added: live (the office's and the guardian's views follow); removed: nobody is told; no email, no push except the joining family's round notice; only the state and the date are stored |
+| A check entry marked *erfolgt* by the office, *entschuldigt* by a guardian, or removed when the student leaves the class or the school; added by a class change: the joining family gets the round's notice (kind and date only) | Marked, removed or added: live (the office's and the guardian's views follow); removed: nobody is told; no email, no push except the joining family's round notice; only the state and the date are stored |
 | A serial letter sent | Each recipient (notice and neutral email); the sender gets none |
 | *Nicht da* mark set or removed; a goal (*Mein Ziel*) saved; a subject colour changed | Live only (staff and family views follow; nobody is told; families do not see the marks) |
 | **`epochs`** | |

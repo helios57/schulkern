@@ -1,0 +1,749 @@
+
+=== install ===
+
+added 400 packages in 4s
+all modules verified
+
+=== db-sweep ===
+dbsweep: dropped 0 leftover test databases (without a session, older than 5m0s)
+
+=== selftest ===
+selftest: caught: system clock in Go: var a = time.Now() -> now: backend/internal/app/config.go:231: the system clock; business time is the injected clock.Clock (c.Now()), and a time limit for I/O is a context: context.W
+selftest: caught: system clock in Go: var b = time.Since(t) -> now: backend/internal/app/config.go:231: the system clock; business time is the injected clock.Clock (c.Now()), and a time limit for I/O is a context: context.W
+selftest: caught: system clock in Go: var h = time.Until(t) -> now: backend/internal/app/config.go:231: the system clock; business time is the injected clock.Clock (c.Now()), and a time limit for I/O is a context: context.W
+selftest: caught: system clock in Go: var n = time.Now -> now: backend/internal/app/config.go:231: the system clock; business time is the injected clock.Clock (c.Now()), and a time limit for I/O is a context: context.W
+selftest: caught: system clock in Go: func plantedDeadline(conn net.Conn) { _ = conn.SetDeadline(time.Now().Add(time.Minute)) } -> now: backend/internal/app/config.go:231: the system clock; business time is the injected clock.Clock (c.Now()), and a time limit for I/O is a context: context.W
+selftest: caught: timer in Go: var c = time.After -> now: backend/internal/app/config.go:231: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.
+selftest: caught: timer in Go: var d = time.AfterFunc(d, f) -> now: backend/internal/app/config.go:231: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.
+selftest: caught: timer in Go: var e = time.Tick(d) -> now: backend/internal/app/config.go:231: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.
+selftest: caught: timer in Go: var f = time.NewTimer(d) -> now: backend/internal/app/config.go:231: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.
+selftest: caught: timer in Go: var g = time.NewTicker(d) -> now: backend/internal/app/config.go:231: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.
+selftest: caught: database clock in a Go query: const q = "SELECT now()" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT localtime" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT CURRENT_TIME" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT 'today'::date" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT timeofday()" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "INSERT INTO t VALUES (uuidv7())" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT Now()" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT NOW ( )" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = `SELECT nOw()` -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT \"now\"()" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = `SELECT "now"()` -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a Go query: const q = "SELECT pg_catalog.Now()" -> now: backend/internal/app/config.go:231: the database clock in a query; pass the instant as a parameter
+selftest: caught: database clock in a raw string over several lines -> now: backend/internal/app/config.go:233: the database clock in a query; pass the instant as a parameter
+selftest: caught: aliased or dot import of time: import t "time"  -> now: backend/internal/app/selftest_planted.go:3: the package "time" is imported as "t"; import it under its own name, so that the system clock is found
+selftest: caught: aliased or dot import of time: import . "time"  -> now: backend/internal/app/selftest_planted.go:3: the package "time" is imported as "."; import it under its own name, so that the system clock is found
+selftest: caught: aliased or dot import of time: import (  "fmt"  stdtime "time" )  -> now: backend/internal/app/selftest_planted.go:5: the package "time" is imported as "stdtime"; import it under its own name, so that the system clock is found
+selftest: caught: aliased or dot import of time: import (  . "time" )  -> now: backend/internal/app/selftest_planted.go:4: the package "time" is imported as "."; import it under its own name, so that the system clock is found
+selftest: caught: a fixed wait in Go: time.Sleep -> now: backend/internal/app/config.go:231: a fixed wait (time.Sleep); wait for the event, or pause a poll or backoff loop with clock.Wait(ctx, d), which ends with
+selftest: caught: a fixed wait in a Go test: func plantedWait() { time.Sleep(50 * time.Millisecond) } -> now: backend/internal/app/config_test.go:188: a fixed wait (time.Sleep) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or move the fak
+selftest: caught: a fixed wait in a Go test: var plantedWait = time.Sleep -> now: backend/internal/app/config_test.go:188: a fixed wait (time.Sleep) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or move the fak
+selftest: caught: a fixed wait in a Go test behind an alias of time -> now: backend/internal/app/selftest_planted_test.go:3: the package "time" is imported as "pause"; import it under its own name, so that the system clock is found
+selftest: caught: a fixed wait in a Go test that names testing/synctest without importing it -> now: backend/internal/app/selftest_planted_test.go:11: a fixed wait (time.Sleep) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or mov
+selftest: caught: a timer in internal/clock/clock.go, which may only read time.Now: var plantedTimer = time.After -> now: backend/internal/clock/clock.go:39: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.
+selftest: caught: a timer in internal/clock/clock.go, which may only read time.Now: func plantedWait() { time.Sleep(time.Second) } -> now: backend/internal/clock/clock.go:39: a fixed wait (time.Sleep); wait for the event, or pause a poll or backoff loop with clock.Wait(ctx, d), which ends with
+selftest: caught: a timer in internal/clock/clock.go, which may only read time.Now: var plantedTicker = time.NewTicker(time.Second) -> now: backend/internal/clock/clock.go:39: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.
+selftest: caught: the system clock in internal/clock/wait.go, which may only hold the timer -> now: backend/internal/clock/wait.go:32: the system clock; business time is the injected clock.Clock (c.Now()), and a time limit for I/O is a context: context.Wi
+selftest: caught: another timer in internal/clock/wait.go: var plantedTimer = time.After -> now: backend/internal/clock/wait.go:32: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.W
+selftest: caught: another timer in internal/clock/wait.go: var plantedTicker = time.NewTicker(time.Second) -> now: backend/internal/clock/wait.go:32: a timer; real-time waiting (a poll interval, a backoff) is clock.Wait(ctx, d) in the loop, and a time limit is context.W
+selftest: caught: another timer in internal/clock/wait.go: func plantedWait() { time.Sleep(time.Second) } -> now: backend/internal/clock/wait.go:32: a fixed wait (time.Sleep); wait for the event, or pause a poll or backoff loop with clock.Wait(ctx, d), which ends with 
+selftest: caught: a fixed wait in a Go test: func plantedWait(ctx context.Context) { _ = clock.Wait(ctx, time.Second) } -> now: backend/internal/app/config_test.go:188: a fixed wait (clock.Wait) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or move the fak
+selftest: caught: a fixed wait in a Go test: var plantedWait = clock.Wait -> now: backend/internal/app/config_test.go:188: a fixed wait (clock.Wait) in a test; wait for the event (a channel, a deadline, testfx.Eventually) or move the fak
+selftest: caught: database clock in a migration: created_at timestamptz DEFAULT now() -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: created_at timestamptz DEFAULT "now"() -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: created_at timestamptz DEFAULT pg_catalog."now" () -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: d date DEFAULT CURRENT_DATE -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: t time DEFAULT current_time -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: t time DEFAULT localtime -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: s text DEFAULT timeofday() -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: d date DEFAULT 'now' -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: d date DEFAULT 'today' -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: id uuid DEFAULT uuidv7() -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: database clock in a migration: id uuid PRIMARY KEY, other uuid DEFAULT uuidv7() -> now: backend/migrations/9999_selftest_planted.sql:1: the database clock; pass the instant as a parameter
+selftest: caught: colour in a stylesheet: .x{color:red} -> styles: frontend/src/styles/app.css:1161: named colour "red"; use a --sk-* token
+selftest: caught: colour in a stylesheet: .x{border:1px solid rebeccapurple} -> styles: frontend/src/styles/app.css:1161: named colour "rebeccapurple"; use a --sk-* token
+selftest: caught: colour in a stylesheet: .x{background:#fff} -> styles: frontend/src/styles/app.css:1161: colour literal; use a --sk-* token
+selftest: caught: colour in a stylesheet: .x{color:rgb(0 0 0)} -> styles: frontend/src/styles/app.css:1161: colour literal; use a --sk-* token
+selftest: caught: colour in a stylesheet: .x{box-shadow:0 0 2px Black} -> styles: frontend/src/styles/app.css:1161: named colour "Black"; use a --sk-* token
+selftest: caught: colour on the line after its property -> styles: frontend/src/styles/app.css:1163: named colour "red"; use a --sk-* token
+selftest: caught: colour three lines into a declaration without a semicolon -> styles: frontend/src/styles/app.css:1164: named colour "Navy"; use a --sk-* token
+selftest: caught: system colour in a stylesheet: .x{color:CanvasText} -> styles: frontend/src/styles/app.css:1161: named colour "CanvasText"; use a --sk-* token
+selftest: caught: system colour in a stylesheet: .x{background:Canvas} -> styles: frontend/src/styles/app.css:1161: named colour "Canvas"; use a --sk-* token
+selftest: caught: system colour in a stylesheet: .x{outline:2px solid Highlight} -> styles: frontend/src/styles/app.css:1161: named colour "Highlight"; use a --sk-* token
+selftest: caught: system colour in a stylesheet: .x{color:buttontext} -> styles: frontend/src/styles/app.css:1161: named colour "buttontext"; use a --sk-* token
+selftest: caught: system colour in a stylesheet: .x{border-color:ThreeDFace} -> styles: frontend/src/styles/app.css:1161: named colour "ThreeDFace"; use a --sk-* token
+selftest: caught: named colour in a [style.*] binding -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "crimson" in a style binding; use a --sk-* token
+selftest: caught: named colour in a style binding: <p [style]="{ color: 'red' }"></p> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "red" in a style binding; use a --sk-* token
+selftest: caught: named colour in a style binding: <p [ngStyle]="{ 'background-color': 'Gold' }"></p> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "Gold" in a style binding; use a --sk-* token
+selftest: caught: named colour in a style binding: <p [style.border-color]="ok() ? 'green' : 'CanvasText'"></p> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "green" in a style binding; use a --sk-* token
+selftest: caught: named colour in a colour attribute: <svg><path fill="red" /></svg> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "red" in the attribute fill; use a class with a --sk-* token (or currentColor)
+selftest: caught: named colour in a colour attribute: <svg><path stroke="Black" /></svg> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "Black" in the attribute stroke; use a class with a --sk-* token (or currentColor)
+selftest: caught: named colour in a colour attribute: <svg><stop stop-color="gold" /></svg> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "gold" in the attribute stop-color; use a class with a --sk-* token (or currentColor)
+selftest: caught: named colour in a colour attribute: <svg><path [attr.fill]="'tomato'" /></svg> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "tomato" in the attribute fill; use a class with a --sk-* token (or currentColor)
+selftest: caught: named colour in a colour attribute: <font color="red"></font> -> styles: frontend/src/app/core/shell/start.page.html:19: named colour "red" in the attribute color; use a class with a --sk-* token (or currentColor)
+selftest: caught: colour name as a string in TypeScript: export const tone = 'red'; -> styles: frontend/src/app/ui/chip.ts:20: named colour "red" as a string; use a class with a --sk-* token
+selftest: caught: colour name as a string in TypeScript: export const tone = "RebeccaPurple"; -> styles: frontend/src/app/ui/chip.ts:20: named colour "RebeccaPurple" as a string; use a class with a --sk-* token
+selftest: caught: colour name as a string in TypeScript: export const tone = `white`; -> styles: frontend/src/app/ui/chip.ts:20: named colour "white" as a string; use a class with a --sk-* token
+selftest: caught: colour name as a string in TypeScript: export const host = { '[style.color]': "'crimson'" }; -> styles: frontend/src/app/ui/chip.ts:20: named colour "crimson" in a style binding; use a --sk-* token
+selftest: caught: colour name as a string in TypeScript: export const tone = 'CanvasText'; -> styles: frontend/src/app/ui/chip.ts:20: named colour "CanvasText" as a string; use a class with a --sk-* token
+selftest: caught: style attribute in a template -> styles: frontend/src/app/core/shell/start.page.html:19: style attribute; use a class or [style.prop]
+selftest: caught: hand edit of tokens.css -> port-sk-css: src/styles/tokens.css differs from what design/project/sk.css generates (a stale port or a hand edit); run: ci/dev.sh npm run port:css -w frontend
+selftest: caught: design source changed, port not rerun -> port-sk-css: src/styles/sk.css differs from what design/project/sk.css generates (a stale port or a hand edit); run: ci/dev.sh npm run port:css -w frontend
+selftest: caught: a key missing in fr-CH -> locales: fr-CH/shell.json: key "start.lead" is missing
+selftest: caught: a dictionary the typed keys do not know -> locales: de-CH/extra.json: not listed in frontend/src/app/core/i18n/keys.ts (import type and a Dictionaries entry)
+selftest: caught: hard-coded text in a template: <p>Willkommen</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Willkommen"; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a template: <p>3 Module</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "3 Module"; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a template: <p>{{ ready() ? 'Bereit' : 'Nicht bereit' }}</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Bereit" in {{ … }}; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a template: <button aria-label="Schliessen"></button> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text in the attribute aria-label="Schliessen"; bind it: [attr.aria-label]="i18n.t('fea
+selftest: caught: hard-coded text in a template: <input placeholder="E-Mail" /> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text in the attribute placeholder="E-Mail"; bind it: [placeholder]="i18n.t('feature.ke
+selftest: caught: hard-coded text in a template: <sk-field label="E-Mail"></sk-field> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text in the attribute label="E-Mail"; bind it: [label]="i18n.t('feature.key')"
+selftest: caught: hard-coded text in a template: <p>&nbsp;Hinweis&nbsp;</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "&nbsp;Hinweis&nbsp;"; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a template: @if (ready()) { Bereit } -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Bereit }"; use i18n.t('feature.key')
+selftest: caught: hard-coded text in an inline template -> template-text: frontend/src/app/app.ts:8: hard-coded text "Schulkern"; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <sk-field [label]="'E-Mail'"></sk-field> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "E-Mail" in the bound attribute [label]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <sk-field [label]="i18n.t('shell.start.title')" [help]="ok() ? 'Wir senden einen Link' : ''"></sk-field> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Wir senden einen Link" in the bound attribute [help]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <sk-field [label]="i18n.t('shell.start.title')" [error]="failed() ? i18n.t('shell.start.lead') : 'Ungültig'"></sk-field> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Ungültig" in the bound attribute [error]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <button [attr.aria-label]="'Schliessen'"></button> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Schliessen" in the bound attribute [aria-label]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <button [aria-label]="'Schliessen'"></button> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Schliessen" in the bound attribute [aria-label]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <a [title]="'Abmelden'"></a> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Abmelden" in the bound attribute [title]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <a [attr.title]='"Abmelden"'></a> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Abmelden" in the bound attribute [title]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <input [placeholder]="'name@example.ch'" /> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "name@example.ch" in the bound attribute [placeholder]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <img [alt]="state() === 'ready' ? 'Bereit' : ''" /> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Bereit" in the bound attribute [alt]; use i18n.t('feature.key')
+selftest: caught: hard-coded text in a bound text attribute: <p [title]="('Bereit' | uppercase) + count()"></p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Bereit" in the bound attribute [title]; use i18n.t('feature.key')
+selftest: caught: hard-coded text next to a comparison or a pipe: <p>{{ state() === 'sending' ? 'Wird gesendet' : i18n.t('shell.start.lead') }}</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Wird gesendet" in {{ … }}; use i18n.t('feature.key')
+selftest: caught: hard-coded text next to a comparison or a pipe: <p>{{ 'Bereit' | uppercase }}</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Bereit" in {{ … }}; use i18n.t('feature.key')
+selftest: caught: hard-coded text next to a comparison or a pipe: <p>{{ (when() | date: 'HH:mm') + ' Uhr' }}</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Uhr" in {{ … }}; use i18n.t('feature.key')
+selftest: caught: hard-coded text next to a comparison or a pipe: <p>{{ ready() ? (when() | date: 'HH:mm') : 'Noch nicht' }}</p> -> template-text: frontend/src/app/core/shell/start.page.html:19: hard-coded text "Noch nicht" in {{ … }}; use i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const label = 'Speichern'; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Speichern" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const hint = "Wir senden einen Link."; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Wir senden einen Link." in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const count = `${3} Module`; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "0 Module" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const state = { text: 'noch nicht bereit' }; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "noch nicht bereit" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const host = { 'aria-label': 'Schliessen' }; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Schliessen" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const answer = `${true ? 'Ja' : 'Nein'}`; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Nein" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const title = signal('Epochenplan, Woche 3'); -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Epochenplan, Woche 3" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const draft = '(Entwurf)'; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "(Entwurf)" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const unsent = '(Noch nicht gesendet)'; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "(Noch nicht gesendet)" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const required = (name: string) => name + ' (Pflichtfeld)'; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "(Pflichtfeld)" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: showError('Speichern fehlgeschlagen'); -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Speichern fehlgeschlagen" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const shown = handleError(1, 'Bitte erneut versuchen'); -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Bitte erneut versuchen" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const failed = new RpcError('INTERNAL', { title: 'Speichern fehlgeschlagen' }); -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Speichern fehlgeschlagen" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const greeting = 'Guten Tag, willkommen'; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Guten Tag, willkommen" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const choice = 'button, bitte'; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "button, bitte" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const shown = dialog.open('Bitte erneut versuchen'); -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "Bitte erneut versuchen" in TypeScript; a text a person reads comes from i18n.t('feature.key')
+selftest: caught: hard-coded text in TypeScript: export const note = '(noch nicht bereit) bitte warten'; -> template-text: frontend/src/app/ui/chip.ts:20: hard-coded text "(noch nicht bereit) bitte warten" in TypeScript; a text a person reads comes from i18n.t('featur
+selftest: caught: hard-coded text in the planted login page -> template-text: frontend/src/app/selftest-planted/login.page.html:78: hard-coded text "Anmelden"; use i18n.t('feature.key')
+selftest: caught: a web dependency that is not allowed -> deps: frontend/package.json depends on lodash, which AGENTS.md §4 does not allow
+selftest: caught: a Go module that is not allowed -> deps: backend/go.mod requires github.com/go-chi/chi/v5, which AGENTS.md §4 does not allow
+selftest: caught: a script in angular.json -> deps: frontend/angular.json: schulkern.build.options.scripts must be []: a script listed there bypasses the bundle check
+selftest: caught: angular.json without the scripts list -> deps: frontend/angular.json: schulkern.build.options.scripts must be [] (it is missing)
+selftest: caught: a script in a configuration of angular.json -> deps: frontend/angular.json: schulkern.build.production.scripts must be []: a script listed there bypasses the bundle check
+selftest: caught: an asset out of node_modules in angular.json -> deps: frontend/angular.json: schulkern.build.options.assets names a node_modules path ({"glob":"*.js","input":"../node_modules/lodash","output":"vendor"}): it w
+selftest: caught: a stylesheet out of node_modules in angular.json -> deps: frontend/angular.json: schulkern.build.options.styles names a node_modules path ("node_modules/some-ui/theme.css"): it would ship a package the bundle che
+selftest: caught: a second listener in cmd/schulkern: func debug() { go http.ListenAndServe("127.0.0.1:6060", nil) } -> cmd/schulkern/main.go:112:func debug() { go http.ListenAndServe("127.0.0.1:6060", nil) }
+selftest: caught: a second listener in cmd/schulkern: func debug() { ln, _ := net.Listen("tcp", ":0"); _ = ln } -> cmd/schulkern/main.go:112:func debug() { ln, _ := net.Listen("tcp", ":0"); _ = ln }
+selftest: caught: a second listener in cmd/schulkern: func debug() { var lc net.ListenConfig; _ = lc } -> cmd/schulkern/main.go:112:func debug() { var lc net.ListenConfig; _ = lc }
+selftest: caught: a second listener in cmd/schulkern: func debug() { ln, _ := net.ListenUnix("unix", nil); _ = ln } -> cmd/schulkern/main.go:112:func debug() { ln, _ := net.ListenUnix("unix", nil); _ = ln }
+selftest: caught: a second listener in internal/ -> internal/httpapi/httpapi.go:161:func debug() { ln, _ := net.Listen("tcp", "127.0.0.1:6060"); _ = ln }
+selftest: caught: the migration gate outside a git repository -> fatal: not a git repository (or any of the parent directories): .git
+selftest: caught: a rolled-out migration edited in the working tree -> M	backend/migrations/0001_a.sql
+selftest: caught: a rolled-out migration edited and committed -> M	backend/migrations/0001_a.sql
+selftest: caught: a rolled-out migration renamed -> D	backend/migrations/0002_b.sql
+selftest: caught: a migration of the newest tag by version (v0.10.0, not v0.9.0 or v0.1.0) edited -> migrations: these migrations are in the rolled-out tag v0.10.0 and differ now (M changed, D deleted or renamed):
+selftest: caught: GATES_ONLY with a misspelt gate -> gates: GATES_ONLY names the unknown gate "go-tset"; nothing was judged. The gates are: install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour
+selftest: caught: the gate migrations with a git that fails -> fatal: not a git repository: '/tmp/tmp.v1Qxe35Jzh/no-such-git-dir'
+selftest: caught: the gate gitleaks with a git that fails -> fatal: not a git repository: '/tmp/tmp.v1Qxe35Jzh/no-such-git-dir'
+selftest: caught: bundle check without build stats -> deps: not measured: frontend/dist/schulkern/browser-stats.json is missing (statsJson in angular.json)
+selftest: caught: a package in the bundle that no dependency declares -> deps: the frontend bundle holds axe-core (in main-ABCD1234.js), which AGENTS.md §4 does not allow
+selftest: caught: 80 % coverage in internal/core/auth -> coverage: internal/core/auth 80.0 % of 10 statements  (below 90 %)
+selftest: caught: 80 % coverage in internal/domain/epochs -> coverage: internal/domain/epochs 80.0 % of 10 statements  (below 90 %)
+selftest: caught: 80 % coverage in internal/qr -> coverage: internal/qr 80.0 % of 10 statements  (below 90 %)
+selftest: caught: 80 % coverage in internal/qrbill -> coverage: internal/qrbill 80.0 % of 10 statements  (below 90 %)
+selftest: caught: 80 % coverage in internal/iso20022 -> coverage: internal/iso20022 80.0 % of 10 statements  (below 90 %)
+selftest: caught: an under-covered package in a well-covered tree -> coverage: internal/core/feedback 80.0 % of 5 statements  (below 90 %)
+selftest: caught: a failing Go test in the JSON report -> go test: FAILED (0 packages and 0 tests and subtests passed, 0 skipped)
+selftest: caught: a skipped Go test in the JSON report (the package passed) -> go test: SKIPPED: github.com/helios57/schulkern/backend/internal/x TestB
+selftest: caught: an empty go test report -> go test: not measured: the report holds no package that passed
+selftest: caught: a Vitest test that is skipped (Vitest counts it.skip, describe.skip and it.todo as success) -> vitest: frontend/src/app/core/i18n/i18n.spec.ts: "I18n switches the locale" is skipped (only a test that ran and passed counts)
+selftest: caught: a Vitest test that is pending (Vitest counts it.skip, describe.skip and it.todo as success) -> vitest: frontend/src/app/core/i18n/i18n.spec.ts: "I18n switches the locale" is pending (only a test that ran and passed counts)
+selftest: caught: a Vitest test that is todo (Vitest counts it.skip, describe.skip and it.todo as success) -> vitest: frontend/src/app/core/i18n/i18n.spec.ts: "I18n switches the locale" is todo (only a test that ran and passed counts)
+selftest: caught: a Vitest test that is failed (Vitest counts it.skip, describe.skip and it.todo as success) -> vitest: frontend/src/app/core/i18n/i18n.spec.ts: "I18n switches the locale" is failed (only a test that ran and passed counts)
+selftest: caught: a Vitest report without a test -> vitest: not measured: the report holds no test
+selftest: caught: no Vitest report -> vitest: not measured: /tmp/tmp.v1Qxe35Jzh/missing.json is missing (the json reporter in frontend/angular.json writes it)
+selftest: caught: finished steps without tests -> steps: UJ-01.S6 (finished slice K2) has no playwright test
+selftest: caught: tagged test inside test.describe.fixme or with test.fixme() in its body (skipped in the report) -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 (finished slice K2): the test did not pass in the project core-only (status skipped, expected passed, results sk
+selftest: caught: tagged test marked test.fail (expected to fail) -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 (finished slice K2): the test did not pass in the project core-only (status expected, expected failed, results f
+selftest: caught: tagged test that failed -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 (finished slice K2): the test did not pass in the project core-only (status unexpected, expected passed, results
+selftest: caught: tagged test that ran only in another project -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 (finished slice K2): the test did not run in the project core-only
+selftest: caught: a Phone step that did not run at 390 px -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 (finished slice K2): the test did not run in the project phone
+selftest: caught: an untagged test that was skipped (test.skip, describe.skip, testInfo.skip) -> steps: journeys/planted.spec.ts:1: "the shell is served" did not pass in the project core-only (status skipped, expected skipped, results skipped); only a test 
+selftest: caught: an untagged test marked test.fail -> steps: journeys/planted.spec.ts:1: "the shell is served" did not pass in the project core-only (status expected, expected failed, results failed); only a test t
+selftest: caught: an untagged test that failed -> steps: journeys/planted.spec.ts:1: "the shell is served" did not pass in the project core-only (status unexpected, expected passed, results failed); only a test
+selftest: caught: an untagged test that passed only on a retry -> steps: journeys/planted.spec.ts:1: "the shell is served" did not pass in the project core-only (status flaky, expected passed, results passed); only a test that
+selftest: caught: an untagged test without a result -> steps: journeys/planted.spec.ts:1: "the shell is served" did not pass in the project core-only (status expected, expected passed, results none); only a test tha
+selftest: caught: a skipped test with the tag of an open step that is not test.fixme in the sources -> steps: journeys/planted.spec.ts:1: "not built yet @UJ-13.E4" did not pass in the project core-only (status skipped, expected skipped, results skipped); only a t
+selftest: caught: a second, skipped test with the tag of a finished step -> steps: e2e/journeys/planted.spec.ts:5: UJ-01.E6 (finished slice K2): the Playwright report holds 2 tests with this tag (commented out, or not collected?)
+selftest: caught: a Playwright report without a test -> steps: not measured: the Playwright report holds no test
+selftest: caught: tagged test that is commented out or not collected (absent from the report) -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 (finished slice K2): the Playwright report holds 0 tests with this tag (commented out, or not collected?)
+selftest: caught: Go test behind a build tag no gate sets (absent from the report) -> steps: backend/internal/planted/planted_test.go:5: UJ-01.E2 (finished slice K3): go test did not run TestForgedOrigin (a build tag no gate sets, or a file the c
+selftest: caught: Go test that skipped -> steps: backend/internal/planted/planted_test.go:5: UJ-01.E2 (finished slice K3): go test reports TestForgedOrigin as skip
+selftest: caught: Go test that failed -> steps: backend/internal/planted/planted_test.go:5: UJ-01.E2 (finished slice K3): go test reports TestForgedOrigin as fail
+selftest: caught: finished Playwright steps without a report -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 (finished slice K2): not measured: no Playwright report (run the journeys gate)
+selftest: caught: finished Go steps without a report -> steps: backend/internal/planted/planted_test.go:5: UJ-01.E2 (finished slice K3): not measured: no go test report (run the go-test gate)
+selftest: caught: tagged test commented out (sources) -> steps: e2e/journeys/planted.spec.ts:2: @UJ-01.S6: the tag sits in a comment; a commented-out test is no test
+selftest: caught: test.fixme on a step of a finished slice -> steps: e2e/journeys/planted.spec.ts:5: UJ-01.E6 belongs to the finished slice K2 and may not be test.fixme
+selftest: caught: a tag that no step of e2e/steps.tsv has -> steps: e2e/journeys/planted.spec.ts:11: @UJ-99.S1 is not a step of e2e/steps.tsv
+selftest: caught: two tests for one step -> steps: e2e/journeys/planted.spec.ts:11: @UJ-01.S6 already has a test at e2e/journeys/planted.spec.ts:2
+selftest: caught: a Phone step whose test lacks @phone -> steps: e2e/journeys/planted.spec.ts:2: UJ-01.S6 is listed under Phone in its journey; the title must carry @phone (it then also runs at 390 px)
+selftest: caught: @phone on a step the journey does not list under Phone -> steps: e2e/journeys/planted.spec.ts:5: the title carries @phone, but the journey does not list UJ-01.E6 under Phone
+selftest: caught: a tagged test whose shot() is commented out -> steps: e2e/journeys/planted.spec.ts:8: the test of UJ-01.E7 does not call shot('UJ-01.E7', board): no overflow check, no axe-core, no gallery screenshot
+selftest: caught: a tagged test that calls shot() for another step -> steps: e2e/journeys/planted.spec.ts:8: the test of UJ-01.E7 does not call shot('UJ-01.E7', board): no overflow check, no axe-core, no gallery screenshot
+selftest: caught: skipguard: an unused build tag in a test file -> /tmp/tmp.v1Qxe35Jzh/skip/pkg/planted_test.go:1:1: [no-build-tag] a test file behind a build constraint other than `e2e` is compiled by no gate and counts as gre
+selftest: caught: skipguard: a skip through any receiver -> /tmp/tmp.v1Qxe35Jzh/skip/pkg/planted_test.go:12:26: [no-skip] a skipped test reports success without running; let it fail instead
+selftest: caught: skipguard: TestMain -> /tmp/tmp.v1Qxe35Jzh/skip/pkg/planted_test.go:14:1: [no-testmain] TestMain decides whether the tests run at all; remove it
+selftest: caught: skipguard: a test file for another system (GOOS suffix) -> /tmp/tmp.v1Qxe35Jzh/skip/pkg/other_windows_test.go:1:1: [no-build-tag] the file name ends in _windows_test.go, so the tests compile only there; the gates would 
+selftest: caught: skipguard: a free-text //skipguard:allow -> /tmp/tmp.v1Qxe35Jzh/skip/pkg/other_windows_test.go:6:2: [no-allowance] //skipguard:allow is accepted in one place only, internal/testfx/testfx.go, as `//skipgua
+selftest: caught: skipguard: the skip under a free-text allowance -> /tmp/tmp.v1Qxe35Jzh/skip/pkg/other_windows_test.go:7:2: [no-skip] a skipped test reports success without running; let it fail instead
+selftest: caught: skipguard: a test behind the e2e tag outside the test build -> /tmp/tmp.v1Qxe35Jzh/skip/internal/app/extra_test.go:1:1: [no-e2e-tag] the build tag e2e belongs to cmd/schulkern-e2e only (and there only as `//go:build e2e`): 
+selftest: caught: skipguard: release-only code (!e2e), which no Go test compiles -> /tmp/tmp.v1Qxe35Jzh/skip/internal/app/strict.go:1:1: [no-e2e-tag] the build tag e2e belongs to cmd/schulkern-e2e only (and there only as `//go:build e2e`): the 
+selftest: caught: import-graph: a feature (its test) imports another feature -> internal/domain/planteda/a_test.go:3: the feature "planteda" imports the feature "plantedb" (internal/domain/plantedb); a feature imports only internal/core/...
+selftest: caught: import-graph: a feature imports the composition root -> internal/domain/planteda/root.go:3: the feature "planteda" imports internal/app, which is neither internal/core/... nor a shared library
+selftest: caught: import-graph: core imports a feature -> internal/core/authz/selftest_planted.go:3: internal/core/authz imports the feature "plantedb" (internal/domain/plantedb); core and the shared libraries never im
+selftest: caught: import-graph gate: a feature imports another feature -> internal/domain/planteda/a.go:3: the feature "planteda" imports the feature "plantedb" (internal/domain/plantedb); a feature imports only internal/core/... and 
+selftest: caught: e2e lint: describe.skip, describe.fixme, test.skip, test.only, test.fail, test.slow, test.fixme() in a body, testInfo.skip, test.fixme(condition), test.fixme without a tag, waitForTimeout, imports of node:timers/promises and timers (static and dynamic), timers.setInterval, globalThis.setTimeout, destructuring and aliasing of test; test.fixme('… @UJ-xx.Sy') is allowed
+selftest: caught: e2e lint: timeout and intervals on a matcher, expect.poll, toPass and goto, setDefaultTimeout, setDefaultNavigationTimeout, browser.newContext, context.newPage (also computed and destructured), an assertion timeout other than LIVE_MS and intervals in playwright.config.ts; newPage(), newTab() and shot(step, board, page) are allowed
+selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, $any() in a template, setTimeout and setInterval in a spec (also through globalThis and window), new Date(), Date.now(), Date(), an alias of Date and a reference to Date.now outside specs
+selftest: caught: log-scan: an email address ->   planted.log:1: an email address
+selftest: caught: log-scan: a sign-in link ->   planted.log:1: a sign-in link
+selftest: caught: log-scan: a token-like string ->   planted.log:1: a token-like string
+selftest: caught: log-scan: a bearer token ->   planted.log:1: a bearer token
+selftest: caught: log-scan: a socket ticket ->   planted.log:1: a socket ticket
+selftest: caught: log-scan: a session cookie ->   planted.log:1: a session cookie
+selftest: caught: log-scan: a password ->   planted.log:1: a password
+selftest: caught: log-scan: a name of the seed ->   planted.log:1: a name of the seed
+selftest: caught: log-scan: no server log at all -> log-scan: not measured: no server log in /tmp/tmp.v1Qxe35Jzh/no-logs
+selftest: caught: log-scan: server logs without a line -> log-scan: not measured: the 1 server logs hold no line
+selftest: caught: privacy: a denylisted term -> privacy: docs/selftest-privacy.md:1: denylist pattern #1
+selftest: caught: privacy: a drop: line is a pattern too -> privacy: docs/selftest-privacy.md:1: denylist pattern #2
+selftest: caught: privacy: a denylisted term in a path -> privacy: (file #341):0: denylist pattern #1 in the path
+selftest: caught: privacy: CI without a denylist -> privacy: FAIL: no denylist (set the secret SCHULKERN_PRIVACY_DENYLIST); CI never passes unchecked
+selftest: caught: privacy: IBAN -> privacy: docs/selftest-privacy.md:1: an IBAN that is no published example
+selftest: caught: privacy: AHV number -> privacy: docs/selftest-privacy.md:1: an AHV number (756.xxxx.xxxx.xx) that is no published example
+selftest: caught: privacy: phone number -> privacy: docs/selftest-privacy.md:1: a Swiss phone number outside the example range (subscriber number starting with 0)
+selftest: caught: privacy: national phone number -> privacy: docs/selftest-privacy.md:1: a Swiss phone number outside the example range (subscriber number starting with 0)
+selftest: caught: image: the test build in the image -> image: it holds the test build schulkern-e2e
+selftest: caught: image: a shell in the image -> image: it must hold exactly /schulkern, the CA bundle and /tmp; it differs:
+selftest: caught: image: a profiling endpoint in the binary -> image: the binary carries the test build or a profiling endpoint (/debug/pprof )
+selftest: caught: image: the test build's strings in the binary -> image: the binary carries the test build or a profiling endpoint (SCHULKERN_E2E_NOW )
+selftest: caught: image: root as the user -> image: the user must be numeric and not root (is "0:0")
+selftest: caught: image: a user by name -> image: the user must be numeric (is "nobody")
+selftest: caught: image: no user -> image: the user must be numeric and not root (is "")
+selftest: caught: image: over the budget -> image: 25 bytes, the budget is 20
+selftest: ok (286 planted violations, each one caught by its gate)
+
+=== gofmt ===
+gofmt: ok
+
+=== go-vet ===
+go vet: ok (with and without the e2e tag); go.mod and go.sum are tidy
+
+=== eslint ===
+
+Linting "schulkern"...
+
+All files pass linting.
+
+eslint: ok (frontend, e2e)
+
+=== prettier ===
+Checking formatting...
+All matched files use Prettier code style!
+
+=== deps ===
+deps: ok (5 direct Go modules, 10 web dependencies, all on the allowed list; angular.json: no scripts, no asset or style from node_modules)
+
+=== no-now ===
+now: ok (22 migrations and 124 Go files without the database or system clock or a timer; 91 Go test files without a fixed wait)
+
+=== colour-literals ===
+styles: ok (140 files without colour literals, named or system colours or style attributes)
+
+=== locale-parity ===
+locales: ok (6 dictionaries, 1114 keys, 4 locales in parity)
+template-text: ok (34 templates and 73 TypeScript files without hard-coded text; every text comes from i18n.t)
+
+=== skipguard ===
+skipguard: allowed internal/testfx/testfx.go:380:3: no-database
+skipguard: ok (234 Go files, 1 allowance: the declared absence of PostgreSQL in internal/testfx)
+
+=== import-graph ===
+import-graph: ok (43 packages, 0 features)
+
+=== generated ===
+port-sk-css: src/styles/tokens.css and src/styles/sk.css match design/project/sk.css
+
+=== migrations ===
+migrations: ok (the 9 migrations of the rolled-out tag v0.1.9 are unchanged)
+
+=== frontend-build ===
+❯ Building...
+✔ Building...
+Initial chunk files | Names              |  Raw size | Estimated transfer size
+main-I62ERHNN.js    | main               | 258.84 kB |                70.15 kB
+styles-MQTJINE6.css | styles             |  46.43 kB |                 7.53 kB
+
+                    | Initial total      | 305.27 kB |                77.67 kB
+
+Lazy chunk files    | Names              |  Raw size | Estimated transfer size
+chunk-Bna5t5dX.js   | shell-routes       | 141.81 kB |                16.69 kB
+chunk-DT0-W4JU.js   | -                  |  52.47 kB |                13.91 kB
+chunk-DxQPvqku.js   | -                  |  50.06 kB |                 9.24 kB
+chunk-Cq1-7Jb3.js   | settings-page      |  48.60 kB |                 9.08 kB
+chunk-cOaJBO9R.js   | people-routes      |  35.09 kB |                 6.21 kB
+chunk-CjZ9yMJ4.js   | people-json        |  34.67 kB |                 9.22 kB
+chunk-ChC3ZRtu.js   | people-json        |  33.77 kB |                 8.96 kB
+chunk-SDM5kJ6v.js   | people-json        |  33.38 kB |                 8.92 kB
+chunk-sPPB6Yzi.js   | people-json        |  31.41 kB |                 7.90 kB
+chunk-BxMwCMon.js   | person-page        |  31.26 kB |                 7.14 kB
+chunk-BzgWEeXR.js   | roster-import-page |  29.20 kB |                 6.72 kB
+chunk-BIuh6RL2.js   | feedback-sheet     |  24.28 kB |                 6.33 kB
+chunk-DMzJ004p.js   | person-edit-page   |  20.51 kB |                 5.02 kB
+chunk-xhONmBei.js   | people-page        |  18.94 kB |                 5.22 kB
+chunk-B6ve2IzT.js   | invitations-page   |  17.26 kB |                 4.24 kB
+...and 52 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [3.791 seconds] - 2026-12-08T16:20:14.633Z
+
+Output location: /work/frontend/dist/schulkern
+
+embed: 73 entries in backend/web/dist, 70 of them fingerprinted
+deps: ok (the frontend bundle holds 8 packages, all on the allowed list: @angular/common, @angular/core, @angular/platform-browser, @angular/router, @bufbuild/protobuf, nggorpc, rxjs, tslib)
+bundle: initial 87.8 KB gzip = 89879 bytes (JavaScript 78.2 KB, CSS 8.2 KB, one locale 1.4 KB); budget 100.0 KB; index.html 0.4 KB on top
+
+=== go-test ===
+coverage: 90.0% of statements
+coverage: 100.0% of statements
+coverage: 91.5% of statements
+coverage: 95.2% of statements
+coverage: 100.0% of statements
+coverage: 91.7% of statements
+coverage: 100.0% of statements
+ok  	github.com/helios57/schulkern/backend/internal/clock	1.010s	coverage: 90.0% of statements
+ok  	github.com/helios57/schulkern/backend/internal/clock/clocktest	1.020s	coverage: 100.0% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/blob	1.022s	coverage: 91.5% of statements
+ok  	github.com/helios57/schulkern/backend/internal/crypto	1.053s	coverage: 95.2% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/authz	1.069s	coverage: 100.0% of statements
+	github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1		coverage: 0.0% of statements
+	github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1		coverage: 0.0% of statements
+	github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1		coverage: 0.0% of statements
+	github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1		coverage: 0.0% of statements
+coverage: 100.0% of statements
+coverage: 97.5% of statements
+coverage: 95.2% of statements
+coverage: 96.9% of statements
+coverage: 53.5% of statements
+coverage: 95.2% of statements
+coverage: 98.7% of statements
+coverage: 96.3% of statements
+coverage: 94.7% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/outbox	1.597s	coverage: 91.7% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/session	1.827s	coverage: 100.0% of statements
+coverage: [no statements]
+ok  	github.com/helios57/schulkern/backend/internal/i18n	1.033s	coverage: 100.0% of statements
+coverage: 85.3% of statements
+	github.com/helios57/schulkern/backend/tools/dbsweep		coverage: 0.0% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/feature	2.298s	coverage: 97.5% of statements
+ok  	github.com/helios57/schulkern/backend/internal/qr	1.158s	coverage: 95.2% of statements
+	github.com/helios57/schulkern/backend/tools/rehearsalsmoke		coverage: 0.0% of statements
+	github.com/helios57/schulkern/backend/tools/releasecheck		coverage: 0.0% of statements
+	github.com/helios57/schulkern/backend/tools/seedexport		coverage: 0.0% of statements
+coverage: 93.9% of statements
+ok  	github.com/helios57/schulkern/backend/internal/seed	1.253s	coverage: 53.5% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/audit	2.461s	coverage: 95.2% of statements
+coverage: 81.1% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/auth/passwords	2.467s	coverage: 96.9% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/audit/auditrpc	2.473s	coverage: 98.7% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/notify	2.478s	coverage: 96.3% of statements
+	github.com/helios57/schulkern/backend/tools/sqlprofile		coverage: 0.0% of statements
+	github.com/helios57/schulkern/backend/web		coverage: 0.0% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/account	2.590s	coverage: 94.7% of statements
+coverage: 91.5% of statements
+coverage: 94.4% of statements
+coverage: 93.8% of statements
+coverage: 27.7% of statements
+coverage: 91.2% of statements
+ok  	github.com/helios57/schulkern/backend/migrations	1.227s	coverage: [no statements]
+coverage: 90.1% of statements
+ok  	github.com/helios57/schulkern/backend/internal/migrate	2.084s	coverage: 85.3% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/jobs	3.444s	coverage: 93.9% of statements
+ok  	github.com/helios57/schulkern/backend/tools/skipguard	1.035s	coverage: 81.1% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/settings	3.627s	coverage: 91.5% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc	3.645s	coverage: 94.4% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/feedback	3.719s	coverage: 93.8% of statements
+ok  	github.com/helios57/schulkern/backend/internal/testfx	2.451s	coverage: 27.7% of statements
+ok  	github.com/helios57/schulkern/backend/tools/importgraph	1.776s	coverage: 91.2% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/events	4.128s	coverage: 90.1% of statements
+coverage: 50.9% of statements
+coverage: 92.4% of statements
+coverage: 95.8% of statements
+ok  	github.com/helios57/schulkern/backend/internal/app	8.059s	coverage: 50.9% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/people	8.173s	coverage: 92.4% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/adapters	8.648s	coverage: 95.8% of statements
+coverage: 74.1% of statements
+ok  	github.com/helios57/schulkern/backend/internal/httpapi	10.074s	coverage: 74.1% of statements
+coverage: 74.6% of statements
+ok  	github.com/helios57/schulkern/backend/cmd/schulkern-e2e	14.069s	coverage: 74.6% of statements
+coverage: 91.0% of statements
+ok  	github.com/helios57/schulkern/backend/internal/core/auth	17.540s	coverage: 91.0% of statements
+coverage: 0.0% of statements
+ok  	github.com/helios57/schulkern/backend/cmd/schulkern	65.320s	coverage: 0.0% of statements
+go test: ok (43 packages and 537 tests and subtests passed, 0 skipped)
+coverage: internal/core/account 94.7 % of 150 statements
+coverage: internal/core/adapters 95.8 % of 770 statements
+coverage: internal/core/audit 95.2 % of 62 statements
+coverage: internal/core/audit/auditrpc 98.7 % of 79 statements
+coverage: internal/core/auth 91.0 % of 857 statements
+coverage: internal/core/auth/passwords 96.9 % of 64 statements
+coverage: internal/core/authz 100.0 % of 56 statements
+coverage: internal/core/blob 91.5 % of 59 statements
+coverage: internal/core/events 90.1 % of 243 statements
+coverage: internal/core/feature 97.5 % of 120 statements
+coverage: internal/core/feedback 93.8 % of 288 statements
+coverage: internal/core/jobs 93.9 % of 99 statements
+coverage: internal/core/notify 96.3 % of 374 statements
+coverage: internal/core/outbox 91.7 % of 12 statements
+coverage: internal/core/people 92.4 % of 2134 statements
+coverage: internal/core/session 100.0 % of 30 statements
+coverage: internal/core/settings 91.5 % of 459 statements
+coverage: internal/core/settings/settingsrpc 94.4 % of 231 statements
+coverage: internal/core/... 93.3 % of 6087 statements (information)
+coverage: internal/qr 95.2 % of 392 statements
+coverage: internal/qr/... 95.2 % of 392 statements (information)
+coverage: all packages 78.4 % of 10272 statements (information); 19 gated packages
+dbsweep: no test database of this run is left
+
+=== vitest ===
+❯ Building...
+✔ Building...
+Initial chunk files                                | Names                                           |  Raw size
+chunk-E66KIFMM.js                                  | -                                               | 262.46 kB | 
+spec-app-core-settings-settings.page.js            | spec-app-core-settings-settings.page            | 153.64 kB | 
+chunk-WEU5XS3S.js                                  | -                                               |  68.23 kB | 
+styles.css                                         | styles                                          |  57.55 kB | 
+chunk-TNCOWTYW.js                                  | -                                               |  32.02 kB | 
+spec-app-core-auth-login.page.js                   | spec-app-core-auth-login.page                   |  31.58 kB | 
+chunk-TB6CHHE5.js                                  | -                                               |  30.67 kB | 
+chunk-KHATGYR6.js                                  | -                                               |  25.38 kB | 
+spec-app-core-shell-start.page.js                  | spec-app-core-shell-start.page                  |  24.91 kB | 
+chunk-RR5HZRBD.js                                  | -                                               |  18.75 kB | 
+chunk-GXTLTHLJ.js                                  | -                                               |  16.58 kB | 
+chunk-JYOCZRZK.js                                  | -                                               |  15.15 kB | 
+spec-app-core-auth-login-sent.page.js              | spec-app-core-auth-login-sent.page              |  13.00 kB | 
+spec-app-core-appearance-appearance.js             | spec-app-core-appearance-appearance             |  12.79 kB | 
+spec-app-core-people-contact.js                    | spec-app-core-people-contact                    |   8.95 kB | 
+chunk-SA55A3V5.js                                  | -                                               |   8.94 kB | 
+chunk-FTJQREX2.js                                  | -                                               |   8.67 kB | 
+spec-app-ui-ui.js                                  | spec-app-ui-ui                                  |   6.93 kB | 
+chunk-7OO26XMX.js                                  | -                                               |   6.73 kB | 
+spec-app-core-settings-time-windows.js             | spec-app-core-settings-time-windows             |   6.66 kB | 
+chunk-PDY3DJDN.js                                  | -                                               |   6.33 kB | 
+chunk-CDRO63CF.js                                  | -                                               |   6.24 kB | 
+spec-app-core-shell-shell.js                       | spec-app-core-shell-shell                       |   5.92 kB | 
+spec-app-core-shell-features.js                    | spec-app-core-shell-features                    |   5.42 kB | 
+chunk-7M7KCZXD.js                                  | -                                               |   5.42 kB | 
+spec-app-core-i18n-i18n.js                         | spec-app-core-i18n-i18n                         |   5.31 kB | 
+spec-app-core-people-audit-text.js                 | spec-app-core-people-audit-text                 |   4.93 kB | 
+chunk-CVO53EXW.js                                  | -                                               |   4.81 kB | 
+chunk-RSTWSNOR.js                                  | -                                               |   4.80 kB | 
+chunk-M77IP4GV.js                                  | -                                               |   4.42 kB | 
+spec-app-core-settings-calendar.js                 | spec-app-core-settings-calendar                 |   3.70 kB | 
+chunk-7YIE5HG6.js                                  | -                                               |   3.58 kB | 
+spec-app-core-rpc-session.store.js                 | spec-app-core-rpc-session.store                 |   3.48 kB | 
+spec-app-core-auth-auth.service.js                 | spec-app-core-auth-auth.service                 |   3.11 kB | 
+chunk-DQAX3MH7.js                                  | -                                               |   2.90 kB | 
+chunk-BOEXUYVP.js                                  | -                                               |   2.83 kB | 
+chunk-CPXLDUXH.js                                  | -                                               |   2.61 kB | 
+init-testbed.js                                    | init-testbed                                    |   2.27 kB | 
+spec-app-core-notifications-notifications.store.js | spec-app-core-notifications-notifications.store |   2.01 kB | 
+chunk-D5HGLCLM.js                                  | -                                               |   1.61 kB | 
+spec-app-core-rpc-events.js                        | spec-app-core-rpc-events                        |   1.54 kB | 
+spec-app-core-feedback-feedback.store.js           | spec-app-core-feedback-feedback.store           |   1.30 kB | 
+spec-app-core-school.js                            | spec-app-core-school                            |   1.17 kB | 
+chunk-YFT3B24N.js                                  | -                                               |   1.13 kB | 
+chunk-IFNWF5HW.js                                  | -                                               |   1.03 kB | 
+vitest-mock-patch.js                               | vitest-mock-patch                               |   1.02 kB | 
+spec-app-core-rpc-rpc.js                           | spec-app-core-rpc-rpc                           | 759 bytes | 
+chunk-TRJ5NSHC.js                                  | -                                               | 712 bytes | 
+spec-app-core-format-local-date.js                 | spec-app-core-format-local-date                 | 710 bytes | 
+spec-app-core-format-zurich-time.js                | spec-app-core-format-zurich-time                | 686 bytes | 
+spec-app-core-browser-clock.js                     | spec-app-core-browser-clock                     | 678 bytes | 
+chunk-DJN4OLZ2.js                                  | -                                               | 502 bytes | 
+chunk-VW6AGSKO.js                                  | -                                               | 440 bytes | 
+chunk-2ALSRSWD.js                                  | -                                               | 436 bytes | 
+chunk-YZ4VSPWS.js                                  | -                                               | 427 bytes | 
+init-compiler.js                                   | init-compiler                                   | 166 bytes | 
+
+                                                   | Initial total                                   | 903.99 kB
+
+Lazy chunk files                                   | Names                                           |  Raw size
+chunk-IJUOF4D3.js                                  | feedback-sheet                                  |  37.23 kB | 
+chunk-NZ5FTXUA.js                                  | auth-json                                       |   9.94 kB | 
+chunk-BEDYDJD3.js                                  | auth-json                                       |   9.02 kB | 
+chunk-L2UAITCV.js                                  | auth-json                                       |   8.98 kB | 
+chunk-3DHTUYTO.js                                  | auth-json                                       |   8.36 kB | 
+chunk-P3ZTK3LS.js                                  | shell-json                                      |   3.71 kB | 
+chunk-XOT3IXNQ.js                                  | shell-json                                      |   3.61 kB | 
+chunk-R5RPZAGV.js                                  | shell-json                                      |   3.50 kB | 
+chunk-3T5E243N.js                                  | shell-json                                      |   3.40 kB | 
+chunk-L45YY2SL.js                                  | feedback-json                                   |   2.63 kB | 
+chunk-LQ3KKCRY.js                                  | feedback-json                                   |   2.48 kB | 
+chunk-X3FLA2NL.js                                  | feedback-json                                   |   2.41 kB | 
+chunk-OELTEZ3F.js                                  | feedback-json                                   |   2.28 kB | 
+
+Application bundle generation complete. [3.065 seconds] - 2026-12-08T16:21:27.814Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work/frontend[39m
+
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/settings/time-windows.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/appearance/appearance.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/settings/calendar.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/ui/ui.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/people/contact.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/people/audit-text.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2mshows the school, the person, the role and the navigation
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2mgives the office the core navigation without Start
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+[90mstderr[2m | src/app/core/rpc/session.store.spec.ts[2m > [22m[2mSessionStore[2m > [22m[2mgives up on a shared socket that stays in auth_failed after asking it to reconnect
+[22m[39m[NgGoRpcClient] subprotocols callback reported an authentication failure; not reconnecting.
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2mgives the office the core navigation without Start
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+[90mstderr[2m | src/app/core/rpc/session.store.spec.ts[2m > [22m[2mSessionStore[2m > [22m[2mgives up on a shared socket that stays in auth_failed after asking it to reconnect
+[22m[39mWhoAmI did not answer [GrpcError: Authentication failed]
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2mgives the office the core navigation without Start
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2mshows the Feedback button outside production only
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2mlets a person with several roles switch the view
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/rpc/session.store.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2mlets a person with several roles switch the view
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+[90mstderr[2m | src/app/core/shell/shell.spec.ts[2m > [22m[2mShell[2m > [22m[2msigns out and opens the login page, also when the server does not answer
+[22m[39mthe notification list did not load [GrpcError: Connection closed before request was sent]
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/shell/shell.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/i18n/i18n.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 198[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/rpc/events.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/auth/login-sent.page.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 178[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/notifications/notifications.store.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/feedback/feedback.store.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 1[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/auth/login.page.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/shell/features.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/auth/auth.service.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 264[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/settings/settings.page.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+[90mstderr[2m | src/app/core/shell/start.page.spec.ts[2m > [22m[2mStartPage[2m > [22m[2mgreets the person of WhoAmI with the server day, in the current language
+[22m[39mthe children did not load [GrpcError: Connection closed before request was sent]
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/shell/start.page.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/school.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/rpc/rpc.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/format/zurich-time.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 1[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/browser-clock.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[42m schulkern (chromium) [49m[39m src/app/core/format/local-date.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m90 passed[39m[22m[90m (90)[39m
+[2m   Start at [22m 16:21:28
+[2m   Duration [22m 2.38s[2m (setup 44%, worker 42%, import 8%, tests 6%)[22m
+
+JSON report written to /work/ci/.out/vitest.json
+vitest: ok (90 tests in 23 files ran and passed, none skipped or todo)
+
+=== release-binary ===
+release binary: 22102176 bytes (21 MB), static, limit 26214400 bytes
+listeners: ok (one place opens a listening socket: internal/app/app.go, line 289)
+release binary: no test build, no test fixtures, no settable clock, no control listener, no pprof, no quic-go or webtransport (407 packages linked)
+releasecheck: ok (ran with the environment of an installation on schulkern_t_0c0527ce90714201431322ef: /healthz and /readyz 200, one listening socket (tcp port 42047), exit 0 on SIGTERM)
+the image itself (deploy/Dockerfile) is judged by the gate "image" of ci/gates.sh, on the host
+
+=== journeys ===
+steps: 362 steps in phases 0-2; finished slices before 1C.1: 89 of 89 required tests present (sources only, results not judged); milestone 0: 34 of 34 steps tested, 0 open
+dbsweep: dropped 0 leftover test databases (without a session, older than 5m0s)
+
+Running 114 tests using 4 workers
+
+  ✓    1 [setup] › setup/sessions.setup.ts:13:1 › the staff personas sign in for real once per run (3.9s)
+  ✓    3 [core-only] › journeys/UJ-01/invitation.spec.ts:115:3 › UJ-01 invitation › the invitation shows who invites whom and opens the start page in the chosen language @UJ-01.S5 @phone (4.5s)
+  ✓    5 [core-only] › journeys/UJ-01/invitation.spec.ts:187:5 › UJ-01 invitation › an auth journey of the office › an expired or used invitation shows one generic page; a resent link works once @UJ-01.E8 (4.5s)
+  ✓    4 [core-only] › journeys/UJ-01/invitation.spec.ts:30:3 › UJ-01 invitation › an invitation is sent, survives a mail scanner and is accepted while the office watches @UJ-01.S1 (4.8s)
+  ✓    2 [core-only] › journeys/UJ-01/languages.spec.ts:44:3 › UJ-01 languages › a visitor switches the login page DE → FR → IT → EN without reload, and the choice stays @UJ-01.S12 (5.2s)
+  ✓    8 [core-only] › journeys/UJ-01/second-factor.spec.ts:44:3 › UJ-01 second factor of staff › a staff session after the sign-in link reaches only the set-up of the second factor @UJ-01.S3 (2.7s)
+  ✓    6 [core-only] › journeys/UJ-01/rights-live.spec.ts:44:3 › UJ-01 rights take effect live › a locked account is signed out in all three tabs (1008) @UJ-01.S4 (3.9s)
+  ✓    9 [core-only] › journeys/UJ-01/second-factor.spec.ts:75:3 › UJ-01 second factor of staff › the second factor is set up with the QR code or the key, and 10 recovery codes are shown once @UJ-01.S8 @phone (3.8s)
+  ✓    7 [core-only] › journeys/UJ-01/rights-live.spec.ts:96:3 › UJ-01 rights take effect live › a role change ends both open tabs; after signing in again the role switcher @UJ-01.S11 (5.1s)
+  ✓   10 [core-only] › journeys/UJ-01/second-factor.spec.ts:139:3 › UJ-01 second factor of staff › the next sign-in asks for the code of the app before a socket opens @UJ-01.S9 @phone (3.6s)
+  ✓   12 [core-only] › journeys/UJ-01/second-factor.spec.ts:226:3 › UJ-01 second factor of staff › a wrong code signs nobody in and counts against the account @UJ-01.E9 (3.9s)
+  ✓   13 [core-only] › journeys/UJ-01/sign-in-link.spec.ts:46:3 › UJ-01 sign-in link › a sign-in link is sent, confirmed with a click and signs in the device that opened it @UJ-01.S6 @phone (4.1s)
+  ✓   14 [core-only] › journeys/UJ-01/sign-in-link.spec.ts:150:3 › UJ-01 sign-in link › a sign-in link opened after 11 minutes, or a second time, is no longer valid @UJ-01.E6 (2.9s)
+  ✓   11 [core-only] › journeys/UJ-01/second-factor.spec.ts:180:3 › UJ-01 second factor of staff › a recovery code signs in once, and another of the remaining 9 works @UJ-01.S10 (5.8s)
+  ✓   15 [core-only] › journeys/UJ-01/sign-in-link.spec.ts:205:3 › UJ-01 sign-in link › a fourth sign-in link within an hour is not sent; the page says from when there are links again @UJ-01.E7 (3.2s)
+  ✓   18 [core-only] › journeys/UJ-11/appearance.spec.ts:152:3 › UJ-11 appearance and language › "Wie das Gerät" follows the system from light to dark without reload; "Hell" stays light @UJ-11.E9 (2.9s)
+  ✓   17 [core-only] › journeys/UJ-11/appearance.spec.ts:97:3 › UJ-11 appearance and language › Italian under Darstellung: the whole app, her other device and her next email follow @UJ-11.S13 @phone (3.7s)
+  ✓   16 [core-only] › journeys/UJ-11/appearance.spec.ts:33:3 › UJ-11 appearance and language › dark, high contrast and very large text apply at once and follow Mirjam to every device @UJ-11.S8 @phone (4.2s)
+  ✓   22 [core-only] › journeys/UJ-11/notifications.spec.ts:377:3 › UJ-11 the notification list › a child added by hand with her email: Mirjam is told, the new guardian is not @UJ-11.E18 (3.0s)
+  ✓   20 [core-only] › journeys/UJ-11/notifications.spec.ts:231:3 › UJ-11 the notification list › an info-only father gets nothing about his child @UJ-11.E13 (3.9s)
+  ✓   21 [core-only] › journeys/UJ-11/notifications.spec.ts:305:3 › UJ-11 the notification list › an unlinked guardian’s earlier notices about the child disappear @UJ-11.E14 (4.3s)
+  ✓   19 [core-only] › journeys/UJ-11/notifications.spec.ts:105:3 › UJ-11 the notification list › what changed and who did it: the bells count live, opening marks read @UJ-11.S17 @phone (6.2s)
+  ✓   24 [core-only] › journeys/UJ-11/password.spec.ts:141:3 › UJ-11 password › a password of 11 characters gets a field error naming the minimum of 12; nothing is saved @UJ-11.E11 (2.9s)
+  ✓   26 [core-only] › journeys/UJ-13/feedback.spec.ts:97:3 › UJ-13 feedback on a test build › cancelling stores nothing, and a note without an image is confirmed without one @UJ-13.E6 (3.4s)
+  ✓   25 [core-only] › journeys/UJ-13/feedback.spec.ts:35:3 › UJ-13 feedback on a test build › a tester's own feedback list updates live @UJ-13.S9 (4.6s)
+  ✓   23 [core-only] › journeys/UJ-11/password.spec.ts:48:3 › UJ-11 password › Mirjam sets a password of 14 characters, signs out and signs in with it; staff still enter the code @UJ-11.S14 (7.6s)
+  ✓   29 [core-only] › journeys/UJ-13/test-instance.spec.ts:26:3 › UJ-13 test instance › a tester sends feedback with a photo of her screen @UJ-13.S4 @phone (3.4s)
+  ✓   27 [core-only] › journeys/UJ-13/roster.spec.ts:44:5 › UJ-13 core alone: the roster from the existing system › a school before its first sync › core only takes the roster from the existing system @UJ-13.S1 @phone (6.7s)
+  ✓   30 [core-only] › journeys/UJ-13/test-instance.spec.ts:98:3 › UJ-13 production › production has no feedback, no gallery, no demo and no test chip @UJ-13.E4 (2.3s)
+  ✓   28 [core-only] › journeys/UJ-13/roster.spec.ts:151:3 › UJ-13 core alone: the roster from the existing system › a local correction survives the next sync @UJ-13.E1 (5.1s)
+  ✓   33 [core-only] › journeys/UJ-13/test-instance.spec.ts:249:3 › UJ-13 demo instance without videos › the demo start page has no videos link without its address (1.8s)
+  ✓   31 [core-only] › journeys/UJ-13/test-instance.spec.ts:138:3 › UJ-13 demo instance › a visitor tries the demo without signing in @UJ-13.S11 @phone (3.2s)
+  ✓   34 [core-only] › journeys/UJ-17/audit.spec.ts:103:3 › UJ-17 the audit trail › filters combine, the count follows, the CSV holds exactly the filtered entries @UJ-17.S25 @phone (3.7s)
+  ✓   32 [core-only] › journeys/UJ-13/test-instance.spec.ts:192:3 › UJ-13 public demo with its mail domain › the public demo knows only its own mail domain @UJ-13.S12 (5.2s)
+  ✓   35 [core-only] › journeys/UJ-17/audit.spec.ts:219:3 › UJ-17 the audit trail › the DPO reads and exports the trail and can write nothing @UJ-17.E12 (3.6s)
+  ✓   36 [core-only] › journeys/UJ-17/classes.spec.ts:46:3 › UJ-17 classes and coaches › the classes, the coaches and a coach’s coachees; the filter Standort from two sites on @UJ-17.S17 @phone (4.1s)
+  ✓   38 [core-only] › journeys/UJ-17/classes.spec.ts:249:3 › UJ-17 classes and coaches › nobody ticked, no target, the current coach: nothing changes @UJ-17.E8 (3.1s)
+  ✓   37 [core-only] › journeys/UJ-17/classes.spec.ts:164:3 › UJ-17 classes and coaches › Lara and Tim move to Petra Lang; everyone concerned is told @UJ-17.S18 (5.5s)
+  ✓   39 [core-only] › journeys/UJ-17/contact.spec.ts:76:3 › UJ-17 the office: contact and statistics data › a student's data for the official statistics @UJ-17.S58 (4.6s)
+  ✓   41 [core-only] › journeys/UJ-17/contact.spec.ts:170:3 › UJ-17 the office: contact and statistics data › export a class list @UJ-17.S60 (3.9s)
+  ✓   40 [core-only] › journeys/UJ-17/contact.spec.ts:125:3 › UJ-17 the office: contact and statistics data › address and phone numbers of a family @UJ-17.S59 (5.6s)
+  ✓   43 [core-only] › journeys/UJ-17/contact.spec.ts:322:3 › UJ-17 the office: contact and statistics data › print any screen @UJ-17.S61 (2.9s)
+  ✓   42 [core-only] › journeys/UJ-17/contact.spec.ts:289:3 › UJ-17 the office: contact and statistics data › a wrong AHV number, phone number and address are refused @UJ-17.E30 (4.6s)
+  ✓   45 [core-only] › journeys/UJ-17/corrections.spec.ts:114:3 › UJ-17 the office: corrections, guardians, locks › a local correction is removed @UJ-17.S6 (3.0s)
+  ✓   46 [core-only] › journeys/UJ-17/corrections.spec.ts:139:3 › UJ-17 the office: corrections, guardians, locks › without a reason and a last name nothing is saved @UJ-17.E1 (3.3s)
+  ✓   44 [core-only] › journeys/UJ-17/corrections.spec.ts:62:3 › UJ-17 the office: corrections, guardians, locks › an imported field is corrected with a reason @UJ-17.S5 @phone (5.3s)
+  ✓   47 [core-only] › journeys/UJ-17/corrections.spec.ts:162:3 › UJ-17 the office: corrections, guardians, locks › a guardian's rights change; his open start page follows @UJ-17.S8 (4.7s)
+  ✓   48 [core-only] › journeys/UJ-17/corrections.spec.ts:225:3 › UJ-17 the office: corrections, guardians, locks › a guardian linked by mistake is unlinked; her open page follows @UJ-17.S49 (3.9s)
+  ✓   49 [core-only] › journeys/UJ-17/corrections.spec.ts:268:3 › UJ-17 the office: corrections, guardians, locks › a locked account is unlocked; the neutral email @UJ-17.S10 (4.9s)
+  ✓   50 [core-only] › journeys/UJ-17/invitations.spec.ts:91:3 › UJ-17 invitation waves › an invitation wave with preview @UJ-17.S14 @phone (4.2s)
+  ✓   51 [core-only] › journeys/UJ-17/invitations.spec.ts:183:3 › UJ-17 invitation waves › resend open invitations @UJ-17.S15 (3.8s)
+  ✓   52 [core-only] › journeys/UJ-17/invitations.spec.ts:238:5 › UJ-17 invitation waves › a mail server that refuses an address › an address the mail server rejects @UJ-17.S16 (5.4s)
+  ✓   53 [core-only] › journeys/UJ-17/invitations.spec.ts:299:3 › UJ-17 invitation waves › the selection bar explains, and nobody waits @UJ-17.E11 (3.9s)
+  ✓   54 [core-only] › journeys/UJ-17/lists.spec.ts:40:3 › UJ-17 the lists of the settings › rooms: add, rename, remove an unused one, a duplicate is refused at its field @UJ-17.S50 (4.9s)
+  ✓   55 [core-only] › journeys/UJ-17/lists.spec.ts:95:3 › UJ-17 the lists of the settings › subjects: a new one with its proposed prefix, a rename; a taken prefix is refused @UJ-17.S51 (4.2s)
+  ✓   57 [core-only] › journeys/UJ-17/people.spec.ts:44:3 › UJ-17 the office: people and dashboard › the dashboard shows what needs attention, live @UJ-17.S1 @phone (3.5s)
+  ✓   56 [core-only] › journeys/UJ-17/lists.spec.ts:154:3 › UJ-17 the lists of the settings › sites: two sites, a class and a room on Pavillon, the people list filters by site @UJ-17.S62 (5.5s)
+  ✓   59 [core-only] › journeys/UJ-17/people.spec.ts:165:3 › UJ-17 the office: people and dashboard › search and filters combine; no match offers a reset @UJ-17.S3 @phone (3.3s)
+  ✓   58 [core-only] › journeys/UJ-17/people.spec.ts:103:3 › UJ-17 the office: people and dashboard › the people list: three groups, sorted, ten at a time @UJ-17.S2 @phone (4.8s)
+  ✓   60 [core-only] › journeys/UJ-17/people.spec.ts:197:3 › UJ-17 the office: people and dashboard › a student's person page @UJ-17.S4 @phone (3.4s)
+  ✓   63 [core-only] › journeys/UJ-17/roster.spec.ts:48:3 › UJ-17 the office: roster sync › choose the files @UJ-17.S11 (3.0s)
+  ✓   62 [core-only] › journeys/UJ-17/people.spec.ts:318:3 › UJ-17 the office: people and dashboard › a staff member added by hand @UJ-17.S9 (4.4s)
+  ✓   61 [core-only] › journeys/UJ-17/people.spec.ts:245:3 › UJ-17 the office: people and dashboard › a student added by hand, with a new and a known guardian @UJ-17.S7 (5.0s)
+  ✓   64 [core-only] › journeys/UJ-17/roster.spec.ts:121:3 › UJ-17 the office: roster sync › the dry run shows what the commit does and changes nothing @UJ-17.S12 @phone (3.5s)
+  ✓   66 [core-only] › journeys/UJ-17/roster.spec.ts:253:3 › UJ-17 the office: roster sync › a dry run needs both files and every column @UJ-17.E2 (2.8s)
+  ✓   65 [core-only] › journeys/UJ-17/roster.spec.ts:179:3 › UJ-17 the office: roster sync › the commit applies the dry run and stores the report @UJ-17.S13 (5.0s)
+  ✓   67 [core-only] › journeys/UJ-17/roster.spec.ts:288:3 › UJ-17 the office: roster sync › a student missing from the file is marked, never deleted @UJ-17.E3 (4.5s)
+  ✓   68 [core-only] › journeys/UJ-17/roster.spec.ts:317:3 › UJ-17 the office: roster sync › a person added by hand is not touched by the import @UJ-17.E4 (4.0s)
+  ✓   69 [core-only] › journeys/UJ-17/roster.spec.ts:347:3 › UJ-17 the office: roster sync › the same files committed twice change nothing the second time @UJ-17.E5 (3.9s)
+  ✓   70 [core-only] › journeys/UJ-17/scope.spec.ts:62:3 › UJ-17 other roles are denied › the secretary has the people, but no settings, audit trail, roles or rights @UJ-17.E6 (3.0s)
+  ✓   71 [core-only] › journeys/UJ-17/scope.spec.ts:141:3 › UJ-17 other roles are denied › a teacher and a guardian have no office area and get nothing about other people @UJ-17.E7 (3.2s)
+  ✓   72 [core-only] › journeys/UJ-17/settings.spec.ts:42:3 › UJ-17 the school settings › school name, short name and privacy notice: live in every header, on the login page and in the next email @UJ-17.S19 @phone (6.2s)
+  ✓   73 [core-only] › journeys/UJ-17/settings.spec.ts:116:3 › UJ-17 the school settings › school year and holidays: sorted by date, a single day once, incomplete entries left out @UJ-17.S20 (4.5s)
+  ✓   74 [core-only] › journeys/UJ-17/settings.spec.ts:170:3 › UJ-17 the school settings › sign-in methods and the login grade: the 6th-graders move from Ohne Login to Noch nicht eingeladen @UJ-17.S22 (4.9s)
+  ✓   77 [core-only] › smoke/harness.spec.ts:8:3 › @smoke harness failures › a server that ended during the test is reported with its exit and its log (2.9s)
+  ✓   78 [core-only] › smoke/harness.spec.ts:24:3 › @smoke harness failures › an exit is named by its code or its signal (1.5s)
+  ✓   75 [core-only] › journeys/UJ-17/time-windows.spec.ts:30:3 › UJ-17 the time windows › time windows: add, change, copy a day, a fixed block; discard restores the saved grid @UJ-17.S24 @phone (6.9s)
+  ✓   76 [core-only] › journeys/UJ-17/time-windows.spec.ts:146:3 › UJ-17 the time windows › time windows: an end before the start and an overlap name the days to correct, nothing is saved @UJ-17.E10 (4.2s)
+  ✓   79 [core-only] › smoke/harness.spec.ts:30:3 › @smoke harness failures › a data race and a panic in the server log fail the test, plain log lines do not (1.5s)
+  ✓   81 [core-only] › smoke/shell.spec.ts:76:3 › @smoke shell › the policy blocks a socket to another host, and the watcher fails the test for it (1.6s)
+  ✓   80 [core-only] › smoke/shell.spec.ts:11:3 › @smoke shell › is served under the strict policy, is ready and accessible at 320 px (2.4s)
+  ✓   82 [core-only] › smoke/shell.spec.ts:92:3 › @smoke shell › a CSP violation or an uncaught error in a further browser context fails the test (1.9s)
+  ✓   84 [core-only] › smoke/shell.spec.ts:157:3 › @smoke shell › client-side routes fall back to the app, missing assets do not (1.6s)
+  ✓   83 [core-only] › smoke/shell.spec.ts:130:3 › @smoke shell › a second tab shares the storage of the first, is watched and can be shot (2.4s)
+  ✓   85 [core-only] › smoke/shell.spec.ts:173:3 › @smoke shell › index.html is revalidated, fingerprinted assets are immutable (1.6s)
+  ✓   86 [core-only] › smoke/shell.spec.ts:221:3 › @smoke shell › the school theme wins over the defaults whatever the order (1.5s)
+  ✓   88 [core-only] › smoke/shell.spec.ts:293:5 › @smoke harness › 2 control calls at once do not count as a leak (1.5s)
+  ✓   87 [core-only] › smoke/shell.spec.ts:266:3 › @smoke harness › a test has its own server, database and clock (1.5s)
+  ✓   89 [core-only] › smoke/shell.spec.ts:293:5 › @smoke harness › 4 control calls at once do not count as a leak (1.5s)
+  ✓   93 [core-only] › smoke/signed-in.spec.ts:48:3 › signed-in shell › the raw RPC client runs in Node with a ticket from the context cookies (2.0s)
+  ✓   90 [core-only] › smoke/shell.spec.ts:303:3 › @smoke harness › two servers never share a database or a clock (2.9s)
+  ✓   91 [core-only] › smoke/shell.spec.ts:319:3 › @smoke harness › mail to a seeded address reaches only the test of the server that sent it (3.0s)
+  ✓   92 [core-only] › smoke/signed-in.spec.ts:12:3 › signed-in shell › talks NgGoRPC with a ticket and shows who is signed in, with the server day (3.6s)
+  ✓   94 [phone] › journeys/UJ-01/invitation.spec.ts:115:3 › UJ-01 invitation › the invitation shows who invites whom and opens the start page in the chosen language @UJ-01.S5 @phone (4.4s)
+  ✓   95 [phone] › journeys/UJ-01/second-factor.spec.ts:75:3 › UJ-01 second factor of staff › the second factor is set up with the QR code or the key, and 10 recovery codes are shown once @UJ-01.S8 @phone (3.8s)
+  ✓   96 [phone] › journeys/UJ-01/second-factor.spec.ts:139:3 › UJ-01 second factor of staff › the next sign-in asks for the code of the app before a socket opens @UJ-01.S9 @phone (4.2s)
+  ✓   97 [phone] › journeys/UJ-01/sign-in-link.spec.ts:46:3 › UJ-01 sign-in link › a sign-in link is sent, confirmed with a click and signs in the device that opened it @UJ-01.S6 @phone (4.8s)
+  ✓   99 [phone] › journeys/UJ-11/appearance.spec.ts:97:3 › UJ-11 appearance and language › Italian under Darstellung: the whole app, her other device and her next email follow @UJ-11.S13 @phone (4.2s)
+  ✓   98 [phone] › journeys/UJ-11/appearance.spec.ts:33:3 › UJ-11 appearance and language › dark, high contrast and very large text apply at once and follow Mirjam to every device @UJ-11.S8 @phone (5.0s)
+  ✓  102 [phone] › journeys/UJ-13/test-instance.spec.ts:26:3 › UJ-13 test instance › a tester sends feedback with a photo of her screen @UJ-13.S4 @phone (3.5s)
+  ✓  103 [phone] › journeys/UJ-13/test-instance.spec.ts:138:3 › UJ-13 demo instance › a visitor tries the demo without signing in @UJ-13.S11 @phone (3.7s)
+  ✓  100 [phone] › journeys/UJ-11/notifications.spec.ts:105:3 › UJ-11 the notification list › what changed and who did it: the bells count live, opening marks read @UJ-11.S17 @phone (6.8s)
+  ✓  101 [phone] › journeys/UJ-13/roster.spec.ts:44:5 › UJ-13 core alone: the roster from the existing system › a school before its first sync › core only takes the roster from the existing system @UJ-13.S1 @phone (7.2s)
+  ✓  104 [phone] › journeys/UJ-17/audit.spec.ts:103:3 › UJ-17 the audit trail › filters combine, the count follows, the CSV holds exactly the filtered entries @UJ-17.S25 @phone (4.0s)
+  ✓  105 [phone] › journeys/UJ-17/classes.spec.ts:46:3 › UJ-17 classes and coaches › the classes, the coaches and a coach’s coachees; the filter Standort from two sites on @UJ-17.S17 @phone (4.5s)
+  ✓  106 [phone] › journeys/UJ-17/corrections.spec.ts:62:3 › UJ-17 the office: corrections, guardians, locks › an imported field is corrected with a reason @UJ-17.S5 @phone (5.4s)
+  ✓  108 [phone] › journeys/UJ-17/people.spec.ts:44:3 › UJ-17 the office: people and dashboard › the dashboard shows what needs attention, live @UJ-17.S1 @phone (3.9s)
+  ✓  107 [phone] › journeys/UJ-17/invitations.spec.ts:91:3 › UJ-17 invitation waves › an invitation wave with preview @UJ-17.S14 @phone (4.5s)
+  ✓  109 [phone] › journeys/UJ-17/people.spec.ts:103:3 › UJ-17 the office: people and dashboard › the people list: three groups, sorted, ten at a time @UJ-17.S2 @phone (5.1s)
+  ✓  110 [phone] › journeys/UJ-17/people.spec.ts:165:3 › UJ-17 the office: people and dashboard › search and filters combine; no match offers a reset @UJ-17.S3 @phone (3.6s)
+  ✓  111 [phone] › journeys/UJ-17/people.spec.ts:197:3 › UJ-17 the office: people and dashboard › a student's person page @UJ-17.S4 @phone (3.7s)
+  ✓  112 [phone] › journeys/UJ-17/roster.spec.ts:121:3 › UJ-17 the office: roster sync › the dry run shows what the commit does and changes nothing @UJ-17.S12 @phone (3.8s)
+  ✓  113 [phone] › journeys/UJ-17/settings.spec.ts:42:3 › UJ-17 the school settings › school name, short name and privacy notice: live in every header, on the login page and in the next email @UJ-17.S19 @phone (6.2s)
+  ✓  114 [phone] › journeys/UJ-17/time-windows.spec.ts:30:3 › UJ-17 the time windows › time windows: add, change, copy a day, a fixed block; discard restores the saved grid @UJ-17.S24 @phone (6.7s)
+
+  114 passed (2.1m)
+journeys: ran against schulkern-e2e built with the race detector; no data race reported
+steps: 362 steps in phases 0-2; finished slices before 1C.1: 89 of 89 required tests passed (judged by the Playwright and go test reports); milestone 0: 34 of 34 steps tested, 0 open; 114 of the 114 test runs of the Playwright report passed or are an open test.fixme
+dbsweep: no test database of this run is left
+
+=== log-scan ===
+log-scan: ok (355 lines of 117 server logs: no address, token, name or password)
+
+=== gitleaks ===
+4:23PM INF scanned ~7222808 bytes (7.22 MB) in 1.23s
+4:23PM INF no leaks found
+4:23PM INF 144 commits scanned.
+4:23PM INF scanned ~9923283 bytes (9.92 MB) in 4.78s
+4:23PM INF no leaks found
+gitleaks: the working tree and 144 commits scanned
+
+=== privacy ===
+privacy: ok: 750 text files, 140 commit messages, 3 unpushed commits' authors (23 patterns, 3 allowances)
+
+=== govulncheck ===
+No vulnerabilities found.
+
+=== npm-audit ===
+found 0 vulnerabilities
+
+=== summary ===
+ok    install             4s
+ok    selftest           31s
+ok    gofmt               0s
+ok    go-vet              5s
+ok    eslint              7s
+ok    prettier            4s
+ok    deps                0s
+ok    no-now              0s
+ok    colour-literals     0s
+ok    locale-parity       1s
+ok    skipguard           0s
+ok    import-graph        1s
+ok    generated           1s
+ok    migrations          2s
+ok    frontend-build      5s
+ok    go-test            69s
+ok    vitest              6s
+ok    release-binary      2s
+ok    journeys          131s
+ok    log-scan            0s
+ok    gitleaks            7s
+ok    privacy             3s
+ok    govulncheck         5s
+ok    npm-audit           0s
+bundle: initial 87.8 KB gzip = 89879 bytes (JavaScript 78.2 KB, CSS 8.2 KB, one locale 1.4 KB); budget 100.0 KB; index.html 0.4 KB on top
+release binary: 22102176 bytes (21 MB), static, limit 26214400 bytes
+total 284s
+ALL GATES OK
+
+=== image ===
+image: ok (22324249 bytes of files, budget 26214400; /schulkern, the CA bundle and /tmp only; user 65532:65532; no test build, no pprof)
+image: schulkern:gate-schulkern-89d45352 runs (refuses a missing configuration by name; copy-self works read-only); build 8ca6b24
+image: tag schulkern:gate-schulkern-89d45352 id sha256:9e7b23c32dae4f10beacfceca59c34caf1400da67977fe0c186073e4efd6f610
+ok    image
+image gate ok: the gates above and the image are green
