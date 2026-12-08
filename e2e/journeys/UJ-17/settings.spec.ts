@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { signIn } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-17: the school admin's settings (slice 1B.1, board SettingsSchool): the school's names and
 // privacy notice, the school year with its holidays, the sign-in methods and the login grade. The
-// school admin signs in for real; the calendar is seed v3 (backend/internal/seed/holidays.go).
+// school admin uses the session the setup project signed in for real (useSession); the calendar is seed v3 (backend/internal/seed/holidays.go).
 
 const roster = seed.roster;
 const calendar = seed.calendar;
@@ -46,7 +46,7 @@ test.describe('UJ-17 the school settings', () => {
     mail,
     shot,
   }) => {
-    await signIn(page, server, mail, karin.email);
+    await useSession(page, 'karin');
     // A guardian's open app, to see the header change live.
     const mirjam = await newPage();
     await signIn(mirjam, server, mail, seed.people.mirjam.email);
@@ -115,11 +115,9 @@ test.describe('UJ-17 the school settings', () => {
 
   test('school year and holidays: sorted by date, a single day once, incomplete entries left out @UJ-17.S20', async ({
     page,
-    server,
-    mail,
     shot,
   }) => {
-    await signIn(page, server, mail, karin.email);
+    await useSession(page, 'karin');
     await openSettings(page);
     const card = page.getByTestId('settings.calendar');
     await expect(card.getByTestId('settings.calendar.dates')).toHaveText(
@@ -171,8 +169,6 @@ test.describe('UJ-17 the school settings', () => {
 
   test('sign-in methods and the login grade: the 6th-graders move from Ohne Login to Noch nicht eingeladen @UJ-17.S22', async ({
     page,
-    server,
-    mail,
     shot,
   }) => {
     const sixth = roster.students.filter((s) => s.grade === 8);
@@ -183,7 +179,7 @@ test.describe('UJ-17 the school settings', () => {
     const younger = roster.students.find((s) => s.grade === 7)!;
     expect(sixth).toHaveLength(4);
 
-    await signIn(page, server, mail, karin.email);
+    await useSession(page, 'karin');
     // Before: nobody of the roster waits for a login of their own.
     await page.goto('/people?status=notInvited');
     await expect(page.getByTestId('people.list.empty')).toBeVisible();
