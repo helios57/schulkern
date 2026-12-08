@@ -156,7 +156,7 @@ Every board is a screen of the app: each action, state and warning on it is asse
 
 Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards is `de-CH` (always `ss`).
 
-**Boards to draw** (later features, drawn before their phase starts; each then gets a row above, a `Phone` board where it has a phone step, and the journey names it in `(screens: …)` instead of *new boards*):
+**Boards to draw** (drawn before their slice starts; each then gets a row above, a `Phone` board where it has a phone step, and the journey names it in `(screens: …)` instead of *new boards*):
 
 | Board (planned) | Shows | Journey steps |
 | :--- | :--- | :--- |
