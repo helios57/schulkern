@@ -125,7 +125,8 @@ message PersonRow {
   PersonStatus status = 5;
   // From the roster (Import) rather than added by hand (Manuell).
   bool imported = 6;
-  // Students: HarmoS grade 1–11 (0 without a current enrolment), class and coach.
+  // Students: the grade (0 playgroup, HarmoS 1–11, 12 voluntary 10th year; -1 without a current
+  // enrolment), class and coach.
   int32 grade = 7;
   string class_name = 8;
   string coach_name = 9;
@@ -242,7 +243,7 @@ message CreateStudentRequest {
   string locale = 5;
   // Optional: where the student's invitation goes (a login from the login grade on).
   string email = 6;
-  // HarmoS grade 1–11.
+  // The grade: 0 playgroup, HarmoS 1–11, 12 voluntary 10th year.
   int32 grade = 7;
   string class_id = 8;
   // Empty: the class teacher is the coach.

@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
@@ -67,8 +68,10 @@ func cut(entry string) (string, string, bool) {
 	return strings.TrimSpace(entry[:i]), strings.TrimSpace(entry[i+1:]), true
 }
 
-// Reset restores the demo seed in one transaction (UJ-13.S6): the school's settings and theme, every
-// persona of the seed active with its seed values (a persona bound to a tester takes the tester's
+// Reset restores the demo seed in one transaction (UJ-13.S6). With a mail domain (the public demo,
+// SCHULKERN_DEMO_MAIL_DOMAIN) every persona has its role address there and the roster's addresses
+// move to it; testers are refused then, so no tester's address is ever on the public demo. It
+// restores the school's settings and theme, every persona of the seed active with its seed values (a persona bound to a tester takes the tester's
 // address), no other account, and no session, sign-in link or second factor except the testers'.
 // Kept: feedback_items with their images (their senders are personas, whose accounts stay: a
 // persona's account is the one demo_personas names, also after its tester left or changed her
@@ -76,7 +79,10 @@ func cut(entry string) (string, string, bool) {
 // go, and after the commit their image files in blobs too, unless a kept item shows the same file.
 // A second run changes nothing more. It refuses a database that `schulkern init` initialised
 // (ErrNotDemo). now is the instant of the clock.
-func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time, testers Testers) error {
+func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time, testers Testers, domain notify.MailDomain) error {
+	if domain != "" && len(testers) > 0 {
+		return errors.New("demo-reset: testers and a demo mail domain exclude each other")
+	}
 	var images []string
 	err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(demoLock)); err != nil {
@@ -116,7 +122,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			if _, ok := found[p.Persona]; ok {
 				continue
 			}
-			for _, email := range []string{testers[p.Persona], p.Email} {
+			for _, email := range []string{testers[p.Persona], p.DemoEmail(domain), p.Email} {
 				if email == "" {
 					continue
 				}
@@ -140,10 +146,14 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The roster goes first (classes name their teachers, whose accounts go next); it is written
 		// again below, around the personas' accounts.
 		for _, table := range []string{"student_enrollments", "student_guardians", "students", "guardians", "classes", "academic_years",
-			"households", "admin_audit_log"} {
+			"households"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}
+		}
+		// The audit trail refuses every row change (append-only); the demo starts it afresh.
+		if _, err := tx.Exec(ctx, `TRUNCATE admin_audit_log`); err != nil {
+			return err
 		}
 		// Accounts outside the seed go, with everything that hangs on them; the personas' accounts
 		// give up their addresses for a moment, so the bindings can move between them.
@@ -162,7 +172,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		for _, p := range people {
 			email, tester := testers[p.Persona]
 			if !tester {
-				email = p.Email
+				email = p.DemoEmail(domain)
 			}
 			id, err := restore(ctx, tx, now, p, found[p.Persona], email)
 			if err != nil {
@@ -176,7 +186,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 				bound = append(bound, id)
 			}
 		}
-		if err := writeRoster(ctx, tx, now, accounts); err != nil {
+		if err := writeRoster(ctx, tx, now, accounts, domain); err != nil {
 			return fmt.Errorf("roster: %w", err)
 		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
@@ -217,7 +227,8 @@ func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email 
 	}
 	_, err := tx.Exec(ctx, `
 		UPDATE users SET email = $2, first_name = $3, last_name = $4, roles = $5, status = 'ACTIVE', preferred_locale = $6, updated_at = $7,
-		       external_source = NULL, external_id = NULL, external_synced_at = NULL, created_by = NULL
+		       external_source = NULL, external_id = NULL, external_synced_at = NULL, created_by = NULL,
+		       last_sign_in_at = NULL
 		WHERE user_id = $1::uuid`, id, email, p.FirstName, p.LastName, int32(p.Roles), string(p.Locale), now)
 	return id, err
 }

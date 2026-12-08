@@ -13,6 +13,13 @@
 #   SCHULKERN_DEMO_VIDEOS_URL  optional, ConfigMap schulkern-config: an absolute https URL of its page
 #                              of tutorial videos; the demo start page links "Wie entstand Schulkern?"
 #                              there (same tab). Without it no link is shown.
+#   SCHULKERN_DEMO_MAIL_DOMAIN optional, ConfigMap schulkern-config (read by the server and by the
+#                              demo-reset CronJob): the public demo's own mail domain, e.g. the
+#                              project's domain. The reset gives every persona its role address there
+#                              (schulleitung@, lehrperson@, eltern@, schueler@, sekretariat@, ...) and
+#                              moves the roster's addresses there; every address a visitor enters must
+#                              be on it, and mail to any other domain is never sent. It excludes
+#                              SCHULKERN_TESTERS: the public demo has no tester's address at all.
 #   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM  Secret schulkern: the demo's real
 #                              sender; mail to @example.ch and @demo.schulkern.test is never sent.
 #   SCHULKERN_FEEDBACK_TOKEN   Secret schulkern, as on every test instance.

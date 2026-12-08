@@ -17,6 +17,8 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
@@ -488,6 +490,114 @@ func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
 	}
 	if n := count(t, pool, `SELECT count(*) FROM auth_sessions WHERE method = 'DEMO'`); n != 1 {
 		t.Fatalf("%d demo sessions", n)
+	}
+}
+
+// The public demo (SCHULKERN_DEMO_MAIL_DOMAIN, REQ-TECH-QA-012): after a reset every persona has its
+// role address on the demo's domain and the roster's addresses are there too, so a visitor reading
+// the office's pages never sees a tester's mailbox, also when testers were bound before. Testers and
+// the domain exclude each other; an address of another domain is refused.
+func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
+	bin := build(t)
+	pool := testfx.NewEmpty(t)
+	db := dsn(t, pool)
+	mine := tag(t)
+	const domain = "demo.schulkern.test"
+	blobs := t.TempDir()
+	// The database was a test instance with testers bound to a staff, a guardian and a student persona.
+	var bindings []string
+	for _, p := range []seed.Person{seed.Karin, seed.Lukas, seed.Mirjam, seed.Nora} {
+		bindings = append(bindings, tagged("tester."+strings.ToLower(p.FirstName)+"@demo.schulkern.test", mine)+":"+p.Persona)
+	}
+	if r := schulkern(t, bin, resetEnv(db, strings.Join(bindings, ","), blobs), "demo-reset"); r.code != 0 {
+		t.Fatalf("demo-reset with testers: %d\n%s", r.code, r.output())
+	}
+	// Testers and the domain together are refused, and nothing changes.
+	both := resetEnv(db, strings.Join(bindings, ","), blobs)
+	both["SCHULKERN_DEMO_MAIL_DOMAIN"] = domain
+	if r := schulkern(t, bin, both, "demo-reset"); r.code != 1 || !strings.Contains(r.stderr, "exclude each other") ||
+		count(t, pool, `SELECT count(*) FROM users WHERE email::text LIKE '%' || $1 || '%'`, mine) != 4 {
+		t.Fatalf("demo-reset with testers and a domain: %d\n%s", r.code, r.output())
+	}
+	public := resetEnv(db, "", blobs)
+	public["SCHULKERN_DEMO_MAIL_DOMAIN"] = domain
+	if r := schulkern(t, bin, public, "demo-reset"); r.code != 0 {
+		t.Fatalf("demo-reset with the domain: %d\n%s", r.code, r.output())
+	}
+	// The personas carry their role addresses, and no account has an address of another domain.
+	var personas string
+	if err := pool.QueryRow(context.Background(), `
+		SELECT string_agg(d.persona || ' ' || u.email, ', ' ORDER BY d.persona) FROM demo_personas d JOIN users u USING (user_id)`).Scan(&personas); err != nil {
+		t.Fatal(err)
+	}
+	want := "UP-01 eltern@" + domain + ", UP-03 schueler@" + domain + ", UP-04 lehrperson@" + domain + ", UP-05 kueche@" + domain +
+		", UP-06 bus@" + domain + ", UP-07 betreuung@" + domain + ", UP-08 finanzen@" + domain + ", UP-09 schulleitung@" + domain +
+		", UP-10 datenschutz@" + domain + ", UP-12 sekretariat@" + domain
+	if personas != want {
+		t.Fatalf("personas:\n%s\nwant:\n%s", personas, want)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM users WHERE email::text NOT LIKE '%@' || $1`, domain); n != 0 {
+		t.Fatalf("%d accounts outside the demo's domain", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM students WHERE email IS NOT NULL AND email::text NOT LIKE '%@' || $1`, domain); n != 0 {
+		t.Fatalf("%d student addresses outside the demo's domain", n)
+	}
+
+	s := demoServer(t, bin, db, "betrieb@"+domain, map[string]string{"SCHULKERN_DEMO_MAIL_DOMAIN": domain})
+	visitor := demoSignIn(t, s, seed.Andrea.Persona, nil)
+	if visitor.StatusCode != http.StatusOK {
+		t.Fatalf("demo sign-in as the secretary: %d", visitor.StatusCode)
+	}
+	rpc := s.client.Socket(visitor.Cookies())
+	leaks := func(what string, m proto.Message) {
+		t.Helper()
+		raw, err := proto.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), mine) || strings.Contains(string(raw), "@example.ch") {
+			t.Fatalf("%s shows an address outside the demo's domain", what)
+		}
+	}
+	var ids []string
+	for _, kind := range []corev1.PersonKind{corev1.PersonKind_PERSON_KIND_STUDENT, corev1.PersonKind_PERSON_KIND_GUARDIAN, corev1.PersonKind_PERSON_KIND_STAFF} {
+		var list corev1.ListPeopleResponse
+		if code, msg := rpc.Unary("/schulkern.core.v1.MasterDataService/ListPeople", &corev1.ListPeopleRequest{Kind: kind, Limit: 500}, &list); code != 0 {
+			t.Fatalf("ListPeople %s: %d %s", kind, code, msg)
+		}
+		leaks("the list of "+kind.String(), &list)
+		for _, r := range list.GetRows() {
+			ids = append(ids, r.GetId())
+		}
+	}
+	if len(ids) != 55+85+13 {
+		t.Fatalf("%d people listed, want %d", len(ids), 55+85+13)
+	}
+	for _, id := range ids {
+		var page corev1.GetPersonResponse
+		if code, msg := rpc.Unary("/schulkern.core.v1.MasterDataService/GetPerson", &corev1.GetPersonRequest{Id: id}, &page); code != 0 {
+			t.Fatalf("GetPerson: %d %s", code, msg)
+		}
+		leaks("a person's page", &page)
+	}
+
+	// The school admin's visitor adds a student with a guardian @example.ch: refused, nothing stored.
+	admin := demoSignIn(t, s, seed.Karin.Persona, nil)
+	if admin.StatusCode != http.StatusOK {
+		t.Fatalf("demo sign-in as the school admin: %d", admin.StatusCode)
+	}
+	var classes corev1.ListClassesResponse
+	adminRPC := s.client.Socket(admin.Cookies())
+	if code, msg := adminRPC.Unary("/schulkern.core.v1.MasterDataService/ListClasses", &corev1.ListClassesRequest{}, &classes); code != 0 || len(classes.GetClasses()) == 0 {
+		t.Fatalf("ListClasses: %d %s", code, msg)
+	}
+	var created corev1.CreateStudentResponse
+	code, msg := adminRPC.Unary("/schulkern.core.v1.MasterDataService/CreateStudent", &corev1.CreateStudentRequest{
+		IdempotencyKey: "0190a3c4-0000-7000-8000-000000000101", FirstName: "Milan", LastName: "Kovac", Locale: "de-CH", Grade: 11,
+		ClassId: classes.GetClasses()[0].GetId(), Guardians: []*corev1.NewGuardian{{FirstName: "Jana", LastName: "Kovac", Email: "jana.kovac@example.ch"}},
+	}, &created)
+	if code != 9 || msg != "mail_domain:"+domain || count(t, pool, `SELECT count(*) FROM students WHERE last_name = 'Kovac'`) != 0 {
+		t.Fatalf("a guardian @example.ch on the demo: %d %s", code, msg)
 	}
 }
 

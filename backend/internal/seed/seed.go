@@ -14,12 +14,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -67,6 +69,32 @@ var (
 	Andrea  = Person{Persona: "UP-12", Email: "andrea.brunner@example.ch", FirstName: "Andrea", LastName: "Brunner", Roles: authz.RoleSecretary, Status: auth.StatusActive, Locale: i18n.DeCH}
 )
 
+// roleMailboxes are the personas' role addresses on the public demo (owner, 2026-12-08): one per
+// persona, named after its role, on SCHULKERN_DEMO_MAIL_DOMAIN.
+var roleMailboxes = map[string]string{
+	Mirjam.Persona: "eltern", Nora.Persona: "schueler", Lukas.Persona: "lehrperson", Elena.Persona: "kueche",
+	Beat.Persona: "bus", Claudia.Persona: "betreuung", Thomas.Persona: "finanzen", Karin.Persona: "schulleitung",
+	Marc.Persona: "datenschutz", Andrea.Persona: "sekretariat",
+}
+
+// DemoEmail is the persona's address on a demo with the mail domain: its role address there; the
+// seed address without a domain.
+func (p Person) DemoEmail(domain notify.MailDomain) string {
+	if domain == "" {
+		return p.Email
+	}
+	return roleMailboxes[p.Persona] + "@" + string(domain)
+}
+
+// onDomain moves a seed address to the demo's mail domain ("" keeps it).
+func onDomain(address string, domain notify.MailDomain) string {
+	if domain == "" || address == "" {
+		return address
+	}
+	local, _, _ := strings.Cut(address, "@")
+	return local + "@" + string(domain)
+}
+
 // People lists every seeded person, in the order of their persona IDs.
 func People() []Person {
 	return []Person{Mirjam, Nora, Lukas, Elena, Beat, Claudia, Thomas, Karin, Marc, Andrea}
@@ -111,7 +139,7 @@ func Fill(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 		}
 		accounts[p.Persona] = id
 	}
-	if err := writeRoster(ctx, tx, now, accounts); err != nil {
+	if err := writeRoster(ctx, tx, now, accounts, ""); err != nil {
 		return fmt.Errorf("seed: roster: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {

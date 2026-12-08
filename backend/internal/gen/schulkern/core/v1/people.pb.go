@@ -637,7 +637,8 @@ type PersonRow struct {
 	Status    PersonStatus           `protobuf:"varint,5,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
 	// From the roster (Import) rather than added by hand (Manuell).
 	Imported bool `protobuf:"varint,6,opt,name=imported,proto3" json:"imported,omitempty"`
-	// Students: HarmoS grade 1–11 (0 without a current enrolment), class and coach.
+	// Students: the grade (0 playgroup, HarmoS 1–11, 12 voluntary 10th year; -1 without a current
+	// enrolment), class and coach.
 	Grade     int32  `protobuf:"varint,7,opt,name=grade,proto3" json:"grade,omitempty"`
 	ClassName string `protobuf:"bytes,8,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	CoachName string `protobuf:"bytes,9,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
@@ -1552,7 +1553,7 @@ type CreateStudentRequest struct {
 	Locale string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	// Optional: where the student's invitation goes (a login from the login grade on).
 	Email string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
-	// HarmoS grade 1–11.
+	// The grade: 0 playgroup, HarmoS 1–11, 12 voluntary 10th year.
 	Grade   int32  `protobuf:"varint,7,opt,name=grade,proto3" json:"grade,omitempty"`
 	ClassId string `protobuf:"bytes,8,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
 	// Empty: the class teacher is the coach.

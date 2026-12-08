@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/migrate"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -32,13 +33,13 @@ func testBuild(cfg Config, build string, demo bool) *httpapi.Testing {
 }
 
 // demoRoutes are the demo profiles of a demo instance (internal/seed.DemoPeople); nil elsewhere.
-func demoRoutes(demo bool) *httpapi.Demo {
+func demoRoutes(demo bool, domain notify.MailDomain) *httpapi.Demo {
 	if !demo {
 		return nil
 	}
 	d := &httpapi.Demo{}
 	for _, p := range seed.DemoPeople() {
-		d.Personas = append(d.Personas, httpapi.DemoPersona{Persona: p.Persona, Email: p.Email})
+		d.Personas = append(d.Personas, httpapi.DemoPersona{Persona: p.Persona, Email: p.DemoEmail(domain)})
 	}
 	return d
 }
@@ -54,7 +55,8 @@ func gallery(cfg Config, build string) *httpapi.Gallery {
 // DemoResetCommand is `schulkern demo-reset` (alias `demo-seed`; REQ-TECH-QA-011, REQ-TECH-QA-012,
 // UJ-13.S6), the nightly CronJob of deploy/k8s/components/demo and the first seeding of a test
 // instance: it applies the migrations, then restores the demo seed in one transaction
-// (internal/seed.Reset), binding SCHULKERN_TESTERS. It needs SCHULKERN_ENV (test or development,
+// (internal/seed.Reset), binding SCHULKERN_TESTERS or, on the public demo, giving every address the
+// domain SCHULKERN_DEMO_MAIL_DOMAIN (never both). It needs SCHULKERN_ENV (test or development,
 // never production), SCHULKERN_DB_URL and SCHULKERN_BLOB_DIR (the images of
 // the demo visitors' deleted feedback go), and refuses a database that `schulkern init` initialised.
 // The output names no person and no address.
@@ -70,6 +72,15 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	testers, err := seed.ParseTesters(getenv("SCHULKERN_TESTERS"))
 	if err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
+	}
+	// The public demo has role addresses on its own domain and no tester's address at all.
+	domain, err := notify.ParseMailDomain(getenv("SCHULKERN_DEMO_MAIL_DOMAIN"))
+	if err != nil {
+		return errors.New("demo-reset: SCHULKERN_DEMO_MAIL_DOMAIN must be a mail domain such as schulkern.ch; nothing was changed")
+	}
+	if domain != "" && len(testers) > 0 {
+		return errors.New("demo-reset: SCHULKERN_TESTERS and SCHULKERN_DEMO_MAIL_DOMAIN exclude each other: testers sign in on the test instance, " +
+			"the public demo has role addresses only; nothing was changed")
 	}
 	// The images of the demo visitors' deleted items are removed from the blob directory.
 	if getenv("SCHULKERN_BLOB_DIR") == "" {
@@ -94,7 +105,7 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, now); err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
-	if err := seed.Reset(ctx, conn, blobs, now, testers); err != nil {
+	if err := seed.Reset(ctx, conn, blobs, now, testers, domain); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintf(out, "schulkern demo-reset: the demo seed is restored (%d personas, %d bound to testers); feedback is kept.\n",

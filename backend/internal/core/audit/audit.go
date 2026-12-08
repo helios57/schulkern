@@ -1,7 +1,7 @@
 // Package audit is the administrative audit trail (REQ-CUST-GOV-015, REQ-TECH-DB-010): every change
 // the office makes to people, rights, settings and the year appends one row to admin_audit_log in
-// the change's own transaction (who, when, what, before and after, the reason). Rows are only ever
-// inserted. The trail stores IDs, field names and values; the names it shows are read when it is
+// the change's own transaction (who in which role, when, what, before and after, the reason). Rows
+// are only ever inserted; a trigger refuses every change but the retention purge of the values. The trail stores IDs, field names and values; the names it shows are read when it is
 // listed. The dashboard lists the newest rows (UJ-17.S1); the full trail with filters and the CSV
 // export is slice 1B.3.
 package audit
@@ -14,6 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
 
 // Kind is what kind of record an entry is about.
@@ -40,6 +42,8 @@ const (
 // Entry is one row to append.
 type Entry struct {
 	ActorUserID string
+	// ActorRoles are the roles of the actor's session (0 for the operator's CLI and an import).
+	ActorRoles  authz.Role
 	Action      Action
 	SubjectKind Kind
 	SubjectID   string
@@ -62,12 +66,12 @@ func Append(ctx context.Context, db DB, now time.Time, e Entry) error {
 		return errors.New("audit: an entry needs an action and a subject")
 	}
 	_, err := db.Exec(ctx, `
-		INSERT INTO admin_audit_log (at, actor_user_id, action, subject_kind, subject_id, related_id, field,
+		INSERT INTO admin_audit_log (at, actor_user_id, actor_roles, action, subject_kind, subject_id, related_id, field,
 		                             before_value, after_value, reason, override)
-		VALUES ($1, NULLIF($2, '')::uuid, $3, $4, $5::uuid, NULLIF($6, '')::uuid, NULLIF($7, ''),
+		VALUES ($1, NULLIF($2, '')::uuid, $12, $3, $4, $5::uuid, NULLIF($6, '')::uuid, NULLIF($7, ''),
 		        NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), $11)`,
 		now, e.ActorUserID, string(e.Action), string(e.SubjectKind), e.SubjectID, e.RelatedID, e.Field,
-		e.Before, e.After, e.Reason, e.Override)
+		e.Before, e.After, e.Reason, e.Override, int32(e.ActorRoles))
 	if err != nil {
 		return fmt.Errorf("audit: appending %s: %w", e.Action, err)
 	}
@@ -80,6 +84,7 @@ type Row struct {
 	ID          string
 	At          time.Time
 	ActorName   string
+	ActorRoles  authz.Role
 	Action      Action
 	SubjectKind Kind
 	SubjectName string
@@ -99,7 +104,7 @@ type Querier interface {
 // Recent returns the newest limit entries, newest first.
 func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {
 	rows, err := db.Query(ctx, `
-		SELECT a.entry_id::text, a.at, coalesce(actor.first_name || ' ' || actor.last_name, ''), a.action, a.subject_kind,
+		SELECT a.entry_id::text, a.at, coalesce(actor.first_name || ' ' || actor.last_name, ''), a.actor_roles, a.action, a.subject_kind,
 		       coalesce(CASE a.subject_kind
 		           WHEN 'STUDENT' THEN st.first_name || ' ' || st.last_name
 		           WHEN 'GUARDIAN' THEN gu.first_name || ' ' || gu.last_name
@@ -121,9 +126,10 @@ func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Row, error) {
 		var r Row
 		var action, kind string
-		err := row.Scan(&r.ID, &r.At, &r.ActorName, &action, &kind, &r.SubjectName, &r.RelatedName,
+		var roles int32
+		err := row.Scan(&r.ID, &r.At, &r.ActorName, &roles, &action, &kind, &r.SubjectName, &r.RelatedName,
 			&r.Field, &r.Before, &r.After, &r.Reason, &r.Override)
-		r.Action, r.SubjectKind = Action(action), Kind(kind)
+		r.Action, r.SubjectKind, r.ActorRoles = Action(action), Kind(kind), authz.Role(roles)
 		return r, err
 	})
 	if err != nil {

@@ -33,6 +33,8 @@
   "grade.kg": "Kindergarten",
   "grade.primary": "{n}. Klasse",
   "grade.os": "OS {n}",
+  "grade.playgroup": "Spielgruppe",
+  "grade.tenth": "10. Schuljahr",
   "status.active": "Aktiv",
   "status.invited": "Eingeladen",
   "status.notInvited": "Noch nicht eingeladen",
@@ -161,5 +163,6 @@
   "error.grade": "Stufe fehlt.",
   "error.class": "Klasse fehlt.",
   "error.emailTaken": "Diese E-Mail-Adresse gehört schon einer anderen Person.",
+  "error.mailDomain": "In der Demo sind nur Adressen @{domain} erlaubt.",
   "error.save": "Nicht gespeichert: Der Server hat nicht geantwortet. Bitte nochmals speichern."
 }

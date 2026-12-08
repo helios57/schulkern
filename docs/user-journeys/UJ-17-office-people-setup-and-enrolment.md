@@ -68,7 +68,7 @@
 
 ### `UJ-17.S14` — An Invitation Wave with Preview
 1. **Action:** `UP-09` opens *Einladungen*, ticks the group *Eltern* (*2 noch nicht eingeladen*), switches the email preview between *Deutsch* and *Français* and clicks *Welle 3 senden (2)*; she reached *Einladungen* from the dashboard's *Schnellzugriff* (screens: `Dashboard`, `Invitations`).
-2. **Expected:** Before sending: the recipients with group, email and language (*Deutsch 1 · Français 1*) and the email text per language. After sending: *"Welle 3 gesendet: 2 Einladungen"*, a new row under *Gesendete Wellen* (2 sent, 0 accepted, 2 open). Mailpit holds one German and one French email; neither names a child or a module. Groups without waiting people read *Alle eingeladen*.
+2. **Expected:** Before sending: the recipients with group, email and language (*Deutsch 1 · Français 1*) and the email text per language. After sending: *"Welle 3 gesendet: 2 Einladungen"*, a new row under *Gesendete Wellen* (2 sent, 0 accepted, 2 open). Mailpit holds one German and one French email; neither names a child or a module. Groups without waiting people read *Alle eingeladen*. A student whose address another account already uses (families share addresses, owner 2026-12-08) is listed in the group *Schülerinnen und Schüler* as *Keine eigene Anmeldeadresse* and gets no invitation; the wave sends the others and nothing fails.
 
 ### `UJ-17.S15` — Resend Open Invitations
 1. **Action:** `UP-09` clicks *Erneut senden (16)* on wave 1 (screens: `Invitations`, `PersonDetail`).

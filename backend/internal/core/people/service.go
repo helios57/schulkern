@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -38,11 +39,25 @@ type Service struct {
 	pool  *pgxpool.Pool
 	clock clock.Clock
 	log   *slog.Logger
+	// domain is the public demo's mail domain ("" elsewhere): every address entered must be on it.
+	domain notify.MailDomain
 }
 
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: pool, clock: c, log: log}
+// NewService returns the service. domain is the public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN;
+// "" allows every address).
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
+	return &Service{pool: pool, clock: c, log: log, domain: domain}
+}
+
+// checkDomain refuses an address outside the demo's mail domain (REQ-TECH-QA-012): FAILED_PRECONDITION
+// with the domain, which the form names in the visitor's language. An empty address passes.
+func (s *Service) checkDomain(emails ...string) error {
+	for _, e := range emails {
+		if strings.TrimSpace(e) != "" && !s.domain.Allows(strings.TrimSpace(e)) {
+			return status.Error(codes.FailedPrecondition, "mail_domain:"+string(s.domain))
+		}
+	}
+	return nil
 }
 
 // today is the date of the school in Zurich on the injected clock.
@@ -167,6 +182,14 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 	if len(req.GetGuardians()) > 4 {
 		return nil, status.Error(codes.InvalidArgument, "guardians")
 	}
+	if err := s.checkDomain(req.GetEmail()); err != nil {
+		return nil, err
+	}
+	for _, g := range req.GetGuardians() {
+		if err := s.checkDomain(g.GetEmail()); err != nil {
+			return nil, err
+		}
+	}
 	var birth *time.Time
 	if d := req.GetBirthDate(); d != nil {
 		t, ok := localDate(d)
@@ -197,7 +220,7 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 		if err != nil {
 			return err
 		}
-		if err := auditCreated(ctx, tx, now, p.UserID, audit.KindStudent, id, ""); err != nil {
+		if err := auditCreated(ctx, tx, now, p.UserID, p.Roles, audit.KindStudent, id, ""); err != nil {
 			return err
 		}
 		for _, g := range req.GetGuardians() {
@@ -209,13 +232,13 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 				return err
 			}
 			if created {
-				if err := auditCreated(ctx, tx, now, p.UserID, audit.KindGuardian, guardianID, ""); err != nil {
+				if err := auditCreated(ctx, tx, now, p.UserID, p.Roles, audit.KindGuardian, guardianID, ""); err != nil {
 					return err
 				}
 			}
 			if linked {
 				if err := audit.Append(ctx, tx, now, audit.Entry{
-					ActorUserID: p.UserID, Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian, SubjectID: guardianID,
+					ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian, SubjectID: guardianID,
 					RelatedID: id, Field: "flags", After: strings.Join(DefaultFlags.Names(), ","),
 				}); err != nil {
 					return err
@@ -250,6 +273,9 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 			return nil, status.Error(codes.InvalidArgument, "roles")
 		}
 	}
+	if err := s.checkDomain(req.GetEmail()); err != nil {
+		return nil, err
+	}
 	out := &corev1.CreateStaffResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
 		id, err := AddStaff(ctx, tx, now, NewStaff{
@@ -259,7 +285,7 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 		if err != nil {
 			return err
 		}
-		if err := auditCreated(ctx, tx, now, p.UserID, audit.KindStaff, id, strings.Join(roles.Names(), ",")); err != nil {
+		if err := auditCreated(ctx, tx, now, p.UserID, p.Roles, audit.KindStaff, id, strings.Join(roles.Names(), ",")); err != nil {
 			return err
 		}
 		out.Id = id
@@ -348,6 +374,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 	case errors.Is(err, ErrEmailTaken):
 		return status.Error(codes.AlreadyExists, "email")
+	case errors.Is(err, ErrConflict):
+		return status.Error(codes.Aborted, "conflict")
 	}
 	return s.internal(what)
 }

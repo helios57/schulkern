@@ -28,7 +28,7 @@ erDiagram
     HOUSEHOLDS |o--|{ GUARDIANS : "Type S address (optional)"
 ```
 
-- **`student_enrollments`:** `grade` (HarmoS 1–11; the level Primary/OS is derived), `class_id`, nullable `coach_user_id` (the student's coach, *Lernbegleitung*; default: the class teacher from `classes.class_teacher_user_id`). A change emits `AuthzFactsChanged`.
+- **`student_enrollments`:** `grade` (0 playgroup, 1–11 HarmoS, 12 voluntary 10th year, owner 2026-12-08; the level playgroup/Kindergarten/Primary/OS/10th year is derived), `class_id`, nullable `coach_user_id` (the student's coach, *Lernbegleitung*; default: the class teacher from `classes.class_teacher_user_id`). A change emits `AuthzFactsChanged`.
 - **Staff** are `users` with roles and `external_*`; there is no separate staff table.
 - **Accounts before the invitation** (slice 1A.1): a staff member and every guardian have a `users` row from the moment the school knows them, in status `NOT_INVITED` until a wave invites them (`INVITED`, then `ACTIVE`); a guardian's name and email live in `users` (`guardians.user_id`), so a known email is linked, never duplicated. A student's master data lives in `students`; her own account (`students.user_id`) exists from the invitation on. The office reads a student without an account as *Noch nicht eingeladen* from the login grade on and *Ohne Login* below it.
 - **`guardians.household_id`** is nullable (a roster may give only names and emails). Imported guardians default to `custody` + `academic_view`.

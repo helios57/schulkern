@@ -179,6 +179,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			DeliverReserved: cfg.Env == EnvDevelopment,
 		}
 	}
+	// The watchdog's mail goes to the operator, whom the installation names; everything else passes
+	// the demo's guard: on the public demo, mail to any other domain is never sent (REQ-TECH-QA-012).
+	operatorMailer := mailer
+	if cfg.Demo && cfg.DemoMailDomain != "" {
+		mailer = notify.Guard{Next: mailer, Domain: cfg.DemoMailDomain, Log: a.log}
+	}
 	a.jobs = jobs.NewRunner(a.pool, a.clock, a.log)
 	baseURL := ""
 	if cfg.BaseURL != nil {
@@ -189,7 +195,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys, Demo: demo})
 	sessions.Register(a.jobs)
 	// The watchdog (slice K8): the backup age and the restore-test results, mailed to the operator.
-	dog := &watchdog{pool: a.pool, clock: a.clock, log: a.log, mailer: mailer, operator: cfg.OperatorEmail, wake: a.jobs.Wake}
+	dog := &watchdog{pool: a.pool, clock: a.clock, log: a.log, mailer: operatorMailer, operator: cfg.OperatorEmail, wake: a.jobs.Wake}
 	dog.register(a.jobs)
 	if err := dog.start(ctx); err != nil {
 		return nil, fmt.Errorf("app: starting the watchdog: %w", err)
@@ -219,7 +225,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		return nil, ctx.Err()
 	}
 	eventsv1.RegisterEventServiceServer(a.rpc, events.NewService(a.pool, a.hub))
-	corev1.RegisterMasterDataServiceServer(a.rpc, people.NewService(a.pool, a.clock, a.log))
+	corev1.RegisterMasterDataServiceServer(a.rpc, people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)
@@ -258,7 +264,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 				ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
 				Testing:  testBuild(cfg, build, demo),
 			},
-			Demo:    demoRoutes(demo),
+			Demo:    demoRoutes(demo, cfg.DemoMailDomain),
 			Gallery: gallery(cfg, build),
 		}),
 		ReadHeaderTimeout: 10 * time.Second,

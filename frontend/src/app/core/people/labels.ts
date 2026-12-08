@@ -11,16 +11,21 @@ export interface Text {
   params?: Readonly<Record<string, string | number>>;
 }
 
-/** The HarmoS grade as the school reads it: Kindergarten (1–2), "3. Klasse" (3–8), "OS 8" (9–11). */
+/**
+ * The grade as the school reads it: the playgroup (0), Kindergarten (HarmoS 1–2), "3. Klasse" (3–8),
+ * "OS 8" (9–11) and the voluntary 10th school year (12); -1 is a student without a current enrolment.
+ */
 export function gradeText(grade: number): Text {
-  if (grade <= 0) return { key: 'people.grade.none' };
+  if (grade < 0) return { key: 'people.grade.none' };
+  if (grade === 0) return { key: 'people.grade.playgroup' };
   if (grade <= 2) return { key: 'people.grade.kg' };
   if (grade <= 8) return { key: 'people.grade.primary', params: { n: grade - 2 } };
-  return { key: 'people.grade.os', params: { n: grade - 2 } };
+  if (grade <= 11) return { key: 'people.grade.os', params: { n: grade - 2 } };
+  return { key: 'people.grade.tenth' };
 }
 
-/** The grades of the forms, HarmoS 2–11 (Kindergarten once, as grade 2). */
-export const GRADES: readonly number[] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+/** The grades of the forms: the playgroup, HarmoS 2–11 (Kindergarten once, as grade 2), the 10th year. */
+export const GRADES: readonly number[] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /** How a status is shown: never colour alone, always icon and word. */
 export interface StatusLook {

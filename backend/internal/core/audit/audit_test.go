@@ -2,10 +2,12 @@ package audit_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -28,7 +30,7 @@ func TestAppendAndRecent(t *testing.T) {
 		t.Fatal(err)
 	}
 	entries := []audit.Entry{
-		{ActorUserID: karin, Action: audit.PersonCreated, SubjectKind: audit.KindStudent, SubjectID: nora},
+		{ActorUserID: karin, ActorRoles: authz.RoleSchoolAdmin, Action: audit.PersonCreated, SubjectKind: audit.KindStudent, SubjectID: nora},
 		{Action: audit.PersonCreated, SubjectKind: audit.KindStaff, SubjectID: "00000000-0000-7000-8000-000000000000", Reason: "Test", Override: true},
 	}
 	for i, e := range entries {
@@ -44,11 +46,40 @@ func TestAppendAndRecent(t *testing.T) {
 	if gone.SubjectName != "" || gone.ActorName != "" || gone.Reason != "Test" || !gone.Override || gone.SubjectKind != audit.KindStaff {
 		t.Fatalf("newest: %+v", gone)
 	}
-	if first.SubjectName != "Nora Keller" || first.ActorName != "Karin Tobler" || first.Action != audit.PersonCreated || !first.At.Equal(at) {
+	if first.SubjectName != "Nora Keller" || first.ActorName != "Karin Tobler" || first.ActorRoles != authz.RoleSchoolAdmin || gone.ActorRoles != 0 || first.Action != audit.PersonCreated || !first.At.Equal(at) {
 		t.Fatalf("oldest: %+v", first)
 	}
 	if rows, err := audit.Recent(ctx, pool, 1); err != nil || len(rows) != 1 {
 		t.Fatalf("limit 1: %d, %v", len(rows), err)
+	}
+}
+
+// Nobody changes or deletes an entry (REQ-CUST-GOV-015): every UPDATE and DELETE is refused by the
+// database, but the retention purge, which empties before and after and changes nothing else.
+func TestAppendOnly(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	if err := audit.Append(ctx, pool, testfx.FixtureStart(), audit.Entry{Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian,
+		SubjectID: "00000000-0000-7000-8000-000000000001", Field: "flags", Before: "custody", After: "custody,billing", Reason: "Brief"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`UPDATE admin_audit_log SET reason = 'anders'`,
+		`UPDATE admin_audit_log SET after_value = 'custody'`,
+		`UPDATE admin_audit_log SET before_value = NULL, after_value = NULL, reason = NULL`,
+		`UPDATE admin_audit_log SET before_value = NULL, after_value = NULL, actor_roles = 1`,
+		`DELETE FROM admin_audit_log`,
+	} {
+		if _, err := pool.Exec(ctx, q); err == nil || !strings.Contains(err.Error(), "append-only") {
+			t.Errorf("%s: %v", q, err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `UPDATE admin_audit_log SET before_value = NULL, after_value = NULL`); err != nil {
+		t.Fatalf("the retention purge: %v", err)
+	}
+	rows, err := audit.Recent(ctx, pool, 5)
+	if err != nil || len(rows) != 1 || rows[0].Before != "" || rows[0].After != "" || rows[0].Field != "flags" || rows[0].Reason != "Brief" {
+		t.Fatalf("after the purge: %+v, %v", rows, err)
 	}
 }
 

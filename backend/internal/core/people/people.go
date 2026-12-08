@@ -26,6 +26,14 @@ import (
 // default of the school setting of slice 1B.1 (UJ-17.S22), which replaces this constant.
 const LoginGrade = 9
 
+// The grades a student may have (owner, 2026-12-08): 0 the playgroup year, 1–11 HarmoS, 12 a
+// voluntary 10th school year. NoGrade is what a read shows for a student without a current enrolment.
+const (
+	MinGrade = 0
+	MaxGrade = 12
+	NoGrade  = -1
+)
+
 // SourceRoster is the external source of records from the roster files (DATA-MODEL §1.9).
 const SourceRoster = "roster"
 
@@ -98,6 +106,8 @@ var (
 	ErrEmailTaken = errors.New("people: the email address belongs to someone else")
 	// ErrNotFound: no person with that ID.
 	ErrNotFound = errors.New("people: not found")
+	// ErrConflict: a concurrent command changed the same people; sending the command again succeeds.
+	ErrConflict = errors.New("people: a concurrent change; try again")
 )
 
 func invalid(what string) error { return fmt.Errorf("%w: %s", ErrInvalid, what) }
@@ -186,7 +196,7 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 		return "", invalid("first_name")
 	case s.LastName == "":
 		return "", invalid("last_name")
-	case s.Enrolment.Grade < 1 || s.Enrolment.Grade > 11:
+	case s.Enrolment.Grade < MinGrade || s.Enrolment.Grade > MaxGrade:
 		return "", invalid("grade")
 	case s.Enrolment.ClassID == "":
 		return "", invalid("class_id")
@@ -199,16 +209,10 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 		if err != nil {
 			return "", invalid("email")
 		}
+		// A contact address: families share addresses, so it may be a guardian's, a staff member's or
+		// another student's (owner, 2026-12-08). Only a sign-in account needs an address of its own,
+		// which the invitation wave checks (UJ-17.S14).
 		email = normal
-		// The address of another person's account would mix two people up.
-		var other bool
-		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE email = $1 AND user_id IS DISTINCT FROM NULLIF($2, '')::uuid)`,
-			email, s.UserID).Scan(&other); err != nil {
-			return "", fmt.Errorf("people: %w", err)
-		}
-		if other {
-			return "", ErrEmailTaken
-		}
 	}
 	var birth any
 	if s.BirthDate != nil {
@@ -222,9 +226,6 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 		VALUES ($1, $2, $3::date, $4, NULLIF($5, '')::uuid, $6, $7, $8, $9, NULLIF($10, '')::uuid, $11, $11)
 		RETURNING student_id::text`,
 		s.FirstName, s.LastName, birth, optional(email), s.UserID, string(s.Locale), source, extID, synced, s.CreatedBy, now).Scan(&id)
-	if isUnique(err) {
-		return "", ErrEmailTaken
-	}
 	if err != nil {
 		return "", fmt.Errorf("people: adding a student: %w", err)
 	}
@@ -254,9 +255,13 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 		err = db.QueryRow(ctx, `SELECT user_id::text, roles FROM users WHERE email = $1`, email).Scan(&userID, &roles)
 		switch {
 		case err == nil && authz.Role(roles).Has(authz.RoleStudentOS):
-			// A student's own address: a guardian is someone else.
+			// The address of a student's own sign-in account: a guardian is someone else, and one
+			// account cannot be both. A student's contact address without an account is no hindrance.
 			return "", false, false, ErrEmailTaken
 		case errors.Is(err, pgx.ErrNoRows):
+			if strings.TrimSpace(g.FirstName) == "" || strings.TrimSpace(g.LastName) == "" {
+				return "", false, false, invalid("guardian_name")
+			}
 			status := g.Status
 			if status == "" {
 				status = auth.StatusNotInvited
@@ -268,8 +273,13 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 			userID, err = auth.AddUser(ctx, db, now, auth.NewUser{
 				Email: email, FirstName: g.FirstName, LastName: g.LastName, Roles: authz.RoleGuardian, Status: status, Locale: locale,
 			})
+			if errors.Is(err, auth.ErrEmailTaken) {
+				// Another command created the account for this address a moment ago; the failed insert
+				// has aborted this transaction, so the client sends the command again and links it.
+				return "", false, false, ErrConflict
+			}
 			if err != nil {
-				return "", false, false, invalid("guardian_name")
+				return "", false, false, fmt.Errorf("people: adding a guardian's account: %w", err)
 			}
 			if g.CreatedBy != "" {
 				if _, err := db.Exec(ctx, `UPDATE users SET created_by = $2::uuid WHERE user_id = $1::uuid`, userID, g.CreatedBy); err != nil {
@@ -291,6 +301,10 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 			VALUES ($1::uuid, $2, $3, $4, NULLIF($5, '')::uuid, $6, $6)
 			RETURNING guardian_id::text`, userID, source, extID, synced, g.CreatedBy, now).Scan(&guardianID)
 		created = true
+		if isUnique(err) {
+			// A concurrent command made the same account a guardian a moment ago.
+			return "", false, false, ErrConflict
+		}
 	}
 	if err != nil {
 		return "", false, false, fmt.Errorf("people: adding a guardian: %w", err)
@@ -387,6 +401,6 @@ func isUnique(err error) bool {
 }
 
 // auditCreated appends the audit rows of a person added by hand.
-func auditCreated(ctx context.Context, db audit.DB, now time.Time, actor string, kind audit.Kind, id, after string) error {
-	return audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor, Action: audit.PersonCreated, SubjectKind: kind, SubjectID: id, After: after})
+func auditCreated(ctx context.Context, db audit.DB, now time.Time, actor string, roles authz.Role, kind audit.Kind, id, after string) error {
+	return audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor, ActorRoles: roles, Action: audit.PersonCreated, SubjectKind: kind, SubjectID: id, After: after})
 }

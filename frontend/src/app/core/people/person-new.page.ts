@@ -80,7 +80,7 @@ export class PersonNewPage {
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
-  protected readonly serverError = signal<I18nKey | null>(null);
+  protected readonly serverError = signal<ServerError | null>(null);
   /** One key per form: a repeated click or a retry after a lost answer adds the person once. */
   private readonly key = crypto.randomUUID();
 
@@ -224,13 +224,28 @@ export class PersonNewPage {
       await this.router.navigate(['/people', id]);
     } catch (error) {
       console.warn('saving the person failed', error);
-      this.serverError.set(
-        error instanceof GrpcError && error.code === GrpcStatus.ALREADY_EXISTS
-          ? 'people.error.emailTaken'
-          : 'people.error.save',
-      );
+      this.serverError.set(serverErrorOf(error));
     } finally {
       this.saving.set(false);
     }
   }
+}
+
+/** A refusal of the server as the form shows it. */
+interface ServerError {
+  key: I18nKey;
+  params?: Readonly<Record<string, string>>;
+}
+
+/** The demo's mail domain refusal names its domain (FAILED_PRECONDITION "mail_domain:<domain>"). */
+function serverErrorOf(error: unknown): ServerError {
+  if (error instanceof GrpcError && error.code === GrpcStatus.ALREADY_EXISTS) return { key: 'people.error.emailTaken' };
+  if (
+    error instanceof GrpcError &&
+    error.code === GrpcStatus.FAILED_PRECONDITION &&
+    error.message.startsWith('mail_domain:')
+  ) {
+    return { key: 'people.error.mailDomain', params: { domain: error.message.slice('mail_domain:'.length) } };
+  }
+  return { key: 'people.error.save' };
 }

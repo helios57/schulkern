@@ -199,7 +199,10 @@ export interface PersonRow {
   status: PersonStatus;
   /** From the roster (Import) rather than added by hand (Manuell). */
   imported: boolean;
-  /** Students: HarmoS grade 1–11 (0 without a current enrolment), class and coach. */
+  /**
+   * Students: the grade (0 playgroup, HarmoS 1–11, 12 voluntary 10th year; -1 without a current
+   * enrolment), class and coach.
+   */
   grade: number;
   className: string;
   coachName: string;
@@ -325,7 +328,7 @@ export interface CreateStudentRequest {
   locale: string;
   /** Optional: where the student's invitation goes (a login from the login grade on). */
   email: string;
-  /** HarmoS grade 1–11. */
+  /** The grade: 0 playgroup, HarmoS 1–11, 12 voluntary 10th year. */
   grade: number;
   classId: string;
   /** Empty: the class teacher is the coach. */

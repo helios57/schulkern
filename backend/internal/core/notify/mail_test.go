@@ -152,6 +152,52 @@ func TestSMTP_doesNotSendToTheDemoDomainsOutsideDevelopment(t *testing.T) {
 	}
 }
 
+// On the public demo the guard before the transport drops every recipient outside the demo's mail
+// domain, and logs the drop without the address (REQ-TECH-QA-012).
+func TestGuard_dropsRecipientsOutsideTheDemoDomain(t *testing.T) {
+	server := startSMTP(t, serverOptions{})
+	var log strings.Builder
+	smtp := &notify.SMTP{Addr: server.addr, From: "demo@demo.schulkern.test", Clock: clocktest.NewFakeClock(instant), Log: quiet(), DeliverReserved: true}
+	guard := notify.Guard{Next: smtp, Domain: "demo.schulkern.test", Log: slog.New(slog.NewTextHandler(&log, nil))}
+	ctx := context.Background()
+	if err := guard.Send(ctx, notify.Message{To: []string{"mirjam@example.ch", "x@demo.schulkern.test.evil.org"}, Subject: "x", Text: "y"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := server.messages(); len(got) != 0 {
+		t.Fatalf("%d messages left for other domains", len(got))
+	}
+	if err := guard.Send(ctx, notify.Message{To: []string{"mirjam@example.ch", "eltern@Demo.Schulkern.test"}, Subject: "x", Text: "y"}); err != nil {
+		t.Fatal(err)
+	}
+	got := server.messages()
+	if len(got) != 1 || strings.Join(got[0].to, ",") != "eltern@Demo.Schulkern.test" || strings.Contains(got[0].data, "mirjam") {
+		t.Fatalf("messages: %+v", got)
+	}
+	if !strings.Contains(log.String(), "dropped=2") || strings.Contains(log.String(), "mirjam") || strings.Contains(log.String(), "evil") {
+		t.Fatalf("the log: %s", log.String())
+	}
+	// A message without a recipient goes on to the transport, which refuses it.
+	if err := guard.Send(ctx, notify.Message{Subject: "x", Text: "y"}); jobs.Class(err) != notify.ClassInvalid {
+		t.Fatalf("no recipient: %v", err)
+	}
+}
+
+func TestParseMailDomain(t *testing.T) {
+	for raw, want := range map[string]notify.MailDomain{"": "", " Schulkern.CH ": "schulkern.ch", "demo.schulkern.test": "demo.schulkern.test"} {
+		if got, err := notify.ParseMailDomain(raw); err != nil || got != want {
+			t.Errorf("%q: %q, %v", raw, got, err)
+		}
+	}
+	for _, raw := range []string{"a@schulkern.ch", "schulkern", "schul kern.ch", "schulkern.ch>"} {
+		if _, err := notify.ParseMailDomain(raw); err == nil {
+			t.Errorf("%q was accepted", raw)
+		}
+	}
+	if notify.MailDomain("").Check("x@example.ch") != nil || notify.MailDomain("schulkern.ch").Check("x@example.ch") == nil {
+		t.Error("Check")
+	}
+}
+
 func TestSMTP_authenticatesOverTLS(t *testing.T) {
 	server := startSMTP(t, serverOptions{tls: true, user: "schule", password: "geheim"})
 	mailer := func(password string, roots *x509.CertPool) *notify.SMTP {

@@ -205,7 +205,7 @@ func listGuardians(ctx context.Context, db Querier, today time.Time, f Filter) (
 // childrenOf returns the current links of the guardians, by guardian ID, the children sorted by name.
 func childrenOf(ctx context.Context, db Querier, today time.Time, guardianIDs []string) (map[string][]Child, error) {
 	rows, err := db.Query(ctx, `
-		SELECT sg.guardian_id::text, s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(e.grade, 0),
+		SELECT sg.guardian_id::text, s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(e.grade, -1),
 		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only
 		FROM student_guardians sg
 		JOIN students s USING (student_id)
@@ -336,7 +336,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	err := db.QueryRow(ctx, `
 		SELECT s.first_name, s.last_name, s.birth_date, coalesce(s.email::text, u.email::text), s.preferred_locale,
 		       coalesce(s.external_id, ''), s.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
-		       coalesce(e.grade, 0), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
+		       coalesce(e.grade, -1), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL,
 		       `+studentStatus+`, u.user_id IS NOT NULL, u.last_sign_in_at,
 		       EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)

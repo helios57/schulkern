@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 )
 
@@ -50,6 +51,11 @@ type Config struct {
 	// where the demo start page links the tutorial videos.
 	Demo          bool
 	DemoVideosURL string
+	// DemoMailDomain (SCHULKERN_DEMO_MAIL_DOMAIN, optional, demo only; ignored without SCHULKERN_DEMO)
+	// is the one domain of every address on the public demo (REQ-TECH-QA-012): the personas sign in
+	// under their role addresses there, every address entered must belong to it, and mail to any
+	// other domain is never sent.
+	DemoMailDomain notify.MailDomain
 	// GalleryDir holds the journey screenshots of the test image (SCHULKERN_GALLERY_DIR); outside
 	// production they are served at /gallery/<sha>/. Empty: no gallery.
 	GalleryDir string
@@ -180,6 +186,11 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		} else if cfg.Demo {
 			cfg.DemoVideosURL = u.String()
 		}
+	}
+	if domain, err := notify.ParseMailDomain(getenv("SCHULKERN_DEMO_MAIL_DOMAIN")); err != nil {
+		problems = append(problems, "SCHULKERN_DEMO_MAIL_DOMAIN must be a mail domain such as schulkern.ch")
+	} else if cfg.Demo {
+		cfg.DemoMailDomain = domain
 	}
 	if cfg.Env != EnvProduction {
 		cfg.GalleryDir = getenv("SCHULKERN_GALLERY_DIR")

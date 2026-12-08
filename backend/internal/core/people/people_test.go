@@ -14,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -30,9 +31,15 @@ type site struct {
 
 func newSite(t *testing.T) *site {
 	t.Helper()
+	return newSiteOn(t, "")
+}
+
+// newSiteOn is the service of a public demo with its mail domain ("" for none).
+func newSiteOn(t *testing.T, domain notify.MailDomain) *site {
+	t.Helper()
 	pool := testfx.NewPool(t)
 	clk := clocktest.NewFakeClock(testfx.FixtureStart())
-	return &site{t: t, pool: pool, svc: people.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)))}
+	return &site{t: t, pool: pool, svc: people.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)), domain)}
 }
 
 // as is the context of a call by a seeded persona.
@@ -289,6 +296,10 @@ func TestCreateStudent(t *testing.T) {
 	if err := s.pool.QueryRow(ctxBG, `SELECT count(*) FROM domain_events WHERE type = $1 AND 'office' = ANY(scopes)`, people.EventType).Scan(&events); err != nil || events != 1 {
 		t.Fatalf("%d events (%v)", events, err)
 	}
+	// Each entry names the role the actor acted in.
+	if n := s.id(`SELECT count(*)::text FROM admin_audit_log WHERE actor_roles = $1`, int32(authz.RoleSchoolAdmin)); n != "4" {
+		t.Fatalf("%s entries in the school admin's role, want 4", n)
+	}
 }
 
 func TestCreateStudent_refusals(t *testing.T) {
@@ -309,12 +320,12 @@ func TestCreateStudent_refusals(t *testing.T) {
 		}, codes.PermissionDenied, ""},
 		"no first name":  {admin, func(r *corev1.CreateStudentRequest) { r.FirstName = " " }, codes.InvalidArgument, "first_name"},
 		"no last name":   {admin, func(r *corev1.CreateStudentRequest) { r.LastName = "" }, codes.InvalidArgument, "last_name"},
-		"no grade":       {admin, func(r *corev1.CreateStudentRequest) { r.Grade = 0 }, codes.InvalidArgument, "grade"},
+		"grade 13":       {admin, func(r *corev1.CreateStudentRequest) { r.Grade = 13 }, codes.InvalidArgument, "grade"},
+		"grade -1":       {admin, func(r *corev1.CreateStudentRequest) { r.Grade = -1 }, codes.InvalidArgument, "grade"},
 		"no class":       {admin, func(r *corev1.CreateStudentRequest) { r.ClassId = "" }, codes.InvalidArgument, "class_id"},
 		"unknown class":  {admin, func(r *corev1.CreateStudentRequest) { r.ClassId = "00000000-0000-7000-8000-000000000000" }, codes.InvalidArgument, "class_id"},
 		"bad locale":     {admin, func(r *corev1.CreateStudentRequest) { r.Locale = "rm" }, codes.InvalidArgument, "locale"},
 		"bad email":      {admin, func(r *corev1.CreateStudentRequest) { r.Email = "milan@" }, codes.InvalidArgument, "email"},
-		"taken email":    {admin, func(r *corev1.CreateStudentRequest) { r.Email = "lukas.meier@example.ch" }, codes.AlreadyExists, "email"},
 		"bad coach":      {admin, func(r *corev1.CreateStudentRequest) { r.CoachUserId = "x" }, codes.InvalidArgument, "coach_user_id"},
 		"bad birth date": {admin, func(r *corev1.CreateStudentRequest) { r.BirthDate = &commonv1.LocalDate{Year: 2011, Month: 2, Day: 30} }, codes.InvalidArgument, "birth_date"},
 		"no key":         {admin, func(r *corev1.CreateStudentRequest) { r.IdempotencyKey = "" }, codes.InvalidArgument, "idempotency_key"},
@@ -362,6 +373,143 @@ func TestCreateStudent_refusals(t *testing.T) {
 	}
 	if _, err := s.svc.GetDashboard(context.Background(), &corev1.GetDashboardRequest{}); code(err) != codes.Unauthenticated {
 		t.Fatalf("no session: %v", err)
+	}
+}
+
+// Families share addresses (owner, 2026-12-08): a student's contact address may be a staff member's,
+// her guardian's or another student's, and a guardian or staff member may have a student's contact
+// address. Only the address of a student's own sign-in account stays hers.
+func TestSharedAddresses(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	class := s.class("OS 8/9")
+	student := func(n int, first, email string, guardians ...*corev1.NewGuardian) string {
+		t.Helper()
+		out, err := s.svc.CreateStudent(ctx, &corev1.CreateStudentRequest{IdempotencyKey: key(20 + n), FirstName: first, LastName: "Kovac",
+			Locale: "de-CH", Grade: 11, ClassId: class, Email: email, Guardians: guardians})
+		if err != nil {
+			t.Fatalf("%s: %v", first, err)
+		}
+		return out.GetId()
+	}
+	family := "familie.kovac@example.ch"
+	// Milan has the family's address, and so has his guardian Jana, in one request.
+	milan := student(1, "Milan", family, &corev1.NewGuardian{FirstName: "Jana", LastName: "Kovac", Email: family})
+	// His sister Lea shares it; Ivo has his teacher's address.
+	student(2, "Lea", family)
+	student(3, "Ivo", "lukas.meier@example.ch")
+	got, err := s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: milan})
+	if err != nil || got.GetPerson().GetEmail() != family || len(got.GetPerson().GetGuardians()) != 1 || got.GetPerson().GetGuardians()[0].GetEmail() != family {
+		t.Fatalf("Milan: %v, %v", got, err)
+	}
+	// A staff member with a student's contact address is accepted too.
+	if _, err := s.svc.CreateStaff(ctx, &corev1.CreateStaffRequest{IdempotencyKey: key(24), FirstName: "Lea", LastName: "Kovac",
+		Email: "lea.k@example.ch", Locale: "de-CH", Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}}); err != nil {
+		t.Fatal(err)
+	}
+	student(5, "Tara", "lea.k@example.ch")
+	shared := s.id(`SELECT count(*)::text FROM students WHERE email = $1`, family)
+	if shared != "2" {
+		t.Fatalf("%s students with the family's address, want 2", shared)
+	}
+}
+
+// Besides HarmoS 1–11 a student may be in the playgroup year (0) or a voluntary 10th school year (12)
+// (owner, 2026-12-08).
+func TestGrades_playgroupAndTenthYear(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	for i, grade := range []int32{0, 12} {
+		out, err := s.svc.CreateStudent(ctx, &corev1.CreateStudentRequest{IdempotencyKey: key(50 + i), FirstName: "Mia", LastName: "Kovac",
+			Locale: "de-CH", Grade: grade, ClassId: s.class("OS 8/9")})
+		if err != nil {
+			t.Fatalf("grade %d: %v", grade, err)
+		}
+		got, err := s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: out.GetId()})
+		if err != nil || got.GetPerson().GetGrade() != grade {
+			t.Fatalf("grade %d: %v, %v", grade, got, err)
+		}
+	}
+	// The 10th year is past the login grade: she will get a login; the playgroup child will not.
+	d, err := s.svc.GetDashboard(ctx, &corev1.GetDashboardRequest{})
+	if err != nil || d.GetNotInvited() != 2 {
+		t.Fatalf("dashboard: %v, %v", d, err)
+	}
+}
+
+// On the public demo every address entered must be on its mail domain (REQ-TECH-QA-012).
+func TestDemoMailDomain(t *testing.T) {
+	s := newSiteOn(t, "demo.schulkern.test")
+	ctx := s.as("UP-09")
+	class := s.class("OS 8/9")
+	refused := func(what string, err error) {
+		t.Helper()
+		if code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "mail_domain:demo.schulkern.test" {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	_, err := s.svc.CreateStudent(ctx, &corev1.CreateStudentRequest{IdempotencyKey: key(30), FirstName: "Milan", LastName: "Kovac",
+		Locale: "de-CH", Grade: 11, ClassId: class,
+		Guardians: []*corev1.NewGuardian{{FirstName: "Jana", LastName: "Kovac", Email: "jana.kovac@example.ch"}}})
+	refused("a guardian @example.ch", err)
+	_, err = s.svc.CreateStudent(ctx, &corev1.CreateStudentRequest{IdempotencyKey: key(31), FirstName: "Milan", LastName: "Kovac",
+		Locale: "de-CH", Grade: 11, ClassId: class, Email: "milan@example.org"})
+	refused("a student @example.org", err)
+	_, err = s.svc.CreateStaff(ctx, &corev1.CreateStaffRequest{IdempotencyKey: key(32), FirstName: "Nadia", LastName: "R",
+		Email: "nadia@demo.schulkern.test.example.ch", Locale: "de-CH", Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}})
+	refused("a staff member on a longer domain", err)
+	if n := s.id(`SELECT count(*)::text FROM users WHERE email LIKE '%kovac%' OR email LIKE 'nadia%'`); n != "0" {
+		t.Fatalf("%s accounts written by refused requests", n)
+	}
+	// On the domain (any case) it is saved.
+	if _, err := s.svc.CreateStudent(ctx, &corev1.CreateStudentRequest{IdempotencyKey: key(33), FirstName: "Milan", LastName: "Kovac",
+		Locale: "de-CH", Grade: 11, ClassId: class, Email: "milan@Demo.Schulkern.test",
+		Guardians: []*corev1.NewGuardian{{FirstName: "Jana", LastName: "Kovac", Email: "jana@demo.schulkern.test"}}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Two requests that create the same new guardian at once: the second finds the address taken by an
+// account committed after it looked, and answers ABORTED, so the form sends it again; sent again,
+// it links the account.
+func TestCreateStudent_concurrentNewGuardian(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	bg := context.Background()
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(bg)
+	if _, err := tx.Exec(bg, `INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
+		VALUES ('jana.kovac@example.ch', 'Jana', 'Kovac', $1, 'NOT_INVITED', 'de-CH', $2, $2)`, int32(authz.RoleGuardian), testfx.FixtureStart()); err != nil {
+		t.Fatal(err)
+	}
+	req := &corev1.CreateStudentRequest{IdempotencyKey: key(40), FirstName: "Milan", LastName: "Kovac", Locale: "de-CH", Grade: 11,
+		ClassId: s.class("OS 8/9"), Guardians: []*corev1.NewGuardian{{FirstName: "Jana", LastName: "Kovac", Email: "jana.kovac@example.ch"}}}
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.svc.CreateStudent(ctx, req)
+		done <- err
+	}()
+	testfx.Eventually(t, "the request waits for the other account", func() bool {
+		var waiting int
+		_ = s.pool.QueryRow(bg, `SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting)
+		return waiting > 0
+	})
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; code(err) != codes.Aborted {
+		t.Fatalf("the concurrent request: %v, want ABORTED", err)
+	}
+	created, err := s.svc.CreateStudent(ctx, req)
+	if err != nil {
+		t.Fatalf("sent again: %v", err)
+	}
+	got, err := s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: created.GetId()})
+	if err != nil || len(got.GetPerson().GetGuardians()) != 1 || s.id(`SELECT count(*)::text FROM users WHERE email = 'jana.kovac@example.ch'`) != "1" {
+		t.Fatalf("Milan after the retry: %v, %v", got, err)
 	}
 }
 

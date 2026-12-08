@@ -33,6 +33,8 @@
   "grade.kg": "École enfantine",
   "grade.primary": "{n}e classe",
   "grade.os": "CO {n}",
+  "grade.playgroup": "Groupe de jeu",
+  "grade.tenth": "10e année",
   "status.active": "Actif",
   "status.invited": "Invité",
   "status.notInvited": "Pas encore invité",
@@ -161,5 +163,6 @@
   "error.grade": "Le degré manque.",
   "error.class": "La classe manque.",
   "error.emailTaken": "Cette adresse e-mail appartient déjà à une autre personne.",
+  "error.mailDomain": "Dans la démo, seules les adresses @{domain} sont autorisées.",
   "error.save": "Pas enregistré : le serveur n'a pas répondu. Veuillez enregistrer à nouveau."
 }

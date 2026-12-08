@@ -33,6 +33,8 @@
   "grade.kg": "Scuola dell'infanzia",
   "grade.primary": "{n}a classe",
   "grade.os": "SM {n}",
+  "grade.playgroup": "Gruppo di gioco",
+  "grade.tenth": "10° anno",
   "status.active": "Attivo",
   "status.invited": "Invitato",
   "status.notInvited": "Non ancora invitato",
@@ -161,5 +163,6 @@
   "error.grade": "Manca il livello.",
   "error.class": "Manca la classe.",
   "error.emailTaken": "Questo indirizzo e-mail appartiene già a un'altra persona.",
+  "error.mailDomain": "Nella demo sono ammessi solo indirizzi @{domain}.",
   "error.save": "Non salvato: il server non ha risposto. Salvare di nuovo."
 }

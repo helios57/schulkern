@@ -9,6 +9,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -206,7 +207,8 @@ func (g Parent) Address(child Pupil) string {
 
 // writeRoster writes the roster in the caller's transaction. accounts maps the persona IDs to their
 // accounts, which exist already (Fill and Reset create them first).
-func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[string]string) error {
+// domain moves every address to the public demo's mail domain ("" keeps the seed addresses).
+func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[string]string, domain notify.MailDomain) error {
 	from, to, name := SchoolYear(now)
 	today := now.In(clock.Zurich)
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
@@ -228,7 +230,7 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 			continue
 		}
 		id, err := people.AddStaff(ctx, db, now, people.NewStaff{
-			FirstName: t.FirstName, LastName: t.LastName, Email: address(t.FirstName, t.LastName), Locale: i18n.DeCH,
+			FirstName: t.FirstName, LastName: t.LastName, Email: onDomain(address(t.FirstName, t.LastName), domain), Locale: i18n.DeCH,
 			Roles: authz.RoleTeacher, Status: active, External: imported(t.ExternalID),
 		})
 		if err != nil {
@@ -260,7 +262,7 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 		userID := accounts[pupil.Persona]
 		if userID == "" && pupil.Status != "" {
 			if userID, err = auth.AddUser(ctx, db, now, auth.NewUser{
-				Email: pupil.Email(), FirstName: pupil.FirstName, LastName: pupil.LastName, Roles: authz.RoleStudentOS,
+				Email: onDomain(pupil.Email(), domain), FirstName: pupil.FirstName, LastName: pupil.LastName, Roles: authz.RoleStudentOS,
 				Status: pupil.Status, Locale: locale,
 			}); err != nil {
 				return fmt.Errorf("pupil %s: %w", pupil.ExternalID, err)
@@ -272,7 +274,7 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 		}
 		birth := pupil.BirthDate(from, i)
 		studentID, err := people.AddStudent(ctx, db, now, people.NewStudent{
-			FirstName: pupil.FirstName, LastName: pupil.LastName, BirthDate: &birth, Email: pupil.Email(), Locale: locale,
+			FirstName: pupil.FirstName, LastName: pupil.LastName, BirthDate: &birth, Email: onDomain(pupil.Email(), domain), Locale: locale,
 			UserID: userID, External: imported(pupil.ExternalID),
 			Enrolment: people.Enrolment{From: from, To: to, Grade: pupil.Grade, ClassID: classes[pupil.Class], CoachUserID: coach},
 		})
@@ -286,14 +288,14 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 				glocale = i18n.DeCH
 			}
 			ng := people.NewGuardian{
-				UserID: accounts[g.Persona], FirstName: first, LastName: last, Email: g.Address(pupil), Locale: glocale,
+				UserID: accounts[g.Persona], FirstName: first, LastName: last, Email: onDomain(g.Address(pupil), domain), Locale: glocale,
 				Status: g.Status, Flags: people.DefaultFlags,
 			}
 			if g.Persona != "" {
 				ng.Email = ""
-				ng.External = imported(strings.ToLower(personaEmail(g.Persona)))
+				ng.External = imported(onDomain(strings.ToLower(personaEmail(g.Persona)), domain))
 			} else if !g.Manual {
-				ng.External = imported(g.Address(pupil))
+				ng.External = imported(onDomain(g.Address(pupil), domain))
 			}
 			if _, _, _, err := people.LinkGuardian(ctx, db, now, today, studentID, ng); err != nil {
 				return fmt.Errorf("guardian of %s: %w", pupil.ExternalID, err)

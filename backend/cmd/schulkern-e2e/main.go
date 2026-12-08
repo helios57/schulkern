@@ -85,7 +85,7 @@ func demoReset(ctx context.Context, db *pgx.ConnConfig, blobDir string, c *clock
 	if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, c.Now()); err != nil {
 		return err
 	}
-	return seed.Reset(ctx, conn, blobs, c.Now(), nil)
+	return seed.Reset(ctx, conn, blobs, c.Now(), nil, "")
 }
 
 // testSender is the sender address of every mail of the test build.
