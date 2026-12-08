@@ -13,7 +13,7 @@
 2. **Expected:** Login works through the ingress; the first admin invitation is in Mailpit; default policies exist; the bootstrap Job (`schulkern bootstrap`, idempotent and versioned) has created the database roles and can be run again without a change (the `audit` schema arrives with its first user, `health`, in Phase 6); PostgreSQL is reachable only from the app; the app refuses to start until `SCHULKERN_FIELD_KEYS` is present in the Secret. No operator app account; no personal data in CLI or Job output.
 
 ### `UJ-12.S2` — Upgrade `N → N+1` with Connected Clients
-1. **Action:** At `Sat 07:00` the roll-out the owner approved (tag + digest of `N+1` in `overlays/production`) runs `schulkern backup --tag pre-upgrade` and replaces the pod (`N+1` has an additive migration). `UP-01` is connected and has an unsent draft.
+1. **Action:** At `Sat 07:00` the roll-out the owner approved (the image reference of `N+1` set in the school's installation) runs `schulkern backup --tag pre-upgrade` and replaces the pod (`N+1` has an additive migration). `UP-01` is connected and has an unsent draft.
 2. **Expected:** The migration runs once, no table lock > 2 s, downtime `< 30 s`. `UP-01` reconnects by herself and keeps her draft; no command is applied twice.
 
 ### `UJ-12.S3` — Rollback to the Previous Image

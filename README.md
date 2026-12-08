@@ -11,7 +11,7 @@ QR-bills and privacy — one installation per school, a single Go binary on a 1 
 
 <br>
 
-![Status](https://img.shields.io/badge/status-design%20complete%20·%20pre--code-8A2BE2?style=flat-square)
+![Status](https://img.shields.io/badge/status-phase%201%20·%20core-8A2BE2?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=flat-square&logo=postgresql&logoColor=white)
@@ -297,7 +297,7 @@ schulkern/
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA
 ├── e2e/                Playwright journeys (UJ-01…UJ-18), incl. offline & restart tests
-├── deploy/             container image and Kubernetes manifests (kustomize)
+├── deploy/             container image, Docker Compose for a school's server, Kubernetes manifests (kustomize)
 ├── design/             design system: tokens, components, theme, screens
 └── docs/               architecture · requirements · personas · journeys · plan
 ```
@@ -325,13 +325,13 @@ Slices, milestones and exit checks: [`docs/PLAN.md`](docs/PLAN.md).
 
 Schulkern is specification-driven and built by Claude Code: **if it isn't in a journey, it doesn't get built.** Users steer it with feedback on the test builds; each item becomes a requirement, a journey step and a matrix row ([conventions](docs/requirements/README.md), [`AGENTS.md`](AGENTS.md)).
 
-> **Privacy hygiene:** this repository must never contain real school names, domains, IBANs, credentials or personal data. All examples use the fictitious *Spiel-Schule* and `@example.ch` addresses.
+> **Privacy hygiene:** this repository must never contain real school names, domains, IBANs, credentials or personal data. All examples use the fictitious *Spiel-Schule* and `@example.ch` addresses; the public demo's personas have fictional role addresses on its own domain. A privacy gate checks every commit ([`AGENTS.md`](AGENTS.md) §9).
 
 ---
 
 <div align="center">
 
 **MIT licensed** · see [LICENSE](LICENSE)<br>
-<sub>The repository stays private until the partner school approves open-sourcing.</sub>
+<sub>Public since 2026-12-08, with the partner school's approval.</sub>
 
 </div>
