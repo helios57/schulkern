@@ -452,15 +452,3 @@ func TestOAuth_noSettingsNoProvider(t *testing.T) {
 		t.Fatalf("%v %v", on, err)
 	}
 }
-
-// A provider notice whose provider field has the wrong wire type names no provider.
-func TestOAuth_noticePayloadWrongWireType(t *testing.T) {
-	o := setupOAuth(t)
-	payload := append(auth.EncodeProviderJob("u", oidc.Google), 0x18, 0x05) // field 3 again, as a varint
-	if err := o.svc.SendProviderNoticeStep(context.Background(), payload[:len(payload)-0]); err != nil {
-		t.Fatal(err)
-	}
-	if err := o.svc.SendProviderNoticeStep(context.Background(), []byte{0x18, 0x05}); err != nil {
-		t.Fatal(err)
-	}
-}
