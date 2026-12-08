@@ -36,7 +36,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+          # A published release records its own commit; a manual run records the commit it runs on
+          # (an older release may predate these scripts) and attaches the videos to the named release.
+          ref: ${{ github.event.release.tag_name || github.sha }}
           persist-credentials: false
       # As in gates.yml: the server's /readyz wants more free disk than the hosted runner has.
       - name: Free disk space
