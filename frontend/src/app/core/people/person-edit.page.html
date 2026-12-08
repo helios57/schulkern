@@ -100,6 +100,11 @@
             data-e2e="people.edit.email"
           />
         </sk-field>
+        @if (p.signInEmail) {
+          <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="people.edit.signInEmail">
+            {{ i18n.t('people.edit.signInNote', { email: p.signInEmail }) }}
+          </p>
+        }
         <p class="sk-sm sk-muted sk-m0" data-e2e="people.edit.source">
           @if (p.imported) {
             {{ i18n.t('people.edit.importNote', { id: p.externalId }) }}

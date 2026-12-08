@@ -715,6 +715,17 @@ func TestChanges_withoutASession(t *testing.T) {
 // the corrections locked first, the removal would hold the correction while waiting for the
 // student, and the correction below would wait for it: PostgreSQL would abort one of them.
 func TestCorrections_lockTheStudentFirst(t *testing.T) {
+	// The sync writes a field without a correction (it locks the student by changing it) and the
+	// corrected field itself (only the student lock that WriteFromSource takes first orders it).
+	for _, c := range []struct{ field, value, last string }{
+		{"last_name", "Keller-Graf", "Keller-Graf"},
+		{"first_name", "Norah", "Keller"},
+	} {
+		t.Run(c.field, func(t *testing.T) { lockTheStudentFirst(t, c.field, c.value, c.last) })
+	}
+}
+
+func lockTheStudentFirst(t *testing.T, field, value, last string) {
 	s := newSite(t)
 	bg := context.Background()
 	nora := s.nora()
@@ -731,7 +742,7 @@ func TestCorrections_lockTheStudentFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = sync.Rollback(bg) }()
-	if _, err := people.WriteFromSource(bg, sync, nora, "last_name", "Keller-Graf"); err != nil {
+	if _, err := people.WriteFromSource(bg, sync, nora, field, value); err != nil {
 		t.Fatal(err)
 	}
 
@@ -770,7 +781,7 @@ func TestCorrections_lockTheStudentFirst(t *testing.T) {
 
 	// The sync goes on with a correction of the same student and commits.
 	birth := time.Date(2012, 3, 14, 0, 0, 0, 0, time.UTC)
-	if _, err := people.UpdateStudent(bg, sync, s.clock.Now(), actor, nora, people.StudentChange{FirstName: "Norà", LastName: "Keller-Graf",
+	if _, err := people.UpdateStudent(bg, sync, s.clock.Now(), actor, nora, people.StudentChange{FirstName: "Norà", LastName: last,
 		BirthDate: &birth, Email: "nora.keller@example.ch", Locale: "de-CH", Reasons: map[string]string{"first_name": "Akzent"}}); err != nil {
 		t.Fatalf("the correction during the removal: %v", err)
 	}
@@ -781,7 +792,32 @@ func TestCorrections_lockTheStudentFirst(t *testing.T) {
 	if result != nil {
 		t.Fatalf("the removal: %v", result)
 	}
-	if p := s.person(nora); p.GetFirstName() != "Norah" || len(p.GetCorrections()) != 0 || p.GetLastName() != "Keller-Graf" {
+	if p := s.person(nora); p.GetFirstName() != "Norah" || len(p.GetCorrections()) != 0 || p.GetLastName() != last {
 		t.Fatalf("after both: %v", p)
+	}
+}
+
+// The contact address is the student's own: a student without one shows none (her sign-in
+// address is its own field), and saving another field leaves it empty.
+func TestUpdateStudent_keepsTheContactAddressApart(t *testing.T) {
+	s := newSite(t)
+	robin := s.student("Robin", "Portmann")
+	if _, err := s.pool.Exec(context.Background(), `UPDATE students SET email = NULL WHERE student_id = $1::uuid`, robin); err != nil {
+		t.Fatal(err)
+	}
+	p := s.person(robin)
+	if p.GetEmail() != "" || p.GetSignInEmail() != "robin.portmann@example.ch" {
+		t.Fatalf("Robin's addresses: %q, %q", p.GetEmail(), p.GetSignInEmail())
+	}
+	// The form sends what it shows: no contact address, and another language.
+	if _, err := s.svc.UpdateStudent(s.as("UP-09"), &corev1.UpdateStudentRequest{IdempotencyKey: key(1), Id: robin, FirstName: p.GetFirstName(),
+		LastName: p.GetLastName(), BirthDate: p.GetBirthDate(), Email: p.GetEmail(), Locale: "fr-CH"}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM students WHERE student_id = $1::uuid AND email IS NULL AND preferred_locale = 'fr-CH'`, robin); n != 1 {
+		t.Fatal("saving the language changed the contact address")
+	}
+	if n := s.count(`SELECT count(*) FROM users WHERE email = 'robin.portmann@example.ch'`); n != 1 {
+		t.Fatal("the sign-in address changed")
 	}
 }

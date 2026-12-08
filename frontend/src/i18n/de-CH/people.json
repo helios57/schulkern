@@ -209,5 +209,7 @@
   "audit.flagsChanged": "Rechte von {name} für {child}: {rights}",
   "audit.unlinked": "{name} von {child} gelöst",
   "audit.locked": "Konto von {name} gesperrt",
-  "audit.unlocked": "Konto von {name} entsperrt"
+  "audit.unlocked": "Konto von {name} entsperrt",
+  "field.signInEmail": "Anmeldeadresse",
+  "edit.signInNote": "Anmeldeadresse des Kontos: {email}. Sie bleibt, wenn sich die E-Mail-Adresse oben ändert."
 }

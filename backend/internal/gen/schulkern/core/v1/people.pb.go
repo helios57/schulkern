@@ -983,7 +983,10 @@ type Person struct {
 	// The record comes from the roster.
 	Imported bool `protobuf:"varint,23,opt,name=imported,proto3" json:"imported,omitempty"`
 	// The local corrections of imported fields, in the order of the form.
-	Corrections   []*Correction `protobuf:"bytes,24,rep,name=corrections,proto3" json:"corrections,omitempty"`
+	Corrections []*Correction `protobuf:"bytes,24,rep,name=corrections,proto3" json:"corrections,omitempty"`
+	// Students: the sign-in address of the own account ("" without one). email is the student's
+	// contact address, which a correction changes; the sign-in address is not changed by it.
+	SignInEmail   string `protobuf:"bytes,25,opt,name=sign_in_email,json=signInEmail,proto3" json:"sign_in_email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1184,6 +1187,13 @@ func (x *Person) GetCorrections() []*Correction {
 		return x.Corrections
 	}
 	return nil
+}
+
+func (x *Person) GetSignInEmail() string {
+	if x != nil {
+		return x.SignInEmail
+	}
+	return ""
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -2864,7 +2874,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x10GetPersonRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"F\n" +
 	"\x11GetPersonResponse\x121\n" +
-	"\x06person\x18\x01 \x01(\v2\x19.schulkern.core.v1.PersonR\x06person\"\xf2\a\n" +
+	"\x06person\x18\x01 \x01(\v2\x19.schulkern.core.v1.PersonR\x06person\"\x96\b\n" +
 	"\x06Person\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1d.schulkern.core.v1.PersonKindR\x04kind\x12\x1d\n" +
@@ -2896,7 +2906,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\bcoachees\x18\x15 \x01(\x05R\bcoachees\x12(\n" +
 	"\x10class_teacher_of\x18\x16 \x03(\tR\x0eclassTeacherOf\x12\x1a\n" +
 	"\bimported\x18\x17 \x01(\bR\bimported\x12?\n" +
-	"\vcorrections\x18\x18 \x03(\v2\x1d.schulkern.core.v1.CorrectionR\vcorrections\"\xb8\x01\n" +
+	"\vcorrections\x18\x18 \x03(\v2\x1d.schulkern.core.v1.CorrectionR\vcorrections\x12\"\n" +
+	"\rsign_in_email\x18\x19 \x01(\tR\vsignInEmail\"\xb8\x01\n" +
 	"\n" +
 	"Correction\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x14\n" +

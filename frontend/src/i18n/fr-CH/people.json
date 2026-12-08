@@ -209,5 +209,7 @@
   "audit.flagsChanged": "Droits de {name} pour {child} : {rights}",
   "audit.unlinked": "Lien de {name} avec {child} supprimé",
   "audit.locked": "Compte de {name} bloqué",
-  "audit.unlocked": "Compte de {name} débloqué"
+  "audit.unlocked": "Compte de {name} débloqué",
+  "field.signInEmail": "Adresse de connexion",
+  "edit.signInNote": "Adresse de connexion du compte : {email}. Elle reste la même si l'adresse e-mail ci-dessus change."
 }

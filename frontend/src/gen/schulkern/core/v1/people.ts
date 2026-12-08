@@ -275,6 +275,11 @@ export interface Person {
   imported: boolean;
   /** The local corrections of imported fields, in the order of the form. */
   corrections: Correction[];
+  /**
+   * Students: the sign-in address of the own account ("" without one). email is the student's
+   * contact address, which a correction changes; the sign-in address is not changed by it.
+   */
+  signInEmail: string;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -2013,6 +2018,7 @@ function createBasePerson(): Person {
     classTeacherOf: [],
     imported: false,
     corrections: [],
+    signInEmail: "",
   };
 }
 
@@ -2093,6 +2099,9 @@ export const Person: MessageFns<Person> = {
     }
     for (const v of message.corrections) {
       Correction.encode(v!, writer.uint32(194).fork()).join();
+    }
+    if (message.signInEmail !== "") {
+      writer.uint32(202).string(message.signInEmail);
     }
     return writer;
   },
@@ -2312,6 +2321,14 @@ export const Person: MessageFns<Person> = {
             message.corrections.push(Correction.decode(reader, reader.uint32()));
             continue;
           }
+          case 25: {
+            if (tag !== 202) {
+              break;
+            }
+
+            message.signInEmail = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2406,6 +2423,11 @@ export const Person: MessageFns<Person> = {
       corrections: globalThis.Array.isArray(object?.corrections)
         ? object.corrections.map((e: any) => Correction.fromJSON(e))
         : [],
+      signInEmail: isSet(object.signInEmail)
+        ? globalThis.String(object.signInEmail)
+        : isSet(object.sign_in_email)
+        ? globalThis.String(object.sign_in_email)
+        : "",
     };
   },
 
@@ -2483,6 +2505,9 @@ export const Person: MessageFns<Person> = {
     if (message.corrections?.length) {
       obj.corrections = message.corrections.map((e) => Correction.toJSON(e));
     }
+    if (message.signInEmail !== "") {
+      obj.signInEmail = message.signInEmail;
+    }
     return obj;
   },
 
@@ -2519,6 +2544,7 @@ export const Person: MessageFns<Person> = {
     message.classTeacherOf = object.classTeacherOf?.map((e) => e) || [];
     message.imported = object.imported ?? false;
     message.corrections = object.corrections?.map((e) => Correction.fromPartial(e)) || [];
+    message.signInEmail = object.signInEmail ?? "";
     return message;
   },
 };

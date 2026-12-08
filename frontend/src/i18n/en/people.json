@@ -209,5 +209,7 @@
   "audit.flagsChanged": "Rights of {name} for {child}: {rights}",
   "audit.unlinked": "{name} unlinked from {child}",
   "audit.locked": "Account of {name} locked",
-  "audit.unlocked": "Account of {name} unlocked"
+  "audit.unlocked": "Account of {name} unlocked",
+  "field.signInEmail": "Sign-in address",
+  "edit.signInNote": "Sign-in address of the account: {email}. It stays the same when the email address above changes."
 }

@@ -288,6 +288,9 @@ type Person struct {
 	SecondFactor        bool
 	LastSignInAt        *time.Time
 	Guardians           []Guardian
+	// SignInEmail is a student's account address ("" without an account); Email is her contact
+	// address (DATA-MODEL §1.9), which a correction changes and the account's never.
+	SignInEmail string
 }
 
 // Guardian is a student's guardian with the rights granted for her.
@@ -334,7 +337,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	var email *string
 	var lastSignIn *time.Time
 	err := db.QueryRow(ctx, `
-		SELECT s.first_name, s.last_name, s.birth_date, coalesce(s.email::text, u.email::text), s.preferred_locale,
+		SELECT s.first_name, s.last_name, s.birth_date, s.email::text, coalesce(u.email::text, ''), s.preferred_locale,
 		       coalesce(s.external_id, ''), s.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), s.created_at,
 		       coalesce(e.grade, -1), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL,
@@ -348,7 +351,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		LEFT JOIN users ct ON ct.user_id = c.class_teacher_user_id
 		`+coachJoin+`
 		WHERE s.student_id = $3::uuid`, today.Format(time.DateOnly), LoginGrade, id).Scan(
-		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.CreatedByName, &p.CreatedAt,
+		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.SignInEmail, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.CreatedByName, &p.CreatedAt,
 		&p.Grade, &p.ClassName, &p.ClassTeacherName, &p.CoachName, &p.CoachIsClassTeacher, &status, &p.HasAccount, &lastSignIn,
 		&p.SecondFactor)
 	if errors.Is(err, pgx.ErrNoRows) {

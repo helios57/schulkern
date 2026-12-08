@@ -209,5 +209,7 @@
   "audit.flagsChanged": "Diritti di {name} per {child}: {rights}",
   "audit.unlinked": "Collegamento di {name} con {child} rimosso",
   "audit.locked": "Account di {name} bloccato",
-  "audit.unlocked": "Account di {name} sbloccato"
+  "audit.unlocked": "Account di {name} sbloccato",
+  "field.signInEmail": "Indirizzo di accesso",
+  "edit.signInNote": "Indirizzo di accesso dell'account: {email}. Resta invariato se cambia l'indirizzo e-mail sopra."
 }

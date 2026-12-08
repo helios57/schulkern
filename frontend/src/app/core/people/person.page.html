@@ -142,6 +142,10 @@
               >
             }
           </dd>
+          @if (student() && p.signInEmail) {
+            <dt>{{ i18n.t('people.field.signInEmail') }}</dt>
+            <dd class="sk-wrap-anywhere" data-e2e="people.person.signInEmail">{{ p.signInEmail }}</dd>
+          }
           <dt>{{ i18n.t('people.field.language') }}</dt>
           <dd data-e2e="people.person.language">{{ language(p) }}</dd>
           <dt>{{ i18n.t('people.field.externalId') }}</dt>

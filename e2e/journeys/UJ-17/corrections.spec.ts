@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { signIn } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-17: corrections, guardians, locks (slice 1A.2). The school admin signs in for real; the guardians
@@ -59,8 +59,8 @@ async function newestAudit(page: Page) {
 }
 
 test.describe('UJ-17 the office: corrections, guardians, locks', () => {
-  test('an imported field is corrected with a reason @UJ-17.S5 @phone', async ({ page, server, mail, shot }) => {
-    await signIn(page, server, mail, karin.email);
+  test('an imported field is corrected with a reason @UJ-17.S5 @phone', async ({ page, server, shot }) => {
+    await useSession(page, 'karin');
     await openStudent(page, nora.name);
     await expect(page.getByTestId('people.person.override.first_name')).toHaveCount(0);
     await shot('UJ-17.S5', 'PersonDetail');
@@ -111,8 +111,8 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await shot('UJ-17.S5', 'Dashboard');
   });
 
-  test('a local correction is removed @UJ-17.S6', async ({ page, server, mail, shot }) => {
-    await signIn(page, server, mail, karin.email);
+  test('a local correction is removed @UJ-17.S6', async ({ page, shot }) => {
+    await useSession(page, 'karin');
     await openStudent(page, nora.name);
     await correctNora(page, reason);
     await page.getByTestId('people.edit.save').click();
@@ -136,8 +136,8 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await expect(entry.getByTestId('people.dashboard.audit.override')).toHaveCount(0);
   });
 
-  test('without a reason and a last name nothing is saved @UJ-17.E1', async ({ page, server, mail, shot }) => {
-    await signIn(page, server, mail, karin.email);
+  test('without a reason and a last name nothing is saved @UJ-17.E1', async ({ page, shot }) => {
+    await useSession(page, 'karin');
     await openStudent(page, nora.name);
     await correctNora(page, null);
     await page.getByTestId('people.edit.lastName').fill('');
@@ -173,7 +173,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await expect(child.getByTestId('shell.child.name')).toHaveText([elin.name]);
     await expect(child.getByTestId('shell.child.infoOnly')).toHaveCount(0);
 
-    await signIn(page, server, mail, karin.email);
+    await useSession(page, 'karin');
     await openStudent(page, elin.name);
     const box = page.getByTestId('people.person.guardian').filter({ hasText: stefan.name });
     await box.getByTestId('people.person.guardian.edit').click();
@@ -237,7 +237,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await expect(names).toHaveText(own);
 
     // By mistake, the school admin links Mirjam to Elin.
-    await signIn(page, server, mail, karin.email);
+    await useSession(page, 'karin');
     await openStudent(page, elin.name);
     await page.getByTestId('people.person.guardian.link').click();
     await page.getByTestId('people.rights.firstName').fill(mirjam.firstName);
@@ -270,7 +270,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     const robinPage = await newPage();
     await signIn(robinPage, server, mail, robin.email);
 
-    await signIn(page, server, mail, karin.email);
+    await useSession(page, 'karin');
     await openStudent(page, robin.name);
     await expect(page.getByTestId('people.person.account.status')).toHaveText('Aktiv');
     await page.getByTestId('people.person.lock').click();
