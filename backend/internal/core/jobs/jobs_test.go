@@ -398,6 +398,13 @@ func TestRun_runsAJobAfterWakeAndEndsWithItsContext(t *testing.T) {
 		ran <- struct{}{}
 		return nil
 	})
+	firstLook := make(chan struct{}, 1)
+	runner.OnStep(func() {
+		select {
+		case firstLook <- struct{}{}:
+		default:
+		}
+	})
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() {
@@ -405,11 +412,15 @@ func TestRun_runsAJobAfterWakeAndEndsWithItsContext(t *testing.T) {
 		close(stopped)
 	}()
 
+	// The loop's first look (it finds nothing) is over: from here it waits for PollInterval or a
+	// Wake, so only the Wake can run the job within the patience below.
+	<-firstLook
 	enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.note"})
 	runner.Wake()
 	// Polled, not a fixed deadline: on a loaded machine the database round trips of a -race run
-	// take longer than any constant. A missed Wake would still fail, as the poll interval is 10 s.
-	testfx.Eventually(t, "the job runs after Wake (the poll interval is longer than this test waits)", func() bool {
+	// take longer than a short constant, so the patience is generous but clearly below the poll
+	// interval (10 s): without Wake the job would not run before the next look and this fails.
+	testfx.EventuallyWithin(t, jobs.PollInterval/2, "the job runs after Wake (the next look is PollInterval away)", func() bool {
 		select {
 		case <-ran:
 			return true
