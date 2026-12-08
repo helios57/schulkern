@@ -68,8 +68,9 @@ func cut(entry string) (string, string, bool) {
 // Reset restores the demo seed in one transaction (UJ-13.S6): the school's settings and theme, every
 // persona of the seed active with its seed values (a persona bound to a tester takes the tester's
 // address), no other account, and no session, sign-in link or second factor except the testers'.
-// Kept: feedback_items with their images (their senders are personas or testers, whose rows stay)
-// and the testers' sessions and second factors. A second run changes nothing more. It refuses a
+// Kept: feedback_items with their images (their senders are personas, whose accounts stay: a
+// persona's account is the one demo_personas names, also after its tester left or changed her
+// address) and the testers' sessions and second factors. A second run changes nothing more. It refuses a
 // database that `schulkern init` initialised (ErrNotDemo). now is the instant of the clock.
 func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) error {
 	err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
@@ -89,25 +90,76 @@ func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) 
 		if _, err := tx.Exec(ctx, `UPDATE school_settings SET theme = NULL`); err != nil {
 			return err
 		}
-		// Never nil: ANY(NULL) would match nothing, and NOT of it would delete nothing.
-		kept, bound := []string{}, []string{}
-		for _, p := range People() {
-			email, tester := p.Email, false
-			if address, ok := testers[p.Persona]; ok {
-				email, tester = address, true
+		// A persona keeps its account (and so its sender's feedback): found in demo_personas, else,
+		// before the first reset that filled it, by the bound or the persona's own address.
+		people := People()
+		found, claimed := map[string]string{}, map[string]bool{}
+		rows, err := tx.Query(ctx, `SELECT persona, user_id::text FROM demo_personas`)
+		if err != nil {
+			return err
+		}
+		known, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct{ Persona, ID string }])
+		if err != nil {
+			return err
+		}
+		for _, k := range known {
+			if _, ok := ByPersona(k.Persona); ok {
+				found[k.Persona], claimed[k.ID] = k.ID, true
 			}
-			id, err := restore(ctx, tx, now, p, email)
+		}
+		for _, p := range people {
+			if _, ok := found[p.Persona]; ok {
+				continue
+			}
+			for _, email := range []string{testers[p.Persona], p.Email} {
+				if email == "" {
+					continue
+				}
+				var id string
+				err := tx.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, email).Scan(&id)
+				if errors.Is(err, pgx.ErrNoRows) || claimed[id] {
+					continue
+				}
+				if err != nil {
+					return err
+				}
+				found[p.Persona], claimed[id] = id, true
+				break
+			}
+		}
+		// Never nil: ANY(NULL) would match nothing, and NOT of it would delete nothing.
+		kept := []string{}
+		for id := range claimed {
+			kept = append(kept, id)
+		}
+		// Accounts outside the seed go, with everything that hangs on them; the personas' accounts
+		// give up their addresses for a moment, so the bindings can move between them.
+		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE NOT (user_id = ANY($1::uuid[]))`, kept); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE users SET email = 'demo-reset+' || user_id::text || '@demo.schulkern.test' WHERE user_id = ANY($1::uuid[])`, kept); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM demo_personas`); err != nil {
+			return err
+		}
+		bound := []string{}
+		for _, p := range people {
+			email, tester := testers[p.Persona]
+			if !tester {
+				email = p.Email
+			}
+			id, err := restore(ctx, tx, now, p, found[p.Persona], email)
 			if err != nil {
 				return fmt.Errorf("%s: %w", p.Persona, err)
 			}
-			kept = append(kept, id)
+			if _, err := tx.Exec(ctx, `INSERT INTO demo_personas (persona, user_id) VALUES ($1, $2::uuid)`, p.Persona, id); err != nil {
+				return err
+			}
 			if tester {
 				bound = append(bound, id)
 			}
-		}
-		// Accounts outside the seed go, with everything that hangs on them.
-		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE NOT (user_id = ANY($1::uuid[]))`, kept); err != nil {
-			return err
 		}
 		// Everyone but the testers starts signed out and without a second factor.
 		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes"} {
@@ -115,7 +167,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) 
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `
+		_, err = tx.Exec(ctx, `
 			INSERT INTO demo_seed (seeded_at) VALUES ($1)
 			ON CONFLICT (id) DO UPDATE SET seeded_at = EXCLUDED.seeded_at`, now)
 		return err
@@ -129,24 +181,15 @@ func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) 
 	return nil
 }
 
-// restore gives the persona its seed values under the address email and returns its user ID. Its
-// row is found by that address, else by the persona's own address (a tester bound since the last
-// run), else it is created; a row keeps its ID, so the feedback of its sender survives.
-func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, email string) (string, error) {
-	var id string
-	err := tx.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, email).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) && email != p.Email {
-		err = tx.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, p.Email).Scan(&id)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
+// restore gives the persona its seed values under the address email and returns its user ID: the
+// account id if there is one (it keeps its ID, so the feedback of its sender survives), else a new one.
+func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email string) (string, error) {
+	if id == "" {
 		return auth.AddUser(ctx, tx, now, auth.NewUser{
 			Email: email, FirstName: p.FirstName, LastName: p.LastName, Roles: p.Roles, Status: auth.StatusActive, Locale: p.Locale,
 		})
 	}
-	if err != nil {
-		return "", err
-	}
-	_, err = tx.Exec(ctx, `
+	_, err := tx.Exec(ctx, `
 		UPDATE users SET email = $2, first_name = $3, last_name = $4, roles = $5, status = 'ACTIVE', preferred_locale = $6, updated_at = $7
 		WHERE user_id = $1::uuid`, id, email, p.FirstName, p.LastName, int32(p.Roles), string(p.Locale), now)
 	return id, err

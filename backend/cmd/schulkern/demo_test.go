@@ -198,9 +198,37 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 		count(t, pool, `SELECT count(*) FROM auth_sessions`) != 1 {
 		t.Fatalf("a second run: %d\n%s", again.code, again.output())
 	}
+
+	// The tester list changes: her persona goes to tester B, then to nobody. Her account stays the
+	// persona's (the same ID under the new address), so her feedback stays both times.
+	var karin string
+	if err := pool.QueryRow(ctx, `SELECT f.user_id::text FROM feedback_items f JOIN users u USING (user_id) WHERE u.email = $1`, tester).Scan(&karin); err != nil {
+		t.Fatal(err)
+	}
+	keptFeedback := func(r result, email string) {
+		t.Helper()
+		if r.code != 0 {
+			t.Fatalf("demo-reset: %d\n%s", r.code, r.output())
+		}
+		if n := count(t, pool, `SELECT count(*) FROM feedback_items f JOIN users u USING (user_id)
+			WHERE u.user_id = $1::uuid AND u.email = $2 AND f.image_sha256 IS NOT NULL`, karin, email); n != 1 {
+			t.Fatalf("the tester's feedback after the tester list changed: %d items under the persona's account, want 1", n)
+		}
+		if n := count(t, pool, `SELECT count(*) FROM feedback_items`); n != 2 {
+			t.Fatalf("%d feedback items after the tester list changed, want 2", n)
+		}
+		if n := count(t, pool, `SELECT count(*) FROM users`); n != len(seed.People()) {
+			t.Fatalf("%d accounts after the tester list changed, want %d", n, len(seed.People()))
+		}
+	}
+	other := tagged("karin.zweite@demo.schulkern.test", mine)
+	moved := schulkern(t, bin, resetEnv(db, other+":"+seed.Karin.Persona), "demo-reset")
+	keptFeedback(moved, other)
+	unbound := schulkern(t, bin, resetEnv(db, ""), "demo-reset")
+	keptFeedback(unbound, seed.Karin.Email)
 	stopped := s.stop()
-	noPersonalData(t, first, night, again, stopped)
-	for _, r := range []result{first, night, again} {
+	noPersonalData(t, first, night, again, moved, unbound, stopped)
+	for _, r := range []result{first, night, again, moved, unbound} {
 		if strings.Contains(r.output(), mine) {
 			t.Fatalf("an output names an address:\n%s", r.output())
 		}

@@ -35,8 +35,8 @@
 2. **Expected:** The export lists the open item with all stored fields and a link to the image. After closing, the item carries the commit reference and is no longer in the export of open items.
 
 ### `UJ-13.S6` — Nightly Reset Keeps Feedback and Testers
-1. **Action:** The nightly reset `schulkern demo-reset` runs on the test instance (`clock.Clock`; the CronJob of `deploy/k8s/components/demo` at 03:00 Europe/Zurich); before it, the name of a seeded demo person was changed (from Phase 1 through the people service), a demo visitor signed in as `UP-01`, and `UP-09` (tester) and that visitor each sent one feedback item with an image.
-2. **Expected:** Domain tables are back at the demo seed (the changed name is gone, every persona is active again); both feedback items with their images, `UP-09`'s tester account, her second factor and her sessions survive; the demo visitor's session has ended. A second run changes nothing more.
+1. **Action:** The nightly reset `schulkern demo-reset` runs on the test instance (`clock.Clock`; the CronJob of `deploy/k8s/overlays/test`, component `demo-reset`, at 03:00 Europe/Zurich); before it, the name of a seeded demo person was changed (from Phase 1 through the people service), a demo visitor signed in as `UP-01`, and `UP-09` (tester) and that visitor each sent one feedback item with an image.
+2. **Expected:** Domain tables are back at the demo seed (the changed name is gone, every persona is active again); both feedback items with their images, `UP-09`'s tester account, her second factor and her sessions survive; the demo visitor's session has ended. A second run changes nothing more. When `SCHULKERN_TESTERS` then binds `UP-09` to another address, and later to nobody, her feedback item stays after each reset, under the persona's same account with the address of the new binding.
 
 ### `UJ-13.S7` — Screenshot Gallery of a Build
 1. **Action:** A tester opens `/gallery/<sha>/` of the running test build.

@@ -1,8 +1,11 @@
 # The public demo instance (REQ-TECH-QA-012): a test instance with SCHULKERN_DEMO=1. Visitors pick a
-# demo profile on /demo and are signed in as that persona without password, link or second factor;
-# the nightly reset (component demo-reset, 03:00 Europe/Zurich) restores the demo seed and keeps the
-# feedback. The hosting side includes this component in its test overlay:
+# demo profile on /demo and are signed in as that persona without password, link or second factor.
+# This component only sets the switch: the demo is overlays/test (which already brings the nightly
+# reset, component demo-reset, 03:00 Europe/Zurich, that restores the demo seed and keeps the
+# feedback) plus this component. The hosting side's demo overlay:
 #
+#   resources:
+#     - <path to this repository>/deploy/k8s/overlays/test
 #   components:
 #     - <path to this repository>/deploy/k8s/components/demo
 #
@@ -17,8 +20,6 @@
 # never belongs in overlays/production.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
-components:
-  - ../demo-reset
 patches:
   - target:
       kind: ConfigMap

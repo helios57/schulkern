@@ -5,7 +5,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-# The nightly reset of the demo seed (slice K10). The public demo instance includes components/demo instead.
+# The nightly reset of the demo seed (slice K10). The public demo instance is this overlay plus components/demo,
+# which only sets SCHULKERN_DEMO=1.
 components:
   - ../../components/demo-reset
 images:
