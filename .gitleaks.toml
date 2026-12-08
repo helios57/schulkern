@@ -15,8 +15,8 @@ paths = [
   '''(^|/)backend/web/dist/''',
   '''(^|/)e2e/(test-results|playwright-report|gallery|\.bin)/''',
   '''(^|/)ci/\.out/''',
-  '''^\.worktrees/''',
-  '''^gates-[A-Za-z0-9._-]*\.log$''',
+  '''(^|/)\.worktrees/''',
+  '''(^|/)gates-[A-Za-z0-9._-]*\.log$''',
   '''(^|/)package-lock\.json$''',
   '''(^|/)go\.sum$''',
 ]

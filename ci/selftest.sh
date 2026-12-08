@@ -1196,6 +1196,44 @@ if grep -qi "zebra${f}ink-geheim" "$TMP/out.txt"; then
   bad=1
 fi
 rm -f "$T/docs/zebra${f}ink-geheim.md"
+# A file line that starts with `++` shows up as `+++ …` in the diff: judged, never taken for a header.
+printf '++ %s\nsecond line %s\n' "$term" "$term" > "$PG/plus.txt"
+pgit add .
+must_fail "privacy --staged: a file line that starts with ++" 'privacy: plus\.txt:1: denylist pattern #1$' privacy_staged "$privacy_list"
+if ! grep -qE 'privacy: plus\.txt:2: denylist pattern #1$' "$TMP/out.txt" || grep -qi "zebra${f}ink" "$TMP/out.txt"; then
+  echo "selftest: privacy --staged misses the second hit line or prints the term after a ++ line"
+  bad=1
+fi
+pgit reset -q --hard
+rm -f "$PG/plus.txt"
+# UTF-16 text and binaries interleave NULs with the letters.
+node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿" + process.argv[2] + "\n", "utf16le"))' "$PG/u16.txt" "$term"
+pgit add .
+must_fail "privacy --staged: a UTF-16 file" 'privacy: u16\.txt:[0-9]+: denylist pattern #1$' privacy_staged "$privacy_list"
+pgit reset -q --hard
+rm -f "$PG/u16.txt"
+printf 'bin\000 %s \n' "$term" > "$T/docs/selftest-bin.bin"
+must_fail "privacy: a binary file in the tree" 'privacy: docs/selftest-bin\.bin:1: denylist pattern #1$' privacy "$privacy_list"
+rm -f "$T/docs/selftest-bin.bin"
+node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿" + process.argv[2] + "\n", "utf16le"))' "$T/docs/selftest-u16.txt" "$term"
+must_fail "privacy: a UTF-16 file in the tree" 'privacy: docs/selftest-u16\.txt:1: denylist pattern #1$' privacy "$privacy_list"
+rm -f "$T/docs/selftest-u16.txt"
+# The full check in a repository without origin/main judges and says that the authors were not.
+PF="$TMP/privfull"
+mkdir -p "$PF"
+(cd "$PF" && unset GIT_DIR GIT_WORK_TREE && git init -q && echo harmless > a.txt && git add . && git -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false commit -q -m base) > /dev/null 2>&1
+privacy_full() { (cd "$PF" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs"); }
+must_pass "privacy: the full check without origin/main" privacy_full "$privacy_list"
+if ! grep -q "authors not judged" "$TMP/out.txt"; then
+  echo "selftest: the full privacy check does not say that the authors were not judged"
+  bad=1
+fi
+# The commit-msg hook: the message file is judged.
+privacy_msg() { (cd "$PG" && unset GIT_DIR GIT_WORK_TREE && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" sh "$T/ci/hooks/commit-msg" "$TMP/msg.txt"); }
+printf 'feat: something harmless\n' > "$TMP/msg.txt"
+must_pass "privacy commit-msg: a clean message" privacy_msg "$privacy_list"
+printf 'feat: something\n\nabout %s\n' "$term" > "$TMP/msg.txt"
+must_fail "privacy commit-msg: a denylisted term in the message" 'privacy: \(commit message\):3: denylist pattern #1$' privacy_msg "$privacy_list"
 must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 cc=CH

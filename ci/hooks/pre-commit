@@ -1,21 +1,16 @@
 #!/bin/sh
 # The privacy gate on what is about to be committed (AGENTS.md §9): the staged diff only, so it stays
-# fast. Installed by ci/install-hooks.sh. ci/gates.sh runs the full check (tree, commit messages,
-# authors) again; this hook keeps a confidential term from ever reaching a commit, also an agent's.
+# fast. Installed by ci/install-hooks.sh. The commit message is judged by the commit-msg hook; the
+# full tree, all commit messages and the authors of unpushed commits by ci/gates.sh. Together they
+# keep a confidential term from reaching a commit, also an agent's.
 set -eu
-root=$(git rev-parse --show-toplevel)
-list="${HOME:-}/.config/schulkern/making-of-denylist.txt"
-if [ -z "${SCHULKERN_PRIVACY_DENYLIST:-}" ] && [ -f "$list" ]; then
-  SCHULKERN_PRIVACY_DENYLIST=$(cat "$list")
-fi
-export SCHULKERN_PRIVACY_DENYLIST="${SCHULKERN_PRIVACY_DENYLIST:-}"
-if command -v node > /dev/null 2>&1; then
+. "$(dirname "$0")/common.sh"
+if have_node; then
   exec node "$root/ci/check-privacy.mjs" --staged
 fi
-# No Node on the host: one container of the Node image that ci/toolchain/Dockerfile pins, with the
-# diff on stdin (the container needs no git; ci/staged-diff.sh runs the same diff as `--staged`). The status is the checker's (the last command).
-node_image=$(sed -n 's/^FROM \(node:[^ ]*\) AS node$/\1/p' "$root/ci/toolchain/Dockerfile")
-[ -n "$node_image" ] || { echo "pre-commit: no Node image in ci/toolchain/Dockerfile" >&2; exit 1; }
-export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
-sh "$root/ci/staged-diff.sh" |
-  docker run --rm -i -e SCHULKERN_PRIVACY_DENYLIST -v "$root/ci:/ci:ro" "$node_image" node /ci/check-privacy.mjs --patch -
+# No Node on the host: the same diff as --staged (ci/staged-diff.sh), written to a file first so a
+# failing git stops the commit instead of feeding an empty diff to the checker.
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+sh "$root/ci/staged-diff.sh" > "$tmp" || { echo "pre-commit: the staged diff could not be read" >&2; exit 1; }
+docker_check --patch - < "$tmp"

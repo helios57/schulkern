@@ -5,8 +5,11 @@
 // else in ~/.config/schulkern/making-of-denylist.txt (the developer machine).
 //
 //   node ci/check-privacy.mjs                 tracked files, commit messages, unpushed authors
-//   node ci/check-privacy.mjs --staged        the staged diff only (ci/hooks/pre-commit)
+//   node ci/check-privacy.mjs --staged        the staged diff only (ci/hooks/pre-commit); a file is
+//                                             judged as text, binary and UTF-16 content with its NULs
+//                                             removed (a latin1 view), so those do not escape
 //   node ci/check-privacy.mjs --patch <file>  a unified diff or `git log -p` output ("-": stdin)
+//   node ci/check-privacy.mjs --message <f>   a commit message file ("-": stdin; ci/hooks/commit-msg)
 //   node ci/check-privacy.mjs --tree <dir>    every file under <dir> (ci/selftest.sh, no git)
 //   --counts                                  hits per file instead of one line per hit
 //
@@ -176,16 +179,26 @@ const inside = (allowList, line, start, end) =>
 const WINDOW = 20000;
 const OVERLAP = 2000;
 function judgeLine(where, line, author = false) {
+  const start = hits.length;
+  judgeLong(where, line, author);
+  // UTF-16 text and binaries interleave NULs with the letters: judge the line without them too.
+  if (line.includes('\0')) judgeLong(where, line.replace(/\0/g, ''), author);
+  dedupe(start);
+}
+
+// One hit per pattern or shape and line, however many windows or views it showed up in.
+function dedupe(start) {
+  const seen = new Set();
+  const fresh = hits.splice(start).filter((h) => !seen.has(h.what) && seen.add(h.what));
+  hits.push(...fresh);
+}
+
+function judgeLong(where, line, author) {
   if (line.length <= WINDOW) return judgeWindow(where, line, author);
-  const before = hits.length;
   for (let at = 0; ; at += WINDOW - OVERLAP) {
     judgeWindow(where, line.slice(at, at + WINDOW), author);
     if (at + WINDOW >= line.length) break;
   }
-  // One hit per pattern and line, however many windows it showed up in.
-  const seen = new Set();
-  const fresh = hits.splice(before).filter((h) => !seen.has(h.what) && seen.add(h.what));
-  hits.push(...fresh);
 }
 
 function judgeWindow(where, line, author) {
@@ -216,6 +229,9 @@ function judgeText(file, content) {
 }
 
 const isText = (buf) => !buf.subarray(0, 8000).includes(0);
+// What is judged of a file: text as UTF-8, anything else (a binary, UTF-16) as latin1; the NULs
+// are dropped by judgeLine's second view, so the letters of a UTF-16 term stand together.
+const view = (buf) => buf.toString(isText(buf) ? 'utf8' : 'latin1');
 
 // A path that hits is named by its number, so the log never shows its text.
 function judgePath(path, index, label) {
@@ -227,10 +243,13 @@ function judgePath(path, index, label) {
 
 // A failing git call prints a fixed message: the error of execFileSync can carry the output of git
 // (a diff with the very text this check keeps out of logs).
-const git = (...a) => {
+const git = (...a) => gitOr(undefined, ...a);
+// gitOr(fallback, …): with a fallback other than undefined, a failing call returns it (a probe).
+const gitOr = (fallback, ...a) => {
   try {
     return execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
+    if (fallback !== undefined) return fallback;
     console.log('privacy: FAIL: a git call failed (the output of git is never printed)');
     process.exit(1);
   }
@@ -258,6 +277,9 @@ function judgePatch(patch) {
   // a bad path out must never be blocked), anything else is judged by both paths in the header.
   let header = null;
   let deleted = false;
+  // `---` and `+++` are file headers only between `diff --git` and the first hunk: later, a file
+  // line that starts with `++` shows up as `+++ …` and is an added line like any other.
+  let inHeader = false;
   const flush = () => {
     if (header === null) return;
     if (deleted) {
@@ -275,6 +297,7 @@ function judgePatch(patch) {
     if (c) {
       commit = c[1].slice(0, 12);
       inDiff = false;
+      inHeader = false;
       file = `(commit ${commit})`;
       lineNo = 0;
       continue;
@@ -285,10 +308,11 @@ function judgePatch(patch) {
       // file, a binary). Both paths sit in it, so it is judged as one string.
       header = line.slice(11);
       deleted = false;
+      inHeader = true;
       continue;
     }
     if (header !== null && line.startsWith('deleted file mode')) deleted = true;
-    if (inDiff && line.startsWith('+++ ')) {
+    if (inHeader && line.startsWith('+++ ')) {
       // git ends a path with a space by a tab and quotes one with special characters.
       const p = line
         .slice(4)
@@ -298,8 +322,9 @@ function judgePatch(patch) {
       file = pathHit ? `(a path in the patch #${paths})` : p;
       continue;
     }
-    if (inDiff && line.startsWith('--- ')) continue;
+    if (inHeader && line.startsWith('--- ')) continue;
     const h = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(line);
+    if (inDiff && (h || /^(Binary files |GIT binary patch)/.test(line))) inHeader = false;
     if (inDiff && h) {
       lineNo = Number(h[1]);
       continue;
@@ -334,6 +359,10 @@ if (args.includes('--staged')) {
   const f = opt('--patch');
   judgePatch(readFileSync(f === '-' ? 0 : f, 'utf8'));
   scope = 'the patch';
+} else if (opt('--message') !== undefined) {
+  const f = opt('--message');
+  judgeText('(commit message)', readFileSync(f === '-' ? 0 : f, 'utf8'));
+  scope = 'the commit message';
 } else if (opt('--tree') !== undefined) {
   const root = opt('--tree');
   const files = walk(root);
@@ -341,7 +370,7 @@ if (args.includes('--staged')) {
     const rel = relative(root, p).split('\\').join('/');
     const pathHit = judgePath(rel, i + 1, 'file');
     const buf = readFileSync(p);
-    if (isText(buf)) judgeText(pathHit ? `(file #${i + 1})` : rel, buf.toString('utf8'));
+    judgeText(pathHit ? `(file #${i + 1})` : rel, view(buf));
   });
   scope = `${files.length} files`;
 } else {
@@ -351,9 +380,8 @@ if (args.includes('--staged')) {
     const pathHit = judgePath(p, i + 1, 'git ls-files entry');
     if (!existsSync(p) || statSync(p).isDirectory()) return;
     const buf = readFileSync(p);
-    if (!isText(buf)) return;
     judged++;
-    judgeText(pathHit ? `(git ls-files entry #${i + 1})` : p, buf.toString('utf8'));
+    judgeText(pathHit ? `(git ls-files entry #${i + 1})` : p, view(buf));
   });
   // Every commit message on the branch: the history is public once pushed.
   const log = git('log', '--format=%x00%H%n%B');
@@ -365,12 +393,7 @@ if (args.includes('--staged')) {
   }
   // The author and committer lines of the commits not yet on origin/main.
   let authors = 'no origin/main, authors not judged';
-  let hasBase = true;
-  try {
-    git('rev-parse', '--verify', '--quiet', 'origin/main');
-  } catch {
-    hasBase = false;
-  }
+  const hasBase = gitOr(null, 'rev-parse', '--verify', '--quiet', 'origin/main') !== null;
   if (hasBase) {
     const own = git('log', '--format=%H%x09%an <%ae>%x09%cn <%ce>', 'origin/main..HEAD').split('\n').filter(Boolean);
     for (const row of own) {
@@ -380,7 +403,7 @@ if (args.includes('--staged')) {
     }
     authors = `${own.length} unpushed commits' authors`;
   }
-  scope = `${judged} text files, ${messages} commit messages, ${authors}`;
+  scope = `${judged} files, ${messages} commit messages, ${authors}`;
 }
 
 if (counts) {

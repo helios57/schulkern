@@ -1,0 +1,9 @@
+#!/bin/sh
+# The privacy gate on the commit message (AGENTS.md §9); git passes the message file as $1.
+# Installed by ci/install-hooks.sh.
+set -eu
+. "$(dirname "$0")/common.sh"
+if have_node; then
+  exec node "$root/ci/check-privacy.mjs" --message "$1"
+fi
+docker_check --message - < "$1"
