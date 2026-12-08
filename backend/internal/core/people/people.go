@@ -247,6 +247,11 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 // rights and creates no second one (linked is false then). A new link is a row of the link's
 // history, by g.CreatedBy.
 func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, studentID string, g NewGuardian) (guardianID string, created, linked bool, err error) {
+	// The student's row before any account's (the lock order, auth.lockAccount): the link below takes it
+	// through a foreign key anyway, and the roster commit and the invitation wave take students first.
+	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, studentID); err != nil {
+		return "", false, false, fmt.Errorf("people: locking a student: %w", err)
+	}
 	userID := g.UserID
 	if userID == "" {
 		email, err := auth.NormalizeEmail(g.Email)

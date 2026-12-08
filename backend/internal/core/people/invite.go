@@ -67,7 +67,7 @@ func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids
 	}
 	// Students first (key order), then users (the lock order, lockAccount): a roster commit takes them in
 	// the same order, so a wave and a commit that share people cannot each hold one and want the other.
-	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY student_id FOR UPDATE`, valid); err != nil {
+	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY student_id FOR NO KEY UPDATE`, valid); err != nil {
 		return Wave{}, nil, fmt.Errorf("people: locking the invitees: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
@@ -183,7 +183,7 @@ func studentAccount(ctx context.Context, db TxDB, now, today time.Time, studentI
 		FROM students s
 		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
 		WHERE s.student_id = $1::uuid
-		FOR UPDATE OF s`, studentID, today.Format(time.DateOnly), LoginGrade).Scan(&first, &last, &locale, &eligible)
+		FOR NO KEY UPDATE OF s`, studentID, today.Format(time.DateOnly), LoginGrade).Scan(&first, &last, &locale, &eligible)
 	if err != nil {
 		return "", "", fmt.Errorf("people: reading a student to invite: %w", err)
 	}

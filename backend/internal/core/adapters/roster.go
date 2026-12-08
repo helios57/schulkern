@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -128,7 +129,7 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	day := today.Format(time.DateOnly)
 	forUpdate := ""
 	if lock {
-		forUpdate = " FOR UPDATE OF s"
+		forUpdate = " FOR NO KEY UPDATE OF s"
 	}
 	// The school year of today, else the next one (a day-1 import in the summer holidays).
 	err := db.QueryRow(ctx, `
@@ -178,22 +179,9 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	}); err != nil {
 		return nil, fmt.Errorf("adapters: reading students: %w", err)
 	}
-	lockOverrides := ""
-	if lock {
-		lockOverrides = " FOR UPDATE"
-	}
-	rows, err = db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`+lockOverrides)
-	if err != nil {
-		return nil, fmt.Errorf("adapters: reading corrections: %w", err)
-	}
-	var id, field, source, reason string
-	if _, err := pgx.ForEachRow(rows, []any{&id, &field, &source, &reason}, func() error {
-		if st := byID[id]; st != nil {
-			st.corrections[field] = [2]string{source, reason}
-		}
-		return nil
-	}); err != nil {
-		return nil, fmt.Errorf("adapters: reading corrections: %w", err)
+	var id string
+	if err := s.readCorrections(ctx, db, byID, ""); err != nil {
+		return nil, err
 	}
 	rows, err = db.Query(ctx, `
 		SELECT sg.student_id::text, u.email::text FROM student_guardians sg
@@ -210,25 +198,57 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	}); err != nil {
 		return nil, fmt.Errorf("adapters: reading guardians: %w", err)
 	}
-	rows, err = db.Query(ctx, `
-		SELECT lower(o.source_value), lower(u.email::text)
-		FROM field_overrides o JOIN guardians g ON g.guardian_id = o.entity_id JOIN users u ON u.user_id = g.user_id
-		WHERE o.entity = 'GUARDIAN' AND o.field = 'email' AND o.source_value IS NOT NULL`)
-	if err != nil {
-		return nil, fmt.Errorf("adapters: reading corrected addresses: %w", err)
-	}
-	var from, to string
-	if _, err := pgx.ForEachRow(rows, []any{&from, &to}, func() error {
-		s.aliases[from] = to
-		return nil
-	}); err != nil {
-		return nil, fmt.Errorf("adapters: reading corrected addresses: %w", err)
+	if err := s.readAliases(ctx, db, ""); err != nil {
+		return nil, err
 	}
 	if lock {
 		// The staff are read after the commit's accounts are locked (runRoster, lockAccounts).
 		return s, nil
 	}
 	return s, s.readStaff(ctx, db)
+}
+
+// readCorrections reads the local corrections of the students into their snapshot rows; lock is "" or
+// " FOR UPDATE" (a commit takes them after the accounts: the lock order, people.CorrectEmail writes them
+// under its account lock).
+func (s *snapshot) readCorrections(ctx context.Context, db people.TxDB, byID map[string]*student, lock string) error {
+	for _, st := range byID {
+		st.corrections = map[string][2]string{}
+	}
+	rows, err := db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`+lock)
+	if err != nil {
+		return fmt.Errorf("adapters: reading corrections: %w", err)
+	}
+	var id, field, source, reason string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &field, &source, &reason}, func() error {
+		if st := byID[id]; st != nil {
+			st.corrections[field] = [2]string{source, reason}
+		}
+		return nil
+	}); err != nil {
+		return fmt.Errorf("adapters: reading corrections: %w", err)
+	}
+	return nil
+}
+
+// readAliases reads the addresses the mail server refused and the office corrected (see aliases).
+func (s *snapshot) readAliases(ctx context.Context, db people.TxDB, lock string) error {
+	s.aliases = map[string]string{}
+	rows, err := db.Query(ctx, `
+		SELECT lower(o.source_value), lower(u.email::text)
+		FROM field_overrides o JOIN guardians g ON g.guardian_id = o.entity_id JOIN users u ON u.user_id = g.user_id
+		WHERE o.entity = 'GUARDIAN' AND o.field = 'email' AND o.source_value IS NOT NULL`+lock)
+	if err != nil {
+		return fmt.Errorf("adapters: reading corrected addresses: %w", err)
+	}
+	var from, to string
+	if _, err := pgx.ForEachRow(rows, []any{&from, &to}, func() error {
+		s.aliases[from] = to
+		return nil
+	}); err != nil {
+		return fmt.Errorf("adapters: reading corrected addresses: %w", err)
+	}
+	return nil
 }
 
 // readStaff reads the staff of the roster into the snapshot.
@@ -260,9 +280,26 @@ func (s *snapshot) lockAccounts(ctx context.Context, db people.TxDB, emails []st
 	}
 	if _, err := db.Exec(ctx, `
 		SELECT 1 FROM users
-		WHERE external_source = $1 OR email = ANY($2::citext[]) OR user_id IN (SELECT user_id FROM students WHERE user_id IS NOT NULL)
+		WHERE external_source = $1 OR email = ANY($2::citext[])
 		ORDER BY user_id FOR NO KEY UPDATE`, people.SourceRoster, emails); err != nil {
 		return fmt.Errorf("adapters: locking the accounts: %w", err)
+	}
+	// Under the accounts' lock: the corrections (and the aliases they make) of the students, for update. An
+	// alias that came or went since the addresses were worked out names an account that was not locked:
+	// the commit is refused as a conflict and the page sends it again.
+	before := s.aliases
+	byID := map[string]*student{}
+	for _, st := range s.students {
+		byID[st.id] = st
+	}
+	if err := s.readCorrections(ctx, db, byID, " FOR UPDATE"); err != nil {
+		return err
+	}
+	if err := s.readAliases(ctx, db, " FOR UPDATE OF o"); err != nil {
+		return err
+	}
+	if !maps.Equal(before, s.aliases) {
+		return people.ErrConflict
 	}
 	return s.readStaff(ctx, db)
 }

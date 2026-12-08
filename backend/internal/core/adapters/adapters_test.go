@@ -846,8 +846,10 @@ func TestRoster_applyLocksTheAccountsOfTheFilesInKeyOrder(t *testing.T) {
 	ctx := s.as("UP-09")
 	teacher := s.str(`SELECT user_id::text FROM users WHERE email = $1 AND external_source IS DISTINCT FROM $2`, seed.Elena.Email, people.SourceRoster)
 	email := s.str(`SELECT email::text FROM users WHERE user_id = $1::uuid`, teacher)
-	if later := s.num(`SELECT count(*) FROM users WHERE user_id > $1::uuid`, teacher); later == 0 {
-		t.Fatal("no account comes after the teacher's: the probe could not fail")
+	// The probe's accounts: those of the commit's lock set that come after the teacher's (the roster's staff).
+	const later = `SELECT 1 FROM users WHERE user_id > $1::uuid AND external_source = $2`
+	if n := s.num(`SELECT count(*) FROM (`+later+`) x`, teacher, people.SourceRoster); n == 0 {
+		t.Fatal("no account of the lock set comes after the teacher's: the probe could not fail")
 	}
 	students := "external_id,first_name,last_name,birth_date,grade,class,guardian1_first_name,guardian1_last_name,guardian1_email," +
 		"guardian2_first_name,guardian2_last_name,guardian2_email,password\n" +
@@ -872,7 +874,7 @@ func TestRoster_applyLocksTheAccountsOfTheFilesInKeyOrder(t *testing.T) {
 	testfx.Eventually(t, "the commit waits for the teacher's row", func() bool {
 		return s.num(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) > 0
 	})
-	if _, err := tx.Exec(bg, `SELECT 1 FROM users WHERE user_id > $1::uuid FOR UPDATE NOWAIT`, teacher); err != nil {
+	if _, err := tx.Exec(bg, later+` FOR UPDATE NOWAIT`, teacher, people.SourceRoster); err != nil {
 		t.Fatalf("the commit already held an account after the teacher's: %v", err)
 	}
 	if err := tx.Commit(bg); err != nil {

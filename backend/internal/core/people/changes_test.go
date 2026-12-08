@@ -821,3 +821,40 @@ func TestUpdateStudent_keepsTheContactAddressApart(t *testing.T) {
 		t.Fatal("the sign-in address changed")
 	}
 }
+
+// Linking a guardian by hand locks the student's row before the guardian's account (the lock order of the
+// auth tables): the roster commit and an invitation wave take students first, and the link's own foreign
+// key takes the student's row anyway. While the student's row is held, the link waits at it and has
+// locked no account yet (the holder's NOWAIT probe of the guardian's account succeeds).
+func TestLinkGuardian_locksTheStudentBeforeTheAccount(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	ctx := s.as("UP-09")
+	elin := s.student("Elin", "Bucher")
+	_, mirjamUser := s.guardian("mirjam@example.ch")
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(bg, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, elin); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.svc.LinkGuardian(ctx, &corev1.LinkGuardianRequest{IdempotencyKey: key(41), StudentId: elin, FirstName: "Mirjam", LastName: "Keller",
+			Email: "mirjam@example.ch", Flags: &corev1.GuardianFlags{Custody: true}})
+		done <- err
+	}()
+	testfx.Eventually(t, "the link waits for the student's row", func() bool {
+		return s.count(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) > 0
+	})
+	if _, err := tx.Exec(bg, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR UPDATE NOWAIT`, mirjamUser); err != nil {
+		t.Fatalf("the link already held the guardian's account: %v", err)
+	}
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("the link: %v", err)
+	}
+}

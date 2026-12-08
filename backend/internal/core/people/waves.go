@@ -299,7 +299,7 @@ func CorrectEmail(ctx context.Context, db TxDB, now time.Time, actor Actor, id, 
 	}
 	if kind == audit.KindStudent {
 		// The student's row before her account's (the lock order): her contact address follows below.
-		if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE user_id = $1::uuid FOR UPDATE`, userID); err != nil {
+		if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE user_id = $1::uuid FOR NO KEY UPDATE`, userID); err != nil {
 			return "", fmt.Errorf("people: locking a student: %w", err)
 		}
 	}
