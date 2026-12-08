@@ -1133,6 +1133,36 @@ restore docs/selftest-privacy.md
 echo 'harmless' > "$T/docs/zebra${f}ink-geheim.md"
 must_fail "privacy: a denylisted term in a path" 'privacy: \(file #[0-9]+\):0: denylist pattern #1 in the path' privacy "$privacy_list"
 rm -f "$T/docs/zebra${f}ink-geheim.md"
+# --staged: a path without a `+++` line (a pure rename, a new empty file) and a binary file.
+PG="$TMP/privgit"
+mkdir -p "$PG"
+pgit() { (cd "$PG" && unset GIT_DIR GIT_WORK_TREE && git -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false "$@" > /dev/null 2>&1); }
+privacy_staged() { (cd "$PG" && env HOME="$NOHOME" SCHULKERN_PRIVACY_DENYLIST="$1" node "$T/ci/check-privacy.mjs" --staged); }
+pgit init -q
+echo 'harmless' > "$PG/plain.txt"
+pgit add . && pgit commit -q -m base
+must_pass "privacy --staged: an unchanged path" privacy_staged "$privacy_list"
+pgit mv plain.txt "zebra${f}ink-geheim.txt"
+must_fail "privacy --staged: a pure rename to a denylisted path" 'privacy: \(a path in the patch #[0-9]+\):0: denylist pattern #1 in the path' privacy_staged "$privacy_list"
+pgit reset -q --hard
+: > "$PG/zebra${f}ink-geheim.txt"
+pgit add .
+must_fail "privacy --staged: a new empty file with a denylisted path" 'privacy: \(a path in the patch #[0-9]+\):0: denylist pattern #1 in the path' privacy_staged "$privacy_list"
+pgit reset -q --hard
+rm -f "$PG/zebra${f}ink-geheim.txt"
+printf 'bin  %s 
+' "$term" > "$PG/blob.bin"
+pgit add .
+must_fail "privacy --staged: a denylisted term inside a binary file" 'privacy: blob\.bin:[0-9]+: denylist pattern #1$' privacy_staged "$privacy_list"
+pgit reset -q --hard
+echo 'harmless' > "$T/docs/zebra${f}ink-geheim.md"
+echo "$term" >> "$T/docs/zebra${f}ink-geheim.md"
+must_fail "privacy: a denylisted path does not print its name with the content hit" 'privacy: \(file #[0-9]+\):1: denylist pattern #1$' privacy "$privacy_list"
+if grep -qi "zebra${f}ink-geheim" "$TMP/out.txt"; then
+  echo "selftest: privacy prints a denylisted path with a content hit"
+  bad=1
+fi
+rm -f "$T/docs/zebra${f}ink-geheim.md"
 must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 cc=CH

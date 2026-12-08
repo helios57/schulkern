@@ -205,6 +205,7 @@ function judgePath(path, index, label) {
   const before = hits.length;
   judgeLine({ file: `(${label} #${index})`, line: 0 }, path);
   for (const h of hits.slice(before)) h.what += ' in the path';
+  return hits.length > before;
 }
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 30 });
@@ -217,6 +218,7 @@ function judgePatch(patch) {
   let commit = '';
   let inDiff = false;
   let paths = 0;
+  let pathHit = false;
   for (const line of patch.split(/\r?\n/)) {
     const c = /^commit ([0-9a-f]{7,40})/.exec(line);
     if (c) {
@@ -228,6 +230,10 @@ function judgePatch(patch) {
     }
     if (line.startsWith('diff --git ')) {
       inDiff = true;
+      // The header names every file, also one without a `+++` line (a pure rename, a new empty
+      // file, a binary). Both paths sit in it, so it is judged as one string.
+      pathHit = judgePath(line.slice(11), ++paths, 'a path in the patch');
+      file = pathHit ? `(a path in the patch #${paths})` : '(file in the patch)';
       continue;
     }
     if (inDiff && line.startsWith('+++ ')) {
@@ -237,10 +243,7 @@ function judgePatch(patch) {
         .replace(/\t$/, '')
         .replace(/^"(.*)"$/, '$1')
         .replace(/^b\//, '');
-      file = p;
-      const before = hits.length;
-      judgePath(p, ++paths, 'a path in the patch');
-      if (hits.length > before) file = `(a path in the patch #${paths})`;
+      file = pathHit ? `(a path in the patch #${paths})` : p;
       continue;
     }
     if (inDiff && line.startsWith('--- ')) continue;
@@ -272,7 +275,9 @@ function walk(dir, out = []) {
 
 let scope;
 if (args.includes('--staged')) {
-  judgePatch(git('diff', '--cached', '--no-color', '--no-ext-diff', '-U0'));
+  // --no-renames: a rename is a delete plus an add; --text: a binary file's bytes are judged as
+  // lines too (a pattern that spans no line break is found in them as in text).
+  judgePatch(git('-c', 'core.quotepath=false', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-renames', '--text', '-U0'));
   scope = 'the staged diff';
 } else if (opt('--patch') !== undefined) {
   const f = opt('--patch');
@@ -283,21 +288,21 @@ if (args.includes('--staged')) {
   const files = walk(root);
   files.forEach((p, i) => {
     const rel = relative(root, p).split('\\').join('/');
-    judgePath(rel, i + 1, 'file');
+    const pathHit = judgePath(rel, i + 1, 'file');
     const buf = readFileSync(p);
-    if (isText(buf)) judgeText(rel, buf.toString('utf8'));
+    if (isText(buf)) judgeText(pathHit ? `(file #${i + 1})` : rel, buf.toString('utf8'));
   });
   scope = `${files.length} files`;
 } else {
   const files = git('ls-files', '-z').split('\0').filter(Boolean);
   let judged = 0;
   files.forEach((p, i) => {
-    judgePath(p, i + 1, 'git ls-files entry');
+    const pathHit = judgePath(p, i + 1, 'git ls-files entry');
     if (!existsSync(p) || statSync(p).isDirectory()) return;
     const buf = readFileSync(p);
     if (!isText(buf)) return;
     judged++;
-    judgeText(p, buf.toString('utf8'));
+    judgeText(pathHit ? `(git ls-files entry #${i + 1})` : p, buf.toString('utf8'));
   });
   // Every commit message on the branch: the history is public once pushed.
   const log = git('log', '--format=%x00%H%n%B');
