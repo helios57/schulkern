@@ -16,6 +16,11 @@ body {
   margin: 0;
 }
 
+/* the content takes focus after a navigation so the keys scroll it; it is no control, so no ring */
+.sk-main:focus {
+  outline: none;
+}
+
 /* a narrow column centred in the bare shell (start, login, invitation) */
 .sk-narrow {
   width: 100%;

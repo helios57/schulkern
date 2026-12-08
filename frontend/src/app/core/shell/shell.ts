@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ConnectionState } from 'nggorpc';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
@@ -70,7 +70,24 @@ export class Shell {
   /** The header of a printout (REQ-TECH-RPC-013): shown only by the print stylesheet. */
   private readonly printHead = viewChild<ElementRef<HTMLElement>>('printHead');
 
+  /** The scrolling content: the document does not scroll, only .sk-main does. */
+  private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  private path = this.router.url.split(/[?#]/)[0];
+
   constructor() {
+    // A new page starts at the top of the content and takes the keyboard focus (so the arrow and page
+    // keys scroll it); a change of query parameters only (search, filters) keeps scroll and focus, and a
+    // list that needs its place restores .sk-main.scrollTop itself (FRONTEND-AND-UX).
+    const navigated = this.router.events.subscribe((event) => {
+      if (!(event instanceof NavigationEnd)) return;
+      const path = event.urlAfterRedirects.split(/[?#]/)[0];
+      if (path === this.path) return;
+      this.path = path;
+      const main = this.main()?.nativeElement;
+      main?.scrollTo(0, 0);
+      main?.focus({ preventScroll: true });
+    });
+    inject(DestroyRef).onDestroy(() => navigated.unsubscribe());
     // The header is written the moment the page goes to print (the browser's print, or print media
     // as a test renders it): the screen's title, the school's name and today on the server's clock.
     const view = this.document.defaultView;

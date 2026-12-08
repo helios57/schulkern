@@ -26,7 +26,13 @@ export async function shot(page: Page, step: string, board: string, gallery: boo
     for (const size of WIDTHS) {
       await page.setViewportSize(size);
 
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      // The document does not scroll in the signed-in shell: .sk-main does, so it is measured too.
+      const overflow = await page.evaluate(() =>
+        Math.max(
+          document.documentElement.scrollWidth - window.innerWidth,
+          ...[...document.querySelectorAll<HTMLElement>('.sk-main')].map((m) => m.scrollWidth - m.clientWidth),
+        ),
+      );
       expect(overflow, `${step} ${board}: the page scrolls sideways at ${size.width} px`).toBeLessThanOrEqual(0);
 
       const axe = await new AxeBuilder({ page })
@@ -39,6 +45,11 @@ export async function shot(page: Page, step: string, board: string, gallery: boo
 
       if (gallery) {
         mkdirSync(GALLERY, { recursive: true });
+        // Content scrolls inside .sk-main, which a full-page capture does not see: grow the viewport to hold it.
+        const hidden = await page.evaluate(() =>
+          Math.max(0, ...[...document.querySelectorAll<HTMLElement>('.sk-main')].map((m) => m.scrollHeight - m.clientHeight)),
+        );
+        if (hidden > 0) await page.setViewportSize({ width: size.width, height: size.height + hidden });
         await page.screenshot({
           path: join(GALLERY, `${step}.${board}.${size.width}.png`),
           fullPage: true,
