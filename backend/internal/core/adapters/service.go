@@ -179,9 +179,17 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
-		return err
+		if err != nil {
+			return err
+		}
+		// Still her session, still within the step-up, as the run commits.
+		return auth.StepUp(ctx, tx, p.SessionID, now)
 	})
 	switch {
+	case errors.Is(err, auth.ErrStepUpRequired):
+		return nil, status.Error(codes.FailedPrecondition, auth.StepUpRequired)
+	case errors.Is(err, auth.ErrNoSession):
+		return nil, status.Error(codes.Unauthenticated, "no session")
 	case errors.Is(err, errNotFound):
 		return nil, status.Error(codes.NotFound, "no such run")
 	case errors.Is(err, errNotCommittable):

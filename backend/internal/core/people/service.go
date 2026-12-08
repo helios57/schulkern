@@ -17,6 +17,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -372,6 +373,12 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 	}
 	out := &corev1.CreateStaffResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
+		if roles != 0 {
+			// Still her session, still within the step-up, as this transaction commits.
+			if err := auth.StepUp(ctx, tx, p.SessionID, now); err != nil {
+				return err
+			}
+		}
 		id, err := AddStaff(ctx, tx, now, NewStaff{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
 			Roles: roles, CreatedBy: p.UserID,
@@ -486,6 +493,10 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "same_coach")
 	case errors.Is(err, ErrNoFieldKeys):
 		return status.Error(codes.FailedPrecondition, "no_field_keys")
+	case errors.Is(err, auth.ErrStepUpRequired):
+		return status.Error(codes.FailedPrecondition, auth.StepUpRequired)
+	case errors.Is(err, auth.ErrNoSession):
+		return status.Error(codes.Unauthenticated, "no session")
 	}
 	return s.internal(what)
 }

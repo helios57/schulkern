@@ -380,6 +380,10 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 		if err != nil || c == nil {
 			return err
 		}
+		// The accounts are locked: her session must still be there, within the step-up, or nothing is written.
+		if err := auth.StepUp(ctx, tx, p.SessionID, now); err != nil {
+			return err
+		}
 		change = c
 		// UJ-01.S11: a notice besides the email of the role change, which she gets in any case.
 		batch := notify.NewBatch(p.UserID, now)

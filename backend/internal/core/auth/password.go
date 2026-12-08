@@ -157,6 +157,9 @@ func (s *Service) storePassword(ctx context.Context, id Identity, hash, existing
 	var ended []string
 	var locked *LockedError
 	err := s.withTx(ctx, func(tx dbtx) error {
+		if err := lockAccount(ctx, tx, id.UserID); err != nil {
+			return err
+		}
 		if checked {
 			var until *time.Time
 			err := tx.QueryRow(ctx, `SELECT locked_until FROM auth_password_attempts WHERE email = $1 FOR UPDATE`, id.Email).Scan(&until)
@@ -188,9 +191,6 @@ func (s *Service) storePassword(ctx context.Context, id Identity, hash, existing
 		}
 		if existing != "" {
 			// A changed password ends the account's other sessions; their tickets go with them.
-			if err := lockAccount(ctx, tx, id.UserID); err != nil {
-				return err
-			}
 			if err := tx.QueryRow(ctx, `
 				WITH gone AS (
 					DELETE FROM auth_sessions WHERE user_id = $1::uuid AND session_id <> $2::uuid RETURNING session_id)

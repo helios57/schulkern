@@ -8,7 +8,6 @@ import (
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
@@ -115,10 +114,6 @@ func (t Tickets) Issue(ctx context.Context, claims wsgrpc.TicketClaims, ttl time
 		}
 		return nil
 	})
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "23503" {
-		return "", ErrNoSession // the session was deleted as the ticket was written
-	}
 	if errors.Is(err, ErrSecondFactorRequired) || errors.Is(err, ErrNoSession) {
 		return "", err
 	}

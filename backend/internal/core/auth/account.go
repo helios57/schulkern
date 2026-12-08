@@ -175,10 +175,12 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 	return list, hasFactor, nil
 }
 
-// lockAccount takes the account's row FOR NO KEY UPDATE, the first lock of every command that ends
-// sessions or changes what its sessions may do (ActivateTOTP, EndSession, EndAllSessions, a changed password, RecoverAdmin),
-// and the order Tickets.Issue follows (the account, then the session, then its tickets): two of them
-// never wait on each other's rows in opposite orders (the deletion of a session cascades to its tickets).
+// lockAccount takes the account's row FOR NO KEY UPDATE: the first lock of every transaction that
+// deletes the account's sessions (EndSession, EndAllSessions, a changed password, RecoverAdmin, the
+// role and lock commands of people, the sweep of an expired session when a new one opens) or changes
+// what its sessions may do (ActivateTOTP). Tickets.Issue follows the same order (the account, then the
+// session, then its tickets): the deletion of a session cascades to its tickets, so two transactions
+// that took session or ticket rows first could each wait on the other's.
 func lockAccount(ctx context.Context, tx dbtx, userID string) error {
 	_, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, userID)
 	return err
@@ -233,11 +235,12 @@ func (s *Service) command(ctx context.Context, userID, key, method string, do fu
 // one, the person gets the email "Ein Gerät wurde abgemeldet".
 func (s *Service) EndSession(ctx context.Context, userID, currentID, key, sessionID string) error {
 	// An ended session's socket may stay open until the job that closes it runs: it acts on nothing.
-	if err := sessionAlive(ctx, s.pool, currentID, s.clock.Now()); err != nil {
-		return err
-	}
 	done, err := s.command(ctx, userID, key, "EndSession", func(tx pgx.Tx, now time.Time) error {
 		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
+		// An ended session's socket may stay open until the job that closes it runs: it acts on nothing.
+		if err := sessionAlive(ctx, tx, currentID, now); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid AND user_id = $2::uuid AND `+ownScope("$3"), sessionID, userID, currentID)
@@ -252,7 +255,7 @@ func (s *Service) EndSession(ctx context.Context, userID, currentID, key, sessio
 		}
 		return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobSessionEnded, Payload: encodeUserJob(userID)})
 	})
-	if errors.Is(err, ErrSessionNotFound) || errors.Is(err, ErrKeyReused) {
+	if errors.Is(err, ErrSessionNotFound) || errors.Is(err, ErrKeyReused) || errors.Is(err, ErrNoSession) {
 		return err
 	}
 	if err != nil {

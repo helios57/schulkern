@@ -43,8 +43,13 @@ func sessionToken(refresh string, generation int) string {
 }
 
 // openSession stores a new session of the user and returns its tokens and its ID. It also
-// deletes the user's sessions whose refresh token has expired.
+// deletes the user's sessions whose refresh token has expired. The account's row comes first, as in
+// every command that deletes sessions: an expired session that was never swept still has tickets, and
+// its deletion must not wait on rows another command holds while that one waits on this one.
 func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method string) (Tokens, string, error) {
+	if err := lockAccount(ctx, tx, userID); err != nil {
+		return Tokens{}, "", err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid AND refresh_expires_at <= $2`, userID, now); err != nil {
 		return Tokens{}, "", err
 	}
@@ -114,7 +119,7 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 			SELECT session_id::text, generation, session_expires_at, refresh_expires_at
 			FROM auth_sessions
 			WHERE refresh_hash = $1 AND refresh_expires_at > $2
-			FOR UPDATE`, hashToken(refresh), now).Scan(&sessionID, &generation, &sessionExpires, &refreshExpires)
+			FOR NO KEY UPDATE`, hashToken(refresh), now).Scan(&sessionID, &generation, &sessionExpires, &refreshExpires)
 		if err != nil {
 			return err
 		}

@@ -14,6 +14,7 @@ import (
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -489,4 +490,73 @@ func TestSessions_endingCommandsLockTheAccountFirst(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// A sign-in opens its session by sweeping the account's expired sessions (and their tickets): it takes
+// the account's row first, like every command that deletes sessions, so an expired session that was
+// never swept cannot make it wait on a row another command holds while that one waits on it. A changed
+// password does the same. Without a race: while the account's row is held, each waits at it and has
+// locked no session yet.
+func TestSessions_signInAndPasswordChangeLockTheAccountFirst(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	hold := func(t *testing.T, userID, name string, run func() error) {
+		t.Helper()
+		tx, err := f.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, userID); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- run() }()
+		testfx.Eventually(t, name+" waits for the account's row", func() bool {
+			var waiting int
+			if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			return waiting > 0
+		})
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM auth_sessions WHERE user_id = $1::uuid FOR UPDATE NOWAIT`, userID); err != nil {
+			t.Fatalf("%s locked a session before the account's row: %v", name, err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+
+	// A session that ran out and was never swept; the sign-in after it.
+	old, _ := f.signInOn(t, seed.Mirjam, iPadUA)
+	f.clock.Advance(auth.RefreshTTL + time.Minute)
+	if _, err := f.svc.IssueTicket(ctx, auth.Identity{UserID: old.UserID, SessionID: old.SessionID, Roles: old.Roles, State: auth.StateFull}); err == nil {
+		t.Fatal("a ticket for a session that ran out")
+	}
+	link := f.link(t, seed.Mirjam)
+	hold(t, old.UserID, "the sign-in", func() error {
+		_, _, err := f.svc.ConfirmLink(ctx, link)
+		return err
+	})
+	if n := f.count(t, `SELECT count(*) FROM auth_sessions WHERE session_id = $1::uuid`, old.SessionID); n != 0 {
+		t.Fatal("the expired session was not swept by the sign-in")
+	}
+
+	// A changed password ends the other sessions.
+	f.setPassword(t, seed.Mirjam, "Erste-Passphrase-2027")
+	var first string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords WHERE user_id = $1::uuid`, old.UserID).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	second, err := passwords.Hash(ctx, "Zweite-Passphrase-2027", passwords.DefaultParams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	me, _ := f.signInOn(t, seed.Mirjam, chromeUA)
+	f.signInOn(t, seed.Mirjam, iPhoneUA)
+	hold(t, old.UserID, "the password change", func() error {
+		return f.svc.StorePasswordStep(ctx, me, second, first, false, f.clock.Now())
+	})
 }
