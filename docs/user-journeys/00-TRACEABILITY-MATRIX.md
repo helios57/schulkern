@@ -51,7 +51,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
 | `REQ-CUST-ACAD-018` | MUST | Module completion & workload statistics | `UP-04`, `UP-03`, `UP-01` | `UJ-02.S7`, `UJ-15.S20`, `UJ-16.S11`, `UJ-16.S12`, `UJ-16.S13`, `UJ-02.E9`, `UJ-16.E6`, `UJ-16.E7`, `UJ-14.S21`, `UJ-16.S21`, `UJ-16.S22`, `UJ-16.S23`, `UJ-16.E11`, `UJ-16.E12` |
 | `REQ-CUST-ACAD-019` | MUST | Epoch & year reports (PDF) | `UP-03`, `UP-01`, `UP-04` | `UJ-02.S8`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S15`, `UJ-16.S16`, `UJ-16.S17`, `UJ-16.S18`, `UJ-16.S19`, `UJ-16.S20`, `UJ-02.E10`, `UJ-02.E12`, `UJ-02.E13`, `UJ-02.E15`, `UJ-16.E9`, `UJ-15.E11`, `UJ-16.S22` |
-| `REQ-CUST-ACAD-020` | MUST | Self-reflection (*Selbstreflexion*) | `UP-03`, `UP-04` | `UJ-15.S27`, `UJ-15.E12`, `UJ-15.E15`, `UJ-15.E16` |
+| `REQ-CUST-ACAD-020` | MUST | Self-reflection (*Selbstreflexion*) | `UP-03`, `UP-04` | `UJ-15.S27`, `UJ-15.E12`, `UJ-15.E15`, `UJ-15.E16`, `UJ-16.E17` |
 | `REQ-CUST-ACAD-021` | MUST | Trial participation (*Schnuppern*) | `UP-03`, `UP-04` | `UJ-15.S28`, `UJ-15.S29`, `UJ-15.E13` |
 | `REQ-CUST-ACAD-022` | MUST | Catalog import | `UP-09` | `UJ-17.S48`, `UJ-17.E23`, `UJ-17.E24` |
 | `REQ-CUST-ACAD-023` | MUST | Epoch printouts: control sheet, week plan, coach overview and catalogue | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S26`, `UJ-15.S31`, `UJ-16.S29`, `UJ-15.S34`, `UJ-16.E13`, `UJ-15.E23` |
