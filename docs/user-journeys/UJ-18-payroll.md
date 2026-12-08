@@ -71,7 +71,7 @@
 
 ### `UJ-18.S13` — Salary Certificates
 1. **Action:** On `2028-01-10` `UP-08` creates the salary certificates 2027; Lukas downloads his in his account (new boards: PayrollYearEnd, SalaryCertificatePdf, MyPayslips).
-2. **Expected:** One A4 portrait PDF per person paid in 2027, in the layout of form 11. Lukas: AHV number, date of birth, period `01.01.2027–31.12.2027`, field 1 salary 83,200.00, field 8 gross 83,200.00, field 9 contributions 6,323.20, field 10.1 BVG 4,950.00, field 11 net 71,926.80. Each person gets a notice. `UP-08` downloads the CSV for the *eLohnausweis SSK* program: one row per person with the AHV number and the same values by field number.
+2. **Expected:** One A4 portrait PDF per person paid in 2027, in the layout of form 11. Lukas: AHV number, date of birth, period `01.01.2027–31.12.2027`, field 1 salary 83,200.00, field 8 gross 83,200.00, field 9 contributions 6,323.20, field 10.1 BVG 4,950.00, field 11 net 71,926.80. Each person gets a notice. Beside field H each PDF carries a PDF417 barcode that a PDF417 decoder (dev tool) reads back as a ZIP with entry `txab` holding the XML `SalaryDeclarationTxAB` with Lukas' AHV number, period and the same field values *(Go)*.
 
 ### `UJ-18.S14` — AHV Annual Salary List
 1. **Action:** On `2028-01-10` `UP-08` downloads the AHV annual list 2027 (new boards: PayrollYearEnd).

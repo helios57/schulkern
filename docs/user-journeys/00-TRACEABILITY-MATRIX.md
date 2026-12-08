@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**207 requirements (160 MUST · 41 SHOULD · 6 COULD) · 18 journeys · 516 steps · 15 personas**
+**208 requirements (161 MUST · 41 SHOULD · 6 COULD) · 18 journeys · 519 steps · 15 personas**
 
 ## Journeys
 
@@ -53,7 +53,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-020` | MUST | Self-reflection (*Selbstreflexion*) | `UP-03`, `UP-04` | `UJ-15.S27`, `UJ-15.E12`, `UJ-15.E15`, `UJ-15.E16` |
 | `REQ-CUST-ACAD-021` | MUST | Trial participation (*Schnuppern*) | `UP-03`, `UP-04` | `UJ-15.S28`, `UJ-15.S29`, `UJ-15.E13` |
 | `REQ-CUST-ACAD-022` | MUST | Catalog import | `UP-09` | `UJ-17.S48`, `UJ-17.E23`, `UJ-17.E24` |
-| `REQ-CUST-ACAD-023` | SHOULD | Epoch printouts: control sheet and week plan | `UP-04`, `UP-03`, `UP-12` | `UJ-16.S26`, `UJ-15.S31`, `UJ-16.E13` |
+| `REQ-CUST-ACAD-023` | SHOULD | Epoch printouts: control sheet, week plan, coach overview and catalogue | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S26`, `UJ-15.S31`, `UJ-16.S29`, `UJ-15.S34`, `UJ-16.E13` |
 | `REQ-CUST-ACAD-024` | SHOULD | Weekly and epoch reflection | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S32`, `UJ-15.E17` |
 | `REQ-CUST-ACAD-025` | SHOULD | Time log for self modules (*Zeiterfassung*) | `UP-03`, `UP-04` | `UJ-15.S33`, `UJ-15.E18` |
 | `REQ-CUST-ACAD-026` | SHOULD | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14` |
@@ -199,6 +199,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-RPC-010` | SHOULD | Offline vault | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3` |
 | `REQ-TECH-RPC-011` | SHOULD | New-version reload | `UJ-12.S7` |
 | `REQ-TECH-RPC-012` | MUST | Design tokens & theme delivery | `UJ-11.S7`, `UJ-11.S8`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8` + CI token lint (no raw colours outside `tokens.css`), `UJ-11.E16`, `UJ-11.E17` |
+| `REQ-TECH-RPC-013` | MUST | Print view of every screen | `UJ-17.S61` |
 | `REQ-TECH-DB-001` | MUST | Temporal keys | `UJ-02.E2`, `UJ-10.S4`, `UJ-07.S3` |
 | `REQ-TECH-DB-002` | MUST | Schema invariants | `UJ-02.E1`, `UJ-02.E3`, `UJ-04.E1`, `UJ-14.S8` |
 | `REQ-TECH-DB-003` | MUST | Commit-ordered outbox | `UJ-03.E4`, `UJ-12.E6` + Go concurrency test (50 writers) |

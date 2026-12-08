@@ -1,7 +1,7 @@
 # User Journey `UJ-17`: The Office Manages People, Settings, Epochs, Places and Exports
 
 - **Actors:** `UP-09` (School Admin), `UP-12` (Secretary Andrea), `UP-10` (DPO Marc), `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-02` (Reto), teachers Simon Hunziker and Petra Lang (synthetic colleagues)
-- **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-022`, `REQ-CUST-ACAD-026`, `REQ-CUST-ACAD-027`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-009`
+- **Requirements:** `REQ-CUST-ACAD-006`–`REQ-CUST-ACAD-009`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-022`, `REQ-CUST-ACAD-026`, `REQ-CUST-ACAD-027`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-009`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-024`, `REQ-CUST-GOV-025`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-009`, `REQ-TECH-SYS-011`, `REQ-TECH-DB-007`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-005`, `REQ-TECH-SEC-009`, `REQ-TECH-RPC-013`
 - **Features:** core (Phase 1): S1–S20, S22, S24, S25, S49–S51, S58–S60, E1–E8, E10–E12, E30. Core + `epochs` (Phase 2): S23, S26–S32, S34–S42, S45–S48, S52–S57, E13–E19, E21, E23–E29. Phase 5: S21, S44, E9, E22 (switching a language off, calendar links of other people). In no phase (built when the school's administration system is known): S43, E20 (HTTPS export target). `S33` was dropped (no draw preview).
 - **Preconditions:**
   1. *Spiel-Schule* after the day-1 import (`UJ-13.S1`) and two invitation waves; today is `2026-10-06` (`clock.Clock`) unless a step sets another date. 55 students in 5 classes (*Basisstufe*, *3./4. Klasse*, *5./6. Klasse*, *OS 7/8*, *OS 8/9*), 85 guardians, 13 staff (6 teachers, `UP-09`, `UP-12` and the personas of the other staff roles `UP-05`–`UP-08`, `UP-10`). Every student has exactly one coach.
@@ -227,6 +227,10 @@
 ### `UJ-17.S60` — Export a Class List
 1. **Action:** Secretary `UP-12` filters the students tab by the class *OS 7/8* and clicks *Liste exportieren* (screens: `People`).
 2. **Expected:** `klassenliste-os-7-8.csv` (UTF-8, separator `;`) holds one row per student of the filter, sorted by last name: name, birth date, grade, class, coach, and for each guardian the name, rights, address, phone numbers and email; an info-only guardian is marked *Nur Information*. It holds no AHV number and no statistics data. One audit row with the filter and the number of rows. Teachers and guardians have no people list and no export (`UJ-17.E7`).
+
+### `UJ-17.S61` — Print Any Screen
+1. **Action:** On `2027-01-11` (`clock.Clock`) secretary `UP-12` opens *Personen*, filters class *OS 7/8* and prints the page from the browser; the test renders it with print media on A4 portrait (screens: `People`).
+2. **Expected:** The printout has a header *Personen · Spiel-Schule · 11.01.2027* and the filtered list at full width with all columns; no navigation, buttons, filters or *Feedback* button; no table row is split across pages; links print as plain text; no horizontal overflow (PNG check). The same print block applies to every screen (`REQ-TECH-RPC-013`).
 
 ### `UJ-17.S52` — A Student's Person Page with `epochs`
 1. **Action:** With `epochs` on, `UP-09` opens Nora Keller's person page (screens: `PersonDetail`, `Planner`).

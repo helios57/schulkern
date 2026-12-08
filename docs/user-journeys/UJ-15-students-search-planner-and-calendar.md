@@ -145,6 +145,10 @@
 1. **Action:** Nora's self module *Solar-Wetterstation* (`1.5` WS, no fixed time) is approved. On `2026-11-13` `UP-03` opens it and logs three entries: `10.11.2026`, `45` minutes, *"Sensor gelötet"*; `11.11.2026`, `60` minutes, *"Gehäuse gebaut"*; `13.11.2026`, `30` minutes, *"Messwerte notiert"*; then she changes the second to `50` minutes (screens: `SelfModule`, `SelfModuleReview`).
 2. **Expected:** The log lists the entries newest first with *"Diese Woche 2 h 5 min · insgesamt 2 h 5 min · geplant 1,5 WS"*. `UP-04` sees the log live in the review of Nora's self module; nobody gets a notice and no minimum is checked. After `UP-04` records the completion (`UJ-16.S13`) the entries are read-only for her.
 
+### `UJ-15.S34` — The Module Catalogue as a PDF
+1. **Action:** On `2026-10-06` (`clock.Clock`, the window is open) `UP-01` opens *Module suchen* for Epoch 2 and clicks *Katalog als PDF*; Nora does the same (screens: `Browse`).
+2. **Expected:** A server PDF, A4 portrait, school logo and theme colour, in the reader's language: the header *Epoche 2 · 26.10.–18.12.2026*, then the released Epoch 2 offerings grouped by subject and sorted by title, each with kind, WS, weekday and time window or *Ohne feste Zeit*, room, teachers, description, learning goals and places free of the maximum (*Kochen: 3 von 8 frei*); no draft and no personal offering of another student; all text complete (PNG check). Nora's file is the same plus her own personal offering.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
