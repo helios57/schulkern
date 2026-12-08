@@ -220,16 +220,13 @@ func (s *snapshot) readCorrections(ctx context.Context, db people.TxDB, byID map
 		ids = append(ids, id)
 	}
 	// Under a lock only the rows of the run's students: nothing else of the table is held.
-	where := ""
-	if lock != "" {
-		where = " AND entity_id = ANY($1::uuid[])"
-	}
+	const read = `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`
 	var rows pgx.Rows
 	var err error
 	if lock != "" {
-		rows, err = db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`+where+lock, ids)
+		rows, err = db.Query(ctx, read+` AND entity_id = ANY($1::uuid[])`+lock, ids)
 	} else {
-		rows, err = db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`)
+		rows, err = db.Query(ctx, read)
 	}
 	if err != nil {
 		return fmt.Errorf("adapters: reading corrections: %w", err)

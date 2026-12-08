@@ -524,7 +524,7 @@ func TestOAuth_startGivesUpWhileTheSessionIsHeld(t *testing.T) {
 	if _, err := tx.Exec(bg, `SELECT 1 FROM auth_sessions WHERE session_id = $1::uuid FOR UPDATE`, me.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	giveUpWhileHeld(t, o.pool, tx, "StartOAuth", func(c context.Context) error {
+	giveUpWhileHeld(t, o.pool, tx, "StartOAuth", nil, func(c context.Context) error {
 		_, err := o.svc.StartOAuth(c, oidc.Google, &me)
 		return err
 	})

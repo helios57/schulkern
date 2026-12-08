@@ -866,6 +866,21 @@ func TestLockOrder_aCommandThatCannotGetTheAccountGivesUp(t *testing.T) {
 			return err
 		},
 	}
+	// The account's later rows, each with a row to find (so no probe can pass for want of one): the
+	// credentials of the account, her sessions.
+	if _, err := f.pool.Exec(ctx, `INSERT INTO auth_oauth_links (provider, subject, user_id, linked_at) VALUES ('GOOGLE', 'google-mirjam-lock', $1::uuid, $2)`,
+		staff.id.UserID, f.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var laterRows []string
+	for _, table := range []string{"auth_passwords", "auth_totp", "auth_recovery_codes", "auth_oauth_links", "auth_email_tokens", "auth_sessions"} {
+		q := fmt.Sprintf(`SELECT 1 FROM %s WHERE user_id = '%s'::uuid FOR UPDATE`, table, staff.id.UserID)
+		var n int
+		if err := f.pool.QueryRow(ctx, fmt.Sprintf(`SELECT count(*) FROM %s WHERE user_id = '%s'::uuid`, table, staff.id.UserID)).Scan(&n); err != nil || n == 0 {
+			t.Fatalf("no row of %s to probe: %d, %v", table, n, err)
+		}
+		laterRows = append(laterRows, q)
+	}
 	// The job of the last case is queued before anything is held (a request is not what must give up).
 	if err := f.svc.RequestLink(ctx, seed.Mirjam.Email); err != nil {
 		t.Fatal(err)
@@ -879,7 +894,7 @@ func TestLockOrder_aCommandThatCannotGetTheAccountGivesUp(t *testing.T) {
 		if _, err := tx.Exec(ctx, fmt.Sprintf(`SELECT 1 FROM users WHERE user_id = '%s'::uuid FOR NO KEY UPDATE`, staff.id.UserID)); err != nil {
 			t.Fatal(err)
 		}
-		giveUpWhileHeld(t, f.pool, tx, name, run)
+		giveUpWhileHeld(t, f.pool, tx, name, laterRows, run)
 		if err := tx.Rollback(ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -909,12 +924,15 @@ func snapshotAuthTables(t *testing.T, pool *pgxpool.Pool) string {
 }
 
 // giveUpWhileHeld runs a command while holder holds a row it needs, waits (testfx.Eventually, no fixed
-// wait) until a backend is blocked by the holder's, then cancels the command's context and asserts
+// wait) until a backend is blocked by the holder's, probes that the command holds none of laterRows
+// (statements of the holder, each run FOR UPDATE NOWAIT), then cancels the command's context and asserts
 // that it gave up with the cancellation: a command that failed for another reason, or that never
 // waited for the row, fails here.
-func giveUpWhileHeld(t *testing.T, pool *pgxpool.Pool, holder pgx.Tx, name string, run func(ctx context.Context) error) {
+func giveUpWhileHeld(t *testing.T, pool *pgxpool.Pool, holder pgx.Tx, name string, laterRows []string, run func(ctx context.Context) error) {
 	t.Helper()
 	bg := context.Background()
+	// A failed test must not leave the holder's lock for the command's goroutine and the pool to wait on.
+	t.Cleanup(func() { _ = holder.Rollback(bg) })
 	var pid int
 	if err := holder.QueryRow(bg, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
 		t.Fatal(err)
@@ -930,6 +948,14 @@ func giveUpWhileHeld(t *testing.T, pool *pgxpool.Pool, holder pgx.Tx, name strin
 		}
 		return blocked > 0
 	})
+	// It waits at the first row of the order: it holds none of the later ones, or the holder could not
+	// take them now (NOWAIT, 55P03) -- a command that took a credential or session row before the account.
+	for _, probe := range laterRows {
+		if _, err := holder.Exec(bg, probe+" NOWAIT"); err != nil {
+			t.Errorf("%s already held a later row (%s): %v", name, probe, err)
+			break // the holder's transaction is aborted by the failed probe
+		}
+	}
 	cancel()
 	err := <-done
 	var pgErr *pgconn.PgError
