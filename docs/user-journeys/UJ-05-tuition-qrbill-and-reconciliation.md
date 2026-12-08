@@ -7,6 +7,7 @@
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
   2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines (bus and care lines once those features are on).
   3. Wyss: 50/50 contract for Mael. Reto: `Hofmatt` (no building number), `3550 Langnau im Emmental`. Sandra: `Bernstrasse 8`, `3600 Thun`.
+  4. Reto Wyss has accepted his wave-1 invitation (as in `UJ-01.S2`) before the journey starts.
 
 ## Scenarios
 
