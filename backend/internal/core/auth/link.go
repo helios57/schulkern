@@ -111,8 +111,13 @@ func (s *Service) sendLink(ctx context.Context, job jobs.Job) error {
 	hash := hashToken(token)
 	now := s.clock.Now()
 	err = s.withTx(ctx, func(tx dbtx) error {
-		// Housekeeping in passing: tokens nobody can use any more.
-		if _, err := tx.Exec(ctx, `DELETE FROM auth_email_tokens WHERE expires_at <= $1`, now); err != nil {
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
+		// Housekeeping in passing: tokens nobody can use any more; one another transaction holds is left to it.
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM auth_email_tokens WHERE token_hash IN (
+				SELECT token_hash FROM auth_email_tokens WHERE expires_at <= $1 FOR UPDATE SKIP LOCKED)`, now); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `
@@ -178,12 +183,22 @@ func (s *Service) ConfirmLink(ctx context.Context, token string) (Identity, Toke
 	var tokens Tokens
 	now := s.clock.Now()
 	err := s.withTx(ctx, func(tx dbtx) error {
+		// The account's row before the token's (lockAccount): its owner is read first, then the token is
+		// deleted; a token used up meanwhile is none.
 		var userID string
 		err := tx.QueryRow(ctx, `
+			SELECT user_id::text FROM auth_email_tokens
+			WHERE token_hash = $1 AND kind IN ('MAGIC_LINK', 'RECOVERY') AND expires_at > $2`, hashToken(token), now).Scan(&userID)
+		if err != nil {
+			return err
+		}
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `
 			DELETE FROM auth_email_tokens
 			WHERE token_hash = $1 AND kind IN ('MAGIC_LINK', 'RECOVERY') AND expires_at > $2
-			RETURNING user_id::text`, hashToken(token), now).Scan(&userID)
-		if err != nil {
+			RETURNING user_id::text`, hashToken(token), now).Scan(&userID); err != nil {
 			return err
 		}
 		// The account may have been locked since the link was sent.

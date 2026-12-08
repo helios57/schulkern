@@ -181,6 +181,9 @@ func (s *Service) sendInvitation(ctx context.Context, job jobs.Job) error {
 func (s *Service) undeliverable(ctx context.Context, userID string, hash []byte) error {
 	now := s.clock.Now()
 	return s.withTx(ctx, func(tx dbtx) error {
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM invitations WHERE token_hash = $1`, hash); err != nil {
 			return err
 		}
@@ -323,11 +326,20 @@ func (s *Service) AcceptInvitation(ctx context.Context, token string, locale i18
 	var tokens Tokens
 	now := s.clock.Now()
 	err := s.withTx(ctx, func(tx dbtx) error {
+		// The account's row before the invitation's (lockAccount): its owner is read first, then the
+		// invitation is deleted; one used up meanwhile is none.
 		var userID string
-		err := tx.QueryRow(ctx, `
-			DELETE FROM invitations WHERE token_hash = $1 AND expires_at > $2
-			RETURNING user_id::text`, hashToken(token), now).Scan(&userID)
+		err := tx.QueryRow(ctx, `SELECT user_id::text FROM invitations WHERE token_hash = $1 AND expires_at > $2`,
+			hashToken(token), now).Scan(&userID)
 		if err != nil {
+			return err
+		}
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `
+			DELETE FROM invitations WHERE token_hash = $1 AND expires_at > $2
+			RETURNING user_id::text`, hashToken(token), now).Scan(&userID); err != nil {
 			return err
 		}
 		// Locked or activated another way since the link was sent: the rollback keeps the row.

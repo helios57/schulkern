@@ -431,3 +431,47 @@ func TestCreateStaff_stepUpWithTheSameKey(t *testing.T) {
 		t.Fatal("she was not created as a school admin")
 	}
 }
+
+// SetRoles checks the actor's session again in its own transaction, after the accounts are locked: a
+// session that ended between the first check and the lock writes nothing (UNAUTHENTICATED, no role
+// granted, no command recorded). The gap is held open: another transaction holds the actor's row and
+// ends her session before it lets go.
+func TestSetRoles_theActorsSessionEndingBeforeTheLockWritesNothing(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	ctx := s.as("UP-09")
+	p, _ := session.PrincipalFrom(ctx)
+	petra := s.id(`SELECT user_id::text FROM users WHERE email = 'petra.lang@example.ch'`)
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(bg) //nolint:errcheck // committed below
+	if _, err := tx.Exec(bg, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, p.UserID); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.svc.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: key(7), Id: petra,
+			Roles: []corev1.Role{corev1.Role_ROLE_TEACHER, corev1.Role_ROLE_SECRETARY}})
+		done <- err
+	}()
+	testfx.Eventually(t, "SetRoles waits for the actor's row", func() bool {
+		return s.count(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) > 0
+	})
+	if _, err := tx.Exec(bg, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, p.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; code(err) != codes.Unauthenticated {
+		t.Fatalf("SetRoles by a session that ended meanwhile: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0`, petra, int32(authz.RoleSecretary)); n != 0 {
+		t.Fatal("the role was granted by an ended session")
+	}
+	if n := s.count(`SELECT count(*) FROM processed_commands`); n != 0 {
+		t.Fatalf("%d commands recorded", n)
+	}
+}

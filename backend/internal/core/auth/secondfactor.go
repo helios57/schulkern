@@ -317,7 +317,7 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 		// The account's row first: a ticket being issued for one of its sessions holds it FOR SHARE
 		// (Tickets.Issue), so that ticket is either committed before the deletion below or refused
 		// after this commit.
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, id.UserID); err != nil {
+		if err := lockAccount(ctx, tx, id.UserID); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `
@@ -344,17 +344,18 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 				return err
 			}
 		}
-		// The account's other sessions are MFA_REQUIRED from now on: their tickets go, and their open
-		// sockets close with 1008 after the commit (AGENTS.md §5 Transport); they sign in again.
-		if err := tx.QueryRow(ctx, `
+		// This session passes (a session row), then the account's other sessions are MFA_REQUIRED from
+		// now on: their tickets go (the last step of the lock order), and their open sockets close with
+		// 1008 after the commit (AGENTS.md §5 Transport); they sign in again.
+		if err := passSession(ctx, tx, id.SessionID, now); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `
 			WITH gone AS (
 				DELETE FROM auth_ws_tickets t USING auth_sessions s
 				WHERE t.session_id = s.session_id AND s.user_id = $1::uuid AND s.session_id <> $2::uuid)
 			SELECT coalesce(array_agg(session_id::text), '{}') FROM auth_sessions
-			WHERE user_id = $1::uuid AND session_id <> $2::uuid`, id.UserID, id.SessionID).Scan(&others); err != nil {
-			return err
-		}
-		return passSession(ctx, tx, id.SessionID, now)
+			WHERE user_id = $1::uuid AND session_id <> $2::uuid`, id.UserID, id.SessionID).Scan(&others)
 	})
 	if errors.Is(err, errLockedMeanwhile) {
 		return nil, locked
@@ -382,6 +383,9 @@ func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) erro
 	}
 	now := s.clock.Now()
 	return s.withTx(ctx, func(tx dbtx) error {
+		if err := lockAccount(ctx, tx, id.UserID); err != nil {
+			return err
+		}
 		secret, lastUsed, err := s.readSecret(ctx, tx, id.UserID, true)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrWrongState
@@ -447,6 +451,9 @@ func (s *Service) UseRecoveryCode(ctx context.Context, id Identity, code string)
 	}
 	now := s.clock.Now()
 	return s.withTx(ctx, func(tx dbtx) error {
+		if err := lockAccount(ctx, tx, id.UserID); err != nil {
+			return err
+		}
 		// Of two requests with the same code, only the first uses it up.
 		tag, err := tx.Exec(ctx, `
 			UPDATE auth_recovery_codes SET used_at = $2 WHERE code_id = $1::uuid AND used_at IS NULL`, matched, now)

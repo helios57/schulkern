@@ -166,12 +166,26 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 // Its WebSocket tickets go with it (ON DELETE CASCADE), and the hook set with
 // OnSessionEnd closes its open sockets (REQ-TECH-SEC-003).
 func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
-	rows, err := s.pool.Query(ctx, `DELETE FROM auth_sessions WHERE session_hash = $1 OR refresh_hash = $2 RETURNING session_id::text`,
-		hashToken(session), hashToken(refresh))
-	if err != nil {
-		return fmt.Errorf("auth: ending the session: %w", err)
-	}
-	ended, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	var ended []string
+	err := s.withTx(ctx, func(tx dbtx) error {
+		// The accounts' rows first, in key order (lockAccount): the deletion cascades to the tickets. The
+		// two tokens name one session; two different ones would name two accounts at most.
+		var accounts []string
+		if err := tx.QueryRow(ctx, `
+			SELECT coalesce(array_agg(DISTINCT user_id::text ORDER BY user_id::text), '{}')
+			FROM auth_sessions WHERE session_hash = $1 OR refresh_hash = $2`, hashToken(session), hashToken(refresh)).Scan(&accounts); err != nil {
+			return err
+		}
+		for _, userID := range accounts {
+			if err := lockAccount(ctx, tx, userID); err != nil {
+				return err
+			}
+		}
+		return tx.QueryRow(ctx, `
+			WITH gone AS (
+				DELETE FROM auth_sessions WHERE session_hash = $1 OR refresh_hash = $2 RETURNING session_id)
+			SELECT coalesce(array_agg(session_id::text), '{}') FROM gone`, hashToken(session), hashToken(refresh)).Scan(&ended)
+	})
 	if err != nil {
 		return fmt.Errorf("auth: ending the session: %w", err)
 	}

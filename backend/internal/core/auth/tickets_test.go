@@ -560,3 +560,103 @@ func TestSessions_signInAndPasswordChangeLockTheAccountFirst(t *testing.T) {
 		return f.svc.StorePasswordStep(ctx, me, second, first, false, f.clock.Now())
 	})
 }
+
+// The global lock order (lockAccount): command lock, the address's attempts row, the account, the
+// credentials, the sessions, the tickets. Proved without a race, one row held at a time: the
+// transaction under test waits at the held row and holds nothing that comes after it in the order
+// (the holder's NOWAIT probes of the later rows succeed) and, where it has gone past a row, only what
+// comes before.
+func TestLockOrder_passwordSignInAndPasswordChange(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	const pw, next = "Erste-Passphrase-2027", "Zweite-Passphrase-2027"
+	me, _ := f.signInOn(t, seed.Mirjam, chromeUA)
+	other, _ := f.signInOn(t, seed.Mirjam, iPhoneUA)
+	_ = other
+	f.setPassword(t, seed.Mirjam, pw)
+	var first string
+	if err := f.pool.QueryRow(ctx, `SELECT hash FROM auth_passwords WHERE user_id = $1::uuid`, me.UserID).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	second, err := passwords.Hash(ctx, next, passwords.DefaultParams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An attempts row to hold: two wrong guesses of the address.
+	for range 2 {
+		if _, _, err := f.svc.SignInWithPassword(ctx, seed.Mirjam.Email, "falsch-falsch-falsch"); !errors.Is(err, auth.ErrPasswordInvalid) {
+			t.Fatalf("a wrong password: %v", err)
+		}
+	}
+	const (
+		attempts = `SELECT 1 FROM auth_password_attempts WHERE email = '{email}' FOR UPDATE`
+		account  = `SELECT 1 FROM users WHERE user_id = '{uid}'::uuid FOR NO KEY UPDATE`
+		creds    = `SELECT 1 FROM auth_passwords WHERE user_id = '{uid}'::uuid FOR UPDATE`
+		sessions = `SELECT 1 FROM auth_sessions WHERE user_id = '{uid}'::uuid FOR UPDATE`
+	)
+	// probe says: after this statement succeeds with NOWAIT, the waiter holds nothing of that row.
+	fill := strings.NewReplacer("{email}", seed.Mirjam.Email, "{uid}", me.UserID)
+	nowait := func(q string) string { return fill.Replace(q) + " NOWAIT" }
+	cases := []struct {
+		name  string
+		holds string   // the statement the holder runs
+		free  []string // rows the waiter must not hold yet
+		run   func() error
+	}{
+		{"sign-in waits at the attempts row holding nothing", attempts, []string{account, creds, sessions}, func() error {
+			_, _, err := f.svc.SignInWithPassword(ctx, seed.Mirjam.Email, pw)
+			return err
+		}},
+		{"sign-in waits at the account holding no credential or session", account, []string{creds, sessions}, func() error {
+			_, _, err := f.svc.SignInWithPassword(ctx, seed.Mirjam.Email, pw)
+			return err
+		}},
+		{"a password change waits at the attempts row holding nothing", attempts, []string{account, creds, sessions}, func() error {
+			return f.svc.StorePasswordStep(ctx, me, second, first, false, f.clock.Now())
+		}},
+		{"a password change waits at the account holding no credential or session", account, []string{creds, sessions}, func() error {
+			return f.svc.StorePasswordStep(ctx, me, second, first, false, f.clock.Now())
+		}},
+	}
+	for _, c := range cases {
+		tx, err := f.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, fill.Replace(c.holds)); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- c.run() }()
+		testfx.Eventually(t, c.name, func() bool {
+			var waiting int
+			if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			return waiting > 0
+		})
+		for _, q := range c.free {
+			if _, err := tx.Exec(ctx, nowait(q)); err != nil {
+				t.Fatalf("%s: it already held a later row: %v", c.name, err)
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		// The next case starts from the same password: the change above is undone.
+		if _, err := f.pool.Exec(ctx, `UPDATE auth_passwords SET hash = $2 WHERE user_id = $1::uuid`, me.UserID, first); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(ctx, `
+			INSERT INTO auth_password_attempts (email, failures, last_failed_at) VALUES ($1, 2, $2)
+			ON CONFLICT (email) DO UPDATE SET failures = 2, last_failed_at = $2, locked_until = NULL`, seed.Mirjam.Email, f.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid AND session_id <> $2::uuid`, me.UserID, me.SessionID); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

@@ -178,12 +178,12 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	var facts []string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
-		if err != nil {
+		// Still her session, still within the step-up, as the transaction starts.
+		if err := auth.StepUp(ctx, tx, p.SessionID, now); err != nil {
 			return err
 		}
-		// Still her session, still within the step-up, as the run commits.
-		return auth.StepUp(ctx, tx, p.SessionID, now)
+		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
+		return err
 	})
 	switch {
 	case errors.Is(err, auth.ErrStepUpRequired):

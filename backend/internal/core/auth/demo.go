@@ -75,6 +75,14 @@ func (s *Service) DemoSignIn(ctx context.Context, email string) (Identity, Token
 		if err := tx.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1 AND status = 'ACTIVE'`, address).Scan(&userID); err != nil {
 			return err
 		}
+		// The sweep below deletes demo sessions of other personas too, so their accounts are locked with
+		// this one, in key order, before any session row (lockAccount): two demo sign-ins of different
+		// personas then cannot each hold one and want the other.
+		if _, err := tx.Exec(ctx, `
+			SELECT 1 FROM users WHERE user_id = $1::uuid OR user_id IN (SELECT user_id FROM auth_sessions WHERE method = 'DEMO')
+			ORDER BY user_id FOR NO KEY UPDATE`, userID); err != nil {
+			return err
+		}
 		var sessionID string
 		if tokens, sessionID, err = openSession(ctx, tx, now, userID, MethodDemo); err != nil {
 			return err

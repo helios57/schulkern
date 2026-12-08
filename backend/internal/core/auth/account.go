@@ -175,12 +175,28 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 	return list, hasFactor, nil
 }
 
-// lockAccount takes the account's row FOR NO KEY UPDATE: the first lock of every transaction that
-// deletes the account's sessions (EndSession, EndAllSessions, a changed password, RecoverAdmin, the
-// role and lock commands of people, the sweep of an expired session when a new one opens) or changes
-// what its sessions may do (ActivateTOTP). Tickets.Issue follows the same order (the account, then the
-// session, then its tickets): the deletion of a session cascades to its tickets, so two transactions
-// that took session or ticket rows first could each wait on the other's.
+// The lock order of every transaction that touches the auth tables, written down once. Take what you
+// need in this order and never go back; where a statement takes several rows of one kind, take them
+// in key order (people.lockActorAnd sorts user_ids):
+//
+//  1. the command's advisory lock (command),
+//  2. the address's auth_password_attempts row (FOR UPDATE),
+//  3. the account's users row (lockAccount, FOR NO KEY UPDATE; FOR SHARE for Tickets.Issue),
+//  4. the credential rows: auth_passwords, auth_totp, auth_recovery_codes, auth_oauth_links,
+//     auth_email_tokens, invitations,
+//  5. auth_sessions (the deletion of a session cascades to its tickets),
+//  6. auth_ws_tickets.
+//
+// A statement that waits holds nothing that a holder of a later row of the list could want, so no cycle
+// can form. A transaction that takes a single row and nothing after it (Redeem, Refresh's first
+// statement, the clean-up of an unsent token) cannot be part of one and takes no account lock. Sweeps
+// of rows of other accounts (expired tickets and tokens) skip rows that are locked (SKIP LOCKED).
+//
+// lockAccount takes the account's row FOR NO KEY UPDATE: step 3 of the order, which every transaction
+// that deletes the account's sessions or changes what they may do takes before any credential,
+// session or ticket row: EndSession, EndAllSessions, a changed password, a sign-in (it sweeps expired
+// sessions), a second-factor step, ActivateTOTP, RecoverAdmin, an invitation, and the role and lock
+// commands of people.
 func lockAccount(ctx context.Context, tx dbtx, userID string) error {
 	_, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, userID)
 	return err

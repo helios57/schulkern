@@ -51,7 +51,7 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 	}
 	var userID, status string
 	err = tx.QueryRow(ctx, `
-		SELECT user_id::text, status FROM users WHERE email = $1 AND roles & $2 <> 0 FOR UPDATE`,
+		SELECT user_id::text, status FROM users WHERE email = $1 AND roles & $2 <> 0 FOR NO KEY UPDATE`,
 		email, int32(authz.RoleSchoolAdmin)).Scan(&userID, &status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoAdmin
@@ -70,14 +70,6 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 	if others > 0 {
 		return nil, ErrOtherAdmin
 	}
-	rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
-	if err != nil {
-		return nil, fmt.Errorf("auth: ending the sessions: %w", err)
-	}
-	ended, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, fmt.Errorf("auth: ending the sessions: %w", err)
-	}
 	for _, q := range []string{
 		`DELETE FROM auth_totp WHERE user_id = $1::uuid`,
 		// The password too: else it alone would sign in before she opens the link, and its
@@ -93,6 +85,15 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 		if _, err := tx.Exec(ctx, q, userID); err != nil {
 			return nil, fmt.Errorf("auth: revoking the credentials: %w", err)
 		}
+	}
+	// The sessions last (the lock order): their tickets go with them.
+	rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("auth: ending the sessions: %w", err)
+	}
+	ended, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("auth: ending the sessions: %w", err)
 	}
 	if status != string(StatusActive) {
 		if _, err := tx.Exec(ctx, `UPDATE users SET status = 'ACTIVE', status_before_lock = NULL, updated_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
@@ -133,6 +134,9 @@ func (s *Service) sendRecoveryLink(ctx context.Context, job jobs.Job) error {
 	// A retried job (the first run may have mailed before it failed) leaves one valid link: the
 	// newest. The old one is deleted in the transaction that stores the new one.
 	err = s.withTx(ctx, func(tx dbtx) error {
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM auth_email_tokens WHERE user_id = $1::uuid AND kind = 'RECOVERY' AND expires_at > $2`, userID, now); err != nil {
 			return err
 		}

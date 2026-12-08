@@ -157,19 +157,19 @@ func (s *Service) storePassword(ctx context.Context, id Identity, hash, existing
 	var ended []string
 	var locked *LockedError
 	err := s.withTx(ctx, func(tx dbtx) error {
+		// The lock order (lockAccount): the address's attempts row, then the account, then the password.
+		// The row is read whether or not the current password was typed; without a row nothing is locked.
+		var until *time.Time
+		err := tx.QueryRow(ctx, `SELECT locked_until FROM auth_password_attempts WHERE email = $1 FOR UPDATE`, id.Email).Scan(&until)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 		if err := lockAccount(ctx, tx, id.UserID); err != nil {
 			return err
 		}
-		if checked {
-			var until *time.Time
-			err := tx.QueryRow(ctx, `SELECT locked_until FROM auth_password_attempts WHERE email = $1 FOR UPDATE`, id.Email).Scan(&until)
-			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-				return err
-			}
-			if until != nil && until.After(now) {
-				locked = &LockedError{Until: *until}
-				return errLockedMeanwhile
-			}
+		if checked && until != nil && until.After(now) {
+			locked = &LockedError{Until: *until}
+			return errLockedMeanwhile
 		}
 		if existing != "" {
 			var stored string
@@ -398,7 +398,11 @@ func (s *Service) SignInWithPassword(ctx context.Context, address, password stri
 		if _, err := tx.Exec(ctx, `DELETE FROM auth_password_attempts WHERE email = $1`, email); err != nil {
 			return err
 		}
-		// The account may have been locked or its password replaced since it was read.
+		// The account may have been locked or its password replaced since it was read. The account's
+		// row comes before the password's (lockAccount).
+		if err := lockAccount(ctx, tx, userID); err != nil {
+			return err
+		}
 		var current string
 		if err := tx.QueryRow(ctx, `
 			SELECT p.hash FROM users u JOIN auth_passwords p USING (user_id)
