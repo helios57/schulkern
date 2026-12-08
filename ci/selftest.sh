@@ -608,9 +608,10 @@ if ! grep -q '^// @UJ-01\.E2$' "$T/$REAL_K3"; then
   bad=1
 fi
 rm -f "${T:?}/$REAL_K3"
-sed 's/^| \*\*Next slice\*\* | K[0-9]*/| **Next slice** | K4/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
-if ! grep -q '^| \*\*Next slice\*\* | K4' "$T/docs/PLAN.md"; then
-  echo "selftest: BROKEN: the Status table of docs/PLAN.md has no row \"Next slice\" that names a slice K<n>"
+# Whatever slice PLAN names (K<n>, 1A.<n>, …), the copy pretends K4 is next.
+sed 's/^| \*\*Next slice\*\* | [^ |]*/| **Next slice** | K4/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+if ! grep -q '^| \*\*Next slice\*\* | K4 ' "$T/docs/PLAN.md"; then
+  echo "selftest: BROKEN: the Status table of docs/PLAN.md has no row \"Next slice\""
   bad=1
 fi
 must_fail "finished steps without tests" 'UJ-01\.S6 \(finished slice K2\) has no playwright test' node "$T/ci/steps.mjs" check --root="$T"
@@ -773,6 +774,7 @@ restore "$SPEC" "$GOTEST" docs/PLAN.md
 rm -rf "$T/backend/internal/planted"
 cp -R "$ORIG/$REAL_K2" "$T/$REAL_K2"
 cp "$ORIG/$REAL_K3" "$T/$REAL_K3"
+cp "$ORIG/e2e/journeys/UJ-13/test-instance.spec.ts" "$T/e2e/journeys/UJ-13/test-instance.spec.ts"
 must_pass "steps (sources, the real tests of slices K2 and K3 back in place)" node "$T/ci/steps.mjs" check --root="$T"
 
 # --- skipguard, once against a planted tree (its rules have Go tests) ------------------------------
