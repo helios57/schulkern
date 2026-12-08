@@ -46,6 +46,22 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 	// She is signed in with her second factor and has the app open; then she loses the phone, and
 	// her account is locked: the school has no active admin.
 	cookies := s.client.FullSession(admin)
+	// She has a password too: it must not outlive the recovery.
+	const oldChoice, newChoice = "Waldweg-Sieben-14", "Seeweg-Neun-2027"
+	if res := s.client.Post("/auth/password", `{"password":"`+oldChoice+`"}`, cookies); res.StatusCode != http.StatusNoContent {
+		res.Body.Close()
+		t.Fatalf("her password: %d", res.StatusCode)
+	} else {
+		res.Body.Close()
+	}
+	testfx.EventuallyWithin(t, 30*time.Second, "the password notice is sent", func() bool {
+		for _, m := range s.client.MailTo(admin) {
+			if m.Subject == "Neue Anmeldemethode: Passwort" {
+				return true
+			}
+		}
+		return false
+	})
 	ticket, code := wsTicket(t, s, cookies)
 	if code != http.StatusOK {
 		t.Fatalf("ticket: %d", code)
@@ -96,6 +112,7 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 		`SELECT count(*) FROM auth_sessions s JOIN users u USING (user_id) WHERE u.email = $1`:       0,
 		`SELECT count(*) FROM auth_totp t JOIN users u USING (user_id) WHERE u.email = $1`:           0,
 		`SELECT count(*) FROM auth_recovery_codes c JOIN users u USING (user_id) WHERE u.email = $1`: 0,
+		`SELECT count(*) FROM auth_passwords p JOIN users u USING (user_id) WHERE u.email = $1`:      0,
 		`SELECT count(*) FROM users WHERE email = $1 AND status = 'ACTIVE'`:                          1,
 		`SELECT count(*) FROM admin_audit_log a JOIN users u ON u.user_id = a.subject_id
 		   WHERE u.email = $1 AND a.action = 'ADMIN_RECOVERED' AND a.actor_user_id IS NULL AND a.actor_roles = 0`: 1,
@@ -110,6 +127,14 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 	}
 	if _, code := wsTicket(t, s, cookies); code != http.StatusUnauthorized {
 		t.Fatalf("her old cookies: %d", code)
+	}
+	// Her old password signs in no more: else it alone would open a session that sets up a factor.
+	signIn := `{"email":"` + admin + `","password":"` + oldChoice + `"}`
+	if res := s.client.Post("/auth/password/sign-in", signIn, nil); res.StatusCode != http.StatusUnauthorized {
+		res.Body.Close()
+		t.Fatalf("a password sign-in after the recovery: %d", res.StatusCode)
+	} else {
+		res.Body.Close()
 	}
 
 	// The running installation mails her the link and the DPO the notice, and closes her socket.
@@ -149,9 +174,22 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 	} else {
 		res.Body.Close()
 	}
+	// On the way she sets a new password (the set-up session may, AUTH-AND-SECURITY §4), and it signs in.
+	if res := s.client.Post("/auth/password", `{"password":"`+newChoice+`"}`, fresh); res.StatusCode != http.StatusNoContent {
+		res.Body.Close()
+		t.Fatalf("a new password after the recovery: %d", res.StatusCode)
+	} else {
+		res.Body.Close()
+	}
 	s.client.SetUpSecondFactor(fresh)
 	if state := s.client.SessionState(fresh); state != "FULL" {
 		t.Fatalf("after the new second factor: %q", state)
+	}
+	if res := s.client.Post("/auth/password/sign-in", `{"email":"`+admin+`","password":"`+newChoice+`"}`, nil); res.StatusCode != http.StatusOK {
+		res.Body.Close()
+		t.Fatalf("a sign-in with the new password: %d", res.StatusCode)
+	} else {
+		res.Body.Close()
 	}
 	noPersonalData(t, s.stop())
 }

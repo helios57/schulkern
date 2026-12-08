@@ -164,6 +164,7 @@ func (s *Service) Register(r *jobs.Runner) {
 	r.Register(JobInvitation, s.sendInvitation)
 	r.Register(JobPasswordNotice, s.sendPasswordNotice)
 	r.Register(JobProviderNotice, s.sendProviderNotice)
+	r.Register(JobFactorNotice, s.sendFactorNotice)
 	r.Register(JobSessionEnded, s.sendSessionEnded)
 	r.Register(JobRecoveryLink, s.sendRecoveryLink)
 	r.Register(JobAdminRecovered, s.sendAdminRecovered)

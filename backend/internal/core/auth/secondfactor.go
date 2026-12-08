@@ -13,6 +13,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/qr"
@@ -65,6 +66,41 @@ func canSetUp(id Identity) bool {
 	return id.State == StateFull && !id.HasFactor && !id.Roles.Staff() && !id.Demo
 }
 
+// provePresence is the proof a full session gives before it sets up a second factor: a session
+// opened within RecentSignIn, or the current password (checked like a sign-in, counted in the same
+// lockout), as for replacing a password (AUTH-AND-SECURITY §1). Without it a stolen older session
+// could add a factor and lock the person out of her own account. An older session without a
+// password (or without one typed) gets ErrWrongState: she signs in again. A staff session in
+// MFA_SETUP_REQUIRED needs no proof: it can do nothing else.
+func (s *Service) provePresence(ctx context.Context, id Identity, current string) error {
+	if id.State != StateFull {
+		return nil
+	}
+	var opened time.Time
+	err := s.pool.QueryRow(ctx, `SELECT created_at FROM auth_sessions WHERE session_id = $1::uuid`, id.SessionID).Scan(&opened)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNoSession
+	}
+	if err != nil {
+		return fmt.Errorf("auth: reading the session: %w", err)
+	}
+	now := s.clock.Now()
+	if !opened.Before(now.Add(-RecentSignIn)) {
+		return nil
+	}
+	if current == "" {
+		return ErrWrongState
+	}
+	existing, _, err := storedPassword(ctx, s.pool, id.UserID)
+	if err != nil {
+		return err
+	}
+	if existing == "" {
+		return ErrWrongState
+	}
+	return s.checkCurrent(ctx, id.Email, existing, current, now)
+}
+
 // canEnterCode reports whether a session may enter its code: at sign-in (MFA_REQUIRED), or as the
 // step-up of a full session whose account has a second factor (REQ-TECH-SEC-010, UJ-11.S2).
 func canEnterCode(id Identity) bool {
@@ -73,6 +109,9 @@ func canEnterCode(id Identity) bool {
 
 // RecoveryCodes is how many recovery codes a set-up hands out.
 const RecoveryCodes = 10
+
+// JobFactorNotice mails a guardian or student that a second factor was added to her account.
+const JobFactorNotice = "auth.factor_notice"
 
 var (
 	// ErrSecondFactorRequired means the session must first set up or enter its second factor.
@@ -113,13 +152,17 @@ func (s Setup) QRCode() (string, error) {
 
 // BeginTOTP returns the pending set-up of the session's account, creating it with a new secret
 // when there is none. While it is pending, every call returns the same secret: a reload of the
-// page shows the QR code the app may already have scanned.
-func (s *Service) BeginTOTP(ctx context.Context, id Identity) (Setup, error) {
+// page shows the QR code the app may already have scanned. A full session proves presence first
+// (provePresence, current is the typed password or "").
+func (s *Service) BeginTOTP(ctx context.Context, id Identity, current string) (Setup, error) {
 	if !canSetUp(id) {
 		return Setup{}, ErrWrongState
 	}
 	if s.keys == nil {
 		return Setup{}, ErrNoFieldKeys
+	}
+	if err := s.provePresence(ctx, id, current); err != nil {
+		return Setup{}, err
 	}
 	aad := crypto.AAD(id.UserID, totpField)
 	sealed, err := s.keys.Seal(newTOTPSecret(), aad)
@@ -135,13 +178,17 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity) (Setup, error) {
 	return s.pendingSetup(ctx, id)
 }
 
-// PendingSetup returns the set-up BeginTOTP began, without creating one (the QR code image).
+// PendingSetup returns the set-up BeginTOTP began, without creating one (the QR code image). A
+// full session shows it only within RecentSignIn of its sign-in: an older one types the secret.
 func (s *Service) PendingSetup(ctx context.Context, id Identity) (Setup, error) {
 	if !canSetUp(id) {
 		return Setup{}, ErrWrongState
 	}
 	if s.keys == nil {
 		return Setup{}, ErrNoFieldKeys
+	}
+	if err := s.provePresence(ctx, id, ""); err != nil {
+		return Setup{}, err
 	}
 	return s.pendingSetup(ctx, id)
 }
@@ -181,13 +228,17 @@ func (s *Service) readSecret(ctx context.Context, db dbtx, userID string, confir
 
 // ActivateTOTP checks the first code of a pending set-up. When it is right, the second factor is
 // active, the session is full, and the 10 recovery codes are returned: this is the only time
-// they exist in clear (UJ-01.S8).
-func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code string) ([]string, error) {
+// they exist in clear (UJ-01.S8). A full session proves presence first (provePresence), and its
+// activation queues the email that a sign-in method was added (JobFactorNotice, UJ-11.S12).
+func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current string) ([]string, error) {
 	if !canSetUp(id) {
 		return nil, ErrWrongState
 	}
 	if s.keys == nil {
 		return nil, ErrNoFieldKeys
+	}
+	if err := s.provePresence(ctx, id, current); err != nil {
+		return nil, err
 	}
 	secret, _, err := s.readSecret(ctx, s.pool, id.UserID, false)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -225,10 +276,18 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code string) ([
 				return err
 			}
 		}
+		if id.State == StateFull {
+			if err := jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobFactorNotice, Payload: encodeUserJob(id.UserID)}); err != nil {
+				return err
+			}
+		}
 		return passSession(ctx, tx, id.SessionID, now)
 	})
 	if err != nil {
 		return nil, err
+	}
+	if id.State == StateFull {
+		s.wake()
 	}
 	return codes, nil
 }

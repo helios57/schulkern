@@ -49,11 +49,11 @@ func (f *fixture) fullStaff(t *testing.T, p seed.Person) staff {
 	t.Helper()
 	ctx := context.Background()
 	id, tokens := f.identity(t, p)
-	setup, err := f.svc.BeginTOTP(ctx, id)
+	setup, err := f.svc.BeginTOTP(ctx, id, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	codes, err := f.svc.ActivateTOTP(ctx, id, f.code(t, setup.Secret))
+	codes, err := f.svc.ActivateTOTP(ctx, id, f.code(t, setup.Secret), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestSecondFactor_setUpSealsTheSecretAndHandsOutRecoveryCodesOnce(t *testing
 	ctx := context.Background()
 	lukas, tokens := f.identity(t, seed.Lukas)
 
-	setup, err := f.svc.BeginTOTP(ctx, lukas)
+	setup, err := f.svc.BeginTOTP(ctx, lukas, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestSecondFactor_setUpSealsTheSecretAndHandsOutRecoveryCodesOnce(t *testing
 		t.Fatalf("QRCode: %.60s, %v", svg, err)
 	}
 	// A reload shows the same secret; PendingSetup does not make a new one.
-	again, _ := f.svc.BeginTOTP(ctx, lukas)
+	again, _ := f.svc.BeginTOTP(ctx, lukas, "")
 	pending, _ := f.svc.PendingSetup(ctx, lukas)
 	if again.Secret != setup.Secret || pending.Secret != setup.Secret {
 		t.Fatal("the pending secret changed before it was activated")
@@ -136,14 +136,14 @@ func TestSecondFactor_setUpSealsTheSecretAndHandsOutRecoveryCodesOnce(t *testing
 	}
 
 	// A wrong code changes nothing.
-	if _, err := f.svc.ActivateTOTP(ctx, lukas, "000000"); !errors.Is(err, auth.ErrCodeInvalid) {
+	if _, err := f.svc.ActivateTOTP(ctx, lukas, "000000", ""); !errors.Is(err, auth.ErrCodeInvalid) {
 		t.Fatalf("a wrong first code: %v", err)
 	}
 	if id, _ := f.svc.Authenticate(ctx, tokens.Session); id.State != auth.StateSetupRequired {
 		t.Fatalf("after a wrong code: %s", id.State)
 	}
 
-	codes, err := f.svc.ActivateTOTP(ctx, lukas, f.code(t, setup.Secret))
+	codes, err := f.svc.ActivateTOTP(ctx, lukas, f.code(t, setup.Secret), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestSecondFactor_setUpSealsTheSecretAndHandsOutRecoveryCodesOnce(t *testing
 		t.Fatalf("a full session gets a ticket: %v", err)
 	}
 	// Once active, the set-up is over.
-	if _, err := f.svc.BeginTOTP(ctx, full); !errors.Is(err, auth.ErrWrongState) {
+	if _, err := f.svc.BeginTOTP(ctx, full, ""); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("BeginTOTP on a full session: %v", err)
 	}
 }
@@ -286,7 +286,7 @@ func TestSecondFactor_refusesStepsThatDoNotFit(t *testing.T) {
 	for name, err := range map[string]error{
 		"verify, no factor":        f.svc.VerifyTOTP(ctx, mirjam, "123456"),
 		"pending, none begun":      func() error { _, err := f.svc.PendingSetup(ctx, lukas); return err }(),
-		"activate, none begun":     func() error { _, err := f.svc.ActivateTOTP(ctx, lukas, "123456"); return err }(),
+		"activate, none begun":     func() error { _, err := f.svc.ActivateTOTP(ctx, lukas, "123456", ""); return err }(),
 		"verify, in set-up":        f.svc.VerifyTOTP(ctx, lukas, "123456"),
 		"recovery code, in set-up": f.svc.UseRecoveryCode(ctx, lukas, "ABCD-EFGH"),
 	} {
@@ -300,9 +300,9 @@ func TestSecondFactor_refusesStepsThatDoNotFit(t *testing.T) {
 	required := lukas
 	required.State = auth.StateRequired
 	for name, err := range map[string]error{
-		"begin":    func() error { _, err := noKeys.BeginTOTP(ctx, lukas); return err }(),
+		"begin":    func() error { _, err := noKeys.BeginTOTP(ctx, lukas, ""); return err }(),
 		"pending":  func() error { _, err := noKeys.PendingSetup(ctx, lukas); return err }(),
-		"activate": func() error { _, err := noKeys.ActivateTOTP(ctx, lukas, "123456"); return err }(),
+		"activate": func() error { _, err := noKeys.ActivateTOTP(ctx, lukas, "123456", ""); return err }(),
 		"verify":   noKeys.VerifyTOTP(ctx, required, "123456"),
 	} {
 		if !errors.Is(err, auth.ErrNoFieldKeys) {

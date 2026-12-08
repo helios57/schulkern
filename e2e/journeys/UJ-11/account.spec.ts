@@ -162,6 +162,12 @@ test.describe('UJ-11 account security', () => {
     await expect(page).toHaveURL('/account');
     await expect(page.getByTestId('account.method.totp.state')).toHaveText('Aktiv');
     await shot('UJ-11.S12', 'Account');
+    // An email tells her about the new sign-in method, without the secret.
+    await server.quiesce();
+    const notice = (await mail.to(mirjam.email))[0]!;
+    expect(notice.subject).toBe('Neue Anmeldemethode: zweiter Faktor');
+    expect(notice.text).toContain(`Hallo ${mirjam.firstName}`);
+    expect(notice.text).not.toContain(secret.replaceAll(' ', ''));
 
     // Her next sign-in asks for the code.
     const next = await newPage();

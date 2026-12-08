@@ -56,7 +56,7 @@
 
 ### `UJ-11.S12` — Optional Second Factor for a Guardian
 1. **Action:** `UP-01` clicks *Einrichten* next to *Zweiter Faktor (Authenticator-App)*, activates TOTP and signs in again; then she clicks *Überall abmelden* (screens: `Account`, `Totp`).
-2. **Expected:** 10 recovery codes are shown once; the account page reads *Aktiv*. Her next sign-in asks for the code, and *Überall abmelden* now asks for it first (step-up). Guardians and students without a second factor are never asked.
+2. **Expected:** 10 recovery codes are shown once; the account page reads *Aktiv*, and an email *Neue Anmeldemethode: zweiter Faktor* tells her about it (without the secret). Her next sign-in asks for the code, and *Überall abmelden* now asks for it first (step-up). Guardians and students without a second factor are never asked. A session opened more than 10 minutes ago sets up a factor only with the current password, else she signs in again: a stolen older session cannot lock her out.
 
 ### `UJ-11.S13` — Language Follows the User
 1. **Action:** `UP-01` switches the language to *IT* under *Darstellung* (screens: `Appearance`, `Account`).
@@ -72,7 +72,7 @@
 
 ### `UJ-11.S16` — Locked-Out Sole Admin: `recover-admin`
 1. **Action:** `UP-09` is the only admin and has lost her second factor. `UP-15` runs `schulkern recover-admin --email admin@demo.schulkern.test` as a one-off Job.
-2. **Expected:** Her sessions and second factors are revoked; a single-use link goes to her email; she must set up a new second factor before anything works. One `admin_audit_log` row (actor *operator*), an email to the DPO `UP-10`; the Job output shows no personal data, and the operator gets no session.
+2. **Expected:** Her sessions, password and second factors are revoked (the old password signs in no more; she may set a new one on the way); a single-use link goes to her email; she must set up a new second factor before anything works. One `admin_audit_log` row (actor *operator*), an email to the DPO `UP-10`; the Job output shows no personal data, and the operator gets no session.
 
 ### `UJ-11.S17` — The Notification List: What Changed, Who Did It
 1. **Action:** `UP-01` and `UP-03` are signed in. `UP-09` moves Nora from coach Lukas Meier to Petra Lang and adds the message *"Lukas Meier übernimmt die Basisstufe."* (`UJ-17.S18`). `UP-01` opens the bell, then the entry (screens: `Classes`, `Notifications`).

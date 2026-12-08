@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 
@@ -22,11 +24,14 @@ const (
 // The endpoints of the second factor (board Totp). They are plain HTTP, not RPCs: a session that
 // still needs its second factor has no socket (UJ-01.S3).
 //
-//	POST /auth/totp/setup       the pending set-up: the secret to type, the account and the issuer
+//	POST /auth/totp/setup       {"current"?}: the pending set-up: the secret to type, the account and the issuer
 //	GET  /auth/totp/qr.svg      the set-up QR code, rendered by the server (UJ-01.S8)
-//	POST /auth/totp/activate    {"code"}: the first code; answers the 10 recovery codes
+//	POST /auth/totp/activate    {"code", "current"?}: the first code; answers the 10 recovery codes
 //	POST /auth/totp/verify      {"code"}: the code at sign-in (UJ-01.S9)
 //	POST /auth/recovery/verify  {"code"}: a recovery code in place of it (UJ-01.S10)
+//
+// A full session (an optional factor, UJ-11.S12) opened more than auth.RecentSignIn ago sends its
+// current password as "current"; without it the answer is 409 wrong_state.
 func (a *authAPI) registerSecondFactor(mux *http.ServeMux, post func(string, http.HandlerFunc)) {
 	post("/auth/totp/setup", a.totpSetup)
 	post("/auth/totp/activate", a.totpActivate)
@@ -52,9 +57,17 @@ func (a *authAPI) sessionFor(w http.ResponseWriter, r *http.Request, what string
 }
 
 // answerSecondFactor answers the error of a second-factor step: 409 for a step that does not fit
-// the session, 422 for a wrong or used code.
+// the session, 422 for a wrong or used code, 401 for a wrong current password and 429 while its
+// address is locked out.
 func (a *authAPI) answerSecondFactor(w http.ResponseWriter, r *http.Request, err error, what string) {
+	var locked *auth.LockedError
 	switch {
+	case errors.Is(err, auth.ErrPasswordInvalid):
+		writeJSON(w, http.StatusUnauthorized, problem{Error: "invalid_credentials"})
+	case errors.As(err, &locked):
+		answerLocked(w, locked)
+	case errors.Is(err, auth.ErrNoSession):
+		writeJSON(w, http.StatusUnauthorized, problem{Error: "no_session"})
 	case errors.Is(err, auth.ErrWrongState):
 		writeJSON(w, http.StatusConflict, problem{Error: "wrong_state"})
 	case errors.Is(err, auth.ErrCodeInvalid):
@@ -78,7 +91,17 @@ func (a *authAPI) totpSetup(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	setup, err := a.auth.BeginTOTP(r.Context(), id)
+	// The body is optional: {} or nothing for a session that needs no current password.
+	var req struct {
+		Current string `json:"current"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxAuthBody))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeJSON(w, http.StatusBadRequest, problem{Error: "bad_request"})
+		return
+	}
+	setup, err := a.auth.BeginTOTP(r.Context(), id, req.Current)
 	if err != nil {
 		a.answerSecondFactor(w, r, err, "totp-setup")
 		return
@@ -112,15 +135,16 @@ func (a *authAPI) totpQR(w http.ResponseWriter, r *http.Request) {
 }
 
 type codeRequest struct {
-	Code string `json:"code"`
+	Code    string `json:"code"`
+	Current string `json:"current"`
 }
 
 // attempt reads the code of a second-factor step and counts the attempt against the account's
 // limit; it answers 400 or 429 itself.
-func (a *authAPI) attempt(w http.ResponseWriter, r *http.Request, id auth.Identity) (string, bool) {
+func (a *authAPI) attempt(w http.ResponseWriter, r *http.Request, id auth.Identity) (codeRequest, bool) {
 	var req codeRequest
 	if !readJSON(w, r, &req) {
-		return "", false
+		return codeRequest{}, false
 	}
 	now := a.clock.Now()
 	if d := a.codes.Take("second-factor:"+id.UserID, CodeLimit, CodeWindow, now); !d.Allowed {
@@ -128,9 +152,9 @@ func (a *authAPI) attempt(w http.ResponseWriter, r *http.Request, id auth.Identi
 			Error  string `json:"error"`
 			NextAt string `json:"next_at"`
 		}{"too_many", d.FreeAt.Format(time.RFC3339)})
-		return "", false
+		return codeRequest{}, false
 	}
-	return req.Code, true
+	return req, true
 }
 
 // totpActivate is POST /auth/totp/activate {"code"}: the first code of the set-up. The answer
@@ -140,11 +164,11 @@ func (a *authAPI) totpActivate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	code, ok := a.attempt(w, r, id)
+	req, ok := a.attempt(w, r, id)
 	if !ok {
 		return
 	}
-	codes, err := a.auth.ActivateTOTP(r.Context(), id, code)
+	codes, err := a.auth.ActivateTOTP(r.Context(), id, req.Code, req.Current)
 	if err != nil {
 		a.answerSecondFactor(w, r, err, "totp-activate")
 		return
@@ -169,11 +193,11 @@ func (a *authAPI) verify(w http.ResponseWriter, r *http.Request, what string, ch
 	if !ok {
 		return
 	}
-	code, ok := a.attempt(w, r, id)
+	req, ok := a.attempt(w, r, id)
 	if !ok {
 		return
 	}
-	if err := check(r.Context(), id, code); err != nil {
+	if err := check(r.Context(), id, req.Code); err != nil {
 		a.answerSecondFactor(w, r, err, what)
 		return
 	}

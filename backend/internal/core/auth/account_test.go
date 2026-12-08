@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 const (
@@ -258,11 +259,11 @@ func TestSecondFactor_optionalForAGuardian(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	mirjam, tokens := f.identity(t, seed.Mirjam)
-	setup, err := f.svc.BeginTOTP(ctx, mirjam)
+	setup, err := f.svc.BeginTOTP(ctx, mirjam, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	codes, err := f.svc.ActivateTOTP(ctx, mirjam, f.code(t, setup.Secret))
+	codes, err := f.svc.ActivateTOTP(ctx, mirjam, f.code(t, setup.Secret), "")
 	if err != nil || len(codes) != auth.RecoveryCodes {
 		t.Fatalf("activate: %d codes, %v", len(codes), err)
 	}
@@ -270,8 +271,15 @@ func TestSecondFactor_optionalForAGuardian(t *testing.T) {
 	if err != nil || same.State != auth.StateFull || !same.HasFactor {
 		t.Fatalf("her session after the set-up: %+v, %v", same, err)
 	}
-	if _, err := f.svc.BeginTOTP(ctx, same); !errors.Is(err, auth.ErrWrongState) {
+	if _, err := f.svc.BeginTOTP(ctx, same, ""); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("a second set-up: %v", err)
+	}
+	// An email tells her about the new sign-in method.
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if mails := f.box.To(t, seed.Mirjam.Email); mails[0].Subject != "Neue Anmeldemethode: zweiter Faktor" {
+		t.Fatalf("her newest email: %q", mails[0].Subject)
 	}
 	next, _ := f.identity(t, seed.Mirjam)
 	if next.State != auth.StateRequired {
@@ -282,11 +290,80 @@ func TestSecondFactor_optionalForAGuardian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.BeginTOTP(ctx, demo); !errors.Is(err, auth.ErrWrongState) {
+	if _, err := f.svc.BeginTOTP(ctx, demo, ""); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("a demo session sets up a second factor: %v", err)
 	}
 	if err := auth.StepUp(ctx, f.pool, demo.SessionID, f.clock.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("a demo session without a factor is never asked: %v", err)
+	}
+}
+
+// UJ-11.S12 (Go): a full session opened more than 10 minutes ago sets up the optional second factor
+// only with the current password (a stolen older session cannot lock her out); the activation
+// queues the email "Neue Anmeldemethode: zweiter Faktor". A staff member's mandatory set-up needs no
+// proof and queues no such email.
+func TestSecondFactor_anOlderSessionNeedsThePassword(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	const choice, wrongChoice = "Waldweg-Sieben-14", "Waldweg-Acht-15"
+	mirjam, _ := f.identity(t, seed.Mirjam)
+	gone, goneTokens := f.identity(t, seed.Mirjam)
+	f.clock.Advance(auth.RecentSignIn + time.Minute)
+	// Without a password, an older session has nothing to prove it with: she signs in again.
+	if _, err := f.svc.BeginTOTP(ctx, mirjam, wrongChoice); !errors.Is(err, auth.ErrWrongState) {
+		t.Fatalf("an older session of an account without a password: %v", err)
+	}
+	if err := f.svc.SignOut(ctx, goneTokens.Session, goneTokens.Refresh); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.BeginTOTP(ctx, gone, ""); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("an ended session: %v", err)
+	}
+	if err := f.svc.SetPassword(ctx, mirjam, choice, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := f.svc.BeginTOTP(ctx, mirjam, ""); !errors.Is(err, auth.ErrWrongState) {
+		t.Fatalf("an 11 minutes old session without the password begins: %v", err)
+	}
+	if _, err := f.svc.BeginTOTP(ctx, mirjam, wrongChoice); !errors.Is(err, auth.ErrPasswordInvalid) {
+		t.Fatalf("a wrong password: %v", err)
+	}
+	setup, err := f.svc.BeginTOTP(ctx, mirjam, choice)
+	if err != nil {
+		t.Fatalf("with the password: %v", err)
+	}
+	if _, err := f.svc.PendingSetup(ctx, mirjam); !errors.Is(err, auth.ErrWrongState) {
+		t.Fatalf("the QR code for an older session: %v", err)
+	}
+	if _, err := f.svc.ActivateTOTP(ctx, mirjam, f.code(t, setup.Secret), ""); !errors.Is(err, auth.ErrWrongState) {
+		t.Fatalf("an older session without the password activates: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_totp WHERE user_id = $1::uuid AND confirmed_at IS NOT NULL`, mirjam.UserID); n != 0 {
+		t.Fatal("a refused activation left an active factor")
+	}
+	codes, err := f.svc.ActivateTOTP(ctx, mirjam, f.code(t, setup.Secret), choice)
+	if err != nil || len(codes) != auth.RecoveryCodes {
+		t.Fatalf("with the password: %d codes, %v", len(codes), err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM background_jobs WHERE kind = $1`, auth.JobFactorNotice); n != 1 {
+		t.Fatalf("%d factor notices queued, want 1", n)
+	}
+	f.fullStaff(t, seed.Lukas)
+	if n := f.count(t, `SELECT count(*) FROM background_jobs WHERE kind = $1`, auth.JobFactorNotice); n != 1 {
+		t.Fatalf("the mandatory staff set-up queued a notice: %d", n)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var notice *testfx.Mail
+	for _, m := range f.box.To(t, seed.Mirjam.Email) {
+		if m.Subject == "Neue Anmeldemethode: zweiter Faktor" {
+			notice = &m
+		}
+	}
+	if notice == nil || !strings.Contains(notice.Text, "Hallo Mirjam") || strings.Contains(notice.Text, strings.ReplaceAll(setup.Secret, " ", "")) {
+		t.Fatalf("the factor notice: %+v", notice)
 	}
 }
 

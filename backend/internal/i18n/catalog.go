@@ -62,6 +62,10 @@ const (
 	// MethodGoogle and MethodMicrosoft are the names of the two providers as sign-in methods.
 	MethodGoogle    Key = "method.google"
 	MethodMicrosoft Key = "method.microsoft"
+	// MailFactorAddedSubject takes {school}; MailFactorAddedBody {first_name}, {school} and {link}
+	// (the login page): a guardian or student added a second factor (UJ-11.S12), never the secret.
+	MailFactorAddedSubject Key = "mail.factor_added.subject"
+	MailFactorAddedBody    Key = "mail.factor_added.body"
 )
 
 // FlagKey is the key of a guardian right's name ("flag.custody"), as the person page shows it.
@@ -173,6 +177,12 @@ var catalogs = map[Locale]map[Key]string{
 			"{school}\n",
 		MethodGoogle:    "Google-Konto",
 		MethodMicrosoft: "Schulkonto (Microsoft)",
+		MailFactorAddedSubject: "Neue Anmeldemethode: zweiter Faktor",
+		MailFactorAddedBody: "Hallo {first_name}\n\n" +
+			"Für dein Konto bei {school} ist jetzt ein zweiter Faktor (Authenticator-App) eingerichtet. Ab sofort fragt die Anmeldung nach dem Code:\n\n" +
+			"{link}\n\n" +
+			"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
+			"{school}\n",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -240,6 +250,12 @@ var catalogs = map[Locale]map[Key]string{
 			"{school}\n",
 		MethodGoogle:    "compte Google",
 		MethodMicrosoft: "compte de l’école (Microsoft)",
+		MailFactorAddedSubject: "Nouvelle méthode de connexion : deuxième facteur",
+		MailFactorAddedBody: "Bonjour {first_name}\n\n" +
+			"Un deuxième facteur (application d’authentification) est maintenant configuré pour ton compte chez {school}. Dès maintenant, la connexion demande le code :\n\n" +
+			"{link}\n\n" +
+			"Ce n’était pas toi ? Signale-le tout de suite au secrétariat.\n\n" +
+			"{school}\n",
 	},
 	ItCH: {
 		MailMagicLinkSubject: "Il tuo link di accesso per {school}",
@@ -307,6 +323,12 @@ var catalogs = map[Locale]map[Key]string{
 			"{school}\n",
 		MethodGoogle:    "account Google",
 		MethodMicrosoft: "account della scuola (Microsoft)",
+		MailFactorAddedSubject: "Nuovo metodo di accesso: secondo fattore",
+		MailFactorAddedBody: "Ciao {first_name}\n\n" +
+			"Per il tuo account presso {school} ora è configurato un secondo fattore (app di autenticazione). D’ora in poi l’accesso chiede il codice:\n\n" +
+			"{link}\n\n" +
+			"Non sei stata o stato tu? Segnalalo subito alla segreteria.\n\n" +
+			"{school}\n",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -374,5 +396,11 @@ var catalogs = map[Locale]map[Key]string{
 			"{school}\n",
 		MethodGoogle:    "Google account",
 		MethodMicrosoft: "school account (Microsoft)",
+		MailFactorAddedSubject: "New sign-in method: second factor",
+		MailFactorAddedBody: "Hello {first_name}\n\n" +
+			"A second factor (authenticator app) is now set up for your account at {school}. From now on, signing in asks for the code:\n\n" +
+			"{link}\n\n" +
+			"Wasn't this you? Tell the school office at once.\n\n" +
+			"{school}\n",
 	},
 }

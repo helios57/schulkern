@@ -429,9 +429,20 @@ var errPasswordChanged = errors.New("auth: the password changed during the sign-
 // sendPasswordNotice is the handler of JobPasswordNotice: the email that tells the person about
 // her new sign-in method, in her language, with what to do if it was not her.
 func (s *Service) sendPasswordNotice(ctx context.Context, job jobs.Job) error {
+	return s.sendMethodNotice(ctx, job, i18n.MailPasswordSetSubject, i18n.MailPasswordSetBody)
+}
+
+// sendFactorNotice is the handler of JobFactorNotice: the email that a second factor was added to
+// the account, with what to do if it was not her (UJ-11.S12).
+func (s *Service) sendFactorNotice(ctx context.Context, job jobs.Job) error {
+	return s.sendMethodNotice(ctx, job, i18n.MailFactorAddedSubject, i18n.MailFactorAddedBody)
+}
+
+// sendMethodNotice mails the person of a user job the email of a new sign-in method in her language.
+func (s *Service) sendMethodNotice(ctx context.Context, job jobs.Job, subject, body i18n.Key) error {
 	userID, _, err := decodeUserJob(job.Payload)
 	if err != nil {
-		s.log.Error("auth: a password notice job cannot be read", "class", "payload")
+		s.log.Error("auth: a sign-in method notice job cannot be read", "class", "payload")
 		return nil
 	}
 	var email, firstName, locale string
@@ -451,7 +462,7 @@ func (s *Service) sendPasswordNotice(ctx context.Context, job jobs.Job) error {
 	params := map[string]string{"first_name": firstName, "school": school.ShortName, "link": s.baseURL + "/login"}
 	return s.mailer.Send(ctx, notify.Message{
 		To:      []string{email},
-		Subject: i18n.T(l, i18n.MailPasswordSetSubject, params),
-		Text:    i18n.T(l, i18n.MailPasswordSetBody, params),
+		Subject: i18n.T(l, subject, params),
+		Text:    i18n.T(l, body, params),
 	})
 }
