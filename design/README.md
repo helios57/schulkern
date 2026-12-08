@@ -72,7 +72,7 @@ More primitives: spacing and radius tokens (`--sk-space-1…8`, `--sk-r-card`, `
 
 | Component | Boards | Variants |
 | :--- | :--- | :--- |
-| Shell (brand, bell, account menu, navigation) | all signed-in | student 3, teacher 4, office 5 entries; bottom bar, rail, sidebar; bare (`Login`, `LoginSent`, `Invite`, `Totp`) |
+| Shell (brand, bell, account menu, navigation) | all signed-in | student 3, teacher 4, office 5 entries; bottom bar, rail, sidebar; bare (`Login`, `LoginSent`, `Invite`, `Totp`); the account menu summary names its owner in a visually hidden text (`sk-vh`), not an `aria-label`, which axe flags as `label-content-name-mismatch` next to the visible initials |
 | Page head | most | over-line, title, chips, actions, back link |
 | Button | all | primary, soft, ghost, flush, danger, icon, block; link as button |
 | Field | forms | text, select, auto-growing textarea, number, search, time, text date `dd.MM.yyyy`, percent; help, error (`aria-invalid` + `aria-describedby`) |
