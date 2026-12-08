@@ -246,6 +246,25 @@ func (s *server) exitedCleanly() result {
 	return s.result
 }
 
+// endsUnavailable reads a stream until it ends and fails the test unless the server reset it with
+// UNAVAILABLE, as wsgrpcSrv.Shutdown does to every stream when the pod stops.
+func endsUnavailable(t *testing.T, rpc *testfx.RPC, stream uint32) {
+	t.Helper()
+	for {
+		r := rpc.Next(stream)
+		if !r.Done {
+			continue // a heartbeat
+		}
+		if !r.Reset || r.RSTCode != testfx.RSTUnavailable {
+			t.Fatalf("the stream ended with %+v at the shutdown; want a reset with UNAVAILABLE", r)
+		}
+		return
+	}
+}
+
+// UJ-12.S2. "No table lock > 2 s" is enforced by the migration runner: every migration runs with
+// lock_timeout 2s (internal/migrate) and fails instead of queueing behind live traffic.
+//
 // @UJ-12.S2
 func TestUpgrade_NToNPlus1WithAConnectedClientThatResumes(t *testing.T) {
 	binN := buildRelease(t, previousRelease(t))
@@ -279,16 +298,7 @@ func TestUpgrade_NToNPlus1WithAConnectedClientThatResumes(t *testing.T) {
 	}
 	down := clock.SystemClock{}.Now()
 	n.terminate()
-	for {
-		r := rpc.Next(stream)
-		if !r.Done {
-			continue // a heartbeat
-		}
-		if !r.Reset || r.RSTCode != testfx.RSTUnavailable {
-			t.Fatalf("the stream ended with %+v at the shutdown; want a reset with UNAVAILABLE", r)
-		}
-		break
-	}
+	endsUnavailable(t, rpc, stream)
 	stoppedN := n.exitedCleanly()
 
 	// N+1 starts on the same database: its migration runs once, within the downtime.
@@ -349,7 +359,10 @@ func TestUpgrade_NToNPlus1WithAConnectedClientThatResumes(t *testing.T) {
 			t.Fatalf("%d feedback items for %q, want 1", c, note)
 		}
 	}
-	noPersonalData(t, backup, stoppedN, next.stop())
+	// N+1 stops the same way at the next roll-out: the resumed stream ends with UNAVAILABLE too.
+	next.terminate()
+	endsUnavailable(t, rpc, stream)
+	noPersonalData(t, backup, stoppedN, next.exitedCleanly())
 }
 
 // @UJ-12.S3
