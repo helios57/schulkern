@@ -14,6 +14,7 @@ import (
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
@@ -861,33 +862,78 @@ func TestLockOrder_aCommandThatCannotGetTheAccountGivesUp(t *testing.T) {
 			return err
 		},
 		"the sign-in link job": func(c context.Context) error {
-			if err := f.svc.RequestLink(ctx, seed.Mirjam.Email); err != nil {
-				return err
-			}
 			_, err := f.runner.RunDue(c)
 			return err
 		},
 	}
-	sessionsBefore := f.count(t, `SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, staff.id.UserID)
-	tx, err := f.pool.Begin(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tx.Exec(ctx, fmt.Sprintf(`SELECT 1 FROM users WHERE user_id = '%s'::uuid FOR NO KEY UPDATE`, staff.id.UserID)); err != nil {
+	// The job of the last case is queued before anything is held (a request is not what must give up).
+	if err := f.svc.RequestLink(ctx, seed.Mirjam.Email); err != nil {
 		t.Fatal(err)
 	}
 	for name, run := range cases {
-		c, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
-		err := run(c)
-		cancel()
-		if err == nil {
-			t.Errorf("%s went through while the account's row was held", name)
+		before := snapshotAuthTables(t, f.pool)
+		tx, err := f.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, fmt.Sprintf(`SELECT 1 FROM users WHERE user_id = '%s'::uuid FOR NO KEY UPDATE`, staff.id.UserID)); err != nil {
+			t.Fatal(err)
+		}
+		giveUpWhileHeld(t, f.pool, tx, name, run)
+		if err := tx.Rollback(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if after := snapshotAuthTables(t, f.pool); after != before {
+			t.Fatalf("%s: a command that gave up wrote something: before %s, after %s", name, before, after)
 		}
 	}
-	if err := tx.Rollback(ctx); err != nil {
+}
+
+// authTablesOfTheOrder are the tables a command of the lock order could write.
+var authTablesOfTheOrder = []string{"users", "auth_password_attempts", "auth_passwords", "auth_totp", "auth_recovery_codes",
+	"auth_oauth_links", "auth_email_tokens", "invitations", "auth_sessions", "auth_ws_tickets", "auth_oauth_states", "processed_commands"}
+
+// snapshotAuthTables is a digest of the rows of every table of the order (the job runner's own
+// bookkeeping aside): equal digests mean nothing was written.
+func snapshotAuthTables(t *testing.T, pool *pgxpool.Pool) string {
+	t.Helper()
+	var parts []string
+	for _, table := range authTablesOfTheOrder {
+		var digest string
+		if err := pool.QueryRow(context.Background(), `SELECT md5(coalesce(string_agg(x::text, ',' ORDER BY x::text), '')) FROM `+table+` x`).Scan(&digest); err != nil {
+			t.Fatal(err)
+		}
+		parts = append(parts, table+"="+digest[:8])
+	}
+	return strings.Join(parts, " ")
+}
+
+// giveUpWhileHeld runs a command while holder holds a row it needs, waits (testfx.Eventually, no fixed
+// wait) until a backend is blocked by the holder's, then cancels the command's context and asserts
+// that it gave up with the cancellation: a command that failed for another reason, or that never
+// waited for the row, fails here.
+func giveUpWhileHeld(t *testing.T, pool *pgxpool.Pool, holder pgx.Tx, name string, run func(ctx context.Context) error) {
+	t.Helper()
+	bg := context.Background()
+	var pid int
+	if err := holder.QueryRow(bg, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
 		t.Fatal(err)
 	}
-	if n := f.count(t, `SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, staff.id.UserID); n != sessionsBefore {
-		t.Fatalf("%d sessions, before %d: a command that gave up wrote something", n, sessionsBefore)
+	c, cancel := context.WithCancel(bg)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- run(c) }()
+	testfx.Eventually(t, name+" waits for the row the holder has", func() bool {
+		var blocked int
+		if err := pool.QueryRow(bg, `SELECT count(*) FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))`, pid).Scan(&blocked); err != nil {
+			t.Fatal(err)
+		}
+		return blocked > 0
+	})
+	cancel()
+	err := <-done
+	var pgErr *pgconn.PgError
+	if !errors.Is(err, context.Canceled) && !(errors.As(err, &pgErr) && pgErr.Code == "57014") {
+		t.Fatalf("%s: gave up with %v, want the cancellation", name, err)
 	}
 }

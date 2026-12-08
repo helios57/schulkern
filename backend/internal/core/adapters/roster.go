@@ -215,7 +215,22 @@ func (s *snapshot) readCorrections(ctx context.Context, db people.TxDB, byID map
 	for _, st := range byID {
 		st.corrections = map[string][2]string{}
 	}
-	rows, err := db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`+lock)
+	ids := make([]string, 0, len(byID))
+	for id := range byID {
+		ids = append(ids, id)
+	}
+	// Under a lock only the rows of the run's students: nothing else of the table is held.
+	where := ""
+	if lock != "" {
+		where = " AND entity_id = ANY($1::uuid[])"
+	}
+	var rows pgx.Rows
+	var err error
+	if lock != "" {
+		rows, err = db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`+where+lock, ids)
+	} else {
+		rows, err = db.Query(ctx, `SELECT entity_id::text, field, coalesce(source_value, ''), reason FROM field_overrides WHERE entity = 'STUDENT'`)
+	}
 	if err != nil {
 		return fmt.Errorf("adapters: reading corrections: %w", err)
 	}
