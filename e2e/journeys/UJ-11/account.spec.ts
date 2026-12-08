@@ -153,6 +153,27 @@ test.describe('UJ-11 account security', () => {
     await expect(page.getByTestId('auth.setup.lead')).toContainText('Freiwillig und empfohlen');
     const secret = (await page.getByTestId('auth.setup.secret').textContent())!.trim();
     await shot('UJ-11.S12', 'Totp');
+
+    // A session older than 10 minutes proves it is her with the current password first: a password
+    // she set before this session opened. The page asks for it (a wrong one is told), and the same
+    // key is set up afterwards.
+    const phrase = 'Lern-Passwort-2027';
+    expect((await page.request.post('/auth/password', { data: { password: phrase } })).status()).toBe(204);
+    await server.clock.advance('1m'); // the new session opens after the password was set
+    await server.quiesce(); // her notice about the new password leaves before the next sign-in link
+    await signIn(page, server, mail, mirjam.email);
+    await server.clock.advance('11m');
+    await page.goto('/account/factor');
+    await expect(page.getByTestId('auth.setup.presence.title')).toHaveText('Bestätige, dass du es bist');
+    await expect(page.getByTestId('auth.setup.secret')).toHaveCount(0);
+    await page.getByTestId('auth.setup.presence.password').fill('Falsches-Passwort-2027');
+    await page.getByTestId('auth.setup.presence.submit').click();
+    await expect(page.getByRole('alert')).toHaveText('Das Passwort stimmt nicht.');
+    await page.getByTestId('auth.setup.presence.password').fill(phrase);
+    await page.getByTestId('auth.setup.presence.submit').click();
+    await expect(page.getByTestId('auth.setup.secret')).toHaveText(secret);
+    await expect(page.getByTestId('auth.setup.qr')).toHaveCount(0);
+
     let now = await server.clock.now();
     await page.getByTestId('auth.setup.code').fill(totpCode(secret, now));
     await page.getByTestId('auth.setup.submit').click();

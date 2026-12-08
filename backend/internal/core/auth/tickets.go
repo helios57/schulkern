@@ -16,6 +16,13 @@ import (
 // round trip from POST /auth/ws-ticket to the handshake.
 const TicketTTL = 30 * time.Second
 
+// sessionIsFull is stateOf(roles, passed, hasFactor) == StateFull in SQL, for an auth_sessions row s
+// and a users row u; staff is the placeholder ("$6") that carries authz.StaffRoles.
+func sessionIsFull(staff string) string {
+	return `(s.second_factor_at IS NOT NULL OR (u.roles & ` + staff + ` = 0 AND NOT EXISTS (
+		SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)))`
+}
+
 // Tickets is the PostgreSQL TicketStore of wsgrpc (AGENTS.md §5): single-use 256-bit tickets,
 // stored as SHA-256 hashes, bound to a session and its roles, redeemed with DELETE … RETURNING.
 // Every instant comes from the injected clock.
@@ -52,12 +59,37 @@ func (t Tickets) Issue(ctx context.Context, claims wsgrpc.TicketClaims, ttl time
 		if _, err := tx.Exec(ctx, `DELETE FROM auth_ws_tickets WHERE expires_at <= $1`, now); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `
+		// The account's row is held FOR SHARE until this commits: ActivateTOTP takes it FOR NO KEY UPDATE
+		// before it deletes the other sessions' tickets, so a ticket is either deleted by it or written
+		// after it and then refused below (the second statement reads what the activation committed).
+		var locked string
+		err := tx.QueryRow(ctx, `
+			SELECT u.user_id::text FROM auth_sessions s JOIN users u USING (user_id)
+			WHERE s.session_id = $1::uuid FOR SHARE OF u`, claims.SessionID).Scan(&locked)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoSession
+		}
+		if err != nil {
+			return err
+		}
+		// Written only while the session is still full, by the rule of stateOf.
+		tag, err := tx.Exec(ctx, `
 			INSERT INTO auth_ws_tickets (ticket_hash, session_id, roles, created_at, expires_at)
-			VALUES ($1, $2::uuid, $3, $4, $5)`,
-			hashToken(ticket), claims.SessionID, int32(roles), now, now.Add(ttl))
-		return err
+			SELECT $1, s.session_id, $3, $4, $5
+			FROM auth_sessions s JOIN users u USING (user_id)
+			WHERE s.session_id = $2::uuid AND u.status = 'ACTIVE' AND s.refresh_expires_at > $4 AND `+sessionIsFull("$6"),
+			hashToken(ticket), claims.SessionID, int32(roles), now, now.Add(ttl), int32(authz.StaffRoles))
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrSecondFactorRequired
+		}
+		return nil
 	})
+	if errors.Is(err, ErrSecondFactorRequired) || errors.Is(err, ErrNoSession) {
+		return "", err
+	}
 	if err != nil {
 		return "", fmt.Errorf("auth: issuing a ticket: %w", err)
 	}
@@ -77,6 +109,7 @@ func (t Tickets) Redeem(ctx context.Context, ticket string) (*wsgrpc.TicketClaim
 		roles   int32
 		expires time.Time
 		active  bool
+		full    bool
 	)
 	// The row goes whatever it holds: an expired ticket is used up too.
 	err := t.s.pool.QueryRow(ctx, `
@@ -84,15 +117,16 @@ func (t Tickets) Redeem(ctx context.Context, ticket string) (*wsgrpc.TicketClaim
 		USING auth_sessions s, users u
 		WHERE t.ticket_hash = $1 AND s.session_id = t.session_id AND u.user_id = s.user_id
 		RETURNING u.user_id::text, s.session_id::text, t.roles, t.expires_at,
-		          u.status = 'ACTIVE' AND s.refresh_expires_at > $2`,
-		hashToken(ticket), now).Scan(&claims.Subject, &claims.SessionID, &roles, &expires, &active)
+		          u.status = 'ACTIVE' AND s.refresh_expires_at > $2, `+sessionIsFull("$3"),
+		hashToken(ticket), now, int32(authz.StaffRoles)).Scan(&claims.Subject, &claims.SessionID, &roles, &expires, &active, &full)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, wsgrpc.ErrTicketInvalid
 	}
 	if err != nil {
 		return nil, fmt.Errorf("auth: redeeming a ticket: %w", err)
 	}
-	if !now.Before(expires) || !active {
+	// A session that needs its second factor opens no socket, whatever the ticket was written as.
+	if !now.Before(expires) || !active || !full {
 		return nil, wsgrpc.ErrTicketInvalid
 	}
 	claims.Roles = authz.Role(roles).Names()

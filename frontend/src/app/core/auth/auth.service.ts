@@ -68,6 +68,18 @@ export interface TotpSetup {
 export type CodeAnswer<T> =
   { ok: true; value: T } | { ok: false; problem: 'wrong' } | { ok: false; problem: 'limited'; nextAt: string };
 
+/** The answer to the start of the set-up of a second factor (UJ-11.S12). */
+export type SetupAnswer =
+  | { ok: true; setup: TotpSetup }
+  | { ok: false; problem: 'presence' | 'wrong_password' }
+  | { ok: false; problem: 'limited'; nextAt: string };
+
+/** The answer to the first code of the set-up. */
+export type ActivateAnswer =
+  | { ok: true; value: string[] }
+  | { ok: false; problem: 'wrong' | 'presence' | 'wrong_password' }
+  | { ok: false; problem: 'limited'; nextAt: string };
+
 /** The answer to a password sign-in: signed in, a wrong combination, or locked out until a time. */
 export type PasswordAnswer =
   { ok: true; person: Person } | { ok: false; problem: 'wrong' } | { ok: false; problem: 'limited'; nextAt: string };
@@ -208,15 +220,50 @@ export class AuthService {
     return person;
   }
 
-  /** POST /auth/totp/setup: the pending set-up of the second factor (the same secret until it is active). */
-  async startTotpSetup(): Promise<TotpSetup> {
-    return this.json<TotpSetup>(await this.post('/auth/totp/setup', {}));
+  /**
+   * POST /auth/totp/setup: the pending set-up of the second factor (the same secret until it is
+   * active). A full session older than 10 minutes proves it is her with the current password
+   * (`current`): without it the answer is 'presence' (409), a wrong one 'wrong_password' (401).
+   */
+  async startTotpSetup(current = ''): Promise<SetupAnswer> {
+    const response = await this.post('/auth/totp/setup', current ? { current } : {});
+    const refused = await this.presenceProblem(response);
+    if (refused) return refused;
+    return { ok: true, setup: await this.json<TotpSetup>(response) };
   }
 
-  /** The first code of the set-up; when it is right, the 10 recovery codes (shown this one time). */
-  async activateTotp(code: string): Promise<CodeAnswer<string[]>> {
-    const answer = await this.code<{ recovery_codes: string[] }>('/auth/totp/activate', code);
-    return answer.ok ? { ok: true, value: answer.value.recovery_codes } : answer;
+  /**
+   * The first code of the set-up; when it is right, the 10 recovery codes (shown this one time).
+   * An older full session sends its current password too (see startTotpSetup).
+   */
+  async activateTotp(code: string, current = ''): Promise<ActivateAnswer> {
+    const response = await this.post('/auth/totp/activate', current ? { code, current } : { code });
+    const refused = await this.presenceProblem(response);
+    if (refused) return refused;
+    if (response.status === 422) return { ok: false, problem: 'wrong' };
+    const body = await this.json<{ recovery_codes: string[] }>(response);
+    return { ok: true, value: body.recovery_codes };
+  }
+
+  /** 409 wrong_state, 401 invalid_credentials and 429 of a step that proves presence; null for any other answer. */
+  private async presenceProblem(
+    response: Response,
+  ): Promise<
+    { ok: false; problem: 'presence' | 'wrong_password' } | { ok: false; problem: 'limited'; nextAt: string } | null
+  > {
+    if (response.status === 409) return { ok: false, problem: 'presence' };
+    if (response.status === 429) {
+      const body = (await response.json().catch(() => ({}))) as { next_at?: string };
+      return { ok: false, problem: 'limited', nextAt: body.next_at ?? '' };
+    }
+    if (response.status === 401) {
+      const body = (await response
+        .clone()
+        .json()
+        .catch(() => ({}))) as { error?: string };
+      if (body.error === 'invalid_credentials') return { ok: false, problem: 'wrong_password' };
+    }
+    return null;
   }
 
   /** The code at sign-in (TOTP or, with recovery, a recovery code); a right one makes the session full. */

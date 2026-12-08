@@ -7,8 +7,8 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { AuthService, TotpSetup } from './auth.service';
 
-type State = 'loading' | 'setup' | 'codes' | 'failed';
-type Problem = { kind: 'wrong' } | { kind: 'limited'; time: string } | { kind: 'server' };
+type State = 'loading' | 'presence' | 'setup' | 'codes' | 'failed';
+type Problem = { kind: 'wrong' } | { kind: 'wrongPassword' } | { kind: 'limited'; time: string } | { kind: 'server' };
 
 /**
  * The set-up of the second factor (board Totp, "Einrichten"): the only page a staff session reaches
@@ -38,6 +38,11 @@ export class SecondFactorSetupPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly problem = signal<Problem | null>(null);
   protected readonly copied = signal(false);
+  /** The current password of a full session older than 10 minutes (UJ-11.S12); kept for the activation. */
+  protected readonly password = signal('');
+  protected readonly current = signal('');
+  /** The QR code is shown only to a session that needs no proof: an older one types the key. */
+  protected readonly showQr = signal(true);
   protected readonly recoveryCodes = signal<string[]>([]);
 
   ngOnInit(): void {
@@ -45,12 +50,56 @@ export class SecondFactorSetupPage implements OnInit {
   }
 
   private async load(): Promise<void> {
+    this.problem.set(null);
     try {
-      this.setup.set(await this.auth.startTotpSetup());
-      this.state.set('setup');
+      const answer = await this.auth.startTotpSetup(this.current());
+      if (answer.ok) {
+        this.setup.set(answer.setup);
+        this.showQr.set(this.current() === '');
+        this.state.set('setup');
+      } else {
+        this.refused(answer);
+      }
     } catch {
       this.state.set('failed');
     }
+  }
+
+  /** What a step that proves presence answers when it does not go through. */
+  private refused(answer: { problem: string; nextAt?: string }): void {
+    if (answer.problem === 'presence') {
+      // The session is older than 10 minutes: the current password first. Without it a wrong one is told.
+      this.current.set('');
+      this.state.set('presence');
+    } else if (answer.problem === 'wrong_password') {
+      this.current.set('');
+      this.problem.set({ kind: 'wrongPassword' });
+      this.state.set('presence');
+    } else if (answer.problem === 'limited') {
+      this.problem.set({ kind: 'limited', time: zurichTime(answer.nextAt ?? '') });
+    } else {
+      this.problem.set({ kind: 'wrong' });
+    }
+  }
+
+  /** The current password of an older session: begins the set-up, or goes on with the code already typed. */
+  protected async prove(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.busy() || this.password().trim() === '') return;
+    this.busy.set(true);
+    this.current.set(this.password());
+    this.password.set('');
+    try {
+      await this.load();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Neu anmelden: an account without a password proves it is her with a new sign-in link. */
+  protected async signInAgain(): Promise<void> {
+    await this.auth.signOut();
+    await this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
   protected async copy(): Promise<void> {
@@ -70,14 +119,13 @@ export class SecondFactorSetupPage implements OnInit {
     this.busy.set(true);
     this.problem.set(null);
     try {
-      const answer = await this.auth.activateTotp(this.code().trim());
+      const answer = await this.auth.activateTotp(this.code().trim(), this.current());
       if (answer.ok) {
         this.recoveryCodes.set(answer.value);
+        this.current.set('');
         this.state.set('codes');
-      } else if (answer.problem === 'limited') {
-        this.problem.set({ kind: 'limited', time: zurichTime(answer.nextAt) });
       } else {
-        this.problem.set({ kind: 'wrong' });
+        this.refused(answer);
       }
     } catch {
       this.problem.set({ kind: 'server' });
@@ -94,6 +142,7 @@ export class SecondFactorSetupPage implements OnInit {
     const problem = this.problem();
     if (!problem) return undefined;
     if (problem.kind === 'wrong') return this.i18n.t('auth.totp.code.wrong');
+    if (problem.kind === 'wrongPassword') return this.i18n.t('auth.setup.presence.wrong');
     if (problem.kind === 'limited') return this.i18n.t('auth.totp.tooMany', { time: problem.time });
     return this.i18n.t('auth.failed');
   }

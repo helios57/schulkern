@@ -222,3 +222,72 @@ func TestTickets_databaseErrorsAreNotRefusals(t *testing.T) {
 		t.Errorf("SessionIdentity = %v", err)
 	}
 }
+
+// A ticket issued while ActivateTOTP runs must not survive it: once the account has a second factor,
+// its other sessions need the code, so they hold no ticket and none can be redeemed. Issue and the
+// activation race over 20 rounds; afterwards no session that is not full holds or opens
+// a socket.
+func TestTickets_noTicketSurvivesTheActivationOfASecondFactor(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	p := seed.Mirjam
+	for round := 0; round < 20; round++ {
+		other, _ := f.signInOn(t, p, iPadUA)
+		mine, _ := f.signInOn(t, p, chromeUA)
+		setup, err := f.svc.BeginTOTP(ctx, mine, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := f.code(t, setup.Secret)
+		start := make(chan struct{})
+		stop := make(chan struct{})
+		var issued []string
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			for {
+				ticket, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{Subject: other.UserID, SessionID: other.SessionID, Roles: other.Roles.Names()}, 0)
+				if err == nil {
+					issued = append(issued, ticket)
+				} else if !errors.Is(err, auth.ErrSecondFactorRequired) {
+					t.Errorf("Issue: %v", err)
+					return
+				}
+				select {
+				case <-stop:
+					return
+				default:
+				}
+			}
+		}()
+		close(start)
+		if _, err := f.svc.ActivateTOTP(ctx, mine, code, ""); err != nil {
+			t.Fatal(err)
+		}
+		// After the commit one more Issue is refused outright, then the spinner stops.
+		if _, err := f.svc.Tickets().Issue(ctx, wsgrpc.TicketClaims{Subject: other.UserID, SessionID: other.SessionID, Roles: other.Roles.Names()}, 0); !errors.Is(err, auth.ErrSecondFactorRequired) {
+			t.Fatalf("%s: a ticket for a session that needs its code: %v", p.Persona, err)
+		}
+		close(stop)
+		wg.Wait()
+		if n := f.count(t, `SELECT count(*) FROM auth_ws_tickets WHERE session_id = $1::uuid`, other.SessionID); n != 0 {
+			t.Fatalf("%s: %d tickets of a session that needs its second factor", p.Persona, n)
+		}
+		for _, ticket := range issued {
+			if _, err := f.svc.Tickets().Redeem(ctx, ticket); !errors.Is(err, wsgrpc.ErrTicketInvalid) {
+				t.Fatalf("%s: a ticket issued during the activation opened a socket: %v", p.Persona, err)
+			}
+		}
+		// The next round starts without a second factor and without the notice job of this one.
+		if _, err := f.runner.RunDue(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range []string{`DELETE FROM auth_totp`, `DELETE FROM auth_recovery_codes`, `DELETE FROM auth_sessions`} {
+			if _, err := f.pool.Exec(ctx, q); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}

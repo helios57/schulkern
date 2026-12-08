@@ -1,4 +1,46 @@
 @switch (state()) {
+  @case ('presence') {
+    <section class="sk-auth-section" aria-labelledby="sk-presence-title" data-e2e="auth.setup.presence">
+      <div class="sk-vstack sk-vstack--tight">
+        <h1 class="sk-h1" id="sk-presence-title" data-e2e="auth.setup.presence.title">
+          {{ i18n.t('auth.setup.presence.title') }}
+        </h1>
+        <p class="sk-muted sk-m0">{{ i18n.t('auth.setup.presence.lead') }}</p>
+      </div>
+      <form class="sk-auth-group" novalidate (submit)="prove($event)">
+        <sk-field [label]="i18n.t('auth.setup.presence.password')" [error]="error()">
+          <input
+            #passwordInput
+            skInput
+            name="current"
+            type="password"
+            autocomplete="current-password"
+            [value]="password()"
+            (input)="password.set(passwordInput.value)"
+            data-e2e="auth.setup.presence.password"
+          />
+        </sk-field>
+        <button
+          skButton
+          variant="primary"
+          type="submit"
+          block
+          [disabled]="busy()"
+          [attr.aria-busy]="busy() ? 'true' : null"
+          data-e2e="auth.setup.presence.submit"
+        >
+          {{ i18n.t('auth.setup.presence.submit') }}
+        </button>
+      </form>
+      <div class="sk-note sk-sm" data-e2e="auth.setup.presence.none">
+        <sk-icon name="lock" />
+        <span>{{ i18n.t('auth.setup.presence.none') }}</span>
+      </div>
+      <button skButton block (click)="signInAgain()" data-e2e="auth.setup.presence.signInAgain">
+        {{ i18n.t('auth.setup.presence.signInAgain') }}
+      </button>
+    </section>
+  }
   @case ('setup') {
     <section class="sk-auth-section" aria-labelledby="sk-setup-title" data-e2e="auth.setup.card">
       <div class="sk-vstack sk-vstack--tight">
@@ -18,14 +60,16 @@
           <!-- A server-rendered SVG of a fixed size: NgOptimizedImage would put about 2 KB into the initial bundle (it
             shares @angular/common with the shell) and has nothing to optimise here. -->
           <!-- eslint-disable @angular-eslint/template/prefer-ngsrc -->
-          <img
-            class="sk-qr"
-            src="/auth/totp/qr.svg"
-            width="168"
-            height="168"
-            [alt]="i18n.t('auth.setup.qr')"
-            data-e2e="auth.setup.qr"
-          />
+          @if (showQr()) {
+            <img
+              class="sk-qr"
+              src="/auth/totp/qr.svg"
+              width="168"
+              height="168"
+              [alt]="i18n.t('auth.setup.qr')"
+              data-e2e="auth.setup.qr"
+            />
+          }
           <!-- eslint-enable @angular-eslint/template/prefer-ngsrc -->
           <div class="sk-field">
             <div class="sk-label" id="sk-setup-secret-label">{{ i18n.t('auth.setup.manual') }}</div>

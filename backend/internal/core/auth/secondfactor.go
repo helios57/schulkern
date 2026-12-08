@@ -314,6 +314,12 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 				return errLockedMeanwhile
 			}
 		}
+		// The account's row first: a ticket being issued for one of its sessions holds it FOR SHARE
+		// (Tickets.Issue), so that ticket is either committed before the deletion below or refused
+		// after this commit.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, id.UserID); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE auth_totp SET confirmed_at = $2, last_used_totp_step = $3
 			WHERE user_id = $1::uuid AND confirmed_at IS NULL`, id.UserID, now, step)

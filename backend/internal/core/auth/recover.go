@@ -95,7 +95,7 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 		}
 	}
 	if status != string(StatusActive) {
-		if _, err := tx.Exec(ctx, `UPDATE users SET status = 'ACTIVE', updated_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE users SET status = 'ACTIVE', status_before_lock = NULL, updated_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
 			return nil, fmt.Errorf("auth: activating the account: %w", err)
 		}
 	}

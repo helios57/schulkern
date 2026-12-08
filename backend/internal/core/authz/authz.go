@@ -46,6 +46,9 @@ func (r Role) Valid() bool { return r > 0 && r&^allRoles == 0 }
 // Has reports whether r holds every role of want.
 func (r Role) Has(want Role) bool { return want != 0 && r&want == want }
 
+// StaffRoles is the mask of the staff roles, for SQL that decides a session's state (the rule of Staff).
+const StaffRoles = staffRoles
+
 // Staff reports whether r holds a staff role.
 func (r Role) Staff() bool { return r&staffRoles != 0 }
 

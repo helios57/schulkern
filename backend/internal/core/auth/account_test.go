@@ -450,7 +450,7 @@ func TestRecoverAdmin_revokesAndMailsTheLinkAndTheDPO(t *testing.T) {
 	var closed ended
 	f.svc.OnSessionEnd(closed.hook)
 	karin := f.fullStaff(t, seed.Karin)
-	if _, err := f.pool.Exec(ctx, `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, karin.id.UserID); err != nil {
+	if _, err := f.pool.Exec(ctx, `UPDATE users SET status = 'LOCKED', status_before_lock = 'INVITED' WHERE user_id = $1::uuid`, karin.id.UserID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -473,10 +473,10 @@ func TestRecoverAdmin_revokesAndMailsTheLinkAndTheDPO(t *testing.T) {
 		t.Fatalf("recover: %v, %v", sessions, err)
 	}
 	for sql, want := range map[string]int{
-		`SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`:               0,
-		`SELECT count(*) FROM auth_totp WHERE user_id = $1::uuid`:                   0,
-		`SELECT count(*) FROM auth_recovery_codes WHERE user_id = $1::uuid`:         0,
-		`SELECT count(*) FROM users WHERE user_id = $1::uuid AND status = 'ACTIVE'`: 1,
+		`SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`:                                              0,
+		`SELECT count(*) FROM auth_totp WHERE user_id = $1::uuid`:                                                  0,
+		`SELECT count(*) FROM auth_recovery_codes WHERE user_id = $1::uuid`:                                        0,
+		`SELECT count(*) FROM users WHERE user_id = $1::uuid AND status = 'ACTIVE' AND status_before_lock IS NULL`: 1,
 		`SELECT count(*) FROM admin_audit_log WHERE subject_id = $1::uuid AND action = 'ADMIN_RECOVERED'
 		   AND actor_user_id IS NULL AND actor_roles = 0 AND before_value = 'LOCKED' AND after_value = 'ACTIVE'`: 1,
 	} {
