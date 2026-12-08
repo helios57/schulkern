@@ -90,8 +90,9 @@ type Service struct {
 	keys    *crypto.Keys
 	demo    bool
 
-	endMu sync.Mutex
-	onEnd func(sessionID string)
+	endMu      sync.Mutex
+	onEnd      func(sessionID string)
+	onAccepted Accepted
 }
 
 // Options are the parts of a Service.
@@ -140,6 +141,7 @@ func (s *Service) sessionEnded(sessionID string) {
 // Register adds the package's job handlers to the runner.
 func (s *Service) Register(r *jobs.Runner) {
 	r.Register(JobMagicLink, s.sendLink)
+	r.Register(JobInvitation, s.sendInvitation)
 }
 
 // newToken returns a new 256-bit secret as URL-safe text.

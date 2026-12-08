@@ -1,0 +1,208 @@
+package people
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// Invitations (slice 1A.6, UJ-01.S1, UJ-01.E8; REQ-CUST-GOV-001, REQ-CUST-GOV-025): the office sends
+// a person her invitation from the people list. The account becomes INVITED in the command's
+// transaction; a job of internal/core/auth makes the token and mails the link, so no secret waits in
+// the queue. Sending again replaces the link. A student gets her own account with her invitation,
+// from the login grade on and only with an address no other account uses (owner, 2026-12-08: a
+// student's address may be shared with a guardian, a staff member or another student).
+
+// The reasons a person is skipped (InviteSkipped.reason).
+const (
+	SkipActive      = "active"
+	SkipLocked      = "locked"
+	SkipNoLogin     = "no_login"
+	SkipNoEmail     = "no_email"
+	SkipSharedEmail = "shared_email"
+)
+
+// MaxInvite is the most people one command invites (a page of the list holds fewer).
+const MaxInvite = 500
+
+// Skipped is a person who got no invitation.
+type Skipped struct{ ID, Reason string }
+
+// Invite sends the people with these IDs their invitation. It returns how many were sent and who
+// was skipped; ErrNotFound for an ID that is no person. now is the instant of the injected clock,
+// today the school's date.
+func Invite(ctx context.Context, db TxDB, now, today time.Time, actor Actor, ids []string) (int, []Skipped, error) {
+	sent := 0
+	var skipped []Skipped
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		reason, err := inviteOne(ctx, db, now, today, actor, id)
+		if err != nil {
+			return 0, nil, err
+		}
+		if reason != "" {
+			skipped = append(skipped, Skipped{ID: id, Reason: reason})
+			continue
+		}
+		sent++
+	}
+	return sent, skipped, nil
+}
+
+// inviteOne invites one person, or returns why not.
+func inviteOne(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string) (string, error) {
+	if !isUUID(id) {
+		return "", ErrNotFound
+	}
+	var kind string
+	var userID, email *string
+	err := db.QueryRow(ctx, `
+		SELECT 'STUDENT', user_id::text, email::text FROM students WHERE student_id = $1::uuid
+		UNION ALL SELECT 'GUARDIAN', user_id::text, NULL FROM guardians WHERE guardian_id = $1::uuid
+		UNION ALL SELECT 'STAFF', user_id::text, NULL FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0
+		LIMIT 1`, id, int32(staffMask)).Scan(&kind, &userID, &email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("people: reading a person to invite: %w", err)
+	}
+	before := ""
+	if userID == nil {
+		// A student without an account: hers is created with the invitation.
+		created, reason, err := studentAccount(ctx, db, now, today, id, email)
+		if err != nil || reason != "" {
+			return reason, err
+		}
+		userID = &created
+	} else {
+		err := db.QueryRow(ctx, `SELECT status FROM users WHERE user_id = $1::uuid FOR UPDATE`, *userID).Scan(&before)
+		if err != nil {
+			return "", fmt.Errorf("people: reading an account to invite: %w", err)
+		}
+		switch before {
+		case "ACTIVE":
+			return SkipActive, nil
+		case "LOCKED":
+			return SkipLocked, nil
+		}
+		if _, err := db.Exec(ctx, `UPDATE users SET status = 'INVITED', updated_at = $2 WHERE user_id = $1::uuid`, *userID, now); err != nil {
+			return "", fmt.Errorf("people: inviting an account: %w", err)
+		}
+	}
+	if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.InvitationSent,
+		SubjectKind: audit.Kind(kind), SubjectID: id, Field: "status", Before: before, After: "INVITED"}); err != nil {
+		return "", err
+	}
+	return "", auth.EnqueueInvitation(ctx, db, now, *userID, actor.UserID)
+}
+
+// studentAccount creates the own account of a student who has none: from the login grade on, with
+// her address, when no other account uses it. It returns the account, or the reason it cannot.
+func studentAccount(ctx context.Context, db TxDB, now, today time.Time, studentID string, email *string) (string, string, error) {
+	var first, last, locale string
+	var eligible bool
+	err := db.QueryRow(ctx, `
+		SELECT s.first_name, s.last_name, s.preferred_locale,
+		       coalesce(e.grade >= coalesce((SELECT login_grade FROM school_settings), $3), false)
+		FROM students s
+		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
+		WHERE s.student_id = $1::uuid
+		FOR UPDATE OF s`, studentID, today.Format(time.DateOnly), LoginGrade).Scan(&first, &last, &locale, &eligible)
+	if err != nil {
+		return "", "", fmt.Errorf("people: reading a student to invite: %w", err)
+	}
+	switch {
+	case !eligible:
+		return "", SkipNoLogin, nil
+	case email == nil || *email == "":
+		return "", SkipNoEmail, nil
+	}
+	var taken bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE email = $1)`, *email).Scan(&taken); err != nil {
+		return "", "", fmt.Errorf("people: checking an address: %w", err)
+	}
+	if taken {
+		return "", SkipSharedEmail, nil
+	}
+	userID, err := auth.AddUser(ctx, db, now, auth.NewUser{Email: *email, FirstName: first, LastName: last,
+		Roles: authz.RoleStudentOS, Status: auth.StatusInvited, Locale: i18n.Locale(locale)})
+	if errors.Is(err, auth.ErrEmailTaken) {
+		return "", SkipSharedEmail, nil
+	}
+	if err != nil {
+		return "", "", err
+	}
+	if _, err := db.Exec(ctx, `UPDATE students SET user_id = $2::uuid, updated_at = $3 WHERE student_id = $1::uuid`, studentID, userID, now); err != nil {
+		return "", "", fmt.Errorf("people: linking a student's account: %w", err)
+	}
+	return userID, "", nil
+}
+
+// InvitePeople sends each person her invitation; the job runner mails the links after the commit.
+func (s *Service) InvitePeople(ctx context.Context, req *corev1.InvitePeopleRequest) (*corev1.InvitePeopleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := req.GetIds()
+	if len(ids) == 0 || len(ids) > MaxInvite {
+		return nil, status.Error(codes.InvalidArgument, "ids")
+	}
+	out := &corev1.InvitePeopleResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "InvitePeople", out, func(tx pgx.Tx, now time.Time) error {
+		sent, skipped, err := Invite(ctx, tx, now, s.today(), actorOf(p), ids)
+		if err != nil {
+			return err
+		}
+		out.Sent = int32(sent)
+		for _, k := range skipped {
+			out.Skipped = append(out.Skipped, &corev1.InviteSkipped{Id: k.ID, Reason: k.Reason})
+		}
+		for _, id := range slices.Compact(slices.Sorted(slices.Values(ids))) {
+			if !slices.ContainsFunc(skipped, func(k Skipped) bool { return k.ID == id }) {
+				if err := changed(ctx, tx, now, id); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, s.commandError(err, "sending invitations")
+	}
+	s.wake()
+	return out, nil
+}
+
+// InvitationAccepted announces an accepted invitation to the office's open pages (the dashboard's
+// open invitations, the person's status): internal/core/auth runs it in the transaction of the
+// acceptance (auth.Service.OnInvitationAccepted). Nobody is told personally.
+func InvitationAccepted(ctx context.Context, db jobs.DB, now time.Time, userID string) error {
+	payload, err := proto.Marshal(&corev1.PeopleChanged{})
+	if err != nil {
+		return err
+	}
+	return events.Append(ctx, db, now, events.New{
+		Scopes: []string{events.ScopeOffice}, Type: EventType, EntityID: userID, RowVersion: 1, Payload: payload,
+	})
+}

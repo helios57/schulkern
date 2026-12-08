@@ -10,6 +10,7 @@ import {
 } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
+import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -62,7 +63,7 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
  */
 @Component({
   selector: 'sk-people-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [RouterLink, Button, Card, Chip, Icon],
   templateUrl: './people.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +84,13 @@ export class PeoplePage {
   protected readonly siteId = signal('');
   protected readonly statusFilter = signal<PersonStatus>(PersonStatus.PERSON_STATUS_UNSPECIFIED);
   protected readonly limit = signal(PAGE);
+
+  /** The chosen rows by ID, with the status they had when chosen; kept while the list reloads. */
+  protected readonly picked = signal<ReadonlyMap<string, PersonStatus>>(new Map());
+  protected readonly inviting = signal(false);
+  /** The toast after a send ("1 Einladung gesendet"); empty when none. */
+  protected readonly sent = signal('');
+  protected readonly inviteFailed = signal(false);
 
   protected readonly classes = signal<readonly SchoolClass[]>([]);
   protected readonly sites = signal<readonly SiteRef[]>([]);
@@ -115,6 +123,34 @@ export class PeoplePage {
     };
     const shown: Text = { key: 'people.list.shown', params: { shown: a.rows.length, total: this.total() } };
     return this.filtered() ? hits : shown;
+  });
+
+  /** How many chosen people can be invited: not yet invited, or invited and sent again. */
+  protected readonly invitable = computed(
+    () =>
+      [...this.picked().values()].filter(
+        (s) => s === PersonStatus.PERSON_STATUS_INVITED || s === PersonStatus.PERSON_STATUS_NOT_INVITED,
+      ).length,
+  );
+  protected readonly allPicked = computed(() => {
+    const rows = this.answer()?.rows ?? [];
+    return rows.length > 0 && rows.every((r) => this.picked().has(r.id));
+  });
+  /** What the send does with the chosen people, by status. */
+  protected readonly selectionHint = computed(() => {
+    const statuses = [...this.picked().values()];
+    const n = (s: PersonStatus) => statuses.filter((x) => x === s).length;
+    const parts: string[] = [];
+    const invite = this.invitable();
+    if (invite > 0)
+      parts.push(this.i18n.t(invite === 1 ? 'people.invite.hint.one' : 'people.invite.hint.other', { n: invite }));
+    const active = n(PersonStatus.PERSON_STATUS_ACTIVE);
+    if (active > 0) parts.push(this.i18n.t('people.invite.hint.active', { n: active }));
+    const noLogin = n(PersonStatus.PERSON_STATUS_NO_LOGIN);
+    if (noLogin > 0) parts.push(this.i18n.t('people.invite.hint.noLogin', { n: noLogin }));
+    const locked = n(PersonStatus.PERSON_STATUS_LOCKED);
+    if (locked > 0) parts.push(this.i18n.t('people.invite.hint.locked', { n: locked }));
+    return parts.join(' ');
   });
 
   constructor() {
@@ -158,7 +194,55 @@ export class PeoplePage {
     });
   }
 
+  protected toggle(row: PersonRow): void {
+    const next = new Map(this.picked());
+    if (next.has(row.id)) next.delete(row.id);
+    else next.set(row.id, row.status);
+    this.picked.set(next);
+    this.sent.set('');
+  }
+
+  protected pickAll(): void {
+    const rows = this.answer()?.rows ?? [];
+    const next = new Map(this.picked());
+    if (this.allPicked()) for (const r of rows) next.delete(r.id);
+    else for (const r of rows) next.set(r.id, r.status);
+    this.picked.set(next);
+    this.sent.set('');
+  }
+
+  protected clearPicked(): void {
+    this.picked.set(new Map());
+    this.sent.set('');
+  }
+
+  /** Einladung senden: the chosen people who can be invited get their link; the selection empties. */
+  protected async invite(): Promise<void> {
+    if (this.inviting()) return;
+    const ids = [...this.picked()]
+      .filter(([, s]) => s === PersonStatus.PERSON_STATUS_INVITED || s === PersonStatus.PERSON_STATUS_NOT_INVITED)
+      .map(([id]) => id);
+    this.inviting.set(true);
+    this.inviteFailed.set(false);
+    try {
+      const answer = await this.api.invite(ids);
+      const parts = [
+        this.i18n.t(answer.sent === 1 ? 'people.invite.sent.one' : 'people.invite.sent.other', { n: answer.sent }),
+      ];
+      if (answer.skipped.length > 0) parts.push(this.i18n.t('people.invite.skipped', { n: answer.skipped.length }));
+      this.picked.set(new Map());
+      this.sent.set(parts.join(' · '));
+    } catch (error) {
+      console.warn('the invitations were not sent', error);
+      this.inviteFailed.set(true);
+    } finally {
+      this.inviting.set(false);
+    }
+  }
+
   protected pick(group: (typeof GROUPS)[number]): void {
+    this.picked.set(new Map());
+    this.sent.set('');
     this.group.set(group);
     this.query.set('');
     this.classId.set('');

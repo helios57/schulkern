@@ -930,3 +930,61 @@ sk-icon {
   background: var(--sk-surface);
   color: var(--sk-text);
 }
+
+/* The invitation page (board Invite): the facts on a sunken well, the methods as selectable rows. */
+.sk-invite-facts {
+  padding: 12px 14px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-invite-facts dt:first-child {
+  margin-top: 0;
+}
+
+.sk-invite-method {
+  padding: 10px 12px;
+}
+
+.sk-invite-tick {
+  color: var(--sk-primary-text);
+}
+
+/* The people list's selection (board People): the bar of the chosen rows, the check of each row. */
+.sk-pp-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.sk-pp-all > .sk-check {
+  flex: 1 1 200px;
+}
+
+.sk-pp-sel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+}
+
+.sk-pp-sel-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.sk-pp-namecell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sk-pp-pick {
+  flex: none;
+  min-width: 44px;
+  justify-content: center;
+}

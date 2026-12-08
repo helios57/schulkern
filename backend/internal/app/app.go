@@ -244,6 +244,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	})
 	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
+	sessions.OnInvitationAccepted(people.InvitationAccepted)
 	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
 	// The school settings (slice 1B.1).
 	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))

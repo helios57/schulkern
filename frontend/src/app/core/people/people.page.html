@@ -79,9 +79,53 @@
   </div>
 </div>
 
-<div class="sk-sm sk-muted sk-num" role="status" data-e2e="people.list.count">
-  {{ i18n.t(countText().key, countText().params) }}
+<div class="sk-pp-all">
+  <label class="sk-check"
+    ><input type="checkbox" [checked]="allPicked()" (change)="pickAll()" data-e2e="people.list.selectAll" />{{
+      i18n.t('people.select.all')
+    }}</label
+  >
+  <span class="sk-sm sk-muted sk-num" role="status" data-e2e="people.list.count">
+    {{ i18n.t(countText().key, countText().params) }}
+  </span>
 </div>
+
+@if (picked().size > 0) {
+  <section skCard class="sk-pp-sel" [attr.aria-label]="i18n.t('people.select.label')" data-e2e="people.list.selection">
+    <div class="sk-pp-sel-text">
+      <div class="sk-strong" data-e2e="people.list.selection.count">
+        {{ i18n.t('people.select.count', { n: picked().size }) }}
+      </div>
+      <div class="sk-xs" data-e2e="people.list.selection.hint">{{ selectionHint() }}</div>
+    </div>
+    <div class="sk-actions">
+      @if (invitable() > 0) {
+        <button
+          skButton
+          variant="primary"
+          [disabled]="inviting()"
+          [attr.aria-busy]="inviting() ? 'true' : null"
+          (click)="invite()"
+          data-e2e="people.list.invite"
+        >
+          <sk-icon name="send" />{{ i18n.t('people.invite.send', { n: invitable() }) }}
+        </button>
+      }
+      <button skButton (click)="clearPicked()" data-e2e="people.list.selection.clear">
+        {{ i18n.t('people.select.clear') }}
+      </button>
+    </div>
+  </section>
+}
+
+@if (sent(); as done) {
+  <div>
+    <span class="sk-toast" role="status" data-e2e="people.list.sent"><sk-icon name="check" />{{ done }}</span>
+  </div>
+}
+@if (inviteFailed()) {
+  <p class="sk-error" role="alert" data-e2e="people.list.inviteFailed">{{ i18n.t('people.invite.failed') }}</p>
+}
 
 @if (failed()) {
   <p class="sk-error" role="alert">{{ i18n.t('people.loadFailed') }}</p>
@@ -103,10 +147,20 @@
         @for (row of a.rows; track row.id) {
           <tr data-e2e="people.list.row">
             <td>
-              <a class="sk-pp-name" [routerLink]="['/people', row.id]" data-e2e="people.list.name">
-                <span class="sk-pp-name-main">{{ row.firstName }} {{ row.lastName }}</span>
-                <span class="sk-xs sk-muted sk-wrap-anywhere" data-e2e="people.list.sub">{{ sub(row) }}</span>
-              </a>
+              <span class="sk-pp-namecell">
+                <label class="sk-check sk-pp-pick"
+                  ><input
+                    type="checkbox"
+                    [checked]="picked().has(row.id)"
+                    (change)="toggle(row)"
+                    [attr.aria-label]="i18n.t('people.select.row', { name: `${row.firstName} ${row.lastName}` })"
+                    data-e2e="people.list.select"
+                /></label>
+                <a class="sk-pp-name" [routerLink]="['/people', row.id]" data-e2e="people.list.name">
+                  <span class="sk-pp-name-main">{{ row.firstName }} {{ row.lastName }}</span>
+                  <span class="sk-xs sk-muted sk-wrap-anywhere" data-e2e="people.list.sub">{{ sub(row) }}</span>
+                </a>
+              </span>
             </td>
             <td [attr.data-label]="i18n.t(group().c2)" data-e2e="people.list.c2">{{ c2(row) }}</td>
             <td [attr.data-label]="i18n.t(group().c3)" data-e2e="people.list.c3">{{ c3(row) }}</td>

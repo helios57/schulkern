@@ -387,5 +387,21 @@
   "audit.site.renamed": "Sede rinominata: {before} → {after}",
   "audit.site.removed": "Sede rimossa: {name}",
   "audit.classSite": "Classe {name}: sede {before} → {after}",
-  "audit.roomSite": "Aula {name}: sede {before} → {after}"
+  "audit.roomSite": "Aula {name}: sede {before} → {after}",
+  "audit.invited": "{name} invitata/o",
+  "select.all": "Seleziona tutte le persone mostrate",
+  "select.row": "Seleziona {name}",
+  "select.label": "Selezione",
+  "select.count": "{n} selezionate/i",
+  "select.clear": "Annulla la selezione",
+  "invite.send": "Invia l’invito ({n})",
+  "invite.hint.one": "Parte 1 invito; un link precedente non sarà più valido.",
+  "invite.hint.other": "Partono {n} inviti; i link precedenti non saranno più validi.",
+  "invite.hint.active": "{n} già attive/i.",
+  "invite.hint.noLogin": "{n} senza accesso (sotto il grado di accesso): qui vengono invitati i genitori.",
+  "invite.hint.locked": "{n} bloccate/i: sblocca prima l’account.",
+  "invite.sent.one": "1 invito inviato",
+  "invite.sent.other": "{n} inviti inviati",
+  "invite.skipped": "{n} senza invito (già attive/i, bloccate/i, senza accesso o senza indirizzo proprio)",
+  "invite.failed": "Gli inviti non sono stati inviati. Riprova."
 }

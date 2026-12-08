@@ -31,6 +31,31 @@ export function homeOf(person: Person): string {
   return '/';
 }
 
+/** A sign-in method step 2 of an invitation offers. */
+export type SignInMethod = 'LINK' | 'GOOGLE' | 'MICROSOFT';
+
+/** An invitation as its page shows it before it is accepted (board Invite, step 1). */
+export interface Invitation {
+  firstName: string;
+  lastName: string;
+  email: string;
+  /** The role names, e.g. ["GUARDIAN"]. */
+  roles: string[];
+  locale: string;
+  /** Who sent it, with the roles; empty when that account is gone. */
+  inviterName: string;
+  inviterRoles: string[];
+  /** When the link stops working (RFC 3339). */
+  expiresAt: string;
+  /** A guardian's children with their grade (-1 without a current enrolment). */
+  children: { name: string; grade: number }[];
+  /** A student's class and coach. */
+  className: string;
+  coachName: string;
+  /** The methods of step 2, in their order. */
+  methods: SignInMethod[];
+}
+
 /** The pending set-up of the second factor, as the set-up page shows it. */
 export interface TotpSetup {
   /** The secret in Base32, in groups of four. */
@@ -102,6 +127,49 @@ export class AuthService {
     const person = await this.json<Person>(response);
     this.person.set(person);
     this.pending.set(null);
+    return person;
+  }
+
+  /** What an invitation offers, without using it up; null when it is unknown, used or too old. */
+  async checkInvitation(token: string): Promise<Invitation | null> {
+    const response = await this.post('/auth/invite/check', { token });
+    if (response.status === 410) return null;
+    const b = await this.json<{
+      first_name: string;
+      last_name: string;
+      email: string;
+      roles: string[];
+      locale: string;
+      inviter_name: string;
+      inviter_roles: string[];
+      expires_at: string;
+      children: { name: string; grade: number }[];
+      class_name: string;
+      coach_name: string;
+      methods: SignInMethod[];
+    }>(response);
+    return {
+      firstName: b.first_name,
+      lastName: b.last_name,
+      email: b.email,
+      roles: b.roles,
+      locale: b.locale,
+      inviterName: b.inviter_name,
+      inviterRoles: b.inviter_roles,
+      expiresAt: b.expires_at,
+      children: b.children,
+      className: b.class_name,
+      coachName: b.coach_name,
+      methods: b.methods,
+    };
+  }
+
+  /** The click "Einladung annehmen": activates the account in the chosen language and signs in this device; null when the invitation is not valid. */
+  async acceptInvitation(token: string, locale: string): Promise<Person | null> {
+    const response = await this.post('/auth/invite/accept', { token, locale });
+    if (response.status === 410) return null;
+    const person = await this.json<Person>(response);
+    this.person.set(person);
     return person;
   }
 

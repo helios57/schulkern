@@ -13,3 +13,15 @@ const TIME = new Intl.DateTimeFormat('de-CH', {
 export function zurichTime(instant: string): string {
   return TIME.format(new Date(instant));
 }
+
+const DAY = new Intl.DateTimeFormat('de-CH', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'Europe/Zurich',
+});
+
+/** "18.01.2027" for an instant in RFC 3339: the day in Zurich, dd.MM.yyyy in every locale. */
+export function zurichDay(instant: string): string {
+  return DAY.format(new Date(instant));
+}

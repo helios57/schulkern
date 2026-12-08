@@ -1,0 +1,135 @@
+@switch (state()) {
+  @case ('invite') {
+    @if (invitation(); as inv) {
+      <div class="sk-brandline">
+        <div class="sk-logo"><sk-icon name="logo" /></div>
+        <span class="sk-sm sk-strong" data-e2e="auth.invite.school">{{ school.name() }}</span>
+      </div>
+      <section class="sk-auth-section" aria-labelledby="sk-invite-title" data-e2e="auth.invite.step1">
+        <ol class="sk-steps" [attr.aria-label]="i18n.t('auth.invite.progress')">
+          <li aria-current="step">{{ i18n.t('auth.invite.step1') }}</li>
+          <li>{{ i18n.t('auth.invite.step2') }}</li>
+        </ol>
+        <div class="sk-vstack sk-vstack--tight">
+          <h1 class="sk-h1" id="sk-invite-title" data-e2e="auth.invite.title">
+            {{ i18n.t('auth.invite.welcome', { name: inv.firstName }) }}
+          </h1>
+          <p class="sk-m0" data-e2e="auth.invite.lead">
+            {{
+              i18n.t(student() ? 'auth.invite.lead.student' : 'auth.invite.lead.guardian', { school: school.name() })
+            }}
+          </p>
+        </div>
+        <dl class="sk-kv sk-invite-facts" data-e2e="auth.invite.facts">
+          @if (inviter()) {
+            <dt>{{ i18n.t('auth.invite.by') }}</dt>
+            <dd data-e2e="auth.invite.by">{{ inviter() }}</dd>
+          }
+          <dt>{{ i18n.t('auth.invite.role') }}</dt>
+          <dd data-e2e="auth.invite.role">{{ role() }}</dd>
+          @if (inv.children.length > 0) {
+            <dt>{{ i18n.t('auth.invite.children') }}</dt>
+            <dd data-e2e="auth.invite.children">{{ children() }}</dd>
+          }
+          @if (classAndCoach()) {
+            <dt>{{ i18n.t('auth.invite.class') }}</dt>
+            <dd data-e2e="auth.invite.class">{{ classAndCoach() }}</dd>
+          }
+          <dt>{{ i18n.t('auth.invite.account') }}</dt>
+          <dd class="sk-wrap-anywhere" data-e2e="auth.invite.email">{{ inv.email }}</dd>
+          <dt>{{ i18n.t('auth.invite.until') }}</dt>
+          <dd class="sk-num" data-e2e="auth.invite.until">{{ until() }}</dd>
+        </dl>
+        <div class="sk-field">
+          <div class="sk-label" id="sk-invite-lang">{{ i18n.t('auth.invite.language') }}</div>
+          <sk-language-switch
+            [current]="locale()"
+            prefix="auth.invite.lang"
+            labelledBy="sk-invite-lang"
+            (picked)="language($event)"
+          />
+          <div class="sk-help" data-e2e="auth.invite.langHelp">
+            {{ i18n.t('auth.invite.languageHelp', { language: languageName() }) }}
+          </div>
+        </div>
+        <button
+          skButton
+          variant="primary"
+          block
+          type="button"
+          [disabled]="busy()"
+          [attr.aria-busy]="busy() ? 'true' : null"
+          (click)="accept()"
+          data-e2e="auth.invite.accept"
+        >
+          {{ i18n.t('auth.invite.accept') }}
+        </button>
+        <p class="sk-xs sk-muted sk-m0 sk-text-center">{{ i18n.t('auth.invite.notyou') }}</p>
+      </section>
+    }
+  }
+  @case ('accepted') {
+    <div class="sk-brandline">
+      <div class="sk-logo"><sk-icon name="logo" /></div>
+      <span class="sk-sm sk-strong">{{ school.name() }}</span>
+    </div>
+    <section class="sk-auth-section" aria-labelledby="sk-invite-method-title" data-e2e="auth.invite.step2">
+      <ol class="sk-steps" [attr.aria-label]="i18n.t('auth.invite.progress')">
+        <li data-done="true">{{ i18n.t('auth.invite.step1') }}</li>
+        <li aria-current="step">{{ i18n.t('auth.invite.step2') }}</li>
+      </ol>
+      <div class="sk-vstack sk-vstack--tight">
+        <span skChip tone="ok" class="sk-self-start" data-e2e="auth.invite.accepted"
+          ><sk-icon name="check" />{{ i18n.t('auth.invite.accepted') }}</span
+        >
+        <h1 class="sk-h1" id="sk-invite-method-title" data-e2e="auth.invite.methodTitle">
+          {{ i18n.t('auth.invite.methodTitle') }}
+        </h1>
+        <p class="sk-muted sk-m0">{{ i18n.t('auth.invite.methodLead') }}</p>
+      </div>
+      <div class="sk-vstack sk-vstack--tight" role="group" aria-labelledby="sk-invite-method-title">
+        @for (m of methods(); track m.key) {
+          <button
+            type="button"
+            class="sk-row sk-invite-method"
+            [attr.aria-pressed]="method() === m.key"
+            (click)="method.set(m.key)"
+            [attr.data-e2e]="`auth.invite.method.${m.key}`"
+          >
+            <span class="sk-grow sk-min0">
+              <span class="sk-strong sk-block" data-e2e="auth.invite.method.title">{{ i18n.t(m.title) }}</span>
+              <span class="sk-xs sk-muted sk-block">{{ i18n.t(m.meta) }}</span>
+            </span>
+            @if (method() === m.key) {
+              <sk-icon name="check" class="sk-invite-tick" />
+            }
+          </button>
+        }
+      </div>
+      <button skButton variant="primary" block type="button" (click)="finish()" data-e2e="auth.invite.finish">
+        {{ i18n.t(chosen().finish) }}
+      </button>
+      <p class="sk-xs sk-muted sk-m0 sk-text-center" data-e2e="auth.invite.finishHint">{{ i18n.t(chosen().hint) }}</p>
+    </section>
+  }
+  @case ('expired') {
+    <section class="sk-auth-section" aria-labelledby="sk-invite-expired-title" data-e2e="auth.invite.expired">
+      <div class="sk-badge-icon sk-badge-icon--warn" aria-hidden="true"><sk-icon name="clock" /></div>
+      <h1 class="sk-h1" id="sk-invite-expired-title" data-e2e="auth.invite.expired.title">
+        {{ i18n.t('auth.invite.expired.title') }}
+      </h1>
+      <p class="sk-m0" data-e2e="auth.invite.expired.text">{{ i18n.t('auth.invite.expired.text') }}</p>
+      <a skButton block routerLink="/login" data-e2e="auth.invite.expired.login">{{
+        i18n.t('auth.invite.expired.login')
+      }}</a>
+    </section>
+  }
+  @case ('failed') {
+    <section class="sk-auth-section" data-e2e="auth.invite.failed">
+      <p class="sk-error sk-m0" role="alert"><sk-icon name="alert" /> {{ i18n.t('auth.failed') }}</p>
+    </section>
+  }
+  @default {
+    <p class="sk-vh" role="status" data-e2e="auth.invite.checking">{{ i18n.t('auth.invite.checking') }}</p>
+  }
+}

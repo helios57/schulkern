@@ -387,5 +387,21 @@
   "audit.site.renamed": "Standort umbenannt: {before} → {after}",
   "audit.site.removed": "Standort entfernt: {name}",
   "audit.classSite": "Klasse {name}: Standort {before} → {after}",
-  "audit.roomSite": "Raum {name}: Standort {before} → {after}"
+  "audit.roomSite": "Raum {name}: Standort {before} → {after}",
+  "audit.invited": "{name} eingeladen",
+  "select.all": "Alle angezeigten auswählen",
+  "select.row": "{name} auswählen",
+  "select.label": "Auswahl",
+  "select.count": "{n} ausgewählt",
+  "select.clear": "Auswahl aufheben",
+  "invite.send": "Einladung senden ({n})",
+  "invite.hint.one": "1 Einladung geht raus; ein früherer Link gilt dann nicht mehr.",
+  "invite.hint.other": "{n} Einladungen gehen raus; frühere Links gelten dann nicht mehr.",
+  "invite.hint.active": "{n} bereits aktiv.",
+  "invite.hint.noLogin": "{n} ohne Login (unter der Login-Stufe): Hier werden die Eltern eingeladen.",
+  "invite.hint.locked": "{n} gesperrt: zuerst das Konto entsperren.",
+  "invite.sent.one": "1 Einladung gesendet",
+  "invite.sent.other": "{n} Einladungen gesendet",
+  "invite.skipped": "{n} ohne Einladung (bereits aktiv, gesperrt, ohne Login oder ohne eigene Adresse)",
+  "invite.failed": "Die Einladungen wurden nicht gesendet. Versuche es noch einmal."
 }

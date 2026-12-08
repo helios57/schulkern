@@ -198,6 +198,8 @@ export class DashboardPage {
         return this.i18n.t('people.audit.locked', { name });
       case 'ACCOUNT_UNLOCKED':
         return this.i18n.t('people.audit.unlocked', { name });
+      case 'INVITATION_SENT':
+        return this.i18n.t('people.audit.invited', { name });
       case 'ROLES_CHANGED':
         return this.i18n.t('people.audit.rolesChanged', {
           name,

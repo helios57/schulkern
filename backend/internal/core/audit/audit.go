@@ -70,6 +70,12 @@ const (
 	// RolesChanged: a staff member's roles (field "roles", before and after as the role names joined
 	// by ",").
 	RolesChanged Action = "ROLES_CHANGED"
+
+	// The actions of slice 1A.6.
+
+	// InvitationSent: a person's invitation sent (field "status", before NOT_INVITED or INVITED, after
+	// INVITED; before is empty for a student whose account the invitation created).
+	InvitationSent Action = "INVITATION_SENT"
 )
 
 // Entry is one row to append.

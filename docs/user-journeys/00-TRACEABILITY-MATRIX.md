@@ -31,7 +31,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 
 | ID | Prio | Summary | Personas | Steps |
 | :--- | :--- | :--- | :--- | :--- |
-| `REQ-CUST-ACAD-001` | MUST | Multi-child overview | `UP-01` | `UJ-01.S1`, `UJ-02.S1`, `UJ-15.S17`, `UJ-15.E7`, `UJ-01.S13` |
+| `REQ-CUST-ACAD-001` | MUST | Multi-child overview | `UP-01` | `UJ-02.S1`, `UJ-15.S17`, `UJ-15.E7`, `UJ-01.S13` |
 | `REQ-CUST-ACAD-002` | MUST | Shared-custody visibility | `UP-02` | `UJ-02.S13`, `UJ-02.S6`, `UJ-15.S15`, `UJ-10.S2`, `UJ-10.S3`, `UJ-15.E6` |
 | `REQ-CUST-ACAD-003` | MUST | 10 half-days, minimum 5 | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E1` |
 | `REQ-CUST-ACAD-004` | MUST | Schedule change request | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E5` |

@@ -31,6 +31,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.AdapterService/DryRunRoster": ActionRosterSync,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":  ActionRosterSync,
 	"/schulkern.core.v1.AdapterService/GetSyncRun":   ActionRosterSync,
+	// Invitations (slice 1A.6): the row "invitation waves", the office.
+	"/schulkern.core.v1.MasterDataService/InvitePeople": ActionPeople,
 	// A guardian's own children on the start page: the caller's own links only (empty for others).
 	"/schulkern.core.v1.FamilyService/ListMyChildren": ActionOwnSession,
 	// The own appearance and language (slice 1C.2): always the caller's own account.

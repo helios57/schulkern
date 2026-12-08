@@ -5,6 +5,7 @@ import {
   CreateStaffRequest,
   CreateStudentRequest,
   GetDashboardResponse,
+  InvitePeopleResponse,
   LinkGuardianRequest,
   ListClassesResponse,
   ListPeopleRequest,
@@ -69,6 +70,16 @@ export class PeopleApi {
 
   async updateStudent(request: UpdateStudentRequest): Promise<void> {
     await firstValueFrom(this.transport.request(this.service, this.service.methods.updateStudent, request));
+  }
+
+  /** Einladung senden: each person gets her invitation (UJ-01.S1); who cannot be invited is skipped with the reason. */
+  invite(ids: readonly string[]): Promise<InvitePeopleResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.invitePeople, {
+        idempotencyKey: crypto.randomUUID(),
+        ids: [...ids],
+      }),
+    );
   }
 
   /** Korrektur aufheben: the field takes the source's value again. */

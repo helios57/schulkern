@@ -36,6 +36,7 @@ const (
 	MasterDataService_LockAccount_FullMethodName      = "/schulkern.core.v1.MasterDataService/LockAccount"
 	MasterDataService_UnlockAccount_FullMethodName    = "/schulkern.core.v1.MasterDataService/UnlockAccount"
 	MasterDataService_SetRoles_FullMethodName         = "/schulkern.core.v1.MasterDataService/SetRoles"
+	MasterDataService_InvitePeople_FullMethodName     = "/schulkern.core.v1.MasterDataService/InvitePeople"
 )
 
 // MasterDataServiceClient is the client API for MasterDataService service.
@@ -94,6 +95,12 @@ type MasterDataServiceClient interface {
 	// three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
 	// for the caller's own roles.
 	SetRoles(ctx context.Context, in *SetRolesRequest, opts ...grpc.CallOption) (*SetRolesResponse, error)
+	// Sends each person her invitation (slice 1A.6, UJ-01.S1): an account that is not yet invited or
+	// invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops
+	// working). A student from the login grade on gets her own account here, only with an address no
+	// other account uses. A person who cannot be invited is skipped with the reason; the others are
+	// sent. Every invitation is audited; the office's pages follow live.
+	InvitePeople(ctx context.Context, in *InvitePeopleRequest, opts ...grpc.CallOption) (*InvitePeopleResponse, error)
 }
 
 type masterDataServiceClient struct {
@@ -244,6 +251,16 @@ func (c *masterDataServiceClient) SetRoles(ctx context.Context, in *SetRolesRequ
 	return out, nil
 }
 
+func (c *masterDataServiceClient) InvitePeople(ctx context.Context, in *InvitePeopleRequest, opts ...grpc.CallOption) (*InvitePeopleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InvitePeopleResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_InvitePeople_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MasterDataServiceServer is the server API for MasterDataService service.
 // All implementations must embed UnimplementedMasterDataServiceServer
 // for forward compatibility.
@@ -300,6 +317,12 @@ type MasterDataServiceServer interface {
 	// three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
 	// for the caller's own roles.
 	SetRoles(context.Context, *SetRolesRequest) (*SetRolesResponse, error)
+	// Sends each person her invitation (slice 1A.6, UJ-01.S1): an account that is not yet invited or
+	// invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops
+	// working). A student from the login grade on gets her own account here, only with an address no
+	// other account uses. A person who cannot be invited is skipped with the reason; the others are
+	// sent. Every invitation is audited; the office's pages follow live.
+	InvitePeople(context.Context, *InvitePeopleRequest) (*InvitePeopleResponse, error)
 	mustEmbedUnimplementedMasterDataServiceServer()
 }
 
@@ -351,6 +374,9 @@ func (UnimplementedMasterDataServiceServer) UnlockAccount(context.Context, *Unlo
 }
 func (UnimplementedMasterDataServiceServer) SetRoles(context.Context, *SetRolesRequest) (*SetRolesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetRoles not implemented")
+}
+func (UnimplementedMasterDataServiceServer) InvitePeople(context.Context, *InvitePeopleRequest) (*InvitePeopleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InvitePeople not implemented")
 }
 func (UnimplementedMasterDataServiceServer) mustEmbedUnimplementedMasterDataServiceServer() {}
 func (UnimplementedMasterDataServiceServer) testEmbeddedByValue()                           {}
@@ -625,6 +651,24 @@ func _MasterDataService_SetRoles_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MasterDataService_InvitePeople_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InvitePeopleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).InvitePeople(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_InvitePeople_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).InvitePeople(ctx, req.(*InvitePeopleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MasterDataService_ServiceDesc is the grpc.ServiceDesc for MasterDataService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -687,6 +731,10 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetRoles",
 			Handler:    _MasterDataService_SetRoles_Handler,
+		},
+		{
+			MethodName: "InvitePeople",
+			Handler:    _MasterDataService_InvitePeople_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

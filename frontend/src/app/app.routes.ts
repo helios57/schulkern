@@ -14,6 +14,12 @@ export const routes: Routes = [
     component: Bare,
     loadChildren: () => import('./core/auth/auth.routes').then((m) => m.authRoutes),
   },
+  // An invitation link (UJ-01.S1): whoever opens it, signed in or not.
+  {
+    path: 'invite',
+    component: Bare,
+    loadChildren: () => import('./core/auth/auth.routes').then((m) => m.inviteRoutes),
+  },
   // The demo start page exists only on a demo instance (SCHULKERN_DEMO=1, UJ-13.S11); elsewhere /demo
   // matches nothing and ends on the login page (UJ-13.E7).
   {

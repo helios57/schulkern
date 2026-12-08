@@ -387,5 +387,21 @@
   "audit.site.renamed": "Site renamed: {before} → {after}",
   "audit.site.removed": "Site removed: {name}",
   "audit.classSite": "Class {name}: site {before} → {after}",
-  "audit.roomSite": "Room {name}: site {before} → {after}"
+  "audit.roomSite": "Room {name}: site {before} → {after}",
+  "audit.invited": "{name} invited",
+  "select.all": "Select everyone shown",
+  "select.row": "Select {name}",
+  "select.label": "Selection",
+  "select.count": "{n} selected",
+  "select.clear": "Clear selection",
+  "invite.send": "Send invitation ({n})",
+  "invite.hint.one": "1 invitation goes out; an earlier link then stops working.",
+  "invite.hint.other": "{n} invitations go out; earlier links then stop working.",
+  "invite.hint.active": "{n} already active.",
+  "invite.hint.noLogin": "{n} without a login (below the login grade): their parents are invited instead.",
+  "invite.hint.locked": "{n} locked: unlock the account first.",
+  "invite.sent.one": "1 invitation sent",
+  "invite.sent.other": "{n} invitations sent",
+  "invite.skipped": "{n} not invited (already active, locked, no login or no address of their own)",
+  "invite.failed": "The invitations were not sent. Please try again."
 }

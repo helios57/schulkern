@@ -4,7 +4,7 @@ Rationale: [ADR-07, ADR-08, ADR-10, ADR-18](../DECISIONS.md). Requirements: `REQ
 
 ## 1. Login Methods (One Session Engine)
 
-Accounts exist only by invitation (individual invite or an invitation wave after a roster import → `INVITED` → `/auth/invite/{token}`, 7 days). One account per person, several roles possible (`roles` bitmask, e.g. `TEACHER | GUARDIAN`). Students get accounts from the grade configured for student logins (default OS); younger children are represented by their guardians.
+Accounts exist only by invitation (individual invite or an invitation wave after a roster import → `INVITED` → the link `/invite#<token>`, 7 days). The invitation works like the sign-in link: a 256-bit token of which only the SHA-256 is stored, made and mailed by a job; the token is the URL fragment, so no request, log or `Referer` carries it, and opening the page only reads the invitation (`POST /auth/invite/check`); the click *Einladung annehmen* (`POST /auth/invite/accept`, same origin) redeems it once, activates the account with the chosen language and sets the session cookies on that device. An unknown, used, replaced or expired link gets one generic answer (`410`, no account data). Sending again replaces the token. One account per person, several roles possible (`roles` bitmask, e.g. `TEACHER | GUARDIAN`). Students get accounts from the grade configured for student logins (default OS); younger children are represented by their guardians.
 
 | Method | Key controls |
 | :--- | :--- |

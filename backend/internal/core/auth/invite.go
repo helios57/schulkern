@@ -1,0 +1,307 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/encoding/protowire"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// Invitations (REQ-CUST-GOV-001, AUTH-AND-SECURITY §1; UJ-01.S1, S5, E8). Ported from
+// lernja-identity's guardian_invite: a 256-bit token of which only the SHA-256 is stored, valid 7
+// days, single use. Changed: one open invitation per account (table invitations, keyed by the
+// account), so sending it again replaces the token and the old link stops working; the token is
+// made and mailed by a job of this process (no secret waits in the queue); opening the link only
+// reads it (PeekInvitation), and only the click "Einladung annehmen" (a same-origin POST) redeems
+// it, so a mail scanner that fetches the link cannot use it up. Every instant comes from the
+// injected clock.
+
+const (
+	// InvitationTTL is how long an invitation link works (REQ-CUST-GOV-001).
+	InvitationTTL = 7 * 24 * time.Hour
+	// JobInvitation is the job that makes an invitation's token and mails the link.
+	JobInvitation = "auth.invitation"
+	// InvitePath is the page an invitation link opens; the token follows as the fragment, which a
+	// browser never sends to a server (no access log, no Referer).
+	InvitePath = "/invite"
+)
+
+// ErrInvitationInvalid means the invitation is unknown, used, replaced, older than InvitationTTL,
+// or its account is not invited any more. Which of them is never told.
+var ErrInvitationInvalid = errors.New("auth: the invitation is not valid")
+
+// Accepted is what runs in the transaction of an accepted invitation (OnInvitationAccepted):
+// internal/core/people announces the change to the office's open pages.
+type Accepted func(ctx context.Context, db jobs.DB, now time.Time, userID string) error
+
+// OnInvitationAccepted sets what runs in the transaction of an accepted invitation. Set it before
+// the first request; nil does nothing.
+func (s *Service) OnInvitationAccepted(fn Accepted) {
+	s.endMu.Lock()
+	defer s.endMu.Unlock()
+	s.onAccepted = fn
+}
+
+// EnqueueInvitation queues the job that mails userID's invitation, in db's transaction (the caller
+// has set the account to INVITED). invitedBy is the account that sends it ("" for none).
+func EnqueueInvitation(ctx context.Context, db jobs.DB, now time.Time, userID, invitedBy string) error {
+	payload := protowire.AppendString(protowire.AppendTag(nil, inviteJobUser, protowire.BytesType), userID)
+	if invitedBy != "" {
+		payload = protowire.AppendString(protowire.AppendTag(payload, inviteJobBy, protowire.BytesType), invitedBy)
+	}
+	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobInvitation, Payload: payload})
+}
+
+// The payload of JobInvitation in Protobuf wire format (AGENTS.md §5):
+// message InvitationJob { string user_id = 1; string invited_by = 2; }.
+const (
+	inviteJobUser protowire.Number = 1
+	inviteJobBy   protowire.Number = 2
+)
+
+func decodeInvitationJob(payload []byte) (userID, invitedBy string, err error) {
+	for len(payload) > 0 {
+		number, kind, n := protowire.ConsumeTag(payload)
+		if n < 0 {
+			return "", "", protowire.ParseError(n)
+		}
+		payload = payload[n:]
+		if (number == inviteJobUser || number == inviteJobBy) && kind == protowire.BytesType {
+			value, n := protowire.ConsumeString(payload)
+			if n < 0 {
+				return "", "", protowire.ParseError(n)
+			}
+			if number == inviteJobUser {
+				userID = value
+			} else {
+				invitedBy = value
+			}
+			payload = payload[n:]
+			continue
+		}
+		// A field a later version added.
+		n = protowire.ConsumeFieldValue(number, kind, payload)
+		if n < 0 {
+			return "", "", protowire.ParseError(n)
+		}
+		payload = payload[n:]
+	}
+	if userID == "" {
+		return "", "", errors.New("auth: the job names no account")
+	}
+	return userID, invitedBy, nil
+}
+
+// sendInvitation is the handler of JobInvitation: when the account is still invited, it stores the
+// hash of a new token (replacing an earlier invitation) and mails the link in the person's
+// language. The link is valid for InvitationTTL from now, the instant it is sent.
+func (s *Service) sendInvitation(ctx context.Context, job jobs.Job) error {
+	userID, invitedBy, err := decodeInvitationJob(job.Payload)
+	if err != nil {
+		s.log.Error("auth: an invitation job cannot be read", "class", "payload")
+		return nil
+	}
+	var email, firstName, locale string
+	err = s.pool.QueryRow(ctx, `
+		SELECT email::text, first_name, preferred_locale FROM users WHERE user_id = $1::uuid AND status = 'INVITED'`,
+		userID).Scan(&email, &firstName, &locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Accepted, locked or deleted since: nothing is sent.
+		return nil
+	}
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	school, err := settings.ReadSchool(ctx, s.pool)
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	token := newToken()
+	hash := hashToken(token)
+	now := s.clock.Now()
+	var by any
+	if invitedBy != "" {
+		by = invitedBy
+	}
+	_, err = s.pool.Exec(ctx, `
+		INSERT INTO invitations (user_id, token_hash, invited_by, created_at, expires_at)
+		SELECT $1::uuid, $2, (SELECT user_id FROM users WHERE user_id = $3::uuid), $4, $5
+		ON CONFLICT (user_id) DO UPDATE
+		SET token_hash = EXCLUDED.token_hash, invited_by = EXCLUDED.invited_by,
+		    created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at`,
+		userID, hash, by, now, now.Add(InvitationTTL))
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	l := i18n.Parse(locale)
+	until := now.In(clock.Zurich).Add(InvitationTTL).Format("02.01.2006")
+	params := map[string]string{"first_name": firstName, "school": school.Name, "link": s.baseURL + InvitePath + "#" + token, "until": until}
+	err = s.mailer.Send(ctx, notify.Message{
+		To:      []string{email},
+		Subject: i18n.T(l, i18n.MailInvitationSubject, params),
+		Text:    i18n.T(l, i18n.MailInvitationBody, params),
+	})
+	if err != nil {
+		// The link never left: its token must not stay valid. The next attempt makes a new one.
+		if _, delErr := s.pool.Exec(context.WithoutCancel(ctx), `DELETE FROM invitations WHERE token_hash = $1`, hash); delErr != nil {
+			s.log.Error("auth: the token of an unsent invitation could not be deleted", "class", "database")
+		}
+		return err
+	}
+	return nil
+}
+
+// Invitation is what the invitation page shows before it is accepted (board Invite, step 1).
+type Invitation struct {
+	FirstName string
+	LastName  string
+	Email     string
+	Roles     authz.Role
+	Locale    string
+	// InviterName and InviterRoles: who sent it, as the account is now ("" and 0 when it is gone).
+	InviterName  string
+	InviterRoles authz.Role
+	ExpiresAt    time.Time
+	// Children: a guardian's current children with their grade.
+	Children []InvitedChild
+	// ClassName and CoachName: a student's class and coach today ("" without).
+	ClassName string
+	CoachName string
+	// Google and Microsoft: the sign-in providers the school has switched on (the sign-in link is
+	// always offered).
+	Google    bool
+	Microsoft bool
+}
+
+// InvitedChild is a guardian's child as the invitation names it.
+type InvitedChild struct {
+	Name  string
+	Grade int // -1 without a current enrolment
+}
+
+// zurichDay is the school's date of an instant, as a date parameter.
+func zurichDay(t time.Time) string { return t.In(clock.Zurich).Format(time.DateOnly) }
+
+// PeekInvitation returns what an invitation offers, without using it up. It answers
+// ErrInvitationInvalid alike for every reason a link does not work.
+func (s *Service) PeekInvitation(ctx context.Context, token string) (Invitation, error) {
+	if len(token) != tokenLength {
+		return Invitation{}, ErrInvitationInvalid
+	}
+	now := s.clock.Now()
+	var inv Invitation
+	var userID string
+	var roles, inviterRoles int32
+	err := s.pool.QueryRow(ctx, `
+		SELECT u.user_id::text, u.first_name, u.last_name, u.email::text, u.roles, u.preferred_locale,
+		       coalesce(b.first_name || ' ' || b.last_name, ''), coalesce(b.roles, 0), i.expires_at,
+		       coalesce(st.sign_in_google, false), coalesce(st.sign_in_microsoft, false)
+		FROM invitations i
+		JOIN users u ON u.user_id = i.user_id
+		LEFT JOIN users b ON b.user_id = i.invited_by
+		LEFT JOIN school_settings st ON true
+		WHERE i.token_hash = $1 AND i.expires_at > $2 AND u.status = 'INVITED'`,
+		hashToken(token), now).Scan(&userID, &inv.FirstName, &inv.LastName, &inv.Email, &roles, &inv.Locale,
+		&inv.InviterName, &inviterRoles, &inv.ExpiresAt, &inv.Google, &inv.Microsoft)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Invitation{}, ErrInvitationInvalid
+	}
+	if err != nil {
+		return Invitation{}, fmt.Errorf("auth: reading an invitation: %w", err)
+	}
+	inv.Roles, inv.InviterRoles = authz.Role(roles), authz.Role(inviterRoles)
+	today := zurichDay(now)
+	rows, err := s.pool.Query(ctx, `
+		SELECT s.first_name || ' ' || s.last_name, coalesce(e.grade, -1)
+		FROM guardians g
+		JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $2::date
+		JOIN students s ON s.student_id = sg.student_id
+		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
+		WHERE g.user_id = $1::uuid
+		ORDER BY s.first_name, s.last_name`, userID, today)
+	if err != nil {
+		return Invitation{}, fmt.Errorf("auth: reading an invitation's children: %w", err)
+	}
+	inv.Children, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (InvitedChild, error) {
+		var c InvitedChild
+		err := r.Scan(&c.Name, &c.Grade)
+		return c, err
+	})
+	if err != nil {
+		return Invitation{}, fmt.Errorf("auth: reading an invitation's children: %w", err)
+	}
+	err = s.pool.QueryRow(ctx, `
+		SELECT c.name, coalesce(co.first_name || ' ' || co.last_name, '')
+		FROM students s
+		JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
+		JOIN classes c ON c.class_id = e.class_id
+		LEFT JOIN users co ON co.user_id = coalesce(e.coach_user_id, c.class_teacher_user_id)
+		WHERE s.user_id = $1::uuid`, userID, today).Scan(&inv.ClassName, &inv.CoachName)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return Invitation{}, fmt.Errorf("auth: reading an invitation's class: %w", err)
+	}
+	return inv, nil
+}
+
+// AcceptInvitation redeems an invitation: the account becomes active with the language the person
+// chose, and a session opens on the device that clicked. The token is deleted in the same
+// transaction (DELETE … RETURNING), so it works once, also for two clicks at the same time. The
+// office's open pages follow live (the dashboard's open invitations, the person's status).
+func (s *Service) AcceptInvitation(ctx context.Context, token string, locale i18n.Locale) (Identity, Tokens, error) {
+	if len(token) != tokenLength || i18n.Parse(string(locale)) != locale {
+		return Identity{}, Tokens{}, ErrInvitationInvalid
+	}
+	var id Identity
+	var tokens Tokens
+	now := s.clock.Now()
+	err := s.withTx(ctx, func(tx dbtx) error {
+		var userID string
+		err := tx.QueryRow(ctx, `
+			DELETE FROM invitations WHERE token_hash = $1 AND expires_at > $2
+			RETURNING user_id::text`, hashToken(token), now).Scan(&userID)
+		if err != nil {
+			return err
+		}
+		// Locked or activated another way since the link was sent: the rollback keeps the row.
+		err = tx.QueryRow(ctx, `
+			UPDATE users SET status = 'ACTIVE', preferred_locale = $2, appearance_version = appearance_version + 1, updated_at = $3
+			WHERE user_id = $1::uuid AND status = 'INVITED'
+			RETURNING user_id::text`, userID, string(locale), now).Scan(&userID)
+		if err != nil {
+			return err
+		}
+		var sessionID string
+		if tokens, sessionID, err = openSession(ctx, tx, now, userID, "MAGIC_LINK"); err != nil {
+			return err
+		}
+		id, err = scanSessionIdentity(tx.QueryRow(ctx, `
+			SELECT `+sessionIdentityColumns+` FROM auth_sessions s JOIN users u USING (user_id) WHERE s.session_id = $1::uuid`, sessionID))
+		if err != nil {
+			return err
+		}
+		s.endMu.Lock()
+		accepted := s.onAccepted
+		s.endMu.Unlock()
+		if accepted == nil {
+			return nil
+		}
+		return accepted(ctx, tx, now, userID)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Identity{}, Tokens{}, ErrInvitationInvalid
+	}
+	if err != nil {
+		return Identity{}, Tokens{}, fmt.Errorf("auth: accepting an invitation: %w", err)
+	}
+	return id, tokens, nil
+}

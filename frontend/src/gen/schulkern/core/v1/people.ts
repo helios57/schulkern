@@ -512,6 +512,28 @@ export interface SetRolesResponse {
 export interface PeopleChanged {
 }
 
+export interface InvitePeopleRequest {
+  idempotencyKey: string;
+  /** The people: students', guardians' or staff members' IDs. */
+  ids: string[];
+}
+
+export interface InvitePeopleResponse {
+  /** How many invitations were sent. */
+  sent: number;
+  skipped: InviteSkipped[];
+}
+
+/**
+ * A person who got no invitation, and why: "active" (signs in already), "locked", "no_login" (a
+ * student below the login grade), "no_email" (a student without an address) or "shared_email" (a
+ * student whose address another account uses).
+ */
+export interface InviteSkipped {
+  id: string;
+  reason: string;
+}
+
 function createBaseGuardianFlags(): GuardianFlags {
   return {
     custody: false,
@@ -5852,6 +5874,267 @@ export const PeopleChanged: MessageFns<PeopleChanged> = {
   },
 };
 
+function createBaseInvitePeopleRequest(): InvitePeopleRequest {
+  return { idempotencyKey: "", ids: [] };
+}
+
+export const InvitePeopleRequest: MessageFns<InvitePeopleRequest> = {
+  encode(message: InvitePeopleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    for (const v of message.ids) {
+      writer.uint32(18).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): InvitePeopleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseInvitePeopleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ids.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): InvitePeopleRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      ids: globalThis.Array.isArray(object?.ids) ? object.ids.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: InvitePeopleRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.ids?.length) {
+      obj.ids = message.ids;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<InvitePeopleRequest>): InvitePeopleRequest {
+    return InvitePeopleRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<InvitePeopleRequest>): InvitePeopleRequest {
+    const message = createBaseInvitePeopleRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.ids = object.ids?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseInvitePeopleResponse(): InvitePeopleResponse {
+  return { sent: 0, skipped: [] };
+}
+
+export const InvitePeopleResponse: MessageFns<InvitePeopleResponse> = {
+  encode(message: InvitePeopleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sent !== 0) {
+      writer.uint32(8).int32(message.sent);
+    }
+    for (const v of message.skipped) {
+      InviteSkipped.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): InvitePeopleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseInvitePeopleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.sent = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.skipped.push(InviteSkipped.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): InvitePeopleResponse {
+    return {
+      sent: isSet(object.sent) ? globalThis.Number(object.sent) : 0,
+      skipped: globalThis.Array.isArray(object?.skipped)
+        ? object.skipped.map((e: any) => InviteSkipped.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: InvitePeopleResponse): unknown {
+    const obj: any = {};
+    if (message.sent !== 0) {
+      obj.sent = Math.round(message.sent);
+    }
+    if (message.skipped?.length) {
+      obj.skipped = message.skipped.map((e) => InviteSkipped.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<InvitePeopleResponse>): InvitePeopleResponse {
+    return InvitePeopleResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<InvitePeopleResponse>): InvitePeopleResponse {
+    const message = createBaseInvitePeopleResponse();
+    message.sent = object.sent ?? 0;
+    message.skipped = object.skipped?.map((e) => InviteSkipped.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseInviteSkipped(): InviteSkipped {
+  return { id: "", reason: "" };
+}
+
+export const InviteSkipped: MessageFns<InviteSkipped> = {
+  encode(message: InviteSkipped, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.reason !== "") {
+      writer.uint32(18).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): InviteSkipped {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseInviteSkipped();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): InviteSkipped {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: InviteSkipped): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<InviteSkipped>): InviteSkipped {
+    return InviteSkipped.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<InviteSkipped>): InviteSkipped {
+    const message = createBaseInviteSkipped();
+    message.id = object.id ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
 /**
  * Authorization rows (PROFILES §3, PROTO-CONTRACTS §5): "People list, manual entry, local
  * corrections, coach assignment, invitation waves" (secretary and school admin) for every RPC but
@@ -6021,6 +6304,21 @@ export const MasterDataServiceDefinition = {
       requestType: SetRolesRequest as typeof SetRolesRequest,
       requestStream: false,
       responseType: SetRolesResponse as typeof SetRolesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sends each person her invitation (slice 1A.6, UJ-01.S1): an account that is not yet invited or
+     * invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops
+     * working). A student from the login grade on gets her own account here, only with an address no
+     * other account uses. A person who cannot be invited is skipped with the reason; the others are
+     * sent. Every invitation is audited; the office's pages follow live.
+     */
+    invitePeople: {
+      name: "InvitePeople",
+      requestType: InvitePeopleRequest as typeof InvitePeopleRequest,
+      requestStream: false,
+      responseType: InvitePeopleResponse as typeof InvitePeopleResponse,
       responseStream: false,
       options: {},
     },

@@ -17,6 +17,10 @@ const (
 	// (UJ-01.S11), sent in any case (PROFILES §3).
 	MailRolesChangedSubject Key = "mail.roles_changed.subject"
 	MailRolesChangedBody    Key = "mail.roles_changed.body"
+	// MailInvitationSubject takes {school}; MailInvitationBody {first_name}, {school}, {link} and
+	// {until} (the last day the link works, dd.mm.yyyy): the invitation (UJ-01.S1, S5, E8).
+	MailInvitationSubject Key = "mail.invitation.subject"
+	MailInvitationBody    Key = "mail.invitation.body"
 )
 
 // RoleKey is the key of a role's name ("role.TEACHER"), as the role switcher shows it.
@@ -68,6 +72,13 @@ var catalogs = map[Locale]map[Key]string{
 			"Deine offenen Sitzungen bei {school} sind beendet. Melde dich neu an; danach wechselst du die Ansicht über dein Konto-Menü.\n\n" +
 			"Fragen dazu beantwortet das Schulbüro von {school}.\n\n" +
 			"{school}\n",
+		MailInvitationSubject: "Einladung zu {school}",
+		MailInvitationBody: "Hallo {first_name}\n\n" +
+			"{school} lädt dich ins Schulportal ein. Mit diesem Link nimmst du die Einladung an:\n\n" +
+			"{link}\n\n" +
+			"Der Link ist bis am {until} gültig und funktioniert einmal. Beim Annehmen wählst du deine Sprache und wie du dich künftig anmeldest.\n\n" +
+			"Ist die Einladung nicht für dich? Dann lösche diese E-Mail und melde es der Schule.\n\n" +
+			"{school}\n",
 	},
 	FrCH: {
 		MailMagicLinkSubject: "Ton lien de connexion pour {school}",
@@ -93,6 +104,13 @@ var catalogs = map[Locale]map[Key]string{
 			"Modifiés par {actor}.\n\n" +
 			"Tes sessions ouvertes chez {school} sont terminées. Reconnecte-toi ; ensuite, tu changes de vue dans le menu de ton compte.\n\n" +
 			"Le secrétariat de {school} répond à tes questions.\n\n" +
+			"{school}\n",
+		MailInvitationSubject: "Invitation à {school}",
+		MailInvitationBody: "Bonjour {first_name}\n\n" +
+			"{school} t’invite à son portail scolaire. Avec ce lien, tu acceptes l’invitation :\n\n" +
+			"{link}\n\n" +
+			"Le lien est valable jusqu’au {until} et ne fonctionne qu’une fois. En l’acceptant, tu choisis ta langue et ta façon de te connecter.\n\n" +
+			"Cette invitation ne t’est pas destinée ? Supprime cet e-mail et signale-le à l’école.\n\n" +
 			"{school}\n",
 	},
 	ItCH: {
@@ -120,6 +138,13 @@ var catalogs = map[Locale]map[Key]string{
 			"Le tue sessioni aperte presso {school} sono terminate. Accedi di nuovo; poi cambi la vista dal menu del tuo account.\n\n" +
 			"Per domande rivolgiti alla segreteria di {school}.\n\n" +
 			"{school}\n",
+		MailInvitationSubject: "Invito a {school}",
+		MailInvitationBody: "Ciao {first_name}\n\n" +
+			"{school} ti invita al suo portale scolastico. Con questo link accetti l’invito:\n\n" +
+			"{link}\n\n" +
+			"Il link è valido fino al {until} e funziona una sola volta. Accettando scegli la tua lingua e come accedere in futuro.\n\n" +
+			"L’invito non è per te? Elimina questa e-mail e segnalalo alla scuola.\n\n" +
+			"{school}\n",
 	},
 	En: {
 		MailMagicLinkSubject: "Your sign-in link for {school}",
@@ -145,6 +170,13 @@ var catalogs = map[Locale]map[Key]string{
 			"Changed by {actor}.\n\n" +
 			"Your open sessions at {school} have ended. Sign in again; then you switch the view in your account menu.\n\n" +
 			"The office of {school} answers your questions.\n\n" +
+			"{school}\n",
+		MailInvitationSubject: "Invitation to {school}",
+		MailInvitationBody: "Hello {first_name}\n\n" +
+			"{school} invites you to its school portal. Use this link to accept the invitation:\n\n" +
+			"{link}\n\n" +
+			"The link is valid until {until} and works once. When you accept, you choose your language and how you sign in from then on.\n\n" +
+			"Is this invitation not for you? Delete this email and tell the school.\n\n" +
 			"{school}\n",
 	},
 }

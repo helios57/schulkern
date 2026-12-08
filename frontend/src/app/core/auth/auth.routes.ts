@@ -51,3 +51,13 @@ export const demoRoutes: Routes = [
     loadComponent: () => import('./demo.page').then((m) => m.DemoPage),
   },
 ];
+
+/** The page of an invitation link (board Invite, UJ-01.S1, S5, E8), for anyone with the link. */
+export const inviteRoutes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    resolve: texts,
+    loadComponent: () => import('./invite.page').then((m) => m.InvitePage),
+  },
+];

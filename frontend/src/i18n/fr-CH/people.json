@@ -387,5 +387,21 @@
   "audit.site.renamed": "Site renommé : {before} → {after}",
   "audit.site.removed": "Site supprimé : {name}",
   "audit.classSite": "Classe {name} : site {before} → {after}",
-  "audit.roomSite": "Salle {name} : site {before} → {after}"
+  "audit.roomSite": "Salle {name} : site {before} → {after}",
+  "audit.invited": "{name} invité·e",
+  "select.all": "Sélectionner toutes les personnes affichées",
+  "select.row": "Sélectionner {name}",
+  "select.label": "Sélection",
+  "select.count": "{n} sélectionné·e·s",
+  "select.clear": "Annuler la sélection",
+  "invite.send": "Envoyer l’invitation ({n})",
+  "invite.hint.one": "1 invitation part ; un lien antérieur ne sera plus valable.",
+  "invite.hint.other": "{n} invitations partent ; les liens antérieurs ne seront plus valables.",
+  "invite.hint.active": "{n} déjà actif·ve·s.",
+  "invite.hint.noLogin": "{n} sans connexion (sous le degré de connexion) : ici, ce sont les parents qui sont invités.",
+  "invite.hint.locked": "{n} bloqué·e·s : débloquer d’abord le compte.",
+  "invite.sent.one": "1 invitation envoyée",
+  "invite.sent.other": "{n} invitations envoyées",
+  "invite.skipped": "{n} sans invitation (déjà actif, bloqué, sans connexion ou sans adresse propre)",
+  "invite.failed": "Les invitations n’ont pas été envoyées. Réessaie."
 }

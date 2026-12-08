@@ -36,6 +36,7 @@ const ICONS = {
   file: 'M7 3h7l4 4v14H7zM14 3v4h4',
   download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   error: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM9 9l6 6M15 9l-6 6',
+  send: 'M4 12l16-8-6 16-3-7z',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -86,6 +86,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.AdapterService/DryRunRoster": office,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":  office,
 	"/schulkern.core.v1.AdapterService/GetSyncRun":   office,
+	// Invitations (slice 1A.6): the row "invitation waves", ✓ secretary and school admin.
+	"/schulkern.core.v1.MasterDataService/InvitePeople": office,
 	// A guardian's own children (start page): every signed-in person, the own links only.
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.
