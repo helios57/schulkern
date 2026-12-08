@@ -22,13 +22,17 @@
 // e-mail address, any long token) that redacts transcripts well but hits public code everywhere.
 // Entries are numbered in list order, comments left out, every kind of entry counted.
 //
+// Known gap: compressed or container files (zip, gz, docx, xlsx, png metadata, ...) are read as bytes
+// only, so a term inside their compressed stream is not found. Nothing of that kind is tracked
+// today; a document in such a format belongs in the repository only as its plain source.
+//
 // Logs are public: a hit names the file, the line and the pattern's number in the list, never the
 // matched text and never the pattern. A path that hits is named by its position, not its text.
 //
 // Without a denylist it prints "privacy: not checked (no denylist)" and judges only the number
 // shapes below; with CI=true it fails instead, so CI can never pass unchecked.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 
@@ -229,9 +233,20 @@ function judgeText(file, content) {
 }
 
 const isText = (buf) => !buf.subarray(0, 8000).includes(0);
-// What is judged of a file: text as UTF-8, anything else (a binary, UTF-16) as latin1; the NULs
-// are dropped by judgeLine's second view, so the letters of a UTF-16 term stand together.
-const view = (buf) => buf.toString(isText(buf) ? 'utf8' : 'latin1');
+// Bytes are decoded twice, as UTF-8 and as latin1 (a Windows-1252 file keeps its umlauts in the
+// second view), and each view also without NULs (UTF-16); a hit found in both counts once.
+function judgeBuffer(file, buf) {
+  const utf8 = buf.toString('utf8');
+  judgeText(file, utf8);
+  const latin1 = buf.toString('latin1');
+  if (latin1 !== utf8) judgeText(file, latin1);
+}
+function judgePatchBuffer(buf) {
+  const utf8 = buf.toString('utf8');
+  judgePatch(utf8);
+  const latin1 = buf.toString('latin1');
+  if (latin1 !== utf8) judgePatch(latin1);
+}
 
 // A path that hits is named by its number, so the log never shows its text.
 function judgePath(path, index, label) {
@@ -243,11 +258,14 @@ function judgePath(path, index, label) {
 
 // A failing git call prints a fixed message: the error of execFileSync can carry the output of git
 // (a diff with the very text this check keeps out of logs).
-const git = (...a) => gitOr(undefined, ...a);
+const git = (...a) => gitRun(undefined, 'utf8', a);
 // gitOr(fallback, …): with a fallback other than undefined, a failing call returns it (a probe).
-const gitOr = (fallback, ...a) => {
+const gitOr = (fallback, ...a) => gitRun(fallback, 'utf8', a);
+// gitBuffer(…): the raw bytes of the output (a diff of files in any encoding).
+const gitBuffer = (...a) => gitRun(undefined, 'buffer', a);
+const gitRun = (fallback, encoding, a) => {
   try {
-    return execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
+    return execFileSync('git', a, { encoding, maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
     if (fallback !== undefined) return fallback;
     console.log('privacy: FAIL: a git call failed (the output of git is never printed)');
@@ -345,7 +363,7 @@ function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (name === 'node_modules' || name === '.git') continue;
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
+    if (lstatSync(p).isDirectory()) walk(p, out);
     else out.push(p);
   }
   return out;
@@ -353,15 +371,15 @@ function walk(dir, out = []) {
 
 let scope;
 if (args.includes('--staged')) {
-  judgePatch(git(...stagedArgs()));
+  judgePatchBuffer(gitBuffer(...stagedArgs()));
   scope = 'the staged diff';
 } else if (opt('--patch') !== undefined) {
   const f = opt('--patch');
-  judgePatch(readFileSync(f === '-' ? 0 : f, 'utf8'));
+  judgePatchBuffer(readFileSync(f === '-' ? 0 : f));
   scope = 'the patch';
 } else if (opt('--message') !== undefined) {
   const f = opt('--message');
-  judgeText('(commit message)', readFileSync(f === '-' ? 0 : f, 'utf8'));
+  judgeBuffer('(commit message)', readFileSync(f === '-' ? 0 : f));
   scope = 'the commit message';
 } else if (opt('--tree') !== undefined) {
   const root = opt('--tree');
@@ -369,8 +387,9 @@ if (args.includes('--staged')) {
   files.forEach((p, i) => {
     const rel = relative(root, p).split('\\').join('/');
     const pathHit = judgePath(rel, i + 1, 'file');
-    const buf = readFileSync(p);
-    judgeText(pathHit ? `(file #${i + 1})` : rel, view(buf));
+    const label = pathHit ? `(file #${i + 1})` : rel;
+    if (lstatSync(p).isSymbolicLink()) judgeText(label, readlinkSync(p));
+    else judgeBuffer(label, readFileSync(p));
   });
   scope = `${files.length} files`;
 } else {
@@ -378,10 +397,18 @@ if (args.includes('--staged')) {
   let judged = 0;
   files.forEach((p, i) => {
     const pathHit = judgePath(p, i + 1, 'git ls-files entry');
-    if (!existsSync(p) || statSync(p).isDirectory()) return;
-    const buf = readFileSync(p);
+    let st;
+    try {
+      st = lstatSync(p);
+    } catch {
+      return; // listed, but gone from the working tree
+    }
+    if (st.isDirectory()) return;
     judged++;
-    judgeText(pathHit ? `(git ls-files entry #${i + 1})` : p, view(buf));
+    const label = pathHit ? `(git ls-files entry #${i + 1})` : p;
+    // A link is judged by its target (also a dangling one), never followed.
+    if (st.isSymbolicLink()) judgeText(label, readlinkSync(p));
+    else judgeBuffer(label, readFileSync(p));
   });
   // Every commit message on the branch: the history is public once pushed.
   const log = git('log', '--format=%x00%H%n%B');
@@ -404,6 +431,16 @@ if (args.includes('--staged')) {
     authors = `${own.length} unpushed commits' authors`;
   }
   scope = `${judged} files, ${messages} commit messages, ${authors}`;
+}
+
+{
+  // A hit that two views of the same bytes both found counts once.
+  const seen = new Set();
+  const fresh = hits.splice(0).filter((h) => {
+    const key = `${h.where.file}\0${h.where.line}\0${h.what}`;
+    return !seen.has(key) && seen.add(key);
+  });
+  hits.push(...fresh);
 }
 
 if (counts) {

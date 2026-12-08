@@ -1234,6 +1234,41 @@ printf 'feat: something harmless\n' > "$TMP/msg.txt"
 must_pass "privacy commit-msg: a clean message" privacy_msg "$privacy_list"
 printf 'feat: something\n\nabout %s\n' "$term" > "$TMP/msg.txt"
 must_fail "privacy commit-msg: a denylisted term in the message" 'privacy: \(commit message\):3: denylist pattern #1$' privacy_msg "$privacy_list"
+# Text in another encoding: Windows-1252 (the umlaut is one byte) and UTF-16LE.
+printf 'a;gr\374n-geheim;b\n' > "$T/docs/selftest-cp.csv"
+must_fail "privacy: a Windows-1252 file in the tree" 'privacy: docs/selftest-cp\.csv:1: denylist pattern #2$' privacy "$umlist"
+rm -f "$T/docs/selftest-cp.csv"
+printf 'a;gr\374n-geheim;b\n' > "$PG/cp.csv"
+pgit add .
+must_fail "privacy --staged: a Windows-1252 file" 'privacy: cp\.csv:1: denylist pattern #2$' privacy_staged "$umlist"
+pgit reset -q --hard
+rm -f "$PG/cp.csv"
+node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from("﻿grün-geheim\n", "utf16le"))' "$PG/u16um.txt"
+pgit add .
+must_fail "privacy --staged: a UTF-16 file with an umlaut" 'privacy: u16um\.txt:[0-9]+: denylist pattern #2$' privacy_staged "$umlist"
+pgit reset -q --hard
+rm -f "$PG/u16um.txt"
+# A symbolic link is judged by its target, also a dangling one.
+pfgit() { (cd "$PF" && unset GIT_DIR GIT_WORK_TREE && git -c user.name=selftest -c user.email=selftest@example.ch -c commit.gpgsign=false "$@" > /dev/null 2>&1); }
+ln -s "zebra${f}ink-geheim-nowhere" "$PF/link"
+pfgit add .
+must_fail "privacy: a symbolic link whose target is denylisted" 'privacy: link:1: denylist pattern #1$' privacy_full "$privacy_list"
+pfgit reset -q --hard
+rm -f "$PF/link"
+# The gitleaks gate refuses tracked files in the locations its scan allowlists.
+check_gl_paths() { (cd "$PF" && unset GIT_DIR GIT_WORK_TREE && sh "$T/ci/check-gitleaks-paths.sh"); }
+must_pass "gitleaks paths: nothing tracked there" check_gl_paths
+mkdir -p "$PF/.worktrees/x"
+echo x > "$PF/.worktrees/x/a.txt"
+pfgit add -f .worktrees/x/a.txt
+must_fail "gitleaks paths: a tracked file under .worktrees/" 'tracked files in locations' check_gl_paths
+pfgit reset -q --hard
+rm -rf "$PF/.worktrees"
+echo x > "$PF/gates-a.log"
+pfgit add -f gates-a.log
+must_fail "gitleaks paths: a tracked gates log" 'gates-a\.log' check_gl_paths
+pfgit reset -q --hard
+rm -f "$PF/gates-a.log"
 must_fail "privacy: CI without a denylist" 'privacy: FAIL: no denylist' env HOME="$NOHOME" CI=true SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 must_pass "privacy: no denylist outside CI" env HOME="$NOHOME" CI= SCHULKERN_PRIVACY_DENYLIST= node "$T/ci/check-privacy.mjs" --tree "$T"
 cc=CH

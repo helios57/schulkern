@@ -335,6 +335,7 @@ log_scan() { node ci/scan-logs.mjs "$OUT/server-logs"; }
 
 gitleaks() {
   need_git
+  sh ci/check-gitleaks-paths.sh
   # The working tree (also files not committed yet) and the history.
   go -C tools tool gitleaks dir "$ROOT" --config "$ROOT/.gitleaks.toml" --no-banner --no-color --redact
   # gitleaks reports "0 commits scanned" and exits 0 when its `git log` fails, so the count is judged.
