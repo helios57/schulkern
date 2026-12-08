@@ -14,8 +14,9 @@ build_id=$sha
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then build_id="$sha+dirty"; fi
 build_id=${BUILD_ID:-$build_id}
 tag=${1:-schulkern:local-$sha}
-out=ci/.out
-mkdir -p "$out"
+# A host directory of its own: ci/.out may belong to the toolchain container's user (CI runner).
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
 
 if ! docker build --progress=plain -f deploy/Dockerfile --build-arg "BUILD_ID=$build_id" -t "$tag" . > "$out/image-build.log" 2>&1; then
   tail -n 60 "$out/image-build.log"
