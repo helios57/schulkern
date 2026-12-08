@@ -29,6 +29,11 @@ const (
 	// PolicyViolation is the close code of a revoked session (1008): the client goes to
 	// auth_failed instead of reconnecting (REQ-TECH-SEC-003).
 	PolicyViolation = 1008
+
+	// TicketLimit and TicketWindow: at most this many WebSocket tickets per session and minute. A
+	// browser needs one per connection attempt.
+	TicketLimit  = 30
+	TicketWindow = time.Minute
 )
 
 // NewRPCServer returns the NgGoRPC server with the full option list of AGENTS.md §5. base is the
@@ -57,10 +62,12 @@ func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod
 		}
 		return handler(srv, ss)
 	}
-	return wsgrpc.NewServer(wsgrpc.ServerOption{
+	// The ticket authenticator of AGENTS.md §5, behind the socket caps (sockets.go).
+	sk := &sockets{}
+	srv := wsgrpc.NewServer(wsgrpc.ServerOption{
 		AllowedOrigins:       origins,
 		Subprotocols:         []string{Subprotocol},
-		Authenticate:         wsgrpc.TicketAuthenticator(tickets, TicketPrefix),
+		Authenticate:         sk.admit(wsgrpc.TicketAuthenticator(tickets, TicketPrefix)),
 		MaxSendQueueBytes:    512 << 10,
 		MaxRecvQueueBytes:    512 << 10,
 		MaxPayloadSize:       256 << 10,
@@ -72,19 +79,22 @@ func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod
 		UnaryInterceptors:    []grpc.UnaryServerInterceptor{unaryOff, authorizeUnary},
 		StreamInterceptors:   []grpc.StreamServerInterceptor{streamOff, authorizeStream},
 	})
+	socketsByServer.Store(srv, sk)
+	return srv
 }
 
 // rpcHandler is the upgrade route. A handshake that does not offer nggorpc.v1 is refused before
 // its ticket is looked at: the server could not echo the constant, and the browser would fail
 // the handshake after the ticket was used up.
 func rpcHandler(srv *wsgrpc.Server) http.HandlerFunc {
+	sk := socketsOf(srv)
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if !slices.Contains(wsgrpc.OfferedSubprotocols(r.Header), Subprotocol) {
 			writeText(w, http.StatusBadRequest, "the subprotocol "+Subprotocol+" must be offered")
 			return
 		}
-		srv.HandleWebSocket(w, r)
+		sk.serve(srv, w, r)
 	}
 }
 
@@ -155,6 +165,19 @@ func (a *authAPI) wsTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	case !authz.Allow(id.Subject(), authz.ActionOwnSession):
 		writeJSON(w, http.StatusForbidden, problem{Error: "forbidden"})
+		return
+	}
+	// At most TicketLimit tickets per session and TicketWindow, and none while the session or the
+	// installation has no room for another socket: 429, which the client retries with its backoff.
+	if d := a.tickets.Take(id.SessionID, TicketLimit, TicketWindow, a.clock.Now()); !d.Allowed {
+		writeJSON(w, http.StatusTooManyRequests, struct {
+			Error  string `json:"error"`
+			NextAt string `json:"next_at"`
+		}{"limited", d.FreeAt.Format(time.RFC3339)})
+		return
+	}
+	if a.sockets.full(id.SessionID) {
+		writeJSON(w, http.StatusTooManyRequests, problem{Error: "too_many_sockets"})
 		return
 	}
 	ticket, err := a.auth.IssueTicket(r.Context(), id)

@@ -22,9 +22,10 @@ type Demo struct {
 }
 
 const (
-	// DemoLimit and DemoWindow: at most this many demo sign-ins per minute on the whole instance, so
-	// a script cannot fill the session table. A visitor needs one per role change.
-	DemoLimit  = 120
+	// DemoLimit and DemoWindow: a generous backstop of demo sign-ins per minute on the whole
+	// instance. The session table is protected by the cap of demo sessions (auth.MaxDemoSessions),
+	// so this only slows a runaway script; a visitor needs one sign-in per role change.
+	DemoLimit  = 600
 	DemoWindow = time.Minute
 )
 

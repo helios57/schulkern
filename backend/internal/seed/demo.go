@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
@@ -68,7 +69,7 @@ func cut(entry string) (string, string, bool) {
 // Reset restores the demo seed in one transaction (UJ-13.S6): the school's settings and theme, every
 // persona of the seed active with its seed values (a persona bound to a tester takes the tester's
 // address), no other account, and no session, sign-in link or second factor except the testers'.
-// Kept: feedback_items with their images (their senders are personas, whose accounts stay: a
+// Kept: feedback_items with their images, except the demo visitors' older than 7 days (their senders are personas, whose accounts stay: a
 // persona's account is the one demo_personas names, also after its tester left or changed her
 // address) and the testers' sessions and second factors. A second run changes nothing more. It refuses a
 // database that `schulkern init` initialised (ErrNotDemo). now is the instant of the clock.
@@ -160,6 +161,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, now time.Time, testers Testers) 
 			if tester {
 				bound = append(bound, id)
 			}
+		}
+		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
+		if _, err := feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
+			return err
 		}
 		// Everyone but the testers starts signed out and without a second factor.
 		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes"} {

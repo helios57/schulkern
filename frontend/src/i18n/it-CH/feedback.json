@@ -21,6 +21,7 @@
   "cancel": "Annulla",
   "send": "Invia il feedback",
   "failed": "Il feedback non è stato inviato. Riprova.",
+  "limited": "Al momento non è possibile salvare altri feedback. Riprova tra un’ora.",
   "sent.title": "Grazie per il tuo feedback",
   "sent.text": "La tua nota è salvata, insieme a pagina, build, lingua e dimensione dello schermo.",
   "sent.textImage": "La tua nota è salvata, insieme a pagina, build, lingua, dimensione dello schermo e alla tua immagine.",

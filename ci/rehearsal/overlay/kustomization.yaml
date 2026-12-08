@@ -1,6 +1,6 @@
 # The rehearsal's installation (ci/rehearsal.sh): deploy/k8s/base as the hosting project would
 # apply it, with what a throwaway kind cluster lacks: the image loaded into the node (no registry),
-# Mailpit as the mail server (port 587, as the network policy allows), and node ports instead of an
+# Mailpit as the mail server (port 587, allowed by rehearsal-policies.yaml), and node ports instead of an
 # ingress controller. SCHULKERN_ENV is development, because only there mail to the reserved demo
 # domains leaves the installation (REQ-TECH-DB-007); the production refusal without field keys is
 # checked with a one-off pod. The Secrets are made by the script with random values.

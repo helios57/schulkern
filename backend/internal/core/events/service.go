@@ -43,9 +43,10 @@ func NewService(pool *pgxpool.Pool, hub *Hub) *Service {
 }
 
 // Scopes are the scopes a principal's stream receives, decided by the server: the person's own
-// data and what goes to the whole school. Role and relationship scopes arrive with their slices.
+// data, its session's own data and what goes to the whole school. Role and relationship scopes
+// arrive with their slices.
 func Scopes(p session.Principal) []string {
-	return []string{UserScope(p.UserID), ScopeSchool}
+	return []string{UserScope(p.UserID), SessionScope(p.SessionID), ScopeSchool}
 }
 
 // Subscribe registers with the hub first, then replays what the client missed up to the head of

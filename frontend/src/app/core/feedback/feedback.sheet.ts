@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { FeedbackItem, FeedbackStatus } from '../../../gen/schulkern/core/v1/feedback';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -24,7 +25,7 @@ import { feedbackDictionary } from './feedback.i18n';
 import { FeedbackStore } from './feedback.store';
 import { UnusableImageError, imageBytes } from './image';
 
-type Problem = 'note' | 'image' | 'server';
+type Problem = 'note' | 'image' | 'server' | 'limited';
 
 /** A picked image: what the person sees (name, size) and what is sent. */
 interface Picked {
@@ -170,7 +171,10 @@ export class FeedbackSheet {
       this.view.set('sent');
     } catch (error) {
       console.warn('sending feedback failed', error);
-      this.problem.set('server');
+      // RESOURCE_EXHAUSTED: too many items this hour, or no room for more (REQ-TECH-QA-011).
+      this.problem.set(
+        error instanceof GrpcError && error.code === GrpcStatus.RESOURCE_EXHAUSTED ? 'limited' : 'server',
+      );
     } finally {
       this.sending.set(false);
     }

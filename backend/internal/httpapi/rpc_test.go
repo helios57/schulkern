@@ -173,3 +173,80 @@ func TestAuthorize_denyByDefault(t *testing.T) {
 		t.Fatalf("authorize without a socket: %v", err)
 	}
 }
+
+// One session opens at most MaxSocketsPerSession sockets: the 7th handshake is refused at redeem
+// (its ticket was issued while there was room), and no further ticket is issued until a socket
+// closes. A session gets at most TicketLimit tickets a minute.
+func TestSocket_theSeventhSocketOfOneSessionIsRefused(t *testing.T) {
+	s := newSite(t)
+	target := s.serve()
+	cookies := s.signIn(seed.Mirjam)
+	var tickets []string
+	for range MaxSocketsPerSession + 1 {
+		code, ticket := s.ticket(cookies)
+		if code != http.StatusOK {
+			t.Fatalf("ticket: %d", code)
+		}
+		tickets = append(tickets, ticket)
+	}
+	var open []*testfx.Socket
+	for _, ticket := range tickets[:MaxSocketsPerSession] {
+		socket := testfx.Handshake(t, target, origin, Subprotocol, TicketPrefix+ticket)
+		if socket.Status != http.StatusSwitchingProtocols {
+			t.Fatalf("socket %d: %d", len(open)+1, socket.Status)
+		}
+		open = append(open, socket)
+	}
+	if got := testfx.Handshake(t, target, origin, Subprotocol, TicketPrefix+tickets[MaxSocketsPerSession]); got.Status != http.StatusUnauthorized {
+		t.Fatalf("the 7th socket: %d, want 401", got.Status)
+	}
+	res := s.do("POST", "/auth/ws-ticket", "", cookies)
+	if res.StatusCode != http.StatusTooManyRequests || decode[problem](t, res).Error != "too_many_sockets" {
+		t.Fatalf("a ticket with 6 open sockets: %d", res.StatusCode)
+	}
+	// Another person's session is not affected.
+	if code, _ := s.ticket(s.fullStaff(seed.Karin).cookies); code != http.StatusOK {
+		t.Fatalf("another session's ticket: %d", code)
+	}
+	// A closed socket frees its place.
+	open[0].Close()
+	sk := socketsOf(s.rpc)
+	testfx.Eventually(t, "the closed socket gave its place back", func() bool { return !sk.full("") && !s.sessionFull(sk, cookies) })
+	if code, _ := s.ticket(cookies); code != http.StatusOK {
+		t.Fatalf("a ticket after a socket closed: %d", code)
+	}
+	for _, socket := range open[1:] {
+		socket.Close()
+	}
+
+	// Tickets per minute: the session has used 9 of 30.
+	for i := range TicketLimit - 9 {
+		if code, _ := s.ticket(cookies); code != http.StatusOK {
+			t.Fatalf("ticket %d: %d", 10+i, code)
+		}
+	}
+	if res := s.do("POST", "/auth/ws-ticket", "", cookies); res.StatusCode != http.StatusTooManyRequests || decode[problem](t, res).Error != "limited" {
+		t.Fatalf("the 31st ticket in a minute: %d", res.StatusCode)
+	}
+	s.clock.Advance(TicketWindow)
+	if code, _ := s.ticket(cookies); code != http.StatusOK {
+		t.Fatalf("a ticket a minute later: %d", code)
+	}
+}
+
+// sessionFull reports whether the session of the cookies has no room for another socket.
+func (s *site) sessionFull(sk *sockets, cookies []*http.Cookie) bool {
+	s.t.Helper()
+	id, err := s.sessions.Authenticate(context.Background(), cookieValueOf(cookies, SessionCookie))
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return sk.full(id.SessionID)
+}
+
+func cookieValueOf(cookies []*http.Cookie, name string) string {
+	if c := cookieNamed(cookies, name); c != nil {
+		return c.Value
+	}
+	return ""
+}

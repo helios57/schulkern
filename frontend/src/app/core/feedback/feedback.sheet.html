@@ -99,6 +99,11 @@
           <sk-icon name="alert" /> {{ i18n.t('feedback.failed') }}
         </p>
       }
+      @if (problem() === 'limited') {
+        <p class="sk-error sk-m0" role="alert" data-e2e="feedback.limited">
+          <sk-icon name="alert" /> {{ i18n.t('feedback.limited') }}
+        </p>
+      }
       <div class="sk-actions sk-fb-actions">
         <button skButton (click)="closed.emit()" data-e2e="feedback.cancel">{{ i18n.t('feedback.cancel') }}</button>
         <button

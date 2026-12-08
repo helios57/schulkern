@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -121,5 +122,55 @@ func TestDemo_onlyActiveAccounts(t *testing.T) {
 	}
 	if _, _, err := svc.DemoSignIn(ctx, seed.Karin.Email); err == nil || errors.Is(err, auth.ErrNoDemoProfile) {
 		t.Fatalf("DemoSignIn on a closed pool: %v", err)
+	}
+}
+
+// A script that signs in again and again only replaces the oldest demo sessions: at most
+// MaxDemoSessions exist, the newest, and the newest visitor always gets in. A demo session ends
+// after DemoSessionTTL even when it is refreshed.
+func TestDemo_keepsTheNewestDemoSessionsAndEndsThemAfterADay(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	svc := f.demo()
+	var ended []string
+	svc.OnSessionEnd(func(id string) { ended = append(ended, id) })
+	first, firstTokens, err := svc.DemoSignIn(ctx, seed.Mirjam.Email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !firstTokens.RefreshExpires.Equal(f.clock.Now().Add(auth.DemoSessionTTL)) {
+		t.Fatalf("a demo session lives until %v", firstTokens.RefreshExpires)
+	}
+	for range auth.MaxDemoSessions - 1 {
+		if _, _, err := svc.DemoSignIn(ctx, seed.Mirjam.Email); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_sessions WHERE method = 'DEMO'`); n != auth.MaxDemoSessions || len(ended) != 0 {
+		t.Fatalf("%d demo sessions, %d ended", n, len(ended))
+	}
+	last, lastTokens, err := svc.DemoSignIn(ctx, seed.Karin.Email)
+	if err != nil {
+		t.Fatalf("the newest visitor: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_sessions WHERE method = 'DEMO'`); n != auth.MaxDemoSessions ||
+		len(ended) != 1 || ended[0] != first.SessionID {
+		t.Fatalf("%d demo sessions, ended %v; want the oldest (%s) ended", n, ended, first.SessionID)
+	}
+	if _, err := svc.Authenticate(ctx, firstTokens.Session); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("the oldest session: %v", err)
+	}
+
+	// A day later the refresh token is dead, also for a session refreshed in between.
+	f.clock.Advance(auth.DemoSessionTTL - time.Minute)
+	if _, _, err := svc.Refresh(ctx, lastTokens.Refresh); err != nil {
+		t.Fatalf("refresh within the day: %v", err)
+	}
+	f.clock.Advance(time.Minute)
+	if _, _, err := svc.Refresh(ctx, lastTokens.Refresh); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("refresh after a day: %v", err)
+	}
+	if _, err := svc.SessionIdentity(ctx, last.SessionID); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("the session after a day: %v", err)
 	}
 }

@@ -21,6 +21,7 @@
   "cancel": "Abbrechen",
   "send": "Feedback senden",
   "failed": "Das Feedback wurde nicht gesendet. Versuche es noch einmal.",
+  "limited": "Im Moment kann kein weiteres Feedback gespeichert werden. Versuche es in einer Stunde noch einmal.",
   "sent.title": "Danke für dein Feedback",
   "sent.text": "Deine Notiz ist gespeichert, zusammen mit Seite, Build, Sprache und Bildschirmgrösse.",
   "sent.textImage": "Deine Notiz ist gespeichert, zusammen mit Seite, Build, Sprache und Bildschirmgrösse und deinem Bild.",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -21,8 +22,15 @@ var (
 	ErrNoDemoProfile = errors.New("auth: no demo profile for this persona")
 )
 
-// MethodDemo is the sign-in method of a demo session (auth_sessions.method).
-const MethodDemo = "DEMO"
+const (
+	// MethodDemo is the sign-in method of a demo session (auth_sessions.method).
+	MethodDemo = "DEMO"
+	// DemoSessionTTL is the life of a demo session as a whole (its refresh token).
+	DemoSessionTTL = 24 * time.Hour
+	// MaxDemoSessions is how many demo sessions exist at most: a demo sign-in ends the oldest beyond
+	// it, so a script cannot fill the session table, and nobody is ever refused a demo sign-in.
+	MaxDemoSessions = 200
+)
 
 // DemoProfiles returns the active accounts among the addresses, in the order given; an address
 // without an active account is left out. The addresses are the demo personas' (internal/seed).
@@ -48,7 +56,8 @@ func (s *Service) DemoProfiles(ctx context.Context, emails []string) ([]Identity
 
 // DemoSignIn opens a session for the active account with the address: a session of method DEMO
 // whose second factor counts as passed, so a staff persona is FULL at once. The session holds the
-// account's roles and nothing more; it ends like any other (sign-out, expiry, demo-reset).
+// account's roles and nothing more; it ends like any other (sign-out, demo-reset), after
+// DemoSessionTTL at the latest, or when MaxDemoSessions newer demo sessions exist.
 func (s *Service) DemoSignIn(ctx context.Context, email string) (Identity, Tokens, error) {
 	if !s.demo {
 		return Identity{}, Tokens{}, ErrDemoOff
@@ -59,6 +68,7 @@ func (s *Service) DemoSignIn(ctx context.Context, email string) (Identity, Token
 	}
 	var id Identity
 	var tokens Tokens
+	var ended []string
 	now := s.clock.Now()
 	err = s.withTx(ctx, func(tx dbtx) error {
 		var userID string
@@ -69,7 +79,20 @@ func (s *Service) DemoSignIn(ctx context.Context, email string) (Identity, Token
 		if tokens, sessionID, err = openSession(ctx, tx, now, userID, MethodDemo); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, sessionID, now); err != nil {
+		tokens.RefreshExpires = now.Add(DemoSessionTTL)
+		if _, err := tx.Exec(ctx, `UPDATE auth_sessions SET second_factor_at = $2, refresh_expires_at = $3 WHERE session_id = $1::uuid`,
+			sessionID, now, tokens.RefreshExpires); err != nil {
+			return err
+		}
+		// The expired demo sessions go, and the oldest beyond the cap.
+		if err := tx.QueryRow(ctx, `
+			WITH gone AS (
+				DELETE FROM auth_sessions
+				WHERE method = 'DEMO' AND (refresh_expires_at <= $1 OR session_id IN (
+					SELECT session_id FROM auth_sessions WHERE method = 'DEMO' AND session_id <> $2::uuid
+					ORDER BY created_at DESC, session_id DESC OFFSET $3))
+				RETURNING session_id)
+			SELECT coalesce(array_agg(session_id::text), '{}') FROM gone`, now, sessionID, MaxDemoSessions-1).Scan(&ended); err != nil {
 			return err
 		}
 		id, err = scanSessionIdentity(tx.QueryRow(ctx, `
@@ -81,6 +104,9 @@ func (s *Service) DemoSignIn(ctx context.Context, email string) (Identity, Token
 	}
 	if err != nil {
 		return Identity{}, Tokens{}, fmt.Errorf("auth: opening a demo session: %w", err)
+	}
+	for _, ended := range ended {
+		s.sessionEnded(ended)
 	}
 	return id, tokens, nil
 }

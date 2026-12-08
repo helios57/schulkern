@@ -30,7 +30,9 @@ type authAPI struct {
 	clock   clock.Clock
 	log     *slog.Logger
 	links   Limiter
-	codes   Limiter // second-factor attempts per account (secondfactor.go)
+	codes   Limiter  // second-factor attempts per account (secondfactor.go)
+	tickets Limiter  // WebSocket tickets per session (rpc.go)
+	sockets *sockets // the open sockets of the NgGoRPC server; nil without one
 	refresh shardedMutex
 }
 

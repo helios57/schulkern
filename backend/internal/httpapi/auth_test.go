@@ -663,7 +663,7 @@ func TestLimiter_slidingWindow(t *testing.T) {
 	}
 }
 
-func TestLimiter_isCappedAndForgetsIdleKeys(t *testing.T) {
+func TestLimiter_isCappedAndEvictsTheOldestKey(t *testing.T) {
 	var l Limiter
 	t0 := testfx.FixtureStart()
 	for i := range limiterMaxKeys {
@@ -671,22 +671,31 @@ func TestLimiter_isCappedAndForgetsIdleKeys(t *testing.T) {
 			t.Fatalf("key %d was refused below the cap", i)
 		}
 	}
-	// Full: an unknown key is refused, a known one still counts as usual.
-	if got := l.Take("one-more", 3, time.Hour, t0.Add(time.Minute)); got.Allowed || got.Remaining != 0 || !got.FreeAt.Equal(t0.Add(time.Hour+time.Minute)) {
-		t.Fatalf("an unknown key when full: %+v", got)
-	}
-	if got := l.Take("address-7", 3, time.Hour, t0.Add(time.Minute)); !got.Allowed || got.Remaining != 1 {
-		t.Fatalf("a known key when full: %+v", got)
+	// Full: a new key is still served and evicts the oldest key; nobody is refused for a full
+	// limiter, so a flood of made-up addresses cannot lock everybody out.
+	if got := l.Take("one-more", 3, time.Hour, t0.Add(time.Minute)); !got.Allowed || got.Remaining != 2 {
+		t.Fatalf("a new key when full: %+v", got)
 	}
 	if l.size() != limiterMaxKeys {
 		t.Fatalf("%d keys, want the cap %d", l.size(), limiterMaxKeys)
 	}
-	// An hour later the idle keys are swept, and there is room again.
-	if got := l.Take("one-more", 3, time.Hour, t0.Add(time.Hour)); !got.Allowed {
+	l.mu.Lock()
+	_, oldest := l.hits["address-0"]
+	_, second := l.hits["address-1"]
+	l.mu.Unlock()
+	if oldest || !second {
+		t.Fatalf("address-0 kept: %v, address-1 kept: %v; want only the oldest evicted", oldest, second)
+	}
+	// A known key still counts as usual.
+	if got := l.Take("address-7", 3, time.Hour, t0.Add(time.Minute)); !got.Allowed || got.Remaining != 1 {
+		t.Fatalf("a known key when full: %+v", got)
+	}
+	// An hour later the idle keys are swept.
+	if got := l.Take("later", 3, time.Hour, t0.Add(time.Hour)); !got.Allowed {
 		t.Fatalf("after the window: %+v", got)
 	}
-	if l.size() != 2 { // address-7 (hit a minute later) and the new key
-		t.Fatalf("%d keys after the sweep, want 2", l.size())
+	if l.size() != 3 { // one-more and address-7 (hit a minute later) and the new key
+		t.Fatalf("%d keys after the sweep, want 3", l.size())
 	}
 }
 

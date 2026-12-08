@@ -30,6 +30,14 @@ const (
 	MaxImageBytes = 200 << 10
 	// MaxNote is the longest note, in characters.
 	MaxNote = 4000
+
+	// DemoLimit, UserLimit and LimitWindow: at most this many items per DEMO session, and per
+	// account otherwise, within the window (a flood would fill the blob volume).
+	DemoLimit   = 5
+	UserLimit   = 30
+	LimitWindow = time.Hour
+	// DemoRetention is how long demo-reset keeps a demo visitor's item.
+	DemoRetention = 7 * 24 * time.Hour
 )
 
 // EventType is the type of the live event of an item: its payload is a FeedbackItem.
@@ -67,6 +75,10 @@ type Item struct {
 	ClosedAt   *time.Time
 	ClosedRef  string
 	RowVersion int64
+	// FromDemo marks an item of an anonymous demo visitor (a DEMO session): untrusted input.
+	FromDemo bool
+	// DemoSession is the DEMO session that sent it ("" otherwise).
+	DemoSession string
 }
 
 // Open reports whether the item is not closed yet.
@@ -88,24 +100,27 @@ func (it Item) Proto() *corev1.FeedbackItem {
 }
 
 const columns = `feedback_id::text, number, user_id::text, note, route, build, locale, viewport,
-	coalesce(image_sha256, ''), coalesce(image_type, ''), created_at, closed_at, coalesce(closed_ref, ''), row_version`
+	coalesce(image_sha256, ''), coalesce(image_type, ''), created_at, closed_at, coalesce(closed_ref, ''), row_version,
+	from_demo, coalesce(demo_session_id::text, '')`
 
 func scanItem(row pgx.CollectableRow) (Item, error) {
 	var it Item
 	err := row.Scan(&it.ID, &it.Number, &it.UserID, &it.Note, &it.Route, &it.Build, &it.Locale, &it.Viewport,
-		&it.ImageSHA, &it.ImageType, &it.CreatedAt, &it.ClosedAt, &it.ClosedRef, &it.RowVersion)
+		&it.ImageSHA, &it.ImageType, &it.CreatedAt, &it.ClosedAt, &it.ClosedRef, &it.RowVersion, &it.FromDemo, &it.DemoSession)
 	return it, err
 }
 
 // Draft is a new item before it is stored.
 type Draft struct {
-	UserID   string
-	Note     string
-	Route    string
-	Build    string
-	Locale   string
-	Viewport string
-	Image    []byte // nil without an image
+	UserID string
+	// DemoSession is the sender's DEMO session; "" for a tester's or a staff member's session.
+	DemoSession string
+	Note        string
+	Route       string
+	Build       string
+	Locale      string
+	Viewport    string
+	Image       []byte // nil without an image
 }
 
 // check normalises the draft and returns the content type of its image ("" without one).
@@ -145,29 +160,72 @@ type Store struct {
 // NewStore returns the store.
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
-// event is the live event of an item, for its sender only.
+// event is the live event of an item, for its sender only: a demo visitor's goes to her session,
+// not to everyone on the shared persona.
 func event(it Item) (events.New, error) {
 	payload, err := proto.Marshal(it.Proto())
 	if err != nil {
 		return events.New{}, err
 	}
+	scope := events.UserScope(it.UserID)
+	if it.DemoSession != "" {
+		scope = events.SessionScope(it.DemoSession)
+	}
 	return events.New{
-		Scopes: []string{events.UserScope(it.UserID)}, Type: EventType, EntityID: it.ID,
+		Scopes: []string{scope}, Type: EventType, EntityID: it.ID,
 		RowVersion: it.RowVersion, Payload: payload,
 	}, nil
 }
 
 // Insert stores a checked draft whose image (if any) is already in the blob store.
 func (s *Store) insert(ctx context.Context, now time.Time, d Draft, imageSHA, imageType string) (Item, error) {
-	var sha, kind *string
+	var sha, kind, demo *string
 	if imageSHA != "" {
 		sha, kind = &imageSHA, &imageType
 	}
+	if d.DemoSession != "" {
+		demo = &d.DemoSession
+	}
 	return s.write(ctx, now, `
-		INSERT INTO feedback_items (user_id, note, route, build, locale, viewport, image_sha256, image_type, created_at)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)
+		INSERT INTO feedback_items (user_id, note, route, build, locale, viewport, image_sha256, image_type, created_at,
+		                            from_demo, demo_session_id)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid IS NOT NULL, $10::uuid)
 		RETURNING `+columns,
-		d.UserID, d.Note, d.Route, d.Build, d.Locale, d.Viewport, sha, kind, now)
+		d.UserID, d.Note, d.Route, d.Build, d.Locale, d.Viewport, sha, kind, now, demo)
+}
+
+// demoSession returns the session's ID when it is a DEMO session (an anonymous demo visitor),
+// else "".
+func (s *Store) demoSession(ctx context.Context, sessionID string) (string, error) {
+	var demo bool
+	err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id::text = $1 AND method = 'DEMO')`, sessionID).Scan(&demo)
+	if err != nil || !demo {
+		return "", err
+	}
+	return sessionID, nil
+}
+
+// sentSince counts the items sent since the instant: by the DEMO session when demoSession is
+// set, else by the account.
+func (s *Store) sentSince(ctx context.Context, userID, demoSession string, since time.Time) (int, error) {
+	var n int
+	var err error
+	if demoSession != "" {
+		err = s.pool.QueryRow(ctx, `SELECT count(*) FROM feedback_items WHERE demo_session_id = $1::uuid AND created_at > $2`,
+			demoSession, since).Scan(&n)
+	} else {
+		err = s.pool.QueryRow(ctx, `SELECT count(*) FROM feedback_items WHERE user_id = $1::uuid AND created_at > $2`,
+			userID, since).Scan(&n)
+	}
+	return n, err
+}
+
+// DeleteOldDemoItems deletes the demo visitors' items sent before the instant (demo-reset). Their
+// images are left to the blob store's sweep of unreferenced files.
+func DeleteOldDemoItems(ctx context.Context, tx pgx.Tx, before time.Time) (int64, error) {
+	tag, err := tx.Exec(ctx, `DELETE FROM feedback_items WHERE from_demo AND created_at < $1`, before)
+	return tag.RowsAffected(), err
 }
 
 // write runs one statement that returns an item and appends its event, in one transaction.
@@ -201,9 +259,14 @@ func (s *Store) write(ctx context.Context, now time.Time, sql string, args ...an
 	return it, nil
 }
 
-// Mine lists a person's items, newest first.
-func (s *Store) Mine(ctx context.Context, userID string) ([]Item, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+columns+` FROM feedback_items WHERE user_id = $1::uuid ORDER BY number DESC`, userID)
+// Mine lists a person's items, newest first. For a demo visitor (demoSession set) only the items of
+// her own session: visitors share a persona's account and never see each other's notes.
+func (s *Store) Mine(ctx context.Context, userID, demoSession string) ([]Item, error) {
+	sql, arg := `SELECT `+columns+` FROM feedback_items WHERE user_id = $1::uuid AND NOT from_demo ORDER BY number DESC`, userID
+	if demoSession != "" {
+		sql, arg = `SELECT `+columns+` FROM feedback_items WHERE demo_session_id = $1::uuid ORDER BY number DESC`, demoSession
+	}
+	rows, err := s.pool.Query(ctx, sql, arg)
 	if err != nil {
 		return nil, fmt.Errorf("feedback: %w", err)
 	}

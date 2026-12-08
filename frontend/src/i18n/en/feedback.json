@@ -21,6 +21,7 @@
   "cancel": "Cancel",
   "send": "Send feedback",
   "failed": "The feedback was not sent. Please try again.",
+  "limited": "No more feedback can be stored right now. Please try again in an hour.",
   "sent.title": "Thank you for your feedback",
   "sent.text": "Your note is saved, together with the page, build, language and screen size.",
   "sent.textImage": "Your note is saved, together with the page, build, language, screen size and your image.",

@@ -70,7 +70,7 @@ func NewHandler(opts Options) http.Handler {
 	mux.HandleFunc("GET /auth/", notFound)
 	mux.HandleFunc("POST /auth/", notFound)
 	if opts.Auth != nil {
-		(&authAPI{auth: opts.Auth, clock: opts.Clock, log: opts.Log}).register(mux, opts.Demo)
+		(&authAPI{auth: opts.Auth, clock: opts.Clock, log: opts.Log, sockets: socketsOf(opts.RPC)}).register(mux, opts.Demo)
 	}
 	// The screenshot gallery of a test build; elsewhere (production) /gallery/ is not found, never the app.
 	mux.HandleFunc("GET /gallery/", notFound)

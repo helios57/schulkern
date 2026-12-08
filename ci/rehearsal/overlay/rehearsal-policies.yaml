@@ -1,6 +1,7 @@
 # What the rehearsal adds to the base's policies: traffic from outside the cluster (the node ports
 # stand in for the ingress controller) to the app and to Mailpit; Mailpit may receive from the
-# app; probe pods (label rehearsal/probe) may send anywhere, so that a refused connection to
+# app (the base allows SMTP only outside the private ranges, so the app and its jobs get a rule to
+# Mailpit); probe pods (label rehearsal/probe) may send anywhere, so that a refused connection to
 # PostgreSQL is refused by PostgreSQL's policy and not by the probe's own.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -42,3 +43,22 @@ spec:
   policyTypes: [Egress]
   egress:
     - {}
+---
+# The base sends SMTP only outside the private ranges; the rehearsal's Mailpit is in the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rehearsal-smtp-to-mailpit
+spec:
+  podSelector:
+    matchLabels:
+      schulkern/db-access: 'true'
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mailpit
+      ports:
+        - protocol: TCP
+          port: 587

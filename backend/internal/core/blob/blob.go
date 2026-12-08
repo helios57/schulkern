@@ -21,13 +21,21 @@ var (
 	ErrCorrupt = errors.New("blob: the content does not match its SHA-256")
 	// ErrBadKey means the text is not a SHA-256 in lower-case hex.
 	ErrBadKey = errors.New("blob: not a SHA-256 name")
+	// ErrFull means the volume has MinFreeForPut or less free: no new file is written, so uploads
+	// never take the installation below the /readyz threshold (10 %).
+	ErrFull = errors.New("blob: the volume is too full for a new file")
 )
+
+// MinFreeForPut is the share of the volume that must stay free for a Put to write a new file.
+const MinFreeForPut = 0.20
 
 var keyPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // Store is the blob directory.
 type Store struct {
 	root *os.Root
+	// free measures the free share of the volume; FreeFraction unless a test sets another.
+	free func() (float64, error)
 }
 
 // Open opens (and creates, if missing) the directory.
@@ -42,7 +50,9 @@ func Open(dir string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("blob: opening the directory: %w", err)
 	}
-	return &Store{root: root}, nil
+	s := &Store{root: root}
+	s.free = s.FreeFraction
+	return s, nil
 }
 
 // Close releases the directory.
@@ -59,6 +69,11 @@ func (s *Store) Put(data []byte) (string, error) {
 	dir, name := path(key)
 	if _, err := s.root.Stat(name); err == nil {
 		return key, nil
+	}
+	if free, err := s.free(); err != nil {
+		return "", fmt.Errorf("blob: measuring the free space: %w", err)
+	} else if free <= MinFreeForPut {
+		return "", ErrFull
 	}
 	if err := s.root.MkdirAll(dir, 0o700); err != nil {
 		return "", fmt.Errorf("blob: %w", err)

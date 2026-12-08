@@ -59,5 +59,9 @@ func Append(ctx context.Context, db DB, now time.Time, e New) error {
 // UserScope is the scope of a person's own data.
 func UserScope(userID string) string { return "user:" + userID }
 
+// SessionScope is the scope of one session's own data: a demo visitor's feedback, which the other
+// visitors on the same persona must not see.
+func SessionScope(sessionID string) string { return "session:" + sessionID }
+
 // ScopeSchool reaches every signed-in person.
 const ScopeSchool = "school"

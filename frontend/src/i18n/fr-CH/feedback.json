@@ -21,6 +21,7 @@
   "cancel": "Annuler",
   "send": "Envoyer le feedback",
   "failed": "Le feedback n’a pas été envoyé. Réessaie.",
+  "limited": "Pour le moment, aucun autre feedback ne peut être enregistré. Réessaie dans une heure.",
   "sent.title": "Merci pour ton feedback",
   "sent.text": "Ta note est enregistrée, avec la page, le build, la langue et la taille de l’écran.",
   "sent.textImage": "Ta note est enregistrée, avec la page, le build, la langue, la taille de l’écran et ton image.",

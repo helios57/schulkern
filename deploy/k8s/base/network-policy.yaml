@@ -2,8 +2,8 @@
 #   - the app accepts only the ingress controller, on its port;
 #   - PostgreSQL accepts only pods labelled schulkern/db-access=true (the app, the bootstrap Job,
 #     the backup and restore-test pods, operator Jobs) and sends nothing;
-#   - the app and its jobs may reach PostgreSQL, DNS, SMTP (25, 465, 587) and TCP 443 (OAuth, JWKS,
-#     later the roster fetch, Web Push and Graph).
+#   - the app and its jobs may reach PostgreSQL, DNS, and, only outside the private ranges, SMTP
+#     (25, 465, 587) and TCP 443 (OAuth, JWKS, later the roster fetch, Web Push and Graph).
 # The ingress controller's namespace carries a label the hosting project sets; the overlays may
 # patch the selector to the cluster's own label.
 apiVersion: networking.k8s.io/v1
@@ -75,6 +75,13 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+    # SMTP and HTTPS only to the outside: never to a private address, so no pod reaches an in-cluster
+    # service such as the kube-apiserver this way.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
         - protocol: TCP
           port: 25
         - protocol: TCP
