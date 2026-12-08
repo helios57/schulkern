@@ -47,7 +47,10 @@ export async function shot(page: Page, step: string, board: string, gallery: boo
         mkdirSync(GALLERY, { recursive: true });
         // Content scrolls inside .sk-main, which a full-page capture does not see: grow the viewport to hold it.
         const hidden = await page.evaluate(() =>
-          Math.max(0, ...[...document.querySelectorAll<HTMLElement>('.sk-main')].map((m) => m.scrollHeight - m.clientHeight)),
+          Math.max(
+            0,
+            ...[...document.querySelectorAll<HTMLElement>('.sk-main')].map((m) => m.scrollHeight - m.clientHeight),
+          ),
         );
         if (hidden > 0) await page.setViewportSize({ width: size.width, height: size.height + hidden });
         await page.screenshot({
