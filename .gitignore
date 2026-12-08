@@ -36,3 +36,6 @@ coverage.out
 /videos/
 /ci/.videos-build.log
 /.logs/
+
+# Output of local gate runs (sh ci/gates.sh > gates-<name>.log)
+gates-*.log
