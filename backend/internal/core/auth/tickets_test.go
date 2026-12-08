@@ -866,20 +866,31 @@ func TestLockOrder_aCommandThatCannotGetTheAccountGivesUp(t *testing.T) {
 			return err
 		},
 	}
-	// The account's later rows, each with a row to find (so no probe can pass for want of one): the
-	// credentials of the account, her sessions.
+	// The account's later rows that these commands touch, each with a row to find so that no probe can
+	// pass for want of one: her password, second factor, recovery codes, OAuth link, a sign-in link token
+	// and a recovery token (the commands delete different kinds), and her sessions. (Invitations and
+	// tickets are not probed here: the tickets have their own case above.)
 	if _, err := f.pool.Exec(ctx, `INSERT INTO auth_oauth_links (provider, subject, user_id, linked_at) VALUES ('GOOGLE', 'google-mirjam-lock', $1::uuid, $2)`,
 		staff.id.UserID, f.clock.Now()); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := f.pool.Exec(ctx, `
+		INSERT INTO auth_email_tokens (token_hash, kind, user_id, created_at, expires_at)
+		VALUES (sha256(gen_random_uuid()::text::bytea), 'RECOVERY', $1::uuid, $2, $3)`,
+		staff.id.UserID, f.clock.Now(), f.clock.Now().Add(auth.RecoveryTTL)); err != nil {
+		t.Fatal(err)
+	}
 	var laterRows []string
-	for _, table := range []string{"auth_passwords", "auth_totp", "auth_recovery_codes", "auth_oauth_links", "auth_email_tokens", "auth_sessions"} {
-		q := fmt.Sprintf(`SELECT 1 FROM %s WHERE user_id = '%s'::uuid FOR UPDATE`, table, staff.id.UserID)
+	for _, row := range []struct{ table, where string }{
+		{"auth_passwords", ""}, {"auth_totp", ""}, {"auth_recovery_codes", ""}, {"auth_oauth_links", ""},
+		{"auth_email_tokens", " AND kind = 'MAGIC_LINK'"}, {"auth_email_tokens", " AND kind = 'RECOVERY'"}, {"auth_sessions", ""},
+	} {
+		where := fmt.Sprintf(`WHERE user_id = '%s'::uuid%s`, staff.id.UserID, row.where)
 		var n int
-		if err := f.pool.QueryRow(ctx, fmt.Sprintf(`SELECT count(*) FROM %s WHERE user_id = '%s'::uuid`, table, staff.id.UserID)).Scan(&n); err != nil || n == 0 {
-			t.Fatalf("no row of %s to probe: %d, %v", table, n, err)
+		if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM `+row.table+` `+where).Scan(&n); err != nil || n == 0 {
+			t.Fatalf("no row of %s %s to probe: %d, %v", row.table, row.where, n, err)
 		}
-		laterRows = append(laterRows, q)
+		laterRows = append(laterRows, `SELECT 1 FROM `+row.table+` `+where+` FOR UPDATE`)
 	}
 	// The job of the last case is queued before anything is held (a request is not what must give up).
 	if err := f.svc.RequestLink(ctx, seed.Mirjam.Email); err != nil {
@@ -952,7 +963,12 @@ func giveUpWhileHeld(t *testing.T, pool *pgxpool.Pool, holder pgx.Tx, name strin
 	// take them now (NOWAIT, 55P03) -- a command that took a credential or session row before the account.
 	for _, probe := range laterRows {
 		if _, err := holder.Exec(bg, probe+" NOWAIT"); err != nil {
-			t.Errorf("%s already held a later row (%s): %v", name, probe, err)
+			var pgErr *pgconn.PgError
+			state := ""
+			if errors.As(err, &pgErr) {
+				state = pgErr.Code
+			}
+			t.Errorf("%s already held a later row (%s): SQLSTATE %s: %v", name, probe, state, err)
 			break // the holder's transaction is aborted by the failed probe
 		}
 	}
