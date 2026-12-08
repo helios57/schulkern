@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin), `UP-14` (Anna & Daniel Graf)
 - **Requirements:** `REQ-CUST-ACAD-001`–`REQ-CUST-ACAD-005`, `REQ-CUST-ACAD-007`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`–`REQ-CUST-ACAD-014`, `REQ-CUST-ACAD-016`–`REQ-CUST-ACAD-019`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-001`, `REQ-TECH-DB-002`, `REQ-TECH-DB-010`, `REQ-TECH-SEC-013`
-- **Features:** `epochs`: S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E7, E9–E13, E15 (Nora's Epoch 2 from plan to report; every variation, role flow and screen detail is in `UJ-14`–`UJ-17`). `schedules`: S1, S4, S13, S14, E1, E2, E5, E14. `learning` + `health`: S6, E8. Calendar entries are asserted only in `UJ-04.S4` (`comm`).
+- **Features:** `epochs`: S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E7, E9–E13, E15 (Nora's Epoch 2 from plan to report; every variation, role flow and screen detail is in `UJ-14`–`UJ-17`). `schedules`: S1, S4, S13, S14, E1, E2, E5, E14. `learning` + `health`: S6, E8. `learning` with `epochs`: S17. Calendar entries are asserted only in `UJ-04.S4` (`comm`).
 - **Preconditions:**
   1. Leo (Primary 3, class teacher and coach `UP-04`) enrolled `[2026-08-17, 2027-07-31)`, 6 half-days (`Mon AM, Tue AM/PM, Wed AM, Thu AM/PM`). Mael (Primary 4): two households (`UP-02`).
   2. Nora (`UP-03`, OS 8), 8 half-days, coach `UP-04`, target band 22–24 WS (weekly hours); attended and completed *Holzwerkstatt I* in Epoch 1.
@@ -60,8 +60,11 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 
 ### `UJ-02.S6` — *Lernbericht* Release & Support Plan
 1. **Action:** `UP-04` drafts Leo's *Lernbericht* from the template, a co-teacher comments, `UP-04` releases it.
-1b. **Action (year report, `learning` with `epochs`):** on `2027-07-02` `UP-04` writes Leo's *Jahresbericht* in the four fixed sections (*Lernen und Arbeiten*: *"Leo arbeitet im Werkraum konzentriert."*) and releases it.
-2. **Expected:** Immutable A4 PDF (`sha256`) in `UP-01`'s documents; the year report is a second immutable PDF with the coach's four sections and the generated section *Rückmeldungen aus den Angeboten*, which lists per epoch and module the teachers' comments of Leo's completion sheets (only non-empty ones; with `epochs` off the section is absent); Mael's report reaches both Reto and Sandra; likewise info-only father `UP-14` with Lina's report. Leo's support plan (speech therapy `Wed 10:00–10:45`) is visible only to `UP-04` and `UP-01`, each read logged via `audit.append`; with `comm` on, the calendar shows *Therapie* only.
+2. **Expected:** Immutable A4 PDF (`sha256`) in `UP-01`'s documents; Mael's report reaches both Reto and Sandra; likewise info-only father `UP-14` with Lina's report. Leo's support plan (speech therapy `Wed 10:00–10:45`) is visible only to `UP-04` and `UP-01`, each read logged via `audit.append`; with `comm` on, the calendar shows *Therapie* only.
+
+### `UJ-02.S17` — *Jahresbericht* with the Teachers' Comments
+1. **Action:** On `2027-07-02` (`clock.Clock`; `learning` with `epochs`) `UP-04` writes Leo's *Jahresbericht* in the four fixed sections (*Lernen und Arbeiten*: *"Leo arbeitet im Werkraum konzentriert."*) and releases it.
+2. **Expected:** A second immutable A4 PDF (`sha256`) in `UP-01`'s documents with the coach's four sections and the generated section *Rückmeldungen aus den Angeboten*, which lists per epoch and module the teachers' comments of Leo's completion sheets (only non-empty ones; with `epochs` off the section is absent).
 
 ### `UJ-02.S7` — Module Completion at Epoch End
 1. **Action:** In the closing week (`2026-12-16`) `UP-04` opens *Abschluss* of *Holzwerkstatt II*, sets Nora to *Abgeschlossen*, tests `85 %`, assignments `90 %`, a comment, and clicks *Abschlüsse speichern*. All other completions of Nora's Epoch 2 are already recorded: *Deutsch: Rechtschreibung* `NOT_COMPLETED`, the rest and the self module `COMPLETED` (screens: `TeacherModule`, `Completions`).

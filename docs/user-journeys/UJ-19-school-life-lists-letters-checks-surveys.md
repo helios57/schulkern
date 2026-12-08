@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-12` (Secretary Andrea), `UP-09` (School Admin Karin), `UP-04` (Teacher and class teacher Lukas), `UP-01` (Mirjam Keller), `UP-02` (Reto and Sandra Wyss), `UP-03` (OS student Nora), `UP-14` (Anna and Daniel Graf), `UP-05` (Kitchen Elena), `UP-10` (DPO Marc), teachers Simon Hunziker, Petra Lang and Ruth Ammann (synthetic colleagues)
 - **Requirements:** `REQ-CUST-OPS-019`, `REQ-CUST-OPS-020`, `REQ-CUST-GOV-026`, `REQ-CUST-COMM-018`, `REQ-CUST-ACAD-032`, `REQ-CUST-ACAD-033`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-007`, `REQ-TECH-QA-012`, `REQ-TECH-RPC-013`
-- **Features:** core (Phase 1, milestone 1D): S1–S13, S19, E1–E12. Core + `epochs` (Phase 2, milestone 2H): S14–S18, E13–E15, E17. `E16` was dropped (no minimum of answers).
+- **Features:** core (Phase 1, milestone 1D): S1–S13, S19, S20, E1–E12. Core + `epochs` (Phase 2, milestone 2H): S14–S18, E13–E15, E17, E18. `E16` was dropped (no minimum of answers).
 - **Boards:** none of the screens is drawn yet. They are drawn before their slice starts ([design/README §6](../../design/README.md), *Boards to draw*): `ChoreList`, `PassList`, `CheckRounds`, `LetterComposer`, `LetterPdf`, `SurveyAdmin`, `SurveyAnswer`, `SurveyResults`. Until then the steps name them as *new boards*, and every step is a Go integration test on the real binary; `(screens: …)` will name the boards when they exist.
 - **Phone (390 px):** none until the boards exist; then S2, S5, S8, S15 (the screens guardians and students use).
 - **Preconditions:**
@@ -17,15 +17,19 @@
 
 ### `UJ-19.S1` — Chores of a Class and Their Assignment
 1. **Action:** On `2026-10-06` class teacher `UP-04` adds the chores *Tafel putzen*, *Pflanzen giessen* and *Znüni-Tisch abräumen* to *3./4. Klasse* and assigns Leo Keller to *Tafel putzen* for the weeks of `2026-10-05` to `2026-10-12` and Mael Wyss to *Pflanzen giessen* for the weeks `2026-10-05` to `2026-10-19` (new boards: ChoreList).
-2. **Expected:** Both assignments are saved with their weeks; each chore shows its students. Mirjam Keller gets a notice *"Leo hat ein Ämtli: Tafel putzen (Wochen 41–42)"* and the neutral email; Reto and Sandra Wyss each get the notice for Mael; nobody else is told (class teacher is the actor, he gets none). Leo's and Mael's views list only their own chores.
+2. **Expected:** Both assignments are saved with their weeks; each chore shows its students. Mirjam Keller gets a notice *"Leo hat ein Ämtli: Tafel putzen (Wochen 41–42)"* and the neutral email; Reto and Sandra Wyss each get the notice for Mael; nobody else is told (class teacher is the actor, he gets none). Leo and Mael have no login: Mirjam's view of Leo lists only *Tafel putzen*, Reto's and Sandra's view of Mael only *Pflanzen giessen*.
 
 ### `UJ-19.S2` — The Weekly Check
 1. **Action:** On `2026-10-12` `UP-04` marks Leo's *Tafel putzen* for the week of `2026-10-05` *erledigt* and Mael's *Pflanzen giessen* for the same week *nicht erledigt*; he then tries the week of `2026-10-19` for Mael (new boards: ChoreList).
 2. **Expected:** The class view shows *erledigt* for Leo and *nicht erledigt* for Mael, with the counts of the school year (*"1 nicht erledigt"* beside Mael); Mirjam's account shows Leo's check live and no notice is written. The week of `2026-10-19` is refused (`FAILED_PRECONDITION`, *"Diese Woche ist noch nicht vorbei."*); nothing is saved.
 
-### `UJ-19.S3` — Printout, Family View and Archiving a Chore
-1. **Action:** `UP-04` prints the weekly grid of *3./4. Klasse*, Mirjam opens her account, and `UP-04` then removes *Pflanzen giessen* from the list (new boards: ChoreList).
-2. **Expected:** The A4 portrait PDF lists the class's students in rows and the weeks `2026-10-05`–`2026-11-09` in columns with the chores and the checks (*erledigt*, *nicht erledigt*, open); it is one page for 11 students. Mirjam sees only Leo's chores and checks, Reto and Sandra only Mael's. *Pflanzen giessen* has a check, so it is archived: it leaves the active list, stays in last weeks' view and the PDF of that period, and Reto and Sandra get a notice *"Mael: Ämtli Pflanzen giessen beendet"*.
+### `UJ-19.S3` — Printout and Family View
+1. **Action:** `UP-04` prints the weekly grid of *3./4. Klasse* and Mirjam opens her account (new boards: ChoreList).
+2. **Expected:** The A4 portrait PDF lists the class's students in rows and the weeks `2026-10-05`–`2026-11-09` in columns with the chores and the checks (*erledigt*, *nicht erledigt*, open); it is one page for 11 students. Mirjam sees only Leo's chores and checks, Reto and Sandra only Mael's.
+
+### `UJ-19.S20` — Archiving a Chore
+1. **Action:** `UP-04` removes *Pflanzen giessen* from the list of *3./4. Klasse*, which has a check for Mael (new boards: ChoreList).
+2. **Expected:** The chore is archived, not deleted: it leaves the active list, stays in the view of past weeks and in the PDF of that period, and Reto and Sandra get a notice *"Mael: Ämtli Pflanzen giessen beendet"*; nobody else is told.
 
 ### `UJ-19.S4` — Pass Kinds and the Office Enters a Pass
 1. **Action:** `UP-09` adds the pass kind *Jugendabo* to the three seeded kinds (*GA*, *Halbtax*, *Regionalabo*); `UP-12` enters for Nora Keller the pass *Halbtax*, valid until `2027-03-31`; `UP-09` then deletes the kind *Halbtax* (new boards: PassList).
@@ -36,12 +40,12 @@
 2. **Expected:** The pass is saved and shown with the mark *läuft ab* (25 days from today, within 30); nobody is told (live only), `UP-12` and `UP-04` see it in their lists. Reto may do the same for Mael; Mirjam cannot see or change Mael's passes.
 
 ### `UJ-19.S6` — The Pass List for an Excursion Day
-1. **Action:** For an excursion on `2026-11-12` `UP-04` opens the pass list of *3./4. Klasse* with that date and downloads CSV and PDF (new boards: PassList).
+1. **Action:** The office has entered passes for the other nine students of *3./4. Klasse*: *Halbtax* for three, *Regionalabo* (valid until `2027-03-31`) for one, none for five. For an excursion on `2026-11-12` `UP-04` opens the pass list of *3./4. Klasse* with that date and downloads CSV and PDF (new boards: PassList).
 2. **Expected:** Per student: Leo *abgelaufen (31.10.2026)*, Mael *Halbtax* and the others as entered; counts *"Halbtax 4 · Regionalabo 1 · abgelaufen 1 · keines 5"* for the 11 students. Without a date the list shows the passes valid today; CSV and PDF (A4 portrait) carry the same rows and counts and no pass number.
 
 ### `UJ-19.S7` — Plan a School Dentist Round
 1. **Action:** `UP-09` plans a round *Schulzahnarzt* on `2026-11-10` for *3./4. Klasse* and *5./6. Klasse* (new boards: CheckRounds).
-2. **Expected:** 23 entries *offen* exist. The 23 families get a notice *"Schulzahnarzt-Kontrolle am 10.11.2026"* and the neutral email; the text names neither the child nor the class nor a state. The planning is in the administrative audit trail (kind, date, classes).
+2. **Expected:** 23 entries *offen* exist (one per student). The 24 households: the 21 with an account get a notice *"Schulzahnarzt-Kontrolle am 10.11.2026"* and the neutral email, the 3 without an account get nothing digital; the text names neither the child nor the class nor a state. The planning is in the administrative audit trail (kind, date, classes).
 
 ### `UJ-19.S8` — Excuse and Mark
 1. **Action:** Mirjam sets Leo's entry *entschuldigt* (the child is checked by an own dentist) in her account; on `2026-11-10` `UP-12` marks 19 present students *erfolgt* (date `2026-11-10`) (new boards: CheckRounds).
@@ -78,19 +82,19 @@
 
 ### `UJ-19.S15` — A Student Answers
 1. **Action:** Nora rates *Holzwerkstatt II* 5 with the comment *"Mehr Zeit an der Drechselbank wäre gut."*, *Robotik-Labor* 4, *Geografie: Alpen* 3, writes no comment on the surroundings and sends (new boards: SurveyAnswer).
-2. **Expected:** The form says *"Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten kann ein Kommentar erkennbar sein."*; after sending, Nora's entry reads *Abgeschickt*. The admin's participation count is *"1 von 52"* and lists everyone else by name as missing, but no screen, export or RPC connects Nora to an answer.
+2. **Expected:** The form says *"Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten können Bewertung und Kommentar erkennbar sein."*; after sending, Nora's entry reads *Abgeschickt*. The admin's participation count is *"1 von 52"* and lists everyone else by name as missing, but no screen, export or RPC connects Nora to an answer.
 
 ### `UJ-19.S16` — Results After Closing
-1. **Action:** On `2026-12-19` (44 of 52 answered; 10 of the 12 *Holzwerkstatt II* participants, 4 of the 6 *Töpfern* participants) `UP-04`, Ruth Ammann and `UP-09` open the results (new boards: SurveyResults).
-2. **Expected:** Lukas sees *Holzwerkstatt II*: *"10 Antworten · Durchschnitt 4,5"*, distribution 5★ 6 · 4★ 3 · 3★ 1 and the comments in random order, without names or times; he sees no other offering. Ruth Ammann sees *Töpfern*: *"4 Antworten · Durchschnitt 4,0"*, distribution 5★ 1 · 4★ 2 · 3★ 1 and the comments in random order, and nothing of other offerings. The admin sees the same aggregates for all offerings, whatever the number of answers, and the CSV and PDF export without any student.
+1. **Action:** On `2026-12-19` (44 of 52 answered; 10 of the 12 *Holzwerkstatt II* participants, 4 of the 6 *Töpfern* participants) the survey has closed; `UP-04`, Ruth Ammann and `UP-09` open the results (new boards: SurveyResults).
+2. **Expected:** At closing Lukas and Ruth Ammann each get one notice *"Befragung Angebote: Ergebnisse liegen vor"* (no count, no name, no answer) and the neutral email; `UP-09` gets none, and nobody else. Lukas sees *Holzwerkstatt II*: *"10 Antworten · Durchschnitt 4,5"*, distribution 5★ 6 · 4★ 3 · 3★ 1 and the comments in random order, without names or times; he sees no other offering. Ruth Ammann sees *Töpfern*: *"4 Antworten · Durchschnitt 4,0"*, distribution 5★ 1 · 4★ 2 · 3★ 1 and the comments in random order, and nothing of other offerings. The admin sees the same aggregates for all offerings, whatever the number of answers, and the CSV and PDF export without any student.
 
 ### `UJ-19.S17` — The Coach Survey
 1. **Action:** On `2026-12-14` `UP-09` edits the five seeded statements (the second becomes *"Mein Coach nimmt sich Zeit für mich."*) and opens the coach survey for Epoch 2 until `2026-12-18`; Nora rates each statement 4 or 5 and comments *"Gute Gespräche."* (new boards: SurveyAdmin, SurveyAnswer).
-2. **Expected:** Students with a coach (and guardians of children without a login) get the notice; Nora's answer is accepted once. The admin edits the texts in the four locales; a ninth statement is refused (*"Höchstens 8 Aussagen."*).
+2. **Expected:** Students with a coach (and guardians of children without a login) get the notice; Nora's answer is accepted once. The admin edits the texts in the four locales.
 
 ### `UJ-19.S18` — The Coach Sees the Result
-1. **Action:** On `2026-12-19` (8 of Lukas's 9 coachees answered, 4 of Petra Lang's 7) Lukas, Petra Lang and `UP-09` open the coach results (new boards: SurveyResults).
-2. **Expected:** Lukas sees *"8 von 9"*, the average and distribution per statement and the comments in random order; the admin sees the same for Lukas. Petra Lang sees *"4 von 7"* and for each statement the average and distribution (statement 1: 5★ 1 · 4★ 3, Durchschnitt 4,25) and the comments, and so does the admin, who also sees *"4 von 7 haben geantwortet"* for her; nobody else sees coach results (for now): students, guardians and other teachers get none.
+1. **Action:** On `2026-12-19` (8 of Lukas's 9 coachees answered, 4 of Petra Lang's 7) the coach survey has closed; Lukas, Petra Lang and `UP-09` open the coach results (new boards: SurveyResults).
+2. **Expected:** At closing Lukas and Petra Lang each get one notice *"Umfrage zum Coaching: Ergebnisse liegen vor"* (no count, no name, no answer) and the neutral email; `UP-09` gets none. Lukas sees *"8 von 9"*, the average and distribution per statement and the comments in random order; the admin sees the same for Lukas. Petra Lang sees *"4 von 7"* and for each statement the average and distribution (statement 1: 5★ 1 · 4★ 3, Durchschnitt 4,25) and the comments, and so does the admin, who also sees *"4 von 7 haben geantwortet"* for her; nobody else sees coach results (for now): students, guardians and other teachers get none.
 
 ## Edge Cases
 
@@ -102,13 +106,14 @@
 | `UJ-19.E4` | Sandra (`UP-02`) enters a pass for Nora; Daniel Graf (info-only) enters one for Lina; Elena (`UP-05`) opens the pass list of a class. | `PERMISSION_DENIED` for all three; the list holds no data of the denied (new boards: PassList). |
 | `UJ-19.E5` | Elena opens the round's list; Simon opens *3./4. Klasse*'s list; Mirjam opens an entry of Mael; `UP-04` tries to set Leo's entry *erfolgt* through the raw RPC. | `PERMISSION_DENIED` each; the class teacher only reads (new boards: CheckRounds). |
 | `UJ-19.E6` | After S7 and S8 the Mailpit email, the push text and the notice of the round are read. | They name the kind and the date only: no child, no class, no state, no result; the guardian's own excuse (S8) writes no notice and no email. |
-| `UJ-19.E7` | After S7 a new student joins *3./4. Klasse* on `2026-10-20`, and Tim Berger of the same class withdraws on `2026-10-27` with an open entry. | The new student gets an *offen* entry, Tim's entry is removed; the family of the new student gets the round's notice; the counts follow (new boards: CheckRounds). |
+| `UJ-19.E7` | After S7 a new student joins *3./4. Klasse* on `2026-10-20`, and Tim Berger of the same class withdraws on `2026-10-27` with an open entry. | The new student gets an *offen* entry (24 entries), Tim's entry is removed (back to 23); the new student's household gets the round's notice if it has an account; the counts follow (new boards: CheckRounds). |
 | `UJ-19.E8` | In the preview of S10 the audience also holds Hélène Favre (`fr-CH`), and the letter has only the `de-CH` text. | Warning *"1 Empfänger ohne Übersetzung (Französisch)"*; sending is allowed; she receives the `de-CH` text and the sent report counts it (new boards: LetterComposer). |
 | `UJ-19.E9` | `UP-12` sends twice at once (same `idempotency_key`), then edits the sent letter through the raw RPC, then copies it. | One send: 21 notices, 21 emails; the edit is `FAILED_PRECONDITION`; the copy is a new draft with the same text and audience (new boards: LetterComposer). |
 | `UJ-19.E10` | Lukas calls `LetterService.Send` with the raw RPC client for an audience of *5./6. Klasse* and for the audience staff; Petra Lang (no class) calls it for any audience; Mirjam opens the letter URL of another household. | `PERMISSION_DENIED`; HTTP 403; Mirjam's list holds only her own letters. |
 | `UJ-19.E11` | `UP-12` writes a letter to class *Basisstufe*, once without and once with *auch Info-Eltern*. | Without: Anna Graf only for Lina; with: info-only guardians of other children are added, Daniel Graf is never a recipient (pickup restriction); the preview counts differ accordingly (new boards: LetterComposer). |
-| `UJ-19.E12` | In a `SCHULKERN_ENV=test` run the guardian Ben Furrer has the address `ben.furrer@example.org`; the letter of S11 is sent. | The recipient is listed *nicht gesendet (Testumgebung)* and `email_delivery_status` says *recorded*; no connection to an SMTP host is made; the portal notice is still written. |
+| `UJ-19.E12` | In a `SCHULKERN_ENV=test` run the guardian Ben Furrer has the address `ben.furrer@example.ch`; the letter of S11 is sent. | The recipient is listed *nicht gesendet (Testumgebung)* and `email_delivery_status` says *recorded*; no connection to an SMTP host is made; the portal notice is still written. |
 | `UJ-19.E13` | Nora sends her answers a second time; Reto answers for Mael, then Sandra tries too. | `ALREADY_EXISTS` for Nora's second and for Sandra's attempt; Reto's answer counts once for Mael (new boards: SurveyAnswer). |
 | `UJ-19.E14` | Nora answers for *Töpfern*, in which she has no confirmed enrolment; on `2026-12-19` she tries to answer *Robotik-Labor* after closing. | `FAILED_PRECONDITION` both times; nothing is stored (new boards: SurveyAnswer). |
 | `UJ-19.E15` | On `2026-12-16` Lukas opens the results; a student, Simon Hunziker and Ruth Ammann open the results of *Holzwerkstatt II*. | `FAILED_PRECONDITION` (*"Die Ergebnisse liegen nach Abschluss vor."*) for Lukas; after closing `PERMISSION_DENIED` for the student, Simon and Ruth (new boards: SurveyResults). |
 | `UJ-19.E17` | After S16 and S18 a Go test reads the schema, the RPC responses and both exports of the survey. | `survey_answers` has no student, user, time or sequence column and a random key; `GetSurveyResults` and the exports carry no student and no time; comments come in random order; an offering with a single answer returns that answer (no minimum) and still no student, time or sequence. |
+| `UJ-19.E18` | In the coach survey of S17 `UP-09` has eight statements and adds a ninth. | Refused (*"Höchstens 8 Aussagen."*); the eight stay unchanged (new boards: SurveyAdmin). |

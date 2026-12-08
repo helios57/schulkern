@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)`, otherwise a Go integration test on the real binary or a CI check (all of UJ-12, raw-RPC denials, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**226 requirements (168 MUST · 53 SHOULD · 5 COULD) · 19 journeys · 609 steps · 15 personas**
+**226 requirements (168 MUST · 53 SHOULD · 5 COULD) · 19 journeys · 612 steps · 15 personas**
 
 ## Journeys
 
@@ -45,7 +45,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-011` | MUST | School-year rollover (*Schuljahreswechsel*) | `UP-09` | `UJ-07.S3`, `UJ-07.E3`, `UJ-07.E5` |
 | `REQ-CUST-ACAD-012` | MUST | Changes & cancellations | `UP-09`, `UP-04`, `UP-03` | `UJ-02.S5`, `UJ-14.S16`, `UJ-17.S37`, `UJ-17.S40`, `UJ-17.S46`, `UJ-02.E6`, `UJ-14.E4`, `UJ-15.E2`, `UJ-17.E18`, `UJ-16.S1`, `UJ-17.S47`, `UJ-14.E12`, `UJ-15.E11`, `UJ-14.E13`, `UJ-16.S24` |
 | `REQ-CUST-ACAD-013` | MUST | Reject & withdraw | `UP-01`, `UP-09` | `UJ-02.S4`, `UJ-02.S14`, `UJ-02.E14` |
-| `REQ-CUST-ACAD-014` | SHOULD | Learning reports (*Lernberichte*) | `UP-04`, `UP-01`, `UP-14` | `UJ-02.S6` |
+| `REQ-CUST-ACAD-014` | SHOULD | Learning reports (*Lernberichte*) | `UP-04`, `UP-01`, `UP-14` | `UJ-02.S6`, `UJ-02.S17` |
 | `REQ-CUST-ACAD-015` | SHOULD | OS transition (*Übertritt*) | `UP-03`, `UP-01` | `UJ-09.E8` |
 | `REQ-CUST-ACAD-016` | SHOULD | Special needs (*Förderplanung*) | `UP-04`, `UP-01`, `UP-05`, `UP-08` | `UJ-02.S6`, `UJ-02.E8` |
 | `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
@@ -64,7 +64,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-030` | SHOULD | Week programme of an offering (*Wochenprogramm*) | `UP-04`, `UP-03` | `UJ-14.S24`, `UJ-14.E16` |
 | `REQ-CUST-ACAD-031` | SHOULD | Individual learning goals for one participant | `UP-04`, `UP-03` | `UJ-16.S28`, `UJ-16.E15` |
 | `REQ-CUST-ACAD-032` | MUST | Offering survey (*Befragung Angebote*), anonymous | `UP-09`, `UP-03`, `UP-04`, `UP-02` | `UJ-19.S14`, `UJ-19.S15`, `UJ-19.S16`, `UJ-19.E13`, `UJ-19.E14`, `UJ-19.E15`, `UJ-19.E17` |
-| `REQ-CUST-ACAD-033` | MUST | Coach survey (*Umfrage pro Coach*), anonymous | `UP-09`, `UP-03`, `UP-04` | `UJ-19.S17`, `UJ-19.S18`, `UJ-19.E17` |
+| `REQ-CUST-ACAD-033` | MUST | Coach survey (*Umfrage pro Coach*), anonymous | `UP-09`, `UP-03`, `UP-04` | `UJ-19.S17`, `UJ-19.S18`, `UJ-19.E17`, `UJ-19.E18` |
 | `REQ-CUST-ACAD-034` | SHOULD | Day sheet *Blockzeiten* (PDF) | `UP-12`, `UP-09` | `UJ-17.S65`, `UJ-17.E32` |
 | `REQ-CUST-ACAD-035` | SHOULD | Marking *nicht da* per child, day and window | `UP-12`, `UP-09`, `UP-04` | `UJ-17.S64`, `UJ-17.E32`, `UJ-17.E33` |
 | `REQ-CUST-ACAD-036` | SHOULD | Subject colours | `UP-09`, `UP-03` | `UJ-17.S63`, `UJ-17.E31` |
@@ -87,7 +87,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-OPS-016` | MUST | Printable fallbacks | `UP-12`, `UP-05`, `UP-06` | `UJ-03.S7`, `UJ-09.S5`, `UJ-03.E10` |
 | `REQ-CUST-OPS-017` | SHOULD | Ad-hoc & holiday care | `UP-01`, `UP-07` | `UJ-03.S10` |
 | `REQ-CUST-OPS-018` | SHOULD | One-time import of the meal subscriptions | `UP-09`, `UP-01` | `UJ-03.S14`, `UJ-03.E13` |
-| `REQ-CUST-OPS-019` | MUST | Chore lists (*Ämtli*) | `UP-04`, `UP-01`, `UP-02`, `UP-09` | `UJ-19.S1`, `UJ-19.S2`, `UJ-19.S3`, `UJ-19.E1`, `UJ-19.E2` |
+| `REQ-CUST-OPS-019` | MUST | Chore lists (*Ämtli*) | `UP-04`, `UP-01`, `UP-02`, `UP-09` | `UJ-19.S1`, `UJ-19.S2`, `UJ-19.S3`, `UJ-19.S20`, `UJ-19.E1`, `UJ-19.E2` |
 | `REQ-CUST-OPS-020` | MUST | Transport pass lists (*Abo-Listen*) | `UP-12`, `UP-09`, `UP-04`, `UP-01`, `UP-02` | `UJ-19.S4`, `UJ-19.S5`, `UJ-19.S6`, `UJ-19.E3`, `UJ-19.E4` |
 | `REQ-CUST-COMM-001` | MUST | Announcements & letters (*Elternbriefe*) | `UP-04`, `UP-01`, `UP-02` | `UJ-04.S1`, `UJ-04.S9`, `UJ-04.E3` |
 | `REQ-CUST-COMM-002` | MUST | Events & camps | `UP-04`, `UP-01`, `UP-03` | `UJ-04.S1`, `UJ-04.E8` |
