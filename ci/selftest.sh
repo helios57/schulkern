@@ -1071,6 +1071,55 @@ if [ "$lint_rc" -ne 0 ]; then
 fi
 must_pass "prettier with the login page and the RPC service of slice K2 ($K2_FIXTURES)" npx prettier --check "$ROOT/$K2_FIXTURES"
 
+# --- log-scan (ci/scan-logs.mjs) ---------------------------------------------------------------
+LOGS="$TMP/server-logs"
+mkdir -p "$LOGS"
+printf '%s\n' '{"time":"2026-12-08T07:00:00+01:00","level":"INFO","msg":"serving","addr":"127.0.0.1:41873","env":"development"}' \
+  '{"level":"WARN","msg":"jobs: a job failed and is queued again","kind":"auth.magic_link","class":"smtp_unavailable","attempt":1}' \
+  '{"level":"INFO","msg":"feedback","item":"0195f2a8-7c1e-7d3b-9a41-5f0c2d8e6b17","blob":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}' > "$LOGS/clean.log"
+must_pass "log-scan on a clean log (a UUID and a hex digest are no tokens)" node "$T/ci/scan-logs.mjs" "$LOGS" "$ROOT/e2e/fixtures/seed.json"
+for planted in 'an email address|{"msg":"sending","to":"mirjam@example.ch"}' \
+  'a sign-in link|{"msg":"link","url":"http://127.0.0.1/login/confirm#x"}' \
+  'a token-like string|{"msg":"redeemed","value":"RANDOM43"}' \
+  'a bearer token|{"msg":"auth","header":"Bearer abc"}' \
+  'a socket ticket|{"msg":"upgrade","protocol":"nggorpc.ticket.abc"}' \
+  'a session cookie|{"msg":"cookie","name":"__Host-session"}' \
+  'a password|{"msg":"smtp","password=hunter2"}' \
+  'a name of the seed|{"msg":"feedback from Mirjam"}'; do
+  what=${planted%%|*}
+  # The token is made here, so that no token-like literal sits in this file (the secret scan).
+  random43="A1b$(head -c 30 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')"
+  printf '%s\n' "${planted#*|}" | sed "s/RANDOM43/$random43/" > "$LOGS/planted.log"
+  must_fail "log-scan: $what" "planted\.log:1: $what" node "$T/ci/scan-logs.mjs" "$LOGS" "$ROOT/e2e/fixtures/seed.json"
+  rm -f "$LOGS/planted.log"
+done
+must_fail "log-scan: no server log at all" 'not measured: no server log' node "$T/ci/scan-logs.mjs" "$TMP/no-logs" "$ROOT/e2e/fixtures/seed.json"
+: > "$LOGS/clean.log"
+must_fail "log-scan: server logs without a line" 'not measured: the 1 server logs hold no line' node "$T/ci/scan-logs.mjs" "$LOGS" "$ROOT/e2e/fixtures/seed.json"
+
+# --- image (ci/check-image.sh, on a file system as `docker export` writes it) ---------------------
+image_tar() { # image_tar <dir> <tar>: the tree as a tar, with Docker's own entries
+  mkdir -p "$1/etc/ssl/certs" "$1/tmp" "$1/dev" "$1/proc" "$1/sys"
+  : > "$1/.dockerenv"
+  : > "$1/etc/hosts"
+  (cd "$1" && tar -cf "$2" .)
+}
+IMG="$TMP/image"
+mkdir -p "$IMG"
+printf 'static binary' > "$IMG/schulkern"
+printf 'certificates' > "$IMG/etc-ca"
+mkdir -p "$IMG/etc/ssl/certs" && mv "$IMG/etc-ca" "$IMG/etc/ssl/certs/ca-certificates.crt"
+image_tar "$IMG" "$TMP/image.tar"
+must_pass "image check on the release file system" sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 1000
+must_fail "image: the test build in the image" 'image: it holds the test build schulkern-e2e' sh -c "cp '$IMG/schulkern' '$IMG/schulkern-e2e' && (cd '$IMG' && tar -cf '$TMP/image-e2e.tar' .) && rm '$IMG/schulkern-e2e' && sh '$T/ci/check-image.sh' '$TMP/image-e2e.tar' 65532:65532 1000"
+must_fail "image: a shell in the image" 'it must hold exactly /schulkern, the CA bundle and /tmp' sh -c "mkdir -p '$IMG/bin' && : > '$IMG/bin/sh' && (cd '$IMG' && tar -cf '$TMP/image-sh.tar' .) && rm -r '$IMG/bin' && sh '$T/ci/check-image.sh' '$TMP/image-sh.tar' 65532:65532 1000"
+must_fail "image: a profiling endpoint in the binary" 'carries the test build or a profiling endpoint \(/debug/pprof' sh -c "printf 'x /debug/pprof/ y' > '$IMG/schulkern' && (cd '$IMG' && tar -cf '$TMP/image-pprof.tar' .) && printf 'static binary' > '$IMG/schulkern' && sh '$T/ci/check-image.sh' '$TMP/image-pprof.tar' 65532:65532 1000"
+must_fail "image: the test build's strings in the binary" 'carries the test build or a profiling endpoint \(SCHULKERN_E2E_NOW' sh -c "printf 'SCHULKERN_E2E_NOW' > '$IMG/schulkern' && (cd '$IMG' && tar -cf '$TMP/image-strings.tar' .) && printf 'static binary' > '$IMG/schulkern' && sh '$T/ci/check-image.sh' '$TMP/image-strings.tar' 65532:65532 1000"
+must_fail "image: root as the user" 'the user must be numeric and not root \(is "0:0"\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" 0:0 1000
+must_fail "image: a user by name" 'the user must be numeric \(is "nobody"\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" nobody 1000
+must_fail "image: no user" 'the user must be numeric and not root \(is ""\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" "" 1000
+must_fail "image: over the budget" 'image: 25 bytes, the budget is 20' sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 20
+
 if [ "$bad" -ne 0 ]; then
   echo "selftest: FAILED: a gate does not catch its violation (see above)"
   exit 1

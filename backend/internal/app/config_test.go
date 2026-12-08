@@ -11,15 +11,16 @@ func env(m map[string]string) func(string) string {
 
 func TestLoadConfig(t *testing.T) {
 	cfg, err := LoadConfig(env(map[string]string{
-		"SCHULKERN_ENV":        "production",
-		"SCHULKERN_BASE_URL":   "https://schule.example.ch/",
-		"SCHULKERN_DB_URL":     "postgres://schulkern_app@postgres:5432/schulkern",
-		"SMTP_HOST":            "smtp.example.ch",
-		"SMTP_USER":            "schule",
-		"SMTP_PASSWORD":        "hunter2",
-		"SMTP_FROM":            "schule@example.ch",
-		"SCHULKERN_BLOB_DIR":   "/data/blobs",
-		"SCHULKERN_FIELD_KEYS": "v2:" + strings.Repeat("2", 64) + ",v1:" + strings.Repeat("1", 64),
+		"SCHULKERN_ENV":            "production",
+		"SCHULKERN_BASE_URL":       "https://schule.example.ch/",
+		"SCHULKERN_DB_URL":         "postgres://schulkern_app@postgres:5432/schulkern",
+		"SMTP_HOST":                "smtp.example.ch",
+		"SMTP_USER":                "schule",
+		"SMTP_PASSWORD":            "hunter2",
+		"SMTP_FROM":                "schule@example.ch",
+		"SCHULKERN_BLOB_DIR":       "/data/blobs",
+		"SCHULKERN_OPERATOR_EMAIL": "betrieb@example.ch",
+		"SCHULKERN_FIELD_KEYS":     "v2:" + strings.Repeat("2", 64) + ",v1:" + strings.Repeat("1", 64),
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +58,7 @@ func TestLoadConfig(t *testing.T) {
 	vars := map[string]string{
 		"SCHULKERN_ENV": "test", "SCHULKERN_BASE_URL": "https://test.example.ch", "SCHULKERN_DB_URL": "postgres://x@postgres/schulkern",
 		"SMTP_HOST": "smtp.example.ch", "SMTP_FROM": "schule@example.ch", "SCHULKERN_BLOB_DIR": "/data/blobs", "SCHULKERN_FEEDBACK_TOKEN": token,
+		"SCHULKERN_OPERATOR_EMAIL": "betrieb@example.ch",
 	}
 	if cfg, err := LoadConfig(env(vars)); err != nil || !cfg.Feedback() || cfg.FeedbackToken != token {
 		t.Fatalf("test: %+v, %v", cfg, err)
@@ -70,12 +72,13 @@ func TestLoadConfig(t *testing.T) {
 
 func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 	valid := map[string]string{
-		"SCHULKERN_ENV":      "production",
-		"SCHULKERN_BASE_URL": "https://schule.example.ch",
-		"SCHULKERN_DB_URL":   "postgres://schulkern_app:hunter2@postgres:5432/schulkern",
-		"SMTP_HOST":          "smtp.example.ch",
-		"SMTP_FROM":          "schule@example.ch",
-		"SCHULKERN_BLOB_DIR": "/data/blobs",
+		"SCHULKERN_ENV":            "production",
+		"SCHULKERN_BASE_URL":       "https://schule.example.ch",
+		"SCHULKERN_DB_URL":         "postgres://schulkern_app:hunter2@postgres:5432/schulkern",
+		"SMTP_HOST":                "smtp.example.ch",
+		"SMTP_FROM":                "schule@example.ch",
+		"SCHULKERN_BLOB_DIR":       "/data/blobs",
+		"SCHULKERN_OPERATOR_EMAIL": "betrieb@example.ch",
 		// A key that looks like a password, so the leak check below also covers it.
 		"SCHULKERN_FIELD_KEYS": "v1:" + strings.Repeat("1", 64),
 	}
@@ -98,6 +101,8 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 		{"a user without a password", "SMTP_USER", "schule", "SMTP_USER and SMTP_PASSWORD must be set together"},
 		{"a password without a user", "SMTP_PASSWORD", "hunter2", "SMTP_USER and SMTP_PASSWORD must be set together"},
 		{"no blob directory", "SCHULKERN_BLOB_DIR", "", "SCHULKERN_BLOB_DIR is required"},
+		{"no operator address", "SCHULKERN_OPERATOR_EMAIL", "", "SCHULKERN_OPERATOR_EMAIL is required outside development"},
+		{"an operator address that is none", "SCHULKERN_OPERATOR_EMAIL", "Betrieb", "SCHULKERN_OPERATOR_EMAIL must be an email address"},
 		{"no feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "", "SCHULKERN_FEEDBACK_TOKEN is required on the test instance"},
 		{"a short feedback token in test", "SCHULKERN_FEEDBACK_TOKEN", "hunter2", "SCHULKERN_FEEDBACK_TOKEN must have at least 32 characters"},
 		{"no field keys in production", "SCHULKERN_FIELD_KEYS", "", "SCHULKERN_FIELD_KEYS is required in production"},

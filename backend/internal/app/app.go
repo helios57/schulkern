@@ -181,6 +181,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 	sessions := auth.New(auth.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Mailer: mailer, BaseURL: baseURL, Wake: a.jobs.Wake, FieldKeys: cfg.FieldKeys})
 	sessions.Register(a.jobs)
+	// The watchdog (slice K8): the backup age and the restore-test results, mailed to the operator.
+	dog := &watchdog{pool: a.pool, clock: a.clock, log: a.log, mailer: mailer, operator: cfg.OperatorEmail, wake: a.jobs.Wake}
+	dog.register(a.jobs)
+	if err := dog.start(ctx); err != nil {
+		return nil, fmt.Errorf("app: starting the watchdog: %w", err)
+	}
 
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
 	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented)

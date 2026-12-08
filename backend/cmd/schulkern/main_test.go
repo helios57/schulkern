@@ -118,15 +118,16 @@ var fieldKeys = "v1:" + strings.Repeat("3c", 32)
 // productionEnv is the Secret of a school's installation, complete.
 func productionEnv(t *testing.T, db string) map[string]string {
 	return map[string]string{
-		"SCHULKERN_ENV":         "production",
-		"SCHULKERN_BASE_URL":    "https://schule.example.ch",
-		"SCHULKERN_LISTEN_ADDR": freeAddr(t),
-		"SCHULKERN_DB_URL":      db,
-		"SCHULKERN_BLOB_DIR":    t.TempDir(),
-		"SCHULKERN_FIELD_KEYS":  fieldKeys,
-		"SMTP_HOST":             "127.0.0.1",
-		"SMTP_PORT":             "2525",
-		"SMTP_FROM":             "schule@example.ch",
+		"SCHULKERN_ENV":            "production",
+		"SCHULKERN_BASE_URL":       "https://schule.example.ch",
+		"SCHULKERN_LISTEN_ADDR":    freeAddr(t),
+		"SCHULKERN_DB_URL":         db,
+		"SCHULKERN_BLOB_DIR":       t.TempDir(),
+		"SCHULKERN_FIELD_KEYS":     fieldKeys,
+		"SMTP_HOST":                "127.0.0.1",
+		"SMTP_PORT":                "2525",
+		"SMTP_FROM":                "schule@example.ch",
+		"SCHULKERN_OPERATOR_EMAIL": "betrieb@example.ch",
 	}
 }
 

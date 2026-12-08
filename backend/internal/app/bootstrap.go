@@ -33,9 +33,11 @@ type bootstrapTarget struct {
 	appPassword string // empty: the app signs in without one (a Unix socket on an own VM)
 }
 
-// bootstrapSteps are the versions, from 1. Version 1: the roles. The `audit` DDL is version 2 and
-// arrives with the health tier (Phase 4).
-var bootstrapSteps = []bootstrapStep{bootstrapRoles}
+// bootstrapSteps are the versions, from 1. Version 1 is the roles: they are not a step of their own,
+// because every run applies them (bootstrapRoles) — a database restored from a dump onto a new
+// server needs the role again, and a changed app password in the Secret must take effect. The
+// `audit` DDL is version 2 and arrives with the health tier (Phase 4).
+var bootstrapSteps = []bootstrapStep{func(context.Context, pgx.Tx, bootstrapTarget) error { return nil }}
 
 // BootstrapVersion is the version a run brings the database to.
 var BootstrapVersion = len(bootstrapSteps)
@@ -44,8 +46,9 @@ var BootstrapVersion = len(bootstrapSteps)
 // bootstrap Job runs it before every start of a new image. It connects with the superuser DSN
 // SCHULKERN_BOOTSTRAP_DB_URL and takes the app's role, password and database from SCHULKERN_DB_URL,
 // the app's own DSN, so both always agree. It applies the versions the database lacks and records
-// each; at the current version it changes nothing. The output names versions only, never a
-// password or a DSN.
+// each; every run also sets the roles, the app's password and the database's owner (idempotent),
+// so a restored database or a changed password is put right. The output names versions only,
+// never a password or a DSN.
 func BootstrapCommand(ctx context.Context, getenv func(string) string, c clock.Clock, out io.Writer) error {
 	var problems []string
 	superDSN, appDSN := getenv("SCHULKERN_BOOTSTRAP_DB_URL"), getenv("SCHULKERN_DB_URL")
@@ -85,7 +88,7 @@ func BootstrapCommand(ctx context.Context, getenv func(string) string, c clock.C
 		return err
 	}
 	if from == to {
-		_, err = fmt.Fprintf(out, "schulkern bootstrap: version %d is current; nothing changed.\n", to)
+		_, err = fmt.Fprintf(out, "schulkern bootstrap: version %d is current; the roles are in place.\n", to)
 	} else {
 		_, err = fmt.Fprintf(out, "schulkern bootstrap: version %d → %d.\n", from, to)
 	}
@@ -115,6 +118,10 @@ func bootstrap(ctx context.Context, conn *pgx.Conn, now time.Time, target bootst
 		if err := tx.QueryRow(ctx, `SELECT coalesce(max(version), 0) FROM bootstrap.versions`).Scan(&from); err != nil {
 			return err
 		}
+		// Every run: the roles, the app's password from the Secret and the database's owner.
+		if err := bootstrapRoles(ctx, tx, target); err != nil {
+			return fmt.Errorf("the roles: %w", err)
+		}
 		if from > len(bootstrapSteps) {
 			// A rollback to the previous image: the newer version stays (like the migrations).
 			to = from
@@ -138,9 +145,10 @@ func bootstrap(ctx context.Context, conn *pgx.Conn, now time.Time, target bootst
 	return from, to, nil
 }
 
-// bootstrapRoles is version 1: the app's login role, which owns the installation's database (so
-// its migrations create the schema and the trusted extensions btree_gist and citext), and the
-// owner of the `audit` schema, which never signs in.
+// bootstrapRoles is version 1, applied on every run (idempotent): the app's login role with the
+// Secret's password, which owns the installation's database (so its migrations create the schema
+// and the trusted extensions btree_gist and citext), and the owner of the `audit` schema, which
+// never signs in.
 func bootstrapRoles(ctx context.Context, tx pgx.Tx, target bootstrapTarget) error {
 	password := "NULL"
 	if target.appPassword != "" {

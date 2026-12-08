@@ -1,0 +1,44 @@
+# What the rehearsal adds to the base's policies: traffic from outside the cluster (the node ports
+# stand in for the ingress controller) to the app and to Mailpit; Mailpit may receive from the
+# app; probe pods (label rehearsal/probe) may send anywhere, so that a refused connection to
+# PostgreSQL is refused by PostgreSQL's policy and not by the probe's own.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rehearsal-app-from-outside
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: app
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rehearsal-mailpit
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mailpit
+  policyTypes: [Ingress]
+  ingress:
+    - {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rehearsal-probe-egress
+spec:
+  podSelector:
+    matchLabels:
+      rehearsal/probe: 'true'
+  policyTypes: [Egress]
+  egress:
+    - {}

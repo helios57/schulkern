@@ -511,7 +511,15 @@ func leakedGoroutines(before map[string]string, patience time.Duration) (leaked 
 // spin on a core.
 func Eventually(t testing.TB, what string, cond func() bool) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	EventuallyWithin(t, 10*time.Second, what, cond)
+}
+
+// EventuallyWithin is Eventually with a patience of its own: for what an installation does on
+// its own schedule, e.g. a job that the next look of the runner (every 10 s) or of the relay's
+// leader poll picks up.
+func EventuallyWithin(t testing.TB, patience time.Duration, what string, cond func() bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), patience)
 	defer cancel()
 	for !cond() {
 		if clock.Wait(ctx, pollPause) != nil {

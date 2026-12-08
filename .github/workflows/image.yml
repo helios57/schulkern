@@ -1,0 +1,73 @@
+# Builds the release image of every green main build (after the workflow "gates"), judges it
+# (ci/image.sh: FROM scratch, < 25 MB, no schulkern-e2e, no pprof) and pushes it as the strictly
+# increasing version 0.1.<run number>; the build ID (WhoAmI `build`) is that version plus the
+# short commit. The hosting side picks the newest version and rolls it out (ADR-25). It never
+# commits.
+#
+# The registry is given only by secrets, never in this repository:
+#   REGISTRY        registry host and repository path (host/owner/schulkern)
+#   REGISTRY_USER   REGISTRY_TOKEN
+# Without them (a fork, the state before the hosting side set them) the image is built and judged
+# and nothing is pushed; the run stays green.
+name: image
+
+on:
+  workflow_run:
+    workflows: [gates]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  image:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REGISTRY: ${{ secrets.REGISTRY }}
+      REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
+      REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Version and build ID
+        id: version
+        run: |
+          version="0.1.${{ github.run_number }}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$version-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build and judge the image
+        env:
+          BUILD_ID: ${{ steps.version.outputs.build }}
+        run: sh ci/image.sh "schulkern:${{ steps.version.outputs.version }}"
+      - name: Push and print tag + digest
+        if: env.REGISTRY != '' && env.REGISTRY_USER != '' && env.REGISTRY_TOKEN != ''
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          printf '%s' "$REGISTRY_TOKEN" | docker login "${REGISTRY%%/*}" -u "$REGISTRY_USER" --password-stdin
+          docker tag "schulkern:$version" "$REGISTRY:$version"
+          docker push "$REGISTRY:$version"
+          digest=$(docker image inspect "$REGISTRY:$version" --format '{{index .RepoDigests 0}}')
+          docker logout "${REGISTRY%%/*}"
+          {
+            echo "### Release image"
+            echo
+            echo "- tag: \`$version\`"
+            echo "- digest: \`${digest#*@}\`"
+            echo "- build ID: \`${{ steps.version.outputs.build }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Not pushed (no registry secrets)
+        if: env.REGISTRY == '' || env.REGISTRY_USER == '' || env.REGISTRY_TOKEN == ''
+        run: |
+          {
+            echo "### Release image built and judged, not pushed"
+            echo
+            echo "- would be tag \`${{ steps.version.outputs.version }}\`, build ID \`${{ steps.version.outputs.build }}\`"
+            echo "- the secrets REGISTRY, REGISTRY_USER and REGISTRY_TOKEN are not set"
+          } >> "$GITHUB_STEP_SUMMARY"

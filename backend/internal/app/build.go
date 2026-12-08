@@ -4,8 +4,18 @@ import "runtime/debug"
 
 // Build is the build ID the installation reports (WhoAmI, every feedback item): the short commit
 // SHA that Go stamped into the binary, with "+dirty" when the tree had changes, or "dev" for a build
-// without version control information.
-func Build() string { return buildID(debug.ReadBuildInfo()) }
+// without version control information. The image build sets it at link time instead
+// (-ldflags "-X github.com/helios57/schulkern/backend/internal/app.buildStamp=<sha>", deploy/Dockerfile),
+// because the image is built from a source tree without .git.
+func Build() string {
+	if buildStamp != "" {
+		return buildStamp
+	}
+	return buildID(debug.ReadBuildInfo())
+}
+
+// buildStamp is set by the linker in the image build; empty otherwise.
+var buildStamp string
 
 func buildID(info *debug.BuildInfo, ok bool) string {
 	if !ok {

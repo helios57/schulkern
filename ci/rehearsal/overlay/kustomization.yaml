@@ -1,0 +1,52 @@
+# The rehearsal's installation (ci/rehearsal.sh): deploy/k8s/base as the hosting project would
+# apply it, with what a throwaway kind cluster lacks: the image loaded into the node (no registry),
+# Mailpit as the mail server (port 587, as the network policy allows), and node ports instead of an
+# ingress controller. SCHULKERN_ENV is development, because only there mail to the reserved demo
+# domains leaves the installation (REQ-TECH-DB-007); the production refusal without field keys is
+# checked with a one-off pod. The Secrets are made by the script with random values.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: schulkern-rehearsal
+resources:
+  - ../../../deploy/k8s/base
+  - mailpit.yaml
+  - rehearsal-policies.yaml
+images:
+  - name: schulkern
+    newName: schulkern
+    newTag: rehearsal
+patches:
+  - target:
+      kind: ConfigMap
+      name: schulkern-config
+    patch: |-
+      - op: replace
+        path: /data/SCHULKERN_ENV
+        value: development
+      - op: replace
+        path: /data/SCHULKERN_BASE_URL
+        value: https://schulkern.rehearsal.invalid
+  - target:
+      kind: Service
+      name: schulkern
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30080
+  # kind's local-path storage: small volumes.
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 1Gi

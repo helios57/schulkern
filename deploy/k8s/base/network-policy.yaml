@@ -1,0 +1,85 @@
+# Network policies (OPERATIONS-AND-DEPLOYMENT §4.2): nothing in, nothing out, unless allowed below.
+#   - the app accepts only the ingress controller, on its port;
+#   - PostgreSQL accepts only pods labelled schulkern/db-access=true (the app, the bootstrap Job,
+#     the backup and restore-test pods, operator Jobs) and sends nothing;
+#   - the app and its jobs may reach PostgreSQL, DNS, SMTP (25, 465, 587) and TCP 443 (OAuth, JWKS,
+#     later the roster fetch, Web Push and Graph).
+# The ingress controller's namespace carries a label the hosting project sets; the overlays may
+# patch the selector to the cluster's own label.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: app-from-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: schulkern
+      app.kubernetes.io/component: app
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              schulkern/ingress-controller: "true"
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-from-app
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: schulkern
+      app.kubernetes.io/component: postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              schulkern/db-access: "true"
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-of-app-and-jobs
+spec:
+  podSelector:
+    matchLabels:
+      schulkern/db-access: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: schulkern
+              app.kubernetes.io/component: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+        - protocol: TCP
+          port: 25
+        - protocol: TCP
+          port: 465
+        - protocol: TCP
+          port: 587
+        - protocol: TCP
+          port: 443

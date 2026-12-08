@@ -3,6 +3,10 @@
 //	schulkern serve                                     run the installation (the default)
 //	schulkern bootstrap                                 the database roles, as superuser (idempotent, versioned)
 //	schulkern init --school-name … --admin-email …      initialise the installation, once
+//	schulkern backup [--tag <tag>]                      a backup into SCHULKERN_BACKUP_DIR (in the PostgreSQL image)
+//	schulkern restore [--backup <name>]                 a backup into a new database
+//	schulkern restore-test                              the weekly restore into a scratch database
+//	schulkern copy-self <path>                          copies the binary (init container of the backup pods)
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
 //
@@ -35,6 +39,20 @@ func main() {
 			command = func(ctx context.Context) error {
 				return app.InitCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
 			}
+		case "backup":
+			command = func(ctx context.Context) error {
+				return app.BackupCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
+		case "restore":
+			command = func(ctx context.Context) error {
+				return app.RestoreCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
+		case "restore-test":
+			command = func(ctx context.Context) error {
+				return app.RestoreTestCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
+		case "copy-self":
+			command = func(context.Context) error { return app.CopySelfCommand(os.Args[2:], os.Stdout) }
 		case "bootstrap":
 			if len(os.Args) == 2 {
 				command = func(ctx context.Context) error {
@@ -54,7 +72,8 @@ func main() {
 		}
 	}
 	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "serve") {
-		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       schulkern bootstrap\n       "+app.InitUsage+"\n       "+app.FeedbackUsage)
+		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       schulkern bootstrap\n       "+app.InitUsage+"\n       "+app.FeedbackUsage+
+			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage)
 		os.Exit(2)
 	}
 	if err := serve(); err != nil {

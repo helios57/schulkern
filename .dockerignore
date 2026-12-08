@@ -1,0 +1,14 @@
+# The image build (deploy/Dockerfile) needs the package manifests, frontend/ and backend/ only.
+**/node_modules
+**/.angular
+.git
+ci/.out
+docs
+design
+e2e
+!e2e/package.json
+frontend/dist
+backend/web/dist/*
+!backend/web/dist/.gitkeep
+**/*.test
+**/*_test.go

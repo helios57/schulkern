@@ -1,0 +1,35 @@
+# The production installation (ADR-25, CLAUDE.md rule 13). Changes only after the owner approved the accepted test build (ADR-25).
+# The hosting project fills in the placeholders (*.invalid, the registry) and sets the namespace;
+# host names, the registry and secrets never enter this repository.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: schulkern
+    newName: registry-from-the-hosting-project.invalid/schulkern
+    newTag: "0000000"
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+patches:
+  - target:
+      kind: ConfigMap
+      name: schulkern-config
+    patch: |-
+      - op: replace
+        path: /data/SCHULKERN_ENV
+        value: production
+      - op: replace
+        path: /data/SCHULKERN_BASE_URL
+        value: https://production-host-from-the-hosting-project.invalid
+  - target:
+      kind: Ingress
+      name: schulkern
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: production-host-from-the-hosting-project.invalid
+      - op: add
+        path: /spec/tls
+        value:
+          - hosts: [production-host-from-the-hosting-project.invalid]
+            secretName: schulkern-tls

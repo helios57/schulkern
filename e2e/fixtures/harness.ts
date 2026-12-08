@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,21 @@ export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
  * race detector and must never be the binary a gate run next to it tests.
  */
 export const BINARY = process.env['SCHULKERN_E2E_BINARY'] || join(REPO, 'e2e', '.bin', 'schulkern-e2e');
+
+/**
+ * Where every server's output is kept for the log scanner (gate "log-scan", ci/scan-logs.mjs: no
+ * token, address, name or body in a log, AGENTS.md §5). Set by ci/gates-inner.sh.
+ */
+const SERVER_LOG_DIR = process.env['SCHULKERN_SERVER_LOG_DIR'] ?? '';
+let serverLogs = 0;
+
+/** Keeps a server's output for the log scanner. */
+function keepLog(log: readonly string[], database: string): void {
+  if (!SERVER_LOG_DIR) return;
+  mkdirSync(SERVER_LOG_DIR, { recursive: true });
+  serverLogs += 1;
+  writeFileSync(join(SERVER_LOG_DIR, `${process.pid}-${serverLogs}-${database}.log`), `${log.join('\n')}\n`);
+}
 
 /** Per-project options (playwright.config.ts). */
 export interface HarnessOptions {
@@ -239,6 +255,7 @@ export async function launchServer(
       // Whatever happened above, also an error of the harness itself: the server's output is
       // judged and attached, because it is what explains a failure.
       failures.unshift(...judgeLog(log));
+      keepLog(log, ready.database);
       if (failures.length > 0 || testInfo.status !== testInfo.expectedStatus) {
         await testInfo.attach('server-log', { body: log.join('\n'), contentType: 'text/plain' });
       }

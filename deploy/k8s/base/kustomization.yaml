@@ -1,0 +1,27 @@
+# One school's installation on the cluster (OPERATIONS-AND-DEPLOYMENT §4.2, ADR-20, ADR-25).
+# The overlays (overlays/test, overlays/production) set the image tag + digest, the environment and
+# the host; the hosting project sets the namespace (no Namespace object here) and supplies the two
+# Secrets from its secret store. Nothing in this folder is a host name or a secret.
+#
+# Secret "schulkern" (the app and its jobs):
+#   SCHULKERN_DB_URL          postgres://schulkern_app:<password>@postgres:5432/schulkern?sslmode=disable
+#   SCHULKERN_FIELD_KEYS      v1:<64 hex>   (generated once; keep an offline copy)
+#   SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USER, SMTP_PASSWORD (the last two optional, together)
+#   SCHULKERN_OPERATOR_EMAIL  the operator's address (alerts, restore-test results)
+#   SCHULKERN_FEEDBACK_TOKEN, SCHULKERN_TESTERS   test instance only
+# Secret "schulkern-db-admin" (PostgreSQL, the bootstrap Job and the restore test; never the app):
+#   POSTGRES_PASSWORD            the superuser's password
+#   SCHULKERN_BOOTSTRAP_DB_URL   postgres://postgres:<password>@postgres:5432/schulkern?sslmode=disable
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: schulkern
+resources:
+  - config.yaml
+  - postgres.yaml
+  - app.yaml
+  - ingress.yaml
+  - network-policy.yaml
+  - bootstrap-job.yaml
+  - backup.yaml

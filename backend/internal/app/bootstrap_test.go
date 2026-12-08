@@ -50,7 +50,7 @@ func TestBootstrapCommand_createsTheRolesOnceAndTheAppMigratesAsItsRole(t *testi
 
 	// Again, as before every upgrade: nothing changes.
 	out, err = bootstrapRun(t, env)
-	if err != nil || out != "schulkern bootstrap: version 1 is current; nothing changed.\n" {
+	if err != nil || out != "schulkern bootstrap: version 1 is current; the roles are in place.\n" {
 		t.Fatalf("second run: %q, %v", out, err)
 	}
 	var versions int

@@ -15,6 +15,16 @@ RUN sed -i "s|azure.archive.ubuntu.com|archive.ubuntu.com|g" /etc/apt/sources.li
  && apt-get -o Acquire::Retries=5 install -y --no-install-recommends gcc libc6-dev \
  && rm -rf /var/lib/apt/lists/*
 
+# pg_dump and pg_restore 18 for the Go tests of `schulkern backup` / `restore` (slice K8); in the
+# cluster they come from the PostgreSQL image itself. Ubuntu's own client is older than the server,
+# so the client comes from the PostgreSQL project's archive (PGDG), set up with its own script.
+RUN apt-get -o Acquire::Retries=5 update \
+ && apt-get -o Acquire::Retries=5 install -y --no-install-recommends postgresql-common \
+ && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+ && apt-get -o Acquire::Retries=5 install -y --no-install-recommends postgresql-client-18 \
+ && rm -rf /var/lib/apt/lists/*
+ENV PATH=/usr/lib/postgresql/18/bin:$PATH
+
 # Go 1.27 (the go.mod toolchain line must match; GOTOOLCHAIN=local forbids silent downloads).
 COPY --from=go /usr/local/go /usr/local/go
 # Node 24 for Angular 22 (the Playwright image ships a newer Node that Angular does not support).

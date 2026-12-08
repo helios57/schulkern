@@ -1,0 +1,100 @@
+# The app: one pod, the release image, plain HTTP on 8080 (TLS at the ingress).
+# Strategy Recreate: the old pod stops before the new one starts, so a roll-out never has two
+# instances; the new pod is the relay leader and runs the migrations from its first attempt
+# (OPERATIONS-AND-DEPLOYMENT §4.6; a second instance is still safe, UJ-12.E6).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: schulkern
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: schulkern
+      app.kubernetes.io/component: app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: schulkern
+        app.kubernetes.io/component: app
+        schulkern/db-access: "true"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: schulkern
+          image: schulkern
+          args: [serve]
+          envFrom:
+            - configMapRef:
+                name: schulkern-config
+            - secretRef:
+                name: schulkern
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: blobs
+              mountPath: /data/blobs
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: blobs
+          persistentVolumeClaim:
+            claimName: schulkern-blobs
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: schulkern
+spec:
+  selector:
+    app.kubernetes.io/name: schulkern
+    app.kubernetes.io/component: app
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

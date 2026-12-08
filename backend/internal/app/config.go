@@ -39,6 +39,9 @@ type Config struct {
 	// the first encrypts, all decrypt). Required in production (UJ-12.E1); elsewhere, without it no
 	// second factor can be set up.
 	FieldKeys *crypto.Keys
+	// OperatorEmail receives the watchdog's alerts and the restore-test results
+	// (SCHULKERN_OPERATOR_EMAIL). Required outside development, where without it nothing is mailed.
+	OperatorEmail string
 	// Features are the enabled features (SCHULKERN_FEATURES, a comma list; empty: core only). A name
 	// the build does not know refuses the start (internal/core/feature, ADR-24).
 	Features []string
@@ -113,6 +116,15 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 	}
 	if (cfg.SMTP.User == "") != (cfg.SMTP.Password == "") {
 		problems = append(problems, "SMTP_USER and SMTP_PASSWORD must be set together")
+	}
+
+	cfg.OperatorEmail = getenv("SCHULKERN_OPERATOR_EMAIL")
+	if cfg.OperatorEmail == "" && cfg.Env != EnvDevelopment {
+		problems = append(problems, "SCHULKERN_OPERATOR_EMAIL is required outside development (the watchdog's alerts go there)")
+	} else if cfg.OperatorEmail != "" {
+		if _, err := auth.NormalizeEmail(cfg.OperatorEmail); err != nil {
+			problems = append(problems, "SCHULKERN_OPERATOR_EMAIL must be an email address")
+		}
 	}
 
 	cfg.BlobDir = getenv("SCHULKERN_BLOB_DIR")

@@ -1,0 +1,53 @@
+# `schulkern bootstrap` as the superuser (REQ-TECH-OPS-001, OPERATIONS-AND-DEPLOYMENT §4.4): the
+# roles and the versioned superuser DDL; idempotent. ArgoCD runs it before every sync (PreSync
+# hook, replaced each time), so it runs again before every upgrade; the app waits for it by
+# restarting until its role exists.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: schulkern-bootstrap
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: schulkern
+        app.kubernetes.io/component: bootstrap
+        schulkern/db-access: "true"
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bootstrap
+          image: schulkern
+          args: [bootstrap]
+          env:
+            - name: SCHULKERN_DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: schulkern
+                  key: SCHULKERN_DB_URL
+            - name: SCHULKERN_BOOTSTRAP_DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: schulkern-db-admin
+                  key: SCHULKERN_BOOTSTRAP_DB_URL
+          resources:
+            limits:
+              cpu: 500m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

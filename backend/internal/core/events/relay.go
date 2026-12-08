@@ -20,12 +20,14 @@ import (
 const (
 	// PollInterval is the pause between two looks of the relay when no notification wakes it.
 	PollInterval = 10 * time.Second
-	// LeaderPoll is how often an instance that is not the leader tries to become it.
-	LeaderPoll = 30 * time.Second
+	// LeaderPoll is how often an instance that is not the leader tries to become it: a second
+	// instance takes over within this time when the leader stops (UJ-12.E6). The Deployment uses the
+	// Recreate strategy, so a roll-out has no second instance; the new pod leads at its first attempt.
+	LeaderPoll = 5 * time.Second
 	// BatchSize is how many events one stamping claims.
 	BatchSize = 256
-	// leaderLock is the session advisory lock of the one relay per database ("schulkern.outbox").
-	leaderLock int64 = 0x5343_4b5f_4f55_5442
+	// LeaderLock is the session advisory lock of the one relay per database ("schulkern.outbox").
+	LeaderLock int64 = 0x5343_4b5f_4f55_5442
 )
 
 // Backoff is the pause before reconnecting after the failure-th failure in a row: 1, 2, 4, 8, 16 s,
@@ -132,7 +134,7 @@ func (r *Relay) lead(ctx context.Context, ready chan<- struct{}) (led bool, err 
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
 
-	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, leaderLock).Scan(&led); err != nil {
+	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, LeaderLock).Scan(&led); err != nil {
 		return false, fmt.Errorf("events: taking the leader lock: %w", err)
 	}
 	if !led {

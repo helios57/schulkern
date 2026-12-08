@@ -1,0 +1,320 @@
+# Backups (REQ-TECH-OPS-004, OPERATIONS-AND-DEPLOYMENT §5.1): `schulkern backup` hourly 07:00–18:00
+# on weekdays and every night, keeping 48 hourly and 35 daily backups (RPO <= 1 h); the cluster's
+# mirror job encrypts the backup volume and copies it off-site. Each run is recorded in the database;
+# the app's watchdog emails the operator when the newest backup is older than 26 h (UJ-12.E5).
+# The pods run the pinned PostgreSQL image (pg_dump, pg_restore) with the binary copied in.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: schulkern-backup-hourly
+spec:
+  schedule: "0 7-18 * * 1-5"
+  timeZone: Europe/Zurich
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: schulkern
+            app.kubernetes.io/component: backup
+            schulkern/db-access: "true"
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # The release image has no pg_dump and the PostgreSQL image no schulkern: the binary
+            # is copied into the pod first (ADR-20); no second image is built.
+            - name: copy-self
+              image: schulkern
+              args: [copy-self, /work/schulkern]
+              resources:
+                limits:
+                  cpu: 200m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: backup
+              image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+              command: [/work/schulkern, backup]
+              envFrom:
+                - configMapRef:
+                    name: schulkern-config
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: SCHULKERN_DB_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: schulkern
+                      key: SCHULKERN_DB_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: blobs
+                  mountPath: /data/blobs
+                  readOnly: true
+                - name: backups
+                  mountPath: /data/backups
+                  readOnly: false
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 64Mi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+            - name: blobs
+              persistentVolumeClaim:
+                claimName: schulkern-blobs
+            - name: backups
+              persistentVolumeClaim:
+                claimName: schulkern-backups
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: schulkern-backup-nightly
+spec:
+  schedule: "30 1 * * *"
+  timeZone: Europe/Zurich
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: schulkern
+            app.kubernetes.io/component: backup
+            schulkern/db-access: "true"
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # The release image has no pg_dump and the PostgreSQL image no schulkern: the binary
+            # is copied into the pod first (ADR-20); no second image is built.
+            - name: copy-self
+              image: schulkern
+              args: [copy-self, /work/schulkern]
+              resources:
+                limits:
+                  cpu: 200m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: backup
+              image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+              command: [/work/schulkern, backup]
+              envFrom:
+                - configMapRef:
+                    name: schulkern-config
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: SCHULKERN_DB_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: schulkern
+                      key: SCHULKERN_DB_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: blobs
+                  mountPath: /data/blobs
+                  readOnly: true
+                - name: backups
+                  mountPath: /data/backups
+                  readOnly: false
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 64Mi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+            - name: blobs
+              persistentVolumeClaim:
+                claimName: schulkern-blobs
+            - name: backups
+              persistentVolumeClaim:
+                claimName: schulkern-backups
+---
+# The weekly restore test (UJ-12.S4): the newest backup into a scratch database of the same server,
+# row counts and blob hashes checked; the app mails the result to the operator.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: schulkern-restore-test
+spec:
+  schedule: "30 3 * * 0"
+  timeZone: Europe/Zurich
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: schulkern
+            app.kubernetes.io/component: restore-test
+            schulkern/db-access: "true"
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # The release image has no pg_dump and the PostgreSQL image no schulkern: the binary
+            # is copied into the pod first (ADR-20); no second image is built.
+            - name: copy-self
+              image: schulkern
+              args: [copy-self, /work/schulkern]
+              resources:
+                limits:
+                  cpu: 200m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: restore-test
+              image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+              command: [/work/schulkern, restore-test]
+              envFrom:
+                - configMapRef:
+                    name: schulkern-config
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: SCHULKERN_DB_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: schulkern
+                      key: SCHULKERN_DB_URL
+                - name: SCHULKERN_BOOTSTRAP_DB_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: schulkern-db-admin
+                      key: SCHULKERN_BOOTSTRAP_DB_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: blobs
+                  mountPath: /data/blobs
+                  readOnly: true
+                - name: backups
+                  mountPath: /data/backups
+                  readOnly: true
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 64Mi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+            - name: blobs
+              persistentVolumeClaim:
+                claimName: schulkern-blobs
+            - name: backups
+              persistentVolumeClaim:
+                claimName: schulkern-backups

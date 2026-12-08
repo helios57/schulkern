@@ -468,7 +468,7 @@ func TestStart_theRunnerSendsWithoutBeingAsked(t *testing.T) {
 	res.Body.Close()
 	testfx.Eventually(t, "the runner has sent the mail", func() bool {
 		var done int
-		err := pool.QueryRow(context.Background(), `SELECT count(*) FROM background_jobs WHERE status = 'DONE'`).Scan(&done)
+		err := pool.QueryRow(context.Background(), `SELECT count(*) FROM background_jobs WHERE status = 'DONE' AND kind = 'auth.magic_link'`).Scan(&done)
 		return err == nil && done == 1
 	})
 	if got := len(box.To(t, "mirjam@example.ch")); got != 1 {
@@ -512,7 +512,7 @@ func TestStart_defaultMailerIsTheConfiguredSMTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	var state, class string
-	if err := pool.QueryRow(context.Background(), `SELECT status, last_error FROM background_jobs`).Scan(&state, &class); err != nil {
+	if err := pool.QueryRow(context.Background(), `SELECT status, last_error FROM background_jobs WHERE kind = 'auth.magic_link'`).Scan(&state, &class); err != nil {
 		t.Fatal(err)
 	}
 	if state != "QUEUED" || class != "smtp_unavailable" {

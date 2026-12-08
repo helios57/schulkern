@@ -15,10 +15,11 @@ OUT="$ROOT/ci/.out"
 mkdir -p "$OUT"
 # Reports and measurements of an earlier run must not vouch for this one (the step gate reads the
 # reports, the summary prints the sizes).
+rm -rf "$OUT/server-logs"
 rm -f "$OUT/go-test.json" "$OUT/playwright.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
 
 # Every gate, in the order they run. GATES_ONLY may name only these.
-GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys gitleaks govulncheck npm-audit"
+GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys log-scan gitleaks govulncheck npm-audit"
 for name in ${GATES_ONLY:-}; do
   case " $GATES " in
     *" $name "*) ;;
@@ -297,7 +298,7 @@ release_binary() {
   echo "release binary: no test build, no test fixtures, no settable clock, no control listener, no pprof, no quic-go or webtransport ($(wc -l < "$OUT/release-deps.txt") packages linked)"
   # ... and in the running binary: started the way an installation starts it, on a database clone.
   go run ./tools/releasecheck "$OUT/schulkern"
-  echo "image check (no schulkern-e2e in the image) starts with deploy/Dockerfile in slice K8"
+  echo "the image itself (deploy/Dockerfile) is judged by the gate \"image\" of ci/gates.sh, on the host"
 }
 
 journeys() {
@@ -319,6 +320,12 @@ journeys() {
   tail -n 1 "$OUT/steps.txt"
   no_leftover_databases
 }
+
+# Every server of the journey suite keeps its output there (e2e/fixtures/harness.ts); the log
+# scanner reads it: no token, address, name or password in any line (AGENTS.md §5).
+SCHULKERN_SERVER_LOG_DIR="$OUT/server-logs"
+export SCHULKERN_SERVER_LOG_DIR
+log_scan() { node ci/scan-logs.mjs "$OUT/server-logs"; }
 
 # --- supply chain -------------------------------------------------------------------------------
 
@@ -373,12 +380,12 @@ gate go-test go_test
 gate vitest vitest
 gate release-binary release_binary
 gate journeys journeys
+gate log-scan log_scan
 gate gitleaks gitleaks
 gate govulncheck govulncheck
 gate npm-audit npm_audit
 
 printf '\n=== summary ===\n%s' "$summary"
-echo "not yet in this script: log scanner and image check (slice K8)"
 [ -f "$OUT/bundle.txt" ] && cat "$OUT/bundle.txt"
 [ -f "$OUT/binary.txt" ] && cat "$OUT/binary.txt"
 echo "total $(($(date +%s) - started))s"

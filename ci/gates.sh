@@ -6,6 +6,8 @@
 #   ci/gates.sh                      all gates
 #   GATES_ONLY="gofmt go-test" ci/gates.sh   some gates while working on a slice
 #
+# The gates run in the toolchain container (ci/gates-inner.sh), except "image": it builds the release
+# image (deploy/Dockerfile) with the host's Docker and judges it (ci/check-image.sh).
 # It works in a git worktree too (ci/compose.sh), and next to another run on the same machine: the
 # database sweep leaves the other run's databases alone, and the services stop with the last run.
 set -eu
@@ -18,8 +20,40 @@ if [ -n "$git_common" ]; then
 else
   set --
 fi
+# GATES_ONLY may name "image"; the container's gates get the rest.
+image_gate=1
+inner=1
+if [ -n "${GATES_ONLY:-}" ]; then
+  image_gate=""
+  rest=""
+  for name in $GATES_ONLY; do
+    if [ "$name" = image ]; then image_gate=1; else rest="$rest $name"; fi
+  done
+  GATES_ONLY=${rest# }
+  export GATES_ONLY
+  [ -n "$GATES_ONLY" ] || inner=""
+fi
+
 status=0
-start_run
-$compose run --rm -T "$@" dev sh ci/gates-inner.sh || status=$?
-stop_services
+if [ -n "$inner" ]; then
+  start_run
+  $compose run --rm -T "$@" dev sh ci/gates-inner.sh || status=$?
+  stop_services
+fi
+
+# The release image: it builds, holds the release binary only (no schulkern-e2e, no pprof), runs
+# as a numeric non-root user, stays under the budget and starts in its FROM scratch file system.
+if [ -n "$image_gate" ]; then
+  printf '\n=== image ===\n'
+  if sh ci/image.sh "schulkern:gate-$project"; then
+    docker image rm "schulkern:gate-$project" > /dev/null 2>&1 || true
+    echo "ok    image"
+    [ "$status" -ne 0 ] || echo "image gate ok: the gates above and the image are green"
+  else
+    docker image rm "schulkern:gate-$project" > /dev/null 2>&1 || true
+    echo "FAIL  image"
+    echo "GATES FAILED: image"
+    status=1
+  fi
+fi
 exit $status

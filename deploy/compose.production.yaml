@@ -1,0 +1,160 @@
+# One school's installation on its own server with Docker Compose (OPERATIONS-AND-DEPLOYMENT §4,
+# ADR-20): the release image, PostgreSQL 18 (the digest of deploy/compose.yaml), the bootstrap
+# Job, and a backup service that runs `schulkern backup` every hour and the restore test every
+# Sunday night in the PostgreSQL image. TLS terminates in front (a reverse proxy on the host);
+# the app listens on SCHULKERN_PUBLISH (default 127.0.0.1:8080).
+#
+#   docker compose --env-file <path outside the repository> -f deploy/compose.production.yaml up -d
+#   docker compose … run --rm app init --school-name "…" --admin-email …      once
+#
+# The env file holds every value and secret (never in this repository):
+#   SCHULKERN_IMAGE            the release image, name:tag@sha256:digest
+#   SCHULKERN_ENV              production (development only for the smoke test, ci/compose-smoke.sh)
+#   SCHULKERN_BASE_URL         https://<the school's host>
+#   SCHULKERN_FEATURES         e.g. epochs ("" = core only)
+#   POSTGRES_PASSWORD          the superuser's password
+#   SCHULKERN_APP_DB_PASSWORD  the password of schulkern_app (bootstrap applies it on every run)
+#   SCHULKERN_FIELD_KEYS       v1:<64 hex> (generated once; keep an offline copy)
+#   SMTP_HOST SMTP_PORT SMTP_FROM [SMTP_USER SMTP_PASSWORD]
+#   SCHULKERN_OPERATOR_EMAIL   alerts and restore-test results
+#
+# Networks: PostgreSQL is only on the internal network "db" (no route out, no port on the host),
+# so only the app and the jobs reach it.
+name: schulkern
+
+x-db-url: &db-url postgres://schulkern_app:${SCHULKERN_APP_DB_PASSWORD:?}@postgres:5432/schulkern?sslmode=disable
+x-super-url: &super-url postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/schulkern?sslmode=disable
+
+services:
+  postgres:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: schulkern
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    command: [postgres, -c, max_connections=30, -c, shared_buffers=256MB, -c, effective_cache_size=768MB,
+      -c, work_mem=4MB, -c, maintenance_work_mem=64MB, -c, random_page_cost=1.1, -c, timezone=Europe/Zurich]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [db]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -d, schulkern]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  # The named volumes belong to the numeric user of the image (65532) before anything writes.
+  volumes-init:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    entrypoint: [chown, "65532:65532", /data/blobs, /data/backups, /work]
+    network_mode: none
+    volumes:
+      - blobs:/data/blobs
+      - backups:/data/backups
+      - tools:/work
+
+  # The release image has no pg_dump, the PostgreSQL image no schulkern: the binary is copied.
+  copy-self:
+    image: ${SCHULKERN_IMAGE:?}
+    command: [copy-self, /work/schulkern]
+    read_only: true
+    network_mode: none
+    volumes:
+      - tools:/work
+    depends_on:
+      volumes-init:
+        condition: service_completed_successfully
+
+  # `schulkern bootstrap`: the roles, the app's password and the owner of the database; on every up.
+  bootstrap:
+    image: ${SCHULKERN_IMAGE:?}
+    command: [bootstrap]
+    read_only: true
+    environment:
+      SCHULKERN_DB_URL: *db-url
+      SCHULKERN_BOOTSTRAP_DB_URL: *super-url
+    networks: [db]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    image: ${SCHULKERN_IMAGE:?}
+    command: [serve]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    cpus: 1
+    environment:
+      SCHULKERN_ENV: ${SCHULKERN_ENV:?}
+      SCHULKERN_BASE_URL: ${SCHULKERN_BASE_URL:?}
+      SCHULKERN_FEATURES: ${SCHULKERN_FEATURES:-}
+      SCHULKERN_LISTEN_ADDR: ":8080"
+      SCHULKERN_DB_URL: *db-url
+      SCHULKERN_FIELD_KEYS: ${SCHULKERN_FIELD_KEYS:-}
+      SCHULKERN_BLOB_DIR: /data/blobs
+      SCHULKERN_OPERATOR_EMAIL: ${SCHULKERN_OPERATOR_EMAIL:?}
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:?}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      GOMEMLIMIT: 225MiB
+    ports:
+      - ${SCHULKERN_PUBLISH:-127.0.0.1:8080}:8080
+    volumes:
+      - blobs:/data/blobs
+    networks: [db, default]
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      volumes-init:
+        condition: service_completed_successfully
+
+  # Backups (REQ-TECH-OPS-004): every hour, and the restore test on Sunday at 03:00 (Europe/Zurich).
+  # Each run is recorded; the app's watchdog mails the operator when the newest backup is older
+  # than 26 h. Mirror the backups volume off-site (ADR-21).
+  backup:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    tmpfs: [/tmp]
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while :; do
+          /work/schulkern backup || echo "backup failed; the watchdog alerts after 26 h"
+          if [ "$$(date +%u%H)" = "703" ]; then /work/schulkern restore-test || true; fi
+          sleep $$((3600 - $$(date +%s) % 3600))
+        done
+    environment:
+      TZ: Europe/Zurich
+      HOME: /tmp
+      SCHULKERN_DB_URL: *db-url
+      SCHULKERN_BOOTSTRAP_DB_URL: *super-url
+      SCHULKERN_BLOB_DIR: /data/blobs
+      SCHULKERN_BACKUP_DIR: /data/backups
+    volumes:
+      - tools:/work:ro
+      - blobs:/data/blobs
+      - backups:/data/backups
+    networks: [db]
+    depends_on:
+      copy-self:
+        condition: service_completed_successfully
+      app:
+        condition: service_started
+
+networks:
+  db:
+    internal: true
+  default: {}
+
+volumes:
+  pgdata:
+  blobs:
+  backups:
+  tools:
