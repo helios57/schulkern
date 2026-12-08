@@ -164,6 +164,56 @@ describe('Appearance', () => {
     expect(appearance.prefs()).toEqual({ ...base, text: '112' });
   });
 
+  it('never saves a language that did not load (offline, or chunks replaced by a roll-out)', async () => {
+    const appearance = TestBed.inject(Appearance);
+    const i18n = TestBed.inject(I18n);
+    const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;
+    await appearance.adopt(base, 1n);
+    await i18n.register('offline', (locale) =>
+      locale === 'it-CH' ? Promise.reject(new Error('chunk failed')) : Promise.resolve({}),
+    );
+    const server = new Server();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await appearance.want({ locale: 'it-CH' }, server.send)).toBe('failed');
+    warn.mockRestore();
+    expect(i18n.locale()).toBe('de-CH');
+    expect(appearance.prefs().locale).toBe('de-CH');
+    expect(server.pending()).toBe(0);
+
+    // The next choice saves German, as the device shows it.
+    const saved = appearance.want({ scheme: 'dark' }, server.send);
+    const save = await server.next();
+    expect(save.prefs).toEqual({ ...base, scheme: 'dark' });
+    save.answer(2n);
+    expect(await saved).toBe('saved');
+  });
+
+  it("shows what its save stored, also when another device's change came in before the answer", async () => {
+    const appearance = TestBed.inject(Appearance);
+    const server = new Server();
+    const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;
+    await appearance.adopt(base, 1n);
+
+    // This device saves Dunkel; before the answer, her other device's Hoher Kontrast arrives (v2).
+    const saved = appearance.want({ scheme: 'dark' }, server.send);
+    const save = await server.next();
+    await appearance.adopt({ ...base, contrast: 'high' }, 2n);
+    expect(appearance.prefs()).toEqual({ ...base, scheme: 'dark', contrast: 'high' });
+
+    // The server stores the save as v3 (normal contrast), and every device shows that.
+    save.answer(3n);
+    expect(await saved).toBe('saved');
+    expect(appearance.prefs()).toEqual({ ...base, scheme: 'dark', contrast: 'normal' });
+
+    // An answer older than a change already held leaves that change.
+    const again = appearance.want({ text: '112' }, server.send);
+    const late = await server.next();
+    await appearance.adopt({ ...base, scheme: 'light', text: '112' }, 5n);
+    late.answer(4n);
+    expect(await again).toBe('saved');
+    expect(appearance.prefs()).toEqual({ ...base, scheme: 'light', text: '112' });
+  });
+
   it('reports a failed save and lets the stored choice apply again', async () => {
     const appearance = TestBed.inject(Appearance);
     const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;

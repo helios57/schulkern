@@ -119,12 +119,14 @@ export class Appearance {
 
   /**
    * Applies one change after the ones before it, so a slow language load never overwrites a later
-   * choice. The next state is computed when its turn comes.
+   * choice. The next state is computed when its turn comes; commit runs only once the language has
+   * loaded, right before the state changes.
    */
-  private apply(next: () => Prefs): Promise<void> {
+  private apply(next: () => Prefs, commit?: () => void): Promise<void> {
     const run = this.queue.then(async () => {
       const prefs = next();
       if (prefs.locale !== this.i18n.locale()) await this.i18n.use(prefs.locale);
+      commit?.();
       this.state.set(prefs);
       this.paint();
       writeMirror(this.storage, prefs);
@@ -147,21 +149,36 @@ export class Appearance {
   /**
    * A choice of the person on the Appearance page: it applies at once and is then saved with her
    * (send). A choice made while a save runs is sent when that save is done; the last one wins.
-   * Resolves 'queued' when a running save takes it over.
+   * Resolves 'queued' when a running save takes it over, 'failed' when the language did not load
+   * (nothing changed, nothing is saved) or the save failed.
    */
   async want(change: Partial<Prefs>, send: SaveAppearance): Promise<'saved' | 'failed' | 'queued'> {
-    this.pending = { ...this.pending, ...change };
-    await this.choose(change);
+    try {
+      // Pending only once it applies: a language that never loaded is never saved.
+      await this.apply(
+        () => ({ ...this.state(), ...change }),
+        () => (this.pending = { ...this.pending, ...change }),
+      );
+    } catch (error) {
+      console.warn('The appearance could not be applied', error);
+      return 'failed';
+    }
     if (this.saving) return 'queued';
     this.saving = true;
     try {
       while (Object.keys(this.pending).length > 0) {
         const sent = { ...this.state(), ...this.pending };
         const version = await send(sent);
-        if (version > this.version) this.version = version;
         // Only what was sent is saved; a newer choice made meanwhile stays pending.
         for (const key of Object.keys(this.pending) as (keyof Prefs)[]) {
           if (this.pending[key] === sent[key]) delete this.pending[key];
+        }
+        // The server stored all of sent at this version: show it (with the choices still unsaved on
+        // top), also over a change of another device that came in before the answer. A newer change
+        // already held stays.
+        if (version > this.version) {
+          this.version = version;
+          await this.apply(() => ({ ...sent, ...this.pending }));
         }
       }
       return 'saved';
