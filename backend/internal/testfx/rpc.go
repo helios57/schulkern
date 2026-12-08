@@ -58,7 +58,13 @@ type Reply struct {
 	Code    int
 	Message string
 	Reset   bool
+	// RSTCode is the error code of a reset (PROTOCOL.md §5.1 of NgGoRPC): 9 is UNAVAILABLE, which
+	// a server sends to every stream when it shuts down and the client answers by resuming.
+	RSTCode uint32
 }
+
+// RSTUnavailable is the reset code of a stream the server ended by shutting down.
+const RSTUnavailable = 9
 
 func encodeFrame(stream uint32, flags byte, payload []byte) []byte {
 	f := make([]byte, frameHeader+len(payload))
@@ -112,7 +118,11 @@ func (c *RPC) Next(stream uint32) Reply {
 				c.held[id] = append(c.held[id], f)
 			}
 		case flags&flagRST != 0:
-			return Reply{Done: true, Reset: true}
+			r := Reply{Done: true, Reset: true}
+			if len(payload) == 4 {
+				r.RSTCode = binary.BigEndian.Uint32(payload)
+			}
+			return r
 		case flags&flagTRAILERS != 0:
 			r := Reply{Done: true, Code: -1}
 			for line := range strings.SplitSeq(string(payload), "\n") {
