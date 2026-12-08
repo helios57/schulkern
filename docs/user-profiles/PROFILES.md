@@ -168,7 +168,7 @@ Every change, decision, cancellation or override that affects other people write
 | Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
 | Self module approved or sent back for revision | Family |
 | Completion recorded or changed (also a second attempt or a late recording); coach's remark on a report saved | Family; the coach when a teacher recorded it |
-| Individual learning goals of a participant set, changed or reset | Family; the coach when a teacher changed them |
+| Individual learning goals of a participant set, changed or reset | Family and the coach (never the person who made the change) |
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
 | Survey opened; the admin's reminder | Students with a login and guardians of children without one (reminder: those who have not answered) |
 | Survey results available after closing | The offering's teachers or the coach; nobody else, and never a name |
