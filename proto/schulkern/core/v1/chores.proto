@@ -1,0 +1,168 @@
+// ChoreService: the chore lists of a class (*Ämtli*; REQ-CUST-OPS-019; slice 1D.1, UJ-19.S1, S2, S3,
+// S20, E1). The class teacher keeps the chores of the school year, assigns students of the class for
+// whole school weeks (stored as their Mondays) and checks them week by week; the families see their
+// own children's chores. Overlaps, holiday weeks and removal notices follow in slice 1D.8.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Chore lists (Ämtli): keep chores, assign, check"): R own children for
+// guardians with custody or academic view, R own for a student, ◐ own class for the class teacher, R
+// for the secretary, ✓ for the school admin. The RPC rule lets the roles in; the service decides on
+// the class (PERMISSION_DENIED for a teacher of another class) and on the family (own children only).
+service ChoreService {
+  // The classes whose chores the caller may read: the class teacher's own, every class for the
+  // office. editable is set where she may change them.
+  rpc ListChoreClasses(ListChoreClassesRequest) returns (ListChoreClassesResponse);
+  // The class view: the active chores and, per student of the class, the assignments of the school
+  // year (archived chores included) with their checks and the count of nicht erledigt.
+  rpc GetClassChores(GetClassChoresRequest) returns (GetClassChoresResponse);
+  // The family view: the caller's own chores and those of her children (custody or academic view).
+  rpc ListFamilyChores(ListFamilyChoresRequest) returns (ListFamilyChoresResponse);
+  // Adds a chore to a class of the current school year. INVALID_ARGUMENT "name" (empty or more than
+  // 60 characters), "note" (more than 200); ALREADY_EXISTS "name" for a name the class has.
+  rpc AddChore(AddChoreRequest) returns (AddChoreResponse);
+  // Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The
+  // family and, when the school admin assigns, the class teacher get a notice (PROFILES §3).
+  // FAILED_PRECONDITION "not_in_class" for a student of another class; INVALID_ARGUMENT "weeks".
+  rpc AssignChore(AssignChoreRequest) returns (AssignChoreResponse);
+  // Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
+  // FAILED_PRECONDITION "outside_assignment" for a week outside the assignment's weeks,
+  // "week_not_started" for a week after the current one.
+  rpc SetChoreCheck(SetChoreCheckRequest) returns (SetChoreCheckResponse);
+  // Removes a chore from the active list: archived when it has checks, deleted otherwise. Nobody is
+  // told.
+  rpc RemoveChore(RemoveChoreRequest) returns (RemoveChoreResponse);
+  // The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns,
+  // each cell the chores with their check. INVALID_ARGUMENT "weeks" for more than 6 weeks.
+  rpc ExportChoreGrid(ExportChoreGridRequest) returns (ExportChoreGridResponse);
+}
+
+message ListChoreClassesRequest {}
+
+message ListChoreClassesResponse {
+  repeated ChoreClass classes = 1;
+}
+
+message ChoreClass {
+  string class_id = 1;
+  string name = 2;
+  bool editable = 3;
+}
+
+message GetClassChoresRequest {
+  string class_id = 1;
+}
+
+message GetClassChoresResponse {
+  string class_id = 1;
+  string class_name = 2;
+  // The active chores, by name.
+  repeated Chore chores = 3;
+  // The students of the class, by last and first name.
+  repeated ChoreStudent students = 4;
+  // The caller may change the chores (class teacher, school admin); false for the secretary.
+  bool editable = 5;
+}
+
+message Chore {
+  string id = 1;
+  string name = 2;
+  string note = 3;
+  bool archived = 4;
+}
+
+// A student with her chores and checks.
+message ChoreStudent {
+  string student_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  repeated ChoreAssignment assignments = 4;
+  // The number of checks nicht erledigt in the school year.
+  int32 not_done = 5;
+}
+
+message ChoreAssignment {
+  string id = 1;
+  string chore_id = 2;
+  string chore_name = 3;
+  string note = 4;
+  bool chore_archived = 5;
+  schulkern.common.v1.LocalDate first_week = 6;
+  schulkern.common.v1.LocalDate last_week = 7;
+  repeated ChoreCheck checks = 8;
+}
+
+message ChoreCheck {
+  schulkern.common.v1.LocalDate week_start = 1;
+  bool done = 2;
+}
+
+message ListFamilyChoresRequest {}
+
+message ListFamilyChoresResponse {
+  repeated ChoreStudent students = 1;
+}
+
+message AddChoreRequest {
+  string idempotency_key = 1;
+  string class_id = 2;
+  string name = 3;
+  string note = 4;
+}
+
+message AddChoreResponse {
+  Chore chore = 1;
+}
+
+message AssignChoreRequest {
+  string idempotency_key = 1;
+  string chore_id = 2;
+  string student_id = 3;
+  schulkern.common.v1.LocalDate first_week = 4;
+  schulkern.common.v1.LocalDate last_week = 5;
+}
+
+message AssignChoreResponse {
+  string assignment_id = 1;
+}
+
+message SetChoreCheckRequest {
+  string idempotency_key = 1;
+  string assignment_id = 2;
+  schulkern.common.v1.LocalDate week_start = 3;
+  bool done = 4;
+}
+
+message SetChoreCheckResponse {}
+
+message RemoveChoreRequest {
+  string idempotency_key = 1;
+  string chore_id = 2;
+}
+
+message RemoveChoreResponse {
+  // The chore had checks and is kept as archived.
+  bool archived = 1;
+}
+
+message ExportChoreGridRequest {
+  string class_id = 1;
+  schulkern.common.v1.LocalDate first_week = 2;
+  schulkern.common.v1.LocalDate last_week = 3;
+}
+
+message ExportChoreGridResponse {
+  bytes pdf = 1;
+  string file_name = 2;
+}
+
+// The live event of a change to the chores (scopes: the class teacher, the office and, for an
+// assignment or a check, the student's family): the class view or the family view loads again.
+message ChoresChanged {
+  string class_id = 1;
+}

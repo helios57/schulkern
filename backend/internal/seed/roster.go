@@ -224,11 +224,6 @@ func (g Parent) Address(child Pupil) string {
 // domain moves every address to the public demo's mail domain ("" keeps the seed addresses).
 func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[string]string, domain notify.MailDomain) error {
 	from, to, name := SchoolYear(now)
-	today := now.In(clock.Zurich)
-	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
-	if today.Before(from) {
-		today = from
-	}
 	imported := func(id string) *people.External {
 		return &people.External{Source: people.SourceRoster, ID: id, SyncedAt: now}
 	}
@@ -314,7 +309,9 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 			} else if !g.Manual {
 				ng.External = imported(onDomain(g.Address(pupil), domain))
 			}
-			guardianID, _, _, err := people.LinkGuardian(ctx, db, now, today, studentID, ng)
+			// The links hold from the first day of the school year, as the day-1 roster left them, so the
+			// journeys that play in the autumn (UJ-19) find the guardians.
+			guardianID, _, _, err := people.LinkGuardian(ctx, db, now, from, studentID, ng)
 			if err != nil {
 				return fmt.Errorf("guardian of %s: %w", pupil.ExternalID, err)
 			}
@@ -337,4 +334,34 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 func personaEmail(persona string) string {
 	p, _ := ByPersona(persona)
 	return p.Email
+}
+
+// Person is the teacher's account as a seeded person (the persona's own entry for Lukas), so a test
+// signs in as a colleague without repeating her address (UJ-19.E1: Daniel Ryser).
+func (t Teacher) Person() Person {
+	if p, ok := ByPersona(t.Persona); ok {
+		return p
+	}
+	return Person{Email: address(t.FirstName, t.LastName), FirstName: t.FirstName, LastName: t.LastName,
+		Roles: authz.RoleTeacher, Status: active, Locale: i18n.DeCH}
+}
+
+// TeacherNamed returns the teacher of the roster with the last name; the zero Teacher for none.
+func TeacherNamed(lastName string) Teacher {
+	for _, t := range Teachers {
+		if t.LastName == lastName {
+			return t
+		}
+	}
+	return Teacher{}
+}
+
+// PupilNamed returns the pupil of the roster with the first and last name; the zero Pupil for none.
+func PupilNamed(first, last string) Pupil {
+	for _, p := range Pupils {
+		if p.FirstName == first && p.LastName == last {
+			return p
+		}
+	}
+	return Pupil{}
 }

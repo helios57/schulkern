@@ -65,6 +65,16 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows": ActionSettings,
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; no RPC writes it.
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries": ActionAuditRead,
+	// The chore lists (slice 1D.1): the families and the staff of the class read them, the class
+	// teacher and the school admin change them; the service decides on the class and the family.
+	"/schulkern.core.v1.ChoreService/ListChoreClasses": ActionChoresRead,
+	"/schulkern.core.v1.ChoreService/GetClassChores":   ActionChoresRead,
+	"/schulkern.core.v1.ChoreService/ListFamilyChores": ActionChoresRead,
+	"/schulkern.core.v1.ChoreService/ExportChoreGrid":  ActionChoresRead,
+	"/schulkern.core.v1.ChoreService/AddChore":         ActionChoresWrite,
+	"/schulkern.core.v1.ChoreService/AssignChore":      ActionChoresWrite,
+	"/schulkern.core.v1.ChoreService/SetChoreCheck":    ActionChoresWrite,
+	"/schulkern.core.v1.ChoreService/RemoveChore":      ActionChoresWrite,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

@@ -1,0 +1,287 @@
+// Package pdf is the in-house PDF 1.4 writer (OVERVIEW, *PDF + QR*; ADR-14): official printouts are
+// server PDFs, A4 portrait (AGENTS.md §5). Slice 1D.1 brings its first use, a table on A4 portrait
+// pages in Helvetica (the weekly chore grid); later slices extend it. The output is deterministic
+// (no dates, no IDs), so a golden file pins it.
+//
+// Text is set in the standard fonts Helvetica and Helvetica-Bold with WinAnsiEncoding: the PDF
+// carries no font file, and a character outside Windows-1252 prints as "?".
+package pdf
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// A4 portrait in points (1/72 inch).
+const (
+	PageWidth  = 595.28
+	PageHeight = 841.89
+	margin     = 40.0
+)
+
+// The type sizes of a table.
+const (
+	titleSize = 14.0
+	subSize   = 9.0
+	cellSize  = 9.0
+	leading   = 11.0
+	padding   = 3.0
+)
+
+// Column is a column of a table: its header and its share of the page's width (any positive
+// weights; they are scaled to the width between the margins).
+type Column struct {
+	Header string
+	Weight float64
+}
+
+// Table is a table on A4 portrait pages: a title and a subtitle on the first page, the header row on
+// every page. A cell may hold several lines, separated by "\n"; a line too wide for its column is
+// cut with "…". Rows that do not fit on a page continue on the next one.
+type Table struct {
+	Title    string
+	Subtitle string
+	Columns  []Column
+	Rows     [][]string
+}
+
+// ErrNoColumns is the error of a table without columns or with a weight that is not positive.
+var ErrNoColumns = errors.New("pdf: a table needs columns with positive weights")
+
+// Render returns the table as a PDF document.
+func (t Table) Render() ([]byte, error) {
+	total := 0.0
+	for _, c := range t.Columns {
+		if !(c.Weight > 0) {
+			return nil, ErrNoColumns
+		}
+		total += c.Weight
+	}
+	if len(t.Columns) == 0 {
+		return nil, ErrNoColumns
+	}
+	widths := make([]float64, len(t.Columns))
+	for i, c := range t.Columns {
+		widths[i] = (PageWidth - 2*margin) * c.Weight / total
+	}
+	header := make([]string, len(t.Columns))
+	for i, c := range t.Columns {
+		header[i] = c.Header
+	}
+
+	var pages []*bytes.Buffer
+	var page *bytes.Buffer
+	y := 0.0
+	newPage := func() {
+		page = &bytes.Buffer{}
+		pages = append(pages, page)
+		y = PageHeight - margin
+		if len(pages) == 1 {
+			if t.Title != "" {
+				text(page, "F2", titleSize, margin, y-titleSize, t.Title)
+				y -= titleSize + 6
+			}
+			if t.Subtitle != "" {
+				text(page, "F1", subSize, margin, y-subSize, t.Subtitle)
+				y -= subSize + 6
+			}
+			y -= 6
+		}
+		y = row(page, widths, header, y, true)
+	}
+	newPage()
+	for _, cells := range t.Rows {
+		if y-rowHeight(cells) < margin {
+			newPage()
+		}
+		y = row(page, widths, cells, y, false)
+	}
+	return assemble(pages), nil
+}
+
+// rowHeight is the height of a row with the cells' lines.
+func rowHeight(cells []string) float64 {
+	lines := 1
+	for _, c := range cells {
+		lines = max(lines, strings.Count(c, "\n")+1)
+	}
+	return float64(lines)*leading + 2*padding
+}
+
+// row draws one row from the top y and returns the y below it. A header row is bold on grey.
+func row(b *bytes.Buffer, widths []float64, cells []string, y float64, head bool) float64 {
+	h := rowHeight(cells)
+	font, scale := "F1", 1.0
+	if head {
+		font, scale = "F2", 1.08
+		fmt.Fprintf(b, "0.9 g %s %s %s %s re f 0 g\n", num(margin), num(y-h), num(sum(widths)), num(h))
+	}
+	x := margin
+	for i, w := range widths {
+		fmt.Fprintf(b, "0.5 w %s %s %s %s re S\n", num(x), num(y-h), num(w), num(h))
+		if i < len(cells) {
+			for j, line := range strings.Split(cells[i], "\n") {
+				line = fit(line, (w-2*padding)/scale)
+				text(b, font, cellSize, x+padding, y-padding-float64(j+1)*leading+2, line)
+			}
+		}
+		x += w
+	}
+	return y - h
+}
+
+func sum(xs []float64) float64 {
+	s := 0.0
+	for _, x := range xs {
+		s += x
+	}
+	return s
+}
+
+// text sets one line at x, y (its baseline).
+func text(b *bytes.Buffer, font string, size, x, y float64, s string) {
+	if s == "" {
+		return
+	}
+	fmt.Fprintf(b, "BT /%s %s Tf %s %s Td (%s) Tj ET\n", font, num(size), num(x), num(y), escape(encode(s)))
+}
+
+// num writes a number with at most two decimals and no trailing zeros.
+func num(f float64) string {
+	return strconv.FormatFloat(float64(int64(f*100+0.5))/100, 'f', -1, 64)
+}
+
+// fit cuts a line to the width (in points at the cell size) with "…".
+func fit(s string, width float64) string {
+	if Width(s, cellSize) <= width {
+		return s
+	}
+	runes := []rune(s)
+	for n := len(runes) - 1; n > 0; n-- {
+		cut := strings.TrimRight(string(runes[:n]), " ") + "…"
+		if Width(cut, cellSize) <= width {
+			return cut
+		}
+	}
+	return "…"
+}
+
+// Width is the width of a line of Helvetica at the size, in points.
+func Width(s string, size float64) float64 {
+	units := 0
+	for _, c := range encode(s) {
+		units += helvetica(c)
+	}
+	return float64(units) * size / 1000
+}
+
+// assemble writes the document: catalog, pages, the two fonts, then each page and its content.
+func assemble(pages []*bytes.Buffer) []byte {
+	var out bytes.Buffer
+	var offsets []int
+	obj := func(body string) {
+		offsets = append(offsets, out.Len())
+		fmt.Fprintf(&out, "%d 0 obj\n%s\nendobj\n", len(offsets), body)
+	}
+	out.WriteString("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+	kids := make([]string, len(pages))
+	for i := range pages {
+		kids[i] = strconv.Itoa(5+2*i) + " 0 R"
+	}
+	obj("<< /Type /Catalog /Pages 2 0 R >>")
+	obj(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(pages)))
+	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+	for i, p := range pages {
+		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>",
+			num(PageWidth), num(PageHeight), 6+2*i))
+		obj(fmt.Sprintf("<< /Length %d >>\nstream\n%sendstream", p.Len(), p.String()))
+	}
+	xref := out.Len()
+	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
+	for _, o := range offsets {
+		fmt.Fprintf(&out, "%010d 00000 n \n", o)
+	}
+	fmt.Fprintf(&out, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, xref)
+	return out.Bytes()
+}
+
+// escape protects the delimiters of a PDF string.
+func escape(b []byte) string {
+	var s strings.Builder
+	for _, c := range b {
+		if c == '(' || c == ')' || c == '\\' {
+			s.WriteByte('\\')
+		}
+		s.WriteByte(c)
+	}
+	return s.String()
+}
+
+// cp1252 are the characters of Windows-1252 between 0x80 and 0x9F; 0xA0–0xFF are Latin-1.
+var cp1252 = map[rune]byte{
+	'€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97,
+}
+
+// encode writes s in WinAnsiEncoding; a character outside it becomes "?", a control character a space.
+func encode(s string) []byte {
+	out := make([]byte, 0, len(s))
+	for _, r := range s {
+		switch {
+		case r < 0x20:
+			out = append(out, ' ')
+		case r < 0x7f, r >= 0xa0 && r <= 0xff:
+			out = append(out, byte(r))
+		default:
+			if c, ok := cp1252[r]; ok {
+				out = append(out, c)
+			} else {
+				out = append(out, '?')
+			}
+		}
+	}
+	return out
+}
+
+// ascii are the Helvetica widths (AFM, units of 1/1000 em) of 0x20–0x7E.
+var ascii = [...]int{
+	278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, // space – /
+	556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, // 0 – ?
+	1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, // @ – O
+	667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, // P – _
+	333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, // ` – o
+	556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, // p – ~
+}
+
+// latin are the Helvetica widths of the characters above 0x7F that differ from 556.
+var latin = map[byte]int{
+	0x82: 222, 0x84: 333, 0x85: 1000, 0x91: 222, 0x92: 222, 0x93: 333, 0x94: 333, 0x95: 350, 0x97: 1000,
+	0xa0: 278, 0xa1: 333, 0xa6: 260, 0xa8: 333, 0xa9: 737, 0xaa: 370, 0xab: 556, 0xac: 584, 0xad: 333, 0xae: 737,
+	0xaf: 333, 0xb0: 400, 0xb1: 584, 0xb2: 333, 0xb3: 333, 0xb4: 333, 0xb6: 537, 0xb7: 278, 0xb8: 333, 0xb9: 333,
+	0xba: 365, 0xbc: 834, 0xbd: 834, 0xbe: 834, 0xbf: 611,
+	0xc0: 667, 0xc1: 667, 0xc2: 667, 0xc3: 667, 0xc4: 667, 0xc5: 667, 0xc6: 1000, 0xc7: 722, 0xc8: 667, 0xc9: 667,
+	0xca: 667, 0xcb: 667, 0xcc: 278, 0xcd: 278, 0xce: 278, 0xcf: 278, 0xd0: 722, 0xd1: 722, 0xd2: 778, 0xd3: 778,
+	0xd4: 778, 0xd5: 778, 0xd6: 778, 0xd7: 584, 0xd8: 778, 0xd9: 722, 0xda: 722, 0xdb: 722, 0xdc: 722, 0xdd: 667,
+	0xde: 667, 0xdf: 611, 0xe6: 889, 0xe7: 500, 0xec: 278, 0xed: 278, 0xee: 278, 0xef: 278, 0xf7: 584, 0xfd: 500,
+	0xff: 500,
+}
+
+// helvetica is the width of one encoded character.
+func helvetica(c byte) int {
+	if c >= 0x20 && c <= 0x7e {
+		return ascii[c-0x20]
+	}
+	if w, ok := latin[c]; ok {
+		return w
+	}
+	return 556
+}
+
+// Literal is a line of text as a content stream holds it, "(…)" in WinAnsiEncoding: a test finds a
+// printed line with it.
+func Literal(s string) []byte {
+	return []byte("(" + escape(encode(s)) + ")")
+}

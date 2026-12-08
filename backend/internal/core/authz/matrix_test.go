@@ -120,6 +120,30 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows":    schoolAdmin,
 	// Administrative audit trail (slice 1B.3): R school admin and DPO, – everyone else.
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries": auditReaders,
+	// Chore lists (slice 1D.1): R own children, R own, ◐ own class, R secretary, ✓ school admin; the
+	// changes: ◐ own class (the class teacher; the service refuses another class, UJ-19.E1) and ✓
+	// school admin.
+	"/schulkern.core.v1.ChoreService/ListChoreClasses": choreReaders,
+	"/schulkern.core.v1.ChoreService/GetClassChores":   choreReaders,
+	"/schulkern.core.v1.ChoreService/ListFamilyChores": choreReaders,
+	"/schulkern.core.v1.ChoreService/ExportChoreGrid":  choreReaders,
+	"/schulkern.core.v1.ChoreService/AddChore":         choreWriters,
+	"/schulkern.core.v1.ChoreService/AssignChore":      choreWriters,
+	"/schulkern.core.v1.ChoreService/SetChoreCheck":    choreWriters,
+	"/schulkern.core.v1.ChoreService/RemoveChore":      choreWriters,
+}
+
+// choreReaders is the row of the chore lists' reads: UP-01 (guardian), UP-03 (student), UP-04
+// (teacher), UP-12 (secretary) and UP-09 (school admin).
+var choreReaders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// choreWriters is the row of the chore lists' changes: UP-04 (class teacher) and UP-09 (school admin).
+var choreWriters = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // office is the row of the office's people RPCs: UP-12 (secretary) and UP-09 (school admin).

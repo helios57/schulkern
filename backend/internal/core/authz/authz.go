@@ -206,6 +206,15 @@ const ActionSettingsRead Action = "settings.read"
 // subjects, time windows, epochs of the year", the school admin alone.
 const ActionSettings Action = "settings.write"
 
+// ActionChoresRead is reading chore lists: the PROFILES §3 row "Chore lists (Ämtli): keep chores, assign,
+// check": R own children (guardian), R own (student), ◐ own class (teacher), R secretary, ✓ school
+// admin. The service decides on the class and the family (internal/core/chores).
+const ActionChoresRead Action = "chores.read"
+
+// ActionChoresWrite is keeping, assigning and checking chores: the same row, the class teacher for her
+// own class (the service checks the class) and the school admin.
+const ActionChoresWrite Action = "chores.write"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -222,6 +231,10 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&Office != 0
 	case ActionStaffAndLinks, ActionSettings:
 		return s.Roles.Has(RoleSchoolAdmin)
+	case ActionChoresRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionChoresWrite:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionAuditRead:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
 	}

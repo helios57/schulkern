@@ -64,7 +64,30 @@ func NewRegistry() *Registry {
 	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
 	r.Register(KindGuardianUnlinked, Renderer{Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
 	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
+	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
 	return r
+}
+
+// renderChore: "Leo hat ein Ämtli: Tafel putzen (Wochen 39–40)". The family reads the child's first
+// name, the student "Du hast", the staff the full name.
+func renderChore(l i18n.Locale, v View) Text {
+	first, last, _ := strings.Cut(v.Params.Before, "-")
+	weeks := i18n.T(l, i18n.ChoreWeek, map[string]string{"week": first})
+	if last != "" && last != first {
+		weeks = i18n.T(l, i18n.ChoreWeeks, map[string]string{"first": first, "last": last})
+	}
+	t := Text{Topic: i18n.T(l, i18n.NoticeTopicChores, nil), Link: v.studentLink()}
+	switch {
+	case v.Student != nil && v.Student.Sight.Own:
+		t.What = i18n.T(l, i18n.NoticeChoreAssignedOwn, map[string]string{"chore": v.Params.After, "weeks": weeks})
+	case v.Student != nil:
+		name := v.Student.Name()
+		if v.family() {
+			name = v.Student.FirstName
+		}
+		t.What = i18n.T(l, i18n.NoticeChoreAssigned, map[string]string{"student": name, "chore": v.Params.After, "weeks": weeks})
+	}
+	return t
 }
 
 // Register adds the renderer of a kind; a second one for the same kind replaces the first.

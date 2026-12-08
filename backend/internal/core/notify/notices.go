@@ -39,6 +39,9 @@ const (
 	// KindRolesChanged: a staff member's roles (subject her account; before and after the roles'
 	// names). Its email is the one of the role change itself, so it has no neutral email.
 	KindRolesChanged = "core.roles_changed"
+	// KindChoreAssigned: a student was assigned to a chore of her class (slice 1D.1; subject the
+	// student; after the chore's name, before its school weeks as "<first>-<last>", ISO week numbers).
+	KindChoreAssigned = "core.chore_assigned"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -262,6 +265,7 @@ var topics = map[string]i18n.Key{
 	KindGuardianFlags:    i18n.NoticeTopicGuardian,
 	KindGuardianUnlinked: i18n.NoticeTopicGuardian,
 	KindRolesChanged:     i18n.NoticeTopicRoles,
+	KindChoreAssigned:    i18n.NoticeTopicChores,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).
