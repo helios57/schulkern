@@ -2,11 +2,11 @@
 
 **Customer requirements** (`REQ-CUST-*`) say what the school needs; **technical requirements** (`REQ-TECH-*`) say how the system behaves. Each is traced to personas, journey steps and tests in the [traceability matrix](../user-journeys/00-TRACEABILITY-MATRIX.md); trade-offs are in [DECISIONS.md](../DECISIONS.md).
 
-## Catalogue: 222 Requirements (168 MUST · 49 SHOULD · 5 COULD)
+## Catalogue: 226 Requirements (168 MUST · 53 SHOULD · 5 COULD)
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
-| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 33 |
+| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 37 |
 | Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 20 |
 | Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 18 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 21 |

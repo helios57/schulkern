@@ -60,7 +60,8 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 
 ### `UJ-02.S6` — *Lernbericht* Release & Support Plan
 1. **Action:** `UP-04` drafts Leo's *Lernbericht* from the template, a co-teacher comments, `UP-04` releases it.
-2. **Expected:** Immutable A4 PDF (`sha256`) in `UP-01`'s documents; Mael's report reaches both Reto and Sandra; likewise info-only father `UP-14` with Lina's report. Leo's support plan (speech therapy `Wed 10:00–10:45`) is visible only to `UP-04` and `UP-01`, each read logged via `audit.append`; with `comm` on, the calendar shows *Therapie* only.
+1b. **Action (year report, `learning` with `epochs`):** on `2027-07-02` `UP-04` writes Leo's *Jahresbericht* in the four fixed sections (*Lernen und Arbeiten*: *"Leo arbeitet im Werkraum konzentriert."*) and releases it.
+2. **Expected:** Immutable A4 PDF (`sha256`) in `UP-01`'s documents; the year report is a second immutable PDF with the coach's four sections and the generated section *Rückmeldungen aus den Angeboten*, which lists per epoch and module the teachers' comments of Leo's completion sheets (only non-empty ones; with `epochs` off the section is absent); Mael's report reaches both Reto and Sandra; likewise info-only father `UP-14` with Lina's report. Leo's support plan (speech therapy `Wed 10:00–10:45`) is visible only to `UP-04` and `UP-01`, each read logged via `audit.append`; with `comm` on, the calendar shows *Therapie* only.
 
 ### `UJ-02.S7` — Module Completion at Epoch End
 1. **Action:** In the closing week (`2026-12-16`) `UP-04` opens *Abschluss* of *Holzwerkstatt II*, sets Nora to *Abgeschlossen*, tests `85 %`, assignments `90 %`, a comment, and clicks *Abschlüsse speichern*. All other completions of Nora's Epoch 2 are already recorded: *Deutsch: Rechtschreibung* `NOT_COMPLETED`, the rest and the self module `COMPLETED` (screens: `TeacherModule`, `Completions`).

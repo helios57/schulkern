@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-12` (Secretary Andrea), `UP-09` (School Admin Karin), `UP-04` (Teacher and class teacher Lukas), `UP-01` (Mirjam Keller), `UP-02` (Reto and Sandra Wyss), `UP-03` (OS student Nora), `UP-14` (Anna and Daniel Graf), `UP-05` (Kitchen Elena), `UP-10` (DPO Marc), teachers Simon Hunziker, Petra Lang and Ruth Ammann (synthetic colleagues)
 - **Requirements:** `REQ-CUST-OPS-019`, `REQ-CUST-OPS-020`, `REQ-CUST-GOV-026`, `REQ-CUST-COMM-018`, `REQ-CUST-ACAD-032`, `REQ-CUST-ACAD-033`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-007`, `REQ-TECH-QA-012`, `REQ-TECH-RPC-013`
-- **Features:** core (Phase 1, milestone 1D): S1–S13, E1–E12. Core + `epochs` (Phase 2, milestone 2H): S14–S18, E13–E17.
+- **Features:** core (Phase 1, milestone 1D): S1–S13, S19, E1–E12. Core + `epochs` (Phase 2, milestone 2H): S14–S18, E13–E15, E17. `E16` was dropped (no minimum of answers).
 - **Boards:** none of the screens is drawn yet. They are drawn before their slice starts ([design/README §6](../../design/README.md), *Boards to draw*): `ChoreList`, `PassList`, `CheckRounds`, `LetterComposer`, `LetterPdf`, `SurveyAdmin`, `SurveyAnswer`, `SurveyResults`. Until then the steps name them as *new boards*, and every step is a Go integration test on the real binary; `(screens: …)` will name the boards when they exist.
 - **Phone (390 px):** none until the boards exist; then S2, S5, S8, S15 (the screens guardians and students use).
 - **Preconditions:**
@@ -67,19 +67,22 @@
 1. **Action:** `UP-09` sends *"Schulhausregeln"* to the audience staff with the role *Lehrperson* (new boards: LetterComposer).
 2. **Expected:** The preview shows *"6 Personen"* (no households, no print mode); after sending, each of the six has the notice and the neutral email, `UP-04` among them; the sender gets none.
 
+### `UJ-19.S19` — A Class Teacher Writes to the Own Class
+1. **Action:** On `2026-10-13` class teacher `UP-04` writes the letter *"Elternabend 3./4. Klasse"* (`de-CH` text with the field *Vorname des Kindes*, no attachment); the audience offers only *3./4. Klasse*; he previews, sends and downloads the print PDF. Simon Hunziker (class teacher of *5./6. Klasse*) then opens his letters list (new boards: LetterComposer, LetterPdf).
+2. **Expected:** The preview lists the 12 households of *3./4. Klasse* (Mael in both of his) with the reach counts adding up to 12; the audience has no staff option and no other class. Sent: Mirjam, Reto and Sandra get the notice and the neutral email, Lukas none. The print PDF holds only households of his class that have a postal address. Lukas sees the sent counts of his own letter and reads the earlier letter of `UJ-19.S11` too, since it went to households of his class. Simon's list holds the letter of `UJ-19.S11` (it reached households of his class) and not *"Elternabend 3./4. Klasse"*.
 ## Scenarios: Surveys (core + `epochs`)
 
 ### `UJ-19.S14` — The School Admin Opens the Offering Survey
-1. **Action:** On `2026-12-14` `UP-09` opens the offering survey of Epoch 2 from `2026-12-14` to `2026-12-18` (minimum of answers 5, the school default) (new boards: SurveyAdmin).
+1. **Action:** On `2026-12-14` `UP-09` opens the offering survey of Epoch 2 from `2026-12-14` to `2026-12-18` (new boards: SurveyAdmin).
 2. **Expected:** The survey is open. The 52 students with a confirmed enrolment (and the guardians of the children without a login) get a notice and the to-do entry *"Befragung Angebote"*; nobody else. The admin sees *"0 von 52 haben geantwortet"*; on `2026-12-16` her reminder reaches only those who have not answered.
 
 ### `UJ-19.S15` — A Student Answers
 1. **Action:** Nora rates *Holzwerkstatt II* 5 with the comment *"Mehr Zeit an der Drechselbank wäre gut."*, *Robotik-Labor* 4, *Geografie: Alpen* 3, writes no comment on the surroundings and sends (new boards: SurveyAnswer).
-2. **Expected:** The form says *"Deine Antworten sind anonym und können nach dem Senden nicht geändert werden."*; after sending, Nora's entry reads *Abgeschickt*. The admin's participation count is *"1 von 52"* and lists everyone else by name as missing, but no screen, export or RPC connects Nora to an answer.
+2. **Expected:** The form says *"Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten kann ein Kommentar erkennbar sein."*; after sending, Nora's entry reads *Abgeschickt*. The admin's participation count is *"1 von 52"* and lists everyone else by name as missing, but no screen, export or RPC connects Nora to an answer.
 
 ### `UJ-19.S16` — Results After Closing
 1. **Action:** On `2026-12-19` (44 of 52 answered; 10 of the 12 *Holzwerkstatt II* participants, 4 of the 6 *Töpfern* participants) `UP-04`, Ruth Ammann and `UP-09` open the results (new boards: SurveyResults).
-2. **Expected:** Lukas sees *Holzwerkstatt II*: *"10 Antworten · Durchschnitt 4,5"*, distribution 5★ 6 · 4★ 3 · 3★ 1 and the comments in random order, without names or times; he sees no other offering. Ruth Ammann sees *Töpfern: "Zu wenige Antworten (4 von mindestens 5)"* and nothing else of it. The admin sees the same aggregates for all offerings (the 4 answers of *Töpfern* stay hidden from her too) and the CSV and PDF export without any student.
+2. **Expected:** Lukas sees *Holzwerkstatt II*: *"10 Antworten · Durchschnitt 4,5"*, distribution 5★ 6 · 4★ 3 · 3★ 1 and the comments in random order, without names or times; he sees no other offering. Ruth Ammann sees *Töpfern*: *"4 Antworten · Durchschnitt 4,0"*, distribution 5★ 1 · 4★ 2 · 3★ 1 and the comments in random order, and nothing of other offerings. The admin sees the same aggregates for all offerings, whatever the number of answers, and the CSV and PDF export without any student.
 
 ### `UJ-19.S17` — The Coach Survey
 1. **Action:** On `2026-12-14` `UP-09` edits the five seeded statements (the second becomes *"Mein Coach nimmt sich Zeit für mich."*) and opens the coach survey for Epoch 2 until `2026-12-18`; Nora rates each statement 4 or 5 and comments *"Gute Gespräche."* (new boards: SurveyAdmin, SurveyAnswer).
@@ -87,7 +90,7 @@
 
 ### `UJ-19.S18` — The Coach Sees the Result
 1. **Action:** On `2026-12-19` (8 of Lukas's 9 coachees answered, 4 of Petra Lang's 7) Lukas, Petra Lang and `UP-09` open the coach results (new boards: SurveyResults).
-2. **Expected:** Lukas sees *"8 von 9"*, the average and distribution per statement and the comments in random order; the admin sees the same for Lukas. Petra Lang sees *"Zu wenige Antworten (4 von mindestens 5)"*, and so does the admin, who sees only *"4 von 7 haben geantwortet"* for her; students and guardians see no results.
+2. **Expected:** Lukas sees *"8 von 9"*, the average and distribution per statement and the comments in random order; the admin sees the same for Lukas. Petra Lang sees *"4 von 7"* and for each statement the average and distribution (statement 1: 5★ 1 · 4★ 3, Durchschnitt 4,25) and the comments, and so does the admin, who also sees *"4 von 7 haben geantwortet"* for her; nobody else sees coach results (for now): students, guardians and other teachers get none.
 
 ## Edge Cases
 
@@ -102,11 +105,10 @@
 | `UJ-19.E7` | After S7 a new student joins *3./4. Klasse* on `2026-10-20`, and Tim Berger of the same class withdraws on `2026-10-27` with an open entry. | The new student gets an *offen* entry, Tim's entry is removed; the family of the new student gets the round's notice; the counts follow (new boards: CheckRounds). |
 | `UJ-19.E8` | In the preview of S10 the audience also holds Hélène Favre (`fr-CH`), and the letter has only the `de-CH` text. | Warning *"1 Empfänger ohne Übersetzung (Französisch)"*; sending is allowed; she receives the `de-CH` text and the sent report counts it (new boards: LetterComposer). |
 | `UJ-19.E9` | `UP-12` sends twice at once (same `idempotency_key`), then edits the sent letter through the raw RPC, then copies it. | One send: 21 notices, 21 emails; the edit is `FAILED_PRECONDITION`; the copy is a new draft with the same text and audience (new boards: LetterComposer). |
-| `UJ-19.E10` | Lukas calls `LetterService.Send` with the raw RPC client; Mirjam opens the letter URL of another household. | `PERMISSION_DENIED`; HTTP 403; Mirjam's list holds only her own letters. |
+| `UJ-19.E10` | Lukas calls `LetterService.Send` with the raw RPC client for an audience of *5./6. Klasse* and for the audience staff; Petra Lang (no class) calls it for any audience; Mirjam opens the letter URL of another household. | `PERMISSION_DENIED`; HTTP 403; Mirjam's list holds only her own letters. |
 | `UJ-19.E11` | `UP-12` writes a letter to class *Basisstufe*, once without and once with *auch Info-Eltern*. | Without: Anna Graf only for Lina; with: info-only guardians of other children are added, Daniel Graf is never a recipient (pickup restriction); the preview counts differ accordingly (new boards: LetterComposer). |
 | `UJ-19.E12` | In a `SCHULKERN_ENV=test` run the guardian Ben Furrer has the address `ben.furrer@example.org`; the letter of S11 is sent. | The recipient is listed *nicht gesendet (Testumgebung)* and `email_delivery_status` says *recorded*; no connection to an SMTP host is made; the portal notice is still written. |
 | `UJ-19.E13` | Nora sends her answers a second time; Reto answers for Mael, then Sandra tries too. | `ALREADY_EXISTS` for Nora's second and for Sandra's attempt; Reto's answer counts once for Mael (new boards: SurveyAnswer). |
 | `UJ-19.E14` | Nora answers for *Töpfern*, in which she has no confirmed enrolment; on `2026-12-19` she tries to answer *Robotik-Labor* after closing. | `FAILED_PRECONDITION` both times; nothing is stored (new boards: SurveyAnswer). |
 | `UJ-19.E15` | On `2026-12-16` Lukas opens the results; a student, Simon Hunziker and Ruth Ammann open the results of *Holzwerkstatt II*. | `FAILED_PRECONDITION` (*"Die Ergebnisse liegen nach Abschluss vor."*) for Lukas; after closing `PERMISSION_DENIED` for the student, Simon and Ruth (new boards: SurveyResults). |
-| `UJ-19.E16` | `UP-09` sets the minimum of answers to 2, then to 3. | 2 is refused (*"Mindestens 3 Antworten."*); 3 is saved and applies to surveys opened afterwards; the open survey of S14 keeps 5 (new boards: SurveyAdmin). |
-| `UJ-19.E17` | After S16 and S18 a Go test reads the schema, the RPC responses and both exports of the survey. | `survey_answers` has no student, user, time or sequence column and a random key; `GetSurveyResults` and the exports carry no student and no time; comments come in random order; a request for results below the minimum returns no answer text. |
+| `UJ-19.E17` | After S16 and S18 a Go test reads the schema, the RPC responses and both exports of the survey. | `survey_answers` has no student, user, time or sequence column and a random key; `GetSurveyResults` and the exports carry no student and no time; comments come in random order; an offering with a single answer returns that answer (no minimum) and still no student, time or sequence. |
