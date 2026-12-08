@@ -302,6 +302,7 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 		return nil, err
 	}
 	var locked *LockedError
+	var others []string
 	err = s.withTx(ctx, func(tx dbtx) error {
 		if checked {
 			l, err := lockedMeanwhile(ctx, tx, id.Email, now)
@@ -337,6 +338,16 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 				return err
 			}
 		}
+		// The account's other sessions are MFA_REQUIRED from now on: their tickets go, and their open
+		// sockets close with 1008 after the commit (AGENTS.md §5 Transport); they sign in again.
+		if err := tx.QueryRow(ctx, `
+			WITH gone AS (
+				DELETE FROM auth_ws_tickets t USING auth_sessions s
+				WHERE t.session_id = s.session_id AND s.user_id = $1::uuid AND s.session_id <> $2::uuid)
+			SELECT coalesce(array_agg(session_id::text), '{}') FROM auth_sessions
+			WHERE user_id = $1::uuid AND session_id <> $2::uuid`, id.UserID, id.SessionID).Scan(&others); err != nil {
+			return err
+		}
 		return passSession(ctx, tx, id.SessionID, now)
 	})
 	if errors.Is(err, errLockedMeanwhile) {
@@ -344,6 +355,9 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 	}
 	if err != nil {
 		return nil, err
+	}
+	for _, other := range others {
+		s.sessionEnded(other) // closes the sockets; the session itself stays
 	}
 	if id.State == StateFull {
 		s.wake()

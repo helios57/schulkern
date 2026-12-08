@@ -640,3 +640,102 @@ func TestRecoverAdmin_refusedWhileAnotherAdminIsActive(t *testing.T) {
 		t.Fatalf("with the other admin locked: %v", err)
 	}
 }
+
+// Activating a second factor drops the account's other sessions to MFA_REQUIRED, so their open
+// sockets close with 1008 and their tickets go; the session that activated it keeps both.
+func TestSecondFactor_activationClosesTheOtherSessionsSockets(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	var closed ended
+	f.svc.OnSessionEnd(closed.hook)
+	other, _ := f.signInOn(t, seed.Mirjam, iPadUA)
+	mine, _ := f.signInOn(t, seed.Mirjam, chromeUA)
+	for _, id := range []auth.Identity{other, mine} {
+		if _, err := f.svc.IssueTicket(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setup, err := f.svc.BeginTOTP(ctx, mine, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.ActivateTOTP(ctx, mine, f.code(t, setup.Secret), ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := closed.list(); !slices.Equal(got, []string{other.SessionID}) {
+		t.Fatalf("closed sockets %v, want only %s", got, other.SessionID)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_ws_tickets WHERE session_id = $1::uuid`, other.SessionID); n != 0 {
+		t.Fatalf("%d tickets of the other session", n)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_ws_tickets WHERE session_id = $1::uuid`, mine.SessionID); n != 1 {
+		t.Fatalf("%d tickets of the session that activated it, want 1", n)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_sessions WHERE user_id = $1::uuid`, mine.UserID); n != 2 {
+		t.Fatalf("%d sessions, want 2: they sign in again, they are not ended", n)
+	}
+}
+
+// A session that has ended, or run out, lists and ends nothing: its socket may stay open until the
+// job that closes it runs, and until then it acts on nothing.
+func TestSessions_anEndedSessionActsOnNothing(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	old, _ := f.signInOn(t, seed.Mirjam, iPadUA)
+	keep, _ := f.signInOn(t, seed.Mirjam, chromeUA)
+	if _, err := f.pool.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid`, old.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.svc.Sessions(ctx, old.UserID, old.SessionID); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("Sessions of an ended session: %v", err)
+	}
+	if err := f.svc.EndSession(ctx, old.UserID, old.SessionID, key1, keep.SessionID); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("EndSession by an ended session: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_sessions WHERE session_id = $1::uuid`, keep.SessionID); n != 1 {
+		t.Fatal("an ended session ended another one")
+	}
+	// One that has run out is no session either.
+	f.clock.Advance(auth.RefreshTTL + time.Minute)
+	if _, _, err := f.svc.Sessions(ctx, keep.UserID, keep.SessionID); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("Sessions of an expired session: %v", err)
+	}
+	if err := f.svc.EndSession(ctx, keep.UserID, keep.SessionID, key2, keep.SessionID); !errors.Is(err, auth.ErrNoSession) {
+		t.Fatalf("EndSession of an expired session: %v", err)
+	}
+}
+
+// A retried recovery-link job (the first run may have mailed before it failed) leaves one valid
+// link: the first mailed one stops working.
+func TestRecoverAdmin_aRetriedLinkJobLeavesOneValidLink(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	karin := f.fullStaff(t, seed.Karin)
+	if err := pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+		_, err := auth.RecoverAdmin(ctx, tx, f.clock.Now(), seed.Karin.Email)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.runner.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	first := linkInMail.FindStringSubmatch(f.box.To(t, seed.Karin.Email)[0].Text)
+	if err := f.svc.SendRecoveryLinkStep(ctx, auth.EncodeUserJob(karin.id.UserID)); err != nil {
+		t.Fatal(err)
+	}
+	mails := f.box.To(t, seed.Karin.Email)
+	second := linkInMail.FindStringSubmatch(mails[0].Text)
+	if first == nil || second == nil || first[1] == second[1] {
+		t.Fatalf("links %v and %v", first, second)
+	}
+	if n := f.count(t, `SELECT count(*) FROM auth_email_tokens WHERE user_id = $1::uuid AND kind = 'RECOVERY'`, karin.id.UserID); n != 1 {
+		t.Fatalf("%d recovery tokens, want 1", n)
+	}
+	if _, _, err := f.svc.ConfirmLink(ctx, first[1]); !errors.Is(err, auth.ErrLinkInvalid) {
+		t.Fatalf("the first link after the retry: %v", err)
+	}
+	if _, _, err := f.svc.ConfirmLink(ctx, second[1]); err != nil {
+		t.Fatalf("the newest link: %v", err)
+	}
+}

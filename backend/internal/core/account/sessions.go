@@ -39,6 +39,9 @@ func (s *Service) ListSessions(ctx context.Context, _ *accountv1.ListSessionsReq
 		return nil, errNoSession
 	}
 	list, hasFactor, err := s.auth.Sessions(ctx, p.UserID, p.SessionID)
+	if errors.Is(err, auth.ErrNoSession) {
+		return nil, errNoSession
+	}
 	if err != nil {
 		s.log.Error("account: listing sessions failed", "class", "database")
 		return nil, status.Error(codes.Internal, "internal")
@@ -66,6 +69,8 @@ func (s *Service) EndSession(ctx context.Context, req *accountv1.EndSessionReque
 	}
 	err := s.auth.EndSession(ctx, p.UserID, p.SessionID, req.GetIdempotencyKey(), req.GetSessionId())
 	switch {
+	case errors.Is(err, auth.ErrNoSession):
+		return nil, errNoSession
 	case errors.Is(err, auth.ErrSessionNotFound):
 		return nil, status.Error(codes.NotFound, "not found")
 	case errors.Is(err, auth.ErrKeyReused):

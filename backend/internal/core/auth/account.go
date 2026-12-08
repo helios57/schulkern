@@ -64,6 +64,23 @@ func StepUp(ctx context.Context, db Querier, sessionID string, now time.Time) er
 	return nil
 }
 
+// sessionAlive is ErrNoSession unless the session exists, has not expired and belongs to an active
+// account: the caller of a command that acts for her own sessions (as StepUp checks it).
+func sessionAlive(ctx context.Context, db Querier, sessionID string, now time.Time) error {
+	var alive bool
+	err := db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM auth_sessions s JOIN users u USING (user_id)
+		               WHERE s.session_id = NULLIF($1, '')::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE')`,
+		sessionID, now).Scan(&alive)
+	if err != nil {
+		return fmt.Errorf("auth: reading the session: %w", err)
+	}
+	if !alive {
+		return ErrNoSession
+	}
+	return nil
+}
+
 // Device is the device and browser family of a session, as codes (migration 0042): the page names
 // them in the reader's language. "" is not recognised.
 type Device struct {
@@ -131,6 +148,9 @@ type SessionInfo struct {
 // last activity. hasFactor is whether the account has an active second factor (Zweiter Faktor: Aktiv).
 func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list []SessionInfo, hasFactor bool, err error) {
 	now := s.clock.Now()
+	if err := sessionAlive(ctx, s.pool, currentID, now); err != nil {
+		return nil, false, err
+	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT session_id::text, device, browser, last_seen_at, session_id = NULLIF($2, '')::uuid
 		FROM auth_sessions
@@ -203,6 +223,10 @@ func (s *Service) command(ctx context.Context, userID, key, method string, do fu
 // its sockets close with 1008 once it committed, and when it was another device than the current
 // one, the person gets the email "Ein Gerät wurde abgemeldet".
 func (s *Service) EndSession(ctx context.Context, userID, currentID, key, sessionID string) error {
+	// An ended session's socket may stay open until the job that closes it runs: it acts on nothing.
+	if err := sessionAlive(ctx, s.pool, currentID, s.clock.Now()); err != nil {
+		return err
+	}
 	done, err := s.command(ctx, userID, key, "EndSession", func(tx pgx.Tx, now time.Time) error {
 		tag, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE session_id = $1::uuid AND user_id = $2::uuid AND `+ownScope("$3"), sessionID, userID, currentID)
 		if err != nil {

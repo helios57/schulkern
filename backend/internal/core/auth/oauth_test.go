@@ -3,13 +3,14 @@ package auth_test
 import (
 	"context"
 	"errors"
-	"google.golang.org/protobuf/encoding/protowire"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"

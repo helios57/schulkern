@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"time"
+
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 )
 
 // The steps of a password change, for the test that puts a lock between the check of the current
@@ -41,3 +43,11 @@ func (s *Service) AfterInvitedRead(fn func()) { s.afterInvitedRead = fn }
 // AfterPresenceCheck runs f after provePresence verified a password, before the set-up answers:
 // the test that locks the address in between (account_test.go).
 func (s *Service) AfterPresenceCheck(f func()) { s.afterPresence = f }
+
+// EncodeUserJob is encodeUserJob.
+func EncodeUserJob(userID string, ended ...string) []byte { return encodeUserJob(userID, ended...) }
+
+// SendRecoveryLinkStep runs the recovery-link job's handler on a payload (a retry of the job).
+func (s *Service) SendRecoveryLinkStep(ctx context.Context, payload []byte) error {
+	return s.sendRecoveryLink(ctx, jobs.Job{Payload: payload})
+}

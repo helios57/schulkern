@@ -130,9 +130,18 @@ func (s *Service) sendRecoveryLink(ctx context.Context, job jobs.Job) error {
 	token := newToken()
 	hash := hashToken(token)
 	now := s.clock.Now()
-	if _, err := s.pool.Exec(ctx, `
-		INSERT INTO auth_email_tokens (token_hash, kind, user_id, created_at, expires_at)
-		VALUES ($1, 'RECOVERY', $2::uuid, $3, $4)`, hash, userID, now, now.Add(RecoveryTTL)); err != nil {
+	// A retried job (the first run may have mailed before it failed) leaves one valid link: the
+	// newest. The old one is deleted in the transaction that stores the new one.
+	err = s.withTx(ctx, func(tx dbtx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM auth_email_tokens WHERE user_id = $1::uuid AND kind = 'RECOVERY' AND expires_at > $2`, userID, now); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `
+			INSERT INTO auth_email_tokens (token_hash, kind, user_id, created_at, expires_at)
+			VALUES ($1, 'RECOVERY', $2::uuid, $3, $4)`, hash, userID, now, now.Add(RecoveryTTL))
+		return err
+	})
+	if err != nil {
 		return jobs.Classify("database", err)
 	}
 	params := map[string]string{"first_name": r.firstName, "school": r.school, "link": s.baseURL + ConfirmPath + "#" + token}
