@@ -76,6 +76,7 @@
   "stepUp.lead": "Pour cette action, nous avons besoin de ton deuxième facteur. Elle continue ensuite sans que tu ressaisisses quoi que ce soit.",
   "stepUp.actionLabel": "Action",
   "stepUp.action.roles": "Modifier les rôles",
+  "stepUp.action.roster": "Appliquer l’import",
   "stepUp.action.signOutAll": "Se déconnecter partout",
   "stepUp.window": "Ensuite, plus de demande pendant 10 minutes",
   "stepUp.code": "Code à 6 chiffres de l’application d’authentification",

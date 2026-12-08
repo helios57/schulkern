@@ -76,6 +76,7 @@
   "stepUp.lead": "Per questa azione ci serve il tuo secondo fattore. Poi prosegue senza che tu debba inserire nulla di nuovo.",
   "stepUp.actionLabel": "Azione",
   "stepUp.action.roles": "Modificare i ruoli",
+  "stepUp.action.roster": "Applicare l’importazione",
   "stepUp.action.signOutAll": "Esci ovunque",
   "stepUp.window": "Poi nessuna altra richiesta per 10 minuti",
   "stepUp.code": "Codice a 6 cifre dell’app di autenticazione",

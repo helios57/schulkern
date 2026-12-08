@@ -4,6 +4,7 @@ import { RosterChange, RosterResult, SyncIssue, SyncRun, SyncRunStatus } from '.
 import { Button } from '../../ui/button';
 import { Chip, ChipTone } from '../../ui/chip';
 import { Icon, IconName } from '../../ui/icon';
+import { StepUpCancelled } from '../auth/step-up';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { FIELD_KEYS, gradeText, zurichDateTime } from './labels';
 import { AuditText } from './audit-text';
@@ -192,6 +193,8 @@ export class RosterImportPage {
     try {
       await work();
     } catch (error: unknown) {
+      // Abbrechen at the step-up keeps the dry run as it is.
+      if (error instanceof StepUpCancelled) return;
       console.warn('the roster sync failed', error);
       this.problem.set('failed');
     } finally {

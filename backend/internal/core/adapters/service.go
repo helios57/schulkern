@@ -16,6 +16,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -161,6 +162,17 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	}
 	if _, err := uuid.Parse(req.GetRunId()); err != nil {
 		return nil, status.Error(codes.NotFound, "no such run")
+	}
+	// A roster commit creates staff with the roles of the file: a sensitive action like CreateStaff
+	// (REQ-TECH-SEC-010). The retry after the code carries the same run_id and commits once.
+	if err := auth.StepUp(ctx, s.pool, p.SessionID, s.clock.Now()); err != nil {
+		switch {
+		case errors.Is(err, auth.ErrStepUpRequired):
+			return nil, status.Error(codes.FailedPrecondition, auth.StepUpRequired)
+		case errors.Is(err, auth.ErrNoSession):
+			return nil, status.Error(codes.Unauthenticated, "no session")
+		}
+		return nil, s.internal("checking the step-up")
 	}
 	now, today := s.clock.Now(), s.today()
 	var facts []string

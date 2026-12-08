@@ -76,6 +76,7 @@
   "stepUp.lead": "This action needs your second factor. It then carries on without you entering anything again.",
   "stepUp.actionLabel": "Action",
   "stepUp.action.roles": "Change roles",
+  "stepUp.action.roster": "Apply the import",
   "stepUp.action.signOutAll": "Sign out everywhere",
   "stepUp.window": "No further prompt for 10 minutes",
   "stepUp.code": "6-digit code from the authenticator app",

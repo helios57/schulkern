@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { AdapterServiceDefinition, SyncRun } from '../../../gen/schulkern/core/v1/adapters';
+import { StepUp } from '../auth/step-up';
 import type { I18nKey } from '../i18n/i18n';
 
 /** The two roster files with their fixed columns (DATA-MODEL, Roster files); optional ones are marked. */
@@ -40,6 +41,7 @@ export const MAX_FILE_BYTES = 120 * 1024;
 export class RosterApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = AdapterServiceDefinition;
+  private readonly stepUp = inject(StepUp);
 
   async dryRun(studentsCsv: Uint8Array, staffCsv: Uint8Array): Promise<SyncRun> {
     const answer = await firstValueFrom(
@@ -48,10 +50,14 @@ export class RosterApi {
     return answer.run!;
   }
 
-  /** Commits a dry run; the run's ID makes a repeated request harmless. */
+  /**
+   * Commits a dry run; the run's ID makes a repeated request harmless. New staff get the roles of the
+   * file, so the commit asks for the second factor when it is due (UJ-11.S2); the retry sends the same run.
+   */
   async apply(runId: string): Promise<SyncRun> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.applyRoster, { runId }),
+    const answer = await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.applyRoster, { runId })),
+      'shell.stepUp.action.roster',
     );
     return answer.run!;
   }

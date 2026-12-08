@@ -18,6 +18,8 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -55,8 +57,21 @@ func newSite(t *testing.T) *site {
 func (s *site) as(persona string) context.Context {
 	s.t.Helper()
 	p, _ := seed.ByPersona(persona)
-	return session.WithPrincipal(context.Background(), session.Principal{UserID: s.str(`SELECT user_id::text FROM users WHERE email = $1`, p.Email),
-		SessionID: "s-" + persona, Roles: p.Roles})
+	id := s.str(`SELECT user_id::text FROM users WHERE email = $1`, p.Email)
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: s.openSession(id), Roles: p.Roles})
+}
+
+// openSession stores a signed-in session of the account whose second factor was entered now, as a
+// sign-in does: committing a roster is a sensitive action and checks its step-up against the session.
+func (s *site) openSession(userID string) string {
+	s.t.Helper()
+	now := s.clock.Now()
+	return s.str(`
+		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation,
+		                           method, created_at, last_seen_at, second_factor_at)
+		VALUES ($1::uuid, sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '15 minutes',
+		        sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '7 days', 1, 'MAGIC_LINK', $2, $2, $2)
+		RETURNING session_id::text`, userID, now)
 }
 
 func (s *site) str(sql string, args ...any) string {
@@ -777,5 +792,45 @@ func TestRoster_sameDayMoveTellsTheOldClassTeacher(t *testing.T) {
 	}
 	if !slices.Contains(facts, oldTeacher) {
 		t.Errorf("the old class teacher %s is not in the facts %v", oldTeacher, facts)
+	}
+}
+
+// Committing a roster is a sensitive action (REQ-TECH-SEC-010): new staff get the roles of the file,
+// so a second factor 25 minutes old is refused with STEP_UP_REQUIRED and nothing is written; after the
+// code the retry with the same run commits.
+func TestRoster_applyNeedsTheStepUpAndTheRetryCommits(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	ctx := s.as("UP-09")
+	p, _ := session.PrincipalFrom(ctx)
+	if _, err := s.pool.Exec(bg, `INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2)`,
+		p.UserID, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	students := "external_id,first_name,last_name,birth_date,grade,class,guardian1_first_name,guardian1_last_name,guardian1_email," +
+		"guardian2_first_name,guardian2_last_name,guardian2_email,password\n"
+	run := s.dryRun(ctx, []byte(students), []byte("external_id,first_name,last_name,email,roles,class\nP-301,Tina,Neu,tina.neu@example.ch,teacher|secretary,\n"))
+	s.clock.Advance(25 * time.Minute)
+	_, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()})
+	if status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != auth.StepUpRequired {
+		t.Fatalf("a second factor 25 minutes old: %v", err)
+	}
+	if got := s.str(`SELECT status FROM sync_runs WHERE run_id = $1::uuid`, run.GetId()); got == "APPLIED" {
+		t.Fatal("the run was committed without the step-up")
+	}
+	if n := s.num(`SELECT count(*) FROM users WHERE email = 'tina.neu@example.ch'`); n != 0 {
+		t.Fatal("staff were created without the step-up")
+	}
+	if _, err := s.pool.Exec(bg, `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, p.SessionID, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}); err != nil {
+		t.Fatalf("the same run after the step-up: %v", err)
+	}
+	if got := s.str(`SELECT status FROM sync_runs WHERE run_id = $1::uuid`, run.GetId()); got != "APPLIED" {
+		t.Fatalf("the run is %s after the retry", got)
+	}
+	if n := s.num(`SELECT count(*) FROM users WHERE email = 'tina.neu@example.ch' AND roles & $1 <> 0`, int32(authz.RoleSecretary)); n != 1 {
+		t.Fatal("the new staff member was not created with her roles")
 	}
 }
