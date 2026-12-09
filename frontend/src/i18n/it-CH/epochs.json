@@ -300,6 +300,7 @@
   "enrol.remind.failed": "Impossibile inviare il promemoria.",
   "enrol.remind.epochDone": "L’epoca è terminata, non c’è più nulla da ricordare.",
   "enrol.remind.windowNotOpen": "La finestra di iscrizione di questa epoca non è ancora aperta.",
+  "enrol.remind.recentlySent": "L’ultimo promemoria è stato inviato solo pochi minuti fa. Riprovare più tardi.",
   "enrol.remind.nobody": "Nessuno da sollecitare: tutti hanno un piano o nessuno è raggiungibile.",
   "enrol.reminded": "Promemoria neutro inviato a {n} allievi, {date}, {time}.",
   "enrol.reminded.only": "Inviato, {date}, {time}. Coach con piani inviati informati: {c}.",

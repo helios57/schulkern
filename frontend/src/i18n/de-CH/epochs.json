@@ -300,6 +300,7 @@
   "enrol.remind.failed": "Die Erinnerung konnte nicht gesendet werden.",
   "enrol.remind.epochDone": "Die Epoche ist vorbei, es gibt nichts mehr zu erinnern.",
   "enrol.remind.windowNotOpen": "Das Einschreibefenster dieser Epoche ist noch nicht offen.",
+  "enrol.remind.recentlySent": "Die letzte Erinnerung ist erst wenige Minuten her. Bitte später noch einmal versuchen.",
   "enrol.remind.nobody": "Niemand ist zu erinnern: Alle haben einen Plan oder niemand ist erreichbar.",
   "enrol.reminded": "Neutrale Erinnerung an {n} Lernende gesendet, {date}, {time}.",
   "enrol.reminded.only": "Gesendet, {date}, {time}. Coaches mit eingereichten Plänen informiert: {c}.",

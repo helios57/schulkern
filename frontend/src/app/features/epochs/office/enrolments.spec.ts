@@ -97,6 +97,7 @@ describe('the enrolment overview', () => {
     const refusal = (message: string) => new GrpcError(GrpcStatus.FAILED_PRECONDITION, message);
     expect(remindRefusal(refusal('epoch_done'))).toBe('epochs.enrol.remind.epochDone');
     expect(remindRefusal(refusal('window_not_open'))).toBe('epochs.enrol.remind.windowNotOpen');
+    expect(remindRefusal(refusal('recently_sent'))).toBe('epochs.enrol.remind.recentlySent');
     expect(remindRefusal(refusal('nobody'))).toBe('epochs.enrol.remind.nobody');
     expect(remindRefusal(refusal('other'))).toBe('epochs.enrol.remind.failed');
     expect(remindRefusal(new Error('offline'))).toBe('epochs.enrol.remind.failed');

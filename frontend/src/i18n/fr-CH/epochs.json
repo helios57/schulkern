@@ -300,6 +300,7 @@
   "enrol.remind.failed": "Le rappel n’a pas pu être envoyé.",
   "enrol.remind.epochDone": "L’époque est terminée, il n’y a plus rien à rappeler.",
   "enrol.remind.windowNotOpen": "La fenêtre d’inscription de cette époque n’est pas encore ouverte.",
+  "enrol.remind.recentlySent": "Le dernier rappel date de quelques minutes seulement. Veuillez réessayer plus tard.",
   "enrol.remind.nobody": "Personne à relancer : tous ont un plan ou personne n’est joignable.",
   "enrol.reminded": "Rappel neutre envoyé à {n} élèves, {date}, {time}.",
   "enrol.reminded.only": "Envoyé, {date}, {time}. Coachs avec des plans soumis informés : {c}.",

@@ -102,7 +102,8 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 	err := tx.QueryRow(ctx, `
 		WITH reopened AS (
 		    UPDATE epoch_plans SET state = 'DRAFT', submitted_at = NULL, confirmed_by = NULL, confirmed_at = NULL, override_reason = NULL,
-		        override_by = NULL, override_at = NULL, updated_at = $2, row_version = row_version + 1
+		        override_by = NULL, override_at = NULL, updated_at = $2, row_version = row_version + 1,
+		        coach_note = CASE WHEN returned_at IS NULL THEN NULL ELSE coach_note END
 		    WHERE plan_id = $1::uuid AND state <> 'DRAFT' RETURNING epoch_id)
 		SELECT e.number FROM reopened r JOIN epochs e ON e.epoch_id = r.epoch_id`, planID, now).Scan(&number)
 	if errors.Is(err, pgx.ErrNoRows) {

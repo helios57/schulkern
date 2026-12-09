@@ -83,6 +83,7 @@ test.describe('UJ-02 the coach confirms the plan', () => {
       const newest = (await notices(mail, who))[0]!;
       expect(newest.text).toContain('Epochenplan');
       expect(newest.text).not.toContain(note);
+      expect(newest.text).not.toContain('Holzwerkstatt II');
     }
     await w.lukas.goto(`/modules/offering/${holz}`);
     await expect(w.lukas.getByTestId('tm.places')).toHaveText('11 von 12');

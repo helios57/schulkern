@@ -43,13 +43,18 @@ func lockOfferings(ctx context.Context, tx pgx.Tx, ids ...string) error {
 	return err
 }
 
-// lockForEnrolment takes the plan and then the offering of an enrolment (a valid UUID), before the caller
-// locks the enrolment itself. Both never change for an enrolment, so finding them unlocked is safe. An
-// unknown enrolment locks nothing; the caller's own query answers NOT_FOUND.
-func lockForEnrolment(ctx context.Context, tx pgx.Tx, enrolment string) error {
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM epoch_plans WHERE plan_id = (SELECT plan_id FROM enrolments WHERE enrolment_id = $1::uuid) FOR UPDATE`, enrolment); err != nil {
+// lockForEnrolment takes the plan and then the offering of an enrolment (a valid UUID) of the given student,
+// before the caller locks the enrolment itself. Both never change for an enrolment, so finding them
+// unlocked is safe. An enrolment of another student, or an unknown one, locks nothing, so a caller who
+// knows a foreign enrolment ID cannot hold that student's locks; the caller's own query answers NOT_FOUND.
+func lockForEnrolment(ctx context.Context, tx pgx.Tx, enrolment, student string) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM epoch_plans WHERE plan_id = (
+		SELECT en.plan_id FROM enrolments en JOIN epoch_plans p ON p.plan_id = en.plan_id
+		WHERE en.enrolment_id = $1::uuid AND p.student_id = $2::uuid) FOR UPDATE`, enrolment, student); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = (SELECT offering_id FROM enrolments WHERE enrolment_id = $1::uuid) FOR UPDATE`, enrolment)
+	_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = (
+		SELECT en.offering_id FROM enrolments en JOIN epoch_plans p ON p.plan_id = en.plan_id
+		WHERE en.enrolment_id = $1::uuid AND p.student_id = $2::uuid) FOR UPDATE`, enrolment, student)
 	return err
 }

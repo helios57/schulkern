@@ -3,6 +3,7 @@ package plans_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
@@ -187,6 +188,25 @@ func TestEnrolOnBehalf_failures(t *testing.T) {
 	// The plan of a student who does not exist is refused, as for a guardian.
 	if _, err := w.svc.GetPlan(w.as(w.admin), &epochsv1.GetPlanRequest{StudentId: "00000000-0000-0000-0000-000000000000"}); code(err) != codes.PermissionDenied {
 		t.Fatalf("an unknown student: %v", err)
+	}
+}
+
+// Staff act only for a student enrolled today: the office, like a coach, is refused once her enrolment ended.
+func TestActOnBehalf_requiresAnActiveEnrolment(t *testing.T) {
+	w := decideSite(t, 0)
+	free := w.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	if _, err := w.behalf(w.admin, free, "", false); err != nil {
+		t.Fatalf("an enrolled student: %v", err)
+	}
+	w.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`,
+		w.student, w.clock.Now().AddDate(0, 0, -1).Format(time.DateOnly))
+	for _, who := range []string{w.admin, w.coach} {
+		if _, err := w.svc.GetPlan(w.as(who), &epochsv1.GetPlanRequest{StudentId: w.student}); code(err) != codes.PermissionDenied {
+			t.Errorf("the plan of a student who left, as %s: %v", who, err)
+		}
+	}
+	if _, err := w.behalf(w.admin, free, "", false); code(err) != codes.PermissionDenied {
+		t.Fatalf("enrolling a student who left: %v", err)
 	}
 }
 

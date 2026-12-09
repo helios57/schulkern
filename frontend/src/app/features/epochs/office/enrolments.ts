@@ -107,6 +107,8 @@ export function remindRefusal(error: unknown): I18nKey {
         return 'epochs.enrol.remind.epochDone';
       case 'window_not_open':
         return 'epochs.enrol.remind.windowNotOpen';
+      case 'recently_sent':
+        return 'epochs.enrol.remind.recentlySent';
       case 'nobody':
         return 'epochs.enrol.remind.nobody';
     }

@@ -300,6 +300,7 @@
   "enrol.remind.failed": "The reminder could not be sent.",
   "enrol.remind.epochDone": "The epoch is over; there is nothing left to remind.",
   "enrol.remind.windowNotOpen": "The enrolment window of this epoch has not opened yet.",
+  "enrol.remind.recentlySent": "The last reminder went out only a few minutes ago. Please try again later.",
   "enrol.remind.nobody": "Nobody is to be reminded: everyone has a plan or nobody can be reached.",
   "enrol.reminded": "Neutral reminder sent to {n} students, {date}, {time}.",
   "enrol.reminded.only": "Sent, {date}, {time}. Coaches with submitted plans told: {c}.",

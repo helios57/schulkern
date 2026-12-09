@@ -27,7 +27,7 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 		            AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
 		    UNION ALL SELECT (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
 		            JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid
-		            ORDER BY lower(se.active_period) DESC LIMIT 1)) x
+		            ORDER BY (se.active_period @> $2::date) DESC, lower(se.active_period) DESC LIMIT 1)) x
 		WHERE u IS NOT NULL ORDER BY u`, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err

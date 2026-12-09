@@ -163,7 +163,7 @@ func studentFor(ctx context.Context, db interface {
 }
 
 // actsForStudent tells whether staff may act on the student's behalf: the secretary and the school admin
-// for every student, a teacher for her coachees (PROFILES §3, "Epoch plan: build and submit").
+// for every student enrolled today, a teacher for her coachees (PROFILES §3, "Epoch plan: build and submit").
 func actsForStudent(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }, now time.Time, p session.Principal, student string) (bool, error) {
@@ -172,7 +172,11 @@ func actsForStudent(ctx context.Context, db interface {
 		return false, err
 	}
 	if p.Roles&authz.Office != 0 {
-		return true, nil
+		// Only for a student enrolled today, as for the coach's list (CoachService.coachee).
+		var enrolled bool
+		err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
+			student, catalog.Day(now).Format(time.DateOnly)).Scan(&enrolled)
+		return enrolled, err
 	}
 	if p.Roles.Has(authz.RoleTeacher) {
 		coach, err := coachOf(ctx, db, student, now)
@@ -896,7 +900,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 			return err
 		}
 		// The plan and the offering first (lock.go), so the promotion below sees what Enrol and DecideEnrolment committed.
-		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId()); err != nil {
+		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
 			return err
 		}
 		var planID, epochID, state, offeringID string

@@ -32,6 +32,9 @@ const (
 	KindPlansWaiting = "epochs.plans_waiting"
 )
 
+// ReminderPause is how long after a reminder of an epoch the next one is refused (recently_sent).
+const ReminderPause = 10 * time.Minute
+
 // SendPlanReminder sends the reminder of an epoch (the school admin).
 func (a *AdminService) SendPlanReminder(ctx context.Context, req *epochsv1.SendPlanReminderRequest) (*epochsv1.SendPlanReminderResponse, error) {
 	p, err := principal(ctx)
@@ -52,6 +55,19 @@ func (a *AdminService) SendPlanReminder(ctx context.Context, req *epochsv1.SendP
 			return status.Error(codes.FailedPrecondition, "epoch_done")
 		case st.State == catalog.Planned && !st.EnrolmentClosed:
 			return status.Error(codes.FailedPrecondition, "window_not_open")
+		}
+		// Sends of one epoch run one after the other, and a second reminder within ReminderPause of the
+		// last one is refused, so a double click or two admins do not tell the families twice.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('remind:' || $1::text))`, e.ID); err != nil {
+			return err
+		}
+		var recent bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM plan_reminders WHERE epoch_id = $1::uuid AND sent_at > $2)`,
+			e.ID, now.Add(-ReminderPause)).Scan(&recent); err != nil {
+			return err
+		}
+		if recent {
+			return status.Error(codes.FailedPrecondition, "recently_sent")
 		}
 		reminded, err := remindable(ctx, tx, catalog.Day(now), e.ID)
 		if err != nil {

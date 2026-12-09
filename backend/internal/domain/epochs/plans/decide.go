@@ -282,14 +282,13 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		var planID, student, offeringID, moduleID, epochID, state, personal string
 		var trial bool
 		var max int
-		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId()); err != nil {
-			return err
-		}
+		// The decider is checked on an unlocked read (the plan, offering and student of an enrolment never
+		// change), so nobody without the right can hold the student's locks by knowing an enrolment ID.
 		err := tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.student_id::text, o.offering_id::text, o.module_id::text, o.epoch_id::text, en.status, en.trial,
 			       coalesce(o.max_participants, 0), coalesce(o.personal_for_student_id::text, '')
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id
-			WHERE en.enrolment_id = $1::uuid FOR UPDATE OF en`, req.GetEnrolmentId()).
+			WHERE en.enrolment_id = $1::uuid`, req.GetEnrolmentId()).
 			Scan(&planID, &student, &offeringID, &moduleID, &epochID, &state, &trial, &max, &personal)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
@@ -323,6 +322,20 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 				}
 			}
 			return status.Error(codes.PermissionDenied, "enrolment")
+		}
+		// Then the locks (lock.go) and the state under them.
+		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
+			return err
+		}
+		err = tx.QueryRow(ctx, `
+			SELECT en.status, en.trial, coalesce(o.max_participants, 0)
+			FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
+			WHERE en.enrolment_id = $1::uuid FOR UPDATE OF en`, req.GetEnrolmentId()).Scan(&state, &trial, &max)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return status.Error(codes.NotFound, "enrolment")
+		}
+		if err != nil {
+			return err
 		}
 		if state != Pending {
 			return status.Error(codes.FailedPrecondition, "not_pending")

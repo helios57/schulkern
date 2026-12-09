@@ -119,7 +119,7 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 			return err
 		}
 		var planID, epochID, offeringID, state string
-		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId()); err != nil {
+		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
 			return err
 		}
 		err = tx.QueryRow(ctx, `

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -120,7 +121,13 @@ func TestSendPlanReminder(t *testing.T) {
 	if ov, err := admin.GetEnrolmentOverview(office, &epochsv1.GetEnrolmentOverviewRequest{EpochId: epoch}); err != nil || int(ov.RemindableStudents) != students-1 || ov.RemindableCoaches != 1 {
 		t.Fatalf("the overview after the submission: %v %v", ov, err)
 	}
+	// Within the pause another reminder (a new key) is refused, and nothing is sent or recorded.
 	s.clock.Advance(time.Minute)
+	if _, err := send(office, key()); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "recently_sent" ||
+		s.count(`SELECT count(*)::integer FROM plan_reminders`) != 1 {
+		t.Fatalf("a reminder a minute after the last one: %v", err)
+	}
+	s.clock.Advance(plans.ReminderPause)
 	second, err := send(office, key())
 	if err != nil || int(second.Reminder.Students) != students-1 || second.Reminder.Coaches != 1 {
 		t.Fatalf("the second reminder: %v %v", second, err)
@@ -220,5 +227,32 @@ func TestSendPlanReminder_failures(t *testing.T) {
 	        SELECT DISTINCT student_id, $1::uuid, 'CONFIRMED', 22, 24, $3::timestamptz, $3::timestamptz FROM student_enrollments WHERE active_period @> $2::date`, epoch, s.clock.Now().Format(time.DateOnly), s.clock.Now())
 	if err := send(); code(err) != codes.FailedPrecondition {
 		t.Fatalf("nobody: %v", err)
+	}
+}
+
+// Two admins sending at once: the sends of an epoch run one after the other, so exactly one goes out and
+// the other is refused as recently sent.
+func TestSendPlanReminder_parallelSendsOnce(t *testing.T) {
+	s := newSite(t)
+	admin := plans.NewAdminService(s.svc)
+	office := s.staff(authz.RoleSchoolAdmin)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	send := func() error {
+		_, err := admin.SendPlanReminder(office, &epochsv1.SendPlanReminderRequest{IdempotencyKey: key(), EpochId: epoch})
+		return err
+	}
+	a, b := both(send, send)
+	if (a == nil) == (b == nil) {
+		t.Fatalf("exactly one send goes out: %v and %v", a, b)
+	}
+	refused := a
+	if a == nil {
+		refused = b
+	}
+	if code(refused) != codes.FailedPrecondition || status.Convert(refused).Message() != "recently_sent" {
+		t.Fatalf("the other is refused as recently sent: %v", refused)
+	}
+	if s.count(`SELECT count(*)::integer FROM plan_reminders`) != 1 {
+		t.Fatal("one reminder is recorded")
 	}
 }

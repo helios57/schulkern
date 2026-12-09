@@ -173,7 +173,9 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 					return err
 				}
 			}
-			touched[o.id] = o
+			if len(reqs) > 0 {
+				touched[o.id] = o
+			}
 			continue
 		}
 		order := Lottery(e.DrawSeed, o.id, students)

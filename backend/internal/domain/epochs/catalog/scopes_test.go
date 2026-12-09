@@ -6,8 +6,48 @@ import (
 	"testing"
 	"time"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
+
+// The coach in a student's circle is the one of the enrolment active today, not of a later one.
+func TestCircleOf_coachOfTodaysEnrolment(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	now := at(2026, time.October, 6, 9, 0)
+	var student, coach, other string
+	if err := s.pool.QueryRow(ctx, `
+		SELECT se.student_id::text, coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
+		JOIN classes c USING (class_id) WHERE se.active_period @> $1::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) IS NOT NULL
+		ORDER BY se.student_id LIMIT 1`, now.Format(time.DateOnly)).Scan(&student, &coach); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id <> $2::uuid ORDER BY user_id LIMIT 1`,
+		int32(authz.RoleTeacher), coach).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	// A later enrolment (the next school year) with another coach starts on 2030-01-01.
+	if _, err := s.pool.Exec(ctx, `
+		UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2030-01-01') WHERE student_id = $1::uuid AND active_period @> $2::date`,
+		student, now.Format(time.DateOnly)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
+		SELECT student_id, daterange('2030-01-01', NULL), grade, class_id, $2::uuid FROM student_enrollments
+		WHERE student_id = $1::uuid AND upper(active_period) = '2030-01-01'`, student, other); err != nil {
+		t.Fatal(err)
+	}
+	got, err := catalog.CircleOf(ctx, s.pool, now, student)
+	if err != nil || !slices.Contains(got, coach) || slices.Contains(got, other) {
+		t.Fatalf("today's coach %s, not the later %s: %v %v", coach, other, got, err)
+	}
+	// With no enrolment active today the latest one counts.
+	got, err = catalog.CircleOf(ctx, s.pool, at(2031, time.January, 5, 9, 0), student)
+	if err != nil || !slices.Contains(got, other) {
+		t.Fatalf("the latest enrolment's coach %s: %v %v", other, got, err)
+	}
+}
 
 func TestOfferingScopes(t *testing.T) {
 	s := newSite(t)
