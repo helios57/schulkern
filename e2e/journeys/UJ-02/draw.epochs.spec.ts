@@ -54,18 +54,27 @@ test.describe('UJ-02 the draw', () => {
       .filter((s) => s.email && !s.persona && s.status === 'ACTIVE' && !named.includes(s))
       .slice(0, 9);
     const students = [...named, ...others];
+    // First every student asks (API calls only), then the planners open four at a time: eleven pages
+    // loading at once overload a slow CI runner.
     const pages = new Map<string, Page>();
     await Promise.all(
       students.map(async (student) => {
         const page = await newPage();
         await signInByLink(page, server, mail, student.email);
         await askFor(page, server, world.offerings['robotik']!, toepfern);
-        await page.goto('/plan');
-        await expect(page.getByTestId('plan.grid')).toBeVisible();
-        await expect(option(page, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Platz angefragt');
         pages.set(student.email, page);
       }),
     );
+    for (let i = 0; i < students.length; i += 4) {
+      await Promise.all(
+        students.slice(i, i + 4).map(async (student) => {
+          const page = pages.get(student.email)!;
+          await page.goto('/plan');
+          await expect(page.getByTestId('plan.grid')).toBeVisible();
+          await expect(option(page, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Platz angefragt');
+        }),
+      );
+    }
     const coach = await newPage();
     await signIn(coach, server, mail, seed.roster.staff.find((s) => s.name === 'Simon Hunziker')!.email);
 
@@ -81,13 +90,11 @@ test.describe('UJ-02 the draw', () => {
     // 8 confirmed, 3 waitlisted: every open planner shows the result live, without a reload; the three are
     // enrolled in Töpfern, marked by the draw.
     const result = new Map<string, string>();
-    await Promise.all(
-      students.map(async (student) => {
-        const chip = option(pages.get(student.email)!, 'Robotik-Labor').getByTestId('plan.option.chip');
-        await expect(chip).toHaveText(/^(Bestätigt|Warteliste)$/);
-        result.set(student.email, await chip.innerText());
-      }),
-    );
+    for (const student of students) {
+      const chip = option(pages.get(student.email)!, 'Robotik-Labor').getByTestId('plan.option.chip');
+      await expect(chip).toHaveText(/^(Bestätigt|Warteliste)$/);
+      result.set(student.email, await chip.innerText());
+    }
     const waitlisted = students.filter((s) => result.get(s.email) === 'Warteliste');
     expect(students.filter((s) => result.get(s.email) === 'Bestätigt')).toHaveLength(8);
     expect(waitlisted).toHaveLength(3);
