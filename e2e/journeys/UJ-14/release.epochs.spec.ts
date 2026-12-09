@@ -58,7 +58,7 @@ async function noraWatches({
 }
 
 test.describe('UJ-14 released offerings are live', () => {
-  test('Freigeben: before it neither planner nor search list shows the draft; live, it appears at Mon W5 with Platz anfragen (max. 8) @UJ-14.S7', async ({
+  test('Freigeben: before it neither planner nor search list shows the draft; live, it appears at Mon W5 with Platz anfragen (max. 8) @UJ-14.S7 @phone', async ({
     page,
     server,
     mail,
