@@ -1,0 +1,381 @@
+package plans_test
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The places and the draw of slice 2B.5 (UJ-15.S10, E4, UJ-02.S16, E11) against a clone of the fixtures.
+
+func (s *site) students(n int) []string {
+	s.t.Helper()
+	rows, err := s.pool.Query(context.Background(), `SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT $1`, n)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			s.t.Fatal(err)
+		}
+		out = append(out, id)
+	}
+	if len(out) != n {
+		s.t.Fatalf("%d students with an account, want %d", len(out), n)
+	}
+	return out
+}
+
+func (s *site) closes() (epoch string, closes time.Time) {
+	s.t.Helper()
+	epoch = s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	e, err := catalog.Get(context.Background(), s.pool, epoch)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	_, closes = e.Window()
+	return epoch, closes
+}
+
+func (s *site) draw(at time.Time) error {
+	epoch, closes := s.closes()
+	s.clock.Set(at)
+	return s.svc.DrawJob(context.Background(), jobs.Job{Payload: jobPayload(s.t, s, epoch, closes)})
+}
+
+func (s *site) status(userID, offering string) (string, int) {
+	s.t.Helper()
+	var st string
+	var pos int
+	if err := s.pool.QueryRow(context.Background(), `
+		SELECT en.status, coalesce(en.draw_position, 0) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		JOIN students s ON s.student_id = pl.student_id WHERE s.user_id = $1::uuid AND en.offering_id = $2::uuid`, userID, offering).Scan(&st, &pos); err != nil {
+		s.t.Fatal(err)
+	}
+	return st, pos
+}
+
+func (s *site) count(sql string, args ...any) int {
+	s.t.Helper()
+	var n int
+	if err := s.pool.QueryRow(context.Background(), sql, args...).Scan(&n); err != nil {
+		s.t.Fatal(err)
+	}
+	return n
+}
+
+// UJ-15.E4 UJ-15.S10
+func TestAlternatives(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.students(1)[0])
+	robotik := s.offer("Töpfern", 2, 4, 4, 2, true)
+	alt := s.offer("Zeichnen", 2, 4, 4, 0, true)
+	other := s.offer("Englisch A2", 3, 2, 2, 0, true)
+	sameDayLater := s.offer("Theater", 2, 1, 1, 0, true)
+	draft := s.offer("Naturlehre: Wasser", 2, 4, 4, 0, false)
+
+	info, err := s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: robotik})
+	if err != nil || len(info.Alternatives) != 1 || info.Alternatives[0].OfferingId != alt {
+		t.Fatalf("the alternatives: %v %v", info.GetAlternatives(), err)
+	}
+	if info, _ := s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: alt}); len(info.Alternatives) != 0 {
+		t.Fatalf("an unlimited offering has no alternatives: %v", info.Alternatives)
+	}
+
+	// Another window, the offering itself, a draft and no ID are INVALID_ARGUMENT; the offering is not saved.
+	for _, bad := range []string{other, sameDayLater, robotik, draft, "x"} {
+		_, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: robotik, AlternativeOfferingId: bad})
+		if code(err) != codes.InvalidArgument {
+			t.Errorf("alternative %s: %v", bad, err)
+		}
+	}
+	asked, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: robotik, AlternativeOfferingId: alt})
+	if err != nil || asked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED || asked.Enrolment.AlternativeOfferingId != alt {
+		t.Fatalf("asked: %v %v", asked, err)
+	}
+	set := func(enrolment, alternative string) error {
+		_, err := s.svc.SetAlternative(nora, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: enrolment, AlternativeOfferingId: alternative})
+		return err
+	}
+	if err := set(asked.Enrolment.Id, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); got.Plan.Enrolments[0].AlternativeOfferingId != "" {
+		t.Fatalf("cleared: %v", got.Plan)
+	}
+	if err := set(asked.Enrolment.Id, alt); err != nil {
+		t.Fatal(err)
+	}
+	if code(set(asked.Enrolment.Id, other)) != codes.InvalidArgument || code(set(asked.Enrolment.Id, "x")) != codes.InvalidArgument ||
+		code(set("x", alt)) != codes.InvalidArgument || code(set(key(), alt)) != codes.NotFound {
+		t.Fatal("a wrong alternative or enrolment is refused")
+	}
+	// Once the student holds the alternative herself it is no alternative any more.
+	if _, err := s.enrol(nora, alt, ""); err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: robotik}); len(info.Alternatives) != 0 {
+		t.Fatalf("held: %v", info.Alternatives)
+	}
+	// Only a REQUESTED enrolment has one; after the window closes nothing changes.
+	confirmed, _ := s.enrol(nora, other, "")
+	if code(set(confirmed.Enrolment.Id, alt)) != codes.FailedPrecondition {
+		t.Fatal("a confirmed enrolment has no alternative")
+	}
+	_, closes := s.closes()
+	s.clock.Set(closes.Add(time.Minute))
+	if code(set(asked.Enrolment.Id, "")) != codes.FailedPrecondition {
+		t.Fatal("after the window")
+	}
+	s.clock.Set(time.Date(2026, 9, 1, 8, 0, 0, 0, closes.Location()))
+	if code(set(asked.Enrolment.Id, "")) != codes.FailedPrecondition {
+		t.Fatal("before the window")
+	}
+	if _, err := s.svc.SetAlternative(context.Background(), &epochsv1.SetAlternativeRequest{}); code(err) != codes.Unauthenticated {
+		t.Fatal("no session")
+	}
+	// Someone who is no student has no plan; a bad alternative ID or key is refused before anything is read.
+	teacher := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher)))
+	if _, err := s.svc.SetAlternative(teacher, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id}); code(err) != codes.PermissionDenied {
+		t.Fatalf("a teacher: %v", err)
+	}
+	if _, err := s.svc.SetAlternative(nora, &epochsv1.SetAlternativeRequest{IdempotencyKey: "x", EnrolmentId: asked.Enrolment.Id}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a bad key: %v", err)
+	}
+	if _, err := s.svc.SetAlternative(nora, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a bad alternative: %v", err)
+	}
+}
+
+// UJ-02.S16 UJ-15.S10
+func TestDraw(t *testing.T) {
+	s := newSite(t)
+	people := s.students(4)
+	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
+	alt := s.offer("Zeichnen", 2, 4, 4, 0, true)
+	fullAlt := s.offer("Theater", 2, 4, 4, 1, true)
+	for i, p := range people {
+		req := &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited}
+		switch i {
+		case 0, 1:
+			req.AlternativeOfferingId = alt
+		case 2:
+			req.AlternativeOfferingId = fullAlt
+		}
+		if _, err := s.svc.Enrol(s.as(p), req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A student of fullAlt takes its only place first, so it is full at the draw.
+	if _, err := s.svc.Enrol(s.as(s.students(5)[4]), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: fullAlt}); err != nil {
+		t.Fatal(err)
+	}
+	epoch, closes := s.closes()
+	if err := catalog.ScheduleDraw(context.Background(), s.pool, s.clock.Now(), epoch, mustDates(t, s, epoch)); err != nil {
+		t.Fatal(err)
+	}
+	// An earlier instant, a window that moved since and a payload that cannot be read do nothing.
+	if err := s.draw(closes.Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.svc.DrawJob(context.Background(), jobs.Job{Payload: jobPayload(t, s, epoch, closes.Add(time.Hour))}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.svc.DrawJob(context.Background(), jobs.Job{Payload: []byte{0xff}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.svc.DrawJob(context.Background(), jobs.Job{Payload: jobPayload(t, s, "00000000-0000-0000-0000-000000000000", closes)}); err != nil {
+		t.Fatal(err)
+	}
+	if s.count(`SELECT count(*) FROM draw_runs`) != 0 {
+		t.Fatal("drawn too early")
+	}
+	if err := s.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1 place for 4 requests; the other three are waitlisted in lottery order.
+	var confirmed, waitlisted []string
+	order := map[string]int{}
+	for _, p := range people {
+		st, pos := s.status(p, limited)
+		order[p] = pos
+		if st == "CONFIRMED" {
+			confirmed = append(confirmed, p)
+		} else if st == "WAITLISTED" {
+			waitlisted = append(waitlisted, p)
+		}
+	}
+	if len(confirmed) != 1 || len(waitlisted) != 3 {
+		t.Fatalf("confirmed %d, waitlisted %d", len(confirmed), len(waitlisted))
+	}
+	for _, p := range waitlisted {
+		if order[p] < 2 {
+			t.Errorf("a waitlisted student at position %d", order[p])
+		}
+	}
+	if s.count(`SELECT requests * 10 + places FROM draw_runs WHERE offering_id = $1::uuid`, limited) != 41 || s.count(`SELECT count(*) FROM draw_runs`) != 2 {
+		t.Fatal("the run rows")
+	}
+	// The waitlisted who named a free alternative are in it, marked by the draw; they stay waitlisted.
+	for _, p := range waitlisted {
+		i := slices.Index(people, p)
+		got, err := s.svc.GetPlan(s.as(p), &epochsv1.GetPlanRequest{EpochId: epoch})
+		if err != nil {
+			t.Fatal(err)
+		}
+		held := map[string]*epochsv1.Enrolment{}
+		for _, en := range got.Plan.Enrolments {
+			held[en.OfferingId] = en
+		}
+		w := held[limited]
+		if w.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED || !w.Drawn || w.WaitlistPosition < 1 || w.WaitlistPosition > 3 {
+			t.Errorf("the waitlisted: %v", w)
+		}
+		if i < 2 {
+			m := held[alt]
+			if m == nil || m.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !m.MovedByDraw || m.Drawn {
+				t.Errorf("the move of %d: %v", i, m)
+			}
+		}
+		if i == 2 && held[fullAlt] != nil {
+			t.Error("moved into a full offering")
+		}
+	}
+	for _, p := range confirmed {
+		got, _ := s.svc.GetPlan(s.as(p), &epochsv1.GetPlanRequest{EpochId: epoch})
+		if !got.Plan.Enrolments[0].Drawn || got.Plan.Enrolments[0].MovedByDraw {
+			t.Errorf("a confirmed one: %v", got.Plan.Enrolments)
+		}
+	}
+	// Everyone concerned was told once; the coach only of a student left without a place or an alternative.
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = ANY($2::uuid[])`, plans.KindDrawResult, people); n != 4 {
+		t.Fatalf("%d notices to the students", n)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindDrawResult); n < 4 {
+		t.Fatalf("%d result notices", n)
+	}
+	unplaced := 0
+	for _, p := range waitlisted {
+		if slices.Index(people, p) >= 2 {
+			unplaced++
+		}
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindDrawUnplaced); n != unplaced {
+		t.Fatalf("%d coach notices, want %d", n, unplaced)
+	}
+	// The same job again changes nothing.
+	before := s.count(`SELECT count(*) FROM notifications`)
+	if err := s.draw(closes.Add(time.Hour)); err != nil || s.count(`SELECT count(*) FROM notifications`) != before {
+		t.Fatalf("a second run: %v", err)
+	}
+
+	// Once drawn, a window that is extended takes a free place directly and waitlists a full offering at the end.
+	if _, err := s.pool.Exec(context.Background(), `UPDATE epochs SET enrolment_window = tstzrange(lower(enrolment_window), upper(enrolment_window) + interval '3 days') WHERE number = 2`); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Set(closes.Add(time.Hour))
+	late := s.students(9)[8]
+	req := &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited, AlternativeOfferingId: alt}
+	got, err := s.svc.Enrol(s.as(late), req)
+	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED || got.Enrolment.WaitlistPosition != 4 {
+		t.Fatalf("a late request in a full offering: %v %v", got, err)
+	}
+	// An offering released later is drawn by the next job (the new closing instant) with no requests.
+	free := s.offer("Französisch B1", 3, 2, 2, 2, true)
+	if err := s.draw(closes.Add(72 * time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Set(closes.Add(time.Hour))
+	if got, err := s.svc.Enrol(s.as(late), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: free}); err != nil ||
+		got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
+		t.Fatalf("a free place of a drawn offering: %v %v", got, err)
+	}
+}
+
+func mustDates(t *testing.T, s *site, epoch string) catalog.Dates {
+	t.Helper()
+	e, err := catalog.Get(context.Background(), s.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e.Dates
+}
+
+// UJ-02.E11: the order depends on the seed and on the offering, never on the order the IDs come in.
+func TestLottery(t *testing.T) {
+	students := []string{
+		"0197c4f0-0000-7000-8000-000000000001", "0197c4f0-0000-7000-8000-000000000002", "0197c4f0-0000-7000-8000-000000000003",
+		"0197c4f0-0000-7000-8000-000000000004", "0197c4f0-0000-7000-8000-000000000005", "0197c4f0-0000-7000-8000-000000000006",
+	}
+	offering := "0197c4f0-0000-7000-8000-0000000000a1"
+	first := plans.Lottery(42, offering, students)
+	reversed := plans.Lottery(42, offering, []string{students[5], students[4], students[3], students[2], students[1], students[0]})
+	if !slices.Equal(first, reversed) {
+		t.Fatalf("the input order matters: %v %v", first, reversed)
+	}
+	if slices.Equal(first, plans.Lottery(43, offering, students)) {
+		t.Fatal("another seed gives the same order")
+	}
+	if slices.Equal(first, plans.Lottery(42, "0197c4f0-0000-7000-8000-0000000000a2", students)) {
+		t.Fatal("another offering gives the same order")
+	}
+	if len(students) != 6 || students[0] != "0197c4f0-0000-7000-8000-000000000001" {
+		t.Fatal("the input was changed")
+	}
+}
+
+// The texts of the draw notices: the student herself, a guardian by first name, the coach by full name.
+func TestDrawRenderers(t *testing.T) {
+	r := plans.DrawRenderers()
+	student := func(own, guardian bool) *notify.Student {
+		return &notify.Student{FirstName: "Olivia", LastName: "Nyffeler", Sight: authz.StudentSight{Own: own, Guardian: guardian}}
+	}
+	view := func(kind, outcome string, st *notify.Student) notify.View {
+		return notify.View{Kind: kind, Student: st, Params: notify.Params{Before: outcome, After: "Robotik-Labor", Message: "Töpfern"}}
+	}
+	for _, c := range []struct {
+		outcome string
+		st      *notify.Student
+		want    string
+	}{
+		{"confirmed", student(true, false), "Du hast bei der Ziehung einen Platz in «Robotik-Labor» bekommen."},
+		{"confirmed", student(false, true), "Olivia hat bei der Ziehung"},
+		{"waitlisted", student(true, false), "Du bist bei der Ziehung auf der Warteliste von «Robotik-Labor»."},
+		{"waitlisted", student(false, false), "Olivia Nyffeler ist bei der Ziehung"},
+		{"moved", student(true, false), "stattdessen in «Töpfern» eingeschrieben"},
+		{"moved", student(false, true), "Olivia ist bei der Ziehung"},
+	} {
+		got := r[plans.KindDrawResult].Render(i18n.DeCH, view(plans.KindDrawResult, c.outcome, c.st))
+		if !strings.Contains(got.What, c.want) || got.Topic != "Ergebnis der Ziehung" || got.Link != "/plan" {
+			t.Errorf("%s: %+v", c.outcome, got)
+		}
+	}
+	if got := r[plans.KindDrawResult].Render(i18n.DeCH, view(plans.KindDrawResult, "other", student(true, false))); got.What != "" {
+		t.Errorf("an unknown outcome: %+v", got)
+	}
+	if got := r[plans.KindDrawResult].Render(i18n.DeCH, view(plans.KindDrawResult, "confirmed", nil)); got.What != "" {
+		t.Errorf("no student: %+v", got)
+	}
+	if got := r[plans.KindDrawUnplaced].Render(i18n.DeCH, view(plans.KindDrawUnplaced, "", student(false, false))); !strings.Contains(got.What, "Olivia Nyffeler hat bei der Ziehung keinen Platz in «Robotik-Labor»") {
+		t.Errorf("the coach: %+v", got)
+	}
+	if got := r[plans.KindDrawUnplaced].Render(i18n.DeCH, view(plans.KindDrawUnplaced, "", nil)); got.What != "" {
+		t.Errorf("the coach without a student: %+v", got)
+	}
+}

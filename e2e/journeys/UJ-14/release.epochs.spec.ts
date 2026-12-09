@@ -229,6 +229,7 @@ test.describe('UJ-14 released offerings are live', () => {
           offeringId,
           replaceEnrolmentId: '',
           studentNote: '',
+          alternativeOfferingId: '',
         }),
       );
       await expect(enrol).rejects.toMatchObject({ code: GrpcStatus.NOT_FOUND });

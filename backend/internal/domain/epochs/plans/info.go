@@ -86,6 +86,9 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if out.Rules, err = rulesFor(ctx, s.pool, student, moduleID, e, catalog.Day(now)); err != nil {
 		return nil, s.done("evaluating the rules", err)
 	}
+	if out.Alternatives, err = alternativesFor(ctx, s.pool, student, req.GetOfferingId()); err != nil {
+		return nil, s.done("listing the alternatives", err)
+	}
 	_, closes := e.Window()
 	out.Warnings = warningsOf(out.Rules, len(out.ClashWith) > 0, !now.Before(closes))
 	return out, nil
@@ -110,7 +113,15 @@ func rulesFor(ctx context.Context, db interface {
 		              JOIN epochs pe ON pe.epoch_id = mo.epoch_id
 		              WHERE pl.student_id = $1::uuid AND mo.module_id = r.requires_module_id AND en.status = 'CONFIRMED'
 		                AND upper(pe.active_period) <= lower((SELECT active_period FROM epochs WHERE epoch_id = $2::uuid)))
-		         ELSE false END
+		         ELSE false END,
+		       CASE r.kind WHEN 'PREREQUISITE' THEN coalesce((
+		              SELECT max(pe.number) FROM enrolments en
+		              JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		              JOIN module_offerings mo ON mo.offering_id = en.offering_id
+		              JOIN epochs pe ON pe.epoch_id = mo.epoch_id
+		              WHERE pl.student_id = $1::uuid AND mo.module_id = r.requires_module_id AND en.status = 'CONFIRMED'
+		                AND upper(pe.active_period) <= lower((SELECT active_period FROM epochs WHERE epoch_id = $2::uuid))), 0)
+		         ELSE 0 END
 		FROM module_rules r LEFT JOIN modules q ON q.module_id = r.requires_module_id
 		WHERE r.module_id = $4::uuid
 		ORDER BY CASE r.kind WHEN 'GRADE_RANGE' THEN 0 WHEN 'PREREQUISITE' THEN 1 ELSE 2 END, lower(q.title), q.code`,
@@ -126,7 +137,7 @@ func rulesFor(ctx context.Context, db interface {
 		var kind string
 		c := &epochsv1.RuleCheck{Rule: &epochsv1.ModuleRule{}}
 		m := c.Rule
-		err := r.Scan(&kind, &m.GradeFrom, &m.GradeTo, &m.RequiredModuleId, &m.RequiredModuleTitle, &m.RequiredModuleCode, &c.Met)
+		err := r.Scan(&kind, &m.GradeFrom, &m.GradeTo, &m.RequiredModuleId, &m.RequiredModuleTitle, &m.RequiredModuleCode, &c.Met, &c.MetEpoch)
 		m.Kind = kinds[kind]
 		return c, err
 	})

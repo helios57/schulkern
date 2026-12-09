@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Enrolment, EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -29,7 +29,9 @@ interface Option {
   limit: string;
   topic: string;
   on: boolean;
-  chip: { key: I18nKey; tone: 'accent' | 'warn' } | undefined;
+  chip: { key: I18nKey; tone: 'accent' | 'warn' | 'ok'; title?: string } | undefined;
+  /** The offerings the student waits on the waitlist of while this one holds her place (UJ-02.S16). */
+  waitlist: string;
   /** The window holds more than one choice (UJ-15.E14). */
   doubled: boolean;
 }
@@ -157,7 +159,8 @@ export class PlannerPage {
 
   private async load(): Promise<void> {
     try {
-      const grid = await this.api.grid();
+      // A reload keeps the epoch on the screen: the window of the epoch to plan moves on when one closes.
+      const grid = await this.api.grid(this.model()?.grid.epoch?.id ?? '');
       const plan = (await this.api.plan(grid.epoch?.id ?? '')).plan;
       if (plan) this.model.set(new PlanModel(grid, plan));
       this.failed.set(false);
@@ -208,7 +211,7 @@ export class PlannerPage {
     const kind = study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind);
     const held = cell.held.find((h) => h.offering.id === o.id);
     const on = !!held;
-    const status = held?.enrolment.status;
+    const waiting = cell.waiting.find((h) => h.offering.id === o.id);
     return {
       offering: o,
       title: offeringTitle(o),
@@ -220,15 +223,28 @@ export class PlannerPage {
           : '',
       topic: f?.topic ? this.i18n.t('plan.topic', { topic: f.topic }) : '',
       on,
-      chip: on
-        ? status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED
-          ? { key: 'plan.asked', tone: 'accent' }
-          : status === EnrolmentStatus.ENROLMENT_STATUS_PENDING
-            ? { key: 'plan.waiting', tone: 'warn' }
-            : undefined
-        : undefined,
+      chip: this.chipOf(held?.enrolment, !!waiting, o),
+      waitlist: on ? cell.waiting.map((w) => offeringTitle(w.offering)).join(', ') : '',
       doubled: on && cell.held.length > 1,
     };
+  }
+
+  /** The state chip of a choice: asked, waiting for a decision, the draw's result or the waitlist. */
+  private chipOf(en: Enrolment | undefined, waitlisted: boolean, o: Offering): Option['chip'] {
+    if (waitlisted) return { key: 'plan.waitlisted', tone: 'warn' };
+    switch (en?.status) {
+      case EnrolmentStatus.ENROLMENT_STATUS_REQUESTED:
+        return { key: 'plan.asked', tone: 'accent' };
+      case EnrolmentStatus.ENROLMENT_STATUS_PENDING:
+        return { key: 'plan.waiting', tone: 'warn' };
+      case EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED:
+        return { key: 'plan.waitlisted', tone: 'warn' };
+      case EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED:
+        if (en.movedByDraw) return { key: 'plan.moved', tone: 'ok', title: offeringTitle(o) };
+        return en.drawn ? { key: 'plan.confirmed', tone: 'ok' } : undefined;
+      default:
+        return undefined;
+    }
   }
 
   /**

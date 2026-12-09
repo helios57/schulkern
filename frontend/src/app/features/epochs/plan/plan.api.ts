@@ -7,6 +7,7 @@ import {
   GetPlanResponse,
   GetWeekGridResponse,
   PlanServiceDefinition,
+  SetAlternativeResponse,
   SearchOfferingsRequest,
   SearchOfferingsResponse,
   WithdrawResponse,
@@ -43,9 +44,10 @@ export class PlanApi {
     });
   }
 
-  grid(): Promise<GetWeekGridResponse> {
+  /** The grid of an epoch; without one the epoch to plan. */
+  grid(epochId = ''): Promise<GetWeekGridResponse> {
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.getWeekGrid, { studentId: '', epochId: '' }),
+      this.transport.request(this.service, this.service.methods.getWeekGrid, { studentId: '', epochId }),
     );
   }
 
@@ -83,6 +85,7 @@ export class PlanApi {
     offeringId: string,
     replaceEnrolmentId: string,
     studentNote = '',
+    alternativeOfferingId = '',
   ): Promise<EnrolResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.enrol, {
@@ -91,6 +94,23 @@ export class PlanApi {
         offeringId,
         replaceEnrolmentId,
         studentNote,
+        alternativeOfferingId,
+      }),
+    );
+  }
+
+  /** Names, changes or clears (empty) the alternative of a REQUESTED enrolment. */
+  setAlternative(
+    idempotencyKey: string,
+    enrolmentId: string,
+    alternativeOfferingId: string,
+  ): Promise<SetAlternativeResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setAlternative, {
+        idempotencyKey,
+        studentId: '',
+        enrolmentId,
+        alternativeOfferingId,
       }),
     );
   }

@@ -1,0 +1,324 @@
+package plans
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// The draw (slice 2B.5; REQ-CUST-ACAD-009; UJ-15.S10, UJ-02.S16, E11; DATA-MODEL §4, "Places"): one job
+// at the close of an epoch's enrolment window, in one transaction, with no RPC to start, preview or
+// repeat it. Step 1, for every limited released offering without a draw_runs row, in the order of
+// their ID: the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), the free
+// places go to the first ones, the others are WAITLISTED in that order. Step 2, for the waitlisted
+// enrolments in the order (offering ID, lottery position): the student moves to the alternative she
+// named when it has a free place; otherwise her coach is told. The result is told to the family.
+
+// The notices of the draw: the result to the student and her guardians, a student left without a place
+// to her coach.
+const (
+	KindDrawResult   = "epochs.draw_result"
+	KindDrawUnplaced = "epochs.draw_unplaced"
+)
+
+// The outcomes a result notice carries in Params.Before.
+const (
+	outcomeConfirmed  = "confirmed"
+	outcomeWaitlisted = "waitlisted"
+	outcomeMoved      = "moved"
+)
+
+// Lottery orders students for one offering: by sha256(seed ‖ offering ID ‖ student ID), the seed as
+// eight bytes big-endian and the IDs as their 16 bytes. The same seed and input give the same order.
+func Lottery(seed int64, offeringID string, studentIDs []string) []string {
+	key := func(student string) [sha256.Size]byte {
+		b := binary.BigEndian.AppendUint64(nil, uint64(seed))
+		b = append(b, idBytes(offeringID)...)
+		return sha256.Sum256(append(b, idBytes(student)...))
+	}
+	out := slices.Clone(studentIDs)
+	slices.SortFunc(out, func(a, b string) int {
+		ka, kb := key(a), key(b)
+		return bytes.Compare(ka[:], kb[:])
+	})
+	return out
+}
+
+func idBytes(id string) []byte {
+	b, _ := hex.DecodeString(strings.ReplaceAll(id, "-", ""))
+	return b
+}
+
+// request is a REQUESTED enrolment in the draw of an offering.
+type request struct {
+	enrolment, student, alternative string
+}
+
+// limited is a limited offering of the draw.
+type limited struct {
+	id, title, personal, module string
+	max                         int
+	version                     int64
+}
+
+// waitlisted is a student the draw left without a place, with the run that decided it.
+type waitlisted struct {
+	request
+	offering, run string
+}
+
+// DrawJob is the handler of catalog.JobDraw. A job for a window that was moved since, or one that has
+// not closed yet, does nothing; an offering that has its draw_runs row is never drawn again.
+func (s *Service) DrawJob(ctx context.Context, job jobs.Job) error {
+	epochID, closes, ok := catalog.OpenPayload(job.Payload)
+	if !ok {
+		s.log.Error("plans: a draw job cannot be read", "class", "payload")
+		return nil
+	}
+	now := s.clock.Now()
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		e, err := catalog.Get(ctx, tx, epochID)
+		if err != nil {
+			return nil // the epoch is gone
+		}
+		if _, until := e.Window(); !until.Equal(closes) || now.Before(until) {
+			return nil
+		}
+		return s.draw(ctx, tx, now, e)
+	})
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	return nil
+}
+
+func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {
+	rows, err := tx.Query(ctx, `
+		SELECT o.offering_id::text, o.max_participants, m.title || coalesce(' · ' || o.group_label, ''),
+		       coalesce(o.personal_for_student_id::text, ''), o.row_version, o.module_id::text
+		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED' AND o.max_participants > 0
+		  AND NOT EXISTS (SELECT 1 FROM draw_runs d WHERE d.offering_id = o.offering_id)
+		ORDER BY o.offering_id FOR UPDATE OF o`, e.ID)
+	if err != nil {
+		return err
+	}
+	todo, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (l limited, err error) {
+		err = r.Scan(&l.id, &l.max, &l.title, &l.personal, &l.version, &l.module)
+		return l, err
+	})
+	if err != nil {
+		return err
+	}
+	titles := map[string]string{}
+	var lost []waitlisted
+	b := notify.NewBatch("", now)
+	touched := map[string]limited{}
+	for _, o := range todo {
+		titles[o.id] = o.title
+		reqRows, err := tx.Query(ctx, `
+			SELECT en.enrolment_id::text, pl.student_id::text, coalesce(en.alternative_offering_id::text, '')
+			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			WHERE en.offering_id = $1::uuid AND en.status = 'REQUESTED' ORDER BY en.enrolment_id FOR UPDATE OF en`, o.id)
+		if err != nil {
+			return err
+		}
+		reqs, err := pgx.CollectRows(reqRows, func(r pgx.CollectableRow) (q request, err error) {
+			err = r.Scan(&q.enrolment, &q.student, &q.alternative)
+			return q, err
+		})
+		if err != nil {
+			return err
+		}
+		var taken int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, o.id).Scan(&taken); err != nil {
+			return err
+		}
+		places := max(0, o.max-taken)
+		byStudent := map[string]request{}
+		students := make([]string, 0, len(reqs))
+		for _, q := range reqs {
+			byStudent[q.student] = q
+			students = append(students, q.student)
+		}
+		order := Lottery(e.DrawSeed, o.id, students)
+
+		// The checksum covers the offering and the order with each outcome, nothing else.
+		sum := sha256.New()
+		sum.Write([]byte(o.id))
+		for i, st := range order {
+			if i < places {
+				sum.Write([]byte("\n" + st + ":C"))
+			} else {
+				sum.Write([]byte("\n" + st + ":W"))
+			}
+		}
+		var run string
+		if err := tx.QueryRow(ctx, `
+			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6) RETURNING draw_run_id::text`,
+			e.ID, o.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil))).Scan(&run); err != nil {
+			return err
+		}
+		for i, st := range order {
+			q := byStudent[st]
+			state, outcome := Confirmed, outcomeConfirmed
+			if i >= places {
+				state, outcome = Waitlisted, outcomeWaitlisted
+				lost = append(lost, waitlisted{request: q, offering: o.id, run: run})
+			}
+			if _, err := tx.Exec(ctx, `
+				UPDATE enrolments SET status = $2, draw_run_id = $3::uuid, draw_position = $4, updated_at = $5, row_version = row_version + 1
+				WHERE enrolment_id = $1::uuid`, q.enrolment, state, run, i+1, now); err != nil {
+				return err
+			}
+			if outcome == outcomeConfirmed {
+				if err := s.tellFamily(ctx, tx, b, now, st, outcome, o.title, ""); err != nil {
+					return err
+				}
+			}
+		}
+		touched[o.id] = o
+	}
+
+	// Step 2: the waitlisted move to the alternative they named, in the order of the offerings and the
+	// lottery; a student without a place there is listed for her coach.
+	slices.SortStableFunc(lost, func(a, c waitlisted) int { return strings.Compare(a.offering, c.offering) })
+	for _, w := range lost {
+		title := titles[w.offering]
+		moved, altTitle, err := s.moveToAlternative(ctx, tx, now, w)
+		if err != nil {
+			return err
+		}
+		if moved {
+			if err := s.tellFamily(ctx, tx, b, now, w.student, outcomeMoved, title, altTitle); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := s.tellFamily(ctx, tx, b, now, w.student, outcomeWaitlisted, title, ""); err != nil {
+			return err
+		}
+		coach, err := coachOf(ctx, tx, w.student)
+		if err != nil {
+			return err
+		}
+		if coach != "" {
+			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindDrawUnplaced, SubjectKind: notify.SubjectStudent, SubjectID: w.student,
+				Params: notify.Params{After: title}}, coach); err != nil {
+				return err
+			}
+		}
+	}
+
+	// The planners and offering pages of everyone who can see an offering load again.
+	for id, o := range touched {
+		if err := offeringChanged(ctx, tx, now, id, o.module, e.ID, o.personal, o.version); err != nil {
+			return err
+		}
+	}
+	return b.Close(ctx, tx)
+}
+
+// moveToAlternative enrols the waitlisted student in the alternative she named when it is a released
+// offering of the epoch she is not active in and has a free place (no maximum, or fewer confirmed than
+// the maximum). The enrolment on the waitlist stays. It reports the alternative's title.
+func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Time, w waitlisted) (bool, string, error) {
+	if w.alternative == "" {
+		return false, "", nil
+	}
+	var title, plan string
+	var max, taken int
+	var active bool
+	err := tx.QueryRow(ctx, `
+		SELECT m.title || coalesce(' · ' || a.group_label, ''), coalesce(a.max_participants, 0),
+		       (SELECT count(*) FROM enrolments c WHERE c.offering_id = a.offering_id AND c.status = 'CONFIRMED')::integer,
+		       pl.plan_id::text,
+		       EXISTS (SELECT 1 FROM enrolments x WHERE x.plan_id = pl.plan_id AND x.offering_id = a.offering_id AND x.status <> 'CANCELLED')
+		FROM module_offerings a JOIN modules m ON m.module_id = a.module_id
+		JOIN module_offerings o ON o.offering_id = $1::uuid
+		JOIN enrolments en ON en.enrolment_id = $2::uuid JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE a.offering_id = $3::uuid AND a.status = 'RELEASED' AND a.epoch_id = o.epoch_id
+		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = pl.student_id)`,
+		w.offering, w.enrolment, w.alternative).Scan(&title, &max, &taken, &plan, &active)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, "", nil
+	}
+	if err != nil {
+		return false, "", err
+	}
+	if active || (max > 0 && taken >= max) {
+		return false, "", nil
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO enrolments (plan_id, offering_id, status, warnings, draw_run_id, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, 'CONFIRMED', '{}', $3::uuid, $4, $4)
+		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = 'CONFIRMED', warnings = '{}', student_note = NULL,
+		       cancelled_at = NULL, cancel_reason = NULL, draw_run_id = EXCLUDED.draw_run_id,
+		       draw_position = NULL, alternative_offering_id = NULL, updated_at = EXCLUDED.updated_at,
+		       row_version = enrolments.row_version + 1`, plan, w.alternative, w.run, now); err != nil {
+		return false, "", err
+	}
+	return true, title, nil
+}
+
+// tellFamily writes the result of the draw to the student (when she has an account) and her guardians
+// (custody or academic view, not info-only), one notice each; the neutral email follows with the batch.
+func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, outcome, title, alt string) error {
+	rows, err := tx.Query(ctx, `
+		SELECT u FROM (
+		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
+		    UNION SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+		          WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
+		WHERE u IS NOT NULL ORDER BY u`, student, now.In(clock.Zurich).Format(time.DateOnly))
+	if err != nil {
+		return err
+	}
+	people, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindDrawResult, SubjectKind: notify.SubjectStudent, SubjectID: student,
+		Params: notify.Params{Before: outcome, After: title, Message: alt}}, people...)
+	return err
+}
+
+// coachOf is the coach of the student (the class teacher when she has none), "" for none.
+func coachOf(ctx context.Context, tx pgx.Tx, student string) (string, error) {
+	var coach *string
+	err := tx.QueryRow(ctx, `
+		SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
+		JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid
+		ORDER BY lower(se.active_period) DESC LIMIT 1`, student).Scan(&coach)
+	if errors.Is(err, pgx.ErrNoRows) || coach == nil {
+		return "", nil
+	}
+	return *coach, err
+}
+
+// offeringChanged tells everyone who sees the offering that its places changed.
+func offeringChanged(ctx context.Context, tx pgx.Tx, now time.Time, id, module, epoch, personal string, version int64) error {
+	scopes, err := catalog.OfferingScopes(ctx, tx, now, id, false, personal)
+	if err != nil {
+		return err
+	}
+	payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: id, ModuleId: module, EpochId: epoch})
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: offerings.EventType, EntityID: id, RowVersion: version, Payload: payload})
+}

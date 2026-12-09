@@ -18,6 +18,8 @@ export interface Cell {
   enrolment: Enrolment | undefined;
   /** Every choice of the plan that holds this window: more than one is a double booking (UJ-15.E14). */
   held: readonly { offering: Offering; enrolment: Enrolment }[];
+  /** Waitlisted enrolments of a window another choice holds: the student waits there and sits in the other (UJ-02.S16). */
+  waiting: readonly { offering: Offering; enrolment: Enrolment }[];
   /** The choice started in an earlier window and covers this one. */
   covered: boolean;
 }
@@ -51,12 +53,16 @@ export class PlanModel {
     return this.grid.windows
       .filter((w) => w.weekday === weekday)
       .map((window) => {
-        const held = active.filter(
+        const here = active.filter(
           (a) =>
             a.offering.fields?.weekday === weekday &&
             (a.offering.fields?.firstWindow ?? 0) <= window.position &&
             window.position <= (a.offering.fields?.lastWindow ?? 0),
         );
+        // A waitlisted place is no choice of the window while another enrolment holds it.
+        const placed = here.filter((a) => a.enrolment.status !== EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED);
+        const held = placed.length > 0 ? placed : here;
+        const waiting = placed.length > 0 ? here.filter((a) => !placed.includes(a)) : [];
         return {
           window,
           options: this.grid.offerings.filter(
@@ -65,6 +71,7 @@ export class PlanModel {
           chosen: held[0]?.offering,
           enrolment: held[0]?.enrolment,
           held,
+          waiting,
           covered: held.length > 0 && held.every((h) => (h.offering.fields?.firstWindow ?? 0) < window.position),
         };
       });

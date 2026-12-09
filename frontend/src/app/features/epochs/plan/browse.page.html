@@ -32,10 +32,10 @@
           ><span class="sk-only-phone">{{ i18n.t('plan.ws.short') }}</span
           ><span class="sk-only-desk">{{ i18n.t('plan.ws.long') }}</span></span
         >
-        <span class="sk-sm sk-muted sk-num sk-pl-target">{{ target() }}</span>
+        <span class="sk-sm sk-muted sk-num sk-pl-target" data-e2e="browse.target">{{ target() }}</span>
       </div>
       <div class="sk-meter"><span [style.width.%]="percent()"></span></div>
-      <div class="sk-xs sk-muted sk-only-desk" role="status">{{ hint() }}</div>
+      <div class="sk-xs sk-muted sk-only-desk" role="status" data-e2e="browse.hint">{{ hint() }}</div>
     </div>
   </section>
 

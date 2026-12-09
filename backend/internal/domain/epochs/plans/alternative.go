@@ -1,0 +1,149 @@
+package plans
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// The alternative of a place asked for (slice 2B.5; UJ-15.S10, E4): the offering the draw moves a
+// student to when it leaves her on the waitlist. It stands in for the same time: a released offering of
+// the epoch on the same weekday whose real times overlap, which the student may see and is not in yet.
+
+type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// alternativesFor lists the alternatives of a limited offering for the student.
+func alternativesFor(ctx context.Context, db querier, studentID, offeringID string) ([]*epochsv1.Alternative, error) {
+	rows, err := db.Query(ctx, `
+		SELECT a.offering_id::text, m.title || coalesce(' · ' || a.group_label, ''), coalesce((a.workload_ws * 10)::integer, 0),
+		       coalesce(a.max_participants, 0)
+		FROM module_offerings o
+		LEFT JOIN time_windows ofw ON ofw.weekday = o.weekday AND ofw.position = o.first_window
+		LEFT JOIN time_windows olw ON olw.weekday = o.weekday AND olw.position = o.last_window
+		JOIN module_offerings a ON a.epoch_id = o.epoch_id AND a.offering_id <> o.offering_id AND a.status = 'RELEASED' AND a.weekday = o.weekday
+		LEFT JOIN time_windows afw ON afw.weekday = a.weekday AND afw.position = a.first_window
+		LEFT JOIN time_windows alw ON alw.weekday = a.weekday AND alw.position = a.last_window
+		JOIN modules m ON m.module_id = a.module_id
+		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED' AND o.max_participants > 0
+		  AND coalesce(o.starts_at, ofw.starts_at) < coalesce(a.ends_at, alw.ends_at)
+		  AND coalesce(a.starts_at, afw.starts_at) < coalesce(o.ends_at, olw.ends_at)
+		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = $2::uuid)
+		  AND NOT EXISTS (SELECT 1 FROM enrolments x JOIN epoch_plans pl ON pl.plan_id = x.plan_id
+		                  WHERE pl.student_id = $2::uuid AND x.offering_id = a.offering_id AND x.status <> 'CANCELLED')
+		ORDER BY m.title, a.group_label, a.offering_id`, offeringID, studentID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Alternative, error) {
+		var a epochsv1.Alternative
+		return &a, r.Scan(&a.OfferingId, &a.Title, &a.WorkloadTenths, &a.MaxParticipants)
+	})
+}
+
+// checkAlternative is INVALID_ARGUMENT unless the offering is one of the alternatives of the other.
+func checkAlternative(ctx context.Context, db querier, studentID, offeringID, alternative string) error {
+	if !isUUID(alternative) {
+		return status.Error(codes.InvalidArgument, "alternative_offering_id")
+	}
+	list, err := alternativesFor(ctx, db, studentID, offeringID)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(list, func(a *epochsv1.Alternative) bool { return a.OfferingId == alternative }) {
+		return status.Error(codes.InvalidArgument, "alternative_offering_id")
+	}
+	return nil
+}
+
+// afterDraw is the state of a place asked for in a limited offering whose draw has run already (the
+// window was extended): a free place is CONFIRMED, a full offering WAITLISTED at the end of its list
+// (the position is returned); without a draw the place is REQUESTED until the draw.
+func afterDraw(ctx context.Context, db querier, offeringID string, max int) (string, int, error) {
+	var ran bool
+	var confirmed, last int
+	err := db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid),
+		       (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED')::integer,
+		       coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`,
+		offeringID).Scan(&ran, &confirmed, &last)
+	switch {
+	case err != nil:
+		return "", 0, err
+	case !ran:
+		return Requested, 0, nil
+	case confirmed < max:
+		return Confirmed, 0, nil
+	default:
+		return Waitlisted, last + 1, nil
+	}
+}
+
+// SetAlternative names, changes or clears the alternative of a REQUESTED enrolment inside the window.
+func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternativeRequest) (*epochsv1.SetAlternativeResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetEnrolmentId()) {
+		return nil, status.Error(codes.InvalidArgument, "enrolment_id")
+	}
+	if a := req.GetAlternativeOfferingId(); a != "" && !isUUID(a) {
+		return nil, status.Error(codes.InvalidArgument, "alternative_offering_id")
+	}
+	out := &epochsv1.SetAlternativeResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetAlternative", out, func(tx pgx.Tx, now time.Time) error {
+		student, err := studentOf(ctx, tx, p, req.GetStudentId())
+		if err != nil {
+			return err
+		}
+		var epochID, offeringID, state string
+		err = tx.QueryRow(ctx, `
+			SELECT pl.epoch_id::text, en.offering_id::text, en.status FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
+			req.GetEnrolmentId(), student).Scan(&epochID, &offeringID, &state)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return status.Error(codes.NotFound, "enrolment")
+		}
+		if err != nil {
+			return err
+		}
+		if state != Requested {
+			return status.Error(codes.FailedPrecondition, "not_requested")
+		}
+		e, err := epochOf(ctx, tx, now, epochID)
+		if err != nil {
+			return err
+		}
+		if closed, err := openWindow(e, now); err != nil {
+			return err
+		} else if closed {
+			return status.Error(codes.FailedPrecondition, "window_closed")
+		}
+		if a := req.GetAlternativeOfferingId(); a != "" {
+			if err := checkAlternative(ctx, tx, student, offeringID, a); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE enrolments SET alternative_offering_id = NULLIF($2, '')::uuid, updated_at = $3, row_version = row_version + 1
+			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), req.GetAlternativeOfferingId(), now); err != nil {
+			return err
+		}
+		out.Plan, err = planOf(ctx, tx, student, epochID)
+		return err
+	})
+	if err != nil {
+		return nil, s.done("naming the alternative", err)
+	}
+	return out, nil
+}

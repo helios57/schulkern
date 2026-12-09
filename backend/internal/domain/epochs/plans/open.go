@@ -28,7 +28,11 @@ func Renderer() notify.Renderer {
 }
 
 // RegisterTopic names the topic of the neutral email of the notice.
-func RegisterTopic() { notify.RegisterTopic(KindEnrolmentOpen, i18n.NoticeTopicEnrolmentOpen) }
+func RegisterTopic() {
+	notify.RegisterTopic(KindEnrolmentOpen, i18n.NoticeTopicEnrolmentOpen)
+	notify.RegisterTopic(KindDrawResult, i18n.NoticeTopicDraw)
+	notify.RegisterTopic(KindDrawUnplaced, i18n.NoticeTopicDraw)
+}
 
 // OpenJob is the handler of catalog.JobEnrolmentOpen: when the enrolment window of an epoch has
 // opened it tells the students with a login and the guardians of every student, once (the job is
@@ -79,4 +83,45 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 		return jobs.Classify("database", err)
 	}
 	return nil
+}
+
+// DrawRenderers are the texts of the notices of the draw in the notification list: the result for the
+// student herself ("Du …") and for her guardians (the child's first name), and the note to the coach.
+// Both are about a student and listed only while the reader may see her.
+func DrawRenderers() map[string]notify.Renderer {
+	pick := func(own, other i18n.Key) func(l i18n.Locale, v notify.View) (string, bool) {
+		return func(l i18n.Locale, v notify.View) (string, bool) {
+			if v.Student == nil {
+				return "", false
+			}
+			key, name := other, v.Student.Name()
+			if v.Student.Sight.Own {
+				key = own
+			} else if v.Student.Sight.Guardian {
+				name = v.Student.FirstName
+			}
+			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "alt": v.Params.Message}), true
+		}
+	}
+	result := map[string]func(l i18n.Locale, v notify.View) (string, bool){
+		outcomeConfirmed:  pick(i18n.NoticeDrawConfirmedOwn, i18n.NoticeDrawConfirmed),
+		outcomeWaitlisted: pick(i18n.NoticeDrawWaitlistedOwn, i18n.NoticeDrawWaitlisted),
+		outcomeMoved:      pick(i18n.NoticeDrawMovedOwn, i18n.NoticeDrawMoved),
+	}
+	return map[string]notify.Renderer{
+		KindDrawResult: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/plan"}
+			if f := result[v.Params.Before]; f != nil {
+				t.What, _ = f(l, v)
+			}
+			return t
+		}},
+		KindDrawUnplaced: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/"}
+			if v.Student != nil {
+				t.What = i18n.T(l, i18n.NoticeDrawUnplaced, map[string]string{"student": v.Student.Name(), "module": v.Params.After})
+			}
+			return t
+		}},
+	}
 }

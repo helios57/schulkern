@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnrolmentStatus, GetOfferingInfoResponse } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Enrolment, EnrolmentStatus, GetOfferingInfoResponse } from '../../../../gen/schulkern/epochs/v1/plans';
 import { actionOf, planLine, stateOf, weekRows } from './offering-info';
 
 const info = (patch: Partial<GetOfferingInfoResponse>, max = 0): GetOfferingInfoResponse =>
@@ -24,7 +24,7 @@ describe('offering page', () => {
   });
 
   it('reads the plan line: in the plan, free, or held by another choice', () => {
-    const enrolment = { id: 'e', offeringId: 'o', status: 3, warnings: [], studentNote: '' };
+    const enrolment = Enrolment.fromPartial({ id: 'e', offeringId: 'o', status: 3 });
     expect(planLine(info({ enrolment }))).toBe('in');
     expect(planLine(info({}))).toBe('free');
     expect(
@@ -39,15 +39,16 @@ describe('offering page', () => {
     expect(actionOf(info(warned), true)).toBe('warn');
     expect(actionOf(info(warned, 8), true)).toBe('warn');
     expect(actionOf(info({}), false)).toBe('');
-    expect(
-      actionOf(info({ enrolment: { id: 'e', offeringId: 'o', status: 3, warnings: [], studentNote: '' } }), true),
-    ).toBe('');
+    expect(actionOf(info({ enrolment: Enrolment.fromPartial({ id: 'e', offeringId: 'o', status: 3 }) }), true)).toBe(
+      '',
+    );
   });
 
   it('names the state chip of an enrolment', () => {
     expect(stateOf(EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED)).toBe('in');
     expect(stateOf(EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)).toBe('asked');
     expect(stateOf(EnrolmentStatus.ENROLMENT_STATUS_PENDING)).toBe('waiting');
+    expect(stateOf(EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED)).toBe('waitlisted');
     expect(stateOf(undefined)).toBe('');
   });
 });

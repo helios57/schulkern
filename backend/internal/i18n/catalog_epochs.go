@@ -19,6 +19,17 @@ const (
 	// the notice, which takes {epoch} and {until}.
 	NoticeTopicEnrolmentOpen Key = "notice.topic.enrolment_open"
 	NoticeEnrolmentOpen      Key = "notice.enrolment_open"
+	// The result of the draw (slice 2B.5; UJ-02.S16): the topic and the notices to the student herself
+	// ("Own") and to her guardians, which take {student}, {module} and, when she was moved, {alt}; the
+	// coach is told of a student without a place.
+	NoticeTopicDraw         Key = "notice.topic.draw"
+	NoticeDrawConfirmedOwn  Key = "notice.draw_confirmed_own"
+	NoticeDrawConfirmed     Key = "notice.draw_confirmed"
+	NoticeDrawWaitlistedOwn Key = "notice.draw_waitlisted_own"
+	NoticeDrawWaitlisted    Key = "notice.draw_waitlisted"
+	NoticeDrawMovedOwn      Key = "notice.draw_moved_own"
+	NoticeDrawMoved         Key = "notice.draw_moved"
+	NoticeDrawUnplaced      Key = "notice.draw_unplaced"
 )
 
 func init() {
@@ -43,6 +54,14 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:    "{n} Angebote aus Epoche {epoch} für dich kopiert.",
 		NoticeTopicEnrolmentOpen: "Einschreibung offen",
 		NoticeEnrolmentOpen:      "Die Einschreibung für Epoche {epoch} ist offen bis {until}.",
+		NoticeTopicDraw:          "Ergebnis der Ziehung",
+		NoticeDrawConfirmedOwn:   "Du hast bei der Ziehung einen Platz in «{module}» bekommen.",
+		NoticeDrawConfirmed:      "{student} hat bei der Ziehung einen Platz in «{module}» bekommen.",
+		NoticeDrawWaitlistedOwn:  "Du bist bei der Ziehung auf der Warteliste von «{module}».",
+		NoticeDrawWaitlisted:     "{student} ist bei der Ziehung auf der Warteliste von «{module}».",
+		NoticeDrawMovedOwn:       "Du bist bei der Ziehung auf der Warteliste von «{module}» und stattdessen in «{alt}» eingeschrieben.",
+		NoticeDrawMoved:          "{student} ist bei der Ziehung auf der Warteliste von «{module}» und stattdessen in «{alt}» eingeschrieben.",
+		NoticeDrawUnplaced:       "{student} hat bei der Ziehung keinen Platz in «{module}» bekommen und keinen Ersatz.",
 	},
 	FrCH: {
 		NoticeTopicOfferings:     "Modules",
@@ -56,6 +75,14 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:    "{n} offres copiées pour toi depuis l'époque {epoch}.",
 		NoticeTopicEnrolmentOpen: "Inscription ouverte",
 		NoticeEnrolmentOpen:      "L'inscription pour l'époque {epoch} est ouverte jusqu'au {until}.",
+		NoticeTopicDraw:          "Résultat du tirage",
+		NoticeDrawConfirmedOwn:   "Tu as obtenu une place dans « {module} » lors du tirage.",
+		NoticeDrawConfirmed:      "{student} a obtenu une place dans « {module} » lors du tirage.",
+		NoticeDrawWaitlistedOwn:  "Tu es sur la liste d'attente de « {module} » après le tirage.",
+		NoticeDrawWaitlisted:     "{student} est sur la liste d'attente de « {module} » après le tirage.",
+		NoticeDrawMovedOwn:       "Tu es sur la liste d'attente de « {module} » et inscrit à « {alt} » à la place.",
+		NoticeDrawMoved:          "{student} est sur la liste d'attente de « {module} » et inscrit à « {alt} » à la place.",
+		NoticeDrawUnplaced:       "{student} n'a pas obtenu de place dans « {module} » lors du tirage et n'a pas de remplacement.",
 	},
 	ItCH: {
 		NoticeTopicOfferings:     "Moduli",
@@ -69,6 +96,14 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:    "{n} offerte copiate per te dall'epoca {epoch}.",
 		NoticeTopicEnrolmentOpen: "Iscrizione aperta",
 		NoticeEnrolmentOpen:      "L'iscrizione all'epoca {epoch} è aperta fino al {until}.",
+		NoticeTopicDraw:          "Risultato del sorteggio",
+		NoticeDrawConfirmedOwn:   "Hai ottenuto un posto in «{module}» al sorteggio.",
+		NoticeDrawConfirmed:      "{student} ha ottenuto un posto in «{module}» al sorteggio.",
+		NoticeDrawWaitlistedOwn:  "Sei in lista d'attesa per «{module}» dopo il sorteggio.",
+		NoticeDrawWaitlisted:     "{student} è in lista d'attesa per «{module}» dopo il sorteggio.",
+		NoticeDrawMovedOwn:       "Sei in lista d'attesa per «{module}» e iscritto a «{alt}» al suo posto.",
+		NoticeDrawMoved:          "{student} è in lista d'attesa per «{module}» e iscritto a «{alt}» al suo posto.",
+		NoticeDrawUnplaced:       "{student} non ha ottenuto un posto in «{module}» al sorteggio e non ha un sostituto.",
 	},
 	En: {
 		NoticeTopicOfferings:     "Modules",
@@ -82,5 +117,13 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:    "{n} offerings copied for you from epoch {epoch}.",
 		NoticeTopicEnrolmentOpen: "Enrolment open",
 		NoticeEnrolmentOpen:      "The enrolment for epoch {epoch} is open until {until}.",
+		NoticeTopicDraw:          "Draw result",
+		NoticeDrawConfirmedOwn:   "You got a place in “{module}” in the draw.",
+		NoticeDrawConfirmed:      "{student} got a place in “{module}” in the draw.",
+		NoticeDrawWaitlistedOwn:  "You are on the waitlist of “{module}” after the draw.",
+		NoticeDrawWaitlisted:     "{student} is on the waitlist of “{module}” after the draw.",
+		NoticeDrawMovedOwn:       "You are on the waitlist of “{module}” and enrolled in “{alt}” instead.",
+		NoticeDrawMoved:          "{student} is on the waitlist of “{module}” and enrolled in “{alt}” instead.",
+		NoticeDrawUnplaced:       "{student} got no place in “{module}” in the draw and has no alternative.",
 	},
 }

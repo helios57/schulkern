@@ -21,8 +21,10 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * offering for a window (swapping the choice it replaces), Withdraw removes an enrolment inside the
  * enrolment window, SearchOfferings is the search list (slice 2B.2; UJ-15.S5, S6, S7, S8, E8,
  * UJ-14.S7, E23): every released offering that matches the text and the filters, GetOfferingInfo is
- * the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo). Warnings, decisions, places and the draw, the trial and submitting join with their
- * slices.
+ * the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
+ * Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
+ * is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
+ * starts, previews or repeats the draw). Decisions, the trial and submitting join with their slices.
  */
 
 export enum PlanState {
@@ -178,6 +180,17 @@ export interface Enrolment {
   warnings: string[];
   /** The note of the student on a pending enrolment (slice 2B.4); empty for none. */
   studentNote: string;
+  /** The alternative of a REQUESTED or WAITLISTED enrolment (slice 2B.5); empty for none. */
+  alternativeOfferingId: string;
+  /** The draw decided this enrolment in its own offering (CONFIRMED or WAITLISTED). */
+  drawn: boolean;
+  /**
+   * The draw enrolled the student in this offering because she was waitlisted in the one she named it
+   * the alternative of (UJ-02.S16).
+   */
+  movedByDraw: boolean;
+  /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
+  waitlistPosition: number;
 }
 
 export interface Plan {
@@ -216,10 +229,28 @@ export interface EnrolRequest {
    * a warning and is saved as PENDING (slice 2B.4; INVALID_ARGUMENT "student_note" when longer).
    */
   studentNote: string;
+  /**
+   * The alternative to move to when the draw leaves the student without a place (slice 2B.5); empty for
+   * none; kept only on a REQUESTED enrolment. INVALID_ARGUMENT when it is not one of the offering's
+   * alternatives.
+   */
+  alternativeOfferingId: string;
 }
 
 export interface EnrolResponse {
   enrolment: Enrolment | undefined;
+  plan: Plan | undefined;
+}
+
+export interface SetAlternativeRequest {
+  idempotencyKey: string;
+  studentId: string;
+  enrolmentId: string;
+  /** Empty for no alternative. */
+  alternativeOfferingId: string;
+}
+
+export interface SetAlternativeResponse {
   plan: Plan | undefined;
 }
 
@@ -307,6 +338,24 @@ export interface GetOfferingInfoRequest {
 export interface RuleCheck {
   rule: ModuleRule | undefined;
   met: boolean;
+  /**
+   * The number of the earlier epoch in which the required module was attended, for a met prerequisite;
+   * 0 otherwise (slice 2B.5, "In Epoche 1 besucht.").
+   */
+  metEpoch: number;
+}
+
+/**
+ * An offering that may stand in for a limited one: released, in the same epoch, at an overlapping real
+ * time on the same weekday, not the offering itself and not one the plan already holds.
+ */
+export interface Alternative {
+  offeringId: string;
+  /** The module title with its group. */
+  title: string;
+  workloadTenths: number;
+  /** 0 for none. */
+  maxParticipants: number;
 }
 
 export interface GetOfferingInfoResponse {
@@ -339,6 +388,11 @@ export interface GetOfferingInfoResponse {
     | undefined;
   /** What a pick would be saved with, as in SearchHit.warnings (slice 2B.4). */
   warnings: string[];
+  /**
+   * The alternatives a student may name for this offering (slice 2B.5): only for a limited offering the
+   * student is not enrolled in or has REQUESTED.
+   */
+  alternatives: Alternative[];
 }
 
 function createBaseGridWindow(): GridWindow {
@@ -715,7 +769,17 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
 };
 
 function createBaseEnrolment(): Enrolment {
-  return { id: "", offeringId: "", status: 0, warnings: [], studentNote: "" };
+  return {
+    id: "",
+    offeringId: "",
+    status: 0,
+    warnings: [],
+    studentNote: "",
+    alternativeOfferingId: "",
+    drawn: false,
+    movedByDraw: false,
+    waitlistPosition: 0,
+  };
 }
 
 export const Enrolment: MessageFns<Enrolment> = {
@@ -734,6 +798,18 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     if (message.studentNote !== "") {
       writer.uint32(42).string(message.studentNote);
+    }
+    if (message.alternativeOfferingId !== "") {
+      writer.uint32(50).string(message.alternativeOfferingId);
+    }
+    if (message.drawn !== false) {
+      writer.uint32(56).bool(message.drawn);
+    }
+    if (message.movedByDraw !== false) {
+      writer.uint32(64).bool(message.movedByDraw);
+    }
+    if (message.waitlistPosition !== 0) {
+      writer.uint32(72).int32(message.waitlistPosition);
     }
     return writer;
   },
@@ -791,6 +867,38 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.studentNote = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.alternativeOfferingId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.drawn = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.movedByDraw = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.waitlistPosition = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -818,6 +926,22 @@ export const Enrolment: MessageFns<Enrolment> = {
         : isSet(object.student_note)
         ? globalThis.String(object.student_note)
         : "",
+      alternativeOfferingId: isSet(object.alternativeOfferingId)
+        ? globalThis.String(object.alternativeOfferingId)
+        : isSet(object.alternative_offering_id)
+        ? globalThis.String(object.alternative_offering_id)
+        : "",
+      drawn: isSet(object.drawn) ? globalThis.Boolean(object.drawn) : false,
+      movedByDraw: isSet(object.movedByDraw)
+        ? globalThis.Boolean(object.movedByDraw)
+        : isSet(object.moved_by_draw)
+        ? globalThis.Boolean(object.moved_by_draw)
+        : false,
+      waitlistPosition: isSet(object.waitlistPosition)
+        ? globalThis.Number(object.waitlistPosition)
+        : isSet(object.waitlist_position)
+        ? globalThis.Number(object.waitlist_position)
+        : 0,
     };
   },
 
@@ -838,6 +962,18 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.studentNote !== "") {
       obj.studentNote = message.studentNote;
     }
+    if (message.alternativeOfferingId !== "") {
+      obj.alternativeOfferingId = message.alternativeOfferingId;
+    }
+    if (message.drawn !== false) {
+      obj.drawn = message.drawn;
+    }
+    if (message.movedByDraw !== false) {
+      obj.movedByDraw = message.movedByDraw;
+    }
+    if (message.waitlistPosition !== 0) {
+      obj.waitlistPosition = Math.round(message.waitlistPosition);
+    }
     return obj;
   },
 
@@ -851,6 +987,10 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.status = object.status ?? 0;
     message.warnings = object.warnings?.map((e) => e) || [];
     message.studentNote = object.studentNote ?? "";
+    message.alternativeOfferingId = object.alternativeOfferingId ?? "";
+    message.drawn = object.drawn ?? false;
+    message.movedByDraw = object.movedByDraw ?? false;
+    message.waitlistPosition = object.waitlistPosition ?? 0;
     return message;
   },
 };
@@ -1228,7 +1368,14 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
 };
 
 function createBaseEnrolRequest(): EnrolRequest {
-  return { idempotencyKey: "", studentId: "", offeringId: "", replaceEnrolmentId: "", studentNote: "" };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    offeringId: "",
+    replaceEnrolmentId: "",
+    studentNote: "",
+    alternativeOfferingId: "",
+  };
 }
 
 export const EnrolRequest: MessageFns<EnrolRequest> = {
@@ -1247,6 +1394,9 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     }
     if (message.studentNote !== "") {
       writer.uint32(42).string(message.studentNote);
+    }
+    if (message.alternativeOfferingId !== "") {
+      writer.uint32(50).string(message.alternativeOfferingId);
     }
     return writer;
   },
@@ -1304,6 +1454,14 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
             message.studentNote = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.alternativeOfferingId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1343,6 +1501,11 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
         : isSet(object.student_note)
         ? globalThis.String(object.student_note)
         : "",
+      alternativeOfferingId: isSet(object.alternativeOfferingId)
+        ? globalThis.String(object.alternativeOfferingId)
+        : isSet(object.alternative_offering_id)
+        ? globalThis.String(object.alternative_offering_id)
+        : "",
     };
   },
 
@@ -1363,6 +1526,9 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     if (message.studentNote !== "") {
       obj.studentNote = message.studentNote;
     }
+    if (message.alternativeOfferingId !== "") {
+      obj.alternativeOfferingId = message.alternativeOfferingId;
+    }
     return obj;
   },
 
@@ -1376,6 +1542,7 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     message.offeringId = object.offeringId ?? "";
     message.replaceEnrolmentId = object.replaceEnrolmentId ?? "";
     message.studentNote = object.studentNote ?? "";
+    message.alternativeOfferingId = object.alternativeOfferingId ?? "";
     return message;
   },
 };
@@ -1462,6 +1629,206 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     message.enrolment = (object.enrolment !== undefined && object.enrolment !== null)
       ? Enrolment.fromPartial(object.enrolment)
       : undefined;
+    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    return message;
+  },
+};
+
+function createBaseSetAlternativeRequest(): SetAlternativeRequest {
+  return { idempotencyKey: "", studentId: "", enrolmentId: "", alternativeOfferingId: "" };
+}
+
+export const SetAlternativeRequest: MessageFns<SetAlternativeRequest> = {
+  encode(message: SetAlternativeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.enrolmentId !== "") {
+      writer.uint32(26).string(message.enrolmentId);
+    }
+    if (message.alternativeOfferingId !== "") {
+      writer.uint32(34).string(message.alternativeOfferingId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetAlternativeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetAlternativeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.alternativeOfferingId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetAlternativeRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      alternativeOfferingId: isSet(object.alternativeOfferingId)
+        ? globalThis.String(object.alternativeOfferingId)
+        : isSet(object.alternative_offering_id)
+        ? globalThis.String(object.alternative_offering_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SetAlternativeRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.alternativeOfferingId !== "") {
+      obj.alternativeOfferingId = message.alternativeOfferingId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetAlternativeRequest>): SetAlternativeRequest {
+    return SetAlternativeRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetAlternativeRequest>): SetAlternativeRequest {
+    const message = createBaseSetAlternativeRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.alternativeOfferingId = object.alternativeOfferingId ?? "";
+    return message;
+  },
+};
+
+function createBaseSetAlternativeResponse(): SetAlternativeResponse {
+  return { plan: undefined };
+}
+
+export const SetAlternativeResponse: MessageFns<SetAlternativeResponse> = {
+  encode(message: SetAlternativeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.plan !== undefined) {
+      Plan.encode(message.plan, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetAlternativeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetAlternativeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.plan = Plan.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetAlternativeResponse {
+    return { plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined };
+  },
+
+  toJSON(message: SetAlternativeResponse): unknown {
+    const obj: any = {};
+    if (message.plan !== undefined) {
+      obj.plan = Plan.toJSON(message.plan);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetAlternativeResponse>): SetAlternativeResponse {
+    return SetAlternativeResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetAlternativeResponse>): SetAlternativeResponse {
+    const message = createBaseSetAlternativeResponse();
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     return message;
   },
@@ -2369,7 +2736,7 @@ export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
 };
 
 function createBaseRuleCheck(): RuleCheck {
-  return { rule: undefined, met: false };
+  return { rule: undefined, met: false, metEpoch: 0 };
 }
 
 export const RuleCheck: MessageFns<RuleCheck> = {
@@ -2379,6 +2746,9 @@ export const RuleCheck: MessageFns<RuleCheck> = {
     }
     if (message.met !== false) {
       writer.uint32(16).bool(message.met);
+    }
+    if (message.metEpoch !== 0) {
+      writer.uint32(24).int32(message.metEpoch);
     }
     return writer;
   },
@@ -2412,6 +2782,14 @@ export const RuleCheck: MessageFns<RuleCheck> = {
             message.met = reader.bool();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.metEpoch = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2428,6 +2806,11 @@ export const RuleCheck: MessageFns<RuleCheck> = {
     return {
       rule: isSet(object.rule) ? ModuleRule.fromJSON(object.rule) : undefined,
       met: isSet(object.met) ? globalThis.Boolean(object.met) : false,
+      metEpoch: isSet(object.metEpoch)
+        ? globalThis.Number(object.metEpoch)
+        : isSet(object.met_epoch)
+        ? globalThis.Number(object.met_epoch)
+        : 0,
     };
   },
 
@@ -2438,6 +2821,9 @@ export const RuleCheck: MessageFns<RuleCheck> = {
     }
     if (message.met !== false) {
       obj.met = message.met;
+    }
+    if (message.metEpoch !== 0) {
+      obj.metEpoch = Math.round(message.metEpoch);
     }
     return obj;
   },
@@ -2451,6 +2837,136 @@ export const RuleCheck: MessageFns<RuleCheck> = {
       ? ModuleRule.fromPartial(object.rule)
       : undefined;
     message.met = object.met ?? false;
+    message.metEpoch = object.metEpoch ?? 0;
+    return message;
+  },
+};
+
+function createBaseAlternative(): Alternative {
+  return { offeringId: "", title: "", workloadTenths: 0, maxParticipants: 0 };
+}
+
+export const Alternative: MessageFns<Alternative> = {
+  encode(message: Alternative, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.workloadTenths !== 0) {
+      writer.uint32(24).int32(message.workloadTenths);
+    }
+    if (message.maxParticipants !== 0) {
+      writer.uint32(32).int32(message.maxParticipants);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Alternative {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAlternative();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.workloadTenths = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.maxParticipants = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Alternative {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      workloadTenths: isSet(object.workloadTenths)
+        ? globalThis.Number(object.workloadTenths)
+        : isSet(object.workload_tenths)
+        ? globalThis.Number(object.workload_tenths)
+        : 0,
+      maxParticipants: isSet(object.maxParticipants)
+        ? globalThis.Number(object.maxParticipants)
+        : isSet(object.max_participants)
+        ? globalThis.Number(object.max_participants)
+        : 0,
+    };
+  },
+
+  toJSON(message: Alternative): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.workloadTenths !== 0) {
+      obj.workloadTenths = Math.round(message.workloadTenths);
+    }
+    if (message.maxParticipants !== 0) {
+      obj.maxParticipants = Math.round(message.maxParticipants);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Alternative>): Alternative {
+    return Alternative.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Alternative>): Alternative {
+    const message = createBaseAlternative();
+    message.offeringId = object.offeringId ?? "";
+    message.title = object.title ?? "";
+    message.workloadTenths = object.workloadTenths ?? 0;
+    message.maxParticipants = object.maxParticipants ?? 0;
     return message;
   },
 };
@@ -2469,6 +2985,7 @@ function createBaseGetOfferingInfoResponse(): GetOfferingInfoResponse {
     clashWith: [],
     plan: undefined,
     warnings: [],
+    alternatives: [],
   };
 }
 
@@ -2509,6 +3026,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     }
     for (const v of message.warnings) {
       writer.uint32(98).string(v!);
+    }
+    for (const v of message.alternatives) {
+      Alternative.encode(v!, writer.uint32(106).fork()).join();
     }
     return writer;
   },
@@ -2622,6 +3142,14 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
             message.warnings.push(reader.string());
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.alternatives.push(Alternative.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2664,6 +3192,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
         : [],
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      alternatives: globalThis.Array.isArray(object?.alternatives)
+        ? object.alternatives.map((e: any) => Alternative.fromJSON(e))
+        : [],
     };
   },
 
@@ -2705,6 +3236,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     if (message.warnings?.length) {
       obj.warnings = message.warnings;
     }
+    if (message.alternatives?.length) {
+      obj.alternatives = message.alternatives.map((e) => Alternative.toJSON(e));
+    }
     return obj;
   },
 
@@ -2729,6 +3263,7 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     message.clashWith = object.clashWith?.map((e) => Clash.fromPartial(e)) || [];
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.warnings = object.warnings?.map((e) => e) || [];
+    message.alternatives = object.alternatives?.map((e) => Alternative.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2816,6 +3351,20 @@ export const PlanServiceDefinition = {
       requestType: GetOfferingInfoRequest as typeof GetOfferingInfoRequest,
       requestStream: false,
       responseType: GetOfferingInfoResponse as typeof GetOfferingInfoResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
+     * inside the enrolment window. INVALID_ARGUMENT when the offering is not one of the alternatives
+     * GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
+     * offering the student does not have or may not see; FAILED_PRECONDITION "window_closed".
+     */
+    setAlternative: {
+      name: "SetAlternative",
+      requestType: SetAlternativeRequest as typeof SetAlternativeRequest,
+      requestStream: false,
+      responseType: SetAlternativeResponse as typeof SetAlternativeResponse,
       responseStream: false,
       options: {},
     },

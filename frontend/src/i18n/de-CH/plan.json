@@ -107,7 +107,6 @@
   "info.places.some": "{n} von {max} angefragt",
   "info.places.over": "{n} Anfragen für {max} Plätze",
   "info.done.in": "Eingeschrieben. {title} steht in deinem Wochenplan.",
-  "info.done.asked": "Platz angefragt. {title} steht in deinem Wochenplan.",
   "info.toPlan": "Zum Wochenplan",
   "info.remove": "Aus dem Plan entfernen",
   "info.link": "Details zu {title}",
@@ -128,5 +127,19 @@
   "doubled": "Zeitfenster doppelt belegt",
   "nofixed.title": "Ohne feste Zeit",
   "nofixed.info": "{title} · {ws}",
-  "personal": "persönlich"
+  "personal": "persönlich",
+  "waitlisted": "Warteliste",
+  "confirmed": "Bestätigt",
+  "moved": "Durch die Ziehung in {title}",
+  "waitlistNote": "Warteliste {title}",
+  "info.asked": "Platz angefragt. Am {date} erfährst du, ob er bestätigt ist.",
+  "info.asked.alt": "Platz angefragt. Am {date} erfährst du, ob er bestätigt ist; dein Ersatz ist {alt}.",
+  "info.alt.title": "Ersatz für dieses Zeitfenster (freiwillig)",
+  "info.alt.none": "Kein Ersatz",
+  "info.alt.max": "höchstens {max} Plätze",
+  "info.alt.help": "Bekommst du bei der Ziehung keinen Platz, wirst du in den Ersatz umgeteilt und bleibst auf der Warteliste.",
+  "info.places.draw": "Mehr Anfragen als Plätze: Am {date} entscheidet die Ziehung.",
+  "info.rule.metEpoch": "In Epoche {n} besucht.",
+  "info.window": "{day}, {start}–{end}",
+  "info.window.two": "{day}, {start}–{end} (zwei Zeitfenster)"
 }

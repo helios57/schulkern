@@ -107,7 +107,6 @@
   "info.places.some": "{n} su {max} richiesti",
   "info.places.over": "{n} richieste per {max} posti",
   "info.done.in": "Iscritto. {title} è nel tuo piano settimanale.",
-  "info.done.asked": "Posto richiesto. {title} è nel tuo piano settimanale.",
   "info.toPlan": "Al piano settimanale",
   "info.remove": "Rimuovi dal piano",
   "info.link": "Dettagli di {title}",
@@ -128,5 +127,19 @@
   "doubled": "Fascia oraria occupata due volte",
   "nofixed.title": "Senza orario fisso",
   "nofixed.info": "{title} · {ws}",
-  "personal": "personale"
+  "personal": "personale",
+  "waitlisted": "Lista d'attesa",
+  "confirmed": "Confermato",
+  "moved": "Dal sorteggio in {title}",
+  "waitlistNote": "Lista d'attesa {title}",
+  "info.asked": "Posto richiesto. Il {date} saprai se è confermato.",
+  "info.asked.alt": "Posto richiesto. Il {date} saprai se è confermato; il tuo sostituto è {alt}.",
+  "info.alt.title": "Sostituto per questa fascia oraria (facoltativo)",
+  "info.alt.none": "Nessun sostituto",
+  "info.alt.max": "al massimo {max} posti",
+  "info.alt.help": "Se il sorteggio non ti dà un posto, vieni iscritto al sostituto e resti in lista d'attesa.",
+  "info.places.draw": "Più richieste che posti: il {date} decide il sorteggio.",
+  "info.rule.metEpoch": "Frequentato nell'epoca {n}.",
+  "info.window": "{day}, {start}–{end}",
+  "info.window.two": "{day}, {start}–{end} (due fasce orarie)"
 }

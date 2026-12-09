@@ -35,8 +35,10 @@ export function actionOf(info: GetOfferingInfoResponse, canPick: boolean): Actio
 }
 
 /** The state chip of the student's enrolment. */
-export function stateOf(status: EnrolmentStatus | undefined): 'in' | 'asked' | 'waiting' | '' {
+export function stateOf(status: EnrolmentStatus | undefined): 'in' | 'asked' | 'waiting' | 'waitlisted' | '' {
   switch (status) {
+    case EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED:
+      return 'waitlisted';
     case EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED:
       return 'in';
     case EnrolmentStatus.ENROLMENT_STATUS_REQUESTED:

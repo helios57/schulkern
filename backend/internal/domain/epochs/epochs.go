@@ -41,11 +41,16 @@ func Feature() feature.Feature {
 			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
 			// The notice that an enrolment window opened, queued when an epoch is saved (slice 2B.1).
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
+			// The draw at the close of the window (slice 2B.5).
+			r.Job(catalog.JobDraw, planner.DrawJob)
 			plans.RegisterTopic()
 			// The notices of an offering in the notification list (slice 2A.6).
 			if r.Notices != nil {
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
 				for kind, renderer := range offerings.Renderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range plans.DrawRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 			}

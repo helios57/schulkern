@@ -124,6 +124,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/Withdraw":        ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/SearchOfferings": ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/SetAlternative":  ActionPlanBuild,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

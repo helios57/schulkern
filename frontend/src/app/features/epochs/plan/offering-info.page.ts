@@ -5,12 +5,12 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
-import { GetOfferingInfoResponse, RuleCheck } from '../../../../gen/schulkern/epochs/v1/plans';
+import { EnrolmentStatus, GetOfferingInfoResponse, RuleCheck } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName } from '../teacher/labels';
-import { epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
+import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
 import { tenths } from './plan';
@@ -18,6 +18,9 @@ import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
 import { UndoToast } from './undo-toast';
+
+/** The long names of the weekdays 1–5. */
+const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
 
 /** A week of the programme as the page shows it. */
 interface WeekView {
@@ -58,9 +61,11 @@ export class OfferingInfoPage {
   /** The sheet *Trotzdem einschreiben* is open. */
   protected readonly sheet = signal(false);
   /** The page took the student's own action: the line under the title. */
-  protected readonly done = signal<'' | 'enrolled' | 'asked'>('');
+  protected readonly done = signal<'' | 'enrolled'>('');
   /** The title of the module just removed, for the toast. */
   protected readonly removed = signal('');
+  /** The alternative picked for the place asked for ('' for *Kein Ersatz*). */
+  protected readonly alt = signal('');
   private asked = 0;
 
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
@@ -79,6 +84,17 @@ export class OfferingInfoPage {
   protected readonly when = computed(() => {
     const o = this.offering();
     return o ? slotText(this.i18n, o) : '';
+  });
+  /** "Dienstag, 13:30–15:45 (zwei Zeitfenster)"; an offering without a fixed time says so. */
+  protected readonly windowText = computed(() => {
+    const o = this.offering();
+    const f = o?.fields;
+    if (!o || !f || f.noFixedTime || f.weekday < 1) return o ? slotText(this.i18n, o) : '';
+    return this.i18n.t(f.lastWindow > f.firstWindow ? 'plan.info.window.two' : 'plan.info.window', {
+      day: this.i18n.t(LONG_DAYS[f.weekday - 1]),
+      start: o.startsAt,
+      end: o.endsAt,
+    });
   });
   protected readonly line = computed(() => {
     const i = this.info();
@@ -129,8 +145,10 @@ export class OfferingInfoPage {
             in: { key: 'plan.search.state.in', tone: 'ok', icon: 'check' },
             asked: { key: 'plan.asked', tone: 'accent', icon: 'clock' },
             waiting: { key: 'plan.waiting', tone: 'warn', icon: 'clock' },
+            waitlisted: { key: 'plan.waitlisted', tone: 'warn', icon: 'clock' },
+            drawn: { key: 'plan.confirmed', tone: 'ok', icon: 'check' },
           } as const
-        )[key]
+        )[key === 'in' && this.info()?.enrolment?.drawn ? 'drawn' : key]
       : undefined;
   });
 
@@ -145,16 +163,57 @@ export class OfferingInfoPage {
   );
 
   protected readonly rules = computed(() =>
-    (this.info()?.rules ?? []).map((r: RuleCheck) => ({ met: r.met, text: ruleText(this.i18n, r.rule!) })),
+    (this.info()?.rules ?? []).map((r: RuleCheck) => ({
+      met: r.met,
+      text: ruleText(this.i18n, r.rule!),
+      detail: r.met && r.metEpoch > 0 ? this.i18n.t('plan.info.rule.metEpoch', { n: r.metEpoch }) : '',
+    })),
   );
+
+  /** The alternatives to choose from: only for a limited offering, before the place is asked for or while it waits for the draw. */
+  protected readonly alternatives = computed(() =>
+    (this.info()?.alternatives ?? []).map((a) => ({
+      id: a.offeringId,
+      label: [
+        a.title,
+        a.workloadTenths > 0 ? this.i18n.t('plan.ws', { n: tenths(a.workloadTenths, this.decimal()) }) : '',
+        a.maxParticipants > 0 ? this.i18n.t('plan.info.alt.max', { max: a.maxParticipants }) : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    })),
+  );
+  protected readonly showAlt = computed(() => {
+    const i = this.info();
+    const st = i?.enrolment?.status;
+    return (
+      this.canPick() &&
+      this.alternatives().length > 0 &&
+      (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)
+    );
+  });
+  /** *Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist; dein Ersatz ist Töpfern.* */
+  protected readonly askedLine = computed(() => {
+    const i = this.info();
+    if (i?.enrolment?.status !== EnrolmentStatus.ENROLMENT_STATUS_REQUESTED) return '';
+    const day = date(i.epoch?.dates?.enrolmentLastDay, false);
+    const alt = i.alternatives.find((a) => a.offeringId === i.enrolment?.alternativeOfferingId);
+    return alt
+      ? this.i18n.t('plan.info.asked.alt', { date: day, alt: alt.title })
+      : this.i18n.t('plan.info.asked', { date: day });
+  });
 
   protected readonly places = computed(() => {
     const o = this.offering();
-    if (!o) return { big: '', percent: 0, over: false, max: 0 };
+    if (!o) return { big: '', percent: 0, over: false, max: 0, draw: '' };
     const max = o.fields?.maxParticipants ?? 0;
     const n = o.enrolled + o.requested;
     return {
       max,
+      draw:
+        max > 0 && n > max
+          ? this.i18n.t('plan.info.places.draw', { date: date(this.info()?.epoch?.dates?.enrolmentLastDay, false) })
+          : '',
       over: max > 0 && n > max,
       percent: max > 0 ? Math.min(100, Math.round((100 * n) / max)) : 0,
       big:
@@ -190,7 +249,7 @@ export class OfferingInfoPage {
   /** The status line under the title of the action bar after the student's own action. */
   protected readonly status = computed(() => {
     const d = this.done();
-    return d ? this.i18n.t(d === 'asked' ? 'plan.info.done.asked' : 'plan.info.done.in', { title: this.title() }) : '';
+    return d ? this.i18n.t('plan.info.done.in', { title: this.title() }) : '';
   });
 
   constructor() {
@@ -207,6 +266,13 @@ export class OfferingInfoPage {
       const answer = await this.api.offeringInfo(id);
       if (mine !== this.asked) return;
       this.info.set(answer);
+      // The alternative of the enrolment, else the choice made so far if it is still on offer.
+      const kept = answer.enrolment
+        ? answer.enrolment.alternativeOfferingId
+        : answer.alternatives.some((a) => a.offeringId === this.alt())
+          ? this.alt()
+          : '';
+      this.alt.set(kept);
       this.failed.set(false);
       this.notFound.set(false);
     } catch (e) {
@@ -227,8 +293,8 @@ export class OfferingInfoPage {
     }
     const ask = (i.offering?.fields?.maxParticipants ?? 0) > 0 && i.warnings.length === 0;
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note);
-      this.done.set(i.warnings.length > 0 ? '' : ask ? 'asked' : 'enrolled');
+      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, ask ? this.alt() : '');
+      this.done.set(i.warnings.length > 0 || ask ? '' : 'enrolled');
       this.removed.set('');
     });
     this.sheet.set(false);
@@ -243,6 +309,17 @@ export class OfferingInfoPage {
       await this.api.withdraw(crypto.randomUUID(), id);
       this.done.set('');
       this.removed.set(this.title());
+    });
+  }
+
+  /** The choice of the alternative: saved at once while the place is asked for already. */
+  protected async pickAlt(id: string): Promise<void> {
+    const i = this.info();
+    this.alt.set(id);
+    if (!i?.enrolment || this.busy()) return;
+    const enrolmentId = i.enrolment.id;
+    await this.change(async () => {
+      await this.api.setAlternative(crypto.randomUUID(), enrolmentId, id);
     });
   }
 

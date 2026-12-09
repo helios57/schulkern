@@ -107,7 +107,6 @@
   "info.places.some": "{n} sur {max} demandées",
   "info.places.over": "{n} demandes pour {max} places",
   "info.done.in": "Inscrit. {title} figure dans ton plan de la semaine.",
-  "info.done.asked": "Place demandée. {title} figure dans ton plan de la semaine.",
   "info.toPlan": "Vers le plan de la semaine",
   "info.remove": "Retirer du plan",
   "info.link": "Détails de {title}",
@@ -128,5 +127,19 @@
   "doubled": "Période occupée deux fois",
   "nofixed.title": "Sans horaire fixe",
   "nofixed.info": "{title} · {ws}",
-  "personal": "personnelle"
+  "personal": "personnelle",
+  "waitlisted": "Liste d'attente",
+  "confirmed": "Confirmé",
+  "moved": "Par le tirage dans {title}",
+  "waitlistNote": "Liste d'attente {title}",
+  "info.asked": "Place demandée. Le {date}, tu sauras si elle est confirmée.",
+  "info.asked.alt": "Place demandée. Le {date}, tu sauras si elle est confirmée ; ton remplacement est {alt}.",
+  "info.alt.title": "Remplacement pour cette plage horaire (facultatif)",
+  "info.alt.none": "Pas de remplacement",
+  "info.alt.max": "{max} places au plus",
+  "info.alt.help": "Si le tirage ne te donne pas de place, tu es inscrit au remplacement et tu restes sur la liste d'attente.",
+  "info.places.draw": "Plus de demandes que de places : le {date}, le tirage décide.",
+  "info.rule.metEpoch": "Suivi à l'époque {n}.",
+  "info.window": "{day}, {start}–{end}",
+  "info.window.two": "{day}, {start}–{end} (deux plages horaires)"
 }

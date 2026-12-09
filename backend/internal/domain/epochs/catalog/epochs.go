@@ -330,7 +330,26 @@ func ScheduleOpen(ctx context.Context, db jobs.DB, now time.Time, epochID string
 		IdempotencyKey: JobEnrolmentOpen + ":" + epochID + ":" + strconv.FormatInt(opens.Unix(), 10)})
 }
 
-// OpenPayload reads the payload of JobEnrolmentOpen.
+// JobDraw is the job that runs the draw of an epoch when its enrolment window closes (slice 2B.5,
+// UJ-15.S10, UJ-02.S16). Its payload is that of JobEnrolmentOpen: the epoch ID and the closing instant,
+// so a job for a window that was moved since is recognised and skipped.
+const JobDraw = "epochs.draw"
+
+// ScheduleDraw queues the draw for the closing of the epoch's enrolment window, due at that instant,
+// once per epoch and instant. A window that has closed already needs none.
+func ScheduleDraw(ctx context.Context, db jobs.DB, now time.Time, epochID string, d Dates) error {
+	_, closes := d.Window()
+	if !closes.After(now) {
+		return nil
+	}
+	payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
+	payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(closes.Unix()))
+	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: JobDraw, Payload: payload, RunAt: closes,
+		IdempotencyKey: JobDraw + ":" + epochID + ":" + strconv.FormatInt(closes.Unix(), 10)})
+}
+
+// OpenPayload reads the payload of JobEnrolmentOpen and JobDraw (the instant is the opening of the
+// window, or its closing).
 func OpenPayload(b []byte) (epochID string, opens time.Time, ok bool) {
 	for len(b) > 0 {
 		number, kind, n := protowire.ConsumeTag(b)

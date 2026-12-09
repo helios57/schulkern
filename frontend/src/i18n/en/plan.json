@@ -107,7 +107,6 @@
   "info.places.some": "{n} of {max} requested",
   "info.places.over": "{n} requests for {max} places",
   "info.done.in": "Enrolled. {title} is in your weekly plan.",
-  "info.done.asked": "Place requested. {title} is in your weekly plan.",
   "info.toPlan": "To the weekly plan",
   "info.remove": "Remove from the plan",
   "info.link": "Details of {title}",
@@ -128,5 +127,19 @@
   "doubled": "Time window double-booked",
   "nofixed.title": "No fixed time",
   "nofixed.info": "{title} · {ws}",
-  "personal": "personal"
+  "personal": "personal",
+  "waitlisted": "Waitlist",
+  "confirmed": "Confirmed",
+  "moved": "By the draw in {title}",
+  "waitlistNote": "Waitlist {title}",
+  "info.asked": "Place requested. On {date} you will know whether it is confirmed.",
+  "info.asked.alt": "Place requested. On {date} you will know whether it is confirmed; your alternative is {alt}.",
+  "info.alt.title": "Alternative for this time window (optional)",
+  "info.alt.none": "No alternative",
+  "info.alt.max": "at most {max} places",
+  "info.alt.help": "If the draw gives you no place, you are enrolled in the alternative and stay on the waitlist.",
+  "info.places.draw": "More requests than places: the draw decides on {date}.",
+  "info.rule.metEpoch": "Attended in epoch {n}.",
+  "info.window": "{day}, {start}–{end}",
+  "info.window.two": "{day}, {start}–{end} (two time windows)"
 }

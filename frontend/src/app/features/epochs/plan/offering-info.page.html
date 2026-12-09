@@ -71,7 +71,7 @@
           <dt>{{ i18n.t('plan.info.kv.ws') }}</dt>
           <dd class="sk-num" data-e2e="info.kv.ws">{{ wsLine() }}</dd>
           <dt>{{ i18n.t('plan.info.kv.window') }}</dt>
-          <dd class="sk-num" data-e2e="info.kv.window">{{ when() }}</dd>
+          <dd class="sk-num" data-e2e="info.kv.window">{{ windowText() }}</dd>
           <dt>{{ i18n.t('plan.info.kv.room') }}</dt>
           <dd data-e2e="info.kv.room">{{ room() }}</dd>
           <dt>{{ i18n.t('plan.info.kv.teacher') }}</dt>
@@ -147,6 +147,9 @@
                   >
                 }
                 <span class="sk-strong" data-e2e="info.rule.text">{{ r.text }}</span>
+                @if (r.detail) {
+                  <span class="sk-sm sk-muted" data-e2e="info.rule.detail">{{ r.detail }}</span>
+                }
               </li>
             }
           </ul>
@@ -166,9 +169,44 @@
             <span [style.width.%]="places().percent"></span>
           </div>
         }
+        @if (places().draw) {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="info.places.draw">{{ places().draw }}</p>
+        }
       </section>
 
+      @if (showAlt()) {
+        <fieldset class="sk-card sk-vstack sk-oi-alt" data-e2e="info.alt">
+          <legend class="sk-h3">{{ i18n.t('plan.info.alt.title') }}</legend>
+          <label class="sk-check">
+            <input
+              type="radio"
+              name="oi-alt"
+              [checked]="alt() === ''"
+              [disabled]="busy()"
+              (change)="pickAlt('')"
+              data-e2e="info.alt.none"
+            /><span>{{ i18n.t('plan.info.alt.none') }}</span>
+          </label>
+          @for (a of alternatives(); track a.id) {
+            <label class="sk-check">
+              <input
+                type="radio"
+                name="oi-alt"
+                [checked]="alt() === a.id"
+                [disabled]="busy()"
+                (change)="pickAlt(a.id)"
+                data-e2e="info.alt.option"
+              /><span>{{ a.label }}</span>
+            </label>
+          }
+          <div class="sk-help">{{ i18n.t('plan.info.alt.help') }}</div>
+        </fieldset>
+      }
+
       <div class="sk-oi-act">
+        @if (askedLine()) {
+          <div class="sk-sm" role="status" data-e2e="info.asked">{{ askedLine() }}</div>
+        }
         @if (status()) {
           <div class="sk-sm" role="status" data-e2e="info.status">{{ status() }}</div>
         }

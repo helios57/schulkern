@@ -119,4 +119,25 @@ describe('the figures', () => {
     expect(weekdayOf(2026, 10, 10)).toBe(0);
     expect(weekdayOf(2026, 10, 11)).toBe(0);
   });
+
+  it('shows a waitlisted place as a note on the choice that holds the window, and as the choice when nothing else does', () => {
+    const waitlisted = enrolment('w', 'math', EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED);
+    const both = new PlanModel(grid, plan([waitlisted, enrolment('g', 'lern')])).cells(2)[0];
+    // math (W1) and lern (W2) are in different windows: the waitlisted one alone holds W1.
+    expect(both.held.map((h) => h.offering.id)).toEqual(['math']);
+    expect(both.waiting).toEqual([]);
+    const sameWindow = grid.offerings.find((o) => o.id === 'math')!;
+    const rival = Offering.fromPartial({
+      id: 'rival',
+      moduleTitle: 'rival',
+      fields: { weekday: 2, firstWindow: 1, lastWindow: 1 },
+    });
+    const model = new PlanModel(
+      GetWeekGridResponse.fromPartial({ windows: grid.windows, offerings: [sameWindow, rival] }),
+      plan([waitlisted, enrolment('r', 'rival')]),
+    );
+    const cell = model.cells(2)[0];
+    expect(cell.held.map((h) => h.offering.id)).toEqual(['rival']);
+    expect(cell.waiting.map((h) => h.offering.id)).toEqual(['math']);
+  });
 });

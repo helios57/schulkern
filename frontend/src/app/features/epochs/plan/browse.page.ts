@@ -273,7 +273,9 @@ export class BrowsePage {
           ? { key: 'plan.asked', tone: 'accent' }
           : en.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING
             ? { key: 'plan.waiting', tone: 'warn' }
-            : { key: 'plan.search.state.in', tone: 'ok' }
+            : en.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED
+              ? { key: 'plan.waitlisted', tone: 'warn' }
+              : { key: 'plan.search.state.in', tone: 'ok' }
         : undefined,
       enrolmentId: en?.id ?? '',
     };

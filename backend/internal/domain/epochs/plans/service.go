@@ -35,12 +35,14 @@ const (
 	Pending   = "PENDING"
 	Requested = "REQUESTED"
 	Confirmed = "CONFIRMED"
-	Cancelled = "CANCELLED"
+	// Waitlisted: the draw left the student without a place (slice 2B.5).
+	Waitlisted = "WAITLISTED"
+	Cancelled  = "CANCELLED"
 )
 
 var enrolmentStatuses = map[string]epochsv1.EnrolmentStatus{
 	Pending: epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING, Requested: epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED,
-	Confirmed: epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, "WAITLISTED": epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED,
+	Confirmed: epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, Waitlisted: epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED,
 	"REJECTED": epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REJECTED, Cancelled: epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CANCELLED,
 }
 
@@ -265,8 +267,12 @@ func planOf(ctx context.Context, db interface {
 	}
 	plan.State = planStates[state]
 	rows, err := db.Query(ctx, `
-		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0)
+		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
+		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id, dr.offering_id <> en.offering_id,
+		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
+		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
+		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
 		ORDER BY en.created_at, en.enrolment_id`, plan.Id)
 	if err != nil {
@@ -277,10 +283,13 @@ func planOf(ctx context.Context, db interface {
 		var en epochsv1.Enrolment
 		var st string
 		var ws int
-		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws); err != nil {
+		var drawn, moved *bool
+		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
+			&en.WaitlistPosition); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
+		en.Drawn, en.MovedByDraw = drawn != nil && *drawn, moved != nil && *moved
 		if st == Requested || st == Confirmed {
 			tenths = append(tenths, ws)
 		}
@@ -410,7 +419,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		err = tx.QueryRow(ctx, `
 			SELECT epoch_id::text, module_id::text, coalesce(max_participants, 0)
 			FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
-			  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid)`, req.GetOfferingId(), student).
+			  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid) FOR UPDATE`, req.GetOfferingId(), student).
 			Scan(&epochID, &moduleID, &max)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "offering")
@@ -518,13 +527,30 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if state != Pending {
 			note = ""
 		}
+		// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
+		position := 0
+		if state == Requested {
+			if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), max); err != nil {
+				return err
+			}
+		}
+		alternative := ""
+		if state == Requested || state == Waitlisted {
+			alternative = req.GetAlternativeOfferingId()
+			if alternative != "" {
+				if err := checkAlternative(ctx, tx, student, req.GetOfferingId(), alternative); err != nil {
+					return err
+				}
+			}
+		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), $6, $6)
+			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, $8)
 			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings,
-			       student_note = EXCLUDED.student_note, cancelled_at = NULL, cancel_reason = NULL,
+			       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
+			       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
 			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
-			planID, req.GetOfferingId(), state, append([]string{}, warnings...), note, now); err != nil {
+			planID, req.GetOfferingId(), state, append([]string{}, warnings...), note, alternative, position, now); err != nil {
 			return err
 		}
 		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {

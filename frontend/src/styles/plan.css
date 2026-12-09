@@ -456,3 +456,8 @@
   flex-direction: column;
   gap: 8px;
 }
+
+.sk-oi-alt {
+  margin: 0;
+  min-width: 0;
+}

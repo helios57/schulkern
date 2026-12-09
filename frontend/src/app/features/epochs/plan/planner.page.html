@@ -136,8 +136,15 @@
                     }
                     @if (o.chip; as chip) {
                       <span skChip [tone]="chip.tone" class="sk-pl-chip" data-e2e="plan.option.chip"
-                        ><sk-icon name="clock" />{{ i18n.t(chip.key) }}</span
+                        ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{
+                          i18n.t(chip.key, { title: chip.title ?? '' })
+                        }}</span
                       >
+                    }
+                    @if (o.waitlist) {
+                      <span class="sk-xs sk-muted" data-e2e="plan.option.waitlist">{{
+                        i18n.t('plan.waitlistNote', { title: o.waitlist })
+                      }}</span>
                     }
                     @if (o.limit) {
                       <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.limit">{{ o.limit }}</span>

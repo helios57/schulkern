@@ -4,8 +4,10 @@
 // offering for a window (swapping the choice it replaces), Withdraw removes an enrolment inside the
 // enrolment window, SearchOfferings is the search list (slice 2B.2; UJ-15.S5, S6, S7, S8, E8,
 // UJ-14.S7, E23): every released offering that matches the text and the filters, GetOfferingInfo is
-// the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo). Warnings, decisions, places and the draw, the trial and submitting join with their
-// slices.
+// the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
+// Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
+// is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
+// starts, previews or repeats the draw). Decisions, the trial and submitting join with their slices.
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -44,6 +46,11 @@ service PlanService {
   // weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.
   // NOT_FOUND for an offering the student may not see (a draft, a cancelled one).
   rpc GetOfferingInfo(GetOfferingInfoRequest) returns (GetOfferingInfoResponse);
+  // Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
+  // inside the enrolment window. INVALID_ARGUMENT when the offering is not one of the alternatives
+  // GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
+  // offering the student does not have or may not see; FAILED_PRECONDITION "window_closed".
+  rpc SetAlternative(SetAlternativeRequest) returns (SetAlternativeResponse);
 }
 
 // A time window of the school's week.
@@ -104,6 +111,15 @@ message Enrolment {
   repeated string warnings = 4;
   // The note of the student on a pending enrolment (slice 2B.4); empty for none.
   string student_note = 5;
+  // The alternative of a REQUESTED or WAITLISTED enrolment (slice 2B.5); empty for none.
+  string alternative_offering_id = 6;
+  // The draw decided this enrolment in its own offering (CONFIRMED or WAITLISTED).
+  bool drawn = 7;
+  // The draw enrolled the student in this offering because she was waitlisted in the one she named it
+  // the alternative of (UJ-02.S16).
+  bool moved_by_draw = 8;
+  // The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
+  int32 waitlist_position = 9;
 }
 
 message Plan {
@@ -140,11 +156,27 @@ message EnrolRequest {
   // The student's note for the one who decides, at most 500 characters; kept only when the enrolment has
   // a warning and is saved as PENDING (slice 2B.4; INVALID_ARGUMENT "student_note" when longer).
   string student_note = 5;
+  // The alternative to move to when the draw leaves the student without a place (slice 2B.5); empty for
+  // none; kept only on a REQUESTED enrolment. INVALID_ARGUMENT when it is not one of the offering's
+  // alternatives.
+  string alternative_offering_id = 6;
 }
 
 message EnrolResponse {
   Enrolment enrolment = 1;
   Plan plan = 2;
+}
+
+message SetAlternativeRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string enrolment_id = 3;
+  // Empty for no alternative.
+  string alternative_offering_id = 4;
+}
+
+message SetAlternativeResponse {
+  Plan plan = 1;
 }
 
 message WithdrawRequest {
@@ -223,6 +255,20 @@ message GetOfferingInfoRequest {
 message RuleCheck {
   ModuleRule rule = 1;
   bool met = 2;
+  // The number of the earlier epoch in which the required module was attended, for a met prerequisite;
+  // 0 otherwise (slice 2B.5, "In Epoche 1 besucht.").
+  int32 met_epoch = 3;
+}
+
+// An offering that may stand in for a limited one: released, in the same epoch, at an overlapping real
+// time on the same weekday, not the offering itself and not one the plan already holds.
+message Alternative {
+  string offering_id = 1;
+  // The module title with its group.
+  string title = 2;
+  int32 workload_tenths = 3;
+  // 0 for none.
+  int32 max_participants = 4;
 }
 
 message GetOfferingInfoResponse {
@@ -245,4 +291,7 @@ message GetOfferingInfoResponse {
   Plan plan = 11;
   // What a pick would be saved with, as in SearchHit.warnings (slice 2B.4).
   repeated string warnings = 12;
+  // The alternatives a student may name for this offering (slice 2B.5): only for a limited offering the
+  // student is not enrolled in or has REQUESTED.
+  repeated Alternative alternatives = 13;
 }
