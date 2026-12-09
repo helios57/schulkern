@@ -145,7 +145,7 @@ func TestCoach(t *testing.T) {
 		t.Fatal("no note")
 	}
 	back, err := coach.ReturnPlan(ctx, &epochsv1.ReturnPlanRequest{IdempotencyKey: key(), StudentId: nora, Note: "Magst du noch Lernzeit nehmen?"})
-	if err != nil || back.Plan.State != epochsv1.PlanState_PLAN_STATE_DRAFT || !back.Plan.Returned || back.Plan.CoachNote == "" || len(back.Plan.Enrolments) != 1 || back.Plan.Override {
+	if err != nil || back.Plan.State != epochsv1.PlanState_PLAN_STATE_DRAFT || !back.Plan.Returned || back.Plan.CoachNote == "" || len(back.Plan.Enrolments) != 1 || back.Plan.Override || back.Plan.ReturnedByName == "" {
 		t.Fatalf("returned: %v %v", back, err)
 	}
 	if s.notices(noraUser, plans.KindPlanReturned) != 1 || s.notices(mirjam, plans.KindPlanReturned) != 1 {

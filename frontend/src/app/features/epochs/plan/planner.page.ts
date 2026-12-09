@@ -99,12 +99,12 @@ export class PlannerPage {
     const params = { date: date(p.submittedOn, true), time: p.submittedAt, coach: this.coach() };
     return this.i18n.t(this.coach() ? 'plan.submitted.text' : 'plan.submitted.text.nocoach', params);
   });
-  /** "Lukas Meier hat den Plan zurückgegeben: «…»": the coach's note on a plan sent back (slice 2C.1). */
+  /** "Lukas Meier hat den Plan zurückgegeben: «…»": the note of whoever sent a plan back (the coach or the school admin) (slice 2C.1). */
   protected readonly returnedText = computed(() => {
     const p = this.model()?.plan;
     if (!p?.returned) return '';
-    return this.i18n.t(this.coach() ? 'plan.returned.text' : 'plan.returned.text.nocoach', {
-      coach: this.coach(),
+    return this.i18n.t(p.returnedByName ? 'plan.returned.text' : 'plan.returned.text.nocoach', {
+      coach: p.returnedByName,
       note: p.coachNote,
     });
   });

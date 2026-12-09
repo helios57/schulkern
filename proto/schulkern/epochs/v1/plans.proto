@@ -161,6 +161,8 @@ message Plan {
   bool returned = 12;
   // Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4).
   bool override = 13;
+  // Who sent the plan back (the coach or the school admin); empty unless `returned`.
+  string returned_by_name = 14;
 }
 
 message GetPlanRequest {

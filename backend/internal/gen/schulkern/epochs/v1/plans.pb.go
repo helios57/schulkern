@@ -512,9 +512,11 @@ type Plan struct {
 	CoachNote string `protobuf:"bytes,11,opt,name=coach_note,json=coachNote,proto3" json:"coach_note,omitempty"`
 	Returned  bool   `protobuf:"varint,12,opt,name=returned,proto3" json:"returned,omitempty"`
 	// Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4).
-	Override      bool `protobuf:"varint,13,opt,name=override,proto3" json:"override,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Override bool `protobuf:"varint,13,opt,name=override,proto3" json:"override,omitempty"`
+	// Who sent the plan back (the coach or the school admin); empty unless `returned`.
+	ReturnedByName string `protobuf:"bytes,14,opt,name=returned_by_name,json=returnedByName,proto3" json:"returned_by_name,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Plan) Reset() {
@@ -636,6 +638,13 @@ func (x *Plan) GetOverride() bool {
 		return x.Override
 	}
 	return false
+}
+
+func (x *Plan) GetReturnedByName() string {
+	if x != nil {
+		return x.ReturnedByName
+	}
+	return ""
 }
 
 type GetPlanRequest struct {
@@ -2118,7 +2127,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\rmoved_by_draw\x18\b \x01(\bR\vmovedByDraw\x12+\n" +
 	"\x11waitlist_position\x18\t \x01(\x05R\x10waitlistPosition\x12\x14\n" +
 	"\x05trial\x18\n" +
-	" \x01(\bR\x05trial\"\xfe\x03\n" +
+	" \x01(\bR\x05trial\"\xa8\x04\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -2137,7 +2146,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\n" +
 	"coach_note\x18\v \x01(\tR\tcoachNote\x12\x1a\n" +
 	"\breturned\x18\f \x01(\bR\breturned\x12\x1a\n" +
-	"\boverride\x18\r \x01(\bR\boverride\"J\n" +
+	"\boverride\x18\r \x01(\bR\boverride\x12(\n" +
+	"\x10returned_by_name\x18\x0e \x01(\tR\x0ereturnedByName\"J\n" +
 	"\x0eGetPlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +

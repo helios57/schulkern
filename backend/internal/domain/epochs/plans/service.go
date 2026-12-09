@@ -307,9 +307,10 @@ func planOf(ctx context.Context, db interface {
 	var state string
 	var submitted *time.Time
 	err := db.QueryRow(ctx, `
-		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL
+		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL,
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = returned_by), '')
 		FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, studentID, epochID).
-		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override)
+		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override, &plan.ReturnedByName)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		lo, hi, err := newBand(ctx, db, studentID)

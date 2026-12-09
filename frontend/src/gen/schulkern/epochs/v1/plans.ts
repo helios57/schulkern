@@ -224,6 +224,8 @@ export interface Plan {
   returned: boolean;
   /** Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4). */
   override: boolean;
+  /** Who sent the plan back (the coach or the school admin); empty unless `returned`. */
+  returnedByName: string;
 }
 
 export interface GetPlanRequest {
@@ -1093,6 +1095,7 @@ function createBasePlan(): Plan {
     coachNote: "",
     returned: false,
     override: false,
+    returnedByName: "",
   };
 }
 
@@ -1136,6 +1139,9 @@ export const Plan: MessageFns<Plan> = {
     }
     if (message.override !== false) {
       writer.uint32(104).bool(message.override);
+    }
+    if (message.returnedByName !== "") {
+      writer.uint32(114).string(message.returnedByName);
     }
     return writer;
   },
@@ -1257,6 +1263,14 @@ export const Plan: MessageFns<Plan> = {
             message.override = reader.bool();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.returnedByName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1318,6 +1332,11 @@ export const Plan: MessageFns<Plan> = {
         : "",
       returned: isSet(object.returned) ? globalThis.Boolean(object.returned) : false,
       override: isSet(object.override) ? globalThis.Boolean(object.override) : false,
+      returnedByName: isSet(object.returnedByName)
+        ? globalThis.String(object.returnedByName)
+        : isSet(object.returned_by_name)
+        ? globalThis.String(object.returned_by_name)
+        : "",
     };
   },
 
@@ -1362,6 +1381,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.override !== false) {
       obj.override = message.override;
     }
+    if (message.returnedByName !== "") {
+      obj.returnedByName = message.returnedByName;
+    }
     return obj;
   },
 
@@ -1385,6 +1407,7 @@ export const Plan: MessageFns<Plan> = {
     message.coachNote = object.coachNote ?? "";
     message.returned = object.returned ?? false;
     message.override = object.override ?? false;
+    message.returnedByName = object.returnedByName ?? "";
     return message;
   },
 };
