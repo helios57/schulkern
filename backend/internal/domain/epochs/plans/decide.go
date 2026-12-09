@@ -269,7 +269,7 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		var planID, student, offeringID, moduleID, epochID, state, personal string
 		var trial bool
 		var max int
-		if err := lockOfferingOf(ctx, tx, req.GetEnrolmentId()); err != nil {
+		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId()); err != nil {
 			return err
 		}
 		err := tx.QueryRow(ctx, `
@@ -440,15 +440,4 @@ func DecisionRenderers() map[string]notify.Renderer {
 		KindEnrolmentWaitlisted: text(i18n.NoticeEnrolmentWaitlisted),
 		KindEnrolmentRejected:   text(i18n.NoticeEnrolmentRejected),
 	}
-}
-
-// lockOfferingOf locks the offering of an enrolment before the enrolment itself, the order Enrol takes (offering,
-// then enrolment), so two commands on the same offering never wait for each other. An unknown enrolment locks
-// nothing; the caller's own query answers NOT_FOUND.
-func lockOfferingOf(ctx context.Context, tx pgx.Tx, enrolment string) error {
-	if !isUUID(enrolment) {
-		return nil
-	}
-	_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = (SELECT offering_id FROM enrolments WHERE enrolment_id = $1::uuid) FOR UPDATE`, enrolment)
-	return err
 }

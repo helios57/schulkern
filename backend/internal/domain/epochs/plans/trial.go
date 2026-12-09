@@ -39,7 +39,7 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		var planID, epochID, offeringID, moduleID, state string
 		var trial bool
 		var max int
-		if err := lockOfferingOf(ctx, tx, req.GetEnrolmentId()); err != nil {
+		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId()); err != nil {
 			return err
 		}
 		err = tx.QueryRow(ctx, `

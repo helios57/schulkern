@@ -314,6 +314,24 @@ func lockOffering(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, stu
 	return l, nil
 }
 
+// lockForOffice takes the student's plan and then the offering, the lock order of lock.go, and checks both
+// as lockOffering does. A missing plan is made only after the check, so an unknown student is NOT_FOUND,
+// never a broken reference; a new plan row is the student's own, which only a command making the same plan
+// at the same instant waits for (a deadlock there is retried).
+func lockForOffice(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, studentID string) (offeringLock, string, error) {
+	if _, err := tx.Exec(ctx, `
+		SELECT 1 FROM epoch_plans WHERE student_id = $2::uuid
+		  AND epoch_id = (SELECT epoch_id FROM module_offerings WHERE offering_id = $1::uuid) FOR UPDATE`, offeringID, studentID); err != nil {
+		return offeringLock{}, "", err
+	}
+	l, err := lockOffering(ctx, tx, now, offeringID, studentID)
+	if err != nil {
+		return l, "", err
+	}
+	planID, err := planFor(ctx, tx, now, studentID, l.epoch)
+	return l, planID, err
+}
+
 // planFor makes or finds the student's plan for the epoch (a new one copies the band of her latest).
 func planFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID, epochID string) (string, error) {
 	lo, hi, err := newBand(ctx, tx, studentID)
@@ -363,7 +381,7 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 	}
 	out := &epochsv1.EnrolOverMaximumResponse{}
 	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "EnrolOverMaximum", out, func(tx pgx.Tx, now time.Time) error {
-		l, err := lockOffering(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
+		l, planID, err := lockForOffice(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -373,10 +391,6 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 		}
 		if taken < l.max {
 			return status.Error(codes.FailedPrecondition, "not_full")
-		}
-		planID, err := planFor(ctx, tx, now, req.GetStudentId(), l.epoch)
-		if err != nil {
-			return err
 		}
 		enrolment, state, err := held(ctx, tx, planID, l.id)
 		if err != nil {
@@ -461,7 +475,7 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 	}
 	out := &epochsv1.AddToWaitlistResponse{}
 	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "AddToWaitlist", out, func(tx pgx.Tx, now time.Time) error {
-		l, err := lockOffering(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
+		l, planID, err := lockForOffice(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -474,10 +488,6 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 		}
 		if !ran {
 			return status.Error(codes.FailedPrecondition, "not_drawn")
-		}
-		planID, err := planFor(ctx, tx, now, req.GetStudentId(), l.epoch)
-		if err != nil {
-			return err
 		}
 		enrolment, state, err := held(ctx, tx, planID, l.id)
 		if err != nil {

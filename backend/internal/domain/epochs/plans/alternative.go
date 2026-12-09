@@ -107,6 +107,9 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 			return err
 		}
 		var planID, epochID, offeringID, state string
+		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId()); err != nil {
+			return err
+		}
 		err = tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.epoch_id::text, en.offering_id::text, en.status FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,

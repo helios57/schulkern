@@ -410,13 +410,24 @@ func newBand(ctx context.Context, db interface {
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
-// processed_commands in the change's own transaction, so a repeated request gets the first answer.
+// processed_commands in the change's own transaction, so a repeated request gets the first answer. A
+// transaction PostgreSQL aborts for a deadlock runs again from the start (lock.go); everything it wrote,
+// notices and events included, went with the abort.
 func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message,
 	do func(tx pgx.Tx, now time.Time) error) error {
 	if !isUUID(key) {
 		return status.Error(codes.InvalidArgument, "idempotency_key")
 	}
 	now := s.clock.Now()
+	return retried(func() error {
+		proto.Reset(out)
+		return s.once(ctx, p, key, method, out, now, do)
+	})
+}
+
+// once is one attempt of a command.
+func (s *Service) once(ctx context.Context, p session.Principal, key, method string, out proto.Message, now time.Time,
+	do func(tx pgx.Tx, now time.Time) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
@@ -529,16 +540,18 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		}
 		// An offering the student may not see does not exist for her: a draft, a cancelled one, a
 		// personal one of another student.
-		var epochID, moduleID string
-		var max int
-		err = tx.QueryRow(ctx, `
-			SELECT epoch_id::text, module_id::text, coalesce(max_participants, 0)
-			FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
-			  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid) FOR UPDATE`, req.GetOfferingId(), student).
-			Scan(&epochID, &moduleID, &max)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return status.Error(codes.NotFound, "offering")
+		visible := func() (epochID, moduleID string, max int, err error) {
+			err = tx.QueryRow(ctx, `
+				SELECT epoch_id::text, module_id::text, coalesce(max_participants, 0)
+				FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
+				  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid)`, req.GetOfferingId(), student).
+				Scan(&epochID, &moduleID, &max)
+			if errors.Is(err, pgx.ErrNoRows) {
+				err = status.Error(codes.NotFound, "offering")
+			}
+			return epochID, moduleID, max, err
 		}
+		epochID, _, _, err := visible()
 		if err != nil {
 			return err
 		}
@@ -550,16 +563,25 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if err != nil {
 			return err
 		}
-		lo, hi, err := newBand(ctx, tx, student)
+		// The lock order of lock.go: the plan (made here when it is the first pick), then the offering and
+		// the one the pick replaces, then the enrolments.
+		planID, err := planFor(ctx, tx, now, student, epochID)
 		if err != nil {
 			return err
 		}
-		var planID string
-		if err := tx.QueryRow(ctx, `
-			INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, $3::numeric / 10, $4::numeric / 10, $5, $5)
-			ON CONFLICT (student_id, epoch_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, row_version = epoch_plans.row_version + 1
-			RETURNING plan_id::text`, student, epochID, lo, hi, now).Scan(&planID); err != nil {
+		replacedOffering := ""
+		if id := req.GetReplaceEnrolmentId(); id != "" {
+			if err := tx.QueryRow(ctx, `SELECT offering_id::text FROM enrolments WHERE enrolment_id = $1::uuid AND plan_id = $2::uuid`, id, planID).
+				Scan(&replacedOffering); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
+		if err := lockOfferings(ctx, tx, req.GetOfferingId(), replacedOffering); err != nil {
+			return err
+		}
+		// Read again under the lock: the offering may have been cancelled in the meantime.
+		epochID, moduleID, max, err := visible()
+		if err != nil {
 			return err
 		}
 		active, err := activeChoices(ctx, tx, planID)
@@ -587,6 +609,10 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 					}
 				}
 				return nil
+			case m.id == req.GetReplaceEnrolmentId() && m.status == Rejected:
+				// A rejection stands: replacing it would cancel it, and the next pick of the offering
+				// would bring it back as a new request.
+				return status.Error(codes.FailedPrecondition, "rejected")
 			case m.id == req.GetReplaceEnrolmentId():
 				// After the window the coach decides about a removal (PROFILES §3); only a pending
 				// enrolment holds no place and goes at any time.
@@ -709,8 +735,8 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
-		// The offering first, like Enrol and DecideEnrolment, so the promotion below sees what they committed.
-		if err := lockOfferingOf(ctx, tx, req.GetEnrolmentId()); err != nil {
+		// The plan and the offering first (lock.go), so the promotion below sees what Enrol and DecideEnrolment committed.
+		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId()); err != nil {
 			return err
 		}
 		var planID, epochID, state, offeringID string
