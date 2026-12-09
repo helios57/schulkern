@@ -270,7 +270,7 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO enrolments (plan_id, offering_id, status, warnings, draw_run_id, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, 'CONFIRMED', '{}', $3::uuid, $4, $4)
-		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = 'CONFIRMED', warnings = '{}', student_note = NULL,
+		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = 'CONFIRMED', warnings = '{}', student_note = NULL, trial = false,
 		       cancelled_at = NULL, cancel_reason = NULL, draw_run_id = EXCLUDED.draw_run_id,
 		       draw_position = NULL, alternative_offering_id = NULL, updated_at = EXCLUDED.updated_at,
 		       row_version = enrolments.row_version + 1`, plan, w.alternative, w.run, now); err != nil {

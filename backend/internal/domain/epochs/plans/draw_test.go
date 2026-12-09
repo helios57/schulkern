@@ -310,6 +310,53 @@ func TestDraw(t *testing.T) {
 	}
 }
 
+// A cancelled trial row that the draw revives as a move is a real place, never a trial.
+func TestDrawMoveClearsTrial(t *testing.T) {
+	s := newSite(t)
+	people := s.students(2)
+	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
+	alt := s.offer("Zeichnen", 2, 4, 4, 4, true)
+	for _, p := range people {
+		ctx := s.as(p)
+		tr, err := s.trial(ctx, alt, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.svc.Withdraw(ctx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: tr.Enrolment.Id}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.svc.Enrol(ctx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited, AlternativeOfferingId: alt}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, closes := s.closes()
+	if err := s.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	var loser string
+	for _, p := range people {
+		if st, _ := s.status(p, limited); st == "WAITLISTED" {
+			loser = p
+		}
+	}
+	if loser == "" {
+		t.Fatal("nobody was waitlisted")
+	}
+	var st string
+	var trial bool
+	if err := s.pool.QueryRow(context.Background(), `
+		SELECT en.status, en.trial FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		JOIN students s ON s.student_id = pl.student_id WHERE s.user_id = $1::uuid AND en.offering_id = $2::uuid`, loser, alt).Scan(&st, &trial); err != nil {
+		t.Fatal(err)
+	}
+	if st != "CONFIRMED" || trial {
+		t.Fatalf("the moved enrolment: status %s, trial %v", st, trial)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, alt); n != 1 {
+		t.Fatalf("%d places taken in the alternative, want 1", n)
+	}
+}
+
 // A window that an admin closes early, to an instant that has passed, is still drawn by the next job tick.
 func TestDrawAfterEarlyClose(t *testing.T) {
 	s := newSite(t)
