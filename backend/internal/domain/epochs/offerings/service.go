@@ -1,6 +1,7 @@
 // Package offerings serves the offering RPCs of schulkern.epochs.v1.CatalogService (slice 2A.4;
 // REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; UJ-14.S15, E5, E7; DATA-MODEL §4): a module offered for an
-// epoch at a weekday and its time windows (or without a fixed time), in a room, with a maximum. A
+// epoch at a weekday and its one or two consecutive time windows (or without a fixed time), in a room,
+// with a minimum and a maximum of places (slice 2A.5). A
 // teacher offers any module of the catalog with herself as its teacher and changes and releases the
 // offerings she teaches; the school admin all (PROFILES §3, "Epochs: catalog and offerings"). A draft
 // exists only for its teachers, the office and the school admin (NOT_FOUND for everyone else). Saving
@@ -100,7 +101,7 @@ const selectOfferings = `
 	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, o.epoch_id::text, e.number,
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
 	       coalesce(to_char(fw.starts_at, 'HH24:MI'), ''), coalesce(to_char(lw.ends_at, 'HH24:MI'), ''),
-	       coalesce(o.room_id::text, ''), coalesce(r.name, ''), coalesce(o.max_participants, 0), o.status,
+	       coalesce(o.room_id::text, ''), coalesce(r.name, ''), coalesce(o.max_participants, 0), coalesce(o.min_participants, 0), o.status,
 	       coalesce((o.workload_ws * 10)::integer, 0), o.row_version,
 	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
@@ -136,7 +137,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 		var r row
 		if err := cr.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &f.EpochId, &o.EpochNumber,
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
-			&f.MaxParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches); err != nil {
+			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches); err != nil {
 			return r, err
 		}
 		f.NoFixedTime = f.Weekday == 0
@@ -212,12 +213,12 @@ type fields struct {
 	epoch                string
 	weekday, first, last int
 	room                 string
-	max                  int
+	max, min             int
 }
 
 // check checks the fields of the form against the school's epochs, time windows and rooms.
 func check(ctx context.Context, tx pgx.Tx, in *epochsv1.OfferingFields) (fields, error) {
-	f := fields{epoch: in.GetEpochId(), room: in.GetRoomId(), max: int(in.GetMaxParticipants())}
+	f := fields{epoch: in.GetEpochId(), room: in.GetRoomId(), max: int(in.GetMaxParticipants()), min: int(in.GetMinParticipants())}
 	if !in.GetNoFixedTime() {
 		f.weekday, f.first, f.last = int(in.GetWeekday()), int(in.GetFirstWindow()), int(in.GetLastWindow())
 	}
@@ -231,6 +232,8 @@ func check(ctx context.Context, tx pgx.Tx, in *epochsv1.OfferingFields) (fields,
 		return f, status.Error(codes.InvalidArgument, "room")
 	case f.max < 0 || f.max > MaxParticipants:
 		return f, status.Error(codes.InvalidArgument, "max_participants")
+	case f.min < 0 || f.min > MaxParticipants || (f.max > 0 && f.min > f.max):
+		return f, status.Error(codes.InvalidArgument, "min_participants")
 	}
 	// The epoch and the room exist; every window from first to last is a module window of that day
 	// (not a fixed block).
@@ -344,13 +347,13 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		if err := tx.QueryRow(ctx, `
 			WITH o AS (
 			    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
-			                                  max_participants, created_at, updated_at)
-			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $9, $9)
+			                                  max_participants, min_participants, created_at, updated_at)
+			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9)
 			    RETURNING offering_id)
 			INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 			RETURNING offering_id::text`,
 			req.GetModuleId(), f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), workload,
-			orNull(f.max), now, p.UserID).Scan(&id); err != nil {
+			orNull(f.max), now, p.UserID, orNull(f.min)).Scan(&id); err != nil {
 			return err
 		}
 		r, err := one(ctx, tx, p, id)
@@ -410,9 +413,9 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
-			       room_id = $6::uuid, max_participants = $7, updated_at = $8, row_version = row_version + 1
+			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1
 			WHERE offering_id = $1::uuid`,
-			r.offering.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now); err != nil {
+			r.offering.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min)); err != nil {
 			return err
 		}
 		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {

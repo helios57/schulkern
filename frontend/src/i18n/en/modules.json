@@ -101,7 +101,7 @@
   "offer.room": "Room",
   "offer.room.noneOption": "No room",
   "offer.room.none": "no room",
-  "offer.max": "At most (optional)",
+  "offer.max": "At most",
   "offer.max.help": "If there are more than {n} requests when enrolment ends, a draw decides.",
   "offer.max.none": "Without a maximum every enrolment is confirmed at once.",
   "offer.max.error": "Please enter a number from 1 to 999.",
@@ -123,5 +123,12 @@
   "offer.kv.room": "Room",
   "offer.kv.seats": "Places",
   "offer.kv.window": "Enrolment",
-  "offer.toModules": "To my modules"
+  "offer.toModules": "To my modules",
+  "offer.len": "Length",
+  "offer.len.1": "1 time window",
+  "offer.len.2": "2 time windows",
+  "offer.places": "Places",
+  "offer.places.optional": "(optional)",
+  "offer.min": "At least",
+  "offer.minMax.error": "“At least” must not be larger than “At most”."
 }

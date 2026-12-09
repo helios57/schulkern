@@ -101,7 +101,7 @@
   "offer.room": "Aula",
   "offer.room.noneOption": "Nessuna aula",
   "offer.room.none": "nessuna aula",
-  "offer.max": "Al massimo (facoltativo)",
+  "offer.max": "Al massimo",
   "offer.max.help": "Se alla fine delle iscrizioni ci sono più di {n} richieste, decide il sorteggio.",
   "offer.max.none": "Senza massimo ogni iscrizione è confermata subito.",
   "offer.max.error": "Inserisci un numero da 1 a 999.",
@@ -123,5 +123,12 @@
   "offer.kv.room": "Aula",
   "offer.kv.seats": "Posti",
   "offer.kv.window": "Iscrizioni",
-  "offer.toModules": "Ai miei moduli"
+  "offer.toModules": "Ai miei moduli",
+  "offer.len": "Durata",
+  "offer.len.1": "1 fascia oraria",
+  "offer.len.2": "2 fasce orarie",
+  "offer.places": "Posti",
+  "offer.places.optional": "(facoltativo)",
+  "offer.min": "Almeno",
+  "offer.minMax.error": "«Almeno» non può superare «Al massimo»."
 }

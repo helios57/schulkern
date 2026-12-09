@@ -29,8 +29,9 @@ interface Cell {
  * Offer a module for an epoch (board OfferingEdit; slice 2A.4, UJ-14.S15, E5): the epoch, one time
  * window picked on the week grid or *Ohne feste Zeit*, the room and the maximum; saved as a draft or
  * released. /modules/:id/offer starts a new offering; with ?offering=<id> it changes one. A released
- * offering shows the released card; *Angebot noch einmal ändern* opens the same form. Two windows,
- * groups, a second teacher, the minimum and the topic follow in slice 2A.5.
+ * offering shows the released card; *Angebot noch einmal ändern* opens the same form. Slice 2A.5
+ * (UJ-14.S8, E9) adds the length of one or two consecutive windows and the minimum of places; groups,
+ * a second teacher and the topic follow in their slices.
  */
 @Component({
   selector: 'sk-offering-edit-page',
@@ -62,8 +63,12 @@ export class OfferingEditPage {
   protected readonly epochId = signal('');
   protected readonly noFixedTime = signal(false);
   protected readonly weekday = signal(0);
+  /** The first chosen window (its position); the chosen windows are `length` consecutive ones from it. */
   protected readonly position = signal(0);
+  /** *Dauer*: 1 or 2 time windows. */
+  protected readonly length = signal<1 | 2>(1);
   protected readonly roomId = signal('');
+  protected readonly min = signal('');
   protected readonly max = signal('');
 
   protected readonly tried = signal(false);
@@ -90,18 +95,29 @@ export class OfferingEditPage {
   private readonly chosen = computed(() =>
     this.windows().find((w) => w.weekday === this.weekday() && w.position === this.position()),
   );
+  /** The last chosen window: `length` windows from the first. */
+  private readonly chosenLast = computed(() =>
+    this.windows().find((w) => w.weekday === this.weekday() && w.position === this.position() + this.length() - 1),
+  );
   protected readonly hasSlot = computed(() => !this.noFixedTime() && !!this.chosen());
   protected readonly slot = computed(() => {
     if (this.noFixedTime()) return this.i18n.t('modules.offer.noFixedTime');
-    const w = this.chosen();
-    return w ? `${this.i18n.t(DAYS[w.weekday - 1])} ${w.startsAt}–${w.endsAt}` : this.i18n.t('modules.offer.slot.none');
+    const first = this.chosen();
+    const last = this.chosenLast() ?? first;
+    return first && last
+      ? `${this.i18n.t(DAYS[first.weekday - 1])} ${first.startsAt}–${last.endsAt}`
+      : this.i18n.t('modules.offer.slot.none');
   });
 
   protected readonly errors = computed(() => {
-    const e: { time?: I18nKey; max?: I18nKey } = {};
+    const e: { time?: I18nKey; min?: I18nKey; max?: I18nKey; minMax?: I18nKey } = {};
     if (!this.noFixedTime() && !this.chosen()) e.time = 'modules.offer.time.error';
+    const number = /^[1-9][0-9]{0,2}$/;
+    const min = this.min().trim();
     const max = this.max().trim();
-    if (max && !/^[1-9][0-9]{0,2}$/.test(max)) e.max = 'modules.offer.max.error';
+    if (min && !number.test(min)) e.min = 'modules.offer.max.error';
+    if (max && !number.test(max)) e.max = 'modules.offer.max.error';
+    if (!e.min && !e.max && min && max && Number(min) > Number(max)) e.minMax = 'modules.offer.minMax.error';
     return e;
   });
 
@@ -132,12 +148,17 @@ export class OfferingEditPage {
           out.push({ ...base, kind: 'blank', label: '', aria: '' });
         } else if (w.kind === TimeWindowKind.TIME_WINDOW_KIND_FIXED) {
           out.push({ ...base, kind: 'fixed', label: w.label, aria: `${span}, ${w.label}` });
-        } else if (!this.noFixedTime() && this.weekday() === day && this.position() === row) {
+        } else if (
+          !this.noFixedTime() &&
+          this.weekday() === day &&
+          row >= this.position() &&
+          row < this.position() + this.length()
+        ) {
           out.push({
             ...base,
             kind: 'selected',
             label: this.module()?.code ?? '',
-            aria: this.i18n.t('modules.offer.cell.chosen', { slot: span }),
+            aria: this.i18n.t('modules.offer.cell.chosen', { slot: this.slot() }),
           });
         } else {
           const taken = busy.find(
@@ -207,15 +228,40 @@ export class OfferingEditPage {
     this.noFixedTime.set(f.noFixedTime);
     this.weekday.set(f.weekday);
     this.position.set(f.firstWindow);
+    this.length.set(f.lastWindow > f.firstWindow ? 2 : 1);
     this.roomId.set(f.roomId);
+    this.min.set(f.minParticipants ? String(f.minParticipants) : '');
     this.max.set(f.maxParticipants ? String(f.maxParticipants) : '');
   }
 
-  protected pick(c: Cell): void {
-    this.weekday.set(c.weekday);
-    this.position.set(c.position);
+  /**
+   * Chooses `length` consecutive module windows of a day that contain the tapped window: it starts
+   * there, or one earlier when the tapped one is the last of its run (UJ-14.S8). A fixed block is
+   * never part of it; a day without such a pair takes no choice.
+   */
+  private place(weekday: number, tapped: number, length: 1 | 2): void {
+    const module = (position: number) =>
+      this.windows().some(
+        (w) => w.weekday === weekday && w.position === position && w.kind === TimeWindowKind.TIME_WINDOW_KIND_MODULE,
+      );
+    const first = [tapped, tapped - 1].find(
+      (start) => Array.from({ length }, (_, i) => start + i).every((p) => module(p) && p >= 1) && start <= tapped,
+    );
+    if (first === undefined) return;
+    this.weekday.set(weekday);
+    this.position.set(first);
+    this.length.set(length);
     this.noFixedTime.set(false);
     this.status.set(null);
+  }
+
+  protected pick(c: Cell): void {
+    this.place(c.weekday, c.position, this.length());
+  }
+
+  protected setLength(length: 1 | 2): void {
+    if (this.hasSlot()) this.place(this.weekday(), this.position(), length);
+    else this.length.set(length);
   }
 
   protected setNoFixedTime(on: boolean): void {
@@ -230,9 +276,10 @@ export class OfferingEditPage {
       noFixedTime: none,
       weekday: none ? 0 : this.weekday(),
       firstWindow: none ? 0 : this.position(),
-      lastWindow: none ? 0 : this.position(),
+      lastWindow: none ? 0 : this.position() + this.length() - 1,
       roomId: this.roomId(),
       maxParticipants: this.max().trim() ? Number(this.max().trim()) : 0,
+      minParticipants: this.min().trim() ? Number(this.min().trim()) : 0,
     };
   }
 

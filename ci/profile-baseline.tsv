@@ -1,44 +1,246 @@
 # Numbers of the last accepted slice, written by ci/profile.sh --write-baseline (orchestrator only).
 # Later slices compare against them (AGENTS.md §10 "Profile every slice").
 metric	value	unit	detail
-binary_bytes	19132576	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
-bundle_initial_gzip_bytes	81616	bytes	initial JS + CSS + one locale
-idle_rss_bytes	19857408	bytes	median of 30 server processes right after start
-idle_rss_max_bytes	20447232	bytes	largest of them
-tests	27	count	journey and smoke tests in the run
-tests_total_ms	41395	ms	sum of the test durations, one worker
-slowest_test_ms	5271	ms	a tester's own feedback list updates live @UJ-13.S9
-smoke_shell_ms	1027	ms	smoke: empty shell with shot() at 320 and 1280 px
-screen:UJ-01.S3:Totp:transferred_bytes	165681	bytes	29 requests
-screen:UJ-01.S3:Totp:load_ms	7	ms	DOMContentLoaded 7 ms, first contentful paint 40 ms, script 8 ms
-screen:UJ-01.S8:Totp:transferred_bytes	180228	bytes	45 requests
-screen:UJ-01.S8:Totp:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 44 ms, script 7 ms
-screen:UJ-01.S6:Login:transferred_bytes	146223	bytes	11 requests
-screen:UJ-01.S6:Login:load_ms	31	ms	DOMContentLoaded 31 ms, first contentful paint 0 ms, script 14 ms
-screen:UJ-01.S6:LoginSent:transferred_bytes	147883	bytes	13 requests
-screen:UJ-01.S6:LoginSent:load_ms	31	ms	DOMContentLoaded 31 ms, first contentful paint 88 ms, script 18 ms
-screen:UJ-01.E6:LoginSent:transferred_bytes	149772	bytes	23 requests
-screen:UJ-01.E6:LoginSent:load_ms	7	ms	DOMContentLoaded 7 ms, first contentful paint 0 ms, script 4 ms
-screen:UJ-01.E7:LoginSent:transferred_bytes	149595	bytes	15 requests
-screen:UJ-01.E7:LoginSent:load_ms	31	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 20 ms
-screen:UJ-13.E6:Feedback:transferred_bytes	203227	bytes	35 requests
-screen:UJ-13.E6:Feedback:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 48 ms, script 31 ms
-screen:K1-smoke:Login:transferred_bytes	146223	bytes	11 requests
-screen:K1-smoke:Login:load_ms	30	ms	DOMContentLoaded 30 ms, first contentful paint 80 ms, script 14 ms
-screen:K3-smoke:Home:transferred_bytes	178101	bytes	28 requests
-screen:K3-smoke:Home:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 52 ms, script 10 ms
-screen:K3-smoke:Home-account:transferred_bytes	178101	bytes	28 requests
-screen:K3-smoke:Home-account:load_ms	10	ms	DOMContentLoaded 10 ms, first contentful paint 52 ms, script 10 ms
-cpu_total	3.11s	pprof	CPU samples of all server processes
-cpu_top_1	golang.org/x/crypto/argon2.xorBlocksSSE2	function	1.56s flat (50.16%)
-cpu_top_2	golang.org/x/crypto/argon2.blamkaSSE4	function	0.55s flat (17.68%)
-cpu_top_3	golang.org/x/crypto/argon2.mixBlocksSSE2	function	0.21s flat (6.75%)
-cpu_top_4	compress/flate.(*compressor).findMatch	function	0.16s flat (5.14%)
-cpu_top_5	internal/runtime/syscall/linux.Syscall6	function	0.10s flat (3.22%)
-alloc_total	1837.69MB	pprof	bytes allocated by all server processes
-alloc_top_1	golang.org/x/crypto/argon2.initBlocks	function	1501MB flat (81.68%)
-alloc_top_2	runtime.mallocgc	function	67.34MB flat (3.66%)
-alloc_top_3	runtime/pprof.StartCPUProfile	function	38.60MB flat (2.10%)
-alloc_top_4	compress/flate.(*compressor).init	function	19.39MB flat (1.06%)
-alloc_top_5	compress/flate.NewWriter (inline)	function	17.28MB flat (0.94%)
-sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_tpl_…"	statement	total 375.81 ms
+binary_bytes	23572640	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
+bundle_initial_gzip_bytes	91159	bytes	initial JS + CSS + one locale
+idle_rss_bytes	25165824	bytes	median of 105 server processes right after start
+idle_rss_max_bytes	26935296	bytes	largest of them
+tests	102	count	journey and smoke tests in the run
+tests_total_ms	377844	ms	sum of the test durations, one worker
+slowest_test_ms	9296	ms	Mirjam sets a password of 14 characters, signs out and signs in with it; staff still enter the code @UJ-11.S14
+smoke_shell_ms	1372	ms	smoke: empty shell with shot() at 320 and 1280 px
+screen:UJ-01.S1:People:transferred_bytes	258386	bytes	54 requests
+screen:UJ-01.S1:People:load_ms	9	ms	DOMContentLoaded 9 ms, first contentful paint 68 ms, script 20 ms
+screen:UJ-01.S1:Dashboard:transferred_bytes	259232	bytes	56 requests
+screen:UJ-01.S1:Dashboard:load_ms	9	ms	DOMContentLoaded 9 ms, first contentful paint 68 ms, script 31 ms
+screen:UJ-01.S12:Login:transferred_bytes	161574	bytes	13 requests
+screen:UJ-01.S12:Login:load_ms	32	ms	DOMContentLoaded 32 ms, first contentful paint 84 ms, script 17 ms
+screen:UJ-01.S12:Login-fr-CH:transferred_bytes	168455	bytes	15 requests
+screen:UJ-01.S12:Login-fr-CH:load_ms	32	ms	DOMContentLoaded 32 ms, first contentful paint 84 ms, script 19 ms
+screen:UJ-01.S12:Login-it-CH:transferred_bytes	175004	bytes	17 requests
+screen:UJ-01.S12:Login-it-CH:load_ms	32	ms	DOMContentLoaded 32 ms, first contentful paint 84 ms, script 20 ms
+screen:UJ-01.S12:Login-en:transferred_bytes	181186	bytes	19 requests
+screen:UJ-01.S12:Login-en:load_ms	32	ms	DOMContentLoaded 32 ms, first contentful paint 84 ms, script 21 ms
+screen:UJ-01.S12:LoginSent:transferred_bytes	182016	bytes	20 requests
+screen:UJ-01.S12:LoginSent:load_ms	32	ms	DOMContentLoaded 32 ms, first contentful paint 84 ms, script 25 ms
+screen:UJ-01.S4:Login:transferred_bytes	229353	bytes	26 requests
+screen:UJ-01.S4:Login:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 120 ms, script 32 ms
+screen:UJ-01.S11:Home:transferred_bytes	265184	bytes	91 requests
+screen:UJ-01.S11:Home:load_ms	11	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 14 ms
+screen:UJ-01.S3:Totp:transferred_bytes	182545	bytes	33 requests
+screen:UJ-01.S3:Totp:load_ms	12	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 10 ms
+screen:UJ-01.S8:Totp:transferred_bytes	197560	bytes	51 requests
+screen:UJ-01.S8:Totp:load_ms	12	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 7 ms
+screen:UJ-01.S6:Login:transferred_bytes	161574	bytes	13 requests
+screen:UJ-01.S6:Login:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 0 ms, script 17 ms
+screen:UJ-01.S6:LoginSent:transferred_bytes	163234	bytes	15 requests
+screen:UJ-01.S6:LoginSent:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 92 ms, script 22 ms
+screen:UJ-01.E6:LoginSent:transferred_bytes	165964	bytes	27 requests
+screen:UJ-01.E6:LoginSent:load_ms	12	ms	DOMContentLoaded 12 ms, first contentful paint 48 ms, script 5 ms
+screen:UJ-01.E7:LoginSent:transferred_bytes	164946	bytes	17 requests
+screen:UJ-01.E7:LoginSent:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 88 ms, script 24 ms
+screen:UJ-11.S9:Account:transferred_bytes	246089	bytes	46 requests
+screen:UJ-11.S9:Account:load_ms	11	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 23 ms
+screen:UJ-11.S9:Login:transferred_bytes	246089	bytes	46 requests
+screen:UJ-11.S9:Login:load_ms	11	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 31 ms
+screen:UJ-11.S12:Totp:transferred_bytes	260421	bytes	50 requests
+screen:UJ-11.S12:Totp:load_ms	12	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 24 ms
+screen:UJ-11.S12:Account:transferred_bytes	279574	bytes	124 requests
+screen:UJ-11.S12:Account:load_ms	13	ms	DOMContentLoaded 13 ms, first contentful paint 56 ms, script 17 ms
+screen:UJ-11.S2:Totp:transferred_bytes	265196	bytes	32 requests
+screen:UJ-11.S2:Totp:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 124 ms, script 51 ms
+screen:UJ-11.S2:PersonDetail:transferred_bytes	266042	bytes	33 requests
+screen:UJ-11.S2:PersonDetail:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 124 ms, script 57 ms
+screen:UJ-11.E12:Totp:transferred_bytes	265196	bytes	32 requests
+screen:UJ-11.E12:Totp:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 128 ms, script 56 ms
+screen:UJ-11.S8:Appearance:transferred_bytes	243319	bytes	46 requests
+screen:UJ-11.S8:Appearance:load_ms	12	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 24 ms
+screen:UJ-11.S13:Appearance:transferred_bytes	252483	bytes	49 requests
+screen:UJ-11.S13:Appearance:load_ms	11	ms	DOMContentLoaded 11 ms, first contentful paint 48 ms, script 21 ms
+screen:UJ-11.S13:Account:transferred_bytes	264425	bytes	78 requests
+screen:UJ-11.S13:Account:load_ms	13	ms	DOMContentLoaded 12 ms, first contentful paint 60 ms, script 11 ms
+screen:UJ-11.E9:Appearance:transferred_bytes	243319	bytes	46 requests
+screen:UJ-11.E9:Appearance:load_ms	12	ms	DOMContentLoaded 12 ms, first contentful paint 48 ms, script 20 ms
+screen:UJ-11.S17:Classes:transferred_bytes	261586	bytes	32 requests
+screen:UJ-11.S17:Classes:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 128 ms, script 52 ms
+screen:UJ-11.S14:Account:transferred_bytes	246761	bytes	47 requests
+screen:UJ-11.S14:Account:load_ms	12	ms	DOMContentLoaded 12 ms, first contentful paint 56 ms, script 29 ms
+screen:UJ-11.S14:Login:transferred_bytes	247624	bytes	48 requests
+screen:UJ-11.S14:Login:load_ms	12	ms	DOMContentLoaded 12 ms, first contentful paint 56 ms, script 39 ms
+screen:UJ-11.E11:Account:transferred_bytes	246064	bytes	46 requests
+screen:UJ-11.E11:Account:load_ms	17	ms	DOMContentLoaded 16 ms, first contentful paint 60 ms, script 27 ms
+screen:UJ-13.E6:Feedback:transferred_bytes	256215	bytes	29 requests
+screen:UJ-13.E6:Feedback:load_ms	36	ms	DOMContentLoaded 36 ms, first contentful paint 128 ms, script 46 ms
+screen:UJ-13.S1:RosterImport:transferred_bytes	263226	bytes	31 requests
+screen:UJ-13.S1:RosterImport:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 128 ms, script 57 ms
+screen:UJ-13.S1:People:transferred_bytes	264072	bytes	32 requests
+screen:UJ-13.S1:People:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 128 ms, script 95 ms
+screen:UJ-13.E1:RosterImport:transferred_bytes	283071	bytes	38 requests
+screen:UJ-13.E1:RosterImport:load_ms	34	ms	DOMContentLoaded 33 ms, first contentful paint 140 ms, script 96 ms
+screen:UJ-13.E1:PersonDetail:transferred_bytes	289982	bytes	70 requests
+screen:UJ-13.E1:PersonDetail:load_ms	19	ms	DOMContentLoaded 18 ms, first contentful paint 88 ms, script 30 ms
+screen:UJ-13.S4:Feedback:transferred_bytes	256215	bytes	29 requests
+screen:UJ-13.S4:Feedback:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 128 ms, script 40 ms
+screen:UJ-13.E4:Login:transferred_bytes	161534	bytes	13 requests
+screen:UJ-13.E4:Login:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 92 ms, script 17 ms
+screen:UJ-13.S11:Demo:transferred_bytes	165866	bytes	15 requests
+screen:UJ-13.S11:Demo:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 96 ms, script 19 ms
+screen:UJ-13.S11:Home:transferred_bytes	269117	bytes	39 requests
+screen:UJ-13.S11:Home:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 96 ms, script 46 ms
+screen:UJ-13.S12:Demo:transferred_bytes	157499	bytes	12 requests
+screen:UJ-13.S12:Demo:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 0 ms, script 11 ms
+screen:UJ-13.S12:People:transferred_bytes	271539	bytes	36 requests
+screen:UJ-13.S12:People:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 88 ms, script 63 ms
+screen:UJ-13.S12:PersonDetail:transferred_bytes	282472	bytes	39 requests
+screen:UJ-13.S12:PersonDetail:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 88 ms, script 69 ms
+screen:UJ-13.S12:PersonEdit:transferred_bytes	289603	bytes	42 requests
+screen:UJ-13.S12:PersonEdit:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 88 ms, script 84 ms
+screen:UJ-17.S25:AuditTrail:transferred_bytes	272998	bytes	34 requests
+screen:UJ-17.S25:AuditTrail:load_ms	58	ms	DOMContentLoaded 57 ms, first contentful paint 180 ms, script 77 ms
+screen:UJ-17.E12:AuditTrail:transferred_bytes	281356	bytes	53 requests
+screen:UJ-17.E12:AuditTrail:load_ms	13	ms	DOMContentLoaded 12 ms, first contentful paint 48 ms, script 29 ms
+screen:UJ-17.S17:Classes:transferred_bytes	280749	bytes	65 requests
+screen:UJ-17.S17:Classes:load_ms	14	ms	DOMContentLoaded 13 ms, first contentful paint 72 ms, script 17 ms
+screen:UJ-17.S18:Classes:transferred_bytes	261586	bytes	32 requests
+screen:UJ-17.S18:Classes:load_ms	35	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 56 ms
+screen:UJ-17.S18:PersonDetail:transferred_bytes	273838	bytes	37 requests
+screen:UJ-17.S18:PersonDetail:load_ms	35	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 81 ms
+screen:UJ-17.E8:Classes:transferred_bytes	261586	bytes	32 requests
+screen:UJ-17.E8:Classes:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 132 ms, script 50 ms
+screen:UJ-17.S58:PersonEdit:transferred_bytes	272166	bytes	34 requests
+screen:UJ-17.S58:PersonEdit:load_ms	40	ms	DOMContentLoaded 40 ms, first contentful paint 136 ms, script 69 ms
+screen:UJ-17.S58:PersonDetail:transferred_bytes	273012	bytes	35 requests
+screen:UJ-17.S58:PersonDetail:load_ms	40	ms	DOMContentLoaded 40 ms, first contentful paint 136 ms, script 77 ms
+screen:UJ-17.S58:Dashboard:transferred_bytes	274704	bytes	37 requests
+screen:UJ-17.S58:Dashboard:load_ms	40	ms	DOMContentLoaded 40 ms, first contentful paint 136 ms, script 88 ms
+screen:UJ-17.S59:PersonDetail:transferred_bytes	276396	bytes	39 requests
+screen:UJ-17.S59:PersonDetail:load_ms	34	ms	DOMContentLoaded 33 ms, first contentful paint 128 ms, script 110 ms
+screen:UJ-17.S59:PersonEdit:transferred_bytes	272166	bytes	34 requests
+screen:UJ-17.S59:PersonEdit:load_ms	34	ms	DOMContentLoaded 33 ms, first contentful paint 128 ms, script 61 ms
+screen:UJ-17.S60:People:transferred_bytes	254021	bytes	29 requests
+screen:UJ-17.S60:People:load_ms	53	ms	DOMContentLoaded 52 ms, first contentful paint 192 ms, script 62 ms
+screen:UJ-17.E30:PersonEdit:transferred_bytes	274704	bytes	37 requests
+screen:UJ-17.E30:PersonEdit:load_ms	42	ms	DOMContentLoaded 41 ms, first contentful paint 164 ms, script 101 ms
+screen:UJ-17.S61:People:transferred_bytes	254021	bytes	29 requests
+screen:UJ-17.S61:People:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 136 ms, script 44 ms
+screen:UJ-17.S5:PersonDetail:transferred_bytes	273012	bytes	35 requests
+screen:UJ-17.S5:PersonDetail:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 148 ms, script 81 ms
+screen:UJ-17.S5:PersonEdit:transferred_bytes	272166	bytes	34 requests
+screen:UJ-17.S5:PersonEdit:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 148 ms, script 72 ms
+screen:UJ-17.S5:Dashboard:transferred_bytes	273858	bytes	36 requests
+screen:UJ-17.S5:Dashboard:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 148 ms, script 86 ms
+screen:UJ-17.S6:PersonDetail:transferred_bytes	273012	bytes	35 requests
+screen:UJ-17.S6:PersonDetail:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 78 ms
+screen:UJ-17.E1:PersonEdit:transferred_bytes	272166	bytes	34 requests
+screen:UJ-17.E1:PersonEdit:load_ms	38	ms	DOMContentLoaded 37 ms, first contentful paint 136 ms, script 74 ms
+screen:UJ-17.S8:PersonEdit:transferred_bytes	269602	bytes	34 requests
+screen:UJ-17.S8:PersonEdit:load_ms	37	ms	DOMContentLoaded 36 ms, first contentful paint 136 ms, script 58 ms
+screen:UJ-17.S8:PersonDetail:transferred_bytes	270448	bytes	35 requests
+screen:UJ-17.S8:PersonDetail:load_ms	37	ms	DOMContentLoaded 36 ms, first contentful paint 136 ms, script 67 ms
+screen:UJ-17.S49:PersonDetail:transferred_bytes	270448	bytes	35 requests
+screen:UJ-17.S49:PersonDetail:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 68 ms
+screen:UJ-17.S10:PersonDetail:transferred_bytes	264937	bytes	32 requests
+screen:UJ-17.S10:PersonDetail:load_ms	40	ms	DOMContentLoaded 40 ms, first contentful paint 144 ms, script 58 ms
+screen:UJ-17.S10:People:transferred_bytes	265783	bytes	33 requests
+screen:UJ-17.S10:People:load_ms	40	ms	DOMContentLoaded 40 ms, first contentful paint 144 ms, script 68 ms
+screen:UJ-17.S14:Dashboard:transferred_bytes	246531	bytes	27 requests
+screen:UJ-17.S14:Dashboard:load_ms	34	ms	DOMContentLoaded 33 ms, first contentful paint 132 ms, script 34 ms
+screen:UJ-17.S14:Invitations:transferred_bytes	252886	bytes	29 requests
+screen:UJ-17.S14:Invitations:load_ms	34	ms	DOMContentLoaded 33 ms, first contentful paint 132 ms, script 52 ms
+screen:UJ-17.S15:Invitations:transferred_bytes	257259	bytes	52 requests
+screen:UJ-17.S15:Invitations:load_ms	13	ms	DOMContentLoaded 13 ms, first contentful paint 72 ms, script 19 ms
+screen:UJ-17.S15:PersonDetail:transferred_bytes	280038	bytes	82 requests
+screen:UJ-17.S15:PersonDetail:load_ms	13	ms	DOMContentLoaded 13 ms, first contentful paint 68 ms, script 25 ms
+screen:UJ-17.S16:People:transferred_bytes	258386	bytes	54 requests
+screen:UJ-17.S16:People:load_ms	14	ms	DOMContentLoaded 14 ms, first contentful paint 72 ms, script 25 ms
+screen:UJ-17.S16:Invitations:transferred_bytes	269114	bytes	79 requests
+screen:UJ-17.S16:Invitations:load_ms	14	ms	DOMContentLoaded 14 ms, first contentful paint 0 ms, script 12 ms
+screen:UJ-17.S16:PersonDetail:transferred_bytes	280884	bytes	86 requests
+screen:UJ-17.S16:PersonDetail:load_ms	14	ms	DOMContentLoaded 14 ms, first contentful paint 72 ms, script 23 ms
+screen:UJ-17.E11:People:transferred_bytes	258386	bytes	54 requests
+screen:UJ-17.E11:People:load_ms	12	ms	DOMContentLoaded 12 ms, first contentful paint 80 ms, script 25 ms
+screen:UJ-17.E11:Invitations:transferred_bytes	264741	bytes	56 requests
+screen:UJ-17.E11:Invitations:load_ms	12	ms	DOMContentLoaded 12 ms, first contentful paint 80 ms, script 43 ms
+screen:UJ-17.S50:SettingsSchool:transferred_bytes	267917	bytes	32 requests
+screen:UJ-17.S50:SettingsSchool:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 128 ms, script 55 ms
+screen:UJ-17.S51:SettingsSchool:transferred_bytes	267917	bytes	32 requests
+screen:UJ-17.S51:SettingsSchool:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 128 ms, script 58 ms
+screen:UJ-17.S62:SettingsSchool:transferred_bytes	267917	bytes	32 requests
+screen:UJ-17.S62:SettingsSchool:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 124 ms, script 57 ms
+screen:UJ-17.S1:Dashboard:transferred_bytes	246531	bytes	27 requests
+screen:UJ-17.S1:Dashboard:load_ms	34	ms	DOMContentLoaded 34 ms, first contentful paint 144 ms, script 36 ms
+screen:UJ-17.S2:People:transferred_bytes	254013	bytes	29 requests
+screen:UJ-17.S2:People:load_ms	34	ms	DOMContentLoaded 33 ms, first contentful paint 132 ms, script 59 ms
+screen:UJ-17.S3:People:transferred_bytes	254013	bytes	29 requests
+screen:UJ-17.S3:People:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 128 ms, script 49 ms
+screen:UJ-17.S4:People:transferred_bytes	254013	bytes	29 requests
+screen:UJ-17.S4:People:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 124 ms, script 39 ms
+screen:UJ-17.S4:PersonDetail:transferred_bytes	264937	bytes	32 requests
+screen:UJ-17.S4:PersonDetail:load_ms	33	ms	DOMContentLoaded 32 ms, first contentful paint 124 ms, script 49 ms
+screen:UJ-17.S7:People:transferred_bytes	254013	bytes	29 requests
+screen:UJ-17.S7:People:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 39 ms
+screen:UJ-17.S7:PersonEdit:transferred_bytes	260280	bytes	31 requests
+screen:UJ-17.S7:PersonEdit:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 53 ms
+screen:UJ-17.S7:PersonDetail:transferred_bytes	271204	bytes	34 requests
+screen:UJ-17.S7:PersonDetail:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 66 ms
+screen:UJ-17.S9:PersonEdit:transferred_bytes	260280	bytes	31 requests
+screen:UJ-17.S9:PersonEdit:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 132 ms, script 50 ms
+screen:UJ-17.S9:PersonDetail:transferred_bytes	271204	bytes	34 requests
+screen:UJ-17.S9:PersonDetail:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 132 ms, script 59 ms
+screen:UJ-17.S9:People:transferred_bytes	272050	bytes	35 requests
+screen:UJ-17.S9:People:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 132 ms, script 67 ms
+screen:UJ-17.S11:RosterImport:transferred_bytes	263226	bytes	31 requests
+screen:UJ-17.S11:RosterImport:load_ms	35	ms	DOMContentLoaded 34 ms, first contentful paint 140 ms, script 53 ms
+screen:UJ-17.S12:RosterImport:transferred_bytes	283071	bytes	38 requests
+screen:UJ-17.S12:RosterImport:load_ms	35	ms	DOMContentLoaded 35 ms, first contentful paint 136 ms, script 87 ms
+screen:UJ-17.S13:RosterImport:transferred_bytes	283071	bytes	38 requests
+screen:UJ-17.S13:RosterImport:load_ms	40	ms	DOMContentLoaded 38 ms, first contentful paint 152 ms, script 102 ms
+screen:UJ-17.S13:Dashboard:transferred_bytes	289136	bytes	67 requests
+screen:UJ-17.S13:Dashboard:load_ms	16	ms	DOMContentLoaded 16 ms, first contentful paint 76 ms, script 23 ms
+screen:UJ-17.E2:RosterImport:transferred_bytes	263226	bytes	31 requests
+screen:UJ-17.E2:RosterImport:load_ms	43	ms	DOMContentLoaded 42 ms, first contentful paint 152 ms, script 59 ms
+screen:UJ-17.E3:PersonDetail:transferred_bytes	274996	bytes	35 requests
+screen:UJ-17.E3:PersonDetail:load_ms	39	ms	DOMContentLoaded 39 ms, first contentful paint 156 ms, script 93 ms
+screen:UJ-17.E3:RosterImport:transferred_bytes	276688	bytes	37 requests
+screen:UJ-17.E3:RosterImport:load_ms	39	ms	DOMContentLoaded 39 ms, first contentful paint 156 ms, script 111 ms
+screen:UJ-17.E4:RosterImport:transferred_bytes	281263	bytes	37 requests
+screen:UJ-17.E4:RosterImport:load_ms	40	ms	DOMContentLoaded 39 ms, first contentful paint 148 ms, script 78 ms
+screen:UJ-17.E4:PersonDetail:transferred_bytes	282955	bytes	39 requests
+screen:UJ-17.E4:PersonDetail:load_ms	40	ms	DOMContentLoaded 39 ms, first contentful paint 148 ms, script 100 ms
+screen:UJ-17.E5:RosterImport:transferred_bytes	264918	bytes	33 requests
+screen:UJ-17.E5:RosterImport:load_ms	44	ms	DOMContentLoaded 43 ms, first contentful paint 156 ms, script 86 ms
+screen:UJ-17.E6:People:transferred_bytes	254021	bytes	29 requests
+screen:UJ-17.E6:People:load_ms	36	ms	DOMContentLoaded 35 ms, first contentful paint 148 ms, script 46 ms
+screen:UJ-17.S19:SettingsSchool:transferred_bytes	267917	bytes	32 requests
+screen:UJ-17.S19:SettingsSchool:load_ms	39	ms	DOMContentLoaded 38 ms, first contentful paint 152 ms, script 64 ms
+screen:UJ-17.S20:SettingsSchool:transferred_bytes	267917	bytes	32 requests
+screen:UJ-17.S20:SettingsSchool:load_ms	41	ms	DOMContentLoaded 40 ms, first contentful paint 160 ms, script 76 ms
+screen:UJ-17.S22:SettingsSchool:transferred_bytes	279772	bytes	59 requests
+screen:UJ-17.S22:SettingsSchool:load_ms	11	ms	DOMContentLoaded 10 ms, first contentful paint 84 ms, script 42 ms
+screen:UJ-17.S22:People:transferred_bytes	284679	bytes	86 requests
+screen:UJ-17.S22:People:load_ms	15	ms	DOMContentLoaded 15 ms, first contentful paint 68 ms, script 13 ms
+screen:UJ-17.S24:SettingsSchool:transferred_bytes	267917	bytes	32 requests
+screen:UJ-17.S24:SettingsSchool:load_ms	40	ms	DOMContentLoaded 39 ms, first contentful paint 148 ms, script 39 ms
+screen:UJ-17.S24:TimeWindows:transferred_bytes	275042	bytes	35 requests
+screen:UJ-17.S24:TimeWindows:load_ms	40	ms	DOMContentLoaded 39 ms, first contentful paint 148 ms, script 96 ms
+screen:UJ-17.E10:TimeWindows:transferred_bytes	275042	bytes	35 requests
+screen:UJ-17.E10:TimeWindows:load_ms	39	ms	DOMContentLoaded 39 ms, first contentful paint 152 ms, script 66 ms
+screen:K1-smoke:Login:transferred_bytes	161574	bytes	13 requests
+screen:K1-smoke:Login:load_ms	43	ms	DOMContentLoaded 42 ms, first contentful paint 112 ms, script 21 ms
+screen:K3-smoke:Home:transferred_bytes	235666	bytes	42 requests
+screen:K3-smoke:Home:load_ms	13	ms	DOMContentLoaded 13 ms, first contentful paint 60 ms, script 18 ms
+screen:K3-smoke:Home-account:transferred_bytes	235666	bytes	42 requests
+screen:K3-smoke:Home-account:load_ms	13	ms	DOMContentLoaded 13 ms, first contentful paint 60 ms, script 19 ms
+cpu_total	11.72s	pprof	CPU samples of all server processes
+cpu_top_1	golang.org/x/crypto/argon2.xorBlocksSSE2	function	2.74s flat (23.38%)
+cpu_top_2	golang.org/x/crypto/argon2.blamkaSSE4	function	1.33s flat (11.35%)
+cpu_top_3	compress/flate.(*compressor).findMatch	function	1.20s flat (10.24%)
+cpu_top_4	internal/runtime/syscall/linux.Syscall6	function	0.99s flat (8.45%)
+cpu_top_5	golang.org/x/crypto/argon2.mixBlocksSSE2	function	0.61s flat (5.20%)
+alloc_total	4752.68MB	pprof	bytes allocated by all server processes
+alloc_top_1	golang.org/x/crypto/argon2.initBlocks	function	3040MB flat (63.96%)
+alloc_top_2	runtime.mallocgc	function	256.28MB flat (5.39%)
+alloc_top_3	embed.FS.ReadFile	function	173.36MB flat (3.65%)
+alloc_top_4	bytes.growSlice	function	127.75MB flat (2.69%)
+alloc_top_5	runtime/pprof.StartCPUProfile	function	115.98MB flat (2.44%)
+sql_top_1	CREATE DATABASE "schulkern_t_…" TEMPLATE "schulkern_ss_2a7eccff1bd6a0f06c5e1ebf"	statement	total 1044.70 ms

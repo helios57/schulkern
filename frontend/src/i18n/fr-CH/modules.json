@@ -101,7 +101,7 @@
   "offer.room": "Salle",
   "offer.room.noneOption": "Aucune salle",
   "offer.room.none": "aucune salle",
-  "offer.max": "Au maximum (facultatif)",
+  "offer.max": "Au maximum",
   "offer.max.help": "S’il y a plus de {n} demandes à la fin des inscriptions, le tirage au sort décide.",
   "offer.max.none": "Sans maximum, chaque inscription est confirmée tout de suite.",
   "offer.max.error": "Veuillez saisir un nombre de 1 à 999.",
@@ -123,5 +123,12 @@
   "offer.kv.room": "Salle",
   "offer.kv.seats": "Places",
   "offer.kv.window": "Inscriptions",
-  "offer.toModules": "Vers mes modules"
+  "offer.toModules": "Vers mes modules",
+  "offer.len": "Durée",
+  "offer.len.1": "1 plage horaire",
+  "offer.len.2": "2 plages horaires",
+  "offer.places": "Places",
+  "offer.places.optional": "(facultatif)",
+  "offer.min": "Au minimum",
+  "offer.minMax.error": "« Au minimum » ne doit pas dépasser « Au maximum »."
 }

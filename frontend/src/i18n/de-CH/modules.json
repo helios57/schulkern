@@ -101,7 +101,7 @@
   "offer.room": "Raum",
   "offer.room.noneOption": "Kein Raum",
   "offer.room.none": "kein Raum",
-  "offer.max": "Höchstens (freiwillig)",
+  "offer.max": "Höchstens",
   "offer.max.help": "Gibt es bis zum Ende der Einschreibung mehr als {n} Anfragen, entscheidet das Los.",
   "offer.max.none": "Ohne Höchstzahl ist jede Einschreibung sofort bestätigt.",
   "offer.max.error": "Bitte eine Zahl von 1 bis 999 eintragen.",
@@ -123,5 +123,12 @@
   "offer.kv.room": "Raum",
   "offer.kv.seats": "Plätze",
   "offer.kv.window": "Einschreibung",
-  "offer.toModules": "Zu meinen Modulen"
+  "offer.toModules": "Zu meinen Modulen",
+  "offer.len": "Dauer",
+  "offer.len.1": "1 Zeitfenster",
+  "offer.len.2": "2 Zeitfenster",
+  "offer.places": "Plätze",
+  "offer.places.optional": "(freiwillig)",
+  "offer.min": "Mindestens",
+  "offer.minMax.error": "«Mindestens» darf nicht grösser sein als «Höchstens»."
 }

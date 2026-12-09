@@ -144,6 +144,27 @@
             }
           </div>
           <div class="sk-xs sk-muted">{{ i18n.t('modules.offer.grid.legend') }}</div>
+          <div class="sk-oe-len">
+            <span class="sk-sm" id="oe-len-label">{{ i18n.t('modules.offer.len') }}</span>
+            <div class="sk-seg sk-oe-seg" role="group" aria-labelledby="oe-len-label">
+              <button
+                type="button"
+                [attr.aria-pressed]="length() === 1"
+                (click)="setLength(1)"
+                data-e2e="offeringEdit.len.1"
+              >
+                {{ i18n.t('modules.offer.len.1') }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="length() === 2"
+                (click)="setLength(2)"
+                data-e2e="offeringEdit.len.2"
+              >
+                {{ i18n.t('modules.offer.len.2') }}
+              </button>
+            </div>
+          </div>
         }
         <label class="sk-check"
           ><input
@@ -176,24 +197,53 @@
       </select>
     </sk-field>
 
-    <sk-field
-      class="sk-oe-max"
-      [label]="i18n.t('modules.offer.max')"
-      [help]="max().trim() ? i18n.t('modules.offer.max.help', { n: max().trim() }) : i18n.t('modules.offer.max.none')"
-      [error]="tried() && errors().max ? i18n.t(errors().max!) : undefined"
-    >
-      <input
-        skInput
-        type="number"
-        inputmode="numeric"
-        min="1"
-        max="999"
-        placeholder="–"
-        [value]="max()"
-        (input)="max.set(value($event)); status.set(null)"
-        data-e2e="offeringEdit.max"
-      />
-    </sk-field>
+    <fieldset class="sk-oe-set">
+      <legend class="sk-label">
+        {{ i18n.t('modules.offer.places') }} <span class="sk-muted">{{ i18n.t('modules.offer.places.optional') }}</span>
+      </legend>
+      <div class="sk-oe-seats">
+        <sk-field
+          [label]="i18n.t('modules.offer.min')"
+          [error]="tried() && errors().min ? i18n.t(errors().min!) : undefined"
+        >
+          <input
+            skInput
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="999"
+            placeholder="–"
+            [value]="min()"
+            (input)="min.set(value($event)); status.set(null)"
+            data-e2e="offeringEdit.min"
+          />
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('modules.offer.max')"
+          [error]="tried() && errors().max ? i18n.t(errors().max!) : undefined"
+        >
+          <input
+            skInput
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="999"
+            placeholder="–"
+            [value]="max()"
+            (input)="max.set(value($event)); status.set(null)"
+            data-e2e="offeringEdit.max"
+          />
+        </sk-field>
+      </div>
+      @if (tried() && errors().minMax; as e) {
+        <div class="sk-error" role="alert" data-e2e="offeringEdit.minMaxError">
+          <sk-icon name="error" />{{ i18n.t(e) }}
+        </div>
+      }
+      <div class="sk-help">
+        {{ max().trim() ? i18n.t('modules.offer.max.help', { n: max().trim() }) : i18n.t('modules.offer.max.none') }}
+      </div>
+    </fieldset>
 
     <div class="sk-vstack sk-vstack--tight">
       <div class="sk-actions">

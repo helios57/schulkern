@@ -198,4 +198,71 @@ test.describe('UJ-14 offerings', () => {
     await expect(holz.getByTestId('modules.card.state')).toHaveText('Noch nicht angeboten');
     await expect(holz.getByTestId('modules.card.offer')).toHaveText('Für Epoche 2 anbieten');
   });
+
+  test('an offering over two windows: the selection spans both, the fixed block cannot be picked @UJ-14.S8', async ({
+    page,
+    server,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await openModules(page);
+    await card(page, 'Holzwerkstatt III').getByTestId('modules.card.offer').click();
+    const epoch3 = seed.epochs.find((e) => e.number === 3)!;
+    await page
+      .getByTestId('offeringEdit.epoch')
+      .selectOption({ label: `Epoche 3 · ${swissDay(epoch3.firstDay).slice(0, 6)}–${swissDay(epoch3.lastDay)}` });
+    await page.getByTestId('offeringEdit.len.2').click();
+    await expect(page.getByTestId('offeringEdit.len.2')).toHaveAttribute('aria-pressed', 'true');
+    const span = (day: string, weekday: number, first: number, last: number) =>
+      `${day} ${windowsOf(weekday)[first - 1]!.start}–${windowsOf(weekday)[last - 1]!.end}`;
+    const selected = page.getByTestId('offeringEdit.cell.selected');
+
+    // Thu 13:30 (W4): the selection spans W4 and W5.
+    await page.getByTestId('offeringEdit.cell.4.4').click();
+    await expect(page.getByTestId('offeringEdit.slot')).toHaveText(span('Do', 4, 4, 5));
+    expect(span('Do', 4, 4, 5)).toBe('Do 13:30–15:45');
+    await expect(selected).toHaveCount(2);
+
+    // Tapping the last window of a day selects the last two.
+    await page.getByTestId('offeringEdit.cell.1.1').click();
+    await expect(selected).toHaveCount(2);
+    await page.getByTestId('offeringEdit.cell.4.5').click();
+    await expect(page.getByTestId('offeringEdit.slot')).toHaveText('Do 13:30–15:45');
+    await expect(selected).toHaveCount(2);
+
+    // Wed: only the two morning windows; the fixed block Coaching has its label and no button.
+    await page.getByTestId('offeringEdit.cell.3.2').click();
+    await expect(page.getByTestId('offeringEdit.slot')).toHaveText(span('Mi', 3, 1, 2));
+    await expect(selected).toHaveCount(2);
+    await expect(page.getByTestId('offeringEdit.grid')).toContainText('Coaching');
+    await expect(page.getByTestId('offeringEdit.cell.3.3')).toHaveCount(0);
+    await expect(page.getByTestId('offeringEdit.cell.5.3')).toHaveCount(0);
+    await shot('UJ-14.S8', 'OfferingEdit');
+  });
+
+  test('Mindestens 12 and Höchstens 8: a field error, neither draft nor release saved @UJ-14.E9', async ({
+    page,
+    server,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await openModules(page);
+    const holz = card(page, 'Holzwerkstatt III');
+    await holz.getByTestId('modules.card.offer').click();
+    await page.getByTestId('offeringEdit.cell.1.5').click();
+    await page.getByTestId('offeringEdit.min').fill('12');
+    await page.getByTestId('offeringEdit.max').fill('8');
+    const error = '«Mindestens» darf nicht grösser sein als «Höchstens».';
+    await page.getByTestId('offeringEdit.release').click();
+    await expect(page.getByTestId('offeringEdit.minMaxError')).toHaveText(error);
+    await expect(page.getByTestId('offeringEdit.released')).toHaveCount(0);
+    await page.getByTestId('offeringEdit.saveDraft').click();
+    await expect(page.getByTestId('offeringEdit.minMaxError')).toHaveText(error);
+    await expect(page).toHaveURL(/\/offer$/);
+    await shot('UJ-14.E9', 'OfferingEdit');
+
+    // Nothing saved: the card still has no offering.
+    await page.getByTestId('offeringEdit.back').click();
+    await expect(holz.getByTestId('modules.card.state')).toHaveText('Noch nicht angeboten');
+  });
 });

@@ -278,6 +278,9 @@ func TestOfferings_invalidFields(t *testing.T) {
 		"unknown room":        {module, with(func(f *epochsv1.OfferingFields) { f.RoomId = uuid.New().String() }), codes.InvalidArgument, "room"},
 		"negative maximum":    {module, with(func(f *epochsv1.OfferingFields) { f.MaxParticipants = -1 }), codes.InvalidArgument, "max_participants"},
 		"maximum 1000":        {module, with(func(f *epochsv1.OfferingFields) { f.MaxParticipants = 1000 }), codes.InvalidArgument, "max_participants"},
+		"minimum above max":   {module, with(func(f *epochsv1.OfferingFields) { f.MinParticipants, f.MaxParticipants = 12, 8 }), codes.InvalidArgument, "min_participants"},
+		"negative minimum":    {module, with(func(f *epochsv1.OfferingFields) { f.MinParticipants = -1 }), codes.InvalidArgument, "min_participants"},
+		"minimum 1000":        {module, with(func(f *epochsv1.OfferingFields) { f.MinParticipants = 1000 }), codes.InvalidArgument, "min_participants"},
 		"module not an ID":    {"WER-003", ok(), codes.InvalidArgument, "module_id"},
 		"unknown module":      {uuid.New().String(), ok(), codes.NotFound, "module"},
 	}
@@ -297,6 +300,14 @@ func TestOfferings_invalidFields(t *testing.T) {
 	got, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module, Fields: ok()})
 	if err != nil || got.Offering.StartsAt != "13:30" || got.Offering.EndsAt != "15:45" {
 		t.Fatalf("Tue W4–W5: %v %v", got, err)
+	}
+	// A minimum of 4 with a maximum of 8 is kept; the same number for both is allowed.
+	for _, c := range [][2]int32{{4, 8}, {8, 8}} {
+		if o, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: got.Offering.Id,
+			Fields: with(func(f *epochsv1.OfferingFields) { f.MinParticipants, f.MaxParticipants = c[0], c[1] })}); err != nil ||
+			o.Offering.Fields.MinParticipants != c[0] || o.Offering.Fields.MaxParticipants != c[1] {
+			t.Errorf("minimum %d, maximum %d: %v %v", c[0], c[1], o, err)
+		}
 	}
 	// The same checks on a change; an offering ID that is no UUID; no session.
 	if _, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: got.Offering.Id,

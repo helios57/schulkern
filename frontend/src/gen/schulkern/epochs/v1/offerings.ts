@@ -15,7 +15,7 @@ export const protobufFileName = "schulkern/epochs/v1/offerings.proto";
  * The messages of an offering (PROTO-CONTRACTS §3, epochs.v1): a module offered for an epoch, as a
  * DRAFT its teachers and the office see, RELEASED for everyone (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012;
  * slice 2A.4, UJ-14.S15, E5, E7; DATA-MODEL §4). The offering RPCs belong to CatalogService
- * (catalog.proto). Group, topic, own times, a second teacher, the minimum, the pass mark and personal
+ * (catalog.proto). Group, topic, own times, a second teacher, the pass mark and personal
  * offerings follow with their slices.
  */
 
@@ -82,6 +82,8 @@ export interface OfferingFields {
   roomId: string;
   /** Höchstens*: 0 for no maximum, else 1–999. */
   maxParticipants: number;
+  /** Mindestens*: 0 for no minimum, else 1–999 and not above the maximum (slice 2A.5, UJ-14.E9). */
+  minParticipants: number;
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -121,7 +123,16 @@ export interface OfferingChanged {
 }
 
 function createBaseOfferingFields(): OfferingFields {
-  return { epochId: "", noFixedTime: false, weekday: 0, firstWindow: 0, lastWindow: 0, roomId: "", maxParticipants: 0 };
+  return {
+    epochId: "",
+    noFixedTime: false,
+    weekday: 0,
+    firstWindow: 0,
+    lastWindow: 0,
+    roomId: "",
+    maxParticipants: 0,
+    minParticipants: 0,
+  };
 }
 
 export const OfferingFields: MessageFns<OfferingFields> = {
@@ -146,6 +157,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.maxParticipants !== 0) {
       writer.uint32(56).int32(message.maxParticipants);
+    }
+    if (message.minParticipants !== 0) {
+      writer.uint32(64).int32(message.minParticipants);
     }
     return writer;
   },
@@ -219,6 +233,14 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.maxParticipants = reader.int32();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.minParticipants = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -264,6 +286,11 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         : isSet(object.max_participants)
         ? globalThis.Number(object.max_participants)
         : 0,
+      minParticipants: isSet(object.minParticipants)
+        ? globalThis.Number(object.minParticipants)
+        : isSet(object.min_participants)
+        ? globalThis.Number(object.min_participants)
+        : 0,
     };
   },
 
@@ -290,6 +317,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.maxParticipants !== 0) {
       obj.maxParticipants = Math.round(message.maxParticipants);
     }
+    if (message.minParticipants !== 0) {
+      obj.minParticipants = Math.round(message.minParticipants);
+    }
     return obj;
   },
 
@@ -305,6 +335,7 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.lastWindow = object.lastWindow ?? 0;
     message.roomId = object.roomId ?? "";
     message.maxParticipants = object.maxParticipants ?? 0;
+    message.minParticipants = object.minParticipants ?? 0;
     return message;
   },
 };

@@ -136,8 +136,24 @@
   font-size: var(--sk-fs-xs);
 }
 
-.sk-oe-max {
-  max-width: 160px;
+.sk-oe-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 320px;
+}
+
+.sk-oe-len {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sk-oe-seg {
+  display: flex;
+  flex: 1 1 220px;
+  max-width: 320px;
 }
 
 /* The released card. */
