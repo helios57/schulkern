@@ -93,9 +93,9 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 
 Owner, 2026-12-09: **one slice builds at a time** («stelle auf sequentiell um»), in its own worktree `.worktrees/<slice>` on a short branch, rebased onto `main` and fast-forwarded ([AGENTS §10](../AGENTS.md), merge recipe). Lanes A and B below only group the slices by area.
 
-- **Order:** per milestone, lane A's slices in the order of the table, then lane B's; the next slice is the first one not yet built whose *Needs* (§5, §6) are all on `main`.
+- **Order:** per milestone, lane A's slices in the order of the table, then lane B's; a slice already started is finished first; otherwise the next slice is the first one not yet built whose *Needs* (§5, §6) are all on `main`.
 - **Milestones:** when every slice of a milestone is built, the next milestone starts; *Milestone* in Status lists the milestones with slices still open (`1D, 2A`). The milestone exit (security review, *Owner can test*) still closes each milestone.
-- **Shared lists:** the authorization rules and matrix rows, the audit actions, the service wiring (`app.go`), the server texts (`i18n/catalog.go`), `app.css`, the shell navigation, `keys.ts` and the seed are lists both lanes append to; such a conflict is resolved by keeping both lines. Generated code, `e2e/fixtures/seed.json`, `e2e/steps.tsv` and the counts are regenerated, never merged by hand.
+- **Shared lists:** the authorization rules and matrix rows, the audit actions, the service wiring (`app.go`), the server texts (`i18n/catalog.go`), `app.css`, the shell navigation, `keys.ts` and the seed are lists every slice appends to; such a conflict is resolved by keeping both lines. Generated code, `e2e/fixtures/seed.json`, `e2e/steps.tsv` and the counts are regenerated, never merged by hand.
 - **New areas get their own files:** a new RPC group gets its own service in its own proto file (1D: `proto/schulkern/core/v1/{chores,passes,checks,letters}.proto`), its own package, frontend folder, dictionary, stylesheet and seed file; existing services are not moved (`buf breaking`).
 
 | Milestone | Lane A | Lane B |
