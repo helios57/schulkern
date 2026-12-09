@@ -41,7 +41,7 @@
   }
   @if (item().studentNote) {
     <p class="sk-sm sk-m0" data-e2e="decide.note">
-      {{ i18n.t('epochs.decide.note', { name: name(), note: item().studentNote }) }}
+      {{ i18n.t('epochs.decide.note', { name: item().enteredByName || name(), note: item().studentNote }) }}
     </p>
   }
   @if (waiting()) {

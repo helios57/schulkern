@@ -98,7 +98,8 @@ func TestEnrolOnBehalf_rejectedAndTrialAndLimit(t *testing.T) {
 	w := decideSite(t, 2)
 	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
 	id := w.pending(w.studentUser)
-	if _, err := w.decide(w.coach, id, false, "nächstes Jahr"); err != nil {
+	rej, err := w.decide(w.coach, id, false, "nächstes Jahr")
+	if err != nil {
 		t.Fatal(err)
 	}
 	// The student and the secretary stay refused; the coach, a teacher of the offering and the admin may.
@@ -108,9 +109,16 @@ func TestEnrolOnBehalf_rejectedAndTrialAndLimit(t *testing.T) {
 	if _, err := w.behalf(secretary, w.offering, "", false); code(err) != codes.FailedPrecondition {
 		t.Fatalf("the secretary: %v", err)
 	}
-	got, err := w.behalf(w.coach, w.offering, "", false)
-	if err != nil || got.Enrolment.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REJECTED || got.Enrolment.DecisionComment != "" && got.Enrolment.DecidedByName == "" {
-		t.Fatalf("the coach brings it back: %v %v", got, err)
+	w.exec(`INSERT INTO module_rules (module_id, kind) SELECT module_id, 'AGREEMENT' FROM modules WHERE title = 'Töpfern'`)
+	got, err := w.behalf(w.coach, w.offering, "wieder dabei", false)
+	if err != nil {
+		t.Fatalf("the coach brings it back: %v", err)
+	}
+	if st := got.Enrolment.Status; st != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED && st != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED {
+		t.Fatalf("revived state: %v", st)
+	}
+	if got.Enrolment.DecidedByName != rej.Decided.DecidedByName || got.Enrolment.DecisionComment != "wieder dabei" {
+		t.Fatalf("her own decision: %v", got.Enrolment)
 	}
 	if len(got.Plan.Rejected) != 0 || w.count(`SELECT count(*) FROM enrolments WHERE plan_id = (SELECT plan_id FROM epoch_plans WHERE student_id = $1::uuid) AND offering_id = $2::uuid`, w.student, w.offering) != 1 {
 		t.Fatal("one row, no longer rejected")
@@ -133,7 +141,6 @@ func TestEnrolOnBehalf_rejectedAndTrialAndLimit(t *testing.T) {
 		AlternativeOfferingId: "00000000-0000-0000-0000-000000000001"}); code(err) != codes.PermissionDenied {
 		t.Fatalf("an alternative on behalf: %v", err)
 	}
-	w.rule(w.offering)
 	asked, err := w.behalf(w.admin, w.offering, "", false)
 	if err != nil || asked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED {
 		t.Fatalf("a limited offering: %v %v", asked, err)

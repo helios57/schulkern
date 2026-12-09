@@ -209,6 +209,7 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
     // The rule warning is shown before saving; she is no decider, so the entry will wait.
     await expect(andrea.getByTestId('plan.sheet.warning')).toContainText('Ab OS 8');
     await expect(andrea.getByTestId('plan.sheet.intro')).toContainText('wartet auf den Entscheid');
+    await andrea.getByTestId('plan.sheet.note').fill('Elin möchte Robotik ausprobieren.');
     await shot('UJ-17.E27', 'Planner', andrea);
     await andrea.getByTestId('plan.sheet.confirm').click();
     await expect(pick).toHaveAttribute('aria-checked', 'true');
@@ -220,6 +221,10 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
       const waiting = card(decider, ELIN.name);
       await expect(waiting.getByTestId('decide.entered')).toHaveText(
         'eingetragen von Andrea Brunner · wartet auf Entscheid',
+      );
+      // The note is the secretary's, not Elin's.
+      await expect(waiting.getByTestId('decide.note')).toHaveText(
+        'Notiz von Andrea Brunner: «Elin möchte Robotik ausprobieren.»',
       );
     }
     await shot('UJ-17.E27', 'CoachPlans', lukas);
