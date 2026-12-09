@@ -154,6 +154,8 @@ const (
 	EnrolledOnBehalf Action = "ENROLLED_ON_BEHALF"
 	// RemovedOnBehalf: staff removed a student's enrolment (before the offering's title).
 	RemovedOnBehalf Action = "REMOVED_ON_BEHALF"
+	// SubmittedOnBehalf: staff submitted a student's plan (field "epoch", after the epoch's number, "2").
+	SubmittedOnBehalf Action = "SUBMITTED_ON_BEHALF"
 )
 
 // Entry is one row to append.

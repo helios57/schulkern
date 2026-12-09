@@ -44,6 +44,8 @@ const (
 	NoticeStaffBehalfWait     Key = "notice.staff_behalf_wait"
 	NoticeStaffRemovedOwn     Key = "notice.staff_removed_own"
 	NoticeStaffRemoved        Key = "notice.staff_removed"
+	NoticeStaffSubmittedOwn   Key = "notice.staff_submitted_own"
+	NoticeStaffSubmitted      Key = "notice.staff_submitted"
 	// A freed place went to the first waitlisted student (slice 2B.6): {student} and {module}.
 	NoticePromotedOwn Key = "notice.promoted_own"
 	NoticePromoted    Key = "notice.promoted"
@@ -107,6 +109,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfWait:        "{actor} hat {student} in «{module}» eingeschrieben. Die Einschreibung wartet auf Entscheid.",
 		NoticeStaffRemovedOwn:        "{actor} hat dich aus «{module}» abgemeldet.",
 		NoticeStaffRemoved:           "{actor} hat {student} aus «{module}» abgemeldet.",
+		NoticeStaffSubmittedOwn:      "{actor} hat deinen Plan für Epoche {epoch} eingereicht.",
+		NoticeStaffSubmitted:         "{actor} hat den Plan von {student} für Epoche {epoch} eingereicht.",
 		NoticePromotedOwn:            "Du bist von der Warteliste in «{module}» nachgerückt.",
 		NoticePromoted:               "{student} ist von der Warteliste in «{module}» nachgerückt.",
 		NoticeTopicPlan:              "Epochenplan",
@@ -151,6 +155,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfWait:        "{actor} a inscrit {student} à « {module} ». L'inscription attend une décision.",
 		NoticeStaffRemovedOwn:        "{actor} t'a désinscrit de « {module} ».",
 		NoticeStaffRemoved:           "{actor} a désinscrit {student} de « {module} ».",
+		NoticeStaffSubmittedOwn:      "{actor} a envoyé ton plan de l'époque {epoch}.",
+		NoticeStaffSubmitted:         "{actor} a envoyé le plan de {student} pour l'époque {epoch}.",
 		NoticePromotedOwn:            "Tu as obtenu une place dans « {module} » depuis la liste d'attente.",
 		NoticePromoted:               "{student} a obtenu une place dans « {module} » depuis la liste d'attente.",
 		NoticeTopicPlan:              "Plan d'époque",
@@ -195,6 +201,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfWait:        "{actor} ha iscritto {student} a «{module}». L'iscrizione attende una decisione.",
 		NoticeStaffRemovedOwn:        "{actor} ti ha cancellato da «{module}».",
 		NoticeStaffRemoved:           "{actor} ha cancellato {student} da «{module}».",
+		NoticeStaffSubmittedOwn:      "{actor} ha inviato il tuo piano dell'epoca {epoch}.",
+		NoticeStaffSubmitted:         "{actor} ha inviato il piano di {student} per l'epoca {epoch}.",
 		NoticePromotedOwn:            "Hai ottenuto un posto in «{module}» dalla lista d'attesa.",
 		NoticePromoted:               "{student} ha ottenuto un posto in «{module}» dalla lista d'attesa.",
 		NoticeTopicPlan:              "Piano dell'epoca",
@@ -239,6 +247,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfWait:        "{actor} enrolled {student} in “{module}”. The enrolment waits for a decision.",
 		NoticeStaffRemovedOwn:        "{actor} removed you from “{module}”.",
 		NoticeStaffRemoved:           "{actor} removed {student} from “{module}”.",
+		NoticeStaffSubmittedOwn:      "{actor} submitted your plan for epoch {epoch}.",
+		NoticeStaffSubmitted:         "{actor} submitted the plan of {student} for epoch {epoch}.",
 		NoticePromotedOwn:            "You moved up from the waitlist into “{module}”.",
 		NoticePromoted:               "{student} moved up from the waitlist into “{module}”.",
 		NoticeTopicPlan:              "Epoch plan",

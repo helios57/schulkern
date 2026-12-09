@@ -26,9 +26,10 @@ import (
 // The outcomes of the notice KindStaffEnrolment (Params.Before) that staff on behalf write; Params.After is
 // the offering's title, Params.Message the name of the person who acted.
 const (
-	outcomeBehalf        = "behalf"
-	outcomeBehalfPending = "behalf_pending"
-	outcomeBehalfRemoved = "behalf_removed"
+	outcomeBehalf          = "behalf"
+	outcomeBehalfPending   = "behalf_pending"
+	outcomeBehalfRemoved   = "behalf_removed"
+	outcomeBehalfSubmitted = "behalf_submitted"
 )
 
 // deciderOf tells whether the caller may decide about an enrolment of the student in the offering: the school
@@ -107,21 +108,33 @@ func (s *Service) onBehalfRemoved(ctx context.Context, tx pgx.Tx, p session.Prin
 	return s.tellBehalf(ctx, tx, p, now, student, offering, title, outcomeBehalfRemoved)
 }
 
+// onBehalfSubmitted writes the audit row and the notices of a plan staff submitted for a student (the epoch's
+// number is Params.After of the notice).
+func (s *Service) onBehalfSubmitted(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, epoch string) error {
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SubmittedOnBehalf,
+		SubjectKind: audit.KindStudent, SubjectID: student, Field: "epoch", After: epoch}); err != nil {
+		return err
+	}
+	return s.tellBehalf(ctx, tx, p, now, student, "", epoch, outcomeBehalfSubmitted)
+}
+
 // tellBehalf writes the notice to the student's circle (herself, her guardians with custody or academic
-// view and not information only, her coach) and the offering's teachers, never to the actor, and sends the
-// live event of the plan to them and the office.
+// view and not information only, her coach) and the offering's teachers (none for a plan), never to the
+// actor, and sends the live event of the plan to them and the office.
 func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, title, outcome string) error {
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, offering)
-	if err != nil {
-		return err
-	}
-	teachers, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return err
+	var teachers []string
+	if offering != "" {
+		rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, offering)
+		if err != nil {
+			return err
+		}
+		if teachers, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			return err
+		}
 	}
 	var actor string
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&actor); err != nil {

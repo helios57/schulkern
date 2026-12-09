@@ -139,9 +139,12 @@ export class OfferingInfoPage {
   });
   protected readonly goals = computed(() => this.info()?.learningGoals ?? []);
   protected readonly ownTime = computed(() => !!this.offering()?.fields?.ownStart);
-  /** *Schnuppern*: before the pick, while choosing is open and the student has no enrolment in it. */
+  /**
+   * *Schnuppern*: before the pick, while choosing is open and the student has no enrolment in it. Staff who act
+   * for the student leave the trial, the alternative and the conversion of a trial to her and her guardians.
+   */
   protected readonly canTrial = computed(
-    () => this.canPick() && !!this.info() && !this.info()?.enrolment && !this.info()?.rejected,
+    () => this.canPick() && !this.api.behalf() && !!this.info() && !this.info()?.enrolment && !this.info()?.rejected,
   );
   protected readonly trial = computed(() => this.info()?.enrolment?.trial ?? false);
   protected readonly state = computed(() => {
@@ -203,6 +206,7 @@ export class OfferingInfoPage {
     const st = i?.enrolment?.status;
     return (
       this.canPick() &&
+      !this.api.behalf() &&
       this.alternatives().length > 0 &&
       (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)
     );

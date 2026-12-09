@@ -41,7 +41,7 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 	}
 	out := &epochsv1.SubmitPlanResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SubmitPlan", out, func(tx pgx.Tx, now time.Time) error {
-		student, _, err := actorOf(ctx, tx, now, p, req.GetStudentId())
+		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -73,7 +73,12 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 			WHERE plan_id = $1::uuid`, planID, now); err != nil {
 			return err
 		}
-		if err := s.tellCoach(ctx, tx, p, now, student, KindPlanSubmitted, e.Number); err != nil {
+		if staff {
+			err = s.onBehalfSubmitted(ctx, tx, p, now, student, fmt.Sprint(e.Number))
+		} else {
+			err = s.tellCoach(ctx, tx, p, now, student, KindPlanSubmitted, e.Number)
+		}
+		if err != nil {
 			return err
 		}
 		if out.Plan, err = planOf(ctx, tx, student, e.ID); err != nil {

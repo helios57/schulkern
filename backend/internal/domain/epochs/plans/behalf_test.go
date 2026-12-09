@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -179,5 +180,49 @@ func TestEnrolOnBehalf_failures(t *testing.T) {
 	// The plan of a student who does not exist is refused, as for a guardian.
 	if _, err := w.svc.GetPlan(w.as(w.admin), &epochsv1.GetPlanRequest{StudentId: "00000000-0000-0000-0000-000000000000"}); code(err) != codes.PermissionDenied {
 		t.Fatalf("an unknown student: %v", err)
+	}
+}
+
+func TestSubmitOnBehalf_auditedAndTold(t *testing.T) {
+	w := decideSite(t, 0)
+	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
+	if _, err := w.behalf(secretary, w.offering, "", false); err != nil {
+		t.Fatal(err)
+	}
+	told := func(user string) int {
+		return w.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.staff_enrolment' AND user_id = $1::uuid AND position('behalf_submitted'::bytea in payload) > 0`, user)
+	}
+	// The secretary submits: one audit row; the student and the coach are told who did it, the coach not with
+	// the notice of the student's own submission.
+	if _, err := w.svc.SubmitPlan(w.as(secretary), &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: w.student}); err != nil {
+		t.Fatalf("submit on behalf: %v", err)
+	}
+	if w.auditRows("SUBMITTED_ON_BEHALF") != 1 {
+		t.Fatal("the audit row of the submission")
+	}
+	if told(w.studentUser) != 1 || told(w.coach) != 1 || told(secretary) != 0 || w.notices(w.coach, plans.KindPlanSubmitted) != 0 {
+		t.Fatal("the student and the coach are told, the actor is not, and it is not the student's own submission")
+	}
+	// The coach submits for another draft: she is the actor and is not told.
+	w.exec(`UPDATE epoch_plans SET state = 'DRAFT'`)
+	if _, err := w.svc.SubmitPlan(w.as(w.coach), &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: w.student}); err != nil {
+		t.Fatal(err)
+	}
+	if w.auditRows("SUBMITTED_ON_BEHALF") != 2 || told(w.coach) != 1 || told(w.studentUser) != 2 {
+		t.Fatal("the coach is the actor: audited, the student told, herself not")
+	}
+}
+
+func TestStaffWhoIsAlsoAGuardianKeepsStaffRights(t *testing.T) {
+	w := decideSite(t, 0)
+	w.exec(`INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-01-01', '2026-01-01')`, w.coach)
+	w.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		SELECT $1::uuid, guardian_id, true, true, false, false, false, false, daterange('2000-01-01', NULL) FROM guardians WHERE user_id = $2::uuid`, w.student, w.coach)
+	// The student has a login, so a guardian may not act; the coach acts as staff all the same.
+	if _, err := w.behalf(w.coach, w.offering, "", false); err != nil {
+		t.Fatalf("the coach who is also a guardian: %v", err)
+	}
+	if p, err := w.svc.GetPlan(w.as(w.coach), &epochsv1.GetPlanRequest{StudentId: w.student}); err != nil || !p.OnBehalf || !p.CanAct {
+		t.Fatalf("the plan: %v %v", p, err)
 	}
 }

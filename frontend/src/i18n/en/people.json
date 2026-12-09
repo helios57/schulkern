@@ -682,5 +682,7 @@
   "trail.action.REMOVED_ON_BEHALF": "Removed on behalf",
   "trail.change.enrolledOnBehalf": "Enrolled on behalf: {offering}",
   "trail.change.enrolledOnBehalfRejected": "Enrolled on behalf despite the rejection: {offering}",
-  "trail.change.removedOnBehalf": "Removed on behalf: {offering}"
+  "trail.change.removedOnBehalf": "Removed on behalf: {offering}",
+  "trail.action.SUBMITTED_ON_BEHALF": "Plan submitted on behalf",
+  "trail.change.submittedOnBehalf": "Plan submitted on behalf: epoch {epoch}"
 }

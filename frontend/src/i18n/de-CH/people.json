@@ -682,5 +682,7 @@
   "trail.action.REMOVED_ON_BEHALF": "Abmeldung im Namen",
   "trail.change.enrolledOnBehalf": "Einschreibung im Namen: {offering}",
   "trail.change.enrolledOnBehalfRejected": "Einschreibung im Namen trotz Zurückweisung: {offering}",
-  "trail.change.removedOnBehalf": "Abmeldung im Namen: {offering}"
+  "trail.change.removedOnBehalf": "Abmeldung im Namen: {offering}",
+  "trail.action.SUBMITTED_ON_BEHALF": "Plan im Namen eingereicht",
+  "trail.change.submittedOnBehalf": "Plan im Namen eingereicht: Epoche {epoch}"
 }

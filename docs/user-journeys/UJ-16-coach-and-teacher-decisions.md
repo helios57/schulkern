@@ -35,7 +35,7 @@
 
 ### `UJ-16.S6` — Build a Plan with a Coachee Who Has None
 1. **Action:** In the coaching, `UP-04` selects Luca Bianchi (*Ohne Plan*), clicks *Für Luca einschreiben*, picks five offerings without a warning, submits the plan for him and confirms it in the coaching (screens: `CoachPlans`, `Planner`).
-2. **Expected:** The empty state reads *"Luca hat noch nichts gewählt. Nichts wird automatisch zugeteilt."* Each enrolment is marked as entered by him. The plan is `CONFIRMED`; Luca sees it live, and he and his guardians are told what was entered for him and that the plan is confirmed.
+2. **Expected:** The empty state reads *"Luca hat noch nichts gewählt. Nichts wird automatisch zugeteilt."* Each enrolment is marked as entered by him. The plan is `CONFIRMED`; Luca sees it live, and he and his guardians are told what was entered for him, that his coach submitted the plan for him (one audit row, *Plan im Namen eingereicht*) and that it is confirmed.
 
 ### `UJ-16.S7` — The Coach Rejects a Pending Enrolment
 1. **Action:** OS 7 coachee Elin Bucher enrolled in *Robotik-Labor* (rule *"ab OS 8"*). After talking with her, `UP-04` opens her plan, writes *"nächstes Jahr"* and clicks *Zurückweisen* (screens: `CoachPlans`, `Browse`, `OfferingInfo`).
@@ -111,7 +111,7 @@
 
 ### `UJ-16.S25` — A Decider Who Enrols on Behalf Accepts in the Same Step
 1. **Action:** `UP-04` enrols his coachee Luca Bianchi (OS 8) in *Berufswahl* (rule *"Ab OS 9"*) on Luca's behalf (screens: `CoachPlans`, `Planner`).
-2. **Expected:** The rule warning is shown before saving and a comment is offered. Because he may decide for his coachee, the enrolment is saved as accepted in one step (`CONFIRMED`, badge with the warning, decider and comment), never `PENDING`. Luca and his guardians are told who enrolled him; Petra Lang, the offering's teacher, has him on her list and gets a notice.
+2. **Expected:** The rule warning is shown before saving and a comment is offered. Because he may decide for his coachee, the enrolment is saved as accepted in one step (`CONFIRMED`, badge with the warning, decider and comment), never `PENDING`. Luca and his guardians are told who enrolled him; Petra Lang, the offering's teacher, sees him on her list live and gets a notice.
 
 ### `UJ-16.S26` — The Control Sheet of an Offering
 1. **Action:** On `2026-10-26`, the first day of Epoch 2, `UP-04` opens *Teilnehmende* of *Holzwerkstatt II* and clicks *Kontrollblatt als PDF*; secretary `UP-12` downloads the same under *Teilnehmerlisten* in *Exporte* (screens: `TeacherModule`, `Exports`).

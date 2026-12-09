@@ -682,5 +682,7 @@
   "trail.action.REMOVED_ON_BEHALF": "Cancellazione a nome dell'allievo",
   "trail.change.enrolledOnBehalf": "Iscrizione a nome dell'allievo: {offering}",
   "trail.change.enrolledOnBehalfRejected": "Iscrizione a nome dell'allievo nonostante il rifiuto: {offering}",
-  "trail.change.removedOnBehalf": "Cancellazione a nome dell'allievo: {offering}"
+  "trail.change.removedOnBehalf": "Cancellazione a nome dell'allievo: {offering}",
+  "trail.action.SUBMITTED_ON_BEHALF": "Piano inviato a nome dell'allievo",
+  "trail.change.submittedOnBehalf": "Piano inviato a nome dell'allievo: epoca {epoch}"
 }

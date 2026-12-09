@@ -682,5 +682,7 @@
   "trail.action.REMOVED_ON_BEHALF": "Désinscription au nom de l'élève",
   "trail.change.enrolledOnBehalf": "Inscription au nom de l'élève : {offering}",
   "trail.change.enrolledOnBehalfRejected": "Inscription au nom de l'élève malgré le refus : {offering}",
-  "trail.change.removedOnBehalf": "Désinscription au nom de l'élève : {offering}"
+  "trail.change.removedOnBehalf": "Désinscription au nom de l'élève : {offering}",
+  "trail.action.SUBMITTED_ON_BEHALF": "Plan envoyé au nom de l'élève",
+  "trail.change.submittedOnBehalf": "Plan envoyé au nom de l'élève : époque {epoch}"
 }

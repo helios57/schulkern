@@ -137,21 +137,28 @@ func studentFor(ctx context.Context, db interface {
 	if err != nil {
 		return "", false, false, err
 	}
-	if !rel.GuardianOf(requested) {
-		ok, err := actsForStudent(ctx, db, now, p, requested)
-		if err != nil {
+	guardian := rel.GuardianOf(requested)
+	if guardian {
+		var login bool
+		if err := db.QueryRow(ctx, `SELECT user_id IS NOT NULL FROM students WHERE student_id = $1::uuid`, requested).Scan(&login); err != nil {
 			return "", false, false, err
 		}
-		if !ok {
-			return "", false, false, status.Error(codes.PermissionDenied, "student")
+		if rel.ActsFor(requested) && !login {
+			return requested, true, false, nil
 		}
-		return requested, true, true, nil
 	}
-	var login bool
-	if err := db.QueryRow(ctx, `SELECT user_id IS NOT NULL FROM students WHERE student_id = $1::uuid`, requested).Scan(&login); err != nil {
+	// A guardian who may only read, or whose child has a login, still has the rights she has as staff.
+	ok, err := actsForStudent(ctx, db, now, p, requested)
+	if err != nil {
 		return "", false, false, err
 	}
-	return requested, rel.ActsFor(requested) && !login, false, nil
+	if ok {
+		return requested, true, true, nil
+	}
+	if !guardian {
+		return "", false, false, status.Error(codes.PermissionDenied, "student")
+	}
+	return requested, false, false, nil
 }
 
 // actsForStudent tells whether staff may act on the student's behalf: the secretary and the school admin

@@ -127,6 +127,9 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'REMOVED_ON_BEHALF', before: 'Chor' }))).toBe(
       'people.trail.change.removedOnBehalf{"offering":"Chor"}',
     );
+    expect(text.change(entry({ action: 'SUBMITTED_ON_BEHALF', after: '2' }))).toBe(
+      'people.trail.change.submittedOnBehalf{"epoch":"2"}',
+    );
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 

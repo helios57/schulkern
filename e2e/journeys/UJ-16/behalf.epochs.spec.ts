@@ -3,7 +3,7 @@ import { TeacherServiceDefinition } from '../../../frontend/src/gen/schulkern/ep
 import { expect, test } from '../../fixtures';
 import { LUCA, idOf, offerAll, option, planFor, studentAccepts } from '../../fixtures/behalf';
 import { notices, noticeTexts } from '../../fixtures/decide';
-import { useSession } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -83,6 +83,7 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
     await expect(luca.getByTestId('plan.confirmedState')).toBeVisible();
     const told = await noticeTexts(luca);
     for (const title of titles) expect(told).toContain(`Lukas Meier hat dich in «${title}» eingeschrieben.`);
+    expect(told).toContain('Lukas Meier hat deinen Plan für Epoche 2 eingereicht.');
     expect(told).toContain('Plan bestätigt: Luca, Epoche 2.');
     const plan = await planFor(lukas, server, lucaId);
     expect(plan.enrolments.map((e) => e.enteredByName)).toEqual(Array(5).fill('Lukas Meier'));
@@ -108,6 +109,13 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
     }
     const [luca, lukas] = await Promise.all([newPage(), newPage()]);
     await Promise.all([studentAccepts(office, luca, server, mail, LUCA), useSession(lukas, 'lukas')]);
+    const petraEmail = seed.roster.staff.find((x) => x.name === 'Petra Lang')!.email;
+    const petra = await newPage();
+    await signIn(petra, server, mail, petraEmail);
+    const petraRow = petra
+      .getByTestId('week.row')
+      .filter({ has: petra.getByTestId('week.row.title').getByText('Berufswahl', { exact: true }) });
+    await expect(petraRow.getByTestId('week.row.people')).toHaveText('0');
     await lukas.goto(`/plan?student=${lucaId}`);
     const pick = option(lukas, 3, 1, 'Berufswahl');
     await pick.click();
@@ -138,7 +146,9 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
     await expect(option(luca, 3, 1, 'Berufswahl')).toHaveAttribute('aria-checked', 'true');
     expect(await noticeTexts(luca)).toContain('Lukas Meier hat dich in «Berufswahl» eingeschrieben.');
 
-    // Petra Lang, the offering's teacher, has him on her list and a notice (the neutral email).
+    // Petra Lang, the offering's teacher, sees him on her list live (her week shows one participant without a
+    // reload) and has a notice (the neutral email).
+    await expect(petraRow.getByTestId('week.row.people')).toHaveText('1');
     const teacher = await rawRpc(office.request, server.url);
     try {
       const listed = await firstValueFrom(

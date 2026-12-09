@@ -261,7 +261,7 @@
           </button>
           <p class="sk-xs sk-muted sk-m0" data-e2e="info.trial.help">{{ i18n.t('plan.info.trial.help') }}</p>
         }
-        @if (trial() && canPick()) {
+        @if (trial() && canPick() && !api.behalf()) {
           <button
             type="button"
             class="sk-btn sk-btn--primary sk-btn--block"
