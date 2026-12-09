@@ -339,3 +339,75 @@ func TestModules_liveEvent(t *testing.T) {
 		t.Fatalf("events %s -> %s, want two more (one released offering, two changes)", before, after)
 	}
 }
+
+// The offering touch raises the row version of the released offerings only, and a failure of it rolls the
+// whole edit back (UJ-14.S2, UJ-14.S20 are asserted in the journeys; here the row versions and the errors).
+func TestModules_touchOfferings(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt II'`))
+	id := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt II'`)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	offering := func(status string) string {
+		return s.id(`
+			INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, CASE WHEN $3 = 'DRAFT' THEN NULL ELSE '2026-10-06T10:00:00Z'::timestamptz END,
+			        '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z') RETURNING offering_id::text`, id, epoch, status)
+	}
+	released, draft := offering("RELEASED"), offering("DRAFT")
+	version := func(offeringID string) string {
+		return s.id(`SELECT row_version::text FROM module_offerings WHERE offering_id = $1::uuid`, offeringID)
+	}
+	eventsOf := func(offeringID string) string {
+		return s.id(`SELECT count(*)::text FROM domain_events WHERE type = 'schulkern.epochs.v1.OfferingChanged' AND entity_id = $1::uuid`, offeringID)
+	}
+	fields := &epochsv1.ModuleFields{Title: "Holzwerkstatt II", SubjectId: s.subject("Werken"),
+		Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED, WorkloadTenths: 30, Description: "Neu."}
+	check := func(step string, wantReleased, wantEvents string) {
+		t.Helper()
+		if v, e := version(released), eventsOf(released); v != wantReleased || e != wantEvents {
+			t.Errorf("%s: released offering at version %s with %s events, want %s and %s", step, v, e, wantReleased, wantEvents)
+		}
+		if v, e := version(draft), eventsOf(draft); v != "1" || e != "0" {
+			t.Errorf("%s: draft offering at version %s with %s events, want 1 and 0", step, v, e)
+		}
+	}
+	check("before", "1", "0")
+	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: fields}); err != nil {
+		t.Fatal(err)
+	}
+	check("after the update", "2", "1")
+	if _, err := s.svc.SetModuleRules(lukas, &epochsv1.SetModuleRulesRequest{IdempotencyKey: key(), ModuleId: id,
+		Rules: []*epochsv1.ModuleRule{{Kind: epochsv1.RuleKind_RULE_KIND_AGREEMENT}}}); err != nil {
+		t.Fatal(err)
+	}
+	check("after the rules", "3", "2")
+
+	// An offering that cannot be touched refuses the edit and leaves the module as it was.
+	if _, err := s.pool.Exec(ctx, `
+		CREATE FUNCTION refuse_touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no touch'; END $$;
+		CREATE TRIGGER refuse_touch BEFORE UPDATE ON module_offerings FOR EACH ROW EXECUTE FUNCTION refuse_touch()`); err != nil {
+		t.Fatal(err)
+	}
+	fields.Description = "Nochmals neu."
+	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: fields}); code(err) != codes.Internal {
+		t.Errorf("update with an untouchable offering: %v", err)
+	}
+	if _, err := s.svc.SetModuleRules(lukas, &epochsv1.SetModuleRulesRequest{IdempotencyKey: key(), ModuleId: id}); code(err) != codes.Internal {
+		t.Errorf("rules with an untouchable offering: %v", err)
+	}
+	if got := s.id(`SELECT description FROM modules WHERE module_id = $1::uuid`, id); got != "Neu." {
+		t.Errorf("description after the refused update: %q", got)
+	}
+
+	// An event that cannot be written refuses the edit too.
+	if _, err := s.pool.Exec(ctx, `
+		DROP TRIGGER refuse_touch ON module_offerings;
+		CREATE TRIGGER refuse_touch BEFORE INSERT ON domain_events FOR EACH ROW EXECUTE FUNCTION refuse_touch()`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: fields}); code(err) != codes.Internal {
+		t.Errorf("update with an event that cannot be written: %v", err)
+	}
+	check("after the refusals", "3", "2")
+}
