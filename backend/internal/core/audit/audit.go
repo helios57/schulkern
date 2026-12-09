@@ -108,6 +108,12 @@ const (
 	// field "status", before the status, after ACTIVE): her sessions and second factor were revoked
 	// and a recovery link was mailed (UJ-11.S16).
 	AdminRecovered Action = "ADMIN_RECOVERED"
+
+	// The actions of slice 2A.6.
+
+	// OfferingReleased: an offering released over the soft rule TEACHER_BUSY with the teacher's reason
+	// (subject the school, related the offering, field "offering", after the module's title; override).
+	OfferingReleased Action = "OFFERING_RELEASED"
 )
 
 // Entry is one row to append.

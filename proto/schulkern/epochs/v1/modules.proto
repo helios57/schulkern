@@ -21,7 +21,8 @@ service ModuleService {
   rpc GetModule(GetModuleRequest) returns (GetModuleResponse);
   // Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
   // "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-  // not 0.5 to 99.5 WS in halves; none for STUDY_TIME).
+  // not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
+  // (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
   rpc CreateModule(CreateModuleRequest) returns (CreateModuleResponse);
   // Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
   // PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
@@ -60,6 +61,11 @@ message Module {
   bool editable = 10;
   // The number of epochs it has a released offering in.
   int32 times_offered = 11;
+  // *Mehr zum Modul* (slice 2A.6, UJ-14.E10): all optional, empty for none.
+  string completion_criteria = 12;
+  // At most 15, each at most 200 characters, in the author's order.
+  repeated string learning_goals = 13;
+  string additional_info = 14;
 }
 
 message ListMyModulesRequest {}
@@ -91,6 +97,12 @@ message ModuleFields {
   // Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME.
   int32 workload_tenths = 4;
   string description = 5;
+  // *Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
+  // most 15 lines of at most 200 characters; empty lines are dropped) and additional information (at
+  // most 2000), all optional.
+  string completion_criteria = 6;
+  repeated string learning_goals = 7;
+  string additional_info = 8;
 }
 
 message CreateModuleRequest {

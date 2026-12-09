@@ -240,4 +240,87 @@ test.describe('UJ-14 modules of the catalog', () => {
     await expect(card.getByTestId('modules.card.meta')).toHaveText('ohne Fach · Lernzeit');
     await shot('UJ-14.E21', 'Modules');
   });
+  test('at most 15 learning goals of at most 200 characters; a raw call with 16 is refused @UJ-14.E10', async ({
+    page,
+    server,
+    shot,
+  }) => {
+    await openModules(page);
+    // The precondition: Holzwerkstatt II has 15 learning goals.
+    const goals = Array.from({ length: 15 }, (_, i) => `Ich kann Arbeitsschritt ${i + 1} sicher ausführen.`);
+    const rpc = await rawRpc(page.request, server.url);
+    const svc = ModuleServiceDefinition;
+    const holz = (await firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, {}))).modules.find(
+      (m) => m.title === 'Holzwerkstatt II',
+    )!;
+    const fields = (learningGoals: string[]) => ({
+      title: holz.title,
+      subjectId: holz.subjectId,
+      kind: holz.kind,
+      workloadTenths: holz.workloadTenths,
+      description: holz.description,
+      completionCriteria: 'Anwesenheit, Werkstück, Lernkontrolle',
+      learningGoals,
+      additionalInfo: 'Arbeitskleidung mitbringen',
+    });
+    try {
+      await firstValueFrom(
+        rpc.transport.request(svc, svc.methods.updateModule, {
+          idempotencyKey: crypto.randomUUID(),
+          moduleId: holz.id,
+          fields: fields(goals),
+        }),
+      );
+
+      // With 15 goals the add action is replaced by the hint.
+      await page.reload();
+      await page
+        .getByTestId('modules.card')
+        .filter({ has: page.getByTestId('modules.card.title').getByText('Holzwerkstatt II', { exact: true }) })
+        .getByTestId('modules.card.edit')
+        .click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Modul bearbeiten');
+      await expect(page.getByTestId('moduleEdit.about.line')).toHaveText(
+        'Abschlusskriterien · 15 Lernziele · Zusatzinformationen · alles freiwillig',
+      );
+      await page.getByTestId('moduleEdit.about').click();
+      await expect(page.getByTestId('moduleEdit.goal')).toHaveCount(15);
+      await expect(page.getByTestId('moduleEdit.goal.add')).toHaveCount(0);
+      await expect(page.getByTestId('moduleEdit.goals.full')).toHaveText('Höchstens 15 Lernziele.');
+      await shot('UJ-14.E10', 'ModuleEdit');
+
+      // A goal of 201 characters: a field error with the limit; nothing is saved and nothing else is lost.
+      await page.getByTestId('moduleEdit.info').fill('Arbeitskleidung und Schutzbrille mitbringen');
+      const third = page.getByTestId('moduleEdit.goal').nth(2);
+      await third.getByTestId('moduleEdit.goal.text').fill('a'.repeat(201));
+      await page.getByTestId('moduleEdit.save').click();
+      await expect(third.getByRole('alert')).toHaveText('Höchstens 200 Zeichen.');
+      await expect(page.getByTestId('moduleEdit.status')).toHaveText('');
+      await expect(page.getByTestId('moduleEdit.goal')).toHaveCount(15);
+      await expect(page.getByTestId('moduleEdit.goal').nth(3).getByTestId('moduleEdit.goal.text')).toHaveValue(
+        goals[3]!,
+      );
+      await expect(page.getByTestId('moduleEdit.info')).toHaveValue('Arbeitskleidung und Schutzbrille mitbringen');
+      await shot('UJ-14.E10', 'ModuleEdit');
+      const saved = (await firstValueFrom(rpc.transport.request(svc, svc.methods.getModule, { moduleId: holz.id })))
+        .module!;
+      expect(saved.learningGoals).toEqual(goals);
+      expect(saved.additionalInfo).toBe('Arbeitskleidung mitbringen');
+
+      // The raw call with 16 goals answers INVALID_ARGUMENT.
+      const code = await firstValueFrom(
+        rpc.transport.request(svc, svc.methods.updateModule, {
+          idempotencyKey: crypto.randomUUID(),
+          moduleId: holz.id,
+          fields: fields([...goals, 'Ich kann noch mehr.']),
+        }),
+      ).then(
+        () => GrpcStatus.OK,
+        (error: { code?: GrpcStatus }) => error.code,
+      );
+      expect(code).toBe(GrpcStatus.INVALID_ARGUMENT);
+    } finally {
+      rpc.close();
+    }
+  });
 });

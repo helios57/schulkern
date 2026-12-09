@@ -85,6 +85,94 @@
     ></textarea>
   </sk-field>
 
+  <section class="sk-vstack sk-vstack--tight" [attr.aria-label]="i18n.t('modules.form.about')">
+    <button
+      type="button"
+      class="sk-row"
+      [attr.aria-expanded]="about()"
+      aria-controls="me-about"
+      (click)="about.set(!about())"
+      data-e2e="moduleEdit.about"
+    >
+      <span class="sk-md-grow">
+        <span class="sk-strong sk-md-line">{{ i18n.t('modules.form.about') }}</span>
+        <span class="sk-xs sk-muted sk-md-line" data-e2e="moduleEdit.about.line">{{ aboutLine() }}</span>
+      </span>
+      <sk-icon name="chevron" />
+    </button>
+    <div id="me-about">
+      @if (about()) {
+        <div class="sk-vstack">
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('modules.form.about.help') }}</p>
+          <sk-field [label]="i18n.t('modules.form.criteria')" [help]="i18n.t('modules.form.criteria.help')">
+            <textarea
+              skInput
+              rows="2"
+              [value]="criteria()"
+              (input)="criteria.set(value($event)); status.set(null)"
+              data-e2e="moduleEdit.criteria"
+            ></textarea>
+          </sk-field>
+          <fieldset class="sk-oe-set">
+            <legend class="sk-label">{{ i18n.t('modules.form.goals') }}</legend>
+            <ol class="sk-me-goals" data-e2e="moduleEdit.goals">
+              @for (g of goals(); track $index) {
+                <li class="sk-me-goal" data-e2e="moduleEdit.goal">
+                  <sk-field
+                    class="sk-me-goal-text"
+                    [label]="i18n.t('modules.form.goal', { n: $index + 1 })"
+                    [error]="
+                      tried() && errors().goals?.includes($index) ? i18n.t('modules.form.goal.error') : undefined
+                    "
+                  >
+                    <input
+                      skInput
+                      type="text"
+                      autocomplete="off"
+                      [value]="g"
+                      (input)="setGoal($index, value($event))"
+                      data-e2e="moduleEdit.goal.text"
+                    />
+                  </sk-field>
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--icon"
+                    type="button"
+                    [attr.aria-label]="i18n.t('modules.form.goal.remove', { n: $index + 1 })"
+                    (click)="removeGoal($index)"
+                    data-e2e="moduleEdit.goal.remove"
+                  >
+                    <sk-icon name="close" />
+                  </button>
+                </li>
+              }
+            </ol>
+            @if (goals().length < maxGoals) {
+              <button skButton type="button" class="sk-self-start" (click)="addGoal()" data-e2e="moduleEdit.goal.add">
+                <sk-icon name="plus" />{{ i18n.t('modules.form.goal.add') }}
+              </button>
+            } @else {
+              <div class="sk-sm sk-muted" role="status" data-e2e="moduleEdit.goals.full">
+                {{ i18n.t('modules.form.goals.full') }}
+              </div>
+            }
+            <div class="sk-help">{{ i18n.t('modules.form.goals.help') }}</div>
+          </fieldset>
+          <sk-field [label]="i18n.t('modules.form.info')" [help]="i18n.t('modules.form.info.help')">
+            <textarea
+              skInput
+              rows="2"
+              [value]="info()"
+              (input)="info.set(value($event)); status.set(null)"
+              data-e2e="moduleEdit.info"
+            ></textarea>
+          </sk-field>
+        </div>
+      }
+    </div>
+  </section>
+
   <section class="sk-vstack sk-vstack--tight" [attr.aria-label]="i18n.t('modules.form.more')">
     <button
       type="button"

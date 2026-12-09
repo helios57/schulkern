@@ -62,10 +62,21 @@ export function slotText(i18n: I18n, o: Offering): string {
   return `${i18n.t(DAYS[f.weekday - 1])} ${o.startsAt}–${o.endsAt}`;
 }
 
-/** "höchstens 6", or "offen" without a maximum. */
+/** "mindestens 6, höchstens 12", "höchstens 6", "mindestens 6", or "offen" without either. */
 export function seatsText(i18n: I18n, o: Offering): string {
   const max = o.fields?.maxParticipants ?? 0;
-  return max > 0 ? i18n.t('modules.offer.seats.max', { n: max }) : i18n.t('modules.offer.seats.open');
+  const min = o.fields?.minParticipants ?? 0;
+  const parts = [
+    ...(min > 0 ? [i18n.t('modules.offer.seats.min', { n: min })] : []),
+    ...(max > 0 ? [i18n.t('modules.offer.seats.max', { n: max })] : []),
+  ];
+  return parts.length > 0 ? parts.join(', ') : i18n.t('modules.offer.seats.open');
+}
+
+/** The time line of an offering's block: "G1 · Do 13:30–15:45", without a group "Do 13:30–15:45". */
+export function summaryText(i18n: I18n, o: Offering): string {
+  const group = o.fields?.groupLabel ?? '';
+  return [...(group ? [group] : []), slotText(i18n, o)].join(' · ');
 }
 
 /** The room, or "kein Raum". */

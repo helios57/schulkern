@@ -190,3 +190,24 @@
   flex-direction: column;
   gap: 4px;
 }
+
+/* The learning goals of Mehr zum Modul (slice 2A.6): a numbered list, each line with its remove button. */
+.sk-me-goals {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-me-goal {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.sk-me-goal-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -1,8 +1,8 @@
 // The messages of an offering (PROTO-CONTRACTS §3, epochs.v1): a module offered for an epoch, as a
 // DRAFT its teachers and the office see, RELEASED for everyone (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012;
 // slice 2A.4, UJ-14.S15, E5, E7; DATA-MODEL §4). The offering RPCs belong to CatalogService
-// (catalog.proto). Group, topic, own times, a second teacher, the pass mark and personal
-// offerings follow with their slices.
+// (catalog.proto). Slice 2A.6 adds the group, the topic, the pass mark, the weekly hours and a second
+// teacher; own times and personal offerings follow with their slices.
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -36,6 +36,17 @@ message OfferingFields {
   int32 max_participants = 7;
   // *Mindestens*: 0 for no minimum, else 1–999 and not above the maximum (slice 2A.5, UJ-14.E9).
   int32 min_participants = 8;
+  // The further fields (slice 2A.6), all optional and changeable in every state. The group ("G1"),
+  // at most 20 characters; empty for none.
+  string group_label = 9;
+  // The epoch's topic, at most 120 characters; empty for none. CopyOffering leaves it empty.
+  string topic = 10;
+  // The percent required for the completion (*Verlangt für den Abschluss*): 0 for none, else 1–100.
+  int32 pass_percent = 11;
+  // Weekly hours in tenths, in halves: 0 takes the module's (and is the only value for STUDY_TIME).
+  int32 workload_tenths = 12;
+  // The second teacher (a teacher's user ID); empty for none. A teacher added or removed is told.
+  string second_teacher_id = 13;
 }
 
 // An offering as its teachers, the office and (when released) everyone see it.
@@ -60,6 +71,25 @@ message Offering {
   // The caller may change and release it: one of its teachers, or the school admin.
   bool editable = 13;
   int64 row_version = 14;
+  // Released over TEACHER_BUSY with a reason (the Override chip; slice 2A.6, UJ-14.E2).
+  bool overridden = 15;
+}
+
+// A teacher one can name as the second teacher of an offering.
+message TeacherOption {
+  string user_id = 1;
+  // "Simon Hunziker".
+  string name = 2;
+}
+
+// Another released offering a teacher of the offering already teaches at the same time (the soft rule
+// TEACHER_BUSY of ReleaseOffering).
+message BusyOffering {
+  string module_title = 1;
+  // 1 Monday … 5 Friday, and "HH:MM" of the windows both take.
+  int32 weekday = 2;
+  string starts_at = 3;
+  string ends_at = 4;
 }
 
 // The live event of an offering that was created, changed or released: IDs only. A draft reaches its

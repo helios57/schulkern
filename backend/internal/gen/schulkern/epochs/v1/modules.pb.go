@@ -108,9 +108,14 @@ type Module struct {
 	// The caller may change it: her own, or every one for the school admin.
 	Editable bool `protobuf:"varint,10,opt,name=editable,proto3" json:"editable,omitempty"`
 	// The number of epochs it has a released offering in.
-	TimesOffered  int32 `protobuf:"varint,11,opt,name=times_offered,json=timesOffered,proto3" json:"times_offered,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TimesOffered int32 `protobuf:"varint,11,opt,name=times_offered,json=timesOffered,proto3" json:"times_offered,omitempty"`
+	// *Mehr zum Modul* (slice 2A.6, UJ-14.E10): all optional, empty for none.
+	CompletionCriteria string `protobuf:"bytes,12,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
+	// At most 15, each at most 200 characters, in the author's order.
+	LearningGoals  []string `protobuf:"bytes,13,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
+	AdditionalInfo string   `protobuf:"bytes,14,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Module) Reset() {
@@ -218,6 +223,27 @@ func (x *Module) GetTimesOffered() int32 {
 		return x.TimesOffered
 	}
 	return 0
+}
+
+func (x *Module) GetCompletionCriteria() string {
+	if x != nil {
+		return x.CompletionCriteria
+	}
+	return ""
+}
+
+func (x *Module) GetLearningGoals() []string {
+	if x != nil {
+		return x.LearningGoals
+	}
+	return nil
+}
+
+func (x *Module) GetAdditionalInfo() string {
+	if x != nil {
+		return x.AdditionalInfo
+	}
+	return ""
 }
 
 type ListMyModulesRequest struct {
@@ -478,8 +504,14 @@ type ModuleFields struct {
 	// Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME.
 	WorkloadTenths int32  `protobuf:"varint,4,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	Description    string `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// *Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
+	// most 15 lines of at most 200 characters; empty lines are dropped) and additional information (at
+	// most 2000), all optional.
+	CompletionCriteria string   `protobuf:"bytes,6,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
+	LearningGoals      []string `protobuf:"bytes,7,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
+	AdditionalInfo     string   `protobuf:"bytes,8,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ModuleFields) Reset() {
@@ -543,6 +575,27 @@ func (x *ModuleFields) GetWorkloadTenths() int32 {
 func (x *ModuleFields) GetDescription() string {
 	if x != nil {
 		return x.Description
+	}
+	return ""
+}
+
+func (x *ModuleFields) GetCompletionCriteria() string {
+	if x != nil {
+		return x.CompletionCriteria
+	}
+	return ""
+}
+
+func (x *ModuleFields) GetLearningGoals() []string {
+	if x != nil {
+		return x.LearningGoals
+	}
+	return nil
+}
+
+func (x *ModuleFields) GetAdditionalInfo() string {
+	if x != nil {
+		return x.AdditionalInfo
 	}
 	return ""
 }
@@ -751,7 +804,7 @@ var File_schulkern_epochs_v1_modules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xe4\x02\n" +
+	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xe5\x03\n" +
 	"\x06Module\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x14\n" +
@@ -766,7 +819,10 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"owner_name\x18\t \x01(\tR\townerName\x12\x1a\n" +
 	"\beditable\x18\n" +
 	" \x01(\bR\beditable\x12#\n" +
-	"\rtimes_offered\x18\v \x01(\x05R\ftimesOffered\"\x16\n" +
+	"\rtimes_offered\x18\v \x01(\x05R\ftimesOffered\x12/\n" +
+	"\x13completion_criteria\x18\f \x01(\tR\x12completionCriteria\x12%\n" +
+	"\x0elearning_goals\x18\r \x03(\tR\rlearningGoals\x12'\n" +
+	"\x0fadditional_info\x18\x0e \x01(\tR\x0eadditionalInfo\"\x16\n" +
 	"\x14ListMyModulesRequest\"N\n" +
 	"\x15ListMyModulesResponse\x125\n" +
 	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\"\x17\n" +
@@ -776,14 +832,17 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x10GetModuleRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\"H\n" +
 	"\x11GetModuleResponse\x123\n" +
-	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\xc3\x01\n" +
+	"\x06module\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.ModuleR\x06module\"\xc4\x02\n" +
 	"\fModuleFields\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1d\n" +
 	"\n" +
 	"subject_id\x18\x02 \x01(\tR\tsubjectId\x123\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\x04kind\x12'\n" +
 	"\x0fworkload_tenths\x18\x04 \x01(\x05R\x0eworkloadTenths\x12 \n" +
-	"\vdescription\x18\x05 \x01(\tR\vdescription\"y\n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12/\n" +
+	"\x13completion_criteria\x18\x06 \x01(\tR\x12completionCriteria\x12%\n" +
+	"\x0elearning_goals\x18\a \x03(\tR\rlearningGoals\x12'\n" +
+	"\x0fadditional_info\x18\b \x01(\tR\x0eadditionalInfo\"y\n" +
 	"\x13CreateModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x129\n" +
 	"\x06fields\x18\x02 \x01(\v2!.schulkern.epochs.v1.ModuleFieldsR\x06fields\"K\n" +

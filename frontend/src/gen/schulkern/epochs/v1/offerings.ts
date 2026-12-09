@@ -15,8 +15,8 @@ export const protobufFileName = "schulkern/epochs/v1/offerings.proto";
  * The messages of an offering (PROTO-CONTRACTS §3, epochs.v1): a module offered for an epoch, as a
  * DRAFT its teachers and the office see, RELEASED for everyone (REQ-CUST-ACAD-007, REQ-CUST-ACAD-012;
  * slice 2A.4, UJ-14.S15, E5, E7; DATA-MODEL §4). The offering RPCs belong to CatalogService
- * (catalog.proto). Group, topic, own times, a second teacher, the pass mark and personal
- * offerings follow with their slices.
+ * (catalog.proto). Slice 2A.6 adds the group, the topic, the pass mark, the weekly hours and a second
+ * teacher; own times and personal offerings follow with their slices.
  */
 
 /** The state of an offering: DRAFT → RELEASED → CANCELLED. */
@@ -84,6 +84,19 @@ export interface OfferingFields {
   maxParticipants: number;
   /** Mindestens*: 0 for no minimum, else 1–999 and not above the maximum (slice 2A.5, UJ-14.E9). */
   minParticipants: number;
+  /**
+   * The further fields (slice 2A.6), all optional and changeable in every state. The group ("G1"),
+   * at most 20 characters; empty for none.
+   */
+  groupLabel: string;
+  /** The epoch's topic, at most 120 characters; empty for none. CopyOffering leaves it empty. */
+  topic: string;
+  /** The percent required for the completion (*Verlangt für den Abschluss*): 0 for none, else 1–100. */
+  passPercent: number;
+  /** Weekly hours in tenths, in halves: 0 takes the module's (and is the only value for STUDY_TIME). */
+  workloadTenths: number;
+  /** The second teacher (a teacher's user ID); empty for none. A teacher added or removed is told. */
+  secondTeacherId: string;
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -110,6 +123,27 @@ export interface Offering {
   /** The caller may change and release it: one of its teachers, or the school admin. */
   editable: boolean;
   rowVersion: bigint;
+  /** Released over TEACHER_BUSY with a reason (the Override chip; slice 2A.6, UJ-14.E2). */
+  overridden: boolean;
+}
+
+/** A teacher one can name as the second teacher of an offering. */
+export interface TeacherOption {
+  userId: string;
+  /** "Simon Hunziker". */
+  name: string;
+}
+
+/**
+ * Another released offering a teacher of the offering already teaches at the same time (the soft rule
+ * TEACHER_BUSY of ReleaseOffering).
+ */
+export interface BusyOffering {
+  moduleTitle: string;
+  /** 1 Monday … 5 Friday, and "HH:MM" of the windows both take. */
+  weekday: number;
+  startsAt: string;
+  endsAt: string;
 }
 
 /**
@@ -132,6 +166,11 @@ function createBaseOfferingFields(): OfferingFields {
     roomId: "",
     maxParticipants: 0,
     minParticipants: 0,
+    groupLabel: "",
+    topic: "",
+    passPercent: 0,
+    workloadTenths: 0,
+    secondTeacherId: "",
   };
 }
 
@@ -160,6 +199,21 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.minParticipants !== 0) {
       writer.uint32(64).int32(message.minParticipants);
+    }
+    if (message.groupLabel !== "") {
+      writer.uint32(74).string(message.groupLabel);
+    }
+    if (message.topic !== "") {
+      writer.uint32(82).string(message.topic);
+    }
+    if (message.passPercent !== 0) {
+      writer.uint32(88).int32(message.passPercent);
+    }
+    if (message.workloadTenths !== 0) {
+      writer.uint32(96).int32(message.workloadTenths);
+    }
+    if (message.secondTeacherId !== "") {
+      writer.uint32(106).string(message.secondTeacherId);
     }
     return writer;
   },
@@ -241,6 +295,46 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.minParticipants = reader.int32();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.groupLabel = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.topic = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.passPercent = reader.int32();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.workloadTenths = reader.int32();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.secondTeacherId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -291,6 +385,27 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         : isSet(object.min_participants)
         ? globalThis.Number(object.min_participants)
         : 0,
+      groupLabel: isSet(object.groupLabel)
+        ? globalThis.String(object.groupLabel)
+        : isSet(object.group_label)
+        ? globalThis.String(object.group_label)
+        : "",
+      topic: isSet(object.topic) ? globalThis.String(object.topic) : "",
+      passPercent: isSet(object.passPercent)
+        ? globalThis.Number(object.passPercent)
+        : isSet(object.pass_percent)
+        ? globalThis.Number(object.pass_percent)
+        : 0,
+      workloadTenths: isSet(object.workloadTenths)
+        ? globalThis.Number(object.workloadTenths)
+        : isSet(object.workload_tenths)
+        ? globalThis.Number(object.workload_tenths)
+        : 0,
+      secondTeacherId: isSet(object.secondTeacherId)
+        ? globalThis.String(object.secondTeacherId)
+        : isSet(object.second_teacher_id)
+        ? globalThis.String(object.second_teacher_id)
+        : "",
     };
   },
 
@@ -320,6 +435,21 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.minParticipants !== 0) {
       obj.minParticipants = Math.round(message.minParticipants);
     }
+    if (message.groupLabel !== "") {
+      obj.groupLabel = message.groupLabel;
+    }
+    if (message.topic !== "") {
+      obj.topic = message.topic;
+    }
+    if (message.passPercent !== 0) {
+      obj.passPercent = Math.round(message.passPercent);
+    }
+    if (message.workloadTenths !== 0) {
+      obj.workloadTenths = Math.round(message.workloadTenths);
+    }
+    if (message.secondTeacherId !== "") {
+      obj.secondTeacherId = message.secondTeacherId;
+    }
     return obj;
   },
 
@@ -336,6 +466,11 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.roomId = object.roomId ?? "";
     message.maxParticipants = object.maxParticipants ?? 0;
     message.minParticipants = object.minParticipants ?? 0;
+    message.groupLabel = object.groupLabel ?? "";
+    message.topic = object.topic ?? "";
+    message.passPercent = object.passPercent ?? 0;
+    message.workloadTenths = object.workloadTenths ?? 0;
+    message.secondTeacherId = object.secondTeacherId ?? "";
     return message;
   },
 };
@@ -356,6 +491,7 @@ function createBaseOffering(): Offering {
     teacherNames: [],
     editable: false,
     rowVersion: 0n,
+    overridden: false,
   };
 }
 
@@ -405,6 +541,9 @@ export const Offering: MessageFns<Offering> = {
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(112).int64(message.rowVersion);
+    }
+    if (message.overridden !== false) {
+      writer.uint32(120).bool(message.overridden);
     }
     return writer;
   },
@@ -534,6 +673,14 @@ export const Offering: MessageFns<Offering> = {
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.overridden = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -602,6 +749,7 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      overridden: isSet(object.overridden) ? globalThis.Boolean(object.overridden) : false,
     };
   },
 
@@ -649,6 +797,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.overridden !== false) {
+      obj.overridden = message.overridden;
+    }
     return obj;
   },
 
@@ -675,6 +826,225 @@ export const Offering: MessageFns<Offering> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.overridden = object.overridden ?? false;
+    return message;
+  },
+};
+
+function createBaseTeacherOption(): TeacherOption {
+  return { userId: "", name: "" };
+}
+
+export const TeacherOption: MessageFns<TeacherOption> = {
+  encode(message: TeacherOption, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TeacherOption {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTeacherOption();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TeacherOption {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: TeacherOption): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TeacherOption>): TeacherOption {
+    return TeacherOption.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TeacherOption>): TeacherOption {
+    const message = createBaseTeacherOption();
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
+function createBaseBusyOffering(): BusyOffering {
+  return { moduleTitle: "", weekday: 0, startsAt: "", endsAt: "" };
+}
+
+export const BusyOffering: MessageFns<BusyOffering> = {
+  encode(message: BusyOffering, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.moduleTitle !== "") {
+      writer.uint32(10).string(message.moduleTitle);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(16).int32(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(26).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(34).string(message.endsAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BusyOffering {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseBusyOffering();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.moduleTitle = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): BusyOffering {
+    return {
+      moduleTitle: isSet(object.moduleTitle)
+        ? globalThis.String(object.moduleTitle)
+        : isSet(object.module_title)
+        ? globalThis.String(object.module_title)
+        : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+    };
+  },
+
+  toJSON(message: BusyOffering): unknown {
+    const obj: any = {};
+    if (message.moduleTitle !== "") {
+      obj.moduleTitle = message.moduleTitle;
+    }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<BusyOffering>): BusyOffering {
+    return BusyOffering.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<BusyOffering>): BusyOffering {
+    const message = createBaseBusyOffering();
+    message.moduleTitle = object.moduleTitle ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
     return message;
   },
 };

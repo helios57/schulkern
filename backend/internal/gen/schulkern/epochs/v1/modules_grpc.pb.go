@@ -48,7 +48,8 @@ type ModuleServiceClient interface {
 	GetModule(ctx context.Context, in *GetModuleRequest, opts ...grpc.CallOption) (*GetModuleResponse, error)
 	// Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
 	// "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-	// not 0.5 to 99.5 WS in halves; none for STUDY_TIME).
+	// not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
+	// (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
 	CreateModule(ctx context.Context, in *CreateModuleRequest, opts ...grpc.CallOption) (*CreateModuleResponse, error)
 	// Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
 	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
@@ -129,7 +130,8 @@ type ModuleServiceServer interface {
 	GetModule(context.Context, *GetModuleRequest) (*GetModuleResponse, error)
 	// Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
 	// "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-	// not 0.5 to 99.5 WS in halves; none for STUDY_TIME).
+	// not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
+	// (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
 	CreateModule(context.Context, *CreateModuleRequest) (*CreateModuleResponse, error)
 	// Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
 	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.

@@ -2,8 +2,10 @@ package modules_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
@@ -256,5 +258,53 @@ func TestModules_databaseDown(t *testing.T) {
 	}
 	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: key(), Fields: f}); code(err) != codes.Internal {
 		t.Errorf("update: %v", err)
+	}
+}
+
+// The texts of Mehr zum Modul (slice 2A.6, UJ-14.E10): optional, at most 15 learning goals of at most
+// 200 characters; empty lines are dropped; a refusal changes nothing.
+func TestModules_texts(t *testing.T) {
+	s := newSite(t)
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt II'`))
+	id := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt II'`)
+	fields := func(goals ...string) *epochsv1.ModuleFields {
+		return &epochsv1.ModuleFields{Title: "Holzwerkstatt II", SubjectId: s.subject("Werken"), Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED,
+			WorkloadTenths: 20, Description: "Ein Möbelstück aus Massivholz.", CompletionCriteria: " Anwesenheit, Werkstück ",
+			LearningGoals: goals, AdditionalInfo: "Arbeitskleidung mitbringen"}
+	}
+	fifteen := make([]string, 15)
+	for i := range fifteen {
+		fifteen[i] = fmt.Sprintf("Ich kann Schritt %d.", i+1)
+	}
+	got, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: fields(append([]string{" ", ""}, fifteen...)...)})
+	if err != nil || got.Module.CompletionCriteria != "Anwesenheit, Werkstück" || len(got.Module.LearningGoals) != 15 ||
+		got.Module.LearningGoals[0] != "Ich kann Schritt 1." || got.Module.AdditionalInfo != "Arbeitskleidung mitbringen" {
+		t.Fatalf("15 goals: %v %v", got, err)
+	}
+	long := strings.Repeat("a", modules.MaxGoal+1)
+	for name, c := range map[string]struct {
+		fields *epochsv1.ModuleFields
+		msg    string
+	}{
+		"16 goals":      {fields(append(fifteen, "Ich kann noch mehr.")...), "learning_goals"},
+		"a goal of 201": {fields("Ich kann messen.", long), "learning_goals"},
+		"long criteria": {func() *epochsv1.ModuleFields {
+			f := fields()
+			f.CompletionCriteria = strings.Repeat("a", 2001)
+			return f
+		}(), "completion_criteria"},
+		"long information": {func() *epochsv1.ModuleFields { f := fields(); f.AdditionalInfo = strings.Repeat("a", 2001); return f }(), "additional_info"},
+	} {
+		if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: c.fields}); code(err) != codes.InvalidArgument || message(err) != c.msg {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// Nothing of the refused calls was saved; a new module takes the texts too.
+	if m, err := s.svc.GetModule(lukas, &epochsv1.GetModuleRequest{ModuleId: id}); err != nil || len(m.Module.LearningGoals) != 15 {
+		t.Errorf("after the refusals: %v %v", m, err)
+	}
+	created, err := s.svc.CreateModule(lukas, &epochsv1.CreateModuleRequest{IdempotencyKey: key(), Fields: fields("Ich kann sägen.")})
+	if err != nil || len(created.Module.LearningGoals) != 1 || created.Module.CompletionCriteria != "Anwesenheit, Werkstück" {
+		t.Errorf("a new module with texts: %v %v", created, err)
 	}
 }

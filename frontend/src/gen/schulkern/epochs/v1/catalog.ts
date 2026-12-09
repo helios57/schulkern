@@ -8,7 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
-import { Offering, OfferingFields } from "./offerings";
+import { BusyOffering, Offering, OfferingFields, TeacherOption } from "./offerings";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -85,6 +85,8 @@ export interface ListMyOfferingsResponse {
   offerings: Offering[];
   /** The epochs of the school year that holds today, else of the next one, by number. */
   epochs: Epoch[];
+  /** The school's teachers but the caller, by name: the choice of a second teacher (slice 2A.6). */
+  teachers: TeacherOption[];
 }
 
 export interface GetOfferingRequest {
@@ -119,9 +121,39 @@ export interface UpdateOfferingResponse {
 export interface ReleaseOfferingRequest {
   idempotencyKey: string;
   offeringId: string;
+  /** The teacher's reason to release over TEACHER_BUSY; empty without one. */
+  overrideReason: string;
 }
 
 export interface ReleaseOfferingResponse {
+  /** The offering as it is now: still a draft when a warning held the release back. */
+  offering:
+    | Offering
+    | undefined;
+  /** Soft rules that held the release back ("TEACHER_BUSY"); empty when it was released. */
+  warnings: string[];
+  /** With TEACHER_BUSY: the offerings taught at the same time. */
+  busy: BusyOffering[];
+}
+
+export interface CopyOfferingRequest {
+  idempotencyKey: string;
+  /** The offering to copy, of an earlier epoch. */
+  offeringId: string;
+  /** The epoch the draft is for. */
+  epochId: string;
+}
+
+export interface CopyOfferingResponse {
+  offering: Offering | undefined;
+}
+
+export interface CancelOfferingRequest {
+  idempotencyKey: string;
+  offeringId: string;
+}
+
+export interface CancelOfferingResponse {
   offering: Offering | undefined;
 }
 
@@ -257,7 +289,7 @@ export const ListMyOfferingsRequest: MessageFns<ListMyOfferingsRequest> = {
 };
 
 function createBaseListMyOfferingsResponse(): ListMyOfferingsResponse {
-  return { offerings: [], epochs: [] };
+  return { offerings: [], epochs: [], teachers: [] };
 }
 
 export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
@@ -267,6 +299,9 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     }
     for (const v of message.epochs) {
       Epoch.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.teachers) {
+      TeacherOption.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -300,6 +335,14 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
             message.epochs.push(Epoch.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.teachers.push(TeacherOption.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -318,6 +361,9 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
         ? object.offerings.map((e: any) => Offering.fromJSON(e))
         : [],
       epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => Epoch.fromJSON(e)) : [],
+      teachers: globalThis.Array.isArray(object?.teachers)
+        ? object.teachers.map((e: any) => TeacherOption.fromJSON(e))
+        : [],
     };
   },
 
@@ -329,6 +375,9 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     if (message.epochs?.length) {
       obj.epochs = message.epochs.map((e) => Epoch.toJSON(e));
     }
+    if (message.teachers?.length) {
+      obj.teachers = message.teachers.map((e) => TeacherOption.toJSON(e));
+    }
     return obj;
   },
 
@@ -339,6 +388,7 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     const message = createBaseListMyOfferingsResponse();
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
     message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
+    message.teachers = object.teachers?.map((e) => TeacherOption.fromPartial(e)) || [];
     return message;
   },
 };
@@ -846,7 +896,7 @@ export const UpdateOfferingResponse: MessageFns<UpdateOfferingResponse> = {
 };
 
 function createBaseReleaseOfferingRequest(): ReleaseOfferingRequest {
-  return { idempotencyKey: "", offeringId: "" };
+  return { idempotencyKey: "", offeringId: "", overrideReason: "" };
 }
 
 export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
@@ -856,6 +906,9 @@ export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
     }
     if (message.offeringId !== "") {
       writer.uint32(18).string(message.offeringId);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(26).string(message.overrideReason);
     }
     return writer;
   },
@@ -889,6 +942,14 @@ export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
             message.offeringId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -913,6 +974,11 @@ export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
         : isSet(object.offering_id)
         ? globalThis.String(object.offering_id)
         : "",
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
     };
   },
 
@@ -924,6 +990,9 @@ export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
     if (message.offeringId !== "") {
       obj.offeringId = message.offeringId;
     }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
     return obj;
   },
 
@@ -934,18 +1003,25 @@ export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
     const message = createBaseReleaseOfferingRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.offeringId = object.offeringId ?? "";
+    message.overrideReason = object.overrideReason ?? "";
     return message;
   },
 };
 
 function createBaseReleaseOfferingResponse(): ReleaseOfferingResponse {
-  return { offering: undefined };
+  return { offering: undefined, warnings: [], busy: [] };
 }
 
 export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
   encode(message: ReleaseOfferingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offering !== undefined) {
       Offering.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(18).string(v!);
+    }
+    for (const v of message.busy) {
+      BusyOffering.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -971,6 +1047,22 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
             message.offering = Offering.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.busy.push(BusyOffering.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -984,13 +1076,23 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
   },
 
   fromJSON(object: any): ReleaseOfferingResponse {
-    return { offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined };
+    return {
+      offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      busy: globalThis.Array.isArray(object?.busy) ? object.busy.map((e: any) => BusyOffering.fromJSON(e)) : [],
+    };
   },
 
   toJSON(message: ReleaseOfferingResponse): unknown {
     const obj: any = {};
     if (message.offering !== undefined) {
       obj.offering = Offering.toJSON(message.offering);
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.busy?.length) {
+      obj.busy = message.busy.map((e) => BusyOffering.toJSON(e));
     }
     return obj;
   },
@@ -1000,6 +1102,352 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
   },
   fromPartial(object: DeepPartial<ReleaseOfferingResponse>): ReleaseOfferingResponse {
     const message = createBaseReleaseOfferingResponse();
+    message.offering = (object.offering !== undefined && object.offering !== null)
+      ? Offering.fromPartial(object.offering)
+      : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.busy = object.busy?.map((e) => BusyOffering.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseCopyOfferingRequest(): CopyOfferingRequest {
+  return { idempotencyKey: "", offeringId: "", epochId: "" };
+}
+
+export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
+  encode(message: CopyOfferingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(26).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CopyOfferingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCopyOfferingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CopyOfferingRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: CopyOfferingRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CopyOfferingRequest>): CopyOfferingRequest {
+    return CopyOfferingRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CopyOfferingRequest>): CopyOfferingRequest {
+    const message = createBaseCopyOfferingRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseCopyOfferingResponse(): CopyOfferingResponse {
+  return { offering: undefined };
+}
+
+export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
+  encode(message: CopyOfferingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offering !== undefined) {
+      Offering.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CopyOfferingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCopyOfferingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offering = Offering.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CopyOfferingResponse {
+    return { offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined };
+  },
+
+  toJSON(message: CopyOfferingResponse): unknown {
+    const obj: any = {};
+    if (message.offering !== undefined) {
+      obj.offering = Offering.toJSON(message.offering);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CopyOfferingResponse>): CopyOfferingResponse {
+    return CopyOfferingResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CopyOfferingResponse>): CopyOfferingResponse {
+    const message = createBaseCopyOfferingResponse();
+    message.offering = (object.offering !== undefined && object.offering !== null)
+      ? Offering.fromPartial(object.offering)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCancelOfferingRequest(): CancelOfferingRequest {
+  return { idempotencyKey: "", offeringId: "" };
+}
+
+export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
+  encode(message: CancelOfferingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CancelOfferingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCancelOfferingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CancelOfferingRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+    };
+  },
+
+  toJSON(message: CancelOfferingRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CancelOfferingRequest>): CancelOfferingRequest {
+    return CancelOfferingRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CancelOfferingRequest>): CancelOfferingRequest {
+    const message = createBaseCancelOfferingRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.offeringId = object.offeringId ?? "";
+    return message;
+  },
+};
+
+function createBaseCancelOfferingResponse(): CancelOfferingResponse {
+  return { offering: undefined };
+}
+
+export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
+  encode(message: CancelOfferingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offering !== undefined) {
+      Offering.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CancelOfferingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCancelOfferingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offering = Offering.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CancelOfferingResponse {
+    return { offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined };
+  },
+
+  toJSON(message: CancelOfferingResponse): unknown {
+    const obj: any = {};
+    if (message.offering !== undefined) {
+      obj.offering = Offering.toJSON(message.offering);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CancelOfferingResponse>): CancelOfferingResponse {
+    return CancelOfferingResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CancelOfferingResponse>): CancelOfferingResponse {
+    const message = createBaseCancelOfferingResponse();
     message.offering = (object.offering !== undefined && object.offering !== null)
       ? Offering.fromPartial(object.offering)
       : undefined;
@@ -2044,13 +2492,45 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Releases a draft: students and guardians see it from now on. A released one stays as it is;
-     * FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering.
+     * FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
+     * teacher of it already teaches a released offering of the epoch at the same time, the soft rule
+     * TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
+     * the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
+     * "override_reason" for more than 500 characters.
      */
     releaseOffering: {
       name: "ReleaseOffering",
       requestType: ReleaseOfferingRequest as typeof ReleaseOfferingRequest,
       requestStream: false,
       responseType: ReleaseOfferingResponse as typeof ReleaseOfferingResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
+     * teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
+     * NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
+     */
+    copyOffering: {
+      name: "CopyOffering",
+      requestType: CopyOfferingRequest as typeof CopyOfferingRequest,
+      requestStream: false,
+      responseType: CopyOfferingResponse as typeof CopyOfferingResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
+     * teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
+     * draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
+     * UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
+     * enrolments becomes a request to the school admin, UJ-14.E4.)
+     */
+    cancelOffering: {
+      name: "CancelOffering",
+      requestType: CancelOfferingRequest as typeof CancelOfferingRequest,
+      requestStream: false,
+      responseType: CancelOfferingResponse as typeof CancelOfferingResponse,
       responseStream: false,
       options: {},
     },

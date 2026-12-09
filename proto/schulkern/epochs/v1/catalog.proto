@@ -49,8 +49,22 @@ service CatalogService {
   // PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
   rpc UpdateOffering(UpdateOfferingRequest) returns (UpdateOfferingResponse);
   // Releases a draft: students and guardians see it from now on. A released one stays as it is;
-  // FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering.
+  // FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
+  // teacher of it already teaches a released offering of the epoch at the same time, the soft rule
+  // TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
+  // the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
+  // "override_reason" for more than 500 characters.
   rpc ReleaseOffering(ReleaseOfferingRequest) returns (ReleaseOfferingResponse);
+  // Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
+  // teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
+  // NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
+  rpc CopyOffering(CopyOfferingRequest) returns (CopyOfferingResponse);
+  // Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
+  // teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
+  // draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
+  // UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
+  // enrolments becomes a request to the school admin, UJ-14.E4.)
+  rpc CancelOffering(CancelOfferingRequest) returns (CancelOfferingResponse);
 }
 
 message ListMyOfferingsRequest {}
@@ -60,6 +74,8 @@ message ListMyOfferingsResponse {
   repeated Offering offerings = 1;
   // The epochs of the school year that holds today, else of the next one, by number.
   repeated Epoch epochs = 2;
+  // The school's teachers but the caller, by name: the choice of a second teacher (slice 2A.6).
+  repeated TeacherOption teachers = 3;
 }
 
 message GetOfferingRequest {
@@ -94,9 +110,37 @@ message UpdateOfferingResponse {
 message ReleaseOfferingRequest {
   string idempotency_key = 1;
   string offering_id = 2;
+  // The teacher's reason to release over TEACHER_BUSY; empty without one.
+  string override_reason = 3;
 }
 
 message ReleaseOfferingResponse {
+  // The offering as it is now: still a draft when a warning held the release back.
+  Offering offering = 1;
+  // Soft rules that held the release back ("TEACHER_BUSY"); empty when it was released.
+  repeated string warnings = 2;
+  // With TEACHER_BUSY: the offerings taught at the same time.
+  repeated BusyOffering busy = 3;
+}
+
+message CopyOfferingRequest {
+  string idempotency_key = 1;
+  // The offering to copy, of an earlier epoch.
+  string offering_id = 2;
+  // The epoch the draft is for.
+  string epoch_id = 3;
+}
+
+message CopyOfferingResponse {
+  Offering offering = 1;
+}
+
+message CancelOfferingRequest {
+  string idempotency_key = 1;
+  string offering_id = 2;
+}
+
+message CancelOfferingResponse {
   Offering offering = 1;
 }
 

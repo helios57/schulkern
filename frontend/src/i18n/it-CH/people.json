@@ -660,5 +660,7 @@
   "import.todo.value_invalid": "Correggere nell'amministrazione scolastica e caricare di nuovo alla prossima sincronizzazione. Solo questo campo non viene ripreso, gli altri dati della riga valgono.",
   "trail.action.ADMIN_RECOVERED": "Ripristino",
   "trail.change.recovered": "Sessioni e secondo fattore revocati, link di ripristino inviato",
-  "audit.recovered": "Account di {name} ripristinato dall’esercizio"
+  "audit.recovered": "Account di {name} ripristinato dall’esercizio",
+  "trail.action.OFFERING_RELEASED": "Offerta",
+  "trail.change.offeringReleased": "«{module}» pubblicata nonostante una sovrapposizione"
 }

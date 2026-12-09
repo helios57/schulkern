@@ -31,6 +31,8 @@ const (
 	CatalogService_CreateOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/CreateOffering"
 	CatalogService_UpdateOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
 	CatalogService_ReleaseOffering_FullMethodName = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
+	CatalogService_CopyOffering_FullMethodName    = "/schulkern.epochs.v1.CatalogService/CopyOffering"
+	CatalogService_CancelOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/CancelOffering"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -73,8 +75,22 @@ type CatalogServiceClient interface {
 	// PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
 	UpdateOffering(ctx context.Context, in *UpdateOfferingRequest, opts ...grpc.CallOption) (*UpdateOfferingResponse, error)
 	// Releases a draft: students and guardians see it from now on. A released one stays as it is;
-	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering.
+	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
+	// teacher of it already teaches a released offering of the epoch at the same time, the soft rule
+	// TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
+	// the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
+	// "override_reason" for more than 500 characters.
 	ReleaseOffering(ctx context.Context, in *ReleaseOfferingRequest, opts ...grpc.CallOption) (*ReleaseOfferingResponse, error)
+	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
+	// teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
+	// NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
+	CopyOffering(ctx context.Context, in *CopyOfferingRequest, opts ...grpc.CallOption) (*CopyOfferingResponse, error)
+	// Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
+	// teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
+	// draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
+	// UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
+	// enrolments becomes a request to the school admin, UJ-14.E4.)
+	CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -155,6 +171,26 @@ func (c *catalogServiceClient) ReleaseOffering(ctx context.Context, in *ReleaseO
 	return out, nil
 }
 
+func (c *catalogServiceClient) CopyOffering(ctx context.Context, in *CopyOfferingRequest, opts ...grpc.CallOption) (*CopyOfferingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CopyOfferingResponse)
+	err := c.cc.Invoke(ctx, CatalogService_CopyOffering_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CancelOfferingResponse)
+	err := c.cc.Invoke(ctx, CatalogService_CancelOffering_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -195,8 +231,22 @@ type CatalogServiceServer interface {
 	// PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
 	UpdateOffering(context.Context, *UpdateOfferingRequest) (*UpdateOfferingResponse, error)
 	// Releases a draft: students and guardians see it from now on. A released one stays as it is;
-	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering.
+	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
+	// teacher of it already teaches a released offering of the epoch at the same time, the soft rule
+	// TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
+	// the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
+	// "override_reason" for more than 500 characters.
 	ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error)
+	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
+	// teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
+	// NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
+	CopyOffering(context.Context, *CopyOfferingRequest) (*CopyOfferingResponse, error)
+	// Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
+	// teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
+	// draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
+	// UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
+	// enrolments becomes a request to the school admin, UJ-14.E4.)
+	CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -227,6 +277,12 @@ func (UnimplementedCatalogServiceServer) UpdateOffering(context.Context, *Update
 }
 func (UnimplementedCatalogServiceServer) ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReleaseOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) CopyOffering(context.Context, *CopyOfferingRequest) (*CopyOfferingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CopyOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelOffering not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -375,6 +431,42 @@ func _CatalogService_ReleaseOffering_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_CopyOffering_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CopyOfferingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).CopyOffering(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_CopyOffering_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).CopyOffering(ctx, req.(*CopyOfferingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_CancelOffering_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelOfferingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).CancelOffering(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_CancelOffering_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).CancelOffering(ctx, req.(*CancelOfferingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -409,6 +501,14 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReleaseOffering",
 			Handler:    _CatalogService_ReleaseOffering_Handler,
+		},
+		{
+			MethodName: "CopyOffering",
+			Handler:    _CatalogService_CopyOffering_Handler,
+		},
+		{
+			MethodName: "CancelOffering",
+			Handler:    _CatalogService_CancelOffering_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

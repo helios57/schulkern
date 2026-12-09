@@ -152,6 +152,8 @@ export class DashboardPage {
         return this.i18n.t('people.audit.contact', { name, after: this.text.contact(entry.after) });
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.audit.classList', { filter: this.text.classList(entry.after) });
+      case 'OFFERING_RELEASED':
+        return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =

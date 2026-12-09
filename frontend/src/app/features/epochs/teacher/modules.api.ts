@@ -2,7 +2,11 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { SchoolSettings, SettingsServiceDefinition, Subject } from '../../../../gen/schulkern/core/v1/settings';
-import { CatalogServiceDefinition, ListMyOfferingsResponse } from '../../../../gen/schulkern/epochs/v1/catalog';
+import {
+  CatalogServiceDefinition,
+  ListMyOfferingsResponse,
+  ReleaseOfferingResponse,
+} from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleFields, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EventStream } from '../../../core/rpc/events';
@@ -113,9 +117,29 @@ export class ModulesApi {
     return answer.offering;
   }
 
-  async releaseOffering(idempotencyKey: string, offeringId: string): Promise<Offering | undefined> {
+  /** Releases a draft; a reason releases it over TEACHER_BUSY. The answer names the warnings that held it back. */
+  releaseOffering(idempotencyKey: string, offeringId: string, overrideReason = ''): Promise<ReleaseOfferingResponse> {
+    return firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.releaseOffering, {
+        idempotencyKey,
+        offeringId,
+        overrideReason,
+      }),
+    );
+  }
+
+  /** Copies an offering into an epoch as a draft, without its topic (slice 2A.6). */
+  async copyOffering(idempotencyKey: string, offeringId: string, epochId: string): Promise<Offering | undefined> {
     const answer = await firstValueFrom(
-      this.transport.request(this.catalog, this.catalog.methods.releaseOffering, { idempotencyKey, offeringId }),
+      this.transport.request(this.catalog, this.catalog.methods.copyOffering, { idempotencyKey, offeringId, epochId }),
+    );
+    return answer.offering;
+  }
+
+  /** Cancels a released offering without enrolments (slice 2A.6). */
+  async cancelOffering(idempotencyKey: string, offeringId: string): Promise<Offering | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.cancelOffering, { idempotencyKey, offeringId }),
     );
     return answer.offering;
   }

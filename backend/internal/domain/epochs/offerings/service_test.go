@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
@@ -18,10 +19,12 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -310,6 +313,16 @@ func TestOfferings_invalidFields(t *testing.T) {
 			t.Errorf("minimum %d, maximum %d: %v %v", c[0], c[1], o, err)
 		}
 	}
+	// Lernzeit has no weekly hours: none given takes none, any given is refused.
+	study := s.id(`INSERT INTO modules (code, title, kind, description, created_at, updated_at)
+		VALUES ('MOD-900', 'Lernzeit', 'STUDY_TIME', 'Betreute Lernzeit.', $1, $1) RETURNING module_id::text`, time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
+	if _, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: study,
+		Fields: with(func(f *epochsv1.OfferingFields) { f.WorkloadTenths = 10 })}); code(err) != codes.InvalidArgument || message(err) != "workload" {
+		t.Errorf("weekly hours for Lernzeit: %v", err)
+	}
+	if o, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: study, Fields: ok()}); err != nil || o.Offering.WorkloadTenths != 0 {
+		t.Errorf("Lernzeit: %v %v", o, err)
+	}
 	// The same checks on a change; an offering ID that is no UUID; no session.
 	if _, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: got.Offering.Id,
 		Fields: with(func(f *epochsv1.OfferingFields) { f.Weekday = 0 })}); code(err) != codes.InvalidArgument || message(err) != "time" {
@@ -331,6 +344,8 @@ func TestOfferings_invalidFields(t *testing.T) {
 		"CreateOffering":  func() error { _, err := s.svc.CreateOffering(bg, &epochsv1.CreateOfferingRequest{}); return err },
 		"UpdateOffering":  func() error { _, err := s.svc.UpdateOffering(bg, &epochsv1.UpdateOfferingRequest{}); return err },
 		"ReleaseOffering": func() error { _, err := s.svc.ReleaseOffering(bg, &epochsv1.ReleaseOfferingRequest{}); return err },
+		"CopyOffering":    func() error { _, err := s.svc.CopyOffering(bg, &epochsv1.CopyOfferingRequest{}); return err },
+		"CancelOffering":  func() error { _, err := s.svc.CancelOffering(bg, &epochsv1.CancelOfferingRequest{}); return err },
 	} {
 		if err := call(); code(err) != codes.Unauthenticated {
 			t.Errorf("%s without a session: %v", name, err)
@@ -357,5 +372,333 @@ func TestOfferings_databaseDown(t *testing.T) {
 	}
 	if _, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: uuid.New().String()}); code(err) != codes.Internal {
 		t.Errorf("update: %v", err)
+	}
+	if _, err := s.svc.CopyOffering(lukas, &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: uuid.New().String(), EpochId: uuid.New().String()}); code(err) != codes.Internal {
+		t.Errorf("copy: %v", err)
+	}
+	if _, err := s.svc.CancelOffering(lukas, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: uuid.New().String()}); code(err) != codes.Internal {
+		t.Errorf("cancel: %v", err)
+	}
+}
+
+// The further fields, copy and cancel (slice 2A.6; UJ-14.S10): a second teacher is told when added or
+// removed, a copy is a draft without the topic, a cancel tells the other teachers.
+func TestOfferings_detailsCopyCancel(t *testing.T) {
+	s := newSite(t)
+	lukasID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	lukas := s.as(lukasID)
+	simonID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Naturlehre: Wasser'`)
+	simon := s.as(simonID)
+	ruthID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	studentID := s.only(authz.RoleStudentOS, 0)
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	werkraum := s.id(`SELECT room_id::text FROM rooms WHERE name = 'Werkraum'`)
+	epoch1 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 1`)
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	notices := func(kind, userID string) int {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, kind, userID)
+	}
+
+	// Epoch 1: Thu W4–W5, Werkraum, G1, topic Vogelhaus, 1.5 WS, 60 %, 6–12, with Simon.
+	thursday := &epochsv1.OfferingFields{EpochId: epoch1, Weekday: 4, FirstWindow: 4, LastWindow: 5, RoomId: werkraum, MaxParticipants: 12,
+		MinParticipants: 6, GroupLabel: " G1 ", Topic: "Vogelhaus", PassPercent: 60, WorkloadTenths: 15, SecondTeacherId: simonID}
+	created, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module, Fields: thursday})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := created.Offering
+	if f := o.Fields; f.GroupLabel != "G1" || f.Topic != "Vogelhaus" || f.PassPercent != 60 || f.WorkloadTenths != 15 || o.WorkloadTenths != 15 ||
+		f.SecondTeacherId != simonID || len(o.TeacherNames) != 2 || o.Overridden {
+		t.Fatalf("the offering: %v", o)
+	}
+	if notices(offerings.KindTeacherAdded, simonID) != 1 || notices(offerings.KindTeacherAdded, lukasID) != 0 {
+		t.Errorf("the notice of the second teacher")
+	}
+	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = 'notify.notice_email'`); n != 1 {
+		t.Errorf("%d notice emails", n)
+	}
+	// The second teacher sees the draft and may change it.
+	if got, err := s.svc.GetOffering(simon, &epochsv1.GetOfferingRequest{OfferingId: o.Id}); err != nil || !got.Offering.Editable {
+		t.Errorf("Simon reads the draft: %v %v", got, err)
+	}
+	released, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: o.Id})
+	if err != nil || released.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED || len(released.Warnings) != 0 {
+		t.Fatalf("release: %v %v", released, err)
+	}
+
+	// Copied into Epoch 2: a draft with everything but the topic; Simon is told once more.
+	copied, err := s.svc.CopyOffering(lukas, &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: o.Id, EpochId: epoch2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := copied.Offering
+	want := proto.Clone(thursday).(*epochsv1.OfferingFields)
+	want.EpochId, want.GroupLabel, want.Topic = epoch2, "G1", ""
+	if c.Status != epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT || c.Id == o.Id || !proto.Equal(c.Fields, want) || c.EpochNumber != 2 {
+		t.Fatalf("the copy: %v", c)
+	}
+	if notices(offerings.KindTeacherAdded, simonID) != 2 {
+		t.Errorf("Simon was not told of the copy")
+	}
+	for name, call := range map[string]struct {
+		ctx  context.Context
+		req  *epochsv1.CopyOfferingRequest
+		code codes.Code
+	}{
+		"not his":       {s.as(ruthID), &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: o.Id, EpochId: epoch2}, codes.PermissionDenied},
+		"unknown epoch": {lukas, &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: o.Id, EpochId: uuid.New().String()}, codes.InvalidArgument},
+		"no epoch":      {lukas, &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: o.Id, EpochId: "x"}, codes.InvalidArgument},
+		"no offering":   {lukas, &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: uuid.New().String(), EpochId: epoch2}, codes.NotFound},
+	} {
+		if _, err := s.svc.CopyOffering(call.ctx, call.req); code(err) != call.code {
+			t.Errorf("copy, %s: %v", name, err)
+		}
+	}
+
+	// The further fields are checked.
+	with := func(change func(f *epochsv1.OfferingFields)) *epochsv1.OfferingFields {
+		f := proto.Clone(c.Fields).(*epochsv1.OfferingFields)
+		change(f)
+		return f
+	}
+	for name, cs := range map[string]struct {
+		fields *epochsv1.OfferingFields
+		msg    string
+	}{
+		"long group":           {with(func(f *epochsv1.OfferingFields) { f.GroupLabel = strings.Repeat("G", 21) }), "group_label"},
+		"long topic":           {with(func(f *epochsv1.OfferingFields) { f.Topic = strings.Repeat("t", 121) }), "topic"},
+		"pass 101":             {with(func(f *epochsv1.OfferingFields) { f.PassPercent = 101 }), "pass_percent"},
+		"0.7 WS":               {with(func(f *epochsv1.OfferingFields) { f.WorkloadTenths = 7 }), "workload"},
+		"second not an ID":     {with(func(f *epochsv1.OfferingFields) { f.SecondTeacherId = "Simon" }), "second_teacher"},
+		"a student as teacher": {with(func(f *epochsv1.OfferingFields) { f.SecondTeacherId = studentID }), "second_teacher"},
+		"himself as second":    {with(func(f *epochsv1.OfferingFields) { f.SecondTeacherId = lukasID }), "second_teacher"},
+	} {
+		if _, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: c.Id, Fields: cs.fields}); code(err) != codes.InvalidArgument || message(err) != cs.msg {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module,
+		Fields: with(func(f *epochsv1.OfferingFields) { f.SecondTeacherId = lukasID })}); code(err) != codes.InvalidArgument {
+		t.Errorf("himself as the second teacher of a new one: %v", err)
+	}
+	// Ruth instead of Simon: Simon is told he was removed, Ruth that she was added; no WS keeps the module's.
+	changed, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: c.Id,
+		Fields: with(func(f *epochsv1.OfferingFields) { f.SecondTeacherId, f.WorkloadTenths, f.PassPercent = ruthID, 0, 0 })})
+	if err != nil || changed.Offering.Fields.SecondTeacherId != ruthID || changed.Offering.WorkloadTenths != 20 || changed.Offering.Fields.PassPercent != 0 {
+		t.Fatalf("Ruth instead of Simon: %v %v", changed, err)
+	}
+	if notices(offerings.KindTeacherRemoved, simonID) != 1 || notices(offerings.KindTeacherAdded, ruthID) != 1 {
+		t.Errorf("the notices of the change of teachers")
+	}
+
+	// A draft is not cancelled; a released one is, Ruth is told, and it stays cancelled.
+	if _, err := s.svc.CancelOffering(lukas, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: c.Id}); code(err) != codes.FailedPrecondition || message(err) != "draft" {
+		t.Errorf("cancelling a draft: %v", err)
+	}
+	if _, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: c.Id}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.CancelOffering(simon, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: c.Id}); code(err) != codes.PermissionDenied {
+		t.Errorf("Simon cancels it: %v", err)
+	}
+	cancelled, err := s.svc.CancelOffering(lukas, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: c.Id})
+	if err != nil || cancelled.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_CANCELLED {
+		t.Fatalf("cancel: %v %v", cancelled, err)
+	}
+	if notices(offerings.KindOfferingCancelled, ruthID) != 1 || notices(offerings.KindOfferingCancelled, lukasID) != 0 {
+		t.Errorf("the notices of the cancel")
+	}
+	if _, err := s.svc.CancelOffering(lukas, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: c.Id}); code(err) != codes.FailedPrecondition || message(err) != "cancelled" {
+		t.Errorf("cancelling twice: %v", err)
+	}
+
+	// The teachers to choose from: every teacher but the caller.
+	list, err := s.svc.ListMyOfferings(lukas, &epochsv1.ListMyOfferingsRequest{})
+	if err != nil || len(list.Teachers) == 0 || slices.ContainsFunc(list.Teachers, func(t *epochsv1.TeacherOption) bool { return t.UserId == lukasID }) ||
+		!slices.ContainsFunc(list.Teachers, func(t *epochsv1.TeacherOption) bool { return t.UserId == simonID && t.Name == "Simon Hunziker" }) {
+		t.Errorf("the teachers: %v %v", list.GetTeachers(), err)
+	}
+
+}
+
+// A release while a teacher already teaches then (TEACHER_BUSY, UJ-14.E2): held back without a reason,
+// released with one, marked and audited; nobody is told.
+func TestOfferings_teacherBusy(t *testing.T) {
+	s := newSite(t)
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`))
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	holz2 := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt II'`)
+	holz3 := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	tuesday := func(first, last int32) *epochsv1.OfferingFields {
+		return &epochsv1.OfferingFields{EpochId: epoch2, Weekday: 2, FirstWindow: first, LastWindow: last}
+	}
+	busy, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz2, Fields: tuesday(4, 5)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3, Fields: tuesday(4, 4)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// While Holzwerkstatt II is a draft, it is no clash.
+	if got, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: busy.Offering.Id}); err != nil || len(got.Warnings) != 0 {
+		t.Fatalf("Holzwerkstatt II: %v %v", got, err)
+	}
+	notices := s.count(`SELECT count(*) FROM notifications`)
+	held, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: draft.Offering.Id})
+	if err != nil || !slices.Equal(held.Warnings, []string{offerings.WarningTeacherBusy}) || len(held.Busy) != 1 ||
+		held.Busy[0].ModuleTitle != "Holzwerkstatt II" || held.Busy[0].Weekday != 2 || held.Busy[0].StartsAt != "13:30" || held.Busy[0].EndsAt != "14:30" ||
+		held.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT {
+		t.Fatalf("held back: %v %v", held, err)
+	}
+	if n := s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid AND status = 'DRAFT'`, draft.Offering.Id); n != 1 {
+		t.Fatalf("released without a reason")
+	}
+	if _, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: draft.Offering.Id,
+		OverrideReason: strings.Repeat("a", 501)}); code(err) != codes.InvalidArgument || message(err) != "override_reason" {
+		t.Errorf("a long reason: %v", err)
+	}
+	released, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: draft.Offering.Id,
+		OverrideReason: " Halbklassen im Wechsel "})
+	if err != nil || released.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED || !released.Offering.Overridden || len(released.Warnings) != 0 {
+		t.Fatalf("released with a reason: %v %v", released, err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_RELEASED' AND related_id = $1::uuid AND override
+		AND reason = 'Halbklassen im Wechsel' AND after_value = 'Holzwerkstatt III'`, draft.Offering.Id); n != 1 {
+		t.Errorf("%d audit rows", n)
+	}
+	if n := s.count(`SELECT count(*) FROM module_offerings WHERE override_reason = 'Halbklassen im Wechsel' AND override_by IS NOT NULL AND override_at IS NOT NULL`); n != 1 {
+		t.Errorf("the override is not stored")
+	}
+	if n := s.count(`SELECT count(*) FROM notifications`); n != notices {
+		t.Errorf("a release told someone")
+	}
+	// Without a fixed time, nothing is busy.
+	free, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3,
+		Fields: &epochsv1.OfferingFields{EpochId: epoch2, NoFixedTime: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: free.Offering.Id}); err != nil || len(got.Warnings) != 0 {
+		t.Errorf("without a fixed time: %v %v", got, err)
+	}
+}
+
+// The texts of the notices in the notification list.
+func TestOfferings_renderers(t *testing.T) {
+	r := offerings.Renderers()
+	for kind, want := range map[string]string{
+		offerings.KindTeacherAdded:      "Du unterrichtest jetzt auch «Holzwerkstatt I».",
+		offerings.KindTeacherRemoved:    "Du unterrichtest «Holzwerkstatt I» nicht mehr.",
+		offerings.KindOfferingCancelled: "Das Angebot «Holzwerkstatt I» ist abgesagt.",
+	} {
+		got := r[kind].Render(i18n.DeCH, notify.View{Kind: kind, Params: notify.Params{After: "Holzwerkstatt I"}})
+		if got.What != want || got.Topic != "Module" || got.Link != "/modules" {
+			t.Errorf("%s: %+v", kind, got)
+		}
+	}
+}
+
+// plant makes every op on table (with a WHEN condition, or "") fail until the returned func runs.
+func (s *site) plant(table, op, when string) func() {
+	s.t.Helper()
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `CREATE OR REPLACE FUNCTION planted_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'planted'; END $$`); err != nil {
+		s.t.Fatal(err)
+	}
+	if when != "" {
+		when = " WHEN (" + when + ")"
+	}
+	if _, err := s.pool.Exec(ctx, `CREATE TRIGGER planted BEFORE `+op+` ON `+table+` FOR EACH ROW`+when+` EXECUTE FUNCTION planted_failure()`); err != nil {
+		s.t.Fatal(err)
+	}
+	return func() {
+		if _, err := s.pool.Exec(ctx, `DROP TRIGGER planted ON `+table); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+}
+
+// A write that fails in the middle of a change is INTERNAL, and the whole change is rolled back.
+func TestOfferings_plantedFailures(t *testing.T) {
+	s := newSite(t)
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`))
+	simonID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Naturlehre: Wasser'`)
+	ruthID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	epoch3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	holz2 := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt II'`)
+	holz3 := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	tuesday := func(second string) *epochsv1.OfferingFields {
+		return &epochsv1.OfferingFields{EpochId: epoch2, Weekday: 2, FirstWindow: 4, LastWindow: 4, SecondTeacherId: second}
+	}
+	created, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz2, Fields: tuesday(simonID)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	withSimon := created.Offering.Id
+	if _, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: withSimon}); err != nil {
+		t.Fatal(err)
+	}
+	draft, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3, Fields: tuesday("")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alone := draft.Offering.Id
+	update := func(id, second string) func() error {
+		return func() error {
+			_, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: id, Fields: tuesday(second)})
+			return err
+		}
+	}
+	create := func(second string) func() error {
+		return func() error {
+			_, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3, Fields: tuesday(second)})
+			return err
+		}
+	}
+	release := func() error {
+		_, err := s.svc.ReleaseOffering(lukas, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: alone, OverrideReason: "Halbklassen"})
+		return err
+	}
+	copyIt := func() error {
+		_, err := s.svc.CopyOffering(lukas, &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: withSimon, EpochId: epoch3})
+		return err
+	}
+	cancel := func() error {
+		_, err := s.svc.CancelOffering(lukas, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: withSimon})
+		return err
+	}
+	cases := []struct {
+		table, op, when string
+		calls           map[string]func() error
+	}{
+		{"notifications", "INSERT", "", map[string]func() error{"removed": update(withSimon, ruthID), "added": update(alone, ruthID), "copy": copyIt, "cancel": cancel}},
+		{"background_jobs", "INSERT", "", map[string]func() error{"added": update(alone, ruthID)}},
+		{"module_offering_teachers", "DELETE", "", map[string]func() error{"removed": update(withSimon, "")}},
+		{"module_offering_teachers", "INSERT", "NOT NEW.lead", map[string]func() error{"added": update(alone, ruthID), "created": create(ruthID)}},
+		{"module_offering_teachers", "INSERT", "", map[string]func() error{"copy": copyIt}},
+		{"domain_events", "INSERT", "", map[string]func() error{"create": create(""), "update": update(alone, ""), "release": release, "copy": copyIt, "cancel": cancel}},
+		{"admin_audit_log", "INSERT", "", map[string]func() error{"release": release}},
+		{"module_offerings", "UPDATE", "", map[string]func() error{"update": update(alone, ""), "release": release, "cancel": cancel}},
+		{"module_offerings", "INSERT", "", map[string]func() error{"create": create(""), "copy": copyIt}},
+		{"processed_commands", "INSERT", "", map[string]func() error{"create": create("")}},
+	}
+	before := s.count(`SELECT count(*) FROM module_offerings`)
+	for _, c := range cases {
+		unplant := s.plant(c.table, c.op, c.when)
+		for name, call := range c.calls {
+			if err := call(); code(err) != codes.Internal || message(err) != "internal" {
+				t.Errorf("%s %s failing, %s: %v", c.op, c.table, name, err)
+			}
+		}
+		unplant()
+	}
+	if n := s.count(`SELECT count(*) FROM module_offerings`); n != before {
+		t.Errorf("%d offerings after the failures, want %d", n, before)
+	}
+	if n := s.count(`SELECT count(*) FROM module_offerings WHERE status = 'RELEASED'`); n != 1 {
+		t.Errorf("%d released, want 1", n)
 	}
 }

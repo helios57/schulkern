@@ -660,5 +660,7 @@
   "import.todo.value_invalid": "In der Schulverwaltung korrigieren und beim nächsten Abgleich wieder hochladen. Nur dieses Feld wird nicht übernommen, die übrigen Angaben der Zeile gelten.",
   "trail.action.ADMIN_RECOVERED": "Wiederherstellung",
   "trail.change.recovered": "Sitzungen und zweiter Faktor widerrufen, Wiederherstellungslink gesendet",
-  "audit.recovered": "Konto von {name} durch den Betrieb wiederhergestellt"
+  "audit.recovered": "Konto von {name} durch den Betrieb wiederhergestellt",
+  "trail.action.OFFERING_RELEASED": "Angebot",
+  "trail.change.offeringReleased": "«{module}» trotz Überschneidung freigegeben"
 }

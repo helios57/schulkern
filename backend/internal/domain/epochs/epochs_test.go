@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -27,7 +28,7 @@ func TestFeature_enabledAndDisabled(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := registrar{}
-	if err := on.Start(feature.Deps{}, got, nil); err != nil {
+	if err := on.Start(feature.Deps{Notices: notify.NewRegistry()}, got, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := got[name]; !ok || on.Unimplemented("/"+name+"/ListEpochs") {

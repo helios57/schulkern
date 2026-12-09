@@ -1,5 +1,6 @@
 // Package modules serves schulkern.epochs.v1.ModuleService, the module catalog of the epochs feature
-// (slice 2A.2; REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; UJ-14.S1, S14, E1, E6, E21; DATA-MODEL §4). A
+// (slice 2A.2; REQ-CUST-ACAD-007, REQ-CUST-ACAD-012; UJ-14.S1, S14, E1, E6, E21; DATA-MODEL §4) with
+// the texts of *Mehr zum Modul* (slice 2A.6, UJ-14.E10: at most 15 learning goals). A
 // teacher creates and edits her own modules, the school admin every one (PROFILES §3, "Epochs:
 // catalog and offerings"); every teacher, the secretary and the school admin read the whole catalog.
 // The code is generated once from the subject's prefix (MOD without a subject) and the next running
@@ -12,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -33,6 +35,11 @@ import (
 const (
 	MaxTitle       = 120
 	MaxDescription = 4000
+	// MaxText is the longest completion criteria and additional information (migration 0104).
+	MaxText = 2000
+	// MaxGoals and MaxGoal bound the learning goals: at most 15 lines of at most 200 characters.
+	MaxGoals = 15
+	MaxGoal  = 200
 	// NoSubjectPrefix is the code prefix of a module without a subject (*ohne Fach*).
 	NoSubjectPrefix = "MOD"
 	// maxWorkload is the highest workload in tenths of a WS (numeric(3,1)).
@@ -64,11 +71,23 @@ type Fields struct {
 	Kind        epochsv1.ModuleKind
 	Workload    int // tenths of a WS; 0 for STUDY_TIME
 	Description string
+	// The texts of *Mehr zum Modul* (slice 2A.6), all optional.
+	CompletionCriteria string
+	LearningGoals      []string
+	AdditionalInfo     string
 }
 
 // clean trims the fields and checks them; the error is INVALID_ARGUMENT naming the first wrong field.
 func clean(f Fields) (Fields, error) {
 	f.Title, f.Description, f.SubjectID = strings.TrimSpace(f.Title), strings.TrimSpace(f.Description), strings.TrimSpace(f.SubjectID)
+	f.CompletionCriteria, f.AdditionalInfo = strings.TrimSpace(f.CompletionCriteria), strings.TrimSpace(f.AdditionalInfo)
+	goals := make([]string, 0, len(f.LearningGoals))
+	for _, g := range f.LearningGoals {
+		if g = strings.TrimSpace(g); g != "" {
+			goals = append(goals, g)
+		}
+	}
+	f.LearningGoals = goals
 	switch {
 	case f.Title == "" || utf8.RuneCountInString(f.Title) > MaxTitle:
 		return f, status.Error(codes.InvalidArgument, "title")
@@ -78,6 +97,12 @@ func clean(f Fields) (Fields, error) {
 		return f, status.Error(codes.InvalidArgument, "kind")
 	case f.SubjectID != "" && !isUUID(f.SubjectID):
 		return f, status.Error(codes.InvalidArgument, "subject")
+	case utf8.RuneCountInString(f.CompletionCriteria) > MaxText:
+		return f, status.Error(codes.InvalidArgument, "completion_criteria")
+	case utf8.RuneCountInString(f.AdditionalInfo) > MaxText:
+		return f, status.Error(codes.InvalidArgument, "additional_info")
+	case len(f.LearningGoals) > MaxGoals || slices.ContainsFunc(f.LearningGoals, func(g string) bool { return utf8.RuneCountInString(g) > MaxGoal }):
+		return f, status.Error(codes.InvalidArgument, "learning_goals")
 	}
 	if f.Kind == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME {
 		if f.Workload != 0 {
@@ -123,10 +148,12 @@ func Create(ctx context.Context, tx pgx.Tx, now time.Time, ownerID string, f Fie
 	}
 	var id string
 	err = tx.QueryRow(ctx, `
-		INSERT INTO modules (code, title, subject_id, kind, workload_ws, description, owner_user_id, created_at, updated_at)
-		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5::numeric, $6, $7::uuid, $8, $8)
+		INSERT INTO modules (code, title, subject_id, kind, workload_ws, description, owner_user_id, created_at, updated_at,
+		                     completion_criteria, learning_goals, additional_info)
+		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5::numeric, $6, $7::uuid, $8, $8, $9, $10, $11)
 		RETURNING module_id::text`,
-		fmt.Sprintf("%s-%03d", prefix, number), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, ownerID, now).Scan(&id)
+		fmt.Sprintf("%s-%03d", prefix, number), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, ownerID, now,
+		f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo).Scan(&id)
 	return id, err
 }
 
@@ -179,7 +206,8 @@ const selectModules = `
 	SELECT m.module_id::text, m.code, m.title, coalesce(m.subject_id::text, ''), coalesce(s.name, ''), m.kind,
 	       coalesce((m.workload_ws * 10)::integer, 0), m.description, coalesce(u.first_name || ' ' || u.last_name, ''),
 	       coalesce(m.owner_user_id::text, ''),
-	       (SELECT count(DISTINCT o.epoch_id) FROM module_offerings o WHERE o.module_id = m.module_id AND o.status = 'RELEASED')::integer
+	       (SELECT count(DISTINCT o.epoch_id) FROM module_offerings o WHERE o.module_id = m.module_id AND o.status = 'RELEASED')::integer,
+	       m.completion_criteria, m.learning_goals, m.additional_info
 	FROM modules m
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	LEFT JOIN users u ON u.user_id = m.owner_user_id`
@@ -194,7 +222,8 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 		var m epochsv1.Module
 		var kind, owner string
 		var tenths int32
-		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner, &m.TimesOffered); err != nil {
+		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner, &m.TimesOffered,
+			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo); err != nil {
 			return nil, err
 		}
 		m.Kind, m.WorkloadTenths = kindOf(kind), tenths
@@ -263,7 +292,8 @@ func (s *Service) GetModule(ctx context.Context, req *epochsv1.GetModuleRequest)
 }
 
 func fieldsOf(f *epochsv1.ModuleFields) Fields {
-	return Fields{Title: f.GetTitle(), SubjectID: f.GetSubjectId(), Kind: f.GetKind(), Workload: int(f.GetWorkloadTenths()), Description: f.GetDescription()}
+	return Fields{Title: f.GetTitle(), SubjectID: f.GetSubjectId(), Kind: f.GetKind(), Workload: int(f.GetWorkloadTenths()), Description: f.GetDescription(),
+		CompletionCriteria: f.GetCompletionCriteria(), LearningGoals: f.GetLearningGoals(), AdditionalInfo: f.GetAdditionalInfo()}
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
@@ -367,9 +397,11 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE modules SET title = $2, subject_id = NULLIF($3, '')::uuid, kind = $4, workload_ws = $5::numeric,
-			       description = $6, updated_at = $7, row_version = row_version + 1
+			       description = $6, updated_at = $7, row_version = row_version + 1,
+			       completion_criteria = $8, learning_goals = $9, additional_info = $10
 			WHERE module_id = $1::uuid`,
-			req.GetModuleId(), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, now); err != nil {
+			req.GetModuleId(), f.Title, f.SubjectID, Kinds[f.Kind], workload(f.Workload), f.Description, now,
+			f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo); err != nil {
 			return err
 		}
 		out.Module, err = one(ctx, tx, p, req.GetModuleId())

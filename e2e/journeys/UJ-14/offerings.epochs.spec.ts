@@ -1,11 +1,15 @@
 import type { Page } from '@playwright/test';
+import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { GovernanceServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/governance';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
+import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { ModuleKind, ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
+import { OfferingFields, OfferingStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
-import { useSession } from '../../fixtures/login';
-import { rawRpc } from '../../fixtures/rpc';
+import { signIn, useSession } from '../../fixtures/login';
+import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
 // UJ-14: a teacher offers a module for an epoch, changes the draft and releases it (slice 2A.4,
@@ -35,7 +39,69 @@ async function openModules(page: Page): Promise<void> {
   await expect(page).toHaveURL('/modules');
 }
 
-const card = (page: Page, title: string) => page.getByTestId('modules.card').filter({ hasText: title });
+/** The card of a module on Meine Module, by its exact title. */
+const card = (page: Page, title: string) =>
+  page
+    .getByTestId('modules.card')
+    .filter({ has: page.getByTestId('modules.card.title').getByText(title, { exact: true }) });
+
+const catalog = CatalogServiceDefinition;
+const moduleService = ModuleServiceDefinition;
+
+/** The status code of a raw call: OK, or the server's refusal. */
+const statusOf = (call: Promise<unknown>) =>
+  call.then(
+    () => GrpcStatus.OK,
+    (error: { code?: GrpcStatus }) => error.code,
+  );
+
+/** Runs fn with a raw client of the page's person and closes it. */
+async function withRpc<T>(page: Page, server: Server, fn: (rpc: RawRpc) => Promise<T>): Promise<T> {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    return await fn(rpc);
+  } finally {
+    rpc.close();
+  }
+}
+
+/** What a raw client of Lukas needs to write the preconditions: the Werkraum, his modules and the epochs. */
+async function lukasWorld(rpc: RawRpc) {
+  const settings = (
+    await firstValueFrom(
+      rpc.transport.request(SettingsServiceDefinition, SettingsServiceDefinition.methods.getSchoolSettings, {}),
+    )
+  ).settings!;
+  const modules = (await firstValueFrom(rpc.transport.request(moduleService, moduleService.methods.listMyModules, {})))
+    .modules;
+  const mine = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));
+  return {
+    werkraum: settings.rooms.find((r) => r.name === 'Werkraum')!.id,
+    technik: settings.subjects.find((x) => x.name === 'Technik')!.id,
+    module: (title: string) => modules.find((m) => m.title === title)!,
+    epoch: (n: number) => mine.epochs.find((e) => e.number === n)!.id,
+  };
+}
+
+/** Offers a module through the raw client and releases it. */
+async function offerAndRelease(rpc: RawRpc, moduleId: string, fields: Partial<OfferingFields>): Promise<string> {
+  const created = await firstValueFrom(
+    rpc.transport.request(catalog, catalog.methods.createOffering, {
+      idempotencyKey: crypto.randomUUID(),
+      moduleId,
+      fields: OfferingFields.fromPartial(fields),
+    }),
+  );
+  const released = await firstValueFrom(
+    rpc.transport.request(catalog, catalog.methods.releaseOffering, {
+      idempotencyKey: crypto.randomUUID(),
+      offeringId: created.offering!.id,
+      overrideReason: '',
+    }),
+  );
+  expect(released.offering!.status).toBe(OfferingStatus.OFFERING_STATUS_RELEASED);
+  return created.offering!.id;
+}
 
 test.describe('UJ-14 offerings', () => {
   test('a draft changes its time, room and places; nobody is notified; after the release the same form opens @UJ-14.S15', async ({
@@ -85,6 +151,9 @@ test.describe('UJ-14 offerings', () => {
             kind: ModuleKind.MODULE_KIND_GUIDED,
             workloadTenths: 10,
             description: 'Platten flicken, Bremsen und Schaltung einstellen.',
+            completionCriteria: '',
+            learningGoals: [],
+            additionalInfo: '',
           },
         }),
       );
@@ -264,5 +333,308 @@ test.describe('UJ-14 offerings', () => {
     // Nothing saved: the card still has no offering.
     await page.getByTestId('offeringEdit.back').click();
     await expect(holz.getByTestId('modules.card.state')).toHaveText('Noch nicht angeboten');
+  });
+  test('Aus Epoche 1 übernehmen: a draft for Epoch 2 with the same values but the topic; released it is live @UJ-14.S10 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await openModules(page);
+    // The precondition: Holzwerkstatt I ran in Epoch 1 on Thu W4–W5 in the Werkraum, G1, at most 12,
+    // with the topic Vogelhaus and 60 % for the completion.
+    const { epoch1Offering, epoch2 } = await withRpc(page, server, async (own) => {
+      const world = await lukasWorld(own);
+      const id = await offerAndRelease(own, world.module('Holzwerkstatt I').id, {
+        epochId: world.epoch(1),
+        weekday: 4,
+        firstWindow: 4,
+        lastWindow: 5,
+        roomId: world.werkraum,
+        maxParticipants: 12,
+        minParticipants: 6,
+        groupLabel: 'G1',
+        topic: 'Vogelhaus',
+        passPercent: 60,
+      });
+      return { epoch1Offering: id, epoch2: world.epoch(2) };
+    });
+    await page.reload();
+    const holz = card(page, 'Holzwerkstatt I');
+    await expect(holz.getByTestId('modules.card.state')).toHaveText('Noch nicht angeboten');
+    await expect(holz.getByTestId('modules.card.last')).toHaveText('Zuletzt in Epoche 1: Do 13:30–15:45');
+    await expect(holz.getByTestId('modules.card.copy')).toHaveText('Aus Epoche 1 übernehmen');
+    await shot('UJ-14.S10', 'Modules');
+
+    // Mit anderer Zeit anbieten: the offering form with these values for Epoch 2, the topic empty.
+    await holz.getByTestId('modules.card.copyOther').click();
+    await expect(page).toHaveURL(/\/offer\?from=[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Für Epoche anbieten');
+    await expect(page.getByTestId('offeringEdit.epoch').locator('option:checked')).toContainText('Epoche 2');
+    await expect(page.getByTestId('offeringEdit.slot')).toHaveText('Do 13:30–15:45');
+    await expect(page.getByTestId('offeringEdit.room').locator('option:checked')).toHaveText('Werkraum');
+    await expect(page.getByTestId('offeringEdit.min')).toHaveValue('6');
+    await expect(page.getByTestId('offeringEdit.max')).toHaveValue('12');
+    await expect(page.getByTestId('offeringEdit.topic')).toHaveValue('');
+    await page.getByTestId('offeringEdit.more').click();
+    await expect(page.getByTestId('offeringEdit.pass')).toHaveValue('60');
+    await expect(page.getByTestId('offeringEdit.group')).toHaveValue('G1');
+    await page.getByTestId('offeringEdit.back').click();
+
+    // Aus Epoche 1 übernehmen: a draft for Epoch 2; no student sees it yet.
+    await holz.getByTestId('modules.card.copy').click();
+    await expect(page.getByTestId('modules.toast')).toHaveText(
+      '«Holzwerkstatt I» als Entwurf aus Epoche 1 übernommen. Prüfen und freigeben.',
+    );
+    await expect(holz.getByTestId('modules.card.state')).toHaveText('Entwurf');
+    await expect(holz.getByTestId('modules.card.time')).toHaveText('G1 · Do 13:30–15:45');
+    await expect(holz.getByTestId('modules.card.place')).toHaveText('Werkraum · mindestens 6, höchstens 12');
+    await expect(holz.getByTestId('modules.card.topic')).toHaveCount(0);
+    await shot('UJ-14.S10', 'Modules');
+
+    const copy = await withRpc(page, server, async (rpc) => {
+      const mine = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));
+      const drafts = mine.offerings.filter((o) => o.moduleTitle === 'Holzwerkstatt I' && o.fields!.epochId === epoch2);
+      expect(drafts).toHaveLength(1);
+      const draft = drafts[0]!;
+      expect(draft.status).toBe(OfferingStatus.OFFERING_STATUS_DRAFT);
+      expect(draft.id).not.toBe(epoch1Offering);
+      expect(draft.fields).toMatchObject({
+        weekday: 4,
+        firstWindow: 4,
+        lastWindow: 5,
+        maxParticipants: 12,
+        minParticipants: 6,
+        groupLabel: 'G1',
+        topic: '',
+        passPercent: 60,
+        workloadTenths: 20,
+      });
+      expect(draft.teacherNames).toEqual([seed.people.lukas.name]);
+      return draft.id;
+    });
+
+    // A student does not find the draft; after Freigeben it is live for her.
+    const student = seed.roster.students.find((x) => x.status === 'ACTIVE' && x.grade >= 9)!;
+    const home = await newPage();
+    await signIn(home, server, mail, student.email);
+    const studentRpc = await rawRpc(home.request, server.url);
+    try {
+      const get = () =>
+        firstValueFrom(studentRpc.transport.request(catalog, catalog.methods.getOffering, { offeringId: copy }));
+      expect(await statusOf(get())).toBe(GrpcStatus.NOT_FOUND);
+      await holz.getByTestId('modules.card.release').click();
+      await expect(page.getByTestId('modules.toast')).toHaveText(
+        '«Holzwerkstatt I» ist freigegeben. Schülerinnen und Schüler können sich einschreiben.',
+      );
+      await expect(holz.getByTestId('modules.card.state')).toHaveText('Freigegeben');
+      await shot('UJ-14.S10', 'Modules');
+      expect((await get()).offering!.status).toBe(OfferingStatus.OFFERING_STATUS_RELEASED);
+    } finally {
+      studentRpc.close();
+    }
+  });
+
+  test('releasing while teaching Holzwerkstatt II at the same time: the warning, a reason, the override @UJ-14.E2', async ({
+    page,
+    server,
+    newPage,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await openModules(page);
+    // The preconditions: Holzwerkstatt II released for Epoch 2 on Tue W4–W5 in the Werkraum; Lukas
+    // wrote Werkstatt: Velo flicken (UJ-14.S1).
+    const own = await rawRpc(page.request, server.url);
+    try {
+      const world = await lukasWorld(own);
+      await offerAndRelease(own, world.module('Holzwerkstatt II').id, {
+        epochId: world.epoch(2),
+        weekday: 2,
+        firstWindow: 4,
+        lastWindow: 5,
+        roomId: world.werkraum,
+        maxParticipants: 12,
+      });
+      await firstValueFrom(
+        own.transport.request(moduleService, moduleService.methods.createModule, {
+          idempotencyKey: crypto.randomUUID(),
+          fields: {
+            title: 'Werkstatt: Velo flicken',
+            subjectId: world.technik,
+            kind: ModuleKind.MODULE_KIND_GUIDED,
+            workloadTenths: 10,
+            description: 'Platten flicken, Bremsen und Schaltung einstellen.',
+            completionCriteria: '',
+            learningGoals: [],
+            additionalInfo: '',
+          },
+        }),
+      );
+    } finally {
+      own.close();
+    }
+    await page.reload();
+    await card(page, 'Werkstatt: Velo flicken').getByTestId('modules.card.offer').click();
+    await page.getByTestId('offeringEdit.cell.2.4').click();
+    await expect(page.getByTestId('offeringEdit.slot')).toHaveText('Di 13:30–14:30');
+    await page.getByTestId('offeringEdit.release').click();
+
+    // The warning; the button reads Trotzdem freigeben.
+    const warn = page.getByTestId('offeringEdit.warn');
+    await expect(warn.getByTestId('offeringEdit.warn.text')).toHaveText(
+      'Du unterrichtest am Di 13:30–14:30 bereits «Holzwerkstatt II».',
+    );
+    await expect(page.getByTestId('offeringEdit.release')).toHaveText('Trotzdem freigeben');
+    await expect(page.getByTestId('offeringEdit.released')).toHaveCount(0);
+    await shot('UJ-14.E2', 'OfferingEdit');
+
+    // Without a reason it is not released.
+    await page.getByTestId('offeringEdit.release').click();
+    await expect(warn.getByRole('alert')).toHaveText('Ohne Begründung wird nicht freigegeben.');
+    await expect(page.getByTestId('offeringEdit.released')).toHaveCount(0);
+
+    // Als Entwurf speichern works without a reason.
+    await page.getByTestId('offeringEdit.saveDraft').click();
+    await expect(page.getByTestId('offeringEdit.status')).toHaveText(
+      'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
+    );
+
+    // With the reason it is released with the Override chip.
+    await page.getByTestId('offeringEdit.reason').fill('Halbklassen im Wechsel');
+    await page.getByTestId('offeringEdit.release').click();
+    const done = page.getByTestId('offeringEdit.released');
+    await expect(done).toContainText('Schülerinnen und Schüler können sich einschreiben.');
+    await expect(done.getByTestId('offeringEdit.released.override')).toHaveText('Ausnahme');
+    await expect(done.getByTestId('offeringEdit.released.time')).toHaveText('Di 13:30–14:30');
+    await shot('UJ-14.E2', 'OfferingEdit');
+
+    // One audit row with the reason, marked as an override.
+    const office = await newPage();
+    await useSession(office, 'karin');
+    const admin = await rawRpc(office.request, server.url);
+    try {
+      const trail = await firstValueFrom(
+        admin.transport.request(GovernanceServiceDefinition, GovernanceServiceDefinition.methods.listAuditEntries, {
+          from: undefined,
+          to: undefined,
+          actorUserId: '',
+          actions: ['OFFERING_RELEASED'],
+          overridesOnly: true,
+          pageToken: '',
+          limit: 0,
+        }),
+      );
+      expect(trail.entries).toHaveLength(1);
+      expect(trail.entries[0]).toMatchObject({
+        actorName: seed.people.lukas.name,
+        after: 'Werkstatt: Velo flicken',
+        reason: 'Halbklassen im Wechsel',
+        override: true,
+      });
+    } finally {
+      admin.close();
+    }
+  });
+
+  test('Simon Hunziker has no edit action on Holzwerkstatt II, and his raw calls are refused @UJ-14.E3', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await openModules(page);
+    // The precondition: Lukas's Holzwerkstatt II, released for Epoch 2 on Tue W4–W5.
+    const { offeringId, moduleId } = await withRpc(page, server, async (own) => {
+      const world = await lukasWorld(own);
+      const id = world.module('Holzwerkstatt II').id;
+      return {
+        moduleId: id,
+        offeringId: await offerAndRelease(own, id, {
+          epochId: world.epoch(2),
+          weekday: 2,
+          firstWindow: 4,
+          lastWindow: 5,
+          roomId: world.werkraum,
+          maxParticipants: 12,
+        }),
+      };
+    });
+
+    // Simon opens Alle Module der Schule: no edit action on Holzwerkstatt II.
+    const simon = seed.roster.staff.find((x) => x.name === 'Simon Hunziker')!;
+    const other = await newPage();
+    await signIn(other, server, mail, simon.email);
+    await other.getByTestId('shell.nav.modules').click();
+    await other.getByTestId('modules.view.all').click();
+    const row = other
+      .getByTestId('modules.row')
+      .filter({ has: other.getByTestId('modules.row.title').getByText('Holzwerkstatt II', { exact: true }) });
+    await expect(row.getByTestId('modules.row.code')).toHaveText('WER-002');
+    await expect(row.getByTestId('modules.row.edit')).toHaveCount(0);
+    await expect(row.getByTestId('modules.row.other')).toHaveText('Modul einer anderen Lehrperson');
+    await shot('UJ-14.E3', 'Modules', other);
+
+    // His raw calls: PERMISSION_DENIED for all three; the module and the offering stay as they were.
+    const rpc = await rawRpc(other.request, server.url);
+    try {
+      const module = (
+        await firstValueFrom(rpc.transport.request(moduleService, moduleService.methods.getModule, { moduleId }))
+      ).module!;
+      const offering = (
+        await firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId }))
+      ).offering!;
+      expect(module.editable).toBe(false);
+      expect(offering.editable).toBe(false);
+      const calls: (() => Promise<unknown>)[] = [
+        () =>
+          firstValueFrom(
+            rpc.transport.request(moduleService, moduleService.methods.updateModule, {
+              idempotencyKey: crypto.randomUUID(),
+              moduleId,
+              fields: {
+                title: 'Holzwerkstatt II (Simon)',
+                subjectId: module.subjectId,
+                kind: module.kind,
+                workloadTenths: module.workloadTenths,
+                description: module.description,
+                completionCriteria: '',
+                learningGoals: [],
+                additionalInfo: '',
+              },
+            }),
+          ),
+        () =>
+          firstValueFrom(
+            rpc.transport.request(catalog, catalog.methods.updateOffering, {
+              idempotencyKey: crypto.randomUUID(),
+              offeringId,
+              fields: OfferingFields.fromPartial({ ...offering.fields, weekday: 4 }),
+            }),
+          ),
+        () =>
+          firstValueFrom(
+            rpc.transport.request(catalog, catalog.methods.releaseOffering, {
+              idempotencyKey: crypto.randomUUID(),
+              offeringId,
+              overrideReason: '',
+            }),
+          ),
+      ];
+      for (const call of calls) expect(await statusOf(call())).toBe(GrpcStatus.PERMISSION_DENIED);
+      const after = (await firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId })))
+        .offering!;
+      expect(after.fields!.weekday).toBe(2);
+      expect(
+        (await firstValueFrom(rpc.transport.request(moduleService, moduleService.methods.getModule, { moduleId })))
+          .module!.title,
+      ).toBe('Holzwerkstatt II');
+    } finally {
+      rpc.close();
+    }
   });
 });

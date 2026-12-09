@@ -95,6 +95,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CatalogService/CreateOffering":  ActionModulesWrite,
 	"/schulkern.epochs.v1.CatalogService/UpdateOffering":  ActionModulesWrite,
 	"/schulkern.epochs.v1.CatalogService/ReleaseOffering": ActionModulesWrite,
+	// Copy and cancel (slice 2A.6): the offering's teachers, the school admin all (the service decides).
+	"/schulkern.epochs.v1.CatalogService/CopyOffering":   ActionModulesWrite,
+	"/schulkern.epochs.v1.CatalogService/CancelOffering": ActionModulesWrite,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

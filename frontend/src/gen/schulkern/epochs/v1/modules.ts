@@ -101,6 +101,11 @@ export interface Module {
   editable: boolean;
   /** The number of epochs it has a released offering in. */
   timesOffered: number;
+  /** Mehr zum Modul* (slice 2A.6, UJ-14.E10): all optional, empty for none. */
+  completionCriteria: string;
+  /** At most 15, each at most 200 characters, in the author's order. */
+  learningGoals: string[];
+  additionalInfo: string;
 }
 
 export interface ListMyModulesRequest {
@@ -134,6 +139,14 @@ export interface ModuleFields {
   /** Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME. */
   workloadTenths: number;
   description: string;
+  /**
+   * Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
+   * most 15 lines of at most 200 characters; empty lines are dropped) and additional information (at
+   * most 2000), all optional.
+   */
+  completionCriteria: string;
+  learningGoals: string[];
+  additionalInfo: string;
 }
 
 export interface CreateModuleRequest {
@@ -168,6 +181,9 @@ function createBaseModule(): Module {
     ownerName: "",
     editable: false,
     timesOffered: 0,
+    completionCriteria: "",
+    learningGoals: [],
+    additionalInfo: "",
   };
 }
 
@@ -205,6 +221,15 @@ export const Module: MessageFns<Module> = {
     }
     if (message.timesOffered !== 0) {
       writer.uint32(88).int32(message.timesOffered);
+    }
+    if (message.completionCriteria !== "") {
+      writer.uint32(98).string(message.completionCriteria);
+    }
+    for (const v of message.learningGoals) {
+      writer.uint32(106).string(v!);
+    }
+    if (message.additionalInfo !== "") {
+      writer.uint32(114).string(message.additionalInfo);
     }
     return writer;
   },
@@ -310,6 +335,30 @@ export const Module: MessageFns<Module> = {
             message.timesOffered = reader.int32();
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.completionCriteria = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.learningGoals.push(reader.string());
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.additionalInfo = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -355,6 +404,21 @@ export const Module: MessageFns<Module> = {
         : isSet(object.times_offered)
         ? globalThis.Number(object.times_offered)
         : 0,
+      completionCriteria: isSet(object.completionCriteria)
+        ? globalThis.String(object.completionCriteria)
+        : isSet(object.completion_criteria)
+        ? globalThis.String(object.completion_criteria)
+        : "",
+      learningGoals: globalThis.Array.isArray(object?.learningGoals)
+        ? object.learningGoals.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.learning_goals)
+        ? object.learning_goals.map((e: any) => globalThis.String(e))
+        : [],
+      additionalInfo: isSet(object.additionalInfo)
+        ? globalThis.String(object.additionalInfo)
+        : isSet(object.additional_info)
+        ? globalThis.String(object.additional_info)
+        : "",
     };
   },
 
@@ -393,6 +457,15 @@ export const Module: MessageFns<Module> = {
     if (message.timesOffered !== 0) {
       obj.timesOffered = Math.round(message.timesOffered);
     }
+    if (message.completionCriteria !== "") {
+      obj.completionCriteria = message.completionCriteria;
+    }
+    if (message.learningGoals?.length) {
+      obj.learningGoals = message.learningGoals;
+    }
+    if (message.additionalInfo !== "") {
+      obj.additionalInfo = message.additionalInfo;
+    }
     return obj;
   },
 
@@ -412,6 +485,9 @@ export const Module: MessageFns<Module> = {
     message.ownerName = object.ownerName ?? "";
     message.editable = object.editable ?? false;
     message.timesOffered = object.timesOffered ?? 0;
+    message.completionCriteria = object.completionCriteria ?? "";
+    message.learningGoals = object.learningGoals?.map((e) => e) || [];
+    message.additionalInfo = object.additionalInfo ?? "";
     return message;
   },
 };
@@ -801,7 +877,16 @@ export const GetModuleResponse: MessageFns<GetModuleResponse> = {
 };
 
 function createBaseModuleFields(): ModuleFields {
-  return { title: "", subjectId: "", kind: 0, workloadTenths: 0, description: "" };
+  return {
+    title: "",
+    subjectId: "",
+    kind: 0,
+    workloadTenths: 0,
+    description: "",
+    completionCriteria: "",
+    learningGoals: [],
+    additionalInfo: "",
+  };
 }
 
 export const ModuleFields: MessageFns<ModuleFields> = {
@@ -820,6 +905,15 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     }
     if (message.description !== "") {
       writer.uint32(42).string(message.description);
+    }
+    if (message.completionCriteria !== "") {
+      writer.uint32(50).string(message.completionCriteria);
+    }
+    for (const v of message.learningGoals) {
+      writer.uint32(58).string(v!);
+    }
+    if (message.additionalInfo !== "") {
+      writer.uint32(66).string(message.additionalInfo);
     }
     return writer;
   },
@@ -877,6 +971,30 @@ export const ModuleFields: MessageFns<ModuleFields> = {
             message.description = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.completionCriteria = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.learningGoals.push(reader.string());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.additionalInfo = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -904,6 +1022,21 @@ export const ModuleFields: MessageFns<ModuleFields> = {
         ? globalThis.Number(object.workload_tenths)
         : 0,
       description: isSet(object.description) ? globalThis.String(object.description) : "",
+      completionCriteria: isSet(object.completionCriteria)
+        ? globalThis.String(object.completionCriteria)
+        : isSet(object.completion_criteria)
+        ? globalThis.String(object.completion_criteria)
+        : "",
+      learningGoals: globalThis.Array.isArray(object?.learningGoals)
+        ? object.learningGoals.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.learning_goals)
+        ? object.learning_goals.map((e: any) => globalThis.String(e))
+        : [],
+      additionalInfo: isSet(object.additionalInfo)
+        ? globalThis.String(object.additionalInfo)
+        : isSet(object.additional_info)
+        ? globalThis.String(object.additional_info)
+        : "",
     };
   },
 
@@ -924,6 +1057,15 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     if (message.description !== "") {
       obj.description = message.description;
     }
+    if (message.completionCriteria !== "") {
+      obj.completionCriteria = message.completionCriteria;
+    }
+    if (message.learningGoals?.length) {
+      obj.learningGoals = message.learningGoals;
+    }
+    if (message.additionalInfo !== "") {
+      obj.additionalInfo = message.additionalInfo;
+    }
     return obj;
   },
 
@@ -937,6 +1079,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     message.kind = object.kind ?? 0;
     message.workloadTenths = object.workloadTenths ?? 0;
     message.description = object.description ?? "";
+    message.completionCriteria = object.completionCriteria ?? "";
+    message.learningGoals = object.learningGoals?.map((e) => e) || [];
+    message.additionalInfo = object.additionalInfo ?? "";
     return message;
   },
 };
@@ -1321,7 +1466,8 @@ export const ModuleServiceDefinition = {
     /**
      * Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
      * "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-     * not 0.5 to 99.5 WS in halves; none for STUDY_TIME).
+     * not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
+     * (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
      */
     createModule: {
       name: "CreateModule",

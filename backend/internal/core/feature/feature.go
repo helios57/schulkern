@@ -24,6 +24,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 )
 
 // Feature is one switchable part, as the composition root (internal/app) lists it.
@@ -42,6 +43,9 @@ type Deps struct {
 	Pool  *pgxpool.Pool
 	Clock clock.Clock
 	Log   *slog.Logger
+	// Notices is the notification list's registry of renderers: an enabled feature registers the
+	// kinds of its notices there ("<feature>.<kind>"); nil where no list is served.
+	Notices *notify.Registry
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

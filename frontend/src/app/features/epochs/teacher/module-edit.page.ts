@@ -13,17 +13,24 @@ import { ModulesApi } from './modules.api';
 /** The value of the subject choice *ohne Fach*. */
 const NO_SUBJECT = '';
 
-/** The fields of the form that need a correction (UJ-14.E1). */
+/** The most learning goals and the longest goal (DATA-MODEL §4, UJ-14.E10). */
+const MAX_GOALS = 15;
+const MAX_GOAL = 200;
+
+/** The fields of the form that need a correction (UJ-14.E1, E10). */
 interface FormErrors {
   title?: I18nKey;
   description?: I18nKey;
+  /** The positions of the learning goals longer than 200 characters. */
+  goals?: number[];
 }
 
 /**
  * A module in one short form (board ModuleEdit; slice 2A.2, UJ-14.S1, E1, E6, E21): title, subject,
  * kind, weekly hours (none for *Lernzeit*) and description, all required; the code is generated when
  * it is first saved and shown read-only under *Weitere Angaben*. The route /modules/new creates, the
- * route /modules/:id edits. Rules, the texts of *Mehr zum Modul* and offering follow in later slices.
+ * route /modules/:id edits. *Mehr zum Modul* (slice 2A.6, UJ-14.E10): completion criteria, at most 15
+ * learning goals of at most 200 characters and additional information, all optional. Rules follow.
  */
 @Component({
   selector: 'sk-module-edit-page',
@@ -56,6 +63,12 @@ export class ModuleEditPage {
   protected readonly kind = signal<ModuleKind>(ModuleKind.MODULE_KIND_GUIDED);
   protected readonly workload = signal(20);
   protected readonly description = signal('');
+  protected readonly criteria = signal('');
+  protected readonly goals = signal<readonly string[]>([]);
+  protected readonly info = signal('');
+  /** *Mehr zum Modul* open. */
+  protected readonly about = signal(false);
+  protected readonly maxGoals = MAX_GOALS;
 
   protected readonly more = signal(false);
   protected readonly tried = signal(false);
@@ -77,7 +90,17 @@ export class ModuleEditPage {
     const e: FormErrors = {};
     if (!this.title().trim()) e.title = 'modules.form.title.error';
     if (!this.description().trim()) e.description = 'modules.form.description.error';
+    const long = this.goals().flatMap((g, i) => ([...g.trim()].length > MAX_GOAL ? [i] : []));
+    if (long.length > 0) e.goals = long;
     return e;
+  });
+
+  /** The line under *Mehr zum Modul*: "Abschlusskriterien · 3 Lernziele · Zusatzinformationen · alles freiwillig". */
+  protected readonly aboutLine = computed(() => {
+    const n = this.goals().filter((g) => g.trim()).length;
+    return this.i18n.t('modules.form.about.line', {
+      goals: n === 1 ? this.i18n.t('modules.form.goals.one') : this.i18n.t('modules.form.goals.other', { n }),
+    });
   });
 
   constructor() {
@@ -108,6 +131,23 @@ export class ModuleEditPage {
     this.kind.set(m.kind);
     this.workload.set(m.workloadTenths || 20);
     this.description.set(m.description);
+    this.criteria.set(m.completionCriteria);
+    this.goals.set(m.learningGoals);
+    this.info.set(m.additionalInfo);
+  }
+
+  protected setGoal(i: number, text: string): void {
+    this.goals.update((list) => list.map((g, j) => (j === i ? text : g)));
+    this.status.set(null);
+  }
+
+  protected addGoal(): void {
+    if (this.goals().length < MAX_GOALS) this.goals.update((list) => [...list, '']);
+  }
+
+  protected removeGoal(i: number): void {
+    this.goals.update((list) => list.filter((_, j) => j !== i));
+    this.status.set(null);
   }
 
   protected setKind(raw: string): void {
@@ -120,7 +160,10 @@ export class ModuleEditPage {
     this.tried.set(true);
     this.status.set(null);
     this.failedSave.set(false);
-    if (Object.keys(this.errors()).length > 0) return;
+    if (Object.keys(this.errors()).length > 0) {
+      if (this.errors().goals) this.about.set(true);
+      return;
+    }
     this.saving.set(true);
     const fields = {
       title: this.title().trim(),
@@ -128,6 +171,11 @@ export class ModuleEditPage {
       kind: this.kind(),
       workloadTenths: this.studyTime() ? 0 : this.workload(),
       description: this.description().trim(),
+      completionCriteria: this.criteria().trim(),
+      learningGoals: this.goals()
+        .map((g) => g.trim())
+        .filter((g) => g),
+      additionalInfo: this.info().trim(),
     };
     try {
       if (!this.id) {

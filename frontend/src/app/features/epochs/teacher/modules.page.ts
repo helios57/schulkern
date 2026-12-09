@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -11,7 +11,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
 import { ModulesApi } from './modules.api';
-import { nextEpoch, roomText, seatsText, slotText } from './offering-labels';
+import { nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
 
 type View = 'mine' | 'all';
 
@@ -20,8 +20,10 @@ const NO_SUBJECT = '-';
 
 /**
  * The teacher's modules (board Modules; slice 2A.2, UJ-14.S1, S14, E21): *Meine Module* as cards with
- * the state of their offering in the next epoch (slice 2A.4: draft or released, with time, room and
- * places and the action to offer or change it), and *Alle Module der Schule* to look
+ * one block per offering in the next epoch (slice 2A.4: draft or released, with time, room and
+ * places and the action to offer or change it; slice 2A.6: group, topic, *Freigeben* on a draft, a
+ * cancelled one, and *Aus Epoche n übernehmen* or *Mit anderer Zeit anbieten* from the latest
+ * earlier epoch, UJ-14.S10), and *Alle Module der Schule* to look
  * up, searched by title or code and filtered by subject and kind. Only the author (and the school
  * admin) has the edit action.
  */
@@ -35,6 +37,7 @@ const NO_SUBJECT = '-';
 export class ModulesPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
+  private readonly router = inject(Router);
 
   protected readonly kinds = KINDS;
   protected readonly value = value;
@@ -79,13 +82,78 @@ export class ModulesPage {
   /** The epoch the cards show and offer in next. */
   protected readonly next = computed(() => nextEpoch(this.epochs()));
   protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
-  protected readonly placeText = (o: Offering) => `${roomText(this.i18n, o)} · ${seatsText(this.i18n, o)}`;
+  protected readonly roomText = (o: Offering) => roomText(this.i18n, o);
+  protected readonly seatsText = (o: Offering) => seatsText(this.i18n, o);
+  protected readonly summaryText = (o: Offering) => summaryText(this.i18n, o);
   protected readonly draft = OfferingStatus.OFFERING_STATUS_DRAFT;
+  protected readonly cancelled = OfferingStatus.OFFERING_STATUS_CANCELLED;
 
-  /** A module's offering in the next epoch, if the caller teaches one. */
-  protected offeringOf(m: Module): Offering | undefined {
+  /** The line after a copy or a release on a card (slice 2A.6). */
+  protected readonly toast = signal('');
+  protected readonly busy = signal(false);
+  protected readonly failedAction = signal(false);
+
+  /** A module's offerings in the next epoch that the caller teaches: one block each, by group. */
+  protected blocksOf(m: Module): Offering[] {
     const epoch = this.next()?.id;
-    return this.offerings().find((o) => o.moduleId === m.id && o.fields?.epochId === epoch);
+    return this.offerings()
+      .filter((o) => o.moduleId === m.id && o.fields?.epochId === epoch)
+      .sort((a, b) => (a.fields?.groupLabel ?? '').localeCompare(b.fields?.groupLabel ?? '', 'de'));
+  }
+
+  /** The module has a draft or a released offering in the next epoch. */
+  protected hasActive(m: Module): boolean {
+    return this.blocksOf(m).some((o) => o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED);
+  }
+
+  /** The module's released offering of the latest epoch before the next one, to copy (UJ-14.S10). */
+  protected previousOf(m: Module): Offering | undefined {
+    const next = this.next()?.number ?? 0;
+    return this.offerings()
+      .filter(
+        (o) => o.moduleId === m.id && o.status === OfferingStatus.OFFERING_STATUS_RELEASED && o.epochNumber < next,
+      )
+      .sort((a, b) => b.epochNumber - a.epochNumber)[0];
+  }
+
+  /** *Aus Epoche n übernehmen*: a draft for the next epoch with the same values but the topic. */
+  protected async copy(m: Module, from: Offering, into: Epoch): Promise<void> {
+    await this.act(async () => {
+      const copied = await this.api.copyOffering(crypto.randomUUID(), from.id, into.id);
+      if (copied) {
+        this.offerings.update((list) => [...list, copied]);
+        this.toast.set(this.i18n.t('modules.offer.copied', { title: m.title, n: from.epochNumber }));
+      }
+    });
+  }
+
+  /** *Freigeben* on a draft's block; a warning opens the form, where a reason can be given. */
+  protected async release(m: Module, o: Offering): Promise<void> {
+    await this.act(async () => {
+      const answer = await this.api.releaseOffering(crypto.randomUUID(), o.id);
+      if (answer.warnings.length > 0) {
+        await this.router.navigate(['/modules', m.id, 'offer'], { queryParams: { offering: o.id } });
+        return;
+      }
+      const released = answer.offering;
+      if (released) this.offerings.update((list) => list.map((x) => (x.id === released.id ? released : x)));
+      this.toast.set(this.i18n.t('modules.offer.releasedToast', { title: m.title }));
+    });
+  }
+
+  private async act(action: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.toast.set('');
+    this.failedAction.set(false);
+    try {
+      await action();
+    } catch (error) {
+      console.warn('the offering was not changed', error);
+      this.failedAction.set(true);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   constructor() {

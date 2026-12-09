@@ -36,6 +36,12 @@ func Feature() feature.Feature {
 				catalog.NewService(r.Pool, r.Clock, r.Log), offerings.NewService(r.Pool, r.Clock, r.Log),
 			})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
+			// The notices of an offering in the notification list (slice 2A.6).
+			if r.Notices != nil {
+				for kind, renderer := range offerings.Renderers() {
+					r.Notices.Register(kind, renderer)
+				}
+			}
 			return nil
 		},
 	}

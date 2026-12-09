@@ -2,14 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Room, TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Module } from '../../../../gen/schulkern/epochs/v1/modules';
-import { Offering, OfferingFields, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import {
+  BusyOffering,
+  Offering,
+  OfferingFields,
+  OfferingStatus,
+  TeacherOption,
+} from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
+import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
-import { meta } from './labels';
+import { WORKLOADS, hours, meta } from './labels';
 import { ModulesApi } from './modules.api';
 import { DAYS, epochLabel, nextEpoch, roomText, seatsText, slotText, windowText } from './offering-labels';
 
@@ -30,12 +37,15 @@ interface Cell {
  * window picked on the week grid or *Ohne feste Zeit*, the room and the maximum; saved as a draft or
  * released. /modules/:id/offer starts a new offering; with ?offering=<id> it changes one. A released
  * offering shows the released card; *Angebot noch einmal ändern* opens the same form. Slice 2A.5
- * (UJ-14.S8, E9) adds the length of one or two consecutive windows and the minimum of places; groups,
- * a second teacher and the topic follow in their slices.
+ * (UJ-14.S8, E9) adds the length of one or two consecutive windows and the minimum of places. Slice
+ * 2A.6 adds the topic, *Weitere Angaben* (weekly hours, pass mark, second teacher, group), the warning
+ * TEACHER_BUSY with a reason (UJ-14.E2), *Angebot absagen* on a released offering, and ?from=<id>:
+ * a new offering with the values of an earlier one but its topic (*Mit anderer Zeit anbieten*,
+ * UJ-14.S10).
  */
 @Component({
   selector: 'sk-offering-edit-page',
-  imports: [RouterLink, Button, Field, Input, Icon],
+  imports: [RouterLink, Button, Chip, Field, Input, Icon],
   templateUrl: './offering-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +80,22 @@ export class OfferingEditPage {
   protected readonly roomId = signal('');
   protected readonly min = signal('');
   protected readonly max = signal('');
+  /** The further fields (slice 2A.6). */
+  protected readonly topic = signal('');
+  protected readonly group = signal('');
+  protected readonly pass = signal('');
+  /** Weekly hours in tenths; 0 until the module is loaded. */
+  protected readonly workload = signal(0);
+  protected readonly second = signal('');
+  protected readonly teachers = signal<readonly TeacherOption[]>([]);
+  /** *Weitere Angaben* open. */
+  protected readonly more = signal(false);
+  /** The offerings a teacher of it already teaches then: the release held back (TEACHER_BUSY). */
+  protected readonly busy = signal<readonly BusyOffering[]>([]);
+  protected readonly reason = signal('');
+  protected readonly triedReason = signal(false);
+  /** *Angebot absagen*: the confirmation is shown. */
+  protected readonly confirmCancel = signal(false);
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
@@ -86,6 +112,34 @@ export class OfferingEditPage {
   );
   protected readonly epoch = computed(() => this.epochs().find((e) => e.id === this.epochId()));
   protected readonly released = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED);
+  protected readonly studyTime = computed(() => this.module()?.kind === ModuleKind.MODULE_KIND_STUDY_TIME);
+  /** The weekly hours to pick: 1, 1,5, 2 and 3, and the module's own when it is another. */
+  protected readonly workloads = computed(() => {
+    const own = this.module()?.workloadTenths ?? 0;
+    return own > 0 && !WORKLOADS.includes(own) ? [...WORKLOADS, own].sort((a, b) => a - b) : WORKLOADS;
+  });
+  protected readonly hours = (tenths: number) => hours(this.i18n, tenths);
+  /** The line under *Weitere Angaben*: "2 WS · eine Lehrperson". */
+  protected readonly moreSummary = computed(() => {
+    const parts: string[] = [];
+    if (!this.studyTime()) parts.push(this.i18n.t('modules.ws', { n: hours(this.i18n, this.workload()) }));
+    const second = this.teachers().find((t) => t.userId === this.second());
+    parts.push(
+      second ? this.i18n.t('modules.offer.more.with', { name: second.name }) : this.i18n.t('modules.offer.more.alone'),
+    );
+    if (this.pass().trim()) parts.push(this.i18n.t('modules.offer.more.pass', { n: this.pass().trim() }));
+    if (this.group().trim()) parts.push(this.group().trim());
+    return parts.join(' · ');
+  });
+  /** The texts of the warning TEACHER_BUSY: "Du unterrichtest am Di 13:30–14:30 bereits «Holzwerkstatt II»." */
+  protected readonly busyTexts = computed(() =>
+    this.busy().map((b) =>
+      this.i18n.t('modules.offer.busy', {
+        slot: `${this.i18n.t(DAYS[b.weekday - 1])} ${b.startsAt}–${b.endsAt}`,
+        title: b.moduleTitle,
+      }),
+    ),
+  );
   protected readonly overLine = computed(() => {
     const m = this.module();
     return m ? `${m.title} · ${meta(this.i18n, m)}` : '';
@@ -110,7 +164,7 @@ export class OfferingEditPage {
   });
 
   protected readonly errors = computed(() => {
-    const e: { time?: I18nKey; min?: I18nKey; max?: I18nKey; minMax?: I18nKey } = {};
+    const e: { time?: I18nKey; min?: I18nKey; max?: I18nKey; minMax?: I18nKey; pass?: I18nKey } = {};
     if (!this.noFixedTime() && !this.chosen()) e.time = 'modules.offer.time.error';
     const number = /^[1-9][0-9]{0,2}$/;
     const min = this.min().trim();
@@ -118,6 +172,9 @@ export class OfferingEditPage {
     if (min && !number.test(min)) e.min = 'modules.offer.max.error';
     if (max && !number.test(max)) e.max = 'modules.offer.max.error';
     if (!e.min && !e.max && min && max && Number(min) > Number(max)) e.minMax = 'modules.offer.minMax.error';
+    const pass = this.pass().trim();
+    if (pass && !(/^[0-9]{1,3}$/.test(pass) && Number(pass) >= 1 && Number(pass) <= 100))
+      e.pass = 'modules.offer.pass.error';
     return e;
   });
 
@@ -170,7 +227,11 @@ export class OfferingEditPage {
                   ...base,
                   kind: 'busy',
                   label: taken.moduleCode,
-                  aria: this.i18n.t('modules.offer.cell.busy', { slot: span, title: taken.moduleTitle }),
+                  aria: this.i18n.t('modules.offer.cell.busy', {
+                    slot: span,
+                    title: taken.moduleTitle,
+                    code: taken.moduleCode,
+                  }),
                 }
               : {
                   ...base,
@@ -198,21 +259,30 @@ export class OfferingEditPage {
   private async load(): Promise<void> {
     try {
       const offeringId = this.route.queryParamMap.get('offering');
-      const [module, mine, settings, offering] = await Promise.all([
+      const fromId = this.route.queryParamMap.get('from');
+      const [module, mine, settings, offering, from] = await Promise.all([
         this.api.get(this.moduleId),
         this.api.myOfferings(),
         this.api.schoolSettings(),
         offeringId ? this.api.offering(offeringId) : Promise.resolve(undefined),
+        fromId && !offeringId ? this.api.offering(fromId) : Promise.resolve(undefined),
       ]);
       this.module.set(module ?? null);
+      this.workload.set(module?.workloadTenths ?? 0);
       this.epochs.set(mine.epochs);
       this.own.set(mine.offerings);
+      this.teachers.set(mine.teachers);
       this.rooms.set(settings?.rooms ?? []);
       this.windows.set(settings?.timeWindows ?? []);
       if (offering) {
         this.take(offering);
         this.showReleased.set(offering.status === OfferingStatus.OFFERING_STATUS_RELEASED);
       } else {
+        // *Mit anderer Zeit anbieten*: the values of the earlier offering, for the next epoch, without its topic.
+        if (from) {
+          this.values(from);
+          this.topic.set('');
+        }
         this.epochId.set(nextEpoch(mine.epochs)?.id ?? '');
       }
     } catch (error) {
@@ -222,8 +292,13 @@ export class OfferingEditPage {
   }
 
   private take(o: Offering): void {
-    const f = o.fields!;
     this.offering.set(o);
+    this.values(o);
+  }
+
+  /** The form's fields from an offering. */
+  private values(o: Offering): void {
+    const f = o.fields!;
     this.epochId.set(f.epochId);
     this.noFixedTime.set(f.noFixedTime);
     this.weekday.set(f.weekday);
@@ -232,6 +307,11 @@ export class OfferingEditPage {
     this.roomId.set(f.roomId);
     this.min.set(f.minParticipants ? String(f.minParticipants) : '');
     this.max.set(f.maxParticipants ? String(f.maxParticipants) : '');
+    this.topic.set(f.topic);
+    this.group.set(f.groupLabel);
+    this.pass.set(f.passPercent ? String(f.passPercent) : '');
+    this.workload.set(f.workloadTenths);
+    this.second.set(f.secondTeacherId);
   }
 
   /**
@@ -252,7 +332,14 @@ export class OfferingEditPage {
     this.position.set(first);
     this.length.set(length);
     this.noFixedTime.set(false);
+    this.changed();
+  }
+
+  /** A change of the form: the line under the actions and a held-back warning no longer apply. */
+  protected changed(): void {
     this.status.set(null);
+    this.busy.set([]);
+    this.triedReason.set(false);
   }
 
   protected pick(c: Cell): void {
@@ -266,7 +353,7 @@ export class OfferingEditPage {
 
   protected setNoFixedTime(on: boolean): void {
     this.noFixedTime.set(on);
-    this.status.set(null);
+    this.changed();
   }
 
   private fields(): OfferingFields {
@@ -280,6 +367,11 @@ export class OfferingEditPage {
       roomId: this.roomId(),
       maxParticipants: this.max().trim() ? Number(this.max().trim()) : 0,
       minParticipants: this.min().trim() ? Number(this.min().trim()) : 0,
+      groupLabel: this.group().trim(),
+      topic: this.topic().trim(),
+      passPercent: this.pass().trim() ? Number(this.pass().trim()) : 0,
+      workloadTenths: this.studyTime() ? 0 : this.workload(),
+      secondTeacherId: this.second(),
     };
   }
 
@@ -317,16 +409,42 @@ export class OfferingEditPage {
     });
   }
 
+  /**
+   * Saves and releases. A warning (TEACHER_BUSY) holds the release back and names the offerings; the
+   * next click needs a reason and releases with it (UJ-14.E2).
+   */
   protected async release(): Promise<void> {
+    const warned = this.busy().length > 0;
+    if (warned && !this.reason().trim()) {
+      this.triedReason.set(true);
+      return;
+    }
     await this.run(async () => {
       const saved = await this.write();
       if (!saved) return;
-      const released = await this.api.releaseOffering(this.key, saved.id);
+      const answer = await this.api.releaseOffering(this.key, saved.id, warned ? this.reason().trim() : '');
       this.key = crypto.randomUUID();
-      if (released) {
-        this.take(released);
+      if (answer.warnings.length > 0) {
+        this.busy.set(answer.busy);
+        return;
+      }
+      if (answer.offering) {
+        this.take(answer.offering);
+        this.busy.set([]);
+        this.reason.set('');
         this.showReleased.set(true);
       }
+    });
+  }
+
+  /** *Angebot absagen*, confirmed: the offering is cancelled and the page goes back to the modules. */
+  protected async cancelOffering(): Promise<void> {
+    const current = this.offering();
+    if (!current) return;
+    await this.run(async () => {
+      const cancelled = await this.api.cancelOffering(this.key, current.id);
+      this.key = crypto.randomUUID();
+      if (cancelled) await this.router.navigate(['/modules']);
     });
   }
 
