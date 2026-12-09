@@ -36,6 +36,26 @@ export interface GetEnrolmentOverviewResponse {
    * and drawn are filled.
    */
   offerings: Offering[];
+  /**
+   * The state of the plans of the students enrolled today (slice 2B.7; UJ-17.S32): confirmed and
+   * submitted ones, and the students without a plan (none saved, or no active enrolment in it).
+   */
+  plansConfirmed: number;
+  plansSubmitted: number;
+  withoutPlan: StudentWithoutPlan[];
+  /**
+   * The limited offerings that ask for the draw (more requests than places, not drawn yet), of the
+   * limited offerings listed.
+   */
+  overbooked: number;
+}
+
+/** A student without a plan, with class and coach. */
+export interface StudentWithoutPlan {
+  studentId: string;
+  name: string;
+  className: string;
+  coachName: string;
 }
 
 export interface GetOfferingEnrolmentsRequest {
@@ -190,7 +210,15 @@ export const GetEnrolmentOverviewRequest: MessageFns<GetEnrolmentOverviewRequest
 };
 
 function createBaseGetEnrolmentOverviewResponse(): GetEnrolmentOverviewResponse {
-  return { epoch: undefined, studentCount: 0, offerings: [] };
+  return {
+    epoch: undefined,
+    studentCount: 0,
+    offerings: [],
+    plansConfirmed: 0,
+    plansSubmitted: 0,
+    withoutPlan: [],
+    overbooked: 0,
+  };
 }
 
 export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewResponse> = {
@@ -203,6 +231,18 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     }
     for (const v of message.offerings) {
       Offering.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.plansConfirmed !== 0) {
+      writer.uint32(32).int32(message.plansConfirmed);
+    }
+    if (message.plansSubmitted !== 0) {
+      writer.uint32(40).int32(message.plansSubmitted);
+    }
+    for (const v of message.withoutPlan) {
+      StudentWithoutPlan.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.overbooked !== 0) {
+      writer.uint32(56).int32(message.overbooked);
     }
     return writer;
   },
@@ -244,6 +284,38 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
             message.offerings.push(Offering.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.plansConfirmed = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.plansSubmitted = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.withoutPlan.push(StudentWithoutPlan.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.overbooked = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -267,6 +339,22 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => Offering.fromJSON(e))
         : [],
+      plansConfirmed: isSet(object.plansConfirmed)
+        ? globalThis.Number(object.plansConfirmed)
+        : isSet(object.plans_confirmed)
+        ? globalThis.Number(object.plans_confirmed)
+        : 0,
+      plansSubmitted: isSet(object.plansSubmitted)
+        ? globalThis.Number(object.plansSubmitted)
+        : isSet(object.plans_submitted)
+        ? globalThis.Number(object.plans_submitted)
+        : 0,
+      withoutPlan: globalThis.Array.isArray(object?.withoutPlan)
+        ? object.withoutPlan.map((e: any) => StudentWithoutPlan.fromJSON(e))
+        : globalThis.Array.isArray(object?.without_plan)
+        ? object.without_plan.map((e: any) => StudentWithoutPlan.fromJSON(e))
+        : [],
+      overbooked: isSet(object.overbooked) ? globalThis.Number(object.overbooked) : 0,
     };
   },
 
@@ -281,6 +369,18 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => Offering.toJSON(e));
     }
+    if (message.plansConfirmed !== 0) {
+      obj.plansConfirmed = Math.round(message.plansConfirmed);
+    }
+    if (message.plansSubmitted !== 0) {
+      obj.plansSubmitted = Math.round(message.plansSubmitted);
+    }
+    if (message.withoutPlan?.length) {
+      obj.withoutPlan = message.withoutPlan.map((e) => StudentWithoutPlan.toJSON(e));
+    }
+    if (message.overbooked !== 0) {
+      obj.overbooked = Math.round(message.overbooked);
+    }
     return obj;
   },
 
@@ -292,6 +392,139 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
     message.studentCount = object.studentCount ?? 0;
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
+    message.plansConfirmed = object.plansConfirmed ?? 0;
+    message.plansSubmitted = object.plansSubmitted ?? 0;
+    message.withoutPlan = object.withoutPlan?.map((e) => StudentWithoutPlan.fromPartial(e)) || [];
+    message.overbooked = object.overbooked ?? 0;
+    return message;
+  },
+};
+
+function createBaseStudentWithoutPlan(): StudentWithoutPlan {
+  return { studentId: "", name: "", className: "", coachName: "" };
+}
+
+export const StudentWithoutPlan: MessageFns<StudentWithoutPlan> = {
+  encode(message: StudentWithoutPlan, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(34).string(message.coachName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StudentWithoutPlan {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStudentWithoutPlan();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StudentWithoutPlan {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+    };
+  },
+
+  toJSON(message: StudentWithoutPlan): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StudentWithoutPlan>): StudentWithoutPlan {
+    return StudentWithoutPlan.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StudentWithoutPlan>): StudentWithoutPlan {
+    const message = createBaseStudentWithoutPlan();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.coachName = object.coachName ?? "";
     return message;
   },
 };

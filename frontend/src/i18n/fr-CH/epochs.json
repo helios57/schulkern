@@ -161,5 +161,14 @@
   "od.noCandidates": "Tout le monde est déjà inscrit.",
   "od.done.over": "{name} est inscrit au-delà du maximum.",
   "od.done.waitlist": "{name} est à la fin de la liste d'attente.",
-  "od.failed.action": "Cela n'a pas fonctionné. Recharger et réessayer."
+  "od.failed.action": "Cela n'a pas fonctionné. Recharger et réessayer.",
+  "enrol.tiles": "État des plans",
+  "enrol.tile.confirmed": "Plans confirmés",
+  "enrol.tile.submitted": "Soumis",
+  "enrol.tile.without": "Sans plan",
+  "enrol.tile.overbooked": "Surréservé",
+  "enrol.without": "Sans plan :",
+  "enrol.without.line": "{class}, coach {coach}",
+  "enrol.without.line.nocoach": "{class}",
+  "enrol.plans.meter": "{n} plans confirmés sur {of}"
 }

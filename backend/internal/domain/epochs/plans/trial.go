@@ -32,7 +32,7 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 	}
 	out := &epochsv1.ConvertTrialResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "ConvertTrial", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, p, req.GetStudentId())
+		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -102,6 +102,9 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 			       draw_position = NULLIF($5, 0), student_note = CASE WHEN $2 = 'PENDING' THEN student_note END,
 			       updated_at = $6, row_version = row_version + 1
 			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, append([]string{}, warnings...), alternative, position, now); err != nil {
+			return err
+		}
+		if err := s.changed(ctx, tx, p, now, planID, student, offeringID); err != nil {
 			return err
 		}
 		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {

@@ -126,6 +126,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/SetAlternative":  ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":    ActionPlanBuild,
+	// Submitting a plan (slice 2B.7): the same row; the service decides whose plan (the own one, or a
+	// child without a login for a guardian with custody or academic view).
+	"/schulkern.epochs.v1.PlanService/SubmitPlan": ActionPlanBuild,
 	// The office's enrolments (slice 2B.6): the overview R secretary and ✓ school admin; adding to a waitlist
 	// and enrolling over the maximum the school admin alone (PROFILES §3).
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionEnrolmentsRead,

@@ -176,6 +176,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": planBuilders,
 	"/schulkern.epochs.v1.PlanService/SetAlternative":  planBuilders,
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":    planBuilders,
+	"/schulkern.epochs.v1.PlanService/SubmitPlan":      planBuilders,
 	// The office's enrolments (slice 2B.6): R secretary and ✓ school admin read; the school admin alone changes.
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  office,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,

@@ -25,7 +25,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if !isUUID(req.GetOfferingId()) {
 		return nil, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	student, err := studentOf(ctx, s.pool, p, req.GetStudentId())
+	student, err := readStudent(ctx, s.pool, s.clock.Now(), p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}

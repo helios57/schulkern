@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Enrolment, EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Enrolment, EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -69,9 +69,36 @@ export class PlannerPage {
   /** The weekday the phone shows: today's, else Monday. */
   protected readonly day = signal(this.today());
 
+  /** The caller may change this plan: the student herself, or a guardian of a child without a login (slice 2B.7). */
+  protected readonly canAct = signal(true);
+  /** The name of the coach, who confirms the plan. */
+  protected readonly coach = signal('');
+  protected readonly state = PlanState;
+
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
-  /** Choosing is possible: the enrolment window of the epoch is open. */
-  protected readonly canPick = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  /** Choosing is possible: the enrolment window of the epoch is open and the plan is the caller's to change. */
+  protected readonly windowOpen = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  protected readonly canPick = computed(() => this.canAct() && this.windowOpen());
+  /** The child a guardian looks at, with the link she has to her. */
+  protected readonly selected = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
+  /** The plan is read-only for the caller: another person's plan (a guardian of a child with a login, an info-only link). */
+  protected readonly readOnly = computed(() => !this.canAct());
+  /** *Plan einreichen* is offered: a draft with an enrolment, while choosing is possible. */
+  protected readonly canSubmit = computed(() => {
+    const m = this.model();
+    return (
+      this.canPick() &&
+      m?.plan.state === PlanState.PLAN_STATE_DRAFT &&
+      m.plan.enrolments.some((e) => e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED)
+    );
+  });
+  /** "am 07.10.2026, 14:05" of a submitted plan, and who confirms it. */
+  protected readonly submittedText = computed(() => {
+    const p = this.model()?.plan;
+    if (!p?.submittedOn) return '';
+    const params = { date: date(p.submittedOn, true), time: p.submittedAt, coach: this.coach() };
+    return this.i18n.t(this.coach() ? 'plan.submitted.text' : 'plan.submitted.text.nocoach', params);
+  });
   /** The window has not opened yet. */
   protected readonly pre = computed(() => {
     const e = this.epoch();
@@ -105,7 +132,7 @@ export class PlannerPage {
     const e = this.epoch();
     const d = e?.dates;
     if (!e || !d) return '';
-    if (this.canPick())
+    if (this.windowOpen())
       return this.i18n.t('plan.over.until', this.when(d.enrolmentLastDay, d.enrolmentClosesAt, false));
     if (this.pre()) return this.i18n.t('plan.over.from', this.when(d.enrolmentFirstDay, '', true));
     return this.i18n.t('plan.over.closed');
@@ -161,12 +188,42 @@ export class PlannerPage {
     try {
       // A reload keeps the epoch on the screen: the window of the epoch to plan moves on when one closes.
       const grid = await this.api.grid(this.model()?.grid.epoch?.id ?? '');
-      const plan = (await this.api.plan(grid.epoch?.id ?? '')).plan;
-      if (plan) this.model.set(new PlanModel(grid, plan));
+      const answer = await this.api.plan(grid.epoch?.id ?? '');
+      this.canAct.set(answer.canAct);
+      this.coach.set(answer.coachName);
+      if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
+      this.notStudent.set(false);
       this.failed.set(false);
     } catch (e) {
       if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) this.notStudent.set(true);
       else this.failed.set(true);
+    }
+  }
+
+  /** The child switcher: another child's plan. */
+  protected selectChild(studentId: string): void {
+    if (studentId === this.api.child()) return;
+    this.api.child.set(studentId);
+    this.model.set(undefined);
+    this.removed.set(undefined);
+    void this.load();
+  }
+
+  /** *Plan einreichen*: sends the draft to the coach. */
+  protected async submit(): Promise<void> {
+    const m = this.model();
+    if (!m || !this.canSubmit() || this.busy()) return;
+    this.busy.set(true);
+    try {
+      const answer = await this.api.submit(crypto.randomUUID(), m.grid.epoch?.id ?? '');
+      if (answer.plan) this.model.set(new PlanModel(m.grid, answer.plan));
+      this.removed.set(undefined);
+      this.error.set(false);
+    } catch {
+      this.error.set(true);
+      await this.load();
+    } finally {
+      this.busy.set(false);
     }
   }
 

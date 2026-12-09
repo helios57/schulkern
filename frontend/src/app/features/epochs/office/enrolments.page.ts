@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
@@ -40,6 +41,10 @@ export class EnrolmentsPage {
   protected readonly epoch = signal<Epoch | undefined>(undefined);
   protected readonly students = signal(0);
   protected readonly offerings = signal<readonly Offering[]>([]);
+  protected readonly confirmed = signal(0);
+  protected readonly submitted = signal(0);
+  protected readonly without = signal<readonly StudentWithoutPlan[]>([]);
+  protected readonly overbooked = signal(0);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
 
@@ -57,6 +62,10 @@ export class EnrolmentsPage {
       this.epoch.set(answer.epoch);
       this.students.set(answer.studentCount);
       this.offerings.set(answer.offerings);
+      this.confirmed.set(answer.plansConfirmed);
+      this.submitted.set(answer.plansSubmitted);
+      this.without.set(answer.withoutPlan);
+      this.overbooked.set(answer.overbooked);
       this.failed.set(false);
     } catch (error) {
       console.warn('the enrolments did not load', error);
@@ -64,6 +73,18 @@ export class EnrolmentsPage {
     } finally {
       this.loaded.set(true);
     }
+  }
+
+  /** "OS 8, Coach Petra Lang" of a student without a plan. */
+  protected whoText(w: StudentWithoutPlan): string {
+    return this.i18n.t(w.coachName ? 'epochs.enrol.without.line' : 'epochs.enrol.without.line.nocoach', {
+      class: w.className,
+      coach: w.coachName,
+    });
+  }
+
+  protected percentOf(n: number, of: number): number {
+    return percent(n, of);
   }
 
   protected title(o: Offering): string {

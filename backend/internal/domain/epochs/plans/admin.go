@@ -114,8 +114,15 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 			catalog.Day(now).Format(time.DateOnly)).Scan(&out.StudentCount); err != nil {
 			return err
 		}
-		out.Offerings, err = offerings.Limited(ctx, tx, p, id)
-		return err
+		if out.Offerings, err = offerings.Limited(ctx, tx, p, id); err != nil {
+			return err
+		}
+		for _, o := range out.Offerings {
+			if !o.Drawn && o.Requested > o.Fields.GetMaxParticipants() {
+				out.Overbooked++
+			}
+		}
+		return planTiles(ctx, tx, catalog.Day(now), id, out)
 	})
 	if err != nil {
 		return nil, a.s.done("reading the enrolment overview", err)
@@ -124,6 +131,44 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 		return nil, status.Error(codes.NotFound, "epoch")
 	}
 	return out, nil
+}
+
+// planTiles fills the state of the plans of the students enrolled today (UJ-17.S32): the confirmed and
+// the submitted ones, and the students without a plan, that is without an active enrolment in it, with
+// class and coach, by name.
+func planTiles(ctx context.Context, tx pgx.Tx, today time.Time, epochID string, out *epochsv1.GetEnrolmentOverviewResponse) error {
+	rows, err := tx.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
+		       coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(pl.state, ''),
+		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status <> 'CANCELLED'), 0)
+		FROM (SELECT DISTINCT student_id FROM student_enrollments WHERE active_period @> $1::date) e
+		JOIN students st ON st.student_id = e.student_id
+		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $1::date
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		LEFT JOIN users co ON co.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)
+		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
+		ORDER BY st.last_name, st.first_name, st.student_id`, today.Format(time.DateOnly), epochID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var w epochsv1.StudentWithoutPlan
+		var state string
+		var active int
+		if err := rows.Scan(&w.StudentId, &w.Name, &w.ClassName, &w.CoachName, &state, &active); err != nil {
+			return err
+		}
+		switch {
+		case state == "CONFIRMED":
+			out.PlansConfirmed++
+		case state == "SUBMITTED":
+			out.PlansSubmitted++
+		case active == 0:
+			out.WithoutPlan = append(out.WithoutPlan, &w)
+		}
+	}
+	return rows.Err()
 }
 
 // GetOfferingEnrolments is the participant list and the waitlist of one offering for the office.

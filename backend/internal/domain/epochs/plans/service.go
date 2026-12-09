@@ -23,9 +23,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -89,19 +91,61 @@ func (s *Service) done(what string, err error) error {
 	return status.Error(codes.Internal, "internal")
 }
 
-// studentOf is the student whose plan the call is about: the caller's own record. A guardian, who
-// acts for a child without a login, and the staff on behalf follow with their slices.
-func studentOf(ctx context.Context, db interface {
+// studentFor is the student whose plan the call is about and whether the caller may change it. Without a
+// requested ID it is the caller's own record. A guardian names the child: she reads the plan of every
+// child she is linked to (also information only) and changes the plan of a child without a login when
+// she has custody or academic view and the link is not information only (PROFILES §3, "Epoch plan: build
+// and submit"). Anyone else is PERMISSION_DENIED, as for a student who does not exist.
+func studentFor(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, p session.Principal, requested string) (string, error) {
+}, now time.Time, p session.Principal, requested string) (id string, canAct bool, err error) {
 	if requested != "" && !isUUID(requested) {
-		return "", status.Error(codes.InvalidArgument, "student_id")
+		return "", false, status.Error(codes.InvalidArgument, "student_id")
 	}
-	var id string
-	err := db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && requested != "" && requested != id) {
+	err = db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&id)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", false, err
+	}
+	if err == nil && (requested == "" || requested == id) {
+		return id, true, nil
+	}
+	if requested == "" {
+		return "", false, status.Error(codes.PermissionDenied, "student")
+	}
+	rel, err := people.Relations(ctx, db, catalog.Day(now), p.UserID)
+	if err != nil {
+		return "", false, err
+	}
+	if !rel.GuardianOf(requested) {
+		return "", false, status.Error(codes.PermissionDenied, "student")
+	}
+	var login bool
+	if err := db.QueryRow(ctx, `SELECT user_id IS NOT NULL FROM students WHERE student_id = $1::uuid`, requested).Scan(&login); err != nil {
+		return "", false, err
+	}
+	return requested, rel.ActsFor(requested) && !login, nil
+}
+
+// studentOf is studentFor for a call that changes the plan: a plan the caller may only read is
+// PERMISSION_DENIED.
+func studentOf(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, requested string) (string, error) {
+	id, canAct, err := studentFor(ctx, db, now, p, requested)
+	if err == nil && !canAct {
 		return "", status.Error(codes.PermissionDenied, "student")
 	}
+	return id, err
+}
+
+// readStudent is studentFor for a call that only reads.
+func readStudent(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, requested string) (string, error) {
+	id, _, err := studentFor(ctx, db, now, p, requested)
 	return id, err
 }
 
@@ -147,11 +191,11 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	if err != nil {
 		return nil, err
 	}
-	student, err := studentOf(ctx, s.pool, p, req.GetStudentId())
+	now := s.clock.Now()
+	student, err := readStudent(ctx, s.pool, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
-	now := s.clock.Now()
 	e, err := epochOf(ctx, s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
@@ -227,11 +271,12 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	if err != nil {
 		return nil, err
 	}
-	student, err := studentOf(ctx, s.pool, p, req.GetStudentId())
+	now := s.clock.Now()
+	student, canAct, err := studentFor(ctx, s.pool, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
-	e, err := epochOf(ctx, s.pool, s.clock.Now(), req.GetEpochId())
+	e, err := epochOf(ctx, s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
@@ -239,7 +284,11 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	if err != nil {
 		return nil, s.done("reading the plan", err)
 	}
-	return &epochsv1.GetPlanResponse{Plan: plan}, nil
+	coach, err := coachNameOf(ctx, s.pool, student)
+	if err != nil {
+		return nil, s.done("reading the coach", err)
+	}
+	return &epochsv1.GetPlanResponse{Plan: plan, CanAct: canAct, CoachName: coach}, nil
 }
 
 // planOf reads the plan; without a saved one it is a draft with the band a new plan would get.
@@ -249,10 +298,11 @@ func planOf(ctx context.Context, db interface {
 }, studentID, epochID string) (*epochsv1.Plan, error) {
 	plan := &epochsv1.Plan{StudentId: studentID, EpochId: epochID, State: epochsv1.PlanState_PLAN_STATE_DRAFT}
 	var state string
+	var submitted *time.Time
 	err := db.QueryRow(ctx, `
-		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer
+		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, submitted_at
 		FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, studentID, epochID).
-		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths)
+		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		lo, hi, err := newBand(ctx, db, studentID)
@@ -265,6 +315,11 @@ func planOf(ctx context.Context, db interface {
 		return nil, err
 	}
 	plan.State = planStates[state]
+	if submitted != nil {
+		at := submitted.In(clock.Zurich)
+		plan.SubmittedOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
+		plan.SubmittedAt = at.Format("15:04")
+	}
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
 		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id, dr.offering_id <> en.offering_id,
@@ -432,7 +487,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 	}
 	out := &epochsv1.EnrolResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Enrol", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, p, req.GetStudentId())
+		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -530,7 +585,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if req.GetTrial() {
 			warnings = append(warnings, WarnTrial)
 		}
-		var freed []string
+		var freed, touched []string
 		for _, m := range active {
 			if !remove[m.id] {
 				continue
@@ -540,6 +595,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 				       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, m.id, now); err != nil {
 				return err
 			}
+			touched = append(touched, m.offeringID)
 			if m.status == Confirmed {
 				freed = append(freed, m.offeringID)
 			}
@@ -549,6 +605,9 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			if err := s.promote(ctx, tx, now, id); err != nil {
 				return err
 			}
+		}
+		if err := s.changed(ctx, tx, p, now, planID, student, append(touched, req.GetOfferingId())...); err != nil {
+			return err
 		}
 		state := stateOfPick(warnings, max)
 		if state != Pending {
@@ -607,15 +666,15 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 	}
 	out := &epochsv1.WithdrawResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Withdraw", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, p, req.GetStudentId())
+		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
-		var epochID, state, offeringID string
+		var planID, epochID, state, offeringID string
 		err = tx.QueryRow(ctx, `
-			SELECT pl.epoch_id::text, en.status, en.offering_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			SELECT pl.plan_id::text, pl.epoch_id::text, en.status, en.offering_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
-			req.GetEnrolmentId(), student).Scan(&epochID, &state, &offeringID)
+			req.GetEnrolmentId(), student).Scan(&planID, &epochID, &state, &offeringID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
 		}
@@ -646,6 +705,9 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 			if err := s.promote(ctx, tx, now, offeringID); err != nil {
 				return err
 			}
+		}
+		if err := s.changed(ctx, tx, p, now, planID, student, offeringID); err != nil {
+			return err
 		}
 		out.Plan, err = planOf(ctx, tx, student, epochID)
 		return err

@@ -152,5 +152,14 @@
   "info.trial.regular": "Regulär einschreiben",
   "sheet.trial.title": "Schnuppern",
   "sheet.trial.intro": "Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs. Die Anfrage wird gespeichert und wartet auf den Entscheid.",
-  "sheet.trial.confirm": "Schnuppern anfragen"
+  "sheet.trial.confirm": "Schnuppern anfragen",
+  "state.submitted": "Eingereicht",
+  "state.confirmed": "Bestätigt",
+  "submit": "Plan einreichen",
+  "submitted.text": "am {date}, {time}. {coach} bestätigt den Plan; bei einer Änderung wird er wieder ein Entwurf.",
+  "submitted.text.nocoach": "am {date}, {time}. Bei einer Änderung wird der Plan wieder ein Entwurf.",
+  "confirmed.text": "Der Coach hat den Plan bestätigt. Bei einer Änderung wird er wieder ein Entwurf, und der Coach wird informiert.",
+  "child.label": "Kind",
+  "readonly.login": "Du siehst den Plan von {name}. Ändern können ihn nur {name} selbst und der Coach.",
+  "readonly.info": "Du siehst den Plan von {name}. Mit einem Zugang nur zur Information kannst du ihn nicht ändern."
 }

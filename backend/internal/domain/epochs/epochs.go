@@ -54,6 +54,9 @@ func Feature() feature.Feature {
 				for kind, renderer := range plans.DrawRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
+				for kind, renderer := range plans.PlanRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
 			}
 			// The rooms, subjects and time windows its offerings and modules use are kept (slice 2A.8).
 			if r.Usages != nil {

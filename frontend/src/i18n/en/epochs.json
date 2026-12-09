@@ -161,5 +161,14 @@
   "od.noCandidates": "Everyone is enrolled already.",
   "od.done.over": "{name} is enrolled over the maximum.",
   "od.done.waitlist": "{name} is at the end of the waitlist.",
-  "od.failed.action": "That did not work. Reload and try again."
+  "od.failed.action": "That did not work. Reload and try again.",
+  "enrol.tiles": "State of the plans",
+  "enrol.tile.confirmed": "Plans confirmed",
+  "enrol.tile.submitted": "Submitted",
+  "enrol.tile.without": "No plan",
+  "enrol.tile.overbooked": "Overbooked",
+  "enrol.without": "No plan:",
+  "enrol.without.line": "{class}, coach {coach}",
+  "enrol.without.line.nocoach": "{class}",
+  "enrol.plans.meter": "{n} of {of} plans confirmed"
 }

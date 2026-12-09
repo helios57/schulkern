@@ -102,7 +102,7 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 	}
 	out := &epochsv1.SetAlternativeResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetAlternative", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, p, req.GetStudentId())
+		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}

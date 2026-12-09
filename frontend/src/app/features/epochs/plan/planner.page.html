@@ -10,6 +10,20 @@
       </div>
     }
     <h1 class="sk-h1">{{ i18n.t('plan.title') }}</h1>
+    @if (api.children().length > 0) {
+      <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('plan.child.label')" data-e2e="plan.children">
+        @for (c of api.children(); track c.studentId) {
+          <button
+            type="button"
+            [attr.aria-pressed]="c.studentId === api.child()"
+            (click)="selectChild(c.studentId)"
+            data-e2e="plan.child"
+          >
+            {{ c.firstName }}
+          </button>
+        }
+      </div>
+    }
   </div>
   <nav class="sk-seg" [attr.aria-label]="i18n.t('plan.nav.label')">
     <a routerLink="/plan" aria-current="page" data-e2e="plan.nav.week">{{ i18n.t('plan.nav.week') }}</a>
@@ -45,20 +59,57 @@
       <div class="sk-meter"><span [style.width.%]="m.percent"></span></div>
       <div class="sk-xs sk-muted" role="status" data-e2e="plan.hint">{{ hint() }}</div>
     </div>
-    <div class="sk-actions">
-      <span class="sk-chip" data-e2e="plan.state"><sk-icon name="edit" />{{ i18n.t('plan.state.saved') }}</span>
-    </div>
   </section>
 
+  <div class="sk-pin-bottom sk-pl-actions" data-e2e="plan.actions">
+    @if (m.plan.state === state.PLAN_STATE_SUBMITTED) {
+      <div class="sk-sm sk-pl-submitted" role="status" data-e2e="plan.submitted">
+        <span skChip tone="primary" data-e2e="plan.state"
+          ><sk-icon name="send" />{{ i18n.t('plan.state.submitted') }}</span
+        >
+        {{ submittedText() }}
+      </div>
+    } @else if (m.plan.state === state.PLAN_STATE_CONFIRMED) {
+      <div class="sk-sm sk-pl-submitted" role="status" data-e2e="plan.confirmedState">
+        <span skChip tone="ok" data-e2e="plan.state"><sk-icon name="check" />{{ i18n.t('plan.state.confirmed') }}</span>
+        {{ i18n.t('plan.confirmed.text') }}
+      </div>
+    } @else {
+      <div class="sk-actions">
+        <span class="sk-chip" data-e2e="plan.state"><sk-icon name="edit" />{{ i18n.t('plan.state.saved') }}</span>
+        @if (canSubmit()) {
+          <button
+            type="button"
+            class="sk-btn sk-btn--primary"
+            [disabled]="busy()"
+            (click)="submit()"
+            data-e2e="plan.submit"
+          >
+            {{ i18n.t('plan.submit') }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (readOnly()) {
+    <div class="sk-notice-line" role="status" data-e2e="plan.readonly">
+      <sk-icon name="info" /><span>{{
+        i18n.t(selected()?.infoOnly ? 'plan.readonly.info' : 'plan.readonly.login', {
+          name: selected()?.firstName ?? '',
+        })
+      }}</span>
+    </div>
+  }
   @if (pre()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.pre">
       <sk-icon name="clock" /><span>{{ i18n.t('plan.pre', { n: m.grid.epoch?.number ?? 0, when: window() }) }}</span>
     </div>
-  } @else if (!canPick()) {
+  } @else if (!windowOpen()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.closed">
       <sk-icon name="clock" /><span>{{ i18n.t('plan.closed') }}</span>
     </div>
-  } @else {
+  } @else if (!readOnly()) {
     <p class="sk-sm sk-muted sk-pl-intro">{{ i18n.t('plan.intro') }}</p>
   }
   <div class="sk-legend" [attr.aria-label]="i18n.t('plan.legend')">

@@ -6,13 +6,13 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestone 2A are built and milestone 2B is next, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
-| **Milestone** | 1D, 2B |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is next, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
+| **Milestone** | 1D, 2C |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Next slice** | 2B.7 ([§1a](#1a-lanes-and-merges)) |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.8, 2B.9 |
-| **Steps green** | 195 of 408 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `df14bc1` (`main`, slice 2B.9 and the commit rule), gates green |
+| **Next slice** | 2C.1 ([§1a](#1a-lanes-and-merges)) |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9 |
+| **Steps green** | 199 of 408 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Last green commit** | `78789df` (`main`, slice 2B.6), gates green |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -94,7 +94,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 Owner, 2026-12-09: **one slice builds at a time** («stelle auf sequentiell um»), in its own worktree `.worktrees/<slice>` on a short branch, rebased onto `main` and fast-forwarded ([AGENTS §10](../AGENTS.md), merge recipe). Lanes A and B below only group the slices by area.
 
 - **Order:** per milestone, lane A's slices in the order of the table, then lane B's; a slice already started is finished first; otherwise the next slice is the first one not yet built whose *Needs* (§5, §6) are all on `main`.
-- **Milestones:** when every slice of a milestone is built, the next milestone starts (1D is the exception, see its row); *Milestone* in Status lists the milestones with slices still open (`1D, 2B`). The milestone exit (security review, *Owner can test*) still closes each milestone.
+- **Milestones:** when every slice of a milestone is built, the next milestone starts (1D is the exception, see its row); *Milestone* in Status lists the milestones with slices still open (`1D, 2C`). The milestone exit (security review, *Owner can test*) still closes each milestone.
 - **Shared lists:** the authorization rules and matrix rows, the audit actions, the service wiring (`app.go`), the server texts (`i18n/catalog.go`), `app.css`, the shell navigation, `keys.ts` and the seed are lists every slice appends to; such a conflict is resolved by keeping both lines. Generated code, `e2e/fixtures/seed.json`, `e2e/steps.tsv` and the counts are regenerated, never merged by hand.
 - **New areas get their own files:** a new RPC group gets its own service in its own proto file (1D: `proto/schulkern/core/v1/{chores,passes,checks,letters}.proto`), its own package, frontend folder, dictionary, stylesheet and seed file; existing services are not moved (`buf breaking`).
 

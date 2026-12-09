@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { FamilyServiceDefinition, MyChild } from '../../../../gen/schulkern/core/v1/family';
 import {
   EnrolResponse,
   GetOfferingInfoResponse,
@@ -11,6 +12,7 @@ import {
   ConvertTrialResponse,
   SearchOfferingsRequest,
   SearchOfferingsResponse,
+  SubmitPlanResponse,
   WithdrawResponse,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { EventStream } from '../../../core/rpc/events';
@@ -29,6 +31,13 @@ export class PlanApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = PlanServiceDefinition;
   readonly changes = signal(0);
+  /**
+   * The child a guardian looks at ("" for the caller's own plan, a student's case): every call names it.
+   * The children come from the family service once per visit (slice 2B.7; UJ-15.E5).
+   */
+  readonly child = signal('');
+  readonly children = signal<readonly MyChild[]>([]);
+  private childrenLoaded = false;
   /** The query of the last search list, so the way back from the planner keeps the filters. */
   lastSearch: Record<string, string> = {};
   /** The offering whose page was opened from the search list: the way back scrolls to its card (UJ-15.S26). */
@@ -47,23 +56,41 @@ export class PlanApi {
     });
   }
 
+  /** Loads the guardian's children once; a guardian starts with the first one. */
+  async ensureChildren(): Promise<void> {
+    if (this.childrenLoaded) return;
+    try {
+      const answer = await firstValueFrom(
+        this.transport.request(FamilyServiceDefinition, FamilyServiceDefinition.methods.listMyChildren, {}),
+      );
+      this.children.set(answer.children);
+      if (answer.children.length > 0 && !this.child()) this.child.set(answer.children[0].studentId);
+      this.childrenLoaded = true;
+    } catch (error) {
+      console.warn('the children did not load', error);
+    }
+  }
+
   /** The grid of an epoch; without one the epoch to plan. */
-  grid(epochId = ''): Promise<GetWeekGridResponse> {
+  async grid(epochId = ''): Promise<GetWeekGridResponse> {
+    await this.ensureChildren();
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.getWeekGrid, { studentId: '', epochId }),
+      this.transport.request(this.service, this.service.methods.getWeekGrid, { studentId: this.child(), epochId }),
     );
   }
 
-  plan(epochId: string): Promise<GetPlanResponse> {
+  async plan(epochId: string): Promise<GetPlanResponse> {
+    await this.ensureChildren();
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.getPlan, { studentId: '', epochId }),
+      this.transport.request(this.service, this.service.methods.getPlan, { studentId: this.child(), epochId }),
     );
   }
 
-  search(request: Partial<SearchOfferingsRequest>): Promise<SearchOfferingsResponse> {
+  async search(request: Partial<SearchOfferingsRequest>): Promise<SearchOfferingsResponse> {
+    await this.ensureChildren();
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.searchOfferings, {
-        studentId: '',
+        studentId: this.child(),
         epochId: '',
         query: '',
         subject: '',
@@ -77,9 +104,13 @@ export class PlanApi {
     );
   }
 
-  offeringInfo(offeringId: string): Promise<GetOfferingInfoResponse> {
+  async offeringInfo(offeringId: string): Promise<GetOfferingInfoResponse> {
+    await this.ensureChildren();
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.getOfferingInfo, { studentId: '', offeringId }),
+      this.transport.request(this.service, this.service.methods.getOfferingInfo, {
+        studentId: this.child(),
+        offeringId,
+      }),
     );
   }
 
@@ -94,7 +125,7 @@ export class PlanApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.enrol, {
         idempotencyKey,
-        studentId: '',
+        studentId: this.child(),
         offeringId,
         replaceEnrolmentId,
         studentNote,
@@ -109,7 +140,7 @@ export class PlanApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.convertTrial, {
         idempotencyKey,
-        studentId: '',
+        studentId: this.child(),
         enrolmentId,
         alternativeOfferingId,
       }),
@@ -125,9 +156,20 @@ export class PlanApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.setAlternative, {
         idempotencyKey,
-        studentId: '',
+        studentId: this.child(),
         enrolmentId,
         alternativeOfferingId,
+      }),
+    );
+  }
+
+  /** *Plan einreichen*: sends the draft to the coach. */
+  submit(idempotencyKey: string, epochId: string): Promise<SubmitPlanResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.submitPlan, {
+        idempotencyKey,
+        studentId: this.child(),
+        epochId,
       }),
     );
   }
@@ -136,7 +178,7 @@ export class PlanApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.withdraw, {
         idempotencyKey,
-        studentId: '',
+        studentId: this.child(),
         enrolmentId,
       }),
     );

@@ -152,5 +152,14 @@
   "info.trial.regular": "Iscriviti normalmente",
   "sheet.trial.title": "Prova",
   "sheet.trial.intro": "Una prova non conta alcuna ora settimanale e richiede il consenso dell'insegnante o del tuo coach. La richiesta viene salvata e attende la decisione.",
-  "sheet.trial.confirm": "Chiedi una prova"
+  "sheet.trial.confirm": "Chiedi una prova",
+  "state.submitted": "Inviato",
+  "state.confirmed": "Confermato",
+  "submit": "Invia il piano",
+  "submitted.text": "il {date}, {time}. {coach} conferma il piano; se lo modifichi, torna a essere una bozza.",
+  "submitted.text.nocoach": "il {date}, {time}. Se lo modifichi, il piano torna a essere una bozza.",
+  "confirmed.text": "Il coach ha confermato il piano. Se lo modifichi, torna a essere una bozza e il coach viene informato.",
+  "child.label": "Figlio",
+  "readonly.login": "Vedi il piano di {name}. Possono modificarlo solo {name} e il coach.",
+  "readonly.info": "Vedi il piano di {name}. Con un accesso solo informativo non puoi modificarlo."
 }

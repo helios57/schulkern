@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { LocalDate } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
 import { Offering, ProgrammeWeek } from "./offerings";
@@ -26,7 +27,10 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
  * starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
  * the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
- * Decisions and submitting join with their slices.
+ * Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
+ * change by the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach;
+ * a guardian acts for a child without a login and only reads the plan of a child who has one.
+ * Decisions join with their slices.
  */
 
 export enum PlanState {
@@ -212,6 +216,9 @@ export interface Plan {
   /** The sum of the weekly hours of the confirmed and requested enrolments, in tenths. */
   totalTenths: number;
   enrolments: Enrolment[];
+  /** The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED. */
+  submittedOn: LocalDate | undefined;
+  submittedAt: string;
 }
 
 export interface GetPlanRequest {
@@ -220,6 +227,35 @@ export interface GetPlanRequest {
 }
 
 export interface GetPlanResponse {
+  plan:
+    | Plan
+    | undefined;
+  /**
+   * The caller may change this plan: the student herself, or a guardian with custody or academic view
+   * (not information only) of a child without a login. Otherwise the plan is read-only (slice 2B.7).
+   */
+  canAct: boolean;
+  /** The coach of the student ("" for none), who confirms the plan. */
+  coachName: string;
+}
+
+/**
+ * The live event of a plan that was submitted or returned to a draft (scope: the office; the type is
+ * schulkern.epochs.v1.PlanChanged): the enrolment overview loads again. It carries the student's ID only.
+ */
+export interface PlanChanged {
+  studentId: string;
+}
+
+export interface SubmitPlanRequest {
+  idempotencyKey: string;
+  /** Empty for the caller's own. */
+  studentId: string;
+  /** Empty for the epoch to plan. */
+  epochId: string;
+}
+
+export interface SubmitPlanResponse {
   plan: Plan | undefined;
 }
 
@@ -1047,6 +1083,8 @@ function createBasePlan(): Plan {
     targetMaxTenths: 0,
     totalTenths: 0,
     enrolments: [],
+    submittedOn: undefined,
+    submittedAt: "",
   };
 }
 
@@ -1075,6 +1113,12 @@ export const Plan: MessageFns<Plan> = {
     }
     for (const v of message.enrolments) {
       Enrolment.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.submittedOn !== undefined) {
+      LocalDate.encode(message.submittedOn, writer.uint32(74).fork()).join();
+    }
+    if (message.submittedAt !== "") {
+      writer.uint32(82).string(message.submittedAt);
     }
     return writer;
   },
@@ -1156,6 +1200,22 @@ export const Plan: MessageFns<Plan> = {
             message.enrolments.push(Enrolment.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.submittedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.submittedAt = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1200,6 +1260,16 @@ export const Plan: MessageFns<Plan> = {
       enrolments: globalThis.Array.isArray(object?.enrolments)
         ? object.enrolments.map((e: any) => Enrolment.fromJSON(e))
         : [],
+      submittedOn: isSet(object.submittedOn)
+        ? LocalDate.fromJSON(object.submittedOn)
+        : isSet(object.submitted_on)
+        ? LocalDate.fromJSON(object.submitted_on)
+        : undefined,
+      submittedAt: isSet(object.submittedAt)
+        ? globalThis.String(object.submittedAt)
+        : isSet(object.submitted_at)
+        ? globalThis.String(object.submitted_at)
+        : "",
     };
   },
 
@@ -1229,6 +1299,12 @@ export const Plan: MessageFns<Plan> = {
     if (message.enrolments?.length) {
       obj.enrolments = message.enrolments.map((e) => Enrolment.toJSON(e));
     }
+    if (message.submittedOn !== undefined) {
+      obj.submittedOn = LocalDate.toJSON(message.submittedOn);
+    }
+    if (message.submittedAt !== "") {
+      obj.submittedAt = message.submittedAt;
+    }
     return obj;
   },
 
@@ -1245,6 +1321,10 @@ export const Plan: MessageFns<Plan> = {
     message.targetMaxTenths = object.targetMaxTenths ?? 0;
     message.totalTenths = object.totalTenths ?? 0;
     message.enrolments = object.enrolments?.map((e) => Enrolment.fromPartial(e)) || [];
+    message.submittedOn = (object.submittedOn !== undefined && object.submittedOn !== null)
+      ? LocalDate.fromPartial(object.submittedOn)
+      : undefined;
+    message.submittedAt = object.submittedAt ?? "";
     return message;
   },
 };
@@ -1343,13 +1423,19 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
 };
 
 function createBaseGetPlanResponse(): GetPlanResponse {
-  return { plan: undefined };
+  return { plan: undefined, canAct: false, coachName: "" };
 }
 
 export const GetPlanResponse: MessageFns<GetPlanResponse> = {
   encode(message: GetPlanResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.plan !== undefined) {
       Plan.encode(message.plan, writer.uint32(10).fork()).join();
+    }
+    if (message.canAct !== false) {
+      writer.uint32(16).bool(message.canAct);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(26).string(message.coachName);
     }
     return writer;
   },
@@ -1375,6 +1461,22 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
             message.plan = Plan.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.canAct = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1388,13 +1490,31 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
   },
 
   fromJSON(object: any): GetPlanResponse {
-    return { plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined };
+    return {
+      plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+      canAct: isSet(object.canAct)
+        ? globalThis.Boolean(object.canAct)
+        : isSet(object.can_act)
+        ? globalThis.Boolean(object.can_act)
+        : false,
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+    };
   },
 
   toJSON(message: GetPlanResponse): unknown {
     const obj: any = {};
     if (message.plan !== undefined) {
       obj.plan = Plan.toJSON(message.plan);
+    }
+    if (message.canAct !== false) {
+      obj.canAct = message.canAct;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
     }
     return obj;
   },
@@ -1404,6 +1524,261 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
   },
   fromPartial(object: DeepPartial<GetPlanResponse>): GetPlanResponse {
     const message = createBaseGetPlanResponse();
+    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    message.canAct = object.canAct ?? false;
+    message.coachName = object.coachName ?? "";
+    return message;
+  },
+};
+
+function createBasePlanChanged(): PlanChanged {
+  return { studentId: "" };
+}
+
+export const PlanChanged: MessageFns<PlanChanged> = {
+  encode(message: PlanChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PlanChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePlanChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PlanChanged {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+    };
+  },
+
+  toJSON(message: PlanChanged): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PlanChanged>): PlanChanged {
+    return PlanChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PlanChanged>): PlanChanged {
+    const message = createBasePlanChanged();
+    message.studentId = object.studentId ?? "";
+    return message;
+  },
+};
+
+function createBaseSubmitPlanRequest(): SubmitPlanRequest {
+  return { idempotencyKey: "", studentId: "", epochId: "" };
+}
+
+export const SubmitPlanRequest: MessageFns<SubmitPlanRequest> = {
+  encode(message: SubmitPlanRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(26).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitPlanRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitPlanRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitPlanRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SubmitPlanRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SubmitPlanRequest>): SubmitPlanRequest {
+    return SubmitPlanRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SubmitPlanRequest>): SubmitPlanRequest {
+    const message = createBaseSubmitPlanRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseSubmitPlanResponse(): SubmitPlanResponse {
+  return { plan: undefined };
+}
+
+export const SubmitPlanResponse: MessageFns<SubmitPlanResponse> = {
+  encode(message: SubmitPlanResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.plan !== undefined) {
+      Plan.encode(message.plan, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SubmitPlanResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSubmitPlanResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.plan = Plan.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SubmitPlanResponse {
+    return { plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined };
+  },
+
+  toJSON(message: SubmitPlanResponse): unknown {
+    const obj: any = {};
+    if (message.plan !== undefined) {
+      obj.plan = Plan.toJSON(message.plan);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SubmitPlanResponse>): SubmitPlanResponse {
+    return SubmitPlanResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SubmitPlanResponse>): SubmitPlanResponse {
+    const message = createBaseSubmitPlanResponse();
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     return message;
   },
@@ -3658,6 +4033,20 @@ export const PlanServiceDefinition = {
       requestType: ConvertTrialRequest as typeof ConvertTrialRequest,
       requestStream: false,
       responseType: ConvertTrialResponse as typeof ConvertTrialResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
+     * for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
+     * PERMISSION_DENIED for a plan the caller may not change (another student's, a child with a login of
+     * her own, an info-only link).
+     */
+    submitPlan: {
+      name: "SubmitPlan",
+      requestType: SubmitPlanRequest as typeof SubmitPlanRequest,
+      requestStream: false,
+      responseType: SubmitPlanResponse as typeof SubmitPlanResponse,
       responseStream: false,
       options: {},
     },

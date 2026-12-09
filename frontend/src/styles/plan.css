@@ -461,3 +461,9 @@
   margin: 0;
   min-width: 0;
 }
+
+/* The state of a plan and its action (slice 2B.7; board Planner): pinned above the bottom bar on a phone,
+   under the meter card from 900 px. */
+.sk-pl-actions .sk-btn {
+  flex: 1 1 auto;
+}

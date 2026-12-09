@@ -161,5 +161,14 @@
   "od.noCandidates": "Alle sind schon eingeschrieben.",
   "od.done.over": "{name} ist über das Maximum eingeschrieben.",
   "od.done.waitlist": "{name} steht am Ende der Warteliste.",
-  "od.failed.action": "Das hat nicht geklappt. Bitte neu laden und noch einmal versuchen."
+  "od.failed.action": "Das hat nicht geklappt. Bitte neu laden und noch einmal versuchen.",
+  "enrol.tiles": "Stand der Pläne",
+  "enrol.tile.confirmed": "Pläne bestätigt",
+  "enrol.tile.submitted": "Eingereicht",
+  "enrol.tile.without": "Ohne Plan",
+  "enrol.tile.overbooked": "Überbucht",
+  "enrol.without": "Ohne Plan:",
+  "enrol.without.line": "{class}, Coach {coach}",
+  "enrol.without.line.nocoach": "{class}",
+  "enrol.plans.meter": "{n} von {of} Plänen bestätigt"
 }

@@ -33,6 +33,53 @@
 }
 
 @if (loaded() && epoch()) {
+  <section class="sk-en-tiles" [attr.aria-label]="i18n.t('epochs.enrol.tiles')" data-e2e="enrolments.tiles">
+    <div class="sk-card sk-en-tile" data-e2e="enrolments.tile.confirmed">
+      <div class="sk-sm sk-muted">{{ i18n.t('epochs.enrol.tile.confirmed') }}</div>
+      <div class="sk-num sk-en-tile-value" data-e2e="enrolments.tile.value">{{ confirmed() }} / {{ students() }}</div>
+    </div>
+    <div class="sk-card sk-en-tile" data-e2e="enrolments.tile.submitted">
+      <div class="sk-sm sk-muted">{{ i18n.t('epochs.enrol.tile.submitted') }}</div>
+      <div class="sk-num sk-en-tile-value" data-e2e="enrolments.tile.value">{{ submitted() }}</div>
+    </div>
+    <div class="sk-card sk-en-tile" data-e2e="enrolments.tile.without">
+      <div class="sk-sm sk-muted">{{ i18n.t('epochs.enrol.tile.without') }}</div>
+      <div class="sk-num sk-en-tile-value" data-e2e="enrolments.tile.value">{{ without().length }}</div>
+    </div>
+    <div class="sk-card sk-en-tile" data-e2e="enrolments.tile.overbooked">
+      <div class="sk-sm sk-muted">{{ i18n.t('epochs.enrol.tile.overbooked') }}</div>
+      <div class="sk-num sk-en-tile-value" data-e2e="enrolments.tile.value">
+        {{ overbooked() }} / {{ offerings().length }}
+      </div>
+    </div>
+  </section>
+
+  <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="en-plans-title">
+    <div class="sk-od-head">
+      <h2 class="sk-h3 sk-grow sk-m0" id="en-plans-title">{{ i18n.t('epochs.enrol.tile.confirmed') }}</h2>
+      <span class="sk-sm sk-strong sk-num" data-e2e="enrolments.plans.count">{{ confirmed() }} / {{ students() }}</span>
+    </div>
+    <div
+      class="sk-meter"
+      role="img"
+      [attr.aria-label]="i18n.t('epochs.enrol.plans.meter', { n: confirmed(), of: students() })"
+    >
+      <span [style.width.%]="percentOf(confirmed(), students())"></span>
+    </div>
+    @if (without().length > 0) {
+      <div class="sk-sm" data-e2e="enrolments.without">
+        <span class="sk-strong">{{ i18n.t('epochs.enrol.without') }}</span>
+        <ul class="sk-en-without">
+          @for (w of without(); track w.studentId) {
+            <li data-e2e="enrolments.without.item">
+              <span data-e2e="enrolments.without.name">{{ w.name }}</span>&nbsp;({{ whoText(w) }})
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+
   <section class="sk-vstack" aria-labelledby="en-limited-title">
     <h2 class="sk-h3" id="en-limited-title">{{ i18n.t('epochs.enrol.limited') }}</h2>
     @for (o of offerings(); track o.id) {

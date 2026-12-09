@@ -9,11 +9,15 @@
 // is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
 // starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
 // the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
-// Decisions and submitting join with their slices.
+// Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
+// change by the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach;
+// a guardian acts for a child without a login and only reads the plan of a child who has one.
+// Decisions join with their slices.
 syntax = "proto3";
 
 package schulkern.epochs.v1;
 
+import "schulkern/common/v1/types.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/offerings.proto";
@@ -58,6 +62,11 @@ service PlanService {
   // REQUESTED or CONFIRMED without a warning, PENDING with one. NOT_FOUND for an enrolment that is not
   // hers; FAILED_PRECONDITION "not_trial" for a regular enrolment and "window_not_open" before the window.
   rpc ConvertTrial(ConvertTrialRequest) returns (ConvertTrialResponse);
+  // Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
+  // for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
+  // PERMISSION_DENIED for a plan the caller may not change (another student's, a child with a login of
+  // her own, an info-only link).
+  rpc SubmitPlan(SubmitPlanRequest) returns (SubmitPlanResponse);
 }
 
 // A time window of the school's week.
@@ -144,6 +153,9 @@ message Plan {
   // The sum of the weekly hours of the confirmed and requested enrolments, in tenths.
   int32 total_tenths = 7;
   repeated Enrolment enrolments = 8;
+  // The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED.
+  schulkern.common.v1.LocalDate submitted_on = 9;
+  string submitted_at = 10;
 }
 
 message GetPlanRequest {
@@ -152,6 +164,29 @@ message GetPlanRequest {
 }
 
 message GetPlanResponse {
+  Plan plan = 1;
+  // The caller may change this plan: the student herself, or a guardian with custody or academic view
+  // (not information only) of a child without a login. Otherwise the plan is read-only (slice 2B.7).
+  bool can_act = 2;
+  // The coach of the student ("" for none), who confirms the plan.
+  string coach_name = 3;
+}
+
+// The live event of a plan that was submitted or returned to a draft (scope: the office; the type is
+// schulkern.epochs.v1.PlanChanged): the enrolment overview loads again. It carries the student's ID only.
+message PlanChanged {
+  string student_id = 1;
+}
+
+message SubmitPlanRequest {
+  string idempotency_key = 1;
+  // Empty for the caller's own.
+  string student_id = 2;
+  // Empty for the epoch to plan.
+  string epoch_id = 3;
+}
+
+message SubmitPlanResponse {
   Plan plan = 1;
 }
 

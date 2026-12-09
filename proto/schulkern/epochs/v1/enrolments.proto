@@ -46,6 +46,22 @@ message GetEnrolmentOverviewResponse {
   // The released offerings with a maximum, by weekday, window and title; enrolled, requested, waitlisted
   // and drawn are filled.
   repeated Offering offerings = 3;
+  // The state of the plans of the students enrolled today (slice 2B.7; UJ-17.S32): confirmed and
+  // submitted ones, and the students without a plan (none saved, or no active enrolment in it).
+  int32 plans_confirmed = 4;
+  int32 plans_submitted = 5;
+  repeated StudentWithoutPlan without_plan = 6;
+  // The limited offerings that ask for the draw (more requests than places, not drawn yet), of the
+  // limited offerings listed.
+  int32 overbooked = 7;
+}
+
+// A student without a plan, with class and coach.
+message StudentWithoutPlan {
+  string student_id = 1;
+  string name = 2;
+  string class_name = 3;
+  string coach_name = 4;
 }
 
 message GetOfferingEnrolmentsRequest {

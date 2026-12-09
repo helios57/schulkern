@@ -15,11 +15,11 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	if err != nil {
 		return nil, err
 	}
-	student, err := studentOf(ctx, s.pool, p, req.GetStudentId())
+	now := s.clock.Now()
+	student, err := readStudent(ctx, s.pool, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
-	now := s.clock.Now()
 	e, err := epochOf(ctx, s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)

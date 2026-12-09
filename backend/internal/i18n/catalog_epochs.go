@@ -41,6 +41,11 @@ const (
 	// A freed place went to the first waitlisted student (slice 2B.6): {student} and {module}.
 	NoticePromotedOwn Key = "notice.promoted_own"
 	NoticePromoted    Key = "notice.promoted"
+	// A plan was submitted, or is a draft again because the student or a guardian changed it (slice
+	// 2B.7; UJ-15.E5, UJ-13.S2), told to the coach: {student} and {epoch}.
+	NoticeTopicPlan     Key = "notice.topic.plan"
+	NoticePlanSubmitted Key = "notice.plan_submitted"
+	NoticePlanReopened  Key = "notice.plan_reopened"
 )
 
 func init() {
@@ -80,6 +85,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffWaitlist:       "{student} ist auf die Warteliste von «{module}» gesetzt worden.",
 		NoticePromotedOwn:         "Du bist von der Warteliste in «{module}» nachgerückt.",
 		NoticePromoted:            "{student} ist von der Warteliste in «{module}» nachgerückt.",
+		NoticeTopicPlan:           "Epochenplan",
+		NoticePlanSubmitted:       "{student} hat den Plan für Epoche {epoch} eingereicht.",
+		NoticePlanReopened:        "Der Plan von {student} für Epoche {epoch} ist wieder ein Entwurf, weil er geändert wurde.",
 	},
 	FrCH: {
 		NoticeTopicOfferings:      "Modules",
@@ -108,6 +116,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffWaitlist:       "{student} a été mis sur la liste d'attente de « {module} ».",
 		NoticePromotedOwn:         "Tu as obtenu une place dans « {module} » depuis la liste d'attente.",
 		NoticePromoted:            "{student} a obtenu une place dans « {module} » depuis la liste d'attente.",
+		NoticeTopicPlan:           "Plan d'époque",
+		NoticePlanSubmitted:       "{student} a soumis le plan pour l'époque {epoch}.",
+		NoticePlanReopened:        "Le plan de {student} pour l'époque {epoch} est de nouveau un brouillon, car il a été modifié.",
 	},
 	ItCH: {
 		NoticeTopicOfferings:      "Moduli",
@@ -136,6 +147,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffWaitlist:       "{student} è stato messo in lista d'attesa per «{module}».",
 		NoticePromotedOwn:         "Hai ottenuto un posto in «{module}» dalla lista d'attesa.",
 		NoticePromoted:            "{student} ha ottenuto un posto in «{module}» dalla lista d'attesa.",
+		NoticeTopicPlan:           "Piano dell'epoca",
+		NoticePlanSubmitted:       "{student} ha inviato il piano per l'epoca {epoch}.",
+		NoticePlanReopened:        "Il piano di {student} per l'epoca {epoch} è di nuovo una bozza, perché è stato modificato.",
 	},
 	En: {
 		NoticeTopicOfferings:      "Modules",
@@ -164,5 +178,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffWaitlist:       "{student} was put on the waitlist of “{module}”.",
 		NoticePromotedOwn:         "You moved up from the waitlist into “{module}”.",
 		NoticePromoted:            "{student} moved up from the waitlist into “{module}”.",
+		NoticeTopicPlan:           "Epoch plan",
+		NoticePlanSubmitted:       "{student} submitted the plan for epoch {epoch}.",
+		NoticePlanReopened:        "The plan of {student} for epoch {epoch} is a draft again because it was changed.",
 	},
 }

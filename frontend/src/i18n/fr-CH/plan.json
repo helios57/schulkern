@@ -152,5 +152,14 @@
   "info.trial.regular": "S'inscrire normalement",
   "sheet.trial.title": "Essayer",
   "sheet.trial.intro": "Un essai ne compte aucune heure hebdomadaire et nécessite l'accord de l'enseignant ou de ton coach. La demande est enregistrée et attend la décision.",
-  "sheet.trial.confirm": "Demander un essai"
+  "sheet.trial.confirm": "Demander un essai",
+  "state.submitted": "Soumis",
+  "state.confirmed": "Confirmé",
+  "submit": "Soumettre le plan",
+  "submitted.text": "le {date}, {time}. {coach} confirme le plan ; en cas de modification, il redevient un brouillon.",
+  "submitted.text.nocoach": "le {date}, {time}. En cas de modification, le plan redevient un brouillon.",
+  "confirmed.text": "Le coach a confirmé le plan. En cas de modification, il redevient un brouillon et le coach est informé.",
+  "child.label": "Enfant",
+  "readonly.login": "Tu vois le plan de {name}. Seuls {name} et le coach peuvent le modifier.",
+  "readonly.info": "Tu vois le plan de {name}. Avec un accès réservé à l'information, tu ne peux pas le modifier."
 }
