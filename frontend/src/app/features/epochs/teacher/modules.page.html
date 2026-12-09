@@ -269,8 +269,10 @@
                 <td [attr.data-label]="i18n.t('modules.col.code')" class="sk-num sk-nowrap" data-e2e="modules.row.code">
                   {{ m.code }}
                 </td>
-                <td [attr.data-label]="i18n.t('modules.subject')" data-e2e="modules.row.subject">
-                  {{ subjectName(m) }}
+                <td [attr.data-label]="i18n.t('modules.subject')">
+                  <span class="sk-subj" [attr.data-colour]="m.subjectColour || null" data-e2e="modules.row.subject">{{
+                    subjectName(m)
+                  }}</span>
                 </td>
                 <td [attr.data-label]="i18n.t('modules.kind')" data-e2e="modules.row.kind">{{ kindName(m.kind) }}</td>
                 <td [attr.data-label]="i18n.t('modules.col.rules')" data-e2e="modules.row.rules">

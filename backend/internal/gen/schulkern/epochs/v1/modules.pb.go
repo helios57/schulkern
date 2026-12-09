@@ -176,7 +176,9 @@ type Module struct {
 	// Archived (slice 2A.9): hidden from the lists, no new offerings.
 	Archived bool `protobuf:"varint,17,opt,name=archived,proto3" json:"archived,omitempty"`
 	// At least one of its offerings was released once (also a cancelled one): it can only be archived.
-	EverOffered   bool `protobuf:"varint,18,opt,name=ever_offered,json=everOffered,proto3" json:"ever_offered,omitempty"`
+	EverOffered bool `protobuf:"varint,18,opt,name=ever_offered,json=everOffered,proto3" json:"ever_offered,omitempty"`
+	// The subject's colour, 1-12 of the palette; 0 for none and for *ohne Fach* (slice 2A.11).
+	SubjectColour int32 `protobuf:"varint,19,opt,name=subject_colour,json=subjectColour,proto3" json:"subject_colour,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -335,6 +337,13 @@ func (x *Module) GetEverOffered() bool {
 		return x.EverOffered
 	}
 	return false
+}
+
+func (x *Module) GetSubjectColour() int32 {
+	if x != nil {
+		return x.SubjectColour
+	}
+	return 0
 }
 
 // A rule of a module; every rule only warns.
@@ -1393,7 +1402,7 @@ var File_schulkern_epochs_v1_modules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xff\x04\n" +
+	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xa6\x05\n" +
 	"\x06Module\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x14\n" +
@@ -1415,7 +1424,8 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\rowner_user_id\x18\x0f \x01(\tR\vownerUserId\x125\n" +
 	"\x05rules\x18\x10 \x03(\v2\x1f.schulkern.epochs.v1.ModuleRuleR\x05rules\x12\x1a\n" +
 	"\barchived\x18\x11 \x01(\bR\barchived\x12!\n" +
-	"\fever_offered\x18\x12 \x01(\bR\veverOffered\"\x8d\x02\n" +
+	"\fever_offered\x18\x12 \x01(\bR\veverOffered\x12%\n" +
+	"\x0esubject_colour\x18\x13 \x01(\x05R\rsubjectColour\"\x8d\x02\n" +
 	"\n" +
 	"ModuleRule\x121\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1d.schulkern.epochs.v1.RuleKindR\x04kind\x12\x1d\n" +

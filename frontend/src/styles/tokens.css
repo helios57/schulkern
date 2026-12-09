@@ -31,6 +31,11 @@
   --sk-ok:oklch(.46 .11 155);      --sk-ok-soft:oklch(.95 .04 155);
   --sk-warn:oklch(.47 .1 65);      --sk-warn-soft:oklch(.95 .06 85);
   --sk-danger:oklch(.5 .17 27);    --sk-danger-soft:oklch(.95 .03 27);
+  /* subject colours (REQ-CUST-ACAD-036): the palette of 12; text on them is --sk-text */
+  --sk-subject-1:oklch(.92 .07 25); --sk-subject-2:oklch(.92 .07 55); --sk-subject-3:oklch(.92 .07 95);
+  --sk-subject-4:oklch(.92 .07 125); --sk-subject-5:oklch(.92 .07 155); --sk-subject-6:oklch(.92 .07 190);
+  --sk-subject-7:oklch(.92 .07 225); --sk-subject-8:oklch(.92 .07 255); --sk-subject-9:oklch(.92 .07 295);
+  --sk-subject-10:oklch(.92 .07 325); --sk-subject-11:oklch(.92 .07 350); --sk-subject-12:oklch(.84 .06 70);
   --sk-focus:oklch(.58 .17 var(--sk-h));
   --sk-shadow-1:0 1px 2px oklch(.2 .02 var(--sk-h)/.1);
   --sk-shadow-2:0 2px 6px oklch(.2 .02 var(--sk-h)/.1),0 12px 32px oklch(.2 .02 var(--sk-h)/.12);
@@ -63,6 +68,11 @@
   --sk-ok:oklch(.82 .12 155);      --sk-ok-soft:oklch(.29 .05 155);
   --sk-warn:oklch(.84 .12 80);     --sk-warn-soft:oklch(.3 .05 80);
   --sk-danger:oklch(.8 .12 27);    --sk-danger-soft:oklch(.3 .07 27);
+  /* subject colours (REQ-CUST-ACAD-036): the palette of 12; text on them is --sk-text */
+  --sk-subject-1:oklch(.34 .07 25); --sk-subject-2:oklch(.34 .07 55); --sk-subject-3:oklch(.34 .07 95);
+  --sk-subject-4:oklch(.34 .07 125); --sk-subject-5:oklch(.34 .07 155); --sk-subject-6:oklch(.34 .07 190);
+  --sk-subject-7:oklch(.34 .07 225); --sk-subject-8:oklch(.34 .07 255); --sk-subject-9:oklch(.34 .07 295);
+  --sk-subject-10:oklch(.34 .07 325); --sk-subject-11:oklch(.34 .07 350); --sk-subject-12:oklch(.42 .06 70);
   --sk-focus:oklch(.8 .14 var(--sk-h));
   --sk-shadow-1:0 1px 2px oklch(0 0 0/.4);
   --sk-shadow-2:0 2px 6px oklch(0 0 0/.4),0 12px 32px oklch(0 0 0/.45);
@@ -107,6 +117,11 @@
     --sk-ok:oklch(.46 .11 155);      --sk-ok-soft:oklch(.95 .04 155);
     --sk-warn:oklch(.47 .1 65);      --sk-warn-soft:oklch(.95 .06 85);
     --sk-danger:oklch(.5 .17 27);    --sk-danger-soft:oklch(.95 .03 27);
+    /* subject colours (REQ-CUST-ACAD-036): the palette of 12; text on them is --sk-text */
+    --sk-subject-1:oklch(.92 .07 25); --sk-subject-2:oklch(.92 .07 55); --sk-subject-3:oklch(.92 .07 95);
+    --sk-subject-4:oklch(.92 .07 125); --sk-subject-5:oklch(.92 .07 155); --sk-subject-6:oklch(.92 .07 190);
+    --sk-subject-7:oklch(.92 .07 225); --sk-subject-8:oklch(.92 .07 255); --sk-subject-9:oklch(.92 .07 295);
+    --sk-subject-10:oklch(.92 .07 325); --sk-subject-11:oklch(.92 .07 350); --sk-subject-12:oklch(.84 .06 70);
     --sk-focus:oklch(.58 .17 var(--sk-h));
     --sk-shadow-1:0 1px 2px oklch(.2 .02 var(--sk-h)/.1);
     --sk-shadow-2:0 2px 6px oklch(.2 .02 var(--sk-h)/.1),0 12px 32px oklch(.2 .02 var(--sk-h)/.12);

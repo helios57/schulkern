@@ -176,5 +176,7 @@
   "bands.to": "To (WH)",
   "bands.error": "Please enter two numbers, “From” at most as large as “To”.",
   "bands.form.help": "For a fixed value enter the same number in “From” and “To”. The lowest value is the minimum.",
-  "bands.help": "The coach picks one band as the target for each student. A plan below the minimum shows a hint; the coach can still confirm it with a reason."
+  "bands.help": "The coach picks one band as the target for each student. A plan below the minimum shows a hint; the coach can still confirm it with a reason.",
+  "subjects.colour": "Colour for {name}",
+  "subjects.colour.failed": "The colour was not saved. Please try again."
 }

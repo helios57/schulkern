@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
@@ -174,9 +174,11 @@ export class ModulesPage {
   constructor() {
     void this.load();
     // The offerings load again with every OfferingChanged event (live).
+    // The subjects with their colours and the school's modules too (slice 2A.11: a colour restyles live).
     effect(() => {
-      this.api.changes();
+      const changed = this.api.changes();
       void this.loadOfferings();
+      if (changed > 0) untracked(() => void this.reloadSchool());
     });
   }
 
@@ -205,6 +207,23 @@ export class ModulesPage {
     } catch (error) {
       console.warn('the modules did not load', error);
       this.failed.set(true);
+    }
+  }
+
+  /** The modules and the subjects again, in place: nothing blinks and the filters stay. */
+  private async reloadSchool(): Promise<void> {
+    try {
+      const archived = this.archived();
+      const [mine, all, subjects] = await Promise.all([
+        this.api.mine(archived),
+        this.api.all(archived),
+        this.api.subjects(),
+      ]);
+      this.schoolSubjects.set(subjects);
+      this.mine.set(mine);
+      this.all.set(all);
+    } catch (error) {
+      console.warn('the modules did not load again', error);
     }
   }
 

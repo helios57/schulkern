@@ -132,6 +132,8 @@ export interface Subject {
   inUse: boolean;
   /** The number of modules of it (slice 2A.8; 0 while the feature epochs is off). */
   uses: number;
+  /** The number 1-12 of the palette (the tokens --sk-subject-1 … -12); 0 for none (neutral). */
+  colour: number;
 }
 
 /** A window of the weekly grid. */
@@ -250,6 +252,20 @@ export interface SaveSchoolSettingsResponse {
     | SchoolSettings
     | undefined;
   /** When the change was saved (the clock of the server). */
+  savedAt: Date | undefined;
+}
+
+export interface SetSubjectColourRequest {
+  /** As in SaveSchoolSettingsRequest. */
+  idempotencyKey: string;
+  expectedVersion: bigint;
+  subjectId: string;
+  /** 1-12, or 0 for none. */
+  colour: number;
+}
+
+export interface SetSubjectColourResponse {
+  settings: SchoolSettings | undefined;
   savedAt: Date | undefined;
 }
 
@@ -981,7 +997,7 @@ export const Room: MessageFns<Room> = {
 };
 
 function createBaseSubject(): Subject {
-  return { id: "", name: "", prefix: "", inUse: false, uses: 0 };
+  return { id: "", name: "", prefix: "", inUse: false, uses: 0, colour: 0 };
 }
 
 export const Subject: MessageFns<Subject> = {
@@ -1000,6 +1016,9 @@ export const Subject: MessageFns<Subject> = {
     }
     if (message.uses !== 0) {
       writer.uint32(40).int32(message.uses);
+    }
+    if (message.colour !== 0) {
+      writer.uint32(48).int32(message.colour);
     }
     return writer;
   },
@@ -1057,6 +1076,14 @@ export const Subject: MessageFns<Subject> = {
             message.uses = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.colour = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1080,6 +1107,7 @@ export const Subject: MessageFns<Subject> = {
         ? globalThis.Boolean(object.in_use)
         : false,
       uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
+      colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
     };
   },
 
@@ -1100,6 +1128,9 @@ export const Subject: MessageFns<Subject> = {
     if (message.uses !== 0) {
       obj.uses = Math.round(message.uses);
     }
+    if (message.colour !== 0) {
+      obj.colour = Math.round(message.colour);
+    }
     return obj;
   },
 
@@ -1113,6 +1144,7 @@ export const Subject: MessageFns<Subject> = {
     message.prefix = object.prefix ?? "";
     message.inUse = object.inUse ?? false;
     message.uses = object.uses ?? 0;
+    message.colour = object.colour ?? 0;
     return message;
   },
 };
@@ -2517,6 +2549,231 @@ export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> 
   },
 };
 
+function createBaseSetSubjectColourRequest(): SetSubjectColourRequest {
+  return { idempotencyKey: "", expectedVersion: 0n, subjectId: "", colour: 0 };
+}
+
+export const SetSubjectColourRequest: MessageFns<SetSubjectColourRequest> = {
+  encode(message: SetSubjectColourRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.expectedVersion !== 0n) {
+      if (BigInt.asIntN(64, message.expectedVersion) !== message.expectedVersion) {
+        throw new globalThis.Error("value provided for field message.expectedVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.expectedVersion);
+    }
+    if (message.subjectId !== "") {
+      writer.uint32(26).string(message.subjectId);
+    }
+    if (message.colour !== 0) {
+      writer.uint32(32).int32(message.colour);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetSubjectColourRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetSubjectColourRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.expectedVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.subjectId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.colour = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetSubjectColourRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? BigInt(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? BigInt(object.expected_version)
+        : 0n,
+      subjectId: isSet(object.subjectId)
+        ? globalThis.String(object.subjectId)
+        : isSet(object.subject_id)
+        ? globalThis.String(object.subject_id)
+        : "",
+      colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
+    };
+  },
+
+  toJSON(message: SetSubjectColourRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.expectedVersion !== 0n) {
+      obj.expectedVersion = message.expectedVersion.toString();
+    }
+    if (message.subjectId !== "") {
+      obj.subjectId = message.subjectId;
+    }
+    if (message.colour !== 0) {
+      obj.colour = Math.round(message.colour);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetSubjectColourRequest>): SetSubjectColourRequest {
+    return SetSubjectColourRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetSubjectColourRequest>): SetSubjectColourRequest {
+    const message = createBaseSetSubjectColourRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.expectedVersion = (object.expectedVersion !== undefined && object.expectedVersion !== null)
+      ? BigInt(object.expectedVersion)
+      : 0n;
+    message.subjectId = object.subjectId ?? "";
+    message.colour = object.colour ?? 0;
+    return message;
+  },
+};
+
+function createBaseSetSubjectColourResponse(): SetSubjectColourResponse {
+  return { settings: undefined, savedAt: undefined };
+}
+
+export const SetSubjectColourResponse: MessageFns<SetSubjectColourResponse> = {
+  encode(message: SetSubjectColourResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      SchoolSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetSubjectColourResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetSubjectColourResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = SchoolSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetSubjectColourResponse {
+    return {
+      settings: isSet(object.settings) ? SchoolSettings.fromJSON(object.settings) : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SetSubjectColourResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = SchoolSettings.toJSON(message.settings);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetSubjectColourResponse>): SetSubjectColourResponse {
+    return SetSubjectColourResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetSubjectColourResponse>): SetSubjectColourResponse {
+    const message = createBaseSetSubjectColourResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? SchoolSettings.fromPartial(object.settings)
+      : undefined;
+    message.savedAt = object.savedAt ?? undefined;
+    return message;
+  },
+};
+
 function createBaseSaveTimeWindowsRequest(): SaveTimeWindowsRequest {
   return { idempotencyKey: "", expectedVersion: 0n, timeWindows: [] };
 }
@@ -2855,6 +3112,21 @@ export const SettingsServiceDefinition = {
       requestType: SaveTimeWindowsRequest as typeof SaveTimeWindowsRequest,
       requestStream: false,
       responseType: SaveTimeWindowsResponse as typeof SaveTimeWindowsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
+     * UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
+     * audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
+     * INVALID_ARGUMENT "colour" outside 0..12 or "subject_id" not a UUID; ABORTED "stale" as for
+     * SaveSchoolSettings, also for a subject removed meanwhile.
+     */
+    setSubjectColour: {
+      name: "SetSubjectColour",
+      requestType: SetSubjectColourRequest as typeof SetSubjectColourRequest,
+      requestStream: false,
+      responseType: SetSubjectColourResponse as typeof SetSubjectColourResponse,
       responseStream: false,
       options: {},
     },

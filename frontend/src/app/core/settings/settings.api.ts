@@ -9,6 +9,7 @@ import {
   SaveTimeWindowsResponse,
   SchoolSettings,
   SchoolSettingsChanged,
+  SetSubjectColourResponse,
   SettingsServiceDefinition,
 } from '../../../gen/schulkern/core/v1/settings';
 import { EventStream } from '../rpc/events';
@@ -56,6 +57,20 @@ export class SettingsApi {
   async saveTimeWindows(request: SaveTimeWindowsRequest): Promise<SaveTimeWindowsResponse> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveTimeWindows, request),
+    );
+    if (answer.settings) this.take(answer.settings);
+    return answer;
+  }
+
+  /** Gives a subject a colour of the palette (1-12), or none (0); the settings follow the answer. */
+  async setSubjectColour(subjectId: string, colour: number): Promise<SetSubjectColourResponse> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setSubjectColour, {
+        idempotencyKey: crypto.randomUUID(),
+        expectedVersion: this.settings()?.version ?? 0n,
+        subjectId,
+        colour,
+      }),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;

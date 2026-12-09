@@ -43,6 +43,12 @@ service SettingsService {
   // INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
   // remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
   rpc SaveTimeWindows(SaveTimeWindowsRequest) returns (SaveTimeWindowsResponse);
+  // Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
+  // UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
+  // audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
+  // INVALID_ARGUMENT "colour" outside 0..12 or "subject_id" not a UUID; ABORTED "stale" as for
+  // SaveSchoolSettings, also for a subject removed meanwhile.
+  rpc SetSubjectColour(SetSubjectColourRequest) returns (SetSubjectColourResponse);
 }
 
 // The school as every page, email and printout names it.
@@ -114,6 +120,8 @@ message Subject {
   bool in_use = 4;
   // The number of modules of it (slice 2A.8; 0 while the feature epochs is off).
   int32 uses = 5;
+  // The number 1-12 of the palette (the tokens --sk-subject-1 … -12); 0 for none (neutral).
+  int32 colour = 6;
 }
 
 enum TimeWindowKind {
@@ -226,6 +234,20 @@ message SaveSchoolSettingsRequest {
 message SaveSchoolSettingsResponse {
   SchoolSettings settings = 1;
   // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+message SetSubjectColourRequest {
+  // As in SaveSchoolSettingsRequest.
+  string idempotency_key = 1;
+  int64 expected_version = 2;
+  string subject_id = 3;
+  // 1-12, or 0 for none.
+  int32 colour = 4;
+}
+
+message SetSubjectColourResponse {
+  SchoolSettings settings = 1;
   google.protobuf.Timestamp saved_at = 2;
 }
 

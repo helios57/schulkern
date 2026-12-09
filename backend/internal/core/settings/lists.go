@@ -41,6 +41,8 @@ type Subject struct {
 	ID, Name, Prefix string
 	InUse            bool
 	Uses             int
+	// Colour is the number 1-12 of the palette (REQ-CUST-ACAD-036), 0 for none.
+	Colour int
 }
 
 // WindowKind is what a time window is for.
@@ -126,7 +128,7 @@ func readLists(ctx context.Context, db Querier, a *All) (err error) {
 		return err
 	}
 	if a.Subjects, err = collect[Subject](ctx, db, "subjects", `
-		SELECT subject_id::text, name, prefix, false, 0 FROM subjects ORDER BY name COLLATE "und-x-icu", subject_id`); err != nil {
+		SELECT subject_id::text, name, prefix, false, 0, coalesce(colour, 0) FROM subjects ORDER BY name COLLATE "und-x-icu", subject_id`); err != nil {
 		return err
 	}
 	a.Windows, err = readWindows(ctx, db)
@@ -309,7 +311,7 @@ func SaveSubjects(ctx context.Context, tx Querier, subjects []Subject, uses Uses
 	if err != nil {
 		return nil, err
 	}
-	list, err := collect[Subject](ctx, tx, "subjects", `SELECT subject_id::text, name, prefix, false, 0 FROM subjects`)
+	list, err := collect[Subject](ctx, tx, "subjects", `SELECT subject_id::text, name, prefix, false, 0, coalesce(colour, 0) FROM subjects`)
 	if err != nil {
 		return nil, err
 	}
@@ -675,4 +677,40 @@ func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow, uses Use
 		return nil, nil, err
 	}
 	return before, after, nil
+}
+
+// MaxColour is the size of the palette of subject colours (REQ-CUST-ACAD-036).
+const MaxColour = 12
+
+// SetSubjectColour gives a saved subject a colour of the palette (1-12; 0 takes it away). An unknown
+// subject is ErrStale (it was removed meanwhile), a colour outside 0-12 INVALID_ARGUMENT "colour". It
+// returns the one audit change, field "subject_colour", before and after as {"name":…,"colour":n}; none
+// when the colour stays.
+func SetSubjectColour(ctx context.Context, tx Querier, subjectID string, colour int) ([]Change, error) {
+	if colour < 0 || colour > MaxColour {
+		return nil, invalid("colour")
+	}
+	var name string
+	var was int
+	err := tx.QueryRow(ctx, `SELECT name, coalesce(colour, 0) FROM subjects WHERE subject_id = $1::uuid FOR UPDATE`, subjectID).Scan(&name, &was)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrStale
+	}
+	if err != nil {
+		return nil, fmt.Errorf("settings: reading a subject colour: %w", err)
+	}
+	if was == colour {
+		return nil, nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE subjects SET colour = nullif($2, 0) WHERE subject_id = $1::uuid`, subjectID, colour); err != nil {
+		return nil, fmt.Errorf("settings: writing a subject colour: %w", err)
+	}
+	shown := func(c int) string {
+		b, _ := json.Marshal(struct {
+			Name   string `json:"name"`
+			Colour int    `json:"colour"`
+		}{name, c})
+		return string(b)
+	}
+	return []Change{{Field: "subject_colour", Before: shown(was), After: shown(colour)}}, nil
 }

@@ -10,6 +10,8 @@
 @import './invitations.css';
 /* The notification list (slice 1A.9): board Notifications and the bell of the shell. */
 @import './notifications.css';
+/* The colours of the subjects (slice 2A.11): the palette of 12. */
+@import './subject-colours.css';
 /* The epochs of the year (slice 2A.1, feature epochs): board Epochs. */
 @import './epochs.css';
 /* The module catalog (slice 2A.2, feature epochs): boards Modules and ModuleEdit. */

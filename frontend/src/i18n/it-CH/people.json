@@ -670,5 +670,6 @@
   "trail.action.MODULE_RESTORED": "Modulo",
   "trail.change.moduleDeleted": "«{module}» eliminato",
   "trail.change.moduleArchived": "«{module}» archiviato",
-  "trail.change.moduleRestored": "«{module}» ripristinato"
+  "trail.change.moduleRestored": "«{module}» ripristinato",
+  "audit.subjectColour": "Materia {name}: colore {before} → {after}"
 }

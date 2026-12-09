@@ -393,3 +393,47 @@ func TestSites_firstSiteUsedByClassesWithoutOne(t *testing.T) {
 		t.Fatalf("the refused save changed the classes: %d, %v", unplaced, err)
 	}
 }
+
+// UJ-17.S63, E31: a colour 1-12 or none; another value is INVALID_ARGUMENT, an unknown subject stale,
+// the same colour no change; a closed database is an error.
+func TestSetSubjectColour_writeAndRefuse(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	id := read(t, pool).Subjects[0].ID
+	var changes []settings.Change
+	if err := in(t, pool, func(tx pgx.Tx) (err error) {
+		changes, err = settings.SetSubjectColour(ctx, tx, id, 12)
+		return err
+	}); err != nil || len(changes) != 1 || changes[0].Field != "subject_colour" || !strings.Contains(changes[0].After, `"colour":12`) {
+		t.Fatalf("set: %v %+v", err, changes)
+	}
+	if got := read(t, pool).Subjects[0].Colour; got != 12 {
+		t.Fatalf("colour %d", got)
+	}
+	for _, c := range []struct {
+		id     string
+		colour int
+		check  func(error) bool
+	}{
+		{id, 13, func(err error) bool { return invalidAs(err, "colour") }},
+		{id, -1, func(err error) bool { return invalidAs(err, "colour") }},
+		{"00000000-0000-4000-8000-00000000abcd", 3, func(err error) bool { return errors.Is(err, settings.ErrStale) }},
+		{"not a uuid", 3, func(err error) bool { return err != nil }},
+	} {
+		err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SetSubjectColour(ctx, tx, c.id, c.colour); return err })
+		if !c.check(err) {
+			t.Fatalf("%s %d: %v", c.id, c.colour, err)
+		}
+	}
+	if err := in(t, pool, func(tx pgx.Tx) (err error) {
+		changes, err = settings.SetSubjectColour(ctx, tx, id, 12)
+		return err
+	}); err != nil || changes != nil {
+		t.Fatalf("same colour: %v %v", err, changes)
+	}
+	closed := testfx.NewPool(t)
+	closed.Close()
+	if _, err := settings.SetSubjectColour(ctx, closed, id, 3); err == nil {
+		t.Fatal("a closed database wrote a colour")
+	}
+}

@@ -213,7 +213,8 @@ const selectModules = `
 	       coalesce(m.owner_user_id::text, ''),
 	       (SELECT count(DISTINCT o.epoch_id) FROM module_offerings o WHERE o.module_id = m.module_id AND o.status = 'RELEASED')::integer,
 	       m.completion_criteria, m.learning_goals, m.additional_info, m.archived_at IS NOT NULL,
-	       EXISTS (SELECT 1 FROM module_offerings o WHERE o.module_id = m.module_id AND o.released_at IS NOT NULL)
+	       EXISTS (SELECT 1 FROM module_offerings o WHERE o.module_id = m.module_id AND o.released_at IS NOT NULL),
+	       coalesce(s.colour, 0)
 	FROM modules m
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	LEFT JOIN users u ON u.user_id = m.owner_user_id`
@@ -229,7 +230,7 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 		var kind, owner string
 		var tenths int32
 		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner, &m.TimesOffered,
-			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo, &m.Archived, &m.EverOffered); err != nil {
+			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo, &m.Archived, &m.EverOffered, &m.SubjectColour); err != nil {
 			return nil, err
 		}
 		m.Kind, m.WorkloadTenths, m.OwnerUserId = kindOf(kind), tenths, owner

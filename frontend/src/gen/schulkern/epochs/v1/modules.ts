@@ -162,6 +162,8 @@ export interface Module {
   archived: boolean;
   /** At least one of its offerings was released once (also a cancelled one): it can only be archived. */
   everOffered: boolean;
+  /** The subject's colour, 1-12 of the palette; 0 for none and for *ohne Fach* (slice 2A.11). */
+  subjectColour: number;
 }
 
 /** A rule of a module; every rule only warns. */
@@ -300,6 +302,7 @@ function createBaseModule(): Module {
     rules: [],
     archived: false,
     everOffered: false,
+    subjectColour: 0,
   };
 }
 
@@ -358,6 +361,9 @@ export const Module: MessageFns<Module> = {
     }
     if (message.everOffered !== false) {
       writer.uint32(144).bool(message.everOffered);
+    }
+    if (message.subjectColour !== 0) {
+      writer.uint32(152).int32(message.subjectColour);
     }
     return writer;
   },
@@ -519,6 +525,14 @@ export const Module: MessageFns<Module> = {
             message.everOffered = reader.bool();
             continue;
           }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.subjectColour = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -593,6 +607,11 @@ export const Module: MessageFns<Module> = {
         : isSet(object.ever_offered)
         ? globalThis.Boolean(object.ever_offered)
         : false,
+      subjectColour: isSet(object.subjectColour)
+        ? globalThis.Number(object.subjectColour)
+        : isSet(object.subject_colour)
+        ? globalThis.Number(object.subject_colour)
+        : 0,
     };
   },
 
@@ -652,6 +671,9 @@ export const Module: MessageFns<Module> = {
     if (message.everOffered !== false) {
       obj.everOffered = message.everOffered;
     }
+    if (message.subjectColour !== 0) {
+      obj.subjectColour = Math.round(message.subjectColour);
+    }
     return obj;
   },
 
@@ -678,6 +700,7 @@ export const Module: MessageFns<Module> = {
     message.rules = object.rules?.map((e) => ModuleRule.fromPartial(e)) || [];
     message.archived = object.archived ?? false;
     message.everOffered = object.everOffered ?? false;
+    message.subjectColour = object.subjectColour ?? 0;
     return message;
   },
 };

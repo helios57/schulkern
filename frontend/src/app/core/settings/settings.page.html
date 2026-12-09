@@ -632,14 +632,29 @@
           </form>
         } @else {
           @if (s.subjects.length) {
-            <ul class="sk-st-grid sk-sm" [attr.aria-label]="i18n.t('settings.subjects.list')">
+            <ul class="sk-subj-list sk-sm" [attr.aria-label]="i18n.t('settings.subjects.list')">
               @for (x of s.subjects; track x.id) {
-                <li data-e2e="settings.subjects.item">
-                  <span data-e2e="settings.subjects.item.name">{{ x.name }}</span> ·
+                <li class="sk-subj-pick" data-e2e="settings.subjects.item">
+                  <span class="sk-subj" [attr.data-colour]="x.colour || null" data-e2e="settings.subjects.item.name">{{
+                    x.name
+                  }}</span>
                   <span class="sk-strong sk-num" data-e2e="settings.subjects.item.prefix">{{ x.prefix }}</span>
+                  <sk-field [label]="i18n.t('settings.subjects.colour', { name: x.name })">
+                    <select skInput (change)="setColour(x.id, $event)" data-e2e="settings.subjects.item.colour">
+                      <option value="0" [selected]="!x.colour">{{ paletteName(0) }}</option>
+                      @for (n of palette; track n) {
+                        <option [value]="n" [selected]="x.colour === n">{{ paletteName(n) }}</option>
+                      }
+                    </select>
+                  </sk-field>
                 </li>
               }
             </ul>
+            @if (colourFailed()) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.subjects.colour.failed">
+                {{ i18n.t('settings.subjects.colour.failed') }}
+              </p>
+            }
           } @else {
             <p class="sk-sm sk-muted sk-m0" data-e2e="settings.subjects.none">{{ i18n.t('settings.subjects.none') }}</p>
           }

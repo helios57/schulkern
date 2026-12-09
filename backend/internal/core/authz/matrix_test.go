@@ -119,6 +119,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  everyone,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": schoolAdmin,
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows":    schoolAdmin,
+	// The subject colours (slice 2A.11): ✓ school admin, – everyone else.
+	"/schulkern.core.v1.SettingsService/SetSubjectColour": schoolAdmin,
 	// Administrative audit trail (slice 1B.3): R school admin and DPO, – everyone else.
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries": auditReaders,
 	// The epochs of the year (slice 2A.1): the row "School settings, rooms, subjects, time windows,

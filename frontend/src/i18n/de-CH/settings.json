@@ -176,5 +176,7 @@
   "bands.to": "Bis (WS)",
   "bands.error": "Bitte zwei Zahlen eingeben, «Von» höchstens so gross wie «Bis».",
   "bands.form.help": "Für einen festen Wert bei «Von» und «Bis» dieselbe Zahl eingeben. Der tiefste Wert ist das Minimum.",
-  "bands.help": "Der Coach wählt für jede Schülerin und jeden Schüler ein Band als Ziel. Liegt ein Plan unter dem Minimum, erscheint ein Hinweis; der Coach kann ihn mit Begründung trotzdem bestätigen."
+  "bands.help": "Der Coach wählt für jede Schülerin und jeden Schüler ein Band als Ziel. Liegt ein Plan unter dem Minimum, erscheint ein Hinweis; der Coach kann ihn mit Begründung trotzdem bestätigen.",
+  "subjects.colour": "Farbe für {name}",
+  "subjects.colour.failed": "Die Farbe wurde nicht gespeichert. Bitte versuche es noch einmal."
 }

@@ -91,5 +91,18 @@
   "stepUp.useRecovery": "Utiliser un code de récupération",
   "stepUp.useApp": "Utiliser le code de l’application",
   "stepUp.cancel": "Annuler",
-  "stepUp.recovery.placeholder": "XXXX-XXXX"
+  "stepUp.recovery.placeholder": "XXXX-XXXX",
+  "palette.0": "Aucune couleur",
+  "palette.1": "Rouge",
+  "palette.2": "Orange",
+  "palette.3": "Jaune",
+  "palette.4": "Citron vert",
+  "palette.5": "Vert",
+  "palette.6": "Turquoise",
+  "palette.7": "Bleu clair",
+  "palette.8": "Bleu",
+  "palette.9": "Violet",
+  "palette.10": "Pourpre",
+  "palette.11": "Rose",
+  "palette.12": "Brun"
 }

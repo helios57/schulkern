@@ -171,6 +171,31 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 	return out, nil
 }
 
+// SetSubjectColour gives a subject a colour of the palette once per idempotency key: one audit row and
+// live when the colour changed.
+func (s *Service) SetSubjectColour(ctx context.Context, req *corev1.SetSubjectColourRequest) (*corev1.SetSubjectColourResponse, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	if _, err := uuid.Parse(req.GetSubjectId()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "subject_id")
+	}
+	if req.GetColour() < 0 || req.GetColour() > 12 {
+		return nil, status.Error(codes.InvalidArgument, "colour")
+	}
+	out := &corev1.SetSubjectColourResponse{}
+	err := s.commit(ctx, p, req.GetIdempotencyKey(), "SetSubjectColour", req.GetExpectedVersion(),
+		func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			return settings.SetSubjectColour(ctx, tx, req.GetSubjectId(), int(req.GetColour()))
+		}, out,
+		func(a *corev1.SchoolSettings, at *timestamppb.Timestamp) { out.Settings, out.SavedAt = a, at })
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // write applies a save inside its transaction and returns its changes, one audit row each.
 type write func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error)
 
@@ -479,7 +504,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		out.Rooms = append(out.Rooms, &corev1.Room{Id: x.ID, Name: x.Name, SiteId: x.SiteID, InUse: x.InUse, Uses: int32(x.Uses)})
 	}
 	for _, x := range a.Subjects {
-		out.Subjects = append(out.Subjects, &corev1.Subject{Id: x.ID, Name: x.Name, Prefix: x.Prefix, InUse: x.InUse, Uses: int32(x.Uses)})
+		out.Subjects = append(out.Subjects, &corev1.Subject{Id: x.ID, Name: x.Name, Prefix: x.Prefix, InUse: x.InUse, Uses: int32(x.Uses), Colour: int32(x.Colour)})
 	}
 	for _, w := range a.Windows {
 		kind := corev1.TimeWindowKind_TIME_WINDOW_KIND_MODULE

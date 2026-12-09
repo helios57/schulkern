@@ -27,6 +27,7 @@ const (
 	SettingsService_GetSchoolSettings_FullMethodName  = "/schulkern.core.v1.SettingsService/GetSchoolSettings"
 	SettingsService_SaveSchoolSettings_FullMethodName = "/schulkern.core.v1.SettingsService/SaveSchoolSettings"
 	SettingsService_SaveTimeWindows_FullMethodName    = "/schulkern.core.v1.SettingsService/SaveTimeWindows"
+	SettingsService_SetSubjectColour_FullMethodName   = "/schulkern.core.v1.SettingsService/SetSubjectColour"
 )
 
 // SettingsServiceClient is the client API for SettingsService service.
@@ -65,6 +66,12 @@ type SettingsServiceClient interface {
 	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
 	// remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(ctx context.Context, in *SaveTimeWindowsRequest, opts ...grpc.CallOption) (*SaveTimeWindowsResponse, error)
+	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
+	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
+	// audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
+	// INVALID_ARGUMENT "colour" outside 0..12 or "subject_id" not a UUID; ABORTED "stale" as for
+	// SaveSchoolSettings, also for a subject removed meanwhile.
+	SetSubjectColour(ctx context.Context, in *SetSubjectColourRequest, opts ...grpc.CallOption) (*SetSubjectColourResponse, error)
 }
 
 type settingsServiceClient struct {
@@ -99,6 +106,16 @@ func (c *settingsServiceClient) SaveTimeWindows(ctx context.Context, in *SaveTim
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveTimeWindowsResponse)
 	err := c.cc.Invoke(ctx, SettingsService_SaveTimeWindows_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *settingsServiceClient) SetSubjectColour(ctx context.Context, in *SetSubjectColourRequest, opts ...grpc.CallOption) (*SetSubjectColourResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetSubjectColourResponse)
+	err := c.cc.Invoke(ctx, SettingsService_SetSubjectColour_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -141,6 +158,12 @@ type SettingsServiceServer interface {
 	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
 	// remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(context.Context, *SaveTimeWindowsRequest) (*SaveTimeWindowsResponse, error)
+	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
+	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
+	// audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
+	// INVALID_ARGUMENT "colour" outside 0..12 or "subject_id" not a UUID; ABORTED "stale" as for
+	// SaveSchoolSettings, also for a subject removed meanwhile.
+	SetSubjectColour(context.Context, *SetSubjectColourRequest) (*SetSubjectColourResponse, error)
 	mustEmbedUnimplementedSettingsServiceServer()
 }
 
@@ -159,6 +182,9 @@ func (UnimplementedSettingsServiceServer) SaveSchoolSettings(context.Context, *S
 }
 func (UnimplementedSettingsServiceServer) SaveTimeWindows(context.Context, *SaveTimeWindowsRequest) (*SaveTimeWindowsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveTimeWindows not implemented")
+}
+func (UnimplementedSettingsServiceServer) SetSubjectColour(context.Context, *SetSubjectColourRequest) (*SetSubjectColourResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSubjectColour not implemented")
 }
 func (UnimplementedSettingsServiceServer) mustEmbedUnimplementedSettingsServiceServer() {}
 func (UnimplementedSettingsServiceServer) testEmbeddedByValue()                         {}
@@ -235,6 +261,24 @@ func _SettingsService_SaveTimeWindows_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SettingsService_SetSubjectColour_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetSubjectColourRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SettingsServiceServer).SetSubjectColour(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SettingsService_SetSubjectColour_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SettingsServiceServer).SetSubjectColour(ctx, req.(*SetSubjectColourRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SettingsService_ServiceDesc is the grpc.ServiceDesc for SettingsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -253,6 +297,10 @@ var SettingsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveTimeWindows",
 			Handler:    _SettingsService_SaveTimeWindows_Handler,
+		},
+		{
+			MethodName: "SetSubjectColour",
+			Handler:    _SettingsService_SetSubjectColour_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

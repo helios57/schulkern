@@ -25,6 +25,7 @@ import { SettingsApi } from './settings.api';
 import { BandDraft, bandDrafts, checkBands, formatWs, minimum } from './bands';
 import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
+import { PALETTE, PALETTE_NAMES } from './palette';
 
 type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites' | 'bands';
 
@@ -98,6 +99,10 @@ export class SettingsPage {
   protected readonly maxShortName = MAX_SHORT_NAME;
   protected readonly holidayDates = holidayDates;
   protected readonly maxListName = MAX_LIST_NAME;
+  protected readonly palette = PALETTE;
+  protected readonly paletteName = (n: number) => this.i18n.t(PALETTE_NAMES[n]!);
+  /** A colour could not be saved (slice 2A.11). */
+  protected readonly colourFailed = signal(false);
 
   protected readonly settings = this.api.settings;
   protected readonly failed = signal(false);
@@ -395,6 +400,18 @@ export class SettingsPage {
     this.serverError.set(null);
   }
 
+  /** The colour pick of a subject (1-12, 0 for none): saved at once, the settings follow the answer. */
+  protected async setColour(subjectId: string, event: Event): Promise<void> {
+    this.colourFailed.set(false);
+    try {
+      await this.api.setSubjectColour(subjectId, Number(value(event)));
+    } catch (error) {
+      console.warn('the colour was not saved', error);
+      this.colourFailed.set(true);
+      await this.api.load().catch(() => undefined);
+    }
+  }
+
   protected addSite(): void {
     this.sites.update((rows) => [...rows, { key: listKey(), id: '', name: '', inUse: false }]);
   }
@@ -495,6 +512,7 @@ export class SettingsPage {
         prefix: x.prefix.trim().toUpperCase(),
         inUse: false,
         uses: 0,
+        colour: 0,
       }));
       return this.send(section, {
         idempotencyKey: this.key,

@@ -28,6 +28,21 @@ const entry = (extra: Partial<AuditEntry>): AuditEntry => ({
 describe('the texts of the audit trail', () => {
   const text = new AuditText(keys);
 
+  it('names a subject colour change by the palette, 0 being none and a broken value too (UJ-17.S63)', () => {
+    const e = entry({
+      action: 'SETTINGS_CHANGED',
+      field: 'subject_colour',
+      before: '{"name":"Werken","colour":0}',
+      after: '{"name":"Werken","colour":2}',
+    });
+    expect(text.change(e)).toBe(
+      'people.audit.subjectColour{"name":"Werken","before":"shell.palette.0","after":"shell.palette.2"}',
+    );
+    expect(text.change(entry({ action: 'SETTINGS_CHANGED', field: 'subject_colour', before: 'x', after: '' }))).toBe(
+      'people.audit.subjectColour{"name":"","before":"shell.palette.0","after":"shell.palette.0"}',
+    );
+  });
+
   it('shows an override as Ausnahme with before and after', () => {
     const e = entry({});
     expect(text.action(e)).toBe('people.audit.override');

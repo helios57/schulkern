@@ -176,5 +176,7 @@
   "bands.to": "À (HH)",
   "bands.error": "Saisir deux nombres, « De » au plus égal à « À ».",
   "bands.form.help": "Pour une valeur fixe, saisir le même nombre dans « De » et « À ». La valeur la plus basse est le minimum.",
-  "bands.help": "Le coach choisit une fourchette comme objectif pour chaque élève. Si un plan est sous le minimum, un avis apparaît ; le coach peut quand même le confirmer avec un motif."
+  "bands.help": "Le coach choisit une fourchette comme objectif pour chaque élève. Si un plan est sous le minimum, un avis apparaît ; le coach peut quand même le confirmer avec un motif.",
+  "subjects.colour": "Couleur pour {name}",
+  "subjects.colour.failed": "La couleur n’a pas été enregistrée. Réessaie."
 }

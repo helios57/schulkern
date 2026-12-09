@@ -176,5 +176,7 @@
   "bands.to": "A (OS)",
   "bands.error": "Inserire due numeri, «Da» al massimo uguale ad «A».",
   "bands.form.help": "Per un valore fisso inserire lo stesso numero in «Da» e «A». Il valore più basso è il minimo.",
-  "bands.help": "Il coach sceglie per ogni allievo una fascia come obiettivo. Se un piano è sotto il minimo appare un avviso; il coach può comunque confermarlo con una motivazione."
+  "bands.help": "Il coach sceglie per ogni allievo una fascia come obiettivo. Se un piano è sotto il minimo appare un avviso; il coach può comunque confermarlo con una motivazione.",
+  "subjects.colour": "Colore per {name}",
+  "subjects.colour.failed": "Il colore non è stato salvato. Riprova."
 }

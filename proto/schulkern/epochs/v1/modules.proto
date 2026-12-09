@@ -91,6 +91,8 @@ message Module {
   bool archived = 17;
   // At least one of its offerings was released once (also a cancelled one): it can only be archived.
   bool ever_offered = 18;
+  // The subject's colour, 1-12 of the palette; 0 for none and for *ohne Fach* (slice 2A.11).
+  int32 subject_colour = 19;
 }
 
 enum RuleKind {

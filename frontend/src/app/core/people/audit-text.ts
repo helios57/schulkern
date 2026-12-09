@@ -3,6 +3,7 @@ import { roleFromJSON } from '../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
 import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName } from './contact';
+import { PALETTE_NAMES } from '../settings/palette';
 import { FIELD_KEYS, STATUS, flagKeys, zurichDateTime } from './labels';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
@@ -121,6 +122,16 @@ function placed(value: string): { name: string; site: string } {
   }
 }
 
+/** The subject and colour of a colour change: {"name":"Werken","colour":2} (0 for none). */
+function coloured(value: string): { name: string; colour: number } {
+  try {
+    const parsed = JSON.parse(value) as { name?: unknown; colour?: unknown };
+    return { name: String(parsed.name ?? ''), colour: Number(parsed.colour ?? 0) };
+  } catch {
+    return { name: '', colour: 0 };
+  }
+}
+
 /**
  * The texts of an audit entry in the reader's language: the dashboard's one-line summary (what) and
  * the columns of the full trail (board AuditTrail). The trail stores IDs, field names and values;
@@ -234,6 +245,16 @@ export class AuditText {
       if (!entry.before) return this.i18n.t(list.added, { name: entry.after });
       if (!entry.after) return this.i18n.t(list.removed, { name: entry.before });
       return this.i18n.t(list.renamed, { before: entry.before, after: entry.after });
+    }
+    if (entry.field === 'subject_colour') {
+      const was = coloured(entry.before);
+      const is = coloured(entry.after);
+      const shown = (n: number) => this.i18n.t(PALETTE_NAMES[n] ?? PALETTE_NAMES[0]!);
+      return this.i18n.t('people.audit.subjectColour', {
+        name: is.name || was.name,
+        before: shown(was.colour),
+        after: shown(is.colour),
+      });
     }
     const moved = MOVED[entry.field];
     if (moved) {

@@ -1,0 +1,77 @@
+/* The colour of a subject (slice 2A.11, REQ-CUST-ACAD-036): the palette of 12 semantic tokens
+   --sk-subject-1 … -12; a subject without a colour stays neutral. The name is always written next to
+   the colour, so no information rests on colour alone. */
+.sk-subj {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: var(--sk-r-pill);
+  color: var(--sk-text);
+}
+
+.sk-subj[data-colour='1'] {
+  background: var(--sk-subject-1);
+}
+
+.sk-subj[data-colour='2'] {
+  background: var(--sk-subject-2);
+}
+
+.sk-subj[data-colour='3'] {
+  background: var(--sk-subject-3);
+}
+
+.sk-subj[data-colour='4'] {
+  background: var(--sk-subject-4);
+}
+
+.sk-subj[data-colour='5'] {
+  background: var(--sk-subject-5);
+}
+
+.sk-subj[data-colour='6'] {
+  background: var(--sk-subject-6);
+}
+
+.sk-subj[data-colour='7'] {
+  background: var(--sk-subject-7);
+}
+
+.sk-subj[data-colour='8'] {
+  background: var(--sk-subject-8);
+}
+
+.sk-subj[data-colour='9'] {
+  background: var(--sk-subject-9);
+}
+
+.sk-subj[data-colour='10'] {
+  background: var(--sk-subject-10);
+}
+
+.sk-subj[data-colour='11'] {
+  background: var(--sk-subject-11);
+}
+
+.sk-subj[data-colour='12'] {
+  background: var(--sk-subject-12);
+}
+
+.sk-subj-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sk-subj-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sk-subj-pick select {
+  width: auto;
+  min-width: 10em;
+}

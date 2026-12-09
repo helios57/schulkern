@@ -70,6 +70,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md); th
 | `SessionService.WhoAmI`; `AccountService` (own sessions, second factor, appearance, notification list and choices, own calendar links) | Own account and notifications; Personal appearance |
 | `SettingsService` reads (theme, languages, time windows, rooms, subjects) | every signed-in role (data the UI needs) |
 | `SettingsService` writes (`SaveSchoolSettings`, `SaveTimeWindows`, rooms, subjects) | School settings, rooms, subjects, time windows, epochs of the year |
+| `SettingsService.SetSubjectColour` (school admin only; colour 0–12, else `INVALID_ARGUMENT "colour"`; one audit row, live, no notice) | Subject colours (settings) |
 | `SettingsService.SetTheme` | School theme |
 | `MasterDataService` (people list, person, manual entry, corrections, coach assignment) | People list, manual entry, local corrections, coach assignment, invitation waves |
 | `MasterDataService` (guardian links and flags, roles, lock and unlock); `StaffService` | Roles, staff lifecycle, guardian links and flags, account locks |
