@@ -271,6 +271,7 @@ func TestOfferings_invalidFields(t *testing.T) {
 		"no time chosen":      {module, with(func(f *epochsv1.OfferingFields) { f.Weekday, f.FirstWindow, f.LastWindow = 0, 0, 0 }), codes.InvalidArgument, "time"},
 		"Saturday":            {module, with(func(f *epochsv1.OfferingFields) { f.Weekday = 6 }), codes.InvalidArgument, "time"},
 		"last before first":   {module, with(func(f *epochsv1.OfferingFields) { f.FirstWindow, f.LastWindow = 5, 4 }), codes.InvalidArgument, "time"},
+		"three windows":       {module, with(func(f *epochsv1.OfferingFields) { f.FirstWindow, f.LastWindow = 3, 5 }), codes.InvalidArgument, "time"},
 		"the Coaching block":  {module, with(func(f *epochsv1.OfferingFields) { f.Weekday, f.FirstWindow, f.LastWindow = 3, 3, 3 }), codes.InvalidArgument, "time"},
 		"no such window":      {module, with(func(f *epochsv1.OfferingFields) { f.FirstWindow, f.LastWindow = 6, 6 }), codes.InvalidArgument, "time"},
 		"no time and windows": {module, with(func(f *epochsv1.OfferingFields) { f.NoFixedTime = true }), codes.InvalidArgument, "time"},

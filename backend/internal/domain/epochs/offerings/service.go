@@ -226,7 +226,7 @@ func check(ctx context.Context, tx pgx.Tx, in *epochsv1.OfferingFields) (fields,
 	case !isUUID(f.epoch):
 		return f, status.Error(codes.InvalidArgument, "epoch")
 	case in.GetNoFixedTime() && (in.GetWeekday() != 0 || in.GetFirstWindow() != 0 || in.GetLastWindow() != 0),
-		!in.GetNoFixedTime() && (f.weekday < 1 || f.weekday > 5 || f.first < 1 || f.last < f.first):
+		!in.GetNoFixedTime() && (f.weekday < 1 || f.weekday > 5 || f.first < 1 || f.last < f.first || f.last > f.first+1):
 		return f, status.Error(codes.InvalidArgument, "time")
 	case f.room != "" && !isUUID(f.room):
 		return f, status.Error(codes.InvalidArgument, "room")
