@@ -294,3 +294,61 @@ func TestOfferings_windowChangeIgnoresEndedEpochs(t *testing.T) {
 		t.Errorf("in use %d, open %d (%s)", uses.Windows[id], uses.WindowOpen[id], made.Offering.Id)
 	}
 }
+
+// UJ-02.S3: a self module in a window is a use of it like an offering: it keeps the window in use, counts in the
+// impact and in the banner, and its student's circle and coach are told when the window's time changes; a
+// self module of an epoch that is over keeps the window in use only.
+func TestOfferings_windowUsedBySelfModule(t *testing.T) {
+	s := newSite(t)
+	karin := s.only(authz.RoleSchoolAdmin, 0)
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	student := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := s.pool.Exec(context.Background(), sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Thursday W3: an approved self module of Epoch 2.
+	insert := func(epoch, state string) {
+		exec(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, weekday, window_position, state, submitted_at, decided_at, decision_comment, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'Kurzfilm', 2, 4, 3, $3, '2026-10-01T10:00:00Z', CASE WHEN $3 = 'PROPOSED' THEN NULL ELSE '2026-10-02T10:00:00Z'::timestamptz END,
+			        CASE WHEN $3 = 'REVISION_REQUESTED' THEN 'x' END, '2026-10-01T10:00:00Z', '2026-10-01T10:00:00Z')`, student, epoch, state)
+	}
+	insert(epoch2, "APPROVED")
+	uses, err := (offerings.Usage{}).ListUses(context.Background(), s.pool, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	win := s.id(`SELECT time_window_id::text FROM time_windows WHERE weekday = 4 AND position = 3`)
+	if uses.Windows[win] != 1 || uses.WindowOpen[win] != 1 || uses.WindowEnrolments[win] != 1 {
+		t.Fatalf("uses of the window: %v %v %v", uses.Windows[win], uses.WindowOpen[win], uses.WindowEnrolments[win])
+	}
+	// An epoch that is over keeps the window in use and no more.
+	later := time.Date(2027, 3, 1, 10, 0, 0, 0, time.UTC)
+	if uses, err = (offerings.Usage{}).ListUses(context.Background(), s.pool, later); err != nil || uses.Windows[win] != 1 || uses.WindowOpen[win] != 0 {
+		t.Fatalf("after the epoch: %v %v", uses, err)
+	}
+	moved := []settings.WindowChange{{Weekday: 4, Position: 3, OldStart: "11:00", OldEnd: "12:00", Start: "11:15", End: "12:15"}}
+	impact, err := (offerings.Effects{}).Impact(context.Background(), s.pool, moved, today)
+	if err != nil || impact[0].Offerings != 0 || impact[0].Enrolments != 1 {
+		t.Fatalf("impact: %v %v", impact, err)
+	}
+	if impact, err = (offerings.Effects{}).Impact(context.Background(), s.pool, moved, later); err != nil || impact[0].Enrolments != 0 {
+		t.Fatalf("impact after the epoch: %v %v", impact, err)
+	}
+	// The change tells Norah, her mother and her coach once each.
+	offerings.RegisterTopics()
+	if err := (offerings.Effects{}).Changed(context.Background(), s.pool, moved, karin, "", today); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []string{
+		s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, student),
+		s.id(`SELECT user_id::text FROM users WHERE email = 'mirjam@example.ch'`),
+		s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`),
+	} {
+		if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindWindowChanged, u); n != 1 {
+			t.Errorf("%s got %d notices", u, n)
+		}
+	}
+}

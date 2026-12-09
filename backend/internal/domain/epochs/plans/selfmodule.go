@@ -291,11 +291,46 @@ func ownerOf(ctx context.Context, tx pgx.Tx, id string) (student string, err err
 }
 
 // locked reads the state, title and epoch's number of a self module under a row lock.
-func locked(ctx context.Context, tx pgx.Tx, id string) (state, title string, epoch int, err error) {
-	err = tx.QueryRow(ctx, `
-		SELECT sm.state, sm.title, e.number FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
-		WHERE sm.self_module_id = $1::uuid FOR UPDATE OF sm`, id).Scan(&state, &title, &epoch)
+func locked(ctx context.Context, tx pgx.Tx, now time.Time, id string) (state, title string, epoch int, err error) {
+	var epochID string
+	if err = tx.QueryRow(ctx, `
+		SELECT sm.state, sm.title, e.number, e.epoch_id::text FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
+		WHERE sm.self_module_id = $1::uuid FOR UPDATE OF sm`, id).Scan(&state, &title, &epoch, &epochID); err != nil {
+		return "", "", 0, err
+	}
+	// Like a proposal, a revision and a decision take no epoch that is over.
+	e, err := epochOf(ctx, tx, now, epochID)
+	if err == nil && e.StatusAt(now).State == catalog.Done {
+		err = status.Error(codes.FailedPrecondition, "epoch_over")
+	}
 	return state, title, epoch, err
+}
+
+// selfClashes lists the pending, requested and confirmed choices of the student's plan in the epoch that
+// overlap the window of a self module in real time (touching ends do not overlap).
+func selfClashes(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, m *epochsv1.SelfModule) ([]*epochsv1.SelfClash, error) {
+	if m.Fields.Weekday == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT mo.title || coalesce(' · ' || o.group_label, ''), o.weekday,
+		       to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI')
+		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules mo ON mo.module_id = o.module_id
+		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
+		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED')
+		  AND o.weekday = $3 AND coalesce(o.starts_at, fw.starts_at) < $5::time AND $4::time < coalesce(o.ends_at, lw.ends_at)
+		ORDER BY coalesce(o.starts_at, fw.starts_at), mo.title`, m.StudentId, m.EpochId, m.Fields.Weekday, m.StartsAt, m.EndsAt)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.SelfClash, error) {
+		var c epochsv1.SelfClash
+		return &c, r.Scan(&c.Title, &c.Weekday, &c.StartsAt, &c.EndsAt)
+	})
 }
 
 // ResubmitSelfModule changes a self module the coach sent back and resubmits it.
@@ -324,7 +359,7 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 		if err := checkSelfWindow(ctx, tx, req.GetFields()); err != nil {
 			return err
 		}
-		state, _, epoch, err := locked(ctx, tx, req.GetId())
+		state, _, epoch, err := locked(ctx, tx, now, req.GetId())
 		if err != nil {
 			return err
 		}
@@ -377,7 +412,7 @@ func (c *SelfModuleService) DecideSelfModule(ctx context.Context, req *epochsv1.
 		if !ok {
 			return status.Error(codes.PermissionDenied, "self_module")
 		}
-		state, title, epoch, err := locked(ctx, tx, req.GetId())
+		state, title, epoch, err := locked(ctx, tx, now, req.GetId())
 		if err != nil {
 			return err
 		}
@@ -397,7 +432,13 @@ func (c *SelfModuleService) DecideSelfModule(ctx context.Context, req *epochsv1.
 		if err := c.tell(ctx, tx, p, now, student, req.GetId(), kind, title, epoch, comment, true); err != nil {
 			return err
 		}
-		out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId())
+		if out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId()); err != nil {
+			return err
+		}
+		// An approved self module in a window other choices hold is the warning CLASH: said, never a block.
+		if req.GetApprove() {
+			out.ClashWith, err = selfClashes(ctx, tx, out.SelfModule)
+		}
 		return err
 	})
 	if err != nil {
@@ -493,6 +534,9 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 	}
 	if out.CanDecide, err = decidesFor(ctx, s.pool, now, p, m.StudentId); err != nil {
 		return nil, s.done("reading the right to decide", err)
+	}
+	if out.ClashWith, err = selfClashes(ctx, s.pool, m); err != nil {
+		return nil, s.done("reading the clashes", err)
 	}
 	return out, nil
 }

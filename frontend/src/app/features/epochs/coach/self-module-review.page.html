@@ -88,6 +88,9 @@
           <div class="sk-meter"><span [style.width.%]="withPercent()"></span></div>
         </div>
         <p class="sk-xs sk-muted sk-m0" data-e2e="review.effect.note">{{ note() }}</p>
+        @if (clash()) {
+          <p class="sk-sm sk-m0" data-e2e="review.clash"><sk-icon name="alert" /> {{ clash() }}</p>
+        }
       </section>
 
       <section class="sk-card sk-vstack" aria-labelledby="sr-decide" data-e2e="review.decide">

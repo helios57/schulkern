@@ -375,7 +375,10 @@ type GetSelfModuleResponse struct {
 	// without a login, the school admin.
 	CanAct bool `protobuf:"varint,11,opt,name=can_act,json=canAct,proto3" json:"can_act,omitempty"`
 	// The caller may decide a PROPOSED self module: the coach of the day, the school admin.
-	CanDecide     bool `protobuf:"varint,12,opt,name=can_decide,json=canDecide,proto3" json:"can_decide,omitempty"`
+	CanDecide bool `protobuf:"varint,12,opt,name=can_decide,json=canDecide,proto3" json:"can_decide,omitempty"`
+	// The student's choices (pending, requested or confirmed) that overlap the window of the self module: the
+	// warning CLASH (ADR-23), shown to the coach before and after the approval. Empty without a window.
+	ClashWith     []*SelfClash `protobuf:"bytes,13,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -494,6 +497,82 @@ func (x *GetSelfModuleResponse) GetCanDecide() bool {
 	return false
 }
 
+func (x *GetSelfModuleResponse) GetClashWith() []*SelfClash {
+	if x != nil {
+		return x.ClashWith
+	}
+	return nil
+}
+
+// A choice of the plan that overlaps the window of a self module, with its real times.
+type SelfClash struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Weekday       int32                  `protobuf:"varint,2,opt,name=weekday,proto3" json:"weekday,omitempty"`
+	StartsAt      string                 `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	EndsAt        string                 `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SelfClash) Reset() {
+	*x = SelfClash{}
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SelfClash) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SelfClash) ProtoMessage() {}
+
+func (x *SelfClash) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SelfClash.ProtoReflect.Descriptor instead.
+func (*SelfClash) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SelfClash) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SelfClash) GetWeekday() int32 {
+	if x != nil {
+		return x.Weekday
+	}
+	return 0
+}
+
+func (x *SelfClash) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
+	}
+	return ""
+}
+
+func (x *SelfClash) GetEndsAt() string {
+	if x != nil {
+		return x.EndsAt
+	}
+	return ""
+}
+
 type ProposeSelfModuleRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
@@ -508,7 +587,7 @@ type ProposeSelfModuleRequest struct {
 
 func (x *ProposeSelfModuleRequest) Reset() {
 	*x = ProposeSelfModuleRequest{}
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -520,7 +599,7 @@ func (x *ProposeSelfModuleRequest) String() string {
 func (*ProposeSelfModuleRequest) ProtoMessage() {}
 
 func (x *ProposeSelfModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -533,7 +612,7 @@ func (x *ProposeSelfModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeSelfModuleRequest.ProtoReflect.Descriptor instead.
 func (*ProposeSelfModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ProposeSelfModuleRequest) GetIdempotencyKey() string {
@@ -573,7 +652,7 @@ type ProposeSelfModuleResponse struct {
 
 func (x *ProposeSelfModuleResponse) Reset() {
 	*x = ProposeSelfModuleResponse{}
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -585,7 +664,7 @@ func (x *ProposeSelfModuleResponse) String() string {
 func (*ProposeSelfModuleResponse) ProtoMessage() {}
 
 func (x *ProposeSelfModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -598,7 +677,7 @@ func (x *ProposeSelfModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeSelfModuleResponse.ProtoReflect.Descriptor instead.
 func (*ProposeSelfModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ProposeSelfModuleResponse) GetSelfModule() *SelfModule {
@@ -619,7 +698,7 @@ type ResubmitSelfModuleRequest struct {
 
 func (x *ResubmitSelfModuleRequest) Reset() {
 	*x = ResubmitSelfModuleRequest{}
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -631,7 +710,7 @@ func (x *ResubmitSelfModuleRequest) String() string {
 func (*ResubmitSelfModuleRequest) ProtoMessage() {}
 
 func (x *ResubmitSelfModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -644,7 +723,7 @@ func (x *ResubmitSelfModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResubmitSelfModuleRequest.ProtoReflect.Descriptor instead.
 func (*ResubmitSelfModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ResubmitSelfModuleRequest) GetIdempotencyKey() string {
@@ -677,7 +756,7 @@ type ResubmitSelfModuleResponse struct {
 
 func (x *ResubmitSelfModuleResponse) Reset() {
 	*x = ResubmitSelfModuleResponse{}
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -689,7 +768,7 @@ func (x *ResubmitSelfModuleResponse) String() string {
 func (*ResubmitSelfModuleResponse) ProtoMessage() {}
 
 func (x *ResubmitSelfModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -702,7 +781,7 @@ func (x *ResubmitSelfModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResubmitSelfModuleResponse.ProtoReflect.Descriptor instead.
 func (*ResubmitSelfModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ResubmitSelfModuleResponse) GetSelfModule() *SelfModule {
@@ -725,7 +804,7 @@ type DecideSelfModuleRequest struct {
 
 func (x *DecideSelfModuleRequest) Reset() {
 	*x = DecideSelfModuleRequest{}
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -737,7 +816,7 @@ func (x *DecideSelfModuleRequest) String() string {
 func (*DecideSelfModuleRequest) ProtoMessage() {}
 
 func (x *DecideSelfModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -750,7 +829,7 @@ func (x *DecideSelfModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideSelfModuleRequest.ProtoReflect.Descriptor instead.
 func (*DecideSelfModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DecideSelfModuleRequest) GetIdempotencyKey() string {
@@ -782,15 +861,17 @@ func (x *DecideSelfModuleRequest) GetComment() string {
 }
 
 type DecideSelfModuleResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SelfModule    *SelfModule            `protobuf:"bytes,1,opt,name=self_module,json=selfModule,proto3" json:"self_module,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	SelfModule *SelfModule            `protobuf:"bytes,1,opt,name=self_module,json=selfModule,proto3" json:"self_module,omitempty"`
+	// The choices the approved self module now clashes with; the decision is made all the same (a warning, never a block).
+	ClashWith     []*SelfClash `protobuf:"bytes,2,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DecideSelfModuleResponse) Reset() {
 	*x = DecideSelfModuleResponse{}
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -802,7 +883,7 @@ func (x *DecideSelfModuleResponse) String() string {
 func (*DecideSelfModuleResponse) ProtoMessage() {}
 
 func (x *DecideSelfModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -815,12 +896,19 @@ func (x *DecideSelfModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideSelfModuleResponse.ProtoReflect.Descriptor instead.
 func (*DecideSelfModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DecideSelfModuleResponse) GetSelfModule() *SelfModule {
 	if x != nil {
 		return x.SelfModule
+	}
+	return nil
+}
+
+func (x *DecideSelfModuleResponse) GetClashWith() []*SelfClash {
+	if x != nil {
+		return x.ClashWith
 	}
 	return nil
 }
@@ -837,7 +925,7 @@ type PendingSelfModule struct {
 
 func (x *PendingSelfModule) Reset() {
 	*x = PendingSelfModule{}
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -849,7 +937,7 @@ func (x *PendingSelfModule) String() string {
 func (*PendingSelfModule) ProtoMessage() {}
 
 func (x *PendingSelfModule) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_self_modules_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -862,7 +950,7 @@ func (x *PendingSelfModule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PendingSelfModule.ProtoReflect.Descriptor instead.
 func (*PendingSelfModule) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PendingSelfModule) GetSelfModule() *SelfModule {
@@ -918,7 +1006,7 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"decided_at\x18\f \x01(\tR\tdecidedAt\x12)\n" +
 	"\x10decision_comment\x18\r \x01(\tR\x0fdecisionComment\"&\n" +
 	"\x14GetSelfModuleRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xe5\x03\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xa4\x04\n" +
 	"\x15GetSelfModuleResponse\x12@\n" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
 	"selfModule\x12!\n" +
@@ -937,7 +1025,14 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	" \x01(\x05R\rminimumTenths\x12\x17\n" +
 	"\acan_act\x18\v \x01(\bR\x06canAct\x12\x1d\n" +
 	"\n" +
-	"can_decide\x18\f \x01(\bR\tcanDecide\"\xbc\x01\n" +
+	"can_decide\x18\f \x01(\bR\tcanDecide\x12=\n" +
+	"\n" +
+	"clash_with\x18\r \x03(\v2\x1e.schulkern.epochs.v1.SelfClashR\tclashWith\"q\n" +
+	"\tSelfClash\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x18\n" +
+	"\aweekday\x18\x02 \x01(\x05R\aweekday\x12\x1b\n" +
+	"\tstarts_at\x18\x03 \x01(\tR\bstartsAt\x12\x17\n" +
+	"\aends_at\x18\x04 \x01(\tR\x06endsAt\"\xbc\x01\n" +
 	"\x18ProposeSelfModuleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -958,10 +1053,12 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x18\n" +
 	"\aapprove\x18\x03 \x01(\bR\aapprove\x12\x18\n" +
-	"\acomment\x18\x04 \x01(\tR\acomment\"\\\n" +
+	"\acomment\x18\x04 \x01(\tR\acomment\"\x9b\x01\n" +
 	"\x18DecideSelfModuleResponse\x12@\n" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
-	"selfModule\"\x97\x01\n" +
+	"selfModule\x12=\n" +
+	"\n" +
+	"clash_with\x18\x02 \x03(\v2\x1e.schulkern.epochs.v1.SelfClashR\tclashWith\"\x97\x01\n" +
 	"\x11PendingSelfModule\x12@\n" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
 	"selfModule\x12!\n" +
@@ -992,49 +1089,52 @@ func file_schulkern_epochs_v1_self_modules_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_self_modules_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_self_modules_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_schulkern_epochs_v1_self_modules_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_schulkern_epochs_v1_self_modules_proto_goTypes = []any{
 	(SelfModuleState)(0),               // 0: schulkern.epochs.v1.SelfModuleState
 	(*SelfModuleFields)(nil),           // 1: schulkern.epochs.v1.SelfModuleFields
 	(*SelfModule)(nil),                 // 2: schulkern.epochs.v1.SelfModule
 	(*GetSelfModuleRequest)(nil),       // 3: schulkern.epochs.v1.GetSelfModuleRequest
 	(*GetSelfModuleResponse)(nil),      // 4: schulkern.epochs.v1.GetSelfModuleResponse
-	(*ProposeSelfModuleRequest)(nil),   // 5: schulkern.epochs.v1.ProposeSelfModuleRequest
-	(*ProposeSelfModuleResponse)(nil),  // 6: schulkern.epochs.v1.ProposeSelfModuleResponse
-	(*ResubmitSelfModuleRequest)(nil),  // 7: schulkern.epochs.v1.ResubmitSelfModuleRequest
-	(*ResubmitSelfModuleResponse)(nil), // 8: schulkern.epochs.v1.ResubmitSelfModuleResponse
-	(*DecideSelfModuleRequest)(nil),    // 9: schulkern.epochs.v1.DecideSelfModuleRequest
-	(*DecideSelfModuleResponse)(nil),   // 10: schulkern.epochs.v1.DecideSelfModuleResponse
-	(*PendingSelfModule)(nil),          // 11: schulkern.epochs.v1.PendingSelfModule
-	(*v1.LocalDate)(nil),               // 12: schulkern.common.v1.LocalDate
-	(*Epoch)(nil),                      // 13: schulkern.epochs.v1.Epoch
+	(*SelfClash)(nil),                  // 5: schulkern.epochs.v1.SelfClash
+	(*ProposeSelfModuleRequest)(nil),   // 6: schulkern.epochs.v1.ProposeSelfModuleRequest
+	(*ProposeSelfModuleResponse)(nil),  // 7: schulkern.epochs.v1.ProposeSelfModuleResponse
+	(*ResubmitSelfModuleRequest)(nil),  // 8: schulkern.epochs.v1.ResubmitSelfModuleRequest
+	(*ResubmitSelfModuleResponse)(nil), // 9: schulkern.epochs.v1.ResubmitSelfModuleResponse
+	(*DecideSelfModuleRequest)(nil),    // 10: schulkern.epochs.v1.DecideSelfModuleRequest
+	(*DecideSelfModuleResponse)(nil),   // 11: schulkern.epochs.v1.DecideSelfModuleResponse
+	(*PendingSelfModule)(nil),          // 12: schulkern.epochs.v1.PendingSelfModule
+	(*v1.LocalDate)(nil),               // 13: schulkern.common.v1.LocalDate
+	(*Epoch)(nil),                      // 14: schulkern.epochs.v1.Epoch
 }
 var file_schulkern_epochs_v1_self_modules_proto_depIdxs = []int32{
 	1,  // 0: schulkern.epochs.v1.SelfModule.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
 	0,  // 1: schulkern.epochs.v1.SelfModule.state:type_name -> schulkern.epochs.v1.SelfModuleState
-	12, // 2: schulkern.epochs.v1.SelfModule.submitted_on:type_name -> schulkern.common.v1.LocalDate
-	12, // 3: schulkern.epochs.v1.SelfModule.decided_on:type_name -> schulkern.common.v1.LocalDate
+	13, // 2: schulkern.epochs.v1.SelfModule.submitted_on:type_name -> schulkern.common.v1.LocalDate
+	13, // 3: schulkern.epochs.v1.SelfModule.decided_on:type_name -> schulkern.common.v1.LocalDate
 	2,  // 4: schulkern.epochs.v1.GetSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	13, // 5: schulkern.epochs.v1.GetSelfModuleResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	1,  // 6: schulkern.epochs.v1.ProposeSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
-	2,  // 7: schulkern.epochs.v1.ProposeSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	1,  // 8: schulkern.epochs.v1.ResubmitSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
-	2,  // 9: schulkern.epochs.v1.ResubmitSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	2,  // 10: schulkern.epochs.v1.DecideSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	2,  // 11: schulkern.epochs.v1.PendingSelfModule.self_module:type_name -> schulkern.epochs.v1.SelfModule
-	3,  // 12: schulkern.epochs.v1.SelfModuleService.GetSelfModule:input_type -> schulkern.epochs.v1.GetSelfModuleRequest
-	5,  // 13: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:input_type -> schulkern.epochs.v1.ProposeSelfModuleRequest
-	7,  // 14: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:input_type -> schulkern.epochs.v1.ResubmitSelfModuleRequest
-	9,  // 15: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:input_type -> schulkern.epochs.v1.DecideSelfModuleRequest
-	4,  // 16: schulkern.epochs.v1.SelfModuleService.GetSelfModule:output_type -> schulkern.epochs.v1.GetSelfModuleResponse
-	6,  // 17: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:output_type -> schulkern.epochs.v1.ProposeSelfModuleResponse
-	8,  // 18: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:output_type -> schulkern.epochs.v1.ResubmitSelfModuleResponse
-	10, // 19: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:output_type -> schulkern.epochs.v1.DecideSelfModuleResponse
-	16, // [16:20] is the sub-list for method output_type
-	12, // [12:16] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	14, // 5: schulkern.epochs.v1.GetSelfModuleResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	5,  // 6: schulkern.epochs.v1.GetSelfModuleResponse.clash_with:type_name -> schulkern.epochs.v1.SelfClash
+	1,  // 7: schulkern.epochs.v1.ProposeSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
+	2,  // 8: schulkern.epochs.v1.ProposeSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	1,  // 9: schulkern.epochs.v1.ResubmitSelfModuleRequest.fields:type_name -> schulkern.epochs.v1.SelfModuleFields
+	2,  // 10: schulkern.epochs.v1.ResubmitSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	2,  // 11: schulkern.epochs.v1.DecideSelfModuleResponse.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	5,  // 12: schulkern.epochs.v1.DecideSelfModuleResponse.clash_with:type_name -> schulkern.epochs.v1.SelfClash
+	2,  // 13: schulkern.epochs.v1.PendingSelfModule.self_module:type_name -> schulkern.epochs.v1.SelfModule
+	3,  // 14: schulkern.epochs.v1.SelfModuleService.GetSelfModule:input_type -> schulkern.epochs.v1.GetSelfModuleRequest
+	6,  // 15: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:input_type -> schulkern.epochs.v1.ProposeSelfModuleRequest
+	8,  // 16: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:input_type -> schulkern.epochs.v1.ResubmitSelfModuleRequest
+	10, // 17: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:input_type -> schulkern.epochs.v1.DecideSelfModuleRequest
+	4,  // 18: schulkern.epochs.v1.SelfModuleService.GetSelfModule:output_type -> schulkern.epochs.v1.GetSelfModuleResponse
+	7,  // 19: schulkern.epochs.v1.SelfModuleService.ProposeSelfModule:output_type -> schulkern.epochs.v1.ProposeSelfModuleResponse
+	9,  // 20: schulkern.epochs.v1.SelfModuleService.ResubmitSelfModule:output_type -> schulkern.epochs.v1.ResubmitSelfModuleResponse
+	11, // 21: schulkern.epochs.v1.SelfModuleService.DecideSelfModule:output_type -> schulkern.epochs.v1.DecideSelfModuleResponse
+	18, // [18:22] is the sub-list for method output_type
+	14, // [14:18] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_self_modules_proto_init() }
@@ -1049,7 +1149,7 @@ func file_schulkern_epochs_v1_self_modules_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_self_modules_proto_rawDesc), len(file_schulkern_epochs_v1_self_modules_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -55,7 +55,8 @@ type SelfModuleServiceClient interface {
 	ResubmitSelfModule(ctx context.Context, in *ResubmitSelfModuleRequest, opts ...grpc.CallOption) (*ResubmitSelfModuleResponse, error)
 	// Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
 	// required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
-	// FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting.
+	// FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting. A resubmission and a decision
+	// for an epoch that is over are FAILED_PRECONDITION "epoch_over", like a proposal.
 	DecideSelfModule(ctx context.Context, in *DecideSelfModuleRequest, opts ...grpc.CallOption) (*DecideSelfModuleResponse, error)
 }
 
@@ -130,7 +131,8 @@ type SelfModuleServiceServer interface {
 	ResubmitSelfModule(context.Context, *ResubmitSelfModuleRequest) (*ResubmitSelfModuleResponse, error)
 	// Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
 	// required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
-	// FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting.
+	// FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting. A resubmission and a decision
+	// for an epoch that is over are FAILED_PRECONDITION "epoch_over", like a proposal.
 	DecideSelfModule(context.Context, *DecideSelfModuleRequest) (*DecideSelfModuleResponse, error)
 	mustEmbedUnimplementedSelfModuleServiceServer()
 }

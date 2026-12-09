@@ -9,7 +9,7 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { tenths } from '../plan/plan';
 import { SelfModuleApi } from '../plan/self-module.api';
-import { date } from '../teacher/offering-labels';
+import { DAYS, date } from '../teacher/offering-labels';
 import { initials } from './coach';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -123,6 +123,22 @@ export class SelfModuleReviewPage {
           total: tenths(this.data()?.totalTenths ?? 0, this.decimal()),
         }),
   );
+  /** *Zeitfenster schon belegt: Theater (Do 11:00–12:00)*: the choices of the plan the window clashes with (ADR-23: a warning). */
+  protected readonly clash = computed(() => {
+    const list = this.data()?.clashWith ?? [];
+    return list.length === 0
+      ? ''
+      : `${this.i18n.t('plan.search.clash')} ${list
+          .map((c) =>
+            this.i18n.t('plan.clash.item', {
+              title: c.title,
+              day: this.i18n.t(DAYS[c.weekday - 1]!),
+              start: c.startsAt,
+              end: c.endsAt,
+            }),
+          )
+          .join(', ')}`;
+  });
   protected readonly initials = computed(() => initials(this.data()?.studentName ?? ''));
   protected readonly decidedAt = computed(() => `${date(this.sm()?.decidedOn, true)}, ${this.sm()?.decidedAt ?? ''}`);
 

@@ -222,11 +222,11 @@ export class MyWeekPage {
     return state ? this.i18n.t(WEEK_STATE_KEY[state]) : '';
   }
 
-  /** "Thema: Vogelhaus · Werkraum · Lukas Meier", with "bis 15:45" in front for *Als Nächstes*. */
+  /** "Thema: Vogelhaus · Werkraum · Lukas Meier", with "bis 15:45" after the topic for *Als Nächstes*. */
   protected meta(o: Offering, until = false): string {
     return [
-      ...(until && o.endsAt ? [this.i18n.t('plan.until', { time: o.endsAt })] : []),
       ...(o.fields?.topic ? [this.i18n.t('plan.topic', { topic: o.fields.topic })] : []),
+      ...(until && o.endsAt ? [this.i18n.t('plan.until', { time: o.endsAt })] : []),
       o.roomName,
       o.teacherNames.join(', '),
     ]

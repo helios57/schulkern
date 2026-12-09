@@ -485,3 +485,56 @@ func TestSelfModule_failures(t *testing.T) {
 		t.Errorf("the week without a database: %v", err)
 	}
 }
+
+// ADR-23: approving a self module into a window the student's choices hold is said as a warning to the coach and
+// done all the same; the other direction (a pick into an approved one's window) is the CLASH of the planner. A
+// proposal holds no window until it is approved. Touching ends do not clash.
+func TestSelfModule_clashOnApproval(t *testing.T) {
+	w := newSelfWorld(t)
+	film := w.offer("Theater", 4, 3, 3, 0, true)
+	if _, err := w.enrol(w.noraCtx, film, ""); err != nil {
+		t.Fatal(err)
+	}
+	sm, err := w.propose(w.noraCtx, "", fields("Kurzfilm", 20, 4, 3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := w.self.GetSelfModule(w.lukasCtx, &epochsv1.GetSelfModuleRequest{Id: sm.Id})
+	if err != nil || len(got.ClashWith) != 1 || got.ClashWith[0].Title != "Theater" || got.ClashWith[0].StartsAt != "11:00" || got.ClashWith[0].Weekday != 4 {
+		t.Fatalf("the warning before the decision: %v %v", got.GetClashWith(), err)
+	}
+	done, err := w.self.DecideSelfModule(w.lukasCtx, &epochsv1.DecideSelfModuleRequest{IdempotencyKey: key(), Id: sm.Id, Approve: true})
+	if err != nil || done.SelfModule.State != epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED || len(done.ClashWith) != 1 {
+		t.Fatalf("approved with the warning: %v %v", done, err)
+	}
+	// A revision request says nothing about clashes; a window next to the choice (W2 ends at 10:45) clashes with nothing.
+	next, err := w.propose(w.noraCtx, "", fields("Daneben", 10, 4, 2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done, err = w.self.DecideSelfModule(w.lukasCtx, &epochsv1.DecideSelfModuleRequest{IdempotencyKey: key(), Id: next.Id, Approve: true}); err != nil || len(done.ClashWith) != 0 {
+		t.Fatalf("touching ends: %v %v", done, err)
+	}
+	// Without a window there is nothing to clash with.
+	bare, _ := w.propose(w.noraCtx, "", fields("Frei", 10, 0, 0))
+	if got, err := w.self.GetSelfModule(w.lukasCtx, &epochsv1.GetSelfModuleRequest{Id: bare.Id}); err != nil || len(got.ClashWith) != 0 {
+		t.Fatalf("no window: %v %v", got.GetClashWith(), err)
+	}
+}
+
+// A resubmission and a decision take no epoch that is over, like a proposal.
+func TestSelfModule_epochOver(t *testing.T) {
+	w := newSelfWorld(t)
+	waiting, _ := w.propose(w.noraCtx, "", fields("Wartet", 10, 0, 0))
+	back, _ := w.propose(w.noraCtx, "", fields("Zurück", 10, 0, 0))
+	if _, err := w.decide(w.lukasCtx, back.Id, false, "Mehr."); err != nil {
+		t.Fatal(err)
+	}
+	w.clock.Set(time.Date(2027, 3, 1, 10, 0, 0, 0, clock.Zurich))
+	if _, err := w.decide(w.lukasCtx, waiting.Id, true, ""); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "epoch_over") {
+		t.Errorf("deciding after the epoch: %v", err)
+	}
+	if _, err := w.self.ResubmitSelfModule(w.noraCtx, &epochsv1.ResubmitSelfModuleRequest{IdempotencyKey: key(), Id: back.Id, Fields: fields("Zurück", 10, 0, 0)}); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "epoch_over") {
+		t.Errorf("resubmitting after the epoch: %v", err)
+	}
+}

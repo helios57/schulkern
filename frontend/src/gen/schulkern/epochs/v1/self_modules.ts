@@ -130,6 +130,19 @@ export interface GetSelfModuleResponse {
   canAct: boolean;
   /** The caller may decide a PROPOSED self module: the coach of the day, the school admin. */
   canDecide: boolean;
+  /**
+   * The student's choices (pending, requested or confirmed) that overlap the window of the self module: the
+   * warning CLASH (ADR-23), shown to the coach before and after the approval. Empty without a window.
+   */
+  clashWith: SelfClash[];
+}
+
+/** A choice of the plan that overlaps the window of a self module, with its real times. */
+export interface SelfClash {
+  title: string;
+  weekday: number;
+  startsAt: string;
+  endsAt: string;
 }
 
 export interface ProposeSelfModuleRequest {
@@ -164,7 +177,11 @@ export interface DecideSelfModuleRequest {
 }
 
 export interface DecideSelfModuleResponse {
-  selfModule: SelfModule | undefined;
+  selfModule:
+    | SelfModule
+    | undefined;
+  /** The choices the approved self module now clashes with; the decision is made all the same (a warning, never a block). */
+  clashWith: SelfClash[];
 }
 
 /** A proposal waiting for the coach, in the teacher's week (TeacherService.GetTeacherWeek). */
@@ -729,6 +746,7 @@ function createBaseGetSelfModuleResponse(): GetSelfModuleResponse {
     minimumTenths: 0,
     canAct: false,
     canDecide: false,
+    clashWith: [],
   };
 }
 
@@ -769,6 +787,9 @@ export const GetSelfModuleResponse: MessageFns<GetSelfModuleResponse> = {
     }
     if (message.canDecide !== false) {
       writer.uint32(96).bool(message.canDecide);
+    }
+    for (const v of message.clashWith) {
+      SelfClash.encode(v!, writer.uint32(106).fork()).join();
     }
     return writer;
   },
@@ -882,6 +903,14 @@ export const GetSelfModuleResponse: MessageFns<GetSelfModuleResponse> = {
             message.canDecide = reader.bool();
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.clashWith.push(SelfClash.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -952,6 +981,11 @@ export const GetSelfModuleResponse: MessageFns<GetSelfModuleResponse> = {
         : isSet(object.can_decide)
         ? globalThis.Boolean(object.can_decide)
         : false,
+      clashWith: globalThis.Array.isArray(object?.clashWith)
+        ? object.clashWith.map((e: any) => SelfClash.fromJSON(e))
+        : globalThis.Array.isArray(object?.clash_with)
+        ? object.clash_with.map((e: any) => SelfClash.fromJSON(e))
+        : [],
     };
   },
 
@@ -993,6 +1027,9 @@ export const GetSelfModuleResponse: MessageFns<GetSelfModuleResponse> = {
     if (message.canDecide !== false) {
       obj.canDecide = message.canDecide;
     }
+    if (message.clashWith?.length) {
+      obj.clashWith = message.clashWith.map((e) => SelfClash.toJSON(e));
+    }
     return obj;
   },
 
@@ -1015,6 +1052,132 @@ export const GetSelfModuleResponse: MessageFns<GetSelfModuleResponse> = {
     message.minimumTenths = object.minimumTenths ?? 0;
     message.canAct = object.canAct ?? false;
     message.canDecide = object.canDecide ?? false;
+    message.clashWith = object.clashWith?.map((e) => SelfClash.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSelfClash(): SelfClash {
+  return { title: "", weekday: 0, startsAt: "", endsAt: "" };
+}
+
+export const SelfClash: MessageFns<SelfClash> = {
+  encode(message: SelfClash, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(16).int32(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(26).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(34).string(message.endsAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SelfClash {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSelfClash();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SelfClash {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+    };
+  },
+
+  toJSON(message: SelfClash): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SelfClash>): SelfClash {
+    return SelfClash.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SelfClash>): SelfClash {
+    const message = createBaseSelfClash();
+    message.title = object.title ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
     return message;
   },
 };
@@ -1529,13 +1692,16 @@ export const DecideSelfModuleRequest: MessageFns<DecideSelfModuleRequest> = {
 };
 
 function createBaseDecideSelfModuleResponse(): DecideSelfModuleResponse {
-  return { selfModule: undefined };
+  return { selfModule: undefined, clashWith: [] };
 }
 
 export const DecideSelfModuleResponse: MessageFns<DecideSelfModuleResponse> = {
   encode(message: DecideSelfModuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.selfModule !== undefined) {
       SelfModule.encode(message.selfModule, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.clashWith) {
+      SelfClash.encode(v!, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -1561,6 +1727,14 @@ export const DecideSelfModuleResponse: MessageFns<DecideSelfModuleResponse> = {
             message.selfModule = SelfModule.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.clashWith.push(SelfClash.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1580,6 +1754,11 @@ export const DecideSelfModuleResponse: MessageFns<DecideSelfModuleResponse> = {
         : isSet(object.self_module)
         ? SelfModule.fromJSON(object.self_module)
         : undefined,
+      clashWith: globalThis.Array.isArray(object?.clashWith)
+        ? object.clashWith.map((e: any) => SelfClash.fromJSON(e))
+        : globalThis.Array.isArray(object?.clash_with)
+        ? object.clash_with.map((e: any) => SelfClash.fromJSON(e))
+        : [],
     };
   },
 
@@ -1587,6 +1766,9 @@ export const DecideSelfModuleResponse: MessageFns<DecideSelfModuleResponse> = {
     const obj: any = {};
     if (message.selfModule !== undefined) {
       obj.selfModule = SelfModule.toJSON(message.selfModule);
+    }
+    if (message.clashWith?.length) {
+      obj.clashWith = message.clashWith.map((e) => SelfClash.toJSON(e));
     }
     return obj;
   },
@@ -1599,6 +1781,7 @@ export const DecideSelfModuleResponse: MessageFns<DecideSelfModuleResponse> = {
     message.selfModule = (object.selfModule !== undefined && object.selfModule !== null)
       ? SelfModule.fromPartial(object.selfModule)
       : undefined;
+    message.clashWith = object.clashWith?.map((e) => SelfClash.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1771,7 +1954,8 @@ export const SelfModuleServiceDefinition = {
     /**
      * Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
      * required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
-     * FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting.
+     * FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting. A resubmission and a decision
+     * for an epoch that is over are FAILED_PRECONDITION "epoch_over", like a proposal.
      */
     decideSelfModule: {
       name: "DecideSelfModule",

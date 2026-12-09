@@ -56,6 +56,15 @@ func (Effects) Impact(ctx context.Context, db settings.Querier, changes []settin
 		if out[i].Offerings, out[i].Enrolments, err = scanCounts(rows); err != nil {
 			return nil, err
 		}
+		// A self module in the window counts like an enrolment: a student whose week it shapes (slice 2D.1).
+		var selfs int
+		if err := db.QueryRow(ctx, `
+			SELECT count(*)::integer FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
+			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3`,
+			catalog.Day(now), c.Weekday, c.Position).Scan(&selfs); err != nil {
+			return nil, fmt.Errorf("offerings: counting the self modules of a window: %w", err)
+		}
+		out[i].Enrolments += selfs
 	}
 	return out, nil
 }
@@ -98,6 +107,18 @@ func (Effects) Changed(ctx context.Context, tx settings.Querier, changes []setti
 		if err != nil {
 			return err
 		}
+		// The students whose self module holds the window, in every state: her circle and coach are told too.
+		rows, err = tx.Query(ctx, `
+			SELECT DISTINCT sm.student_id::text FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
+			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3`, today, c.Weekday, c.Position)
+		if err != nil {
+			return err
+		}
+		withSelf, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		students = append(students, withSelf...)
 		for _, st := range students {
 			if _, ok := circles[st]; !ok {
 				if circles[st], err = catalog.CircleOf(ctx, tx, today, st); err != nil {

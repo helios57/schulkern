@@ -16,7 +16,9 @@ import (
 // subject. Every offering counts for rooms and for the integrity of a time window, also a cancelled one
 // and one of an ended epoch, since it still shows its room and its time; the banner and the notice of a
 // change of a window's time count only the offerings that are not cancelled in an epoch that is not over
-// (windows.go).
+// (windows.go). A self module that holds a window (slice 2D.1) is a use like an offering, in every state
+// (a proposal names its window too): it counts for the integrity of the window always, and for the banner,
+// the impact and the notice while its epoch is not over.
 type Usage struct{}
 
 // ListUses counts the uses in db (the settings' transaction or pool).
@@ -42,6 +44,16 @@ func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
 		JOIN epochs e ON e.epoch_id = o.epoch_id
 		WHERE `+open+`
+		GROUP BY w.time_window_id
+		UNION ALL
+		SELECT 'selfwindow', w.time_window_id::text, count(*)::integer
+		FROM time_windows w JOIN self_modules sm ON sm.weekday = w.weekday AND sm.window_position = w.position
+		GROUP BY w.time_window_id
+		UNION ALL
+		SELECT 'selfopen', w.time_window_id::text, count(*)::integer
+		FROM time_windows w JOIN self_modules sm ON sm.weekday = w.weekday AND sm.window_position = w.position
+		JOIN epochs e ON e.epoch_id = sm.epoch_id
+		WHERE upper(e.active_period) > $1::date
 		GROUP BY w.time_window_id`, catalog.Day(now))
 	if err != nil {
 		return settings.Uses{}, fmt.Errorf("offerings: counting the uses of the settings: %w", err)
@@ -58,6 +70,11 @@ func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (
 			out.WindowOpen[id] = n
 		case "enrolments":
 			out.WindowEnrolments[id] = n
+		case "selfwindow":
+			out.Windows[id] += n
+		case "selfopen":
+			out.WindowOpen[id] += n
+			out.WindowEnrolments[id] += n
 		default:
 			out.Windows[id] = n
 		}

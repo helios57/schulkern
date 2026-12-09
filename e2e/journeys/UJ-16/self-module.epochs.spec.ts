@@ -45,6 +45,7 @@ test.describe('UJ-16 the coach decides about a self module', () => {
     await nora.goto(`/plan/self-module/${id}`);
     await expect(nora.getByTestId('self.chip.state')).toHaveText('Vorgeschlagen');
     await nora.goto('/notifications');
+    await expect(nora.getByTestId('notifications.empty')).toBeVisible();
     await expect(nora.getByTestId('notifications.entry')).toHaveCount(0);
 
     // Typing a comment takes the error away; Annehmen needs none.

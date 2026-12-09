@@ -85,6 +85,7 @@ test.describe('UJ-02 a self module with the coach', () => {
 
     // Norah revises the commitments and resubmits; his start gets the proposal again (+1), the review follows.
     await lukas.goto('/');
+    await expect(lukas.getByTestId('week.todo.plans')).toBeVisible();
     await expect(selfTodo).toHaveCount(0);
     await expect(w.nora.getByTestId('self.field.commit')).toHaveValue(FIRST);
     await w.nora.getByTestId('self.field.commit').fill(SECOND);

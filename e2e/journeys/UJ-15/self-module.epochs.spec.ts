@@ -334,7 +334,9 @@ test.describe('UJ-15 the self module of a student', () => {
     await expect(nora.getByTestId('week.next.title')).toHaveText(['Geografie: Alpen · G1', 'Holzwerkstatt II']);
     await expect(nora.getByTestId('week.next.time')).toHaveText(['09:45', '13:30']);
     await expect(nora.getByTestId('week.next.meta').first()).toContainText('Zimmer 4 · Petra Lang');
-    await expect(nora.getByTestId('week.next.meta').last()).toContainText('Werkraum · Lukas Meier');
+    await expect(nora.getByTestId('week.next.meta').last()).toHaveText(
+      'Thema: Vogelhaus · bis 15:45 · Werkraum · Lukas Meier',
+    );
     await expect(nora.getByTestId('week.closing')).toContainText('Abschlusswoche 14.–18.12.');
     await shot('UJ-15.S16', 'MyWeek', nora);
   });

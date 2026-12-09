@@ -32,7 +32,8 @@ service SelfModuleService {
   rpc ResubmitSelfModule(ResubmitSelfModuleRequest) returns (ResubmitSelfModuleResponse);
   // Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
   // required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
-  // FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting.
+  // FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting. A resubmission and a decision
+  // for an epoch that is over are FAILED_PRECONDITION "epoch_over", like a proposal.
   rpc DecideSelfModule(DecideSelfModuleRequest) returns (DecideSelfModuleResponse);
 }
 
@@ -98,6 +99,17 @@ message GetSelfModuleResponse {
   bool can_act = 11;
   // The caller may decide a PROPOSED self module: the coach of the day, the school admin.
   bool can_decide = 12;
+  // The student's choices (pending, requested or confirmed) that overlap the window of the self module: the
+  // warning CLASH (ADR-23), shown to the coach before and after the approval. Empty without a window.
+  repeated SelfClash clash_with = 13;
+}
+
+// A choice of the plan that overlaps the window of a self module, with its real times.
+message SelfClash {
+  string title = 1;
+  int32 weekday = 2;
+  string starts_at = 3;
+  string ends_at = 4;
 }
 
 message ProposeSelfModuleRequest {
@@ -133,6 +145,8 @@ message DecideSelfModuleRequest {
 
 message DecideSelfModuleResponse {
   SelfModule self_module = 1;
+  // The choices the approved self module now clashes with; the decision is made all the same (a warning, never a block).
+  repeated SelfClash clash_with = 2;
 }
 
 // A proposal waiting for the coach, in the teacher's week (TeacherService.GetTeacherWeek).
