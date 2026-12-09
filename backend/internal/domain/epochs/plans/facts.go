@@ -40,7 +40,7 @@ func (Facts) Enrolment(ctx context.Context, db people.Querier, now time.Time) (*
 	if !ok {
 		return nil, errors.New("plans: the people pages need a database with Exec")
 	}
-	e, err := cardEpoch(ctx, c, now)
+	e, list, err := cardEpoch(ctx, c, now)
 	if err != nil || e == nil {
 		return nil, err
 	}
@@ -59,6 +59,13 @@ func (Facts) Enrolment(ctx context.Context, db people.Querier, now time.Time) (*
 		out.Phase = 4
 	case st.State == catalog.Running:
 		out.Phase = 3
+	}
+	// The running epoch is told apart from the epoch being planned.
+	for _, r := range list {
+		if rs := r.StatusAt(now); r.ID != e.ID && rs.State == catalog.Running {
+			out.Running = &corev1.RunningEpoch{EpochNumber: int32(r.Number), FirstDay: day(r.First), LastDay: day(r.Last), ClosingWeek: rs.ClosingWeekNow}
+			break
+		}
 	}
 	err = db.QueryRow(ctx, `
 		SELECT count(*)::integer,
@@ -85,7 +92,7 @@ func (Facts) Plan(ctx context.Context, db people.Querier, now time.Time, student
 	if !ok {
 		return nil, errors.New("plans: the people pages need a database with Exec")
 	}
-	e, err := cardEpoch(ctx, c, now)
+	e, _, err := cardEpoch(ctx, c, now)
 	if err != nil || e == nil {
 		return nil, err
 	}
@@ -140,18 +147,18 @@ func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time,
 }
 
 // cardEpoch is the epoch the dashboard card and the person page look at: the epoch being planned
-// (catalog.Planning); nil when the school year has none.
-func cardEpoch(ctx context.Context, db catalog.DB, now time.Time) (*catalog.Epoch, error) {
+// (catalog.Planning), with the epochs of the school year; nil when the year has none.
+func cardEpoch(ctx context.Context, db catalog.DB, now time.Time) (*catalog.Epoch, []catalog.Epoch, error) {
 	year, ok, err := catalog.YearOf(ctx, db, catalog.Day(now))
 	if err != nil || !ok {
-		return nil, err
+		return nil, nil, err
 	}
 	list, err := catalog.List(ctx, db, year.ID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if e, ok := catalog.Planning(list, now); ok {
-		return &e, nil
+		return &e, list, nil
 	}
-	return nil, nil
+	return nil, nil, nil
 }

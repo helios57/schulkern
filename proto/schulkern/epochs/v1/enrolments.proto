@@ -65,6 +65,10 @@ message GetEnrolmentOverviewResponse {
   PlanReminder reminder = 8;
   // The plans that hold enrolments and are still a draft: with without_plan the students a reminder reaches.
   int32 plans_draft = 9;
+  // What a reminder would reach today: the students with a missing or draft plan of whose family at least one has
+  // an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
+  int32 remindable_students = 10;
+  int32 remindable_coaches = 11;
 }
 
 // A reminder of the plans that are missing: when it went out and how many it reached.

@@ -158,6 +158,9 @@
             <span [style.width.%]="e.percent"></span>
           </div>
         </div>
+        @if (e.running) {
+          <p class="sk-xs sk-muted sk-m0" data-e2e="people.dashboard.epoch.running">{{ e.running }}</p>
+        }
       </section>
     </aside>
   }

@@ -413,7 +413,11 @@ export interface EnrolmentStanding {
   closingLastDay:
     | LocalDate
     | undefined;
-  /** The phase now: 1 enrolment, 2 draw, 3 epoch running, 4 closing week; 0 before the window opens or after the epoch. */
+  /**
+   * The phase of the shown epoch now: 1 enrolment, 2 draw (the window has closed, the epoch has not started), 0 before
+   * its window opens. 3 epoch running and 4 closing week only when no epoch is left to plan: while another epoch is
+   * being planned, the running one is in `running`.
+   */
   phase: number;
   /** The students enrolled today, and how many hold a confirmed plan, a submitted plan, and no plan (none saved or without an active enrolment). */
   students: number;
@@ -422,6 +426,19 @@ export interface EnrolmentStanding {
   withoutPlan: number;
   /** Plans that hold enrolments and are still a draft. */
   draft: number;
+  /** The epoch that runs today when another epoch is being planned; unset otherwise. */
+  running: RunningEpoch | undefined;
+}
+
+/** The epoch that runs while the card shows the one being planned (slice 2C.5; UJ-17.S26). */
+export interface RunningEpoch {
+  epochNumber: number;
+  firstDay: LocalDate | undefined;
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** Whether today is in its closing week. */
+  closingWeek: boolean;
 }
 
 /**
@@ -2488,6 +2505,7 @@ function createBaseEnrolmentStanding(): EnrolmentStanding {
     submitted: 0,
     withoutPlan: 0,
     draft: 0,
+    running: undefined,
   };
 }
 
@@ -2534,6 +2552,9 @@ export const EnrolmentStanding: MessageFns<EnrolmentStanding> = {
     }
     if (message.draft !== 0) {
       writer.uint32(112).int32(message.draft);
+    }
+    if (message.running !== undefined) {
+      RunningEpoch.encode(message.running, writer.uint32(122).fork()).join();
     }
     return writer;
   },
@@ -2663,6 +2684,14 @@ export const EnrolmentStanding: MessageFns<EnrolmentStanding> = {
             message.draft = reader.int32();
             continue;
           }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.running = RunningEpoch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2727,6 +2756,7 @@ export const EnrolmentStanding: MessageFns<EnrolmentStanding> = {
         ? globalThis.Number(object.without_plan)
         : 0,
       draft: isSet(object.draft) ? globalThis.Number(object.draft) : 0,
+      running: isSet(object.running) ? RunningEpoch.fromJSON(object.running) : undefined,
     };
   },
 
@@ -2774,6 +2804,9 @@ export const EnrolmentStanding: MessageFns<EnrolmentStanding> = {
     if (message.draft !== 0) {
       obj.draft = Math.round(message.draft);
     }
+    if (message.running !== undefined) {
+      obj.running = RunningEpoch.toJSON(message.running);
+    }
     return obj;
   },
 
@@ -2808,6 +2841,146 @@ export const EnrolmentStanding: MessageFns<EnrolmentStanding> = {
     message.submitted = object.submitted ?? 0;
     message.withoutPlan = object.withoutPlan ?? 0;
     message.draft = object.draft ?? 0;
+    message.running = (object.running !== undefined && object.running !== null)
+      ? RunningEpoch.fromPartial(object.running)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRunningEpoch(): RunningEpoch {
+  return { epochNumber: 0, firstDay: undefined, lastDay: undefined, closingWeek: false };
+}
+
+export const RunningEpoch: MessageFns<RunningEpoch> = {
+  encode(message: RunningEpoch, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochNumber !== 0) {
+      writer.uint32(8).int32(message.epochNumber);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(18).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(26).fork()).join();
+    }
+    if (message.closingWeek !== false) {
+      writer.uint32(32).bool(message.closingWeek);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RunningEpoch {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRunningEpoch();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.closingWeek = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RunningEpoch {
+    return {
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      closingWeek: isSet(object.closingWeek)
+        ? globalThis.Boolean(object.closingWeek)
+        : isSet(object.closing_week)
+        ? globalThis.Boolean(object.closing_week)
+        : false,
+    };
+  },
+
+  toJSON(message: RunningEpoch): unknown {
+    const obj: any = {};
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.closingWeek !== false) {
+      obj.closingWeek = message.closingWeek;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RunningEpoch>): RunningEpoch {
+    return RunningEpoch.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RunningEpoch>): RunningEpoch {
+    const message = createBaseRunningEpoch();
+    message.epochNumber = object.epochNumber ?? 0;
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.closingWeek = object.closingWeek ?? false;
     return message;
   },
 };

@@ -9,7 +9,7 @@ import { longDate } from '../format/local-date';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { AuditText, drawn } from './audit-text';
-import { dayTime, phases, range, share, unconfirmed } from './enrolment-card';
+import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
 import { Text, zurichDay } from './labels';
 import { PeopleApi } from './people.api';
 import { RosterApi, problemKey } from './roster.api';
@@ -89,6 +89,7 @@ export class DashboardPage {
       confirmed: this.i18n.t('people.dashboard.epoch.confirmed', { n: e.confirmed, of: e.students }),
       percent: share(e),
       phaseLabel: this.i18n.t('people.dashboard.epoch.phases', { n: e.epochNumber }),
+      running: running(e, this.i18n),
     };
   });
   /** The row about the plans that are not confirmed: while the window is open and until the epoch starts. */
@@ -231,7 +232,10 @@ export class DashboardPage {
   }
 }
 
-/** The card's heading by phase (0: the window is still to come). */
+/**
+ * The card's heading by phase: 0 the window is still to come, 1 open, 2 closed before the epoch starts; 3 and 4
+ * (running, closing week) only when no later epoch is left to plan.
+ */
 const PHASE_TITLES: readonly I18nKey[] = [
   'people.dashboard.epoch.title.0',
   'people.dashboard.epoch.title.1',

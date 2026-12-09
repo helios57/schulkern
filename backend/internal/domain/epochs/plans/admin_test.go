@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	corepeople "github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -132,6 +133,10 @@ func TestAdminEnrolments(t *testing.T) {
 	if s.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.staff_enrolment'`) == 0 {
 		t.Fatal("nobody was told")
 	}
+	// The office's people pages follow the entry live.
+	if s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = $2`, corepeople.EventType, waiting) == 0 {
+		t.Fatal("no PeopleChanged for the entry over the maximum")
+	}
 	if _, err := over(adminCtx, waiting, "again"); code(err) != codes.AlreadyExists {
 		t.Fatalf("twice: %v", err)
 	}
@@ -153,6 +158,9 @@ func TestAdminEnrolments(t *testing.T) {
 	listed, err := add(adminCtx, fresh)
 	if err != nil || len(listed.Offering.Waitlist) != 1 || !listed.Offering.Waitlist[0].AfterDraw || listed.Offering.Waitlist[0].EnteredByName == "" || listed.Offering.Waitlist[0].WaitlistPosition != 1 {
 		t.Fatalf("waitlist: %v %v", listed, err)
+	}
+	if s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = $2`, corepeople.EventType, fresh) == 0 {
+		t.Fatal("no PeopleChanged for the waitlist entry")
 	}
 	if _, err := add(adminCtx, fresh); code(err) != codes.AlreadyExists {
 		t.Fatalf("twice: %v", err)

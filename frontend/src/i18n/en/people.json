@@ -712,5 +712,7 @@
   "dashboard.epoch.phase.draw": "Draw for limited offerings",
   "dashboard.epoch.phase.run": "Epoch running",
   "dashboard.epoch.phase.closing": "Closing week",
-  "dashboard.epoch.confirmed": "{n} of {of} plans confirmed"
+  "dashboard.epoch.confirmed": "{n} of {of} plans confirmed",
+  "dashboard.epoch.running.run": "Epoch {n} ({range}) is running.",
+  "dashboard.epoch.running.closing": "Epoch {n} ({range}) is in its closing week."
 }

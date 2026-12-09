@@ -37,7 +37,7 @@ test.describe('UJ-02 who has no confirmed plan at window close', () => {
     }
     await windowCloses(server);
 
-    // The overview: two submitted plans, the others have none; the button names how many are reminded.
+    // The overview: two submitted plans, the others have none; the button names how many a reminder reaches (one has no account and no guardian with one).
     await w.office.goto(`/modules/enrolments?epoch=${w.world.epoch}`);
     const students = Number((await w.office.getByTestId('enrolments.students').innerText()).split(' ')[0]);
     const without = students - 2;
@@ -47,7 +47,7 @@ test.describe('UJ-02 who has no confirmed plan at window close', () => {
     await expect(w.office.getByTestId('enrolments.tile.without').getByTestId('enrolments.tile.value')).toHaveText(
       String(without),
     );
-    await expect(w.office.getByTestId('enrolments.remind')).toHaveText(`Erinnerung an ${without} ohne Plan`);
+    await expect(w.office.getByTestId('enrolments.remind')).toHaveText(`Erinnerung an ${without - 1} ohne Plan`);
     await expect(w.office.getByTestId('enrolments.remind.status')).toContainText('Nichts wird automatisch zugeteilt.');
     await shot('UJ-02.S5', 'Enrolments', w.office);
 

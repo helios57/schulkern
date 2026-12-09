@@ -261,7 +261,9 @@ message EnrolmentStanding {
   string enrolment_closes_at = 6;
   schulkern.common.v1.LocalDate closing_first_day = 7;
   schulkern.common.v1.LocalDate closing_last_day = 8;
-  // The phase now: 1 enrolment, 2 draw, 3 epoch running, 4 closing week; 0 before the window opens or after the epoch.
+  // The phase of the shown epoch now: 1 enrolment, 2 draw (the window has closed, the epoch has not started), 0 before
+  // its window opens. 3 epoch running and 4 closing week only when no epoch is left to plan: while another epoch is
+  // being planned, the running one is in `running`.
   int32 phase = 9;
   // The students enrolled today, and how many hold a confirmed plan, a submitted plan, and no plan (none saved or without an active enrolment).
   int32 students = 10;
@@ -270,6 +272,17 @@ message EnrolmentStanding {
   int32 without_plan = 13;
   // Plans that hold enrolments and are still a draft.
   int32 draft = 14;
+  // The epoch that runs today when another epoch is being planned; unset otherwise.
+  RunningEpoch running = 15;
+}
+
+// The epoch that runs while the card shows the one being planned (slice 2C.5; UJ-17.S26).
+message RunningEpoch {
+  int32 epoch_number = 1;
+  schulkern.common.v1.LocalDate first_day = 2;
+  schulkern.common.v1.LocalDate last_day = 3;
+  // Whether today is in its closing week.
+  bool closing_week = 4;
 }
 
 // A student's plan for the person page: the target band and the state of the plan of the current

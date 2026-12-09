@@ -55,6 +55,10 @@ test.describe('UJ-17 the dashboard during the enrolment window', () => {
     await expect(card.getByTestId('people.dashboard.epoch.phase.now')).toHaveCount(1);
     await expect(card.getByTestId('people.dashboard.epoch.phase').first()).toContainText('Jetzt');
     await expect(card.getByTestId('people.dashboard.epoch.confirmed')).toHaveText(`0 von ${students} Plänen bestätigt`);
+    // Epoch 1 still runs, in its closing week: the card names it under the epoch being planned.
+    await expect(card.getByTestId('people.dashboard.epoch.running')).toHaveText(
+      'Epoche 1 (17.08.–09.10.2026) ist in der Abschlusswoche.',
+    );
     await shot('UJ-17.S26', 'Dashboard', w.office);
 
     // The way in leads to the enrolments of the epoch.

@@ -291,6 +291,9 @@
   "enrol.remind": "Remind {n} without a plan",
   "enrol.remind.note": "Nothing is assigned automatically. Anyone without a confirmed plan when the window closes appears on their coach’s list. The reminder goes to the students and their parents (portal and neutral email); for submitted plans the coach is told that they wait.",
   "enrol.remind.failed": "The reminder could not be sent.",
+  "enrol.remind.epochDone": "The epoch is over; there is nothing left to remind.",
+  "enrol.remind.windowNotOpen": "The enrolment window of this epoch has not opened yet.",
+  "enrol.remind.nobody": "Nobody is to be reminded: everyone has a plan or nobody can be reached.",
   "enrol.reminded": "Neutral reminder sent to {n} students, {date}, {time}.",
   "enrol.reminded.coaches": "Coaches with submitted plans told: {c}."
 }

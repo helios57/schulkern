@@ -154,7 +154,7 @@ Every change, decision, cancellation or override that affects other people write
 | A serial letter sent | Each recipient (notice and neutral email); the sender gets none |
 | *Nicht da* mark set or removed; a goal (*Mein Ziel*) saved; a subject colour changed | Live only (staff and family views follow; nobody is told; families do not see the marks) |
 | **`epochs`** | |
-| The enrolment window opens; the admin's reminder | Students with a login and guardians (reminder: those whose plan is missing or a draft; for a submitted plan its coach) |
+| The enrolment window opens; the admin's reminder | Students with a login and their guardians with custody or academic view, never an information-only one (reminder: only those whose plan is missing or a draft, each student through her own account and those guardians; for a submitted plan its coach, once) |
 | Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
 | A time window that offerings use changed; time, room or teachers of a released offering changed | Families of the enrolled students, their coaches, the offering's teachers (old and new) |
 | Offering cancelled | Families of the enrolled students, their coaches, the offering's teachers |

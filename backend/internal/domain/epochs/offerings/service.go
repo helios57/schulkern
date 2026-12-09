@@ -967,9 +967,12 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 		for _, e := range eps {
 			out.Epochs = append(out.Epochs, catalog.EpochProto(e, now))
 		}
-	}
-	if id == "" {
-		id = nextEpoch(out.Epochs)
+		if id == "" {
+			// The catalogue opens on the epoch being planned, like the enrolment overview and the dashboard.
+			if e, found := catalog.Planning(eps, now); found {
+				id = e.ID
+			}
+		}
 	}
 	out.EpochId = id
 	if id == "" {
@@ -989,25 +992,6 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 		return nil, s.done("counting the enrolments", err)
 	}
 	return out, nil
-}
-
-// nextEpoch is the epoch the list of offerings opens on, the one a teacher offers in next: the first whose enrolment window is open or still to
-// come, else the first that has not ended, else the last; "" without epochs.
-func nextEpoch(eps []*epochsv1.Epoch) string {
-	for _, e := range eps {
-		if e.State == epochsv1.EpochState_EPOCH_STATE_ENROLMENT_OPEN || (e.State == epochsv1.EpochState_EPOCH_STATE_PLANNED && !e.EnrolmentClosed) {
-			return e.Id
-		}
-	}
-	for _, e := range eps {
-		if e.State != epochsv1.EpochState_EPOCH_STATE_DONE {
-			return e.Id
-		}
-	}
-	if len(eps) > 0 {
-		return eps[len(eps)-1].Id
-	}
-	return ""
 }
 
 // CopyEpochOfferings copies the offerings of one epoch that are not cancelled into another as drafts.

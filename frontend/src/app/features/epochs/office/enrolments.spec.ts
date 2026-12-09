@@ -2,7 +2,9 @@ import { Candidate, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enr
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
-import { candidateText, percent, placesState, reminderText, rulesText } from './enrolments';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { candidateText, canRemind, percent, placesState, remindRefusal, reminderText, rulesText } from './enrolments';
 
 const i18n = {
   t: (key: string, params?: Record<string, string | number>) =>
@@ -50,5 +52,25 @@ describe('the enrolment overview', () => {
       'epochs.enrol.reminded(53,06.10.2026,14:02,1) epochs.enrol.reminded.coaches(53,06.10.2026,14:02,1)',
     );
     expect(reminderText(i18n, PlanReminder.fromPartial({ students: 1 }))).toContain('epochs.enrol.reminded(1,,,0)');
+  });
+
+  it('offers the reminder only for an epoch whose window has opened and that is not over, and only with somebody to reach', () => {
+    const epoch = (state: EpochState, enrolmentClosed = false) => Epoch.fromPartial({ state, enrolmentClosed });
+    expect(canRemind(epoch(EpochState.EPOCH_STATE_ENROLMENT_OPEN), 3, 0)).toBe(true);
+    expect(canRemind(epoch(EpochState.EPOCH_STATE_PLANNED, true), 0, 1)).toBe(true);
+    expect(canRemind(epoch(EpochState.EPOCH_STATE_RUNNING), 2, 0)).toBe(true);
+    expect(canRemind(epoch(EpochState.EPOCH_STATE_ENROLMENT_OPEN), 0, 0)).toBe(false);
+    expect(canRemind(epoch(EpochState.EPOCH_STATE_PLANNED), 3, 1)).toBe(false);
+    expect(canRemind(epoch(EpochState.EPOCH_STATE_DONE), 3, 1)).toBe(false);
+    expect(canRemind(undefined, 3, 1)).toBe(false);
+  });
+
+  it('gives each refusal of the reminder its own message', () => {
+    const refusal = (message: string) => new GrpcError(GrpcStatus.FAILED_PRECONDITION, message);
+    expect(remindRefusal(refusal('epoch_done'))).toBe('epochs.enrol.remind.epochDone');
+    expect(remindRefusal(refusal('window_not_open'))).toBe('epochs.enrol.remind.windowNotOpen');
+    expect(remindRefusal(refusal('nobody'))).toBe('epochs.enrol.remind.nobody');
+    expect(remindRefusal(refusal('other'))).toBe('epochs.enrol.remind.failed');
+    expect(remindRefusal(new Error('offline'))).toBe('epochs.enrol.remind.failed');
   });
 });

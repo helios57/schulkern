@@ -712,5 +712,7 @@
   "dashboard.epoch.phase.draw": "Sorteggio per le offerte limitate",
   "dashboard.epoch.phase.run": "Epoca in corso",
   "dashboard.epoch.phase.closing": "Settimana di chiusura",
-  "dashboard.epoch.confirmed": "{n} piani confermati su {of}"
+  "dashboard.epoch.confirmed": "{n} piani confermati su {of}",
+  "dashboard.epoch.running.run": "L’epoca {n} ({range}) è in corso.",
+  "dashboard.epoch.running.closing": "L’epoca {n} ({range}) è nella settimana di chiusura."
 }

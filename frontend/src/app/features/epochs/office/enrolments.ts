@@ -1,3 +1,5 @@
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Candidate, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -70,4 +72,29 @@ export function reminderText(i18n: I18n, r: PlanReminder): string {
   };
   const first = i18n.t('epochs.enrol.reminded', params);
   return r.coaches > 0 ? `${first} ${i18n.t('epochs.enrol.reminded.coaches', params)}` : first;
+}
+
+/**
+ * Whether the reminder can go out: the epoch's window has opened and the epoch is not over (the server refuses any
+ * other), and the server's count says somebody is reached.
+ */
+export function canRemind(epoch: Epoch | undefined, students: number, coaches: number): boolean {
+  if (!epoch || epoch.state === EpochState.EPOCH_STATE_DONE) return false;
+  if (epoch.state === EpochState.EPOCH_STATE_PLANNED && !epoch.enrolmentClosed) return false;
+  return students + coaches > 0;
+}
+
+/** The refusals of the reminder have their own message; anything else is the general one. */
+export function remindRefusal(error: unknown): I18nKey {
+  if (error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) {
+    switch (error.message) {
+      case 'epoch_done':
+        return 'epochs.enrol.remind.epochDone';
+      case 'window_not_open':
+        return 'epochs.enrol.remind.windowNotOpen';
+      case 'nobody':
+        return 'epochs.enrol.remind.nobody';
+    }
+  }
+  return 'epochs.enrol.remind.failed';
 }

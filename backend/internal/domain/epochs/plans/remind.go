@@ -145,7 +145,7 @@ func (r toRemind) coaches() []string {
 }
 
 // remindable reads who a reminder of an epoch reaches today.
-func remindable(ctx context.Context, tx pgx.Tx, today time.Time, epochID string) (toRemind, error) {
+func remindable(ctx context.Context, tx querier, today time.Time, epochID string) (toRemind, error) {
 	out := toRemind{waiting: map[string][]string{}}
 	day := today.Format(time.DateOnly)
 	rows, err := tx.Query(ctx, `
@@ -182,14 +182,17 @@ func remindable(ctx context.Context, tx pgx.Tx, today time.Time, epochID string)
 	if len(ids) == 0 {
 		return out, nil
 	}
-	// The family: the student's own account and the guardians with custody or academic view, not info-only.
+	// The family: the student's own account and the guardians with custody or academic view, not info-only,
+	// whose account was invited (a notice reaches no other).
 	rows, err = tx.Query(ctx, `
 		SELECT student_id::text, user_id::text FROM (
-		    SELECT student_id, user_id FROM students WHERE student_id = ANY($1::uuid[]) AND user_id IS NOT NULL
+		    SELECT st.student_id, st.user_id FROM students st JOIN users u ON u.user_id = st.user_id
+		    WHERE st.student_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED'
 		    UNION
 		    SELECT sg.student_id, g.user_id FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+		    JOIN users u ON u.user_id = g.user_id
 		    WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view)
-		      AND NOT sg.info_only AND g.user_id IS NOT NULL) f
+		      AND NOT sg.info_only AND u.status <> 'NOT_INVITED') f
 		ORDER BY 1, 2`, ids, day)
 	if err != nil {
 		return out, err

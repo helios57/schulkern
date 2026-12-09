@@ -1,6 +1,6 @@
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import type { EnrolmentStanding } from '../../../gen/schulkern/core/v1/people';
-import type { I18nKey } from '../i18n/i18n';
+import type { I18n, I18nKey } from '../i18n/i18n';
 import { numericDate } from './labels';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -57,4 +57,14 @@ export function unconfirmed(e: EnrolmentStanding): number {
 /** The share of confirmed plans, 0–100. */
 export function share(e: EnrolmentStanding): number {
   return e.students === 0 ? 0 : Math.round((e.confirmed / e.students) * 100);
+}
+
+/** The line about the running epoch while the card shows another one (UJ-17.S26); empty when there is none to add. */
+export function running(e: EnrolmentStanding, i18n: I18n): string {
+  const r = e.running;
+  if (!r) return '';
+  return i18n.t(r.closingWeek ? 'people.dashboard.epoch.running.closing' : 'people.dashboard.epoch.running.run', {
+    n: r.epochNumber,
+    range: range(r.firstDay, r.lastDay),
+  });
 }

@@ -54,6 +54,12 @@ export interface GetEnrolmentOverviewResponse {
     | undefined;
   /** The plans that hold enrolments and are still a draft: with without_plan the students a reminder reaches. */
   plansDraft: number;
+  /**
+   * What a reminder would reach today: the students with a missing or draft plan of whose family at least one has
+   * an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
+   */
+  remindableStudents: number;
+  remindableCoaches: number;
 }
 
 /** A reminder of the plans that are missing: when it went out and how many it reached. */
@@ -252,6 +258,8 @@ function createBaseGetEnrolmentOverviewResponse(): GetEnrolmentOverviewResponse 
     overbooked: 0,
     reminder: undefined,
     plansDraft: 0,
+    remindableStudents: 0,
+    remindableCoaches: 0,
   };
 }
 
@@ -283,6 +291,12 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     }
     if (message.plansDraft !== 0) {
       writer.uint32(72).int32(message.plansDraft);
+    }
+    if (message.remindableStudents !== 0) {
+      writer.uint32(80).int32(message.remindableStudents);
+    }
+    if (message.remindableCoaches !== 0) {
+      writer.uint32(88).int32(message.remindableCoaches);
     }
     return writer;
   },
@@ -372,6 +386,22 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
             message.plansDraft = reader.int32();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.remindableStudents = reader.int32();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.remindableCoaches = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -417,6 +447,16 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
         : isSet(object.plans_draft)
         ? globalThis.Number(object.plans_draft)
         : 0,
+      remindableStudents: isSet(object.remindableStudents)
+        ? globalThis.Number(object.remindableStudents)
+        : isSet(object.remindable_students)
+        ? globalThis.Number(object.remindable_students)
+        : 0,
+      remindableCoaches: isSet(object.remindableCoaches)
+        ? globalThis.Number(object.remindableCoaches)
+        : isSet(object.remindable_coaches)
+        ? globalThis.Number(object.remindable_coaches)
+        : 0,
     };
   },
 
@@ -449,6 +489,12 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     if (message.plansDraft !== 0) {
       obj.plansDraft = Math.round(message.plansDraft);
     }
+    if (message.remindableStudents !== 0) {
+      obj.remindableStudents = Math.round(message.remindableStudents);
+    }
+    if (message.remindableCoaches !== 0) {
+      obj.remindableCoaches = Math.round(message.remindableCoaches);
+    }
     return obj;
   },
 
@@ -468,6 +514,8 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
       ? PlanReminder.fromPartial(object.reminder)
       : undefined;
     message.plansDraft = object.plansDraft ?? 0;
+    message.remindableStudents = object.remindableStudents ?? 0;
+    message.remindableCoaches = object.remindableCoaches ?? 0;
     return message;
   },
 };

@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { PlanReminder, StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { I18n } from '../../../core/i18n/i18n';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Button } from '../../../ui/button';
@@ -12,7 +12,7 @@ import { Icon } from '../../../ui/icon';
 import { ModulesApi } from '../teacher/modules.api';
 import { slotText } from '../teacher/offering-labels';
 import { EnrolmentsApi } from './enrolments.api';
-import { percent, placesState, reminderText } from './enrolments';
+import { canRemind, percent, placesState, remindRefusal, reminderText } from './enrolments';
 import { STATE_LOOK, rangeText } from './epochs';
 
 /**
@@ -48,20 +48,21 @@ export class EnrolmentsPage {
   protected readonly submitted = signal(0);
   protected readonly without = signal<readonly StudentWithoutPlan[]>([]);
   protected readonly overbooked = signal(0);
-  protected readonly drafts = signal(0);
   /** The newest reminder of the epoch (UJ-02.S5) and the state of the button. */
   protected readonly reminder = signal<PlanReminder | undefined>(undefined);
   protected readonly reminding = signal(false);
-  protected readonly remindFailed = signal(false);
+  protected readonly remindError = signal<I18nKey | ''>('');
+  /** The students and the coaches a reminder would reach today (the server's count). */
+  protected readonly toRemind = signal(0);
+  private readonly coachesToTell = signal(0);
   /** A key per intent: a repeated click or a retry after a lost answer sends once. */
   private remindKey = crypto.randomUUID();
   /** The epoch the key belongs to: a reminder of another epoch is another command. */
   private remindEpoch = '';
   /** Only the school admin sends the reminder; the secretary reads the overview (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
-  /** Students a reminder reaches (no plan or a draft) and coaches with submitted plans. */
-  protected readonly toRemind = computed(() => this.without().length + this.drafts());
-  protected readonly canRemind = computed(() => this.toRemind() + this.submitted() > 0);
+  /** The reminder goes to an epoch whose window has opened and that is not over (the server refuses any other). */
+  protected readonly canRemind = computed(() => canRemind(this.epoch(), this.toRemind(), this.coachesToTell()));
   protected readonly reminderLine = computed(() => {
     const r = this.reminder();
     return r ? reminderText(this.i18n, r) : this.i18n.t('epochs.enrol.remind.note');
@@ -87,8 +88,9 @@ export class EnrolmentsPage {
       this.submitted.set(answer.plansSubmitted);
       this.without.set(answer.withoutPlan);
       this.overbooked.set(answer.overbooked);
-      this.drafts.set(answer.plansDraft);
       this.reminder.set(answer.reminder);
+      this.toRemind.set(answer.remindableStudents);
+      this.coachesToTell.set(answer.remindableCoaches);
       this.failed.set(false);
     } catch (error) {
       console.warn('the enrolments did not load', error);
@@ -103,7 +105,7 @@ export class EnrolmentsPage {
     const epoch = this.epoch();
     if (!epoch || this.reminding()) return;
     this.reminding.set(true);
-    this.remindFailed.set(false);
+    this.remindError.set('');
     if (this.remindEpoch !== epoch.id) {
       this.remindKey = crypto.randomUUID();
       this.remindEpoch = epoch.id;
@@ -113,7 +115,7 @@ export class EnrolmentsPage {
       this.remindKey = crypto.randomUUID();
     } catch (error) {
       console.warn('the reminder was not sent', error);
-      this.remindFailed.set(true);
+      this.remindError.set(remindRefusal(error));
     } finally {
       this.reminding.set(false);
     }

@@ -71,6 +71,9 @@ func TestSendPlanReminder(t *testing.T) {
 	if _, err := s.svc.Enrol(mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: math}); err != nil {
 		t.Fatal(err)
 	}
+	if ov, err := admin.GetEnrolmentOverview(office, &epochsv1.GetEnrolmentOverviewRequest{EpochId: epoch}); err != nil || int(ov.RemindableStudents) != students || ov.RemindableCoaches != 0 {
+		t.Fatalf("the overview counts who a reminder reaches: %v %v", ov, err)
+	}
 	k := key()
 	first, err := send(office, k)
 	if err != nil || first.Reminder == nil || int(first.Reminder.Students) != students || first.Reminder.Coaches != 0 {
@@ -113,6 +116,9 @@ func TestSendPlanReminder(t *testing.T) {
 	// Leo submits: the next reminder leaves his family alone and tells his coach once that a plan waits.
 	if _, err := s.svc.SubmitPlan(mirjam, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: leo}); err != nil {
 		t.Fatal(err)
+	}
+	if ov, err := admin.GetEnrolmentOverview(office, &epochsv1.GetEnrolmentOverviewRequest{EpochId: epoch}); err != nil || int(ov.RemindableStudents) != students-1 || ov.RemindableCoaches != 1 {
+		t.Fatalf("the overview after the submission: %v %v", ov, err)
 	}
 	s.clock.Advance(time.Minute)
 	second, err := send(office, key())

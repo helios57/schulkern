@@ -1,5 +1,6 @@
 import { EnrolmentStanding } from '../../../gen/schulkern/core/v1/people';
-import { dayTime, phases, range, share, unconfirmed } from './enrolment-card';
+import type { I18n } from '../i18n/i18n';
+import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
 
 const day = (year: number, month: number, d: number) => ({ year, month, day: d });
 
@@ -49,5 +50,30 @@ describe('the epoch card of the dashboard', () => {
     expect(unconfirmed(card)).toBe(8);
     expect(share(card)).toBe(85);
     expect(share(EnrolmentStanding.fromPartial({}))).toBe(0);
+  });
+
+  it('marks the draw, the running epoch and the closing week as the phase now', () => {
+    for (const [phase, index] of [
+      [2, 1],
+      [3, 2],
+      [4, 3],
+    ] as const) {
+      const list = phases(EnrolmentStanding.fromPartial({ ...card, phase }), 'de-CH');
+      expect(list.map((p) => p.now)).toEqual([0, 1, 2, 3].map((i) => i === index));
+    }
+  });
+
+  it('names the running epoch beside the epoch being planned, and only then', () => {
+    const i18n = {
+      t: (key: string, p?: Record<string, unknown>) => `${key} ${p?.['n']} ${p?.['range']}`,
+    } as unknown as I18n;
+    expect(running(card, i18n)).toBe('');
+    const closing = EnrolmentStanding.fromPartial({
+      ...card,
+      running: { epochNumber: 1, firstDay: day(2026, 8, 17), lastDay: day(2026, 10, 9), closingWeek: true },
+    });
+    expect(running(closing, i18n)).toBe('people.dashboard.epoch.running.closing 1 17.08.–09.10.2026');
+    const plain = EnrolmentStanding.fromPartial({ ...closing, running: { ...closing.running!, closingWeek: false } });
+    expect(running(plain, i18n)).toBe('people.dashboard.epoch.running.run 1 17.08.–09.10.2026');
   });
 });

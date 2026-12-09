@@ -125,7 +125,20 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 		if out.Reminder, err = lastReminder(ctx, tx, id); err != nil {
 			return err
 		}
-		return planTiles(ctx, tx, catalog.Day(now), id, out)
+		if err := planTiles(ctx, tx, catalog.Day(now), id, out); err != nil {
+			return err
+		}
+		reach, err := remindable(ctx, tx, catalog.Day(now), id)
+		if err != nil {
+			return err
+		}
+		for _, s := range reach.students {
+			if len(s.family) > 0 {
+				out.RemindableStudents++
+			}
+		}
+		out.RemindableCoaches = int32(len(reach.coaches()))
+		return nil
 	})
 	if err != nil {
 		return nil, a.s.done("reading the enrolment overview", err)
@@ -550,6 +563,10 @@ func (a *AdminService) tell(ctx context.Context, tx pgx.Tx, p session.Principal,
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {
+		return err
+	}
+	// The office's counts of plans (the dashboard, the person page) follow the entry like every other plan change.
+	if err := officeFollows(ctx, tx, now, student); err != nil {
 		return err
 	}
 	return offeringChanged(ctx, tx, now, l.id, l.module, l.epoch, l.personal, l.version)

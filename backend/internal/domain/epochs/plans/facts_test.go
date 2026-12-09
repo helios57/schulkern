@@ -72,16 +72,25 @@ func TestFacts(t *testing.T) {
 	}
 	_, closes := e.Window()
 	for name, c := range map[string]struct {
-		at    time.Time
-		epoch int32
-		phase int32
+		at      time.Time
+		epoch   int32
+		phase   int32
+		running int32 // the epoch that runs beside the one being planned, 0 for none
+		closing bool  // whether it is in its closing week
 	}{
-		"closed": {closes.Add(time.Hour), 2, 2}, "running": {e.First.AddDate(0, 0, 1).Add(12 * time.Hour), 3, 0},
-		"window of the next epoch": {e.ClosingFirst.Add(12 * time.Hour), 3, 1}, "closing week": {e4.ClosingFirst.Add(12 * time.Hour), 5, 4},
+		"closed":                   {closes.Add(time.Hour), 2, 2, 1, true},
+		"running":                  {e.First.AddDate(0, 0, 1).Add(12 * time.Hour), 3, 0, 2, false},
+		"window of the next epoch": {e.ClosingFirst.Add(12 * time.Hour), 3, 1, 2, true},
+		"closing week":             {e4.ClosingFirst.Add(12 * time.Hour), 5, 4, 0, false},
 	} {
 		at := time.Date(c.at.Year(), c.at.Month(), c.at.Day(), c.at.Hour(), 0, 0, 0, clock.Zurich)
-		if card, err := facts.Enrolment(ctx, s.pool, at); err != nil || card == nil || card.EpochNumber != c.epoch || card.Phase != c.phase {
+		card, err := facts.Enrolment(ctx, s.pool, at)
+		if err != nil || card == nil || card.EpochNumber != c.epoch || card.Phase != c.phase {
 			t.Errorf("%s: %v, %v", name, card, err)
+			continue
+		}
+		if r := card.Running; c.running == 0 && r != nil || c.running != 0 && (r == nil || r.EpochNumber != c.running || r.ClosingWeek != c.closing || r.FirstDay == nil || r.LastDay == nil) {
+			t.Errorf("%s: the running epoch: %v, want %d (closing week %v)", name, r, c.running, c.closing)
 		}
 	}
 	s.exec(`DELETE FROM module_offerings`)

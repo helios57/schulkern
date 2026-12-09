@@ -36,6 +36,7 @@ type site struct {
 	t    *testing.T
 	pool *pgxpool.Pool
 	svc  *offerings.Service
+	clk  *clocktest.FakeClock
 }
 
 func newSite(t *testing.T) *site {
@@ -43,7 +44,7 @@ func newSite(t *testing.T) *site {
 	pool := testfx.NewPool(t)
 	// UJ-14 preconditions: 2026-10-06, the Epoch 2 enrolment window is open.
 	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
-	return &site{t: t, pool: pool, svc: offerings.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)))}
+	return &site{t: t, pool: pool, clk: clk, svc: offerings.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)))}
 }
 
 func (s *site) id(sql string, args ...any) string {

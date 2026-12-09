@@ -291,6 +291,9 @@
   "enrol.remind": "Erinnerung an {n} ohne Plan",
   "enrol.remind.note": "Nichts wird automatisch zugeteilt. Wer bei Fensterschluss keinen bestätigten Plan hat, erscheint auf der Liste des Coachs. Die Erinnerung geht an die Lernenden und ihre Eltern (Portal und neutrale E-Mail); für eingereichte Pläne erfährt der Coach, dass sie warten.",
   "enrol.remind.failed": "Die Erinnerung konnte nicht gesendet werden.",
+  "enrol.remind.epochDone": "Die Epoche ist vorbei, es gibt nichts mehr zu erinnern.",
+  "enrol.remind.windowNotOpen": "Das Einschreibefenster dieser Epoche ist noch nicht offen.",
+  "enrol.remind.nobody": "Niemand ist zu erinnern: Alle haben einen Plan oder niemand ist erreichbar.",
   "enrol.reminded": "Neutrale Erinnerung an {n} Lernende gesendet, {date}, {time}.",
   "enrol.reminded.coaches": "Coaches mit eingereichten Plänen informiert: {c}."
 }

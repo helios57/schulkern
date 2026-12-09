@@ -89,9 +89,13 @@ type GetEnrolmentOverviewResponse struct {
 	// The newest reminder of the epoch (UJ-02.S5); unset until one went out.
 	Reminder *PlanReminder `protobuf:"bytes,8,opt,name=reminder,proto3" json:"reminder,omitempty"`
 	// The plans that hold enrolments and are still a draft: with without_plan the students a reminder reaches.
-	PlansDraft    int32 `protobuf:"varint,9,opt,name=plans_draft,json=plansDraft,proto3" json:"plans_draft,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	PlansDraft int32 `protobuf:"varint,9,opt,name=plans_draft,json=plansDraft,proto3" json:"plans_draft,omitempty"`
+	// What a reminder would reach today: the students with a missing or draft plan of whose family at least one has
+	// an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
+	RemindableStudents int32 `protobuf:"varint,10,opt,name=remindable_students,json=remindableStudents,proto3" json:"remindable_students,omitempty"`
+	RemindableCoaches  int32 `protobuf:"varint,11,opt,name=remindable_coaches,json=remindableCoaches,proto3" json:"remindable_coaches,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetEnrolmentOverviewResponse) Reset() {
@@ -183,6 +187,20 @@ func (x *GetEnrolmentOverviewResponse) GetReminder() *PlanReminder {
 func (x *GetEnrolmentOverviewResponse) GetPlansDraft() int32 {
 	if x != nil {
 		return x.PlansDraft
+	}
+	return 0
+}
+
+func (x *GetEnrolmentOverviewResponse) GetRemindableStudents() int32 {
+	if x != nil {
+		return x.RemindableStudents
+	}
+	return 0
+}
+
+func (x *GetEnrolmentOverviewResponse) GetRemindableCoaches() int32 {
+	if x != nil {
+		return x.RemindableCoaches
 	}
 	return 0
 }
@@ -1017,7 +1035,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"$schulkern/epochs/v1/enrolments.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a\x1fschulkern/epochs/v1/plans.proto\"8\n" +
 	"\x1bGetEnrolmentOverviewRequest\x12\x19\n" +
-	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xd0\x03\n" +
+	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xb0\x04\n" +
 	"\x1cGetEnrolmentOverviewResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x12#\n" +
 	"\rstudent_count\x18\x02 \x01(\x05R\fstudentCount\x12;\n" +
@@ -1030,7 +1048,10 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"overbooked\x12=\n" +
 	"\breminder\x18\b \x01(\v2!.schulkern.epochs.v1.PlanReminderR\breminder\x12\x1f\n" +
 	"\vplans_draft\x18\t \x01(\x05R\n" +
-	"plansDraft\"\xb8\x01\n" +
+	"plansDraft\x12/\n" +
+	"\x13remindable_students\x18\n" +
+	" \x01(\x05R\x12remindableStudents\x12-\n" +
+	"\x12remindable_coaches\x18\v \x01(\x05R\x11remindableCoaches\"\xb8\x01\n" +
 	"\fPlanReminder\x127\n" +
 	"\asent_on\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06sentOn\x12\x17\n" +
 	"\asent_at\x18\x02 \x01(\tR\x06sentAt\x12 \n" +

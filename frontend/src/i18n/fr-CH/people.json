@@ -712,5 +712,7 @@
   "dashboard.epoch.phase.draw": "Tirage pour les offres limitées",
   "dashboard.epoch.phase.run": "Époque en cours",
   "dashboard.epoch.phase.closing": "Semaine de clôture",
-  "dashboard.epoch.confirmed": "{n} plans confirmés sur {of}"
+  "dashboard.epoch.confirmed": "{n} plans confirmés sur {of}",
+  "dashboard.epoch.running.run": "L’époque {n} ({range}) est en cours.",
+  "dashboard.epoch.running.closing": "L’époque {n} ({range}) est dans sa semaine de clôture."
 }

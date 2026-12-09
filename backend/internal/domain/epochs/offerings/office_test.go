@@ -4,9 +4,11 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -248,26 +250,29 @@ func TestOfferings_officeCatalog(t *testing.T) {
 	}
 }
 
-// The epoch the catalog shows first follows the states of the epochs.
-func TestOfferings_nextEpoch(t *testing.T) {
-	e := func(id string, st epochsv1.EpochState, closed bool) *epochsv1.Epoch {
-		return &epochsv1.Epoch{Id: id, State: st, EnrolmentClosed: closed}
-	}
-	const (
-		done    = epochsv1.EpochState_EPOCH_STATE_DONE
-		running = epochsv1.EpochState_EPOCH_STATE_RUNNING
-		planned = epochsv1.EpochState_EPOCH_STATE_PLANNED
-		open    = epochsv1.EpochState_EPOCH_STATE_ENROLMENT_OPEN
-	)
-	for want, eps := range map[string][]*epochsv1.Epoch{
-		"2": {e("1", running, false), e("2", open, false), e("3", planned, false)},
-		"3": {e("1", done, false), e("2", planned, true), e("3", planned, false)},
-		"b": {e("a", done, false), e("b", running, false), e("c", planned, true)},
-		"z": {e("y", done, false), e("z", done, false)},
-		"":  nil,
+// The epoch the catalog opens on is the epoch being planned (catalog.Planning), the one the enrolment
+// overview and the dashboard take: Epoch 2 from the opening of its window until it starts, even when the
+// window of Epoch 3 is the next one to come; then Epoch 3 once its window opens.
+func TestOfferings_catalogOpensOnThePlanningEpoch(t *testing.T) {
+	s := newSite(t)
+	andrea := s.as(s.only(authz.RoleSecretary, authz.RoleSchoolAdmin))
+	for at, want := range map[time.Time]int32{
+		time.Date(2026, 10, 12, 10, 0, 0, 0, clock.Zurich): 2, // window closed, not started
+		time.Date(2026, 11, 2, 10, 0, 0, 0, clock.Zurich):  3, // Epoch 2 runs, the window of Epoch 3 is open
 	} {
-		if got := offerings.NextEpoch(eps); got != want {
-			t.Errorf("%v: %q, want %q", eps, got, want)
+		s.clk.Set(at)
+		got, err := s.svc.ListEpochOfferings(andrea, &epochsv1.ListEpochOfferingsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var number int32
+		for _, e := range got.Epochs {
+			if e.Id == got.EpochId {
+				number = e.Number
+			}
+		}
+		if number != want {
+			t.Errorf("%v: the catalog opens on Epoch %d, want %d", at, number, want)
 		}
 	}
 }

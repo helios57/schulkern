@@ -79,9 +79,9 @@
     >
       <span [style.width.%]="percentOf(confirmed(), students())"></span>
     </div>
-    @if (remindFailed()) {
-      <p class="sk-error" role="alert" data-e2e="enrolments.remind.failed">
-        <sk-icon name="alert" />{{ i18n.t('epochs.enrol.remind.failed') }}
+    @if (remindError(); as key) {
+      <p class="sk-error" role="alert" data-e2e="enrolments.remind.failed" [attr.data-reason]="key">
+        <sk-icon name="alert" />{{ i18n.t(key) }}
       </p>
     }
     @if (without().length > 0) {
