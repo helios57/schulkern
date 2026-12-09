@@ -92,7 +92,7 @@
 
 ### `UJ-11.S21` — Removing a Sign-In Method
 1. **Action:** `UP-01` has the address of `UJ-11.S19` and the Google account of `UJ-11.S20` and is signed in on her desktop (5 minutes ago) and her iPhone. On the desktop she clicks *Entfernen* next to *Google-Konto (mirjam.privat@example.ch)* and confirms (screens: `Account`, `Login`).
-2. **Expected:** The entry is gone; *Mit Google anmelden* with that Google account answers *Account not invited*. Her iPhone session ends and shows the login page live (`1008`); the desktop session stays. An email *Anmeldemethode entfernt: Google-Konto* goes to both her sign-in addresses. *(Go)* Removing `mirjam.keller@example.ch` works the same way: a sign-in link requested for it afterwards gets the generic answer and no email.
+2. **Expected:** The entry is gone; *Mit Google anmelden* with that Google account answers *Account not invited*. Her iPhone session ends and shows the login page live (`1008`); the desktop session stays. An email *Anmeldemethode entfernt: Google-Konto* goes to both her sign-in addresses. *(Go)* Removing `mirjam.keller@example.ch` works the same way: a sign-in link requested for it afterwards gets the generic answer and no email, and a link requested before the removal and opened after it shows *Dieser Link gilt nicht mehr*.
 
 ## Edge Cases
 
