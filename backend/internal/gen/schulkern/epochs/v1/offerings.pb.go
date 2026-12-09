@@ -260,7 +260,13 @@ type Offering struct {
 	Editable   bool  `protobuf:"varint,13,opt,name=editable,proto3" json:"editable,omitempty"`
 	RowVersion int64 `protobuf:"varint,14,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// Released over TEACHER_BUSY with a reason (the Override chip; slice 2A.6, UJ-14.E2).
-	Overridden    bool `protobuf:"varint,15,opt,name=overridden,proto3" json:"overridden,omitempty"`
+	Overridden bool `protobuf:"varint,15,opt,name=overridden,proto3" json:"overridden,omitempty"`
+	// The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7).
+	SubjectName string     `protobuf:"bytes,16,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
+	ModuleKind  ModuleKind `protobuf:"varint,17,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
+	// Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B.
+	Enrolled      int32 `protobuf:"varint,18,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
+	Requested     int32 `protobuf:"varint,19,opt,name=requested,proto3" json:"requested,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -398,6 +404,34 @@ func (x *Offering) GetOverridden() bool {
 		return x.Overridden
 	}
 	return false
+}
+
+func (x *Offering) GetSubjectName() string {
+	if x != nil {
+		return x.SubjectName
+	}
+	return ""
+}
+
+func (x *Offering) GetModuleKind() ModuleKind {
+	if x != nil {
+		return x.ModuleKind
+	}
+	return ModuleKind_MODULE_KIND_UNSPECIFIED
+}
+
+func (x *Offering) GetEnrolled() int32 {
+	if x != nil {
+		return x.Enrolled
+	}
+	return 0
+}
+
+func (x *Offering) GetRequested() int32 {
+	if x != nil {
+		return x.Requested
+	}
+	return 0
 }
 
 // A teacher one can name as the second teacher of an offering.
@@ -591,7 +625,7 @@ var File_schulkern_epochs_v1_offerings_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\"\xcb\x03\n" +
+	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xcb\x03\n" +
 	"\x0eOfferingFields\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\"\n" +
 	"\rno_fixed_time\x18\x02 \x01(\bR\vnoFixedTime\x12\x18\n" +
@@ -608,7 +642,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	" \x01(\tR\x05topic\x12!\n" +
 	"\fpass_percent\x18\v \x01(\x05R\vpassPercent\x12'\n" +
 	"\x0fworkload_tenths\x18\f \x01(\x05R\x0eworkloadTenths\x12*\n" +
-	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\"\x96\x04\n" +
+	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\"\xb5\x05\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -629,7 +663,12 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"rowVersion\x12\x1e\n" +
 	"\n" +
 	"overridden\x18\x0f \x01(\bR\n" +
-	"overridden\"<\n" +
+	"overridden\x12!\n" +
+	"\fsubject_name\x18\x10 \x01(\tR\vsubjectName\x12@\n" +
+	"\vmodule_kind\x18\x11 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\n" +
+	"moduleKind\x12\x1a\n" +
+	"\benrolled\x18\x12 \x01(\x05R\benrolled\x12\x1c\n" +
+	"\trequested\x18\x13 \x01(\x05R\trequested\"<\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x81\x01\n" +
@@ -670,15 +709,17 @@ var file_schulkern_epochs_v1_offerings_proto_goTypes = []any{
 	(*TeacherOption)(nil),   // 3: schulkern.epochs.v1.TeacherOption
 	(*BusyOffering)(nil),    // 4: schulkern.epochs.v1.BusyOffering
 	(*OfferingChanged)(nil), // 5: schulkern.epochs.v1.OfferingChanged
+	(ModuleKind)(0),         // 6: schulkern.epochs.v1.ModuleKind
 }
 var file_schulkern_epochs_v1_offerings_proto_depIdxs = []int32{
 	1, // 0: schulkern.epochs.v1.Offering.fields:type_name -> schulkern.epochs.v1.OfferingFields
 	0, // 1: schulkern.epochs.v1.Offering.status:type_name -> schulkern.epochs.v1.OfferingStatus
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	6, // 2: schulkern.epochs.v1.Offering.module_kind:type_name -> schulkern.epochs.v1.ModuleKind
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_offerings_proto_init() }
@@ -686,6 +727,7 @@ func file_schulkern_epochs_v1_offerings_proto_init() {
 	if File_schulkern_epochs_v1_offerings_proto != nil {
 		return
 	}
+	file_schulkern_epochs_v1_modules_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

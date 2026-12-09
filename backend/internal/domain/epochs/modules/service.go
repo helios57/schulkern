@@ -55,6 +55,9 @@ var Kinds = map[epochsv1.ModuleKind]string{
 	epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME:   "STUDY_TIME",
 }
 
+// KindOf is the proto kind of a stored one (UNSPECIFIED for none).
+func KindOf(stored string) epochsv1.ModuleKind { return kindOf(stored) }
+
 func kindOf(stored string) epochsv1.ModuleKind {
 	for k, s := range Kinds {
 		if s == stored {
@@ -226,7 +229,7 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo); err != nil {
 			return nil, err
 		}
-		m.Kind, m.WorkloadTenths = kindOf(kind), tenths
+		m.Kind, m.WorkloadTenths, m.OwnerUserId = kindOf(kind), tenths, owner
 		m.Editable = mayEdit(p, owner)
 		return &m, nil
 	})

@@ -90,6 +90,7 @@ async function offerAndRelease(rpc: RawRpc, moduleId: string, fields: Partial<Of
       idempotencyKey: crypto.randomUUID(),
       moduleId,
       fields: OfferingFields.fromPartial(fields),
+      teacherId: '',
     }),
   );
   const released = await firstValueFrom(
@@ -636,5 +637,171 @@ test.describe('UJ-14 offerings', () => {
     } finally {
       rpc.close();
     }
+  });
+
+  test('a draft for Epoch 2 on Mon 14:45: own offerings grey on the grid; the office sees it, students do not @UJ-14.S6 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await openModules(page);
+    // The preconditions: Holzwerkstatt II released for Epoch 2 on Tue W4–W5; Lukas wrote Werkstatt:
+    // Velo flicken (UJ-14.S1).
+    await withRpc(page, server, async (own) => {
+      const world = await lukasWorld(own);
+      await offerAndRelease(own, world.module('Holzwerkstatt II').id, {
+        epochId: world.epoch(2),
+        weekday: 2,
+        firstWindow: 4,
+        lastWindow: 5,
+        roomId: world.werkraum,
+        maxParticipants: 12,
+      });
+      await firstValueFrom(
+        own.transport.request(moduleService, moduleService.methods.createModule, {
+          idempotencyKey: crypto.randomUUID(),
+          fields: {
+            title: 'Werkstatt: Velo flicken',
+            subjectId: world.technik,
+            kind: ModuleKind.MODULE_KIND_GUIDED,
+            workloadTenths: 10,
+            description: 'Platten flicken, Bremsen und Schaltung einstellen.',
+            completionCriteria: '',
+            learningGoals: [],
+            additionalInfo: '',
+          },
+        }),
+      );
+    });
+    await page.reload();
+    const velo = card(page, 'Werkstatt: Velo flicken');
+    await expect(velo.getByTestId('modules.card.offer')).toHaveText('Für Epoche 2 anbieten');
+    await shot('UJ-14.S6', 'Modules');
+    await velo.getByTestId('modules.card.offer').click();
+
+    // His own offering of Epoch 2 is grey on the grid (Tue W4–W5, WER-002).
+    await expect(page.getByTestId('offeringEdit.cell.2.4')).toHaveText('WER-002');
+    await expect(page.getByTestId('offeringEdit.cell.2.5')).toHaveText('WER-002');
+    await expect(page.getByTestId('offeringEdit.cell.2.4')).toHaveClass(/sk-slot--study/);
+    // Mon 14:45, one window: "Mo 14:45–15:45"; Werkraum, at most 8; saved as a draft.
+    await page.getByTestId('offeringEdit.cell.1.5').click();
+    await expect(page.getByTestId('offeringEdit.slot')).toHaveText('Mo 14:45–15:45');
+    await page.getByTestId('offeringEdit.room').selectOption({ label: 'Werkraum' });
+    await page.getByTestId('offeringEdit.max').fill('8');
+    await shot('UJ-14.S6', 'OfferingEdit');
+    await page.getByTestId('offeringEdit.saveDraft').click();
+    await expect(page.getByTestId('offeringEdit.status')).toHaveText(
+      'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
+    );
+    const draftId = new URL(page.url()).searchParams.get('offering')!;
+    await page.getByTestId('offeringEdit.back').click();
+    await expect(velo.getByTestId('modules.card.state')).toHaveText('Entwurf');
+    await expect(velo.getByTestId('modules.card.time')).toHaveText('Mo 14:45–15:45');
+
+    // The school admin finds it in the catalog as Entwurf.
+    const office = await newPage();
+    await useSession(office, 'karin');
+    await office.getByTestId('shell.nav.modules').click();
+    await expect(office).toHaveURL(/\/modules\/catalog$/);
+    const row = office
+      .getByTestId('catalog.row')
+      .filter({ has: office.getByTestId('catalog.row.title').getByText('Werkstatt: Velo flicken', { exact: true }) });
+    await expect(row.getByTestId('catalog.row.state')).toHaveText('Entwurf');
+    await expect(row.getByTestId('catalog.row.time')).toHaveText('Mo 14:45–15:45');
+    await expect(row.getByTestId('catalog.row.teacher')).toHaveText(seed.people.lukas.name);
+    await expect(row.getByTestId('catalog.row.places')).toHaveText('max. 8');
+    await shot('UJ-14.S6', 'Catalog', office);
+
+    // A student does not find it.
+    const student = seed.roster.students.find((x) => x.status === 'ACTIVE' && x.grade >= 9)!;
+    const home = await newPage();
+    await signIn(home, server, mail, student.email);
+    await withRpc(home, server, async (rpc) => {
+      const get = firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId: draftId }));
+      expect(await statusOf(get)).toBe(GrpcStatus.NOT_FOUND);
+    });
+  });
+
+  test('the school admin creates Töpfern for Ruth Ammann and releases it; Ruth is told; the description corrected @UJ-14.S17', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await useSession(page, 'karin');
+    await page.getByTestId('shell.nav.modules').click();
+    await page.getByTestId('catalog.create').click();
+    await expect(page).toHaveURL(/\/modules\/offer\?epoch=/);
+    // The office state: the module and the teacher it is for (its author first).
+    await page.getByTestId('offeringEdit.module').selectOption({ label: 'Töpfern · GST-001' });
+    await expect(page.getByTestId('offeringEdit.teacher').locator('option:checked')).toHaveText('Ruth Ammann');
+    await expect(page.getByTestId('offeringEdit.epoch').locator('option:checked')).toContainText('Epoche 2');
+    await page.getByTestId('offeringEdit.cell.2.4').click();
+    await expect(page.getByTestId('offeringEdit.slot')).toHaveText('Di 13:30–14:30');
+    await page.getByTestId('offeringEdit.min').fill('6');
+    await shot('UJ-14.S17', 'OfferingEdit');
+    await page.getByTestId('offeringEdit.release').click();
+    const done = page.getByTestId('offeringEdit.released');
+    await expect(done).toContainText('Schülerinnen und Schüler können sich einschreiben.');
+    await expect(done.getByTestId('offeringEdit.released.seats')).toHaveText('mindestens 6');
+    const offeringId = new URL(page.url()).searchParams.get('offering')!;
+
+    // Back in the catalog: released, Ruth Ammann its teacher.
+    await done.getByTestId('offeringEdit.toModules').click();
+    await expect(page).toHaveURL(/\/modules\/catalog/);
+    const row = page
+      .getByTestId('catalog.row')
+      .filter({ has: page.getByTestId('catalog.row.title').getByText('Töpfern', { exact: true }) });
+    await expect(row.getByTestId('catalog.row.state')).toHaveText('Freigegeben');
+    await expect(row.getByTestId('catalog.row.teacher')).toHaveText('Ruth Ammann');
+    await expect(row.getByTestId('catalog.row.places')).toHaveText('min. 6');
+    await shot('UJ-14.S17', 'Catalog');
+
+    // The typing error in the description of Töpfern, corrected in the module form.
+    await page.getByTestId('catalog.modules').click();
+    const module = page
+      .getByTestId('modules.row')
+      .filter({ has: page.getByTestId('modules.row.title').getByText('Töpfern', { exact: true }) });
+    await module.getByTestId('modules.row.edit').click();
+    const corrected = 'Gefässe aus Ton formen, glasieren und im Ofen brennen.';
+    await page.getByTestId('moduleEdit.description').fill(corrected);
+    await shot('UJ-14.S17', 'ModuleEdit');
+    await page.getByTestId('moduleEdit.save').click();
+    await expect(page.getByTestId('moduleEdit.status')).toContainText('Gespeichert');
+
+    // Ruth: one notice from Karin, the offering in her modules, the corrected description; the module
+    // stays hers.
+    const ruth = seed.roster.staff.find((x) => x.name === 'Ruth Ammann')!;
+    // Her notice email goes out before she asks for a sign-in link.
+    await server.quiesce();
+    const other = await newPage();
+    await signIn(other, server, mail, ruth.email);
+    await other.goto('/notifications');
+    const entry = other.getByTestId('notifications.entry');
+    await expect(entry.getByTestId('notifications.entry.what')).toHaveText(['1 Angebot für dich erstellt.']);
+    await expect(entry.getByTestId('notifications.entry.by')).toHaveText([`${seed.people.karin.name} (Schulleitung)`]);
+    await other.getByTestId('shell.nav.modules').click();
+    const toepfern = other
+      .getByTestId('modules.card')
+      .filter({ has: other.getByTestId('modules.card.title').getByText('Töpfern', { exact: true }) });
+    await expect(toepfern.getByTestId('modules.card.state')).toHaveText('Freigegeben');
+    await expect(toepfern.getByTestId('modules.card.time')).toHaveText('Di 13:30–14:30');
+    await toepfern.getByTestId('modules.card.edit').click();
+    await expect(other.getByTestId('moduleEdit.description')).toHaveValue(corrected);
+
+    // It is live for students.
+    const student = seed.roster.students.find((x) => x.status === 'ACTIVE' && x.grade >= 9)!;
+    const home = await newPage();
+    await signIn(home, server, mail, student.email);
+    await withRpc(home, server, async (rpc) => {
+      const got = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId }));
+      expect(got.offering!.status).toBe(OfferingStatus.OFFERING_STATUS_RELEASED);
+      expect(got.offering!.teacherNames).toEqual(['Ruth Ammann']);
+    });
   });
 });

@@ -46,6 +46,8 @@ type Epoch struct {
 	DrawSeed int64
 	// Overridden is set when the school admin saved it over an overlap with a reason.
 	Overridden bool
+	// Offerings is the number of its offerings that are not cancelled (slice 2A.7).
+	Offerings int
 }
 
 // State is the state of an epoch, from its dates and the clock alone.
@@ -190,14 +192,15 @@ func YearOf(ctx context.Context, db DB, today time.Time) (y Year, ok bool, err e
 const selectEpoch = `
 	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
-	       draw_seed, override_reason IS NOT NULL
+	       draw_seed, override_reason IS NOT NULL,
+	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status <> 'CANCELLED')::integer
 	FROM epochs`
 
 func scanEpoch(row pgx.Row) (Epoch, error) {
 	var e Epoch
 	var opens, closes time.Time
 	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
-		&e.DrawSeed, &e.Overridden)
+		&e.DrawSeed, &e.Overridden, &e.Offerings)
 	if err != nil {
 		return Epoch{}, err
 	}

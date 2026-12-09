@@ -114,8 +114,10 @@ type Module struct {
 	// At most 15, each at most 200 characters, in the author's order.
 	LearningGoals  []string `protobuf:"bytes,13,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
 	AdditionalInfo string   `protobuf:"bytes,14,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The account of the teacher who created it (slice 2A.7: the office offers it for her).
+	OwnerUserId   string `protobuf:"bytes,15,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Module) Reset() {
@@ -242,6 +244,13 @@ func (x *Module) GetLearningGoals() []string {
 func (x *Module) GetAdditionalInfo() string {
 	if x != nil {
 		return x.AdditionalInfo
+	}
+	return ""
+}
+
+func (x *Module) GetOwnerUserId() string {
+	if x != nil {
+		return x.OwnerUserId
 	}
 	return ""
 }
@@ -804,7 +813,7 @@ var File_schulkern_epochs_v1_modules_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\xe5\x03\n" +
+	"!schulkern/epochs/v1/modules.proto\x12\x13schulkern.epochs.v1\"\x89\x04\n" +
 	"\x06Module\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x14\n" +
@@ -822,7 +831,8 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\rtimes_offered\x18\v \x01(\x05R\ftimesOffered\x12/\n" +
 	"\x13completion_criteria\x18\f \x01(\tR\x12completionCriteria\x12%\n" +
 	"\x0elearning_goals\x18\r \x03(\tR\rlearningGoals\x12'\n" +
-	"\x0fadditional_info\x18\x0e \x01(\tR\x0eadditionalInfo\"\x16\n" +
+	"\x0fadditional_info\x18\x0e \x01(\tR\x0eadditionalInfo\x12\"\n" +
+	"\rowner_user_id\x18\x0f \x01(\tR\vownerUserId\"\x16\n" +
 	"\x14ListMyModulesRequest\"N\n" +
 	"\x15ListMyModulesResponse\x125\n" +
 	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\"\x17\n" +

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -46,7 +46,10 @@ export class ModulesPage {
   protected readonly kindName = (k: ModuleKind) => kindName(this.i18n, k);
   protected readonly subjectName = (m: Module) => subjectName(this.i18n, m);
 
-  protected readonly view = signal<View>('mine');
+  /** ?view=all opens *Alle Module der Schule* (the office's *Modulkatalog*, slice 2A.7). */
+  protected readonly view = signal<View>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('view') === 'all' ? 'all' : 'mine',
+  );
   protected readonly mine = signal<readonly Module[] | null>(null);
   protected readonly all = signal<readonly Module[] | null>(null);
   protected readonly failed = signal(false);

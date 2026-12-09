@@ -153,6 +153,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/ReleaseOffering": moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CopyOffering":    moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CancelOffering":  moduleWriters,
+	// The office catalog (slice 2A.7): the offerings of an epoch, the same readers as the module
+	// catalog (R teacher, R secretary, ✓ school admin); copying an epoch's offerings, the school admin
+	// alone (the row of the epochs of the year).
+	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": moduleReaders,
+	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": schoolAdmin,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

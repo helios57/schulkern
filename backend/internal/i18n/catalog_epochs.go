@@ -8,6 +8,11 @@ const (
 	NoticeTeacherAdded      Key = "notice.teacher_added"
 	NoticeTeacherRemoved    Key = "notice.teacher_removed"
 	NoticeOfferingCancelled Key = "notice.offering_cancelled"
+	// The office made offerings for a teacher (slice 2A.7): {n} offerings, for a copy from Epoch {epoch}.
+	NoticeOfferingCreated  Key = "notice.offering_created"
+	NoticeOfferingsCreated Key = "notice.offerings_created"
+	NoticeOfferingCopied   Key = "notice.offering_copied"
+	NoticeOfferingsCopied  Key = "notice.offerings_copied"
 )
 
 func init() {
@@ -25,23 +30,39 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTeacherAdded:      "Du unterrichtest jetzt auch «{module}».",
 		NoticeTeacherRemoved:    "Du unterrichtest «{module}» nicht mehr.",
 		NoticeOfferingCancelled: "Das Angebot «{module}» ist abgesagt.",
+		NoticeOfferingCreated:   "1 Angebot für dich erstellt.",
+		NoticeOfferingsCreated:  "{n} Angebote für dich erstellt.",
+		NoticeOfferingCopied:    "1 Angebot aus Epoche {epoch} für dich kopiert.",
+		NoticeOfferingsCopied:   "{n} Angebote aus Epoche {epoch} für dich kopiert.",
 	},
 	FrCH: {
 		NoticeTopicOfferings:    "Modules",
 		NoticeTeacherAdded:      "Tu enseignes maintenant aussi « {module} ».",
 		NoticeTeacherRemoved:    "Tu n'enseignes plus « {module} ».",
 		NoticeOfferingCancelled: "L'offre « {module} » est annulée.",
+		NoticeOfferingCreated:   "1 offre créée pour toi.",
+		NoticeOfferingsCreated:  "{n} offres créées pour toi.",
+		NoticeOfferingCopied:    "1 offre copiée pour toi depuis l'époque {epoch}.",
+		NoticeOfferingsCopied:   "{n} offres copiées pour toi depuis l'époque {epoch}.",
 	},
 	ItCH: {
 		NoticeTopicOfferings:    "Moduli",
 		NoticeTeacherAdded:      "Ora insegni anche «{module}».",
 		NoticeTeacherRemoved:    "Non insegni più «{module}».",
 		NoticeOfferingCancelled: "L'offerta «{module}» è annullata.",
+		NoticeOfferingCreated:   "1 offerta creata per te.",
+		NoticeOfferingsCreated:  "{n} offerte create per te.",
+		NoticeOfferingCopied:    "1 offerta copiata per te dall'epoca {epoch}.",
+		NoticeOfferingsCopied:   "{n} offerte copiate per te dall'epoca {epoch}.",
 	},
 	En: {
 		NoticeTopicOfferings:    "Modules",
 		NoticeTeacherAdded:      "You now also teach “{module}”.",
 		NoticeTeacherRemoved:    "You no longer teach “{module}”.",
 		NoticeOfferingCancelled: "The offering “{module}” is cancelled.",
+		NoticeOfferingCreated:   "1 offering created for you.",
+		NoticeOfferingsCreated:  "{n} offerings created for you.",
+		NoticeOfferingCopied:    "1 offering copied for you from epoch {epoch}.",
+		NoticeOfferingsCopied:   "{n} offerings copied for you from epoch {epoch}.",
 	},
 }

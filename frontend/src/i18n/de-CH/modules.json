@@ -180,5 +180,11 @@
   "form.goals.full": "Höchstens 15 Lernziele.",
   "form.goals.help": "Kurze Sätze aus Sicht der Lernenden, höchstens 200 Zeichen. Die Reihenfolge gilt auf der Modulseite und auf dem Abschlussblatt.",
   "form.info": "Zusatzinformationen",
-  "form.info.help": "Zum Beispiel was mitzubringen ist."
+  "form.info.help": "Zum Beispiel was mitzubringen ist.",
+  "offer.backOffice": "Angebote der Epoche",
+  "offer.toCatalog": "Zu den Angeboten",
+  "offer.module": "Modul",
+  "offer.teacher": "Lehrperson",
+  "offer.teacher.help": "Die Lehrperson wird informiert.",
+  "offer.teacher.self": "Ich selbst"
 }

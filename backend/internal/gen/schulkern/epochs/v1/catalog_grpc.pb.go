@@ -24,15 +24,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CatalogService_ListEpochs_FullMethodName      = "/schulkern.epochs.v1.CatalogService/ListEpochs"
-	CatalogService_SaveEpoch_FullMethodName       = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
-	CatalogService_ListMyOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
-	CatalogService_GetOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/GetOffering"
-	CatalogService_CreateOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/CreateOffering"
-	CatalogService_UpdateOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
-	CatalogService_ReleaseOffering_FullMethodName = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
-	CatalogService_CopyOffering_FullMethodName    = "/schulkern.epochs.v1.CatalogService/CopyOffering"
-	CatalogService_CancelOffering_FullMethodName  = "/schulkern.epochs.v1.CatalogService/CancelOffering"
+	CatalogService_ListEpochs_FullMethodName         = "/schulkern.epochs.v1.CatalogService/ListEpochs"
+	CatalogService_SaveEpoch_FullMethodName          = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
+	CatalogService_ListMyOfferings_FullMethodName    = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
+	CatalogService_GetOffering_FullMethodName        = "/schulkern.epochs.v1.CatalogService/GetOffering"
+	CatalogService_CreateOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/CreateOffering"
+	CatalogService_UpdateOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
+	CatalogService_ReleaseOffering_FullMethodName    = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
+	CatalogService_CopyOffering_FullMethodName       = "/schulkern.epochs.v1.CatalogService/CopyOffering"
+	CatalogService_CancelOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/CancelOffering"
+	CatalogService_ListEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
+	CatalogService_CopyEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -40,8 +42,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROTO-CONTRACTS §5): ListEpochs and SaveEpoch are the row "School settings, rooms,
-// subjects, time windows, epochs of the year" of PROFILES §3, the school admin alone; the offering
-// RPCs are the row "Epochs: catalog and offerings" (GetOffering also for students and guardians).
+// subjects, time windows, epochs of the year" of PROFILES §3, the school admin alone, and so is
+// CopyEpochOfferings; the offering RPCs and ListEpochOfferings are the row "Epochs: catalog and
+// offerings" (GetOffering also for students and guardians).
 type CatalogServiceClient interface {
 	// The epochs of the school year that holds today, else of the next one, by number.
 	ListEpochs(ctx context.Context, in *ListEpochsRequest, opts ...grpc.CallOption) (*ListEpochsResponse, error)
@@ -91,6 +94,17 @@ type CatalogServiceClient interface {
 	// UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
 	// enrolments becomes a request to the school admin, UJ-14.E4.)
 	CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error)
+	// The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
+	// year with their number of offerings, and every offering of the chosen epoch the caller may see (a
+	// draft only for its teachers and the office), by weekday and time window, those without a fixed time
+	// last. INVALID_ARGUMENT "epoch_id" for an ID that is not a UUID; an unknown one lists no offerings.
+	ListEpochOfferings(ctx context.Context, in *ListEpochOfferingsRequest, opts ...grpc.CallOption) (*ListEpochOfferingsResponse, error)
+	// Copies every offering of one epoch that is not cancelled into another as DRAFTs, as CopyOffering
+	// copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments. Each teacher of the copies gets one
+	// notice for the run. The school admin alone (PROTO-CONTRACTS §5). INVALID_ARGUMENT "source_epoch_id"
+	// or "target_epoch_id" (not a UUID, no such epoch, or both the same); FAILED_PRECONDITION
+	// "no_offerings" for a source without offerings.
+	CopyEpochOfferings(ctx context.Context, in *CopyEpochOfferingsRequest, opts ...grpc.CallOption) (*CopyEpochOfferingsResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -191,13 +205,34 @@ func (c *catalogServiceClient) CancelOffering(ctx context.Context, in *CancelOff
 	return out, nil
 }
 
+func (c *catalogServiceClient) ListEpochOfferings(ctx context.Context, in *ListEpochOfferingsRequest, opts ...grpc.CallOption) (*ListEpochOfferingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListEpochOfferingsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListEpochOfferings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) CopyEpochOfferings(ctx context.Context, in *CopyEpochOfferingsRequest, opts ...grpc.CallOption) (*CopyEpochOfferingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CopyEpochOfferingsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_CopyEpochOfferings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
 //
 // Authorization (PROTO-CONTRACTS §5): ListEpochs and SaveEpoch are the row "School settings, rooms,
-// subjects, time windows, epochs of the year" of PROFILES §3, the school admin alone; the offering
-// RPCs are the row "Epochs: catalog and offerings" (GetOffering also for students and guardians).
+// subjects, time windows, epochs of the year" of PROFILES §3, the school admin alone, and so is
+// CopyEpochOfferings; the offering RPCs and ListEpochOfferings are the row "Epochs: catalog and
+// offerings" (GetOffering also for students and guardians).
 type CatalogServiceServer interface {
 	// The epochs of the school year that holds today, else of the next one, by number.
 	ListEpochs(context.Context, *ListEpochsRequest) (*ListEpochsResponse, error)
@@ -247,6 +282,17 @@ type CatalogServiceServer interface {
 	// UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
 	// enrolments becomes a request to the school admin, UJ-14.E4.)
 	CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error)
+	// The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
+	// year with their number of offerings, and every offering of the chosen epoch the caller may see (a
+	// draft only for its teachers and the office), by weekday and time window, those without a fixed time
+	// last. INVALID_ARGUMENT "epoch_id" for an ID that is not a UUID; an unknown one lists no offerings.
+	ListEpochOfferings(context.Context, *ListEpochOfferingsRequest) (*ListEpochOfferingsResponse, error)
+	// Copies every offering of one epoch that is not cancelled into another as DRAFTs, as CopyOffering
+	// copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments. Each teacher of the copies gets one
+	// notice for the run. The school admin alone (PROTO-CONTRACTS §5). INVALID_ARGUMENT "source_epoch_id"
+	// or "target_epoch_id" (not a UUID, no such epoch, or both the same); FAILED_PRECONDITION
+	// "no_offerings" for a source without offerings.
+	CopyEpochOfferings(context.Context, *CopyEpochOfferingsRequest) (*CopyEpochOfferingsResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -283,6 +329,12 @@ func (UnimplementedCatalogServiceServer) CopyOffering(context.Context, *CopyOffe
 }
 func (UnimplementedCatalogServiceServer) CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) ListEpochOfferings(context.Context, *ListEpochOfferingsRequest) (*ListEpochOfferingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListEpochOfferings not implemented")
+}
+func (UnimplementedCatalogServiceServer) CopyEpochOfferings(context.Context, *CopyEpochOfferingsRequest) (*CopyEpochOfferingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CopyEpochOfferings not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -467,6 +519,42 @@ func _CatalogService_CancelOffering_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_ListEpochOfferings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListEpochOfferingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListEpochOfferings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListEpochOfferings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListEpochOfferings(ctx, req.(*ListEpochOfferingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_CopyEpochOfferings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CopyEpochOfferingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).CopyEpochOfferings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_CopyEpochOfferings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).CopyEpochOfferings(ctx, req.(*CopyEpochOfferingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -509,6 +597,14 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelOffering",
 			Handler:    _CatalogService_CancelOffering_Handler,
+		},
+		{
+			MethodName: "ListEpochOfferings",
+			Handler:    _CatalogService_ListEpochOfferings_Handler,
+		},
+		{
+			MethodName: "CopyEpochOfferings",
+			Handler:    _CatalogService_CopyEpochOfferings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

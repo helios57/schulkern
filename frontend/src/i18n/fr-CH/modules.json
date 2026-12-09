@@ -180,5 +180,11 @@
   "form.goals.full": "15 objectifs au maximum.",
   "form.goals.help": "Des phrases courtes du point de vue des élèves, 200 caractères au maximum. L'ordre vaut sur la page du module et sur la feuille de validation.",
   "form.info": "Informations complémentaires",
-  "form.info.help": "Par exemple ce qu'il faut apporter."
+  "form.info.help": "Par exemple ce qu'il faut apporter.",
+  "offer.backOffice": "Offres de l’époque",
+  "offer.toCatalog": "Vers les offres",
+  "offer.module": "Module",
+  "offer.teacher": "Enseignant·e",
+  "offer.teacher.help": "L’enseignant·e est informé·e.",
+  "offer.teacher.self": "Moi-même"
 }

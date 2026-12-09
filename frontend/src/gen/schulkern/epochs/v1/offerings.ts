@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { ModuleKind, moduleKindFromJSON, moduleKindToJSON } from "./modules";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -125,6 +126,12 @@ export interface Offering {
   rowVersion: bigint;
   /** Released over TEACHER_BUSY with a reason (the Override chip; slice 2A.6, UJ-14.E2). */
   overridden: boolean;
+  /** The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7). */
+  subjectName: string;
+  moduleKind: ModuleKind;
+  /** Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B. */
+  enrolled: number;
+  requested: number;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -492,6 +499,10 @@ function createBaseOffering(): Offering {
     editable: false,
     rowVersion: 0n,
     overridden: false,
+    subjectName: "",
+    moduleKind: 0,
+    enrolled: 0,
+    requested: 0,
   };
 }
 
@@ -544,6 +555,18 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.overridden !== false) {
       writer.uint32(120).bool(message.overridden);
+    }
+    if (message.subjectName !== "") {
+      writer.uint32(130).string(message.subjectName);
+    }
+    if (message.moduleKind !== 0) {
+      writer.uint32(136).int32(message.moduleKind);
+    }
+    if (message.enrolled !== 0) {
+      writer.uint32(144).int32(message.enrolled);
+    }
+    if (message.requested !== 0) {
+      writer.uint32(152).int32(message.requested);
     }
     return writer;
   },
@@ -681,6 +704,38 @@ export const Offering: MessageFns<Offering> = {
             message.overridden = reader.bool();
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.subjectName = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 136) {
+              break;
+            }
+
+            message.moduleKind = reader.int32() as any;
+            continue;
+          }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.enrolled = reader.int32();
+            continue;
+          }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.requested = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -750,6 +805,18 @@ export const Offering: MessageFns<Offering> = {
         ? BigInt(object.row_version)
         : 0n,
       overridden: isSet(object.overridden) ? globalThis.Boolean(object.overridden) : false,
+      subjectName: isSet(object.subjectName)
+        ? globalThis.String(object.subjectName)
+        : isSet(object.subject_name)
+        ? globalThis.String(object.subject_name)
+        : "",
+      moduleKind: isSet(object.moduleKind)
+        ? moduleKindFromJSON(object.moduleKind)
+        : isSet(object.module_kind)
+        ? moduleKindFromJSON(object.module_kind)
+        : 0,
+      enrolled: isSet(object.enrolled) ? globalThis.Number(object.enrolled) : 0,
+      requested: isSet(object.requested) ? globalThis.Number(object.requested) : 0,
     };
   },
 
@@ -800,6 +867,18 @@ export const Offering: MessageFns<Offering> = {
     if (message.overridden !== false) {
       obj.overridden = message.overridden;
     }
+    if (message.subjectName !== "") {
+      obj.subjectName = message.subjectName;
+    }
+    if (message.moduleKind !== 0) {
+      obj.moduleKind = moduleKindToJSON(message.moduleKind);
+    }
+    if (message.enrolled !== 0) {
+      obj.enrolled = Math.round(message.enrolled);
+    }
+    if (message.requested !== 0) {
+      obj.requested = Math.round(message.requested);
+    }
     return obj;
   },
 
@@ -827,6 +906,10 @@ export const Offering: MessageFns<Offering> = {
       ? BigInt(object.rowVersion)
       : 0n;
     message.overridden = object.overridden ?? false;
+    message.subjectName = object.subjectName ?? "";
+    message.moduleKind = object.moduleKind ?? 0;
+    message.enrolled = object.enrolled ?? 0;
+    message.requested = object.requested ?? 0;
     return message;
   },
 };

@@ -20,6 +20,7 @@ const epoch4: Epoch = {
   closingWeekNow: false,
   enrolmentClosed: false,
   overridden: false,
+  offeringCount: 0,
 };
 
 /** Epoch 3 of the seed as the form edits it. */

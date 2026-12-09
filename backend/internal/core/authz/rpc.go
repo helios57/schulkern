@@ -98,6 +98,12 @@ var rpcRules = map[string]Action{
 	// Copy and cancel (slice 2A.6): the offering's teachers, the school admin all (the service decides).
 	"/schulkern.epochs.v1.CatalogService/CopyOffering":   ActionModulesWrite,
 	"/schulkern.epochs.v1.CatalogService/CancelOffering": ActionModulesWrite,
+	// The office catalog (slice 2A.7): the offerings of an epoch for the row "Epochs: catalog and
+	// offerings" (a draft only for its teachers and the office, the service decides); copying an
+	// epoch's offerings is the row "School settings, rooms, subjects, time windows, epochs of the
+	// year", the school admin alone (PROTO-CONTRACTS §5).
+	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": ActionModulesRead,
+	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

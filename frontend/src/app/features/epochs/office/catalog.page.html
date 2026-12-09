@@ -1,0 +1,250 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="catalog.year">{{ i18n.t('epochs.catalog.year', { year: year() }) }}</div>
+    <h1 class="sk-h1">{{ i18n.t('epochs.catalog.title') }}</h1>
+  </div>
+  <div class="sk-actions">
+    <a skButton routerLink="/modules" [queryParams]="{ view: 'all' }" data-e2e="catalog.modules">{{
+      i18n.t('epochs.catalog.modules')
+    }}</a>
+    @if (admin() && epoch(); as e) {
+      <a
+        skButton
+        variant="primary"
+        routerLink="/modules/offer"
+        [queryParams]="{ epoch: e.id }"
+        data-e2e="catalog.create"
+        ><sk-icon name="plus" />{{ i18n.t('epochs.catalog.create') }}</a
+      >
+    }
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="catalog.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.catalog.failed') }}
+  </p>
+}
+
+@if (loaded()) {
+  <div class="sk-cat-epochs">
+    <span class="sk-label sk-cat-epochs-label" id="cat-epoch-label">{{ i18n.t('epochs.col.epoch') }}</span>
+    <div class="sk-seg sk-cat-seg" role="group" aria-labelledby="cat-epoch-label">
+      @for (e of epochs(); track e.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="e.id === epochId()"
+          [attr.aria-label]="i18n.t('epochs.name', { n: e.number })"
+          (click)="pick(e)"
+          data-e2e="catalog.epoch"
+        >
+          <span class="sk-only-desk">{{ i18n.t('epochs.name', { n: e.number }) }}</span><span class="sk-only-phone">{{
+            e.number
+          }}</span>
+        </button>
+      }
+    </div>
+    @if (admin()) {
+      <a skButton variant="ghost" routerLink="/modules/epochs" data-e2e="catalog.manageEpochs">{{
+        i18n.t('epochs.catalog.manage')
+      }}</a>
+    }
+  </div>
+
+  @if (epoch(); as e) {
+    <section
+      class="sk-card sk-cat-card"
+      [attr.aria-label]="i18n.t('epochs.name', { n: e.number })"
+      data-e2e="catalog.card"
+    >
+      <div class="sk-cat-card-head">
+        <h2 class="sk-h2 sk-m0" data-e2e="catalog.card.title">
+          {{ i18n.t('epochs.name', { n: e.number }) }} ·
+          <span class="sk-num" data-e2e="catalog.card.range">{{ rangeText(e.dates?.firstDay, e.dates?.lastDay) }}</span>
+        </h2>
+        <span skChip [tone]="look[e.state].tone" data-e2e="catalog.card.state"
+          ><sk-icon [name]="look[e.state].icon" />{{ i18n.t(look[e.state].key) }}</span
+        >
+        @if (e.enrolmentClosed) {
+          <span skChip data-e2e="catalog.card.closed"><sk-icon name="lock" />{{ i18n.t('epochs.state.closed') }}</span>
+        }
+      </div>
+      <div class="sk-sm sk-muted sk-num" data-e2e="catalog.card.info">{{ info() }}</div>
+    </section>
+
+    @if (offerings().length > 0) {
+      <section class="sk-cat-filters" [attr.aria-label]="i18n.t('epochs.catalog.filter')">
+        <div class="sk-cat-days">
+          <span class="sk-label" id="cat-day-label">{{ i18n.t('epochs.catalog.weekday') }}</span>
+          <div class="sk-cat-days-row">
+            <div class="sk-seg sk-cat-seg" role="group" aria-labelledby="cat-day-label">
+              <button
+                type="button"
+                [attr.aria-pressed]="filter().day === 'all'"
+                (click)="setDay('all')"
+                data-e2e="catalog.day.all"
+              >
+                {{ i18n.t('epochs.catalog.allDays') }}
+              </button>
+              @for (d of days; track d) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="filter().day === $index + 1"
+                  (click)="pickDay($index + 1)"
+                  [attr.data-e2e]="`catalog.day.${$index + 1}`"
+                >
+                  {{ i18n.t(d) }}
+                </button>
+              }
+            </div>
+            <button
+              skButton
+              type="button"
+              class="sk-cat-none"
+              [attr.aria-pressed]="filter().day === 'none'"
+              (click)="setDay('none')"
+              data-e2e="catalog.day.none"
+            >
+              {{ i18n.t('modules.offer.noFixedTime') }}
+            </button>
+          </div>
+        </div>
+        <div class="sk-field sk-cat-select">
+          <label class="sk-label" for="cat-subject">{{ i18n.t('epochs.catalog.subject') }}</label>
+          <select class="sk-input" id="cat-subject" (change)="setSubject(value($event))" data-e2e="catalog.subject">
+            <option value="" [selected]="filter().subject === ''">{{ i18n.t('epochs.catalog.allSubjects') }}</option>
+            @for (s of subjects(); track s) {
+              @if (s) {
+                <option [value]="s" [selected]="filter().subject === s">{{ s }}</option>
+              }
+            }
+          </select>
+        </div>
+        <div class="sk-field sk-cat-select">
+          <label class="sk-label" for="cat-kind">{{ i18n.t('modules.kind') }}</label>
+          <select class="sk-input" id="cat-kind" (change)="setKind(value($event))" data-e2e="catalog.kind">
+            <option value="" [selected]="filter().kind === ''">{{ i18n.t('modules.kind.all') }}</option>
+            @for (k of kinds; track k.kind) {
+              <option [value]="k.kind" [selected]="filter().kind === `${k.kind}`">{{ i18n.t(k.name) }}</option>
+            }
+          </select>
+        </div>
+      </section>
+
+      <div class="sk-sm sk-muted" role="status" data-e2e="catalog.count">{{ countText() }}</div>
+
+      @if (shown().length > 0) {
+        <section class="sk-ep-scroll" [attr.aria-label]="i18n.t('epochs.catalog.rows')">
+          <table class="sk-table sk-table--cards sk-table--compact" data-e2e="catalog.table">
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('epochs.catalog.col.offering') }}</th>
+                <th scope="col">{{ i18n.t('epochs.catalog.col.time') }}</th>
+                <th scope="col">{{ i18n.t('epochs.catalog.col.ws') }}</th>
+                <th scope="col">{{ i18n.t('epochs.catalog.col.teacher') }}</th>
+                <th scope="col">{{ i18n.t('epochs.catalog.col.places') }}</th>
+                <th scope="col">{{ i18n.t('epochs.catalog.col.enrolled') }}</th>
+                <th scope="col">{{ i18n.t('epochs.col.state') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (o of shown(); track o.id) {
+                <tr data-e2e="catalog.row">
+                  <td>
+                    <span class="sk-cat-title">
+                      <a class="sk-cat-link" [routerLink]="['/modules/offerings', o.id]" data-e2e="catalog.row.title">{{
+                        title(o)
+                      }}</a>
+                      <span class="sk-xs sk-muted" data-e2e="catalog.row.meta"
+                        >{{ subjectText(o) }} · {{ kindText(o) }}</span
+                      >
+                    </span>
+                  </td>
+                  <td
+                    class="sk-num sk-nowrap"
+                    [attr.data-label]="i18n.t('epochs.catalog.col.time')"
+                    data-e2e="catalog.row.time"
+                  >
+                    {{ slotText(o) }}
+                  </td>
+                  <td class="sk-num" [attr.data-label]="i18n.t('epochs.catalog.col.ws')" data-e2e="catalog.row.ws">
+                    {{ workloadText(o) }}
+                  </td>
+                  <td
+                    class="sk-nowrap"
+                    [attr.data-label]="i18n.t('epochs.catalog.col.teacher')"
+                    data-e2e="catalog.row.teacher"
+                  >
+                    {{ o.teacherNames.join(', ') }}
+                  </td>
+                  <td
+                    class="sk-num sk-nowrap"
+                    [attr.data-label]="i18n.t('epochs.catalog.col.places')"
+                    data-e2e="catalog.row.places"
+                  >
+                    {{ placesText(o) }}
+                  </td>
+                  <td
+                    class="sk-num"
+                    [attr.data-label]="i18n.t('epochs.catalog.col.enrolled')"
+                    data-e2e="catalog.row.enrolled"
+                  >
+                    {{ enrolledText(o) }}
+                  </td>
+                  <td [attr.data-label]="i18n.t('epochs.col.state')">
+                    <span class="sk-stack">
+                      <span skChip [tone]="stateLook(o).tone" data-e2e="catalog.row.state"
+                        ><sk-icon [name]="stateLook(o).icon" />{{ i18n.t(stateLook(o).key) }}</span
+                      >
+                      @if (hintLook(o); as h) {
+                        <span skChip [tone]="h.tone" data-e2e="catalog.row.hint"
+                          ><sk-icon [name]="h.icon" />{{ i18n.t(h.key) }}</span
+                        >
+                      }
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else {
+        <div class="sk-empty sk-card" data-e2e="catalog.noMatch">
+          <span class="sk-strong">{{ i18n.t('epochs.catalog.noMatch') }}</span>
+          <button skButton type="button" (click)="clear()" data-e2e="catalog.clear">
+            {{ i18n.t('epochs.catalog.clear') }}
+          </button>
+        </div>
+      }
+
+      @if (more() > 0) {
+        <button skButton type="button" class="sk-self-center" (click)="loadMore()" data-e2e="catalog.more">
+          {{ i18n.t('epochs.catalog.more', { n: more() }) }}
+        </button>
+      }
+    } @else {
+      <div class="sk-empty sk-card" data-e2e="catalog.empty">
+        <sk-icon name="calendar" />
+        <span class="sk-strong" data-e2e="catalog.empty.title">{{
+          i18n.t('epochs.catalog.empty', { epoch: i18n.t('epochs.name', { n: e.number }) })
+        }}</span>
+        <span>{{ i18n.t('epochs.catalog.empty.text') }}</span>
+        @if (admin()) {
+          <div class="sk-actions sk-cat-empty-actions">
+            <a skButton routerLink="/modules/epochs" [queryParams]="{ epoch: e.id }" data-e2e="catalog.empty.copy">{{
+              i18n.t('epochs.copy.title')
+            }}</a>
+            <a
+              skButton
+              variant="primary"
+              routerLink="/modules/offer"
+              [queryParams]="{ epoch: e.id }"
+              data-e2e="catalog.empty.create"
+              >{{ i18n.t('epochs.catalog.create') }}</a
+            >
+          </div>
+        }
+      </div>
+    }
+  }
+}

@@ -12,6 +12,8 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
+import { officeView } from '../../../core/people/office';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
@@ -41,7 +43,9 @@ interface Cell {
  * 2A.6 adds the topic, *Weitere Angaben* (weekly hours, pass mark, second teacher, group), the warning
  * TEACHER_BUSY with a reason (UJ-14.E2), *Angebot absagen* on a released offering, and ?from=<id>:
  * a new offering with the values of an earlier one but its topic (*Mit anderer Zeit anbieten*,
- * UJ-14.S10).
+ * UJ-14.S10). Slice 2A.7 adds the office state (UJ-14.S17): at /modules/offer the school admin picks
+ * the module and the teacher it is for (the module's author first; the teacher is told), with the
+ * epoch from ?epoch=<id>; for the office the way back leads to the offerings of the epoch.
  */
 @Component({
   selector: 'sk-offering-edit-page',
@@ -58,6 +62,14 @@ export class OfferingEditPage {
   private readonly route = this.activated.snapshot;
 
   protected readonly moduleId: string = this.route.paramMap.get('id') ?? '';
+  /** /modules/offer: the school admin picks the module and its teacher (slice 2A.7). */
+  protected readonly pickModule = this.moduleId === '';
+  /** The office's view: the way back leads to the catalog. */
+  protected readonly office = officeView(inject(SessionStore).view());
+  /** Every module of the school, by title, to pick from. */
+  protected readonly modules = signal<readonly Module[]>([]);
+  /** The teacher a new offering is for: "" for the caller. */
+  protected readonly teacherId = signal('');
   protected readonly value = value;
   protected readonly epochLabel = (e: Epoch) => epochLabel(this.i18n, e);
 
@@ -88,6 +100,12 @@ export class OfferingEditPage {
   protected readonly workload = signal(0);
   protected readonly second = signal('');
   protected readonly teachers = signal<readonly TeacherOption[]>([]);
+  /** The second teacher's choice: every teacher but the one it is for. */
+  protected readonly seconds = computed(() => this.teachers().filter((t) => t.userId !== this.teacherId()));
+  /** Where the way back leads: the epoch's offerings for the office, else the own modules. */
+  protected readonly backLink = computed(() =>
+    this.office ? { path: '/modules/catalog', query: { epoch: this.epochId() } } : { path: '/modules', query: {} },
+  );
   /** *Weitere Angaben* open. */
   protected readonly more = signal(false);
   /** The offerings a teacher of it already teaches then: the release held back (TEACHER_BUSY). */
@@ -260,18 +278,22 @@ export class OfferingEditPage {
     try {
       const offeringId = this.route.queryParamMap.get('offering');
       const fromId = this.route.queryParamMap.get('from');
-      const [module, mine, settings, offering, from] = await Promise.all([
-        this.api.get(this.moduleId),
+      const [all, mine, settings, offering, from] = await Promise.all([
+        this.pickModule ? this.api.all() : Promise.resolve([]),
         this.api.myOfferings(),
         this.api.schoolSettings(),
         offeringId ? this.api.offering(offeringId) : Promise.resolve(undefined),
         fromId && !offeringId ? this.api.offering(fromId) : Promise.resolve(undefined),
       ]);
+      const moduleId = this.moduleId || offering?.moduleId;
+      const module = moduleId ? await this.api.get(moduleId) : undefined;
+      this.modules.set(all);
       this.module.set(module ?? null);
       this.workload.set(module?.workloadTenths ?? 0);
       this.epochs.set(mine.epochs);
       this.own.set(mine.offerings);
       this.teachers.set(mine.teachers);
+      if (this.pickModule && !offering && all[0]) this.chooseModule(all[0].id);
       this.rooms.set(settings?.rooms ?? []);
       this.windows.set(settings?.timeWindows ?? []);
       if (offering) {
@@ -283,12 +305,25 @@ export class OfferingEditPage {
           this.values(from);
           this.topic.set('');
         }
-        this.epochId.set(nextEpoch(mine.epochs)?.id ?? '');
+        const asked = this.route.queryParamMap.get('epoch');
+        this.epochId.set(mine.epochs.find((e) => e.id === asked)?.id ?? nextEpoch(mine.epochs)?.id ?? '');
       }
     } catch (error) {
       console.warn('the offering form did not load', error);
       this.failed.set(true);
     }
+  }
+
+  /** The office picks a module: its weekly hours, and its author as the teacher when she teaches. */
+  protected chooseModule(id: string): void {
+    const m = this.modules().find((x) => x.id === id);
+    if (!m) return;
+    this.module.set(m);
+    this.workload.set(m.workloadTenths);
+    const owner = this.teachers().some((t) => t.userId === m.ownerUserId) ? m.ownerUserId : '';
+    this.teacherId.set(owner);
+    if (this.second() === owner) this.second.set('');
+    this.changed();
   }
 
   private take(o: Offering): void {
@@ -384,7 +419,7 @@ export class OfferingEditPage {
     const current = this.offering();
     const saved = current
       ? await this.api.updateOffering(this.key, current.id, this.fields())
-      : await this.api.createOffering(this.key, this.moduleId, this.fields());
+      : await this.api.createOffering(this.key, this.module()?.id ?? '', this.fields(), this.teacherId());
     this.key = crypto.randomUUID();
     if (!saved) return null;
     this.take(saved);
@@ -444,7 +479,7 @@ export class OfferingEditPage {
     await this.run(async () => {
       const cancelled = await this.api.cancelOffering(this.key, current.id);
       this.key = crypto.randomUUID();
-      if (cancelled) await this.router.navigate(['/modules']);
+      if (cancelled) await this.router.navigate([this.backLink().path], { queryParams: this.backLink().query });
     });
   }
 

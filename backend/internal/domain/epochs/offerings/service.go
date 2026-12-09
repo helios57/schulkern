@@ -18,6 +18,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -36,6 +38,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -65,6 +68,10 @@ const (
 	KindTeacherAdded      = "epochs.teacher_added"
 	KindTeacherRemoved    = "epochs.teacher_removed"
 	KindOfferingCancelled = "epochs.offering_cancelled"
+	// The office made offerings for a teacher (slice 2A.7; one notice per run): related the epoch,
+	// after the number of offerings; for a copy before the source epoch's number.
+	KindOfferingsCreated = "epochs.offerings_created"
+	KindOfferingsCopied  = "epochs.offerings_copied"
 )
 
 // The stored states (module_offerings.status).
@@ -138,9 +145,11 @@ const selectOfferings = `
 	                 WHERE t.offering_id = o.offering_id), '{}'),
 	       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $1::uuid),
 	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0), o.override_reason IS NOT NULL,
-	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), '')
+	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
+	       coalesce(s.name, ''), m.kind
 	FROM module_offerings o
 	JOIN modules m ON m.module_id = o.module_id
+	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	JOIN epochs e ON e.epoch_id = o.epoch_id
 	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
 	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
@@ -167,12 +176,14 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}}
 		f := o.Fields
 		var r row
+		var kind string
 		if err := cr.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &f.EpochId, &o.EpochNumber,
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
-			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId); err != nil {
+			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind); err != nil {
 			return r, err
 		}
+		o.ModuleKind = modules.KindOf(kind)
 		f.WorkloadTenths = o.WorkloadTenths
 		f.NoFixedTime = f.Weekday == 0
 		o.Status = statuses[r.status]
@@ -410,20 +421,37 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 	if !isUUID(req.GetModuleId()) {
 		return nil, status.Error(codes.InvalidArgument, "module_id")
 	}
+	// The teacher it is for: the caller, or one the school admin names (UJ-14.S17).
+	teacher := p.UserID
+	if t := req.GetTeacherId(); t != "" && t != p.UserID {
+		if !p.Roles.Has(authz.RoleSchoolAdmin) {
+			return nil, status.Error(codes.PermissionDenied, "not_teacher")
+		}
+		if !isUUID(t) {
+			return nil, status.Error(codes.InvalidArgument, "teacher")
+		}
+		teacher = t
+	}
 	out := &epochsv1.CreateOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateOffering", out, func(tx pgx.Tx, now time.Time) error {
-		var exists bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM modules WHERE module_id = $1::uuid)`, req.GetModuleId()).Scan(&exists); err != nil {
+		var exists, isTeacher bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM modules WHERE module_id = $1::uuid),
+			       $2::uuid = $3::uuid OR EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND roles & $4 <> 0)`,
+			req.GetModuleId(), teacher, p.UserID, int32(authz.RoleTeacher)).Scan(&exists, &isTeacher); err != nil {
 			return err
 		}
 		if !exists {
 			return status.Error(codes.NotFound, "module")
 		}
+		if !isTeacher {
+			return status.Error(codes.InvalidArgument, "teacher")
+		}
 		f, err := check(ctx, tx, req.GetModuleId(), req.GetFields())
 		if err != nil {
 			return err
 		}
-		if f.second == p.UserID {
+		if f.second == teacher {
 			return status.Error(codes.InvalidArgument, "second_teacher")
 		}
 		var id string
@@ -436,11 +464,16 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 			INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 			RETURNING offering_id::text`,
 			req.GetModuleId(), f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-			orNull(f.max), now, p.UserID, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass)).Scan(&id); err != nil {
+			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass)).Scan(&id); err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, id, "", f.second); err != nil {
 			return err
+		}
+		if teacher != p.UserID {
+			if err := made(ctx, tx, p, now, KindOfferingsCreated, f.epoch, "", map[string]int{teacher: 1}); err != nil {
+				return err
+			}
 		}
 		r, err := one(ctx, tx, p, id)
 		if err != nil {
@@ -680,29 +713,10 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 		if !src.offering.Editable {
 			return status.Error(codes.PermissionDenied, "not_teacher")
 		}
-		var id string
-		err = tx.QueryRow(ctx, `
-			INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
-			                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at)
-			SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id, o.workload_ws,
-			       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3
-			FROM module_offerings o, epochs e
-			WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
-			RETURNING offering_id::text`, src.offering.Id, req.GetEpochId(), now).Scan(&id)
+		id, ids, err := copyInto(ctx, tx, p, now, src.offering.Id, req.GetEpochId())
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.InvalidArgument, "epoch")
 		}
-		if err != nil {
-			return err
-		}
-		teachers, err := tx.Query(ctx, `
-			INSERT INTO module_offering_teachers (offering_id, user_id, lead)
-			SELECT $2::uuid, user_id, lead FROM module_offering_teachers WHERE offering_id = $1::uuid
-			RETURNING user_id::text`, src.offering.Id, id)
-		if err != nil {
-			return err
-		}
-		ids, err := pgx.CollectRows(teachers, pgx.RowTo[string])
 		if err != nil {
 			return err
 		}
@@ -716,10 +730,186 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 			return err
 		}
 		out.Offering = r.offering
-		return changed(ctx, tx, now, r.offering)
+		return nil
 	})
 	if err != nil {
 		return nil, s.done("copying an offering", err)
+	}
+	return out, nil
+}
+
+// copyInto copies an offering into an epoch as a draft with its teachers and writes its live event;
+// pgx.ErrNoRows when there is no such epoch. It returns the draft and its teachers.
+func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, epochID string) (string, []string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `
+		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
+		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at)
+		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id, o.workload_ws,
+		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3
+		FROM module_offerings o, epochs e
+		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
+		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)
+	if err != nil {
+		return "", nil, err
+	}
+	teachers, err := tx.Query(ctx, `
+		INSERT INTO module_offering_teachers (offering_id, user_id, lead)
+		SELECT $2::uuid, user_id, lead FROM module_offering_teachers WHERE offering_id = $1::uuid
+		RETURNING user_id::text`, offeringID, id)
+	if err != nil {
+		return "", nil, err
+	}
+	ids, err := pgx.CollectRows(teachers, pgx.RowTo[string])
+	if err != nil {
+		return "", nil, err
+	}
+	r, err := one(ctx, tx, p, id)
+	if err != nil {
+		return "", nil, err
+	}
+	return id, ids, changed(ctx, tx, now, r.offering)
+}
+
+// made tells each teacher how many offerings someone else made for her in one run (PROFILES §3, one
+// notice per run): related the epoch, after the number, before the source epoch's number of a copy.
+func made(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, kind, epochID, source string, counts map[string]int) error {
+	teachers := make([]string, 0, len(counts))
+	for t := range counts {
+		teachers = append(teachers, t)
+	}
+	slices.Sort(teachers)
+	b := notify.NewBatch(p.UserID, now)
+	for _, t := range teachers {
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: epochID,
+			Params: notify.Params{Before: source, After: strconv.Itoa(counts[t])}}, t); err != nil {
+			return err
+		}
+	}
+	return b.Close(ctx, tx)
+}
+
+// ListEpochOfferings lists the epochs of the year and the offerings of one of them the caller may see.
+func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpochOfferingsRequest) (*epochsv1.ListEpochOfferingsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id := req.GetEpochId()
+	if id != "" && !isUUID(id) {
+		return nil, status.Error(codes.InvalidArgument, "epoch_id")
+	}
+	now := s.clock.Now()
+	out := &epochsv1.ListEpochOfferingsResponse{}
+	year, ok, err := catalog.YearOf(ctx, s.pool, catalog.Day(now))
+	if err != nil {
+		return nil, s.done("reading the school year", err)
+	}
+	if ok {
+		eps, err := catalog.List(ctx, s.pool, year.ID)
+		if err != nil {
+			return nil, s.done("listing the epochs", err)
+		}
+		for _, e := range eps {
+			out.Epochs = append(out.Epochs, catalog.EpochProto(e, now))
+		}
+	}
+	if id == "" {
+		id = nextEpoch(out.Epochs)
+	}
+	out.EpochId = id
+	if id == "" {
+		return out, nil
+	}
+	rows, err := list(ctx, s.pool, p, `WHERE o.epoch_id = $2::uuid
+		ORDER BY o.weekday NULLS LAST, o.first_window NULLS LAST, lower(m.title), o.group_label NULLS FIRST, m.code, o.offering_id`, id)
+	if err != nil {
+		return nil, s.done("listing the offerings of an epoch", err)
+	}
+	for _, r := range rows {
+		if r.visible(p) {
+			out.Offerings = append(out.Offerings, r.offering)
+		}
+	}
+	return out, nil
+}
+
+// nextEpoch is the epoch one offers in next: the first whose enrolment window is open or still to
+// come, else the first that has not ended, else the last; "" without epochs.
+func nextEpoch(eps []*epochsv1.Epoch) string {
+	for _, e := range eps {
+		if e.State == epochsv1.EpochState_EPOCH_STATE_ENROLMENT_OPEN || (e.State == epochsv1.EpochState_EPOCH_STATE_PLANNED && !e.EnrolmentClosed) {
+			return e.Id
+		}
+	}
+	for _, e := range eps {
+		if e.State != epochsv1.EpochState_EPOCH_STATE_DONE {
+			return e.Id
+		}
+	}
+	if len(eps) > 0 {
+		return eps[len(eps)-1].Id
+	}
+	return ""
+}
+
+// CopyEpochOfferings copies the offerings of one epoch that are not cancelled into another as drafts.
+func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpochOfferingsRequest) (*epochsv1.CopyEpochOfferingsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	source, target := req.GetSourceEpochId(), req.GetTargetEpochId()
+	switch {
+	case !isUUID(source):
+		return nil, status.Error(codes.InvalidArgument, "source_epoch_id")
+	case !isUUID(target) || target == source:
+		return nil, status.Error(codes.InvalidArgument, "target_epoch_id")
+	}
+	out := &epochsv1.CopyEpochOfferingsResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "CopyEpochOfferings", out, func(tx pgx.Tx, now time.Time) error {
+		var number int
+		var targetExists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT coalesce((SELECT number FROM epochs WHERE epoch_id = $1::uuid), 0),
+			       EXISTS (SELECT 1 FROM epochs WHERE epoch_id = $2::uuid)`, source, target).Scan(&number, &targetExists); err != nil {
+			return err
+		}
+		switch {
+		case number == 0:
+			return status.Error(codes.InvalidArgument, "source_epoch_id")
+		case !targetExists:
+			return status.Error(codes.InvalidArgument, "target_epoch_id")
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT o.offering_id::text FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+			WHERE o.epoch_id = $1::uuid AND o.status <> 'CANCELLED'
+			ORDER BY o.weekday NULLS LAST, o.first_window NULLS LAST, lower(m.title), o.offering_id`, source)
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		if len(ids) == 0 {
+			return status.Error(codes.FailedPrecondition, "no_offerings")
+		}
+		counts := map[string]int{}
+		for _, id := range ids {
+			_, teachers, err := copyInto(ctx, tx, p, now, id, target)
+			if err != nil {
+				return err
+			}
+			for _, t := range teachers {
+				counts[t]++
+			}
+		}
+		out.Copied = int32(len(ids))
+		return made(ctx, tx, p, now, KindOfferingsCopied, target, strconv.Itoa(number), counts)
+	})
+	if err != nil {
+		return nil, s.done("copying the offerings of an epoch", err)
 	}
 	return out, nil
 }
@@ -779,9 +969,22 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, key, map[string]string{"module": v.Params.After}), Link: "/modules"}
 		}}
 	}
+	// The offerings someone else made for the reader: one text for one, another for several.
+	count := func(one, many i18n.Key) notify.Renderer {
+		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+			key := many
+			if v.Params.After == "1" {
+				key = one
+			}
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
+				What: i18n.T(l, key, map[string]string{"n": v.Params.After, "epoch": v.Params.Before}), Link: "/modules"}
+		}}
+	}
 	return map[string]notify.Renderer{
 		KindTeacherAdded:      text(i18n.NoticeTeacherAdded),
 		KindTeacherRemoved:    text(i18n.NoticeTeacherRemoved),
 		KindOfferingCancelled: text(i18n.NoticeOfferingCancelled),
+		KindOfferingsCreated:  count(i18n.NoticeOfferingCreated, i18n.NoticeOfferingsCreated),
+		KindOfferingsCopied:   count(i18n.NoticeOfferingCopied, i18n.NoticeOfferingsCopied),
 	}
 }

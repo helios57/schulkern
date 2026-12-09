@@ -1,7 +1,13 @@
 <header class="sk-pagehead">
   <div class="sk-vstack sk-vstack--tight">
-    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/modules" data-e2e="offeringEdit.back"
-      ><sk-icon name="back" />{{ i18n.t('modules.mine') }}</a
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [routerLink]="backLink().path"
+      [queryParams]="backLink().query"
+      data-e2e="offeringEdit.back"
+      ><sk-icon name="back" />{{ office ? i18n.t('modules.offer.backOffice') : i18n.t('modules.mine') }}</a
     >
     <div class="sk-over" data-e2e="offeringEdit.over">{{ overLine() }}</div>
     <h1 class="sk-h1 sk-m0">
@@ -43,9 +49,14 @@
       <dd class="sk-num" data-e2e="offeringEdit.released.window">{{ windowText() }}</dd>
     </dl>
     <div class="sk-actions">
-      <a skButton variant="primary" routerLink="/modules" data-e2e="offeringEdit.toModules">{{
-        i18n.t('modules.offer.toModules')
-      }}</a>
+      <a
+        skButton
+        variant="primary"
+        [routerLink]="backLink().path"
+        [queryParams]="backLink().query"
+        data-e2e="offeringEdit.toModules"
+        >{{ office ? i18n.t('modules.offer.toCatalog') : i18n.t('modules.offer.toModules') }}</a
+      >
     </div>
     <button
       skButton
@@ -65,6 +76,29 @@
     (submit)="$event.preventDefault(); save()"
     novalidate
   >
+    @if (pickModule && !offering()) {
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('modules.offer.module')">
+          <select skInput (change)="chooseModule(value($event))" data-e2e="offeringEdit.module">
+            @for (m of modules(); track m.id) {
+              <option [value]="m.id" [selected]="module()?.id === m.id">{{ m.title }} · {{ m.code }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('modules.offer.teacher')" [help]="i18n.t('modules.offer.teacher.help')">
+          <select
+            skInput
+            (change)="teacherId.set(value($event)); second.set(second() === teacherId() ? '' : second()); changed()"
+            data-e2e="offeringEdit.teacher"
+          >
+            <option value="" [selected]="teacherId() === ''">{{ i18n.t('modules.offer.teacher.self') }}</option>
+            @for (t of teachers(); track t.userId) {
+              <option [value]="t.userId" [selected]="teacherId() === t.userId">{{ t.name }}</option>
+            }
+          </select>
+        </sk-field>
+      </div>
+    }
     <sk-field
       [label]="i18n.t('modules.offer.epoch')"
       [help]="i18n.t('modules.offer.epoch.help', { window: windowText() })"
@@ -322,7 +356,7 @@
             <sk-field [label]="i18n.t('modules.offer.second')" [help]="i18n.t('modules.offer.second.help')">
               <select skInput (change)="second.set(value($event)); status.set(null)" data-e2e="offeringEdit.second">
                 <option value="" [selected]="second() === ''">{{ i18n.t('modules.offer.second.none') }}</option>
-                @for (t of teachers(); track t.userId) {
+                @for (t of seconds(); track t.userId) {
                   <option [value]="t.userId" [selected]="second() === t.userId">{{ t.name }}</option>
                 }
               </select>
@@ -373,7 +407,9 @@
     <div class="sk-vstack sk-vstack--tight">
       <div class="sk-actions">
         @if (released()) {
-          <a skButton routerLink="/modules" data-e2e="offeringEdit.cancel">{{ i18n.t('modules.offer.cancel') }}</a>
+          <a skButton [routerLink]="backLink().path" [queryParams]="backLink().query" data-e2e="offeringEdit.cancel">{{
+            i18n.t('modules.offer.cancel')
+          }}</a>
           <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="offeringEdit.saveChange">
             <sk-icon name="check" />{{ i18n.t('modules.offer.saveChange') }}
           </button>

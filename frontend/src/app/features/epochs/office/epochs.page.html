@@ -6,6 +6,9 @@
     <h1 class="sk-h1">{{ i18n.t('epochs.title') }}</h1>
   </div>
   <div class="sk-actions">
+    <a skButton variant="ghost" routerLink="/modules/catalog" data-e2e="epochs.toCatalog"
+      ><sk-icon name="back" />{{ i18n.t('epochs.catalog.title') }}</a
+    >
     <button skButton (click)="add()" data-e2e="epochs.add"><sk-icon name="plus" />{{ i18n.t('epochs.add') }}</button>
   </div>
 </header>
@@ -26,6 +29,7 @@
             <th>{{ i18n.t('epochs.col.range') }}</th>
             <th>{{ i18n.t('epochs.col.enrolment') }}</th>
             <th>{{ i18n.t('epochs.col.closing') }}</th>
+            <th>{{ i18n.t('epochs.col.offerings') }}</th>
             <th>{{ i18n.t('epochs.col.state') }}</th>
             <th>{{ i18n.t('epochs.col.action') }}</th>
           </tr>
@@ -50,6 +54,13 @@
                 data-e2e="epochs.row.closing"
               >
                 {{ rangeText(e.dates?.closingFirstDay, e.dates?.closingLastDay) }}
+              </td>
+              <td
+                [attr.data-label]="i18n.t('epochs.col.offerings')"
+                class="sk-num sk-nowrap"
+                data-e2e="epochs.row.offerings"
+              >
+                {{ e.offeringCount > 0 ? e.offeringCount : i18n.t('epochs.offerings.none') }}
               </td>
               <td [attr.data-label]="i18n.t('epochs.col.state')">
                 <span class="sk-stack">
@@ -258,6 +269,42 @@
     </section>
 
     <aside class="sk-ep-side">
+      <section class="sk-card sk-ep-copy" aria-labelledby="ep-copy-title" data-e2e="epochs.copy">
+        <h2 class="sk-h3 sk-m0" id="ep-copy-title">{{ i18n.t('epochs.copy.title') }}</h2>
+        <div class="sk-sm sk-muted">
+          {{ i18n.t('epochs.copy.text', { epoch: i18n.t('epochs.name', { n: number() }) }) }}
+        </div>
+        <sk-field [label]="i18n.t('epochs.copy.source')" [help]="i18n.t('epochs.copy.source.help')">
+          <select skInput (change)="copySource.set(value($event)); copyStatus.set(null)" data-e2e="epochs.copy.source">
+            @for (src of sources(); track src.id) {
+              <option [value]="src.id" [selected]="source()?.id === src.id">
+                {{ i18n.t('epochs.copy.option', { n: src.number, count: src.offeringCount }) }}
+              </option>
+            }
+          </select>
+        </sk-field>
+        <div class="sk-notice-line" role="note">
+          <sk-icon name="bell" /><span>{{ i18n.t('epochs.copy.notice') }}</span>
+        </div>
+        <button
+          skButton
+          type="button"
+          class="sk-btn--block"
+          [disabled]="copying()"
+          (click)="copy()"
+          data-e2e="epochs.copy.go"
+        >
+          <sk-icon name="copy" />{{
+            source() ? i18n.t('epochs.copy.button', { n: source()!.offeringCount }) : i18n.t('epochs.copy.buttonNone')
+          }}
+        </button>
+        <div class="sk-xs sk-muted" role="status" data-e2e="epochs.copy.status">
+          @if (copyStatus(); as s) {
+            {{ i18n.t(s.key, s.params) }}
+          }
+        </div>
+      </section>
+
       <section class="sk-card sk-ep-legend" aria-labelledby="ep-legend-title" data-e2e="epochs.legend">
         <h2 class="sk-h3" id="ep-legend-title">{{ i18n.t('epochs.legend.title') }}</h2>
         <ul class="sk-ep-legend-list">

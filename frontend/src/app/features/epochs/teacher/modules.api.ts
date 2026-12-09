@@ -95,13 +95,20 @@ export class ModulesApi {
     return answer.offering;
   }
 
+  /** Creates a draft; teacherId names the teacher it is for (the school admin, slice 2A.7), "" the caller. */
   async createOffering(
     idempotencyKey: string,
     moduleId: string,
     fields: OfferingFields,
+    teacherId = '',
   ): Promise<Offering | undefined> {
     const answer = await firstValueFrom(
-      this.transport.request(this.catalog, this.catalog.methods.createOffering, { idempotencyKey, moduleId, fields }),
+      this.transport.request(this.catalog, this.catalog.methods.createOffering, {
+        idempotencyKey,
+        moduleId,
+        fields,
+        teacherId,
+      }),
     );
     return answer.offering;
   }

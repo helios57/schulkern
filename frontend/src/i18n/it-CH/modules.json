@@ -180,5 +180,11 @@
   "form.goals.full": "Al massimo 15 obiettivi.",
   "form.goals.help": "Frasi brevi dal punto di vista di chi impara, al massimo 200 caratteri. L'ordine vale sulla pagina del modulo e sul foglio di valutazione.",
   "form.info": "Informazioni supplementari",
-  "form.info.help": "Per esempio cosa portare."
+  "form.info.help": "Per esempio cosa portare.",
+  "offer.backOffice": "Offerte dell’epoca",
+  "offer.toCatalog": "Alle offerte",
+  "offer.module": "Modulo",
+  "offer.teacher": "Docente",
+  "offer.teacher.help": "Il docente viene informato.",
+  "offer.teacher.self": "Io stesso"
 }

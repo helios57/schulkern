@@ -1,0 +1,88 @@
+import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Offering, OfferingFields, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
+import type { I18n } from '../../../core/i18n/i18n';
+import {
+  NO_FILTER,
+  enrolledText,
+  filterOfferings,
+  filtered,
+  hintLook,
+  placesText,
+  stateLook,
+  subjectsOf,
+  workloadText,
+} from './catalog';
+
+/** An I18n that answers the key and its parameters, enough to see which text was chosen. */
+const i18n = {
+  t: (key: string, params?: Record<string, string | number>) =>
+    params ? `${key}(${Object.values(params).join(',')})` : key,
+  locale: () => 'de-CH',
+} as unknown as I18n;
+
+const offering = (patch: Partial<Offering>, fields: Partial<OfferingFields> = {}): Offering =>
+  Offering.fromPartial({
+    moduleTitle: 'Töpfern',
+    subjectName: 'Gestalten',
+    moduleKind: ModuleKind.MODULE_KIND_GUIDED,
+    status: OfferingStatus.OFFERING_STATUS_RELEASED,
+    workloadTenths: 10,
+    ...patch,
+    fields: { weekday: 2, firstWindow: 4, lastWindow: 4, ...fields },
+  });
+
+describe('the office catalog', () => {
+  const toepfern = offering({}, { minParticipants: 6 });
+  const lesen = offering(
+    { moduleTitle: 'Lesetagebuch', subjectName: 'Deutsch', moduleKind: ModuleKind.MODULE_KIND_TASKS },
+    { noFixedTime: true, weekday: 0 },
+  );
+  const lernzeit = offering(
+    { moduleTitle: 'Lernzeit', subjectName: '', moduleKind: ModuleKind.MODULE_KIND_STUDY_TIME, workloadTenths: 0 },
+    { weekday: 1 },
+  );
+  const all = [lernzeit, toepfern, lesen];
+
+  it('filters by weekday, without a fixed time, subject and kind', () => {
+    expect(filtered(NO_FILTER)).toBe(false);
+    expect(filterOfferings(all, NO_FILTER)).toEqual(all);
+    expect(filterOfferings(all, { ...NO_FILTER, day: 2 })).toEqual([toepfern]);
+    expect(filterOfferings(all, { ...NO_FILTER, day: 'none' })).toEqual([lesen]);
+    expect(filterOfferings(all, { ...NO_FILTER, subject: 'Gestalten' })).toEqual([toepfern]);
+    expect(filterOfferings(all, { day: 'none', subject: 'Gestalten', kind: '' })).toEqual([]);
+    expect(filterOfferings(all, { ...NO_FILTER, kind: String(ModuleKind.MODULE_KIND_TASKS) })).toEqual([lesen]);
+    expect(filtered({ ...NO_FILTER, kind: '1' })).toBe(true);
+  });
+
+  it('lists the subjects by name, ohne Fach last', () => {
+    expect(subjectsOf(all)).toEqual(['Deutsch', 'Gestalten', '']);
+  });
+
+  it('writes places, enrolments and weekly hours as the board does', () => {
+    expect(placesText(i18n, toepfern)).toBe('epochs.catalog.places.min(6)');
+    expect(placesText(i18n, offering({}, { maxParticipants: 8 }))).toBe('epochs.catalog.places.max(8)');
+    expect(placesText(i18n, offering({}, { minParticipants: 6, maxParticipants: 12 }))).toBe('6–12');
+    expect(placesText(i18n, lesen)).toBe('epochs.catalog.places.open');
+    expect(enrolledText(i18n, toepfern)).toBe('epochs.catalog.noneYet');
+    expect(enrolledText(i18n, offering({ enrolled: 3 }))).toBe('3');
+    expect(enrolledText(i18n, offering({ requested: 11 }))).toBe('epochs.catalog.requested(11)');
+    expect(workloadText(i18n, toepfern)).toBe('1');
+    expect(workloadText(i18n, offering({ workloadTenths: 15 }))).toBe('1,5');
+    expect(workloadText(i18n, lernzeit)).toBe('epochs.catalog.ws.none');
+  });
+
+  it('shows the state and the hints of a released offering', () => {
+    expect(stateLook(toepfern).key).toBe('epochs.catalog.state.released');
+    expect(stateLook(offering({ status: OfferingStatus.OFFERING_STATUS_DRAFT })).key).toBe(
+      'epochs.catalog.state.draft',
+    );
+    expect(stateLook(offering({ status: OfferingStatus.OFFERING_STATUS_CANCELLED })).key).toBe(
+      'epochs.catalog.state.cancelled',
+    );
+    expect(hintLook(toepfern)?.key).toBe('epochs.catalog.hint.low');
+    expect(hintLook(offering({ enrolled: 3 }, { minParticipants: 6 }))?.key).toBe('epochs.catalog.hint.low');
+    expect(hintLook(offering({ requested: 11 }, { maxParticipants: 8 }))?.key).toBe('epochs.catalog.hint.draw');
+    expect(hintLook(offering({ requested: 6 }, { maxParticipants: 8 }))).toBeNull();
+    expect(hintLook(offering({ status: OfferingStatus.OFFERING_STATUS_DRAFT }, { minParticipants: 6 }))).toBeNull();
+  });
+});

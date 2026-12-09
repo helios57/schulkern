@@ -180,5 +180,11 @@
   "form.goals.full": "At most 15 learning goals.",
   "form.goals.help": "Short sentences from the students' point of view, at most 200 characters. The order holds on the module page and on the completion sheet.",
   "form.info": "Additional information",
-  "form.info.help": "For example what to bring."
+  "form.info.help": "For example what to bring.",
+  "offer.backOffice": "Offerings of the epoch",
+  "offer.toCatalog": "To the offerings",
+  "offer.module": "Module",
+  "offer.teacher": "Teacher",
+  "offer.teacher.help": "The teacher is told.",
+  "offer.teacher.self": "Myself"
 }

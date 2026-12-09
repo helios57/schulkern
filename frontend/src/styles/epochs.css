@@ -78,3 +78,108 @@
   align-items: center;
   gap: 4px 8px;
 }
+
+/* The office catalog (slice 2A.7, board Catalog). */
+.sk-cat-epochs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sk-cat-epochs-label {
+  flex: 1 1 100%;
+}
+
+.sk-cat-seg {
+  display: flex;
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 560px;
+}
+
+.sk-cat-seg > button {
+  padding: 0 6px;
+}
+
+.sk-cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-cat-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.sk-cat-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.sk-cat-days {
+  flex: 2 1 280px;
+  min-width: 0;
+}
+
+.sk-cat-days-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sk-cat-none {
+  flex: none;
+}
+
+.sk-cat-none[aria-pressed='true'] {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+  color: var(--sk-primary-text);
+}
+
+.sk-cat-select {
+  flex: 1 1 130px;
+}
+
+.sk-cat-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-cat-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.sk-cat-empty-actions {
+  justify-content: center;
+}
+
+.sk-self-center {
+  align-self: center;
+}
+
+/* The offering page of the office (board OfferingDetail). */
+.sk-od-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+/* The copy of an epoch's offerings on the epochs page (board Epochs). */
+.sk-ep-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

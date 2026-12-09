@@ -66,6 +66,8 @@ message Module {
   // At most 15, each at most 200 characters, in the author's order.
   repeated string learning_goals = 13;
   string additional_info = 14;
+  // The account of the teacher who created it (slice 2A.7: the office offers it for her).
+  string owner_user_id = 15;
 }
 
 message ListMyModulesRequest {}

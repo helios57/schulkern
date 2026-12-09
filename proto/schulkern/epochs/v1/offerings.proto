@@ -7,6 +7,8 @@ syntax = "proto3";
 
 package schulkern.epochs.v1;
 
+import "schulkern/epochs/v1/modules.proto";
+
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
 // The state of an offering: DRAFT → RELEASED → CANCELLED.
@@ -73,6 +75,12 @@ message Offering {
   int64 row_version = 14;
   // Released over TEACHER_BUSY with a reason (the Override chip; slice 2A.6, UJ-14.E2).
   bool overridden = 15;
+  // The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7).
+  string subject_name = 16;
+  ModuleKind module_kind = 17;
+  // Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B.
+  int32 enrolled = 18;
+  int32 requested = 19;
 }
 
 // A teacher one can name as the second teacher of an offering.

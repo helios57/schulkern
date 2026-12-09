@@ -106,6 +106,8 @@ export interface Module {
   /** At most 15, each at most 200 characters, in the author's order. */
   learningGoals: string[];
   additionalInfo: string;
+  /** The account of the teacher who created it (slice 2A.7: the office offers it for her). */
+  ownerUserId: string;
 }
 
 export interface ListMyModulesRequest {
@@ -184,6 +186,7 @@ function createBaseModule(): Module {
     completionCriteria: "",
     learningGoals: [],
     additionalInfo: "",
+    ownerUserId: "",
   };
 }
 
@@ -230,6 +233,9 @@ export const Module: MessageFns<Module> = {
     }
     if (message.additionalInfo !== "") {
       writer.uint32(114).string(message.additionalInfo);
+    }
+    if (message.ownerUserId !== "") {
+      writer.uint32(122).string(message.ownerUserId);
     }
     return writer;
   },
@@ -359,6 +365,14 @@ export const Module: MessageFns<Module> = {
             message.additionalInfo = reader.string();
             continue;
           }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.ownerUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -419,6 +433,11 @@ export const Module: MessageFns<Module> = {
         : isSet(object.additional_info)
         ? globalThis.String(object.additional_info)
         : "",
+      ownerUserId: isSet(object.ownerUserId)
+        ? globalThis.String(object.ownerUserId)
+        : isSet(object.owner_user_id)
+        ? globalThis.String(object.owner_user_id)
+        : "",
     };
   },
 
@@ -466,6 +485,9 @@ export const Module: MessageFns<Module> = {
     if (message.additionalInfo !== "") {
       obj.additionalInfo = message.additionalInfo;
     }
+    if (message.ownerUserId !== "") {
+      obj.ownerUserId = message.ownerUserId;
+    }
     return obj;
   },
 
@@ -488,6 +510,7 @@ export const Module: MessageFns<Module> = {
     message.completionCriteria = object.completionCriteria ?? "";
     message.learningGoals = object.learningGoals?.map((e) => e) || [];
     message.additionalInfo = object.additionalInfo ?? "";
+    message.ownerUserId = object.ownerUserId ?? "";
     return message;
   },
 };

@@ -80,7 +80,7 @@
         <sk-icon name="people" />{{ i18n.t('shell.nav.people') }}
       </a>
     }
-    @if ((admin() || teacher()) && modules()) {
+    @if ((office() || teacher()) && modules()) {
       <a routerLink="/modules" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.modules">
         <sk-icon name="calendar" />{{ i18n.t('shell.nav.modules') }}
       </a>

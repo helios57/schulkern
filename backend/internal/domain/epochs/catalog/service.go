@@ -285,5 +285,6 @@ func epochProto(e Epoch, now time.Time) *epochsv1.Epoch {
 	return &epochsv1.Epoch{
 		Id: e.ID, Number: int32(e.Number), Dates: datesProto(e.Dates), State: states[st.State],
 		ClosingWeekNow: st.ClosingWeekNow, EnrolmentClosed: st.EnrolmentClosed, Overridden: e.Overridden,
+		OfferingCount: int32(e.Offerings),
 	}
 }

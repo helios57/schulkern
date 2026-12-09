@@ -65,6 +65,11 @@ export interface HarnessOptions {
    */
   fresh: boolean;
   /**
+   * A school year whose last epoch is not created yet (UJ-17.S28, SCHULKERN_E2E_WITHOUT_LAST_EPOCH=1):
+   * the clone loses the seed's Epoch 5, which has no offerings.
+   */
+  withoutLastEpoch: boolean;
+  /**
    * Seed addresses the server's mail server refuses with 550 (a hard bounce, UJ-17.S16): the server
    * then sends through a local SMTP server of the test (fixtures/smtp.ts), which hands every other
    * message on to Mailpit. Empty: straight to Mailpit.
@@ -75,7 +80,15 @@ export interface HarnessOptions {
 /** What a test asks of its server besides the features. */
 export type ServerOptions = Pick<
   HarnessOptions,
-  'env' | 'demo' | 'videosUrl' | 'mailDomain' | 'sessions' | 'saveSessions' | 'fresh' | 'refuseMail'
+  | 'env'
+  | 'demo'
+  | 'videosUrl'
+  | 'mailDomain'
+  | 'sessions'
+  | 'saveSessions'
+  | 'fresh'
+  | 'withoutLastEpoch'
+  | 'refuseMail'
 >;
 
 const NO_OPTIONS: ServerOptions = {
@@ -86,6 +99,7 @@ const NO_OPTIONS: ServerOptions = {
   sessions: false,
   saveSessions: false,
   fresh: false,
+  withoutLastEpoch: false,
   refuseMail: [],
 };
 
@@ -219,6 +233,7 @@ async function start(
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
       SCHULKERN_E2E_FRESH: options.fresh ? '1' : '',
+      SCHULKERN_E2E_WITHOUT_LAST_EPOCH: options.withoutLastEpoch ? '1' : '',
       ...sessionEnv(options),
       ...(smtpAddr ? { SCHULKERN_TEST_SMTP_ADDR: smtpAddr } : {}),
       ...(PROFILE_DIR ? { SCHULKERN_E2E_PROFILE_DIR: PROFILE_DIR + '/pprof' } : {}),
@@ -393,10 +408,11 @@ export const test = base.extend<
   sessions: [true, { option: true }],
   saveSessions: [false, { option: true }],
   fresh: [false, { option: true }],
+  withoutLastEpoch: [false, { option: true }],
   refuseMail: [[], { option: true }],
 
   server: async (
-    { features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, refuseMail },
+    { features, env, demo, videosUrl, mailDomain, sessions, saveSessions, fresh, withoutLastEpoch, refuseMail },
     use,
     testInfo,
   ) => {
@@ -408,6 +424,7 @@ export const test = base.extend<
       sessions,
       saveSessions,
       fresh,
+      withoutLastEpoch,
       refuseMail,
     });
     try {
@@ -419,7 +436,11 @@ export const test = base.extend<
 
   // A further server of the same kind for tests that need two (isolation, restarts). Each has its
   // own clone and clock and goes through the same leak check and shutdown as the test's server.
-  launch: async ({ features, env, demo, videosUrl, mailDomain, sessions, fresh, refuseMail }, use, testInfo) => {
+  launch: async (
+    { features, env, demo, videosUrl, mailDomain, sessions, fresh, withoutLastEpoch, refuseMail },
+    use,
+    testInfo,
+  ) => {
     const extra: { close(): Promise<void> }[] = [];
     try {
       await use(async (options?: Partial<ServerOptions>) => {
@@ -431,6 +452,7 @@ export const test = base.extend<
           sessions,
           saveSessions: false,
           fresh,
+          withoutLastEpoch,
           refuseMail,
           ...options,
         });

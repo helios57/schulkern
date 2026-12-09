@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
@@ -27,7 +28,7 @@ interface StatusLine {
  */
 @Component({
   selector: 'sk-epochs-page',
-  imports: [Button, Chip, Field, Icon, Input],
+  imports: [RouterLink, Button, Chip, Field, Icon, Input],
   templateUrl: './epochs.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +36,7 @@ interface StatusLine {
 export class EpochsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(EpochsApi);
+  private readonly asked = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch');
 
   protected readonly value = value;
   protected readonly rangeText = rangeText;
@@ -61,6 +63,19 @@ export class EpochsPage {
   protected readonly status = signal<StatusLine | null>(null);
   /** One key per opened form: a repeated click or a retry after a lost answer saves once. */
   private key = crypto.randomUUID();
+
+  /** *Angebote aus Epoche kopieren* (slice 2A.7): the epochs with offerings, latest first. */
+  protected readonly sources = computed(() =>
+    this.epochs()
+      .filter((e) => e.id !== this.selected() && e.offeringCount > 0)
+      .reverse(),
+  );
+  protected readonly copySource = signal('');
+  protected readonly source = computed(
+    () => this.sources().find((e) => e.id === this.copySource()) ?? this.sources()[0],
+  );
+  protected readonly copying = signal(false);
+  protected readonly copyStatus = signal<StatusLine | null>(null);
 
   protected readonly check = computed(() => checkDraft(this.draft(), this.epochs(), this.selected()));
   /** The number of the epoch in the form (the next one for a new epoch). */
@@ -97,13 +112,47 @@ export class EpochsPage {
     void this.load(true);
   }
 
+  /**
+   * Copies the offerings of the chosen source into the epoch of the form as drafts (UJ-17.S30); a new
+   * epoch must be saved first (UJ-17.E16).
+   */
+  protected async copy(): Promise<void> {
+    if (this.copying()) return;
+    if (this.isNew()) {
+      this.copyStatus.set({ key: 'epochs.copy.saveFirst' });
+      return;
+    }
+    const src = this.source();
+    if (!src) {
+      this.copyStatus.set({ key: 'epochs.copy.noSource' });
+      return;
+    }
+    this.copying.set(true);
+    try {
+      const answer = await this.api.copyEpochOfferings(crypto.randomUUID(), src.id, this.selected());
+      await this.load(false);
+      this.copyStatus.set({
+        key: 'epochs.copy.done',
+        params: { n: String(answer.copied), from: String(src.number), to: String(this.number()) },
+      });
+    } catch (error) {
+      console.warn('copying the offerings failed', error);
+      this.copyStatus.set({ key: 'epochs.copy.failed' });
+    } finally {
+      this.copying.set(false);
+    }
+  }
+
   private async load(pickFirst: boolean): Promise<void> {
     try {
       const answer = await this.api.listEpochs();
       this.epochs.set(answer.epochs);
       this.yearFirst.set(answer.yearFirstDay);
       this.yearLast.set(answer.yearLastDay);
-      if (pickFirst && answer.epochs[0]) this.pick(answer.epochs[0]);
+      // ?epoch=<id> (the catalog's *Angebote aus Epoche kopieren*) opens that epoch, else the first.
+      const asked = answer.epochs.find((e) => e.id === this.asked);
+      const first = asked ?? answer.epochs[0];
+      if (pickFirst && first) this.pick(first);
       this.failed.set(false);
     } catch (error) {
       console.warn('the epochs did not load', error);
@@ -128,6 +177,8 @@ export class EpochsPage {
   }
 
   private fresh(): void {
+    this.copyStatus.set(null);
+    this.copySource.set('');
     this.reason.set('');
     this.tried.set(false);
     this.status.set(null);

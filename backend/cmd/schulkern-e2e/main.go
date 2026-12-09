@@ -19,6 +19,7 @@
 // SCHULKERN_DEMO=1 (a demo instance: the clone is reset to the demo seed first, with the role
 // addresses on SCHULKERN_DEMO_MAIL_DOMAIN when that is set), optional SCHULKERN_E2E_FRESH=1 (a
 // school before its first roster sync: students, guardians and classes are removed, fresh.go), optional
+// SCHULKERN_E2E_WITHOUT_LAST_EPOCH=1 (the last epoch of the school year is removed, fresh.go), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
 // shared Mailpit as host:port; without it sending mail fails). The mail
@@ -250,6 +251,13 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	// A school before its first roster sync (UJ-13.S1): the clone keeps its school, year and staff.
 	if getenv("SCHULKERN_E2E_FRESH") == "1" {
 		if err := freshRoster(ctx, db); err != nil {
+			listener.Close()
+			return err
+		}
+	}
+	// A school year whose last epoch is not created yet (UJ-17.S28).
+	if getenv("SCHULKERN_E2E_WITHOUT_LAST_EPOCH") == "1" {
+		if err := withoutLastEpoch(ctx, db); err != nil {
 			listener.Close()
 			return err
 		}

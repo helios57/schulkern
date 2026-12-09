@@ -38,3 +38,25 @@ func freshRoster(ctx context.Context, db *pgx.ConnConfig) error {
 		return nil
 	})
 }
+
+// withoutLastEpoch removes the last epoch of the school year with the highest number from the clone
+// (SCHULKERN_E2E_WITHOUT_LAST_EPOCH=1): the year before the school admin adds it (UJ-17.S28, "with
+// four epochs present"). The seed gives that epoch no offerings.
+func withoutLastEpoch(ctx context.Context, db *pgx.ConnConfig) error {
+	conn, err := pgx.ConnectConfig(ctx, db)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	tag, err := conn.Exec(ctx, `
+		DELETE FROM epochs WHERE epoch_id = (
+		    SELECT e.epoch_id FROM epochs e JOIN academic_years y ON y.academic_year_id = e.academic_year_id
+		    ORDER BY upper(y.period) DESC, e.number DESC LIMIT 1)`)
+	if err != nil {
+		return fmt.Errorf("without the last epoch: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("without the last epoch: %d removed", tag.RowsAffected())
+	}
+	return nil
+}

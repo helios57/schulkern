@@ -1,0 +1,65 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/modules/catalog"
+      [queryParams]="offering() ? { epoch: offering()!.fields?.epochId } : {}"
+      data-e2e="offeringDetail.back"
+      ><sk-icon name="back" />{{ i18n.t('epochs.catalog.title') }}</a
+    >
+    @if (offering(); as o) {
+      <div class="sk-over" data-e2e="offeringDetail.epoch">{{ i18n.t('epochs.name', { n: o.epochNumber }) }}</div>
+    }
+    <h1 class="sk-h1 sk-m0" data-e2e="offeringDetail.title">{{ title() }}</h1>
+    @if (offering(); as o) {
+      <div class="sk-od-head">
+        @if (look(); as l) {
+          <span skChip [tone]="l.tone" data-e2e="offeringDetail.state"
+            ><sk-icon [name]="l.icon" />{{ i18n.t(l.key) }}</span
+          >
+        }
+        <span class="sk-sm sk-muted sk-num" data-e2e="offeringDetail.line"
+          >{{ slotText(o) }} · {{ roomText(o) }} · {{ o.teacherNames.join(', ') }}</span
+        >
+      </div>
+    }
+  </div>
+  @if (offering()?.editable) {
+    <div class="sk-actions">
+      <a
+        skButton
+        [routerLink]="['/modules', offering()!.moduleId, 'offer']"
+        [queryParams]="{ offering: offering()!.id }"
+        data-e2e="offeringDetail.edit"
+        ><sk-icon name="edit" />{{ i18n.t('epochs.edit') }}</a
+      >
+    </div>
+  }
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="offeringDetail.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.detail.failed') }}
+  </p>
+}
+
+@if (offering(); as o) {
+  <section class="sk-card" [attr.aria-label]="i18n.t('epochs.detail.facts')" data-e2e="offeringDetail.facts">
+    <dl class="sk-kv">
+      <dt>{{ i18n.t('epochs.catalog.col.time') }}</dt>
+      <dd class="sk-num">{{ slotText(o) }}</dd>
+      <dt>{{ i18n.t('modules.offer.room') }}</dt>
+      <dd>{{ roomText(o) }}</dd>
+      <dt>{{ i18n.t('epochs.catalog.col.teacher') }}</dt>
+      <dd>{{ o.teacherNames.join(', ') }}</dd>
+      <dt>{{ i18n.t('epochs.catalog.col.ws') }}</dt>
+      <dd class="sk-num">{{ workloadText(o) }}</dd>
+      <dt>{{ i18n.t('epochs.catalog.col.places') }}</dt>
+      <dd class="sk-num" data-e2e="offeringDetail.places">{{ placesText(o) }}</dd>
+      <dt>{{ i18n.t('epochs.catalog.col.enrolled') }}</dt>
+      <dd class="sk-num">{{ enrolledText(o) }}</dd>
+    </dl>
+  </section>
+}

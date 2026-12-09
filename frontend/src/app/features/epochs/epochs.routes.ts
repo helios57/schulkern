@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
-import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
+import { officeOnly, officeView } from '../../core/people/office';
 import { adminOnly } from '../../core/settings/admin';
 import { SessionStore } from '../../core/rpc/session.store';
 import { EpochsApi } from './epochs.api';
@@ -9,16 +9,23 @@ import { epochsDictionary } from './epochs.i18n';
 import { ModulesApi } from './teacher/modules.api';
 import { modulesDictionary } from './teacher/modules.i18n';
 
-/** The school admin's /modules leads to the epochs of the year; everyone else stays on the module list. */
-const adminToEpochs: CanActivateFn = () =>
-  inject(SessionStore).view() === Role.ROLE_SCHOOL_ADMIN ? inject(Router).parseUrl('/modules/epochs') : true;
+/**
+ * The office's /modules leads to the offerings of an epoch (slice 2A.7); /modules?view=all stays on
+ * the module catalog (*Modulkatalog*), and a teacher always does.
+ */
+const officeToCatalog: CanActivateFn = (route) =>
+  officeView(inject(SessionStore).view()) && !route.queryParamMap.has('view')
+    ? inject(Router).parseUrl('/modules/catalog')
+    : true;
 
 /**
  * The epochs feature under /modules (ADR-24), loaded only when WhoAmI lists it: the module catalog of
  * slice 2A.2 (board Modules: the own modules and all modules of the school; board ModuleEdit: create
  * and edit; a school admin reaches the form at /modules/new and /modules/:id), the offering form of
- * slice 2A.4 at /modules/:id/offer (board OfferingEdit) and the school admin's epochs of the year of
- * slice 2A.1 (board Epochs).
+ * slice 2A.4 at /modules/:id/offer (board OfferingEdit), the school admin's epochs of the year of
+ * slice 2A.1 (board Epochs), and the office of slice 2A.7: the offerings of an epoch at
+ * /modules/catalog (board Catalog), one offering at /modules/offerings/:id (board OfferingDetail) and
+ * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state).
  */
 export const epochsRoutes: Routes = [
   {
@@ -32,14 +39,28 @@ export const epochsRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        // The school admin starts at the epochs of the year until the office catalog arrives (slice 2A.7).
-        canActivate: [adminToEpochs],
+        canActivate: [officeToCatalog],
         loadComponent: () => import('./teacher/modules.page').then((m) => m.ModulesPage),
+      },
+      {
+        path: 'catalog',
+        canMatch: [officeOnly],
+        loadComponent: () => import('./office/catalog.page').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'offerings/:id',
+        canMatch: [officeOnly],
+        loadComponent: () => import('./office/offering-detail.page').then((m) => m.OfferingDetailPage),
       },
       {
         path: 'epochs',
         canMatch: [adminOnly],
         loadComponent: () => import('./office/epochs.page').then((m) => m.EpochsPage),
+      },
+      {
+        path: 'offer',
+        canMatch: [adminOnly],
+        loadComponent: () => import('./teacher/offering-edit.page').then((m) => m.OfferingEditPage),
       },
       { path: 'new', loadComponent: () => import('./teacher/module-edit.page').then((m) => m.ModuleEditPage) },
       {
