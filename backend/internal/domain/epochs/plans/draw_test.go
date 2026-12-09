@@ -246,8 +246,8 @@ func TestDraw(t *testing.T) {
 			t.Errorf("a waitlisted student at position %d", order[p])
 		}
 	}
-	if s.count(`SELECT requests * 10 + places FROM draw_runs WHERE offering_id = $1::uuid`, limited) != 41 || s.count(`SELECT count(*) FROM draw_runs`) != 2 {
-		t.Fatal("the run rows")
+	if s.count(`SELECT requests * 10 + places FROM draw_runs WHERE offering_id = $1::uuid`, limited) != 41 || s.count(`SELECT count(*) FROM draw_runs`) != 1 {
+		t.Fatal("the run rows: only the oversubscribed offering is drawn")
 	}
 	// The waitlisted who named a free alternative are in it, marked by the draw; they stay waitlisted.
 	for _, p := range waitlisted {
@@ -313,15 +313,65 @@ func TestDraw(t *testing.T) {
 	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED || got.Enrolment.WaitlistPosition != 4 {
 		t.Fatalf("a late request in a full offering: %v %v", got, err)
 	}
-	// An offering released later is drawn by the next job (the new closing instant) with no requests.
+	// An offering released later that is not oversubscribed is confirmed by the next job (the new closing
+	// instant) without a draw: a request in the extended window waits as REQUESTED until then.
 	free := s.offer("Französisch B1", 3, 2, 2, 2, true)
+	s.clock.Set(closes.Add(time.Hour))
+	if got, err := s.svc.Enrol(s.as(late), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: free}); err != nil ||
+		got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED {
+		t.Fatalf("a request in the extended window: %v %v", got, err)
+	}
 	if err := s.draw(closes.Add(72 * time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	s.clock.Set(closes.Add(time.Hour))
-	if got, err := s.svc.Enrol(s.as(late), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: free}); err != nil ||
-		got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
-		t.Fatalf("a free place of a drawn offering: %v %v", got, err)
+	if st, pos := s.status(late, free); st != "CONFIRMED" || pos != 0 {
+		t.Fatalf("a request that fits: %s at %d", st, pos)
+	}
+	if s.count(`SELECT count(*) FROM draw_runs WHERE offering_id = $1::uuid`, free) != 0 {
+		t.Fatal("a draw run for an offering that is not oversubscribed")
+	}
+}
+
+// A limited offering whose requests fit its places is confirmed at window close without a lottery: no draw
+// run, no position, no audit row; the family is told as for any confirmation. A later acceptance after the
+// close still takes the free place directly, and a full one waitlists (ADR-27).
+func TestDraw_fitsWithoutLottery(t *testing.T) {
+	w := decideSite(t, 3)
+	s, offering := w.site, w.offering
+	people := s.students(4)
+	for _, p := range people[:2] {
+		if _, err := s.enrol(s.as(p), offering, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, closes := s.closes()
+	if err := s.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range people[:2] {
+		if st, pos := s.status(p, offering); st != "CONFIRMED" || pos != 0 {
+			t.Fatalf("%s at %d", st, pos)
+		}
+	}
+	if s.count(`SELECT count(*) FROM draw_runs`) != 0 || s.count(`SELECT count(*) FROM enrolments WHERE draw_position IS NOT NULL OR draw_run_id IS NOT NULL`) != 0 {
+		t.Fatal("a lottery left traces")
+	}
+	if s.auditRows("DRAW_RUN") != 0 {
+		t.Fatal("an audit row for no draw")
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = ANY($2::uuid[])`, plans.KindDrawResult, people[:2]); n != 2 {
+		t.Fatalf("%d result notices", n)
+	}
+	// After the close a pending enrolment that is accepted takes the free place at once; with none left
+	// the next one waitlists at the end.
+	for i, want := range []string{"CONFIRMED", "WAITLISTED"} {
+		id := w.pending(people[2+i])
+		if _, err := w.decide(w.coach2(people[2+i]), id, true, ""); err != nil {
+			t.Fatal(err)
+		}
+		if st, _ := s.status(people[2+i], offering); st != want {
+			t.Fatalf("accepted after the close: %s, want %s", st, want)
+		}
 	}
 }
 

@@ -221,7 +221,11 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), en.status, en.override_reason IS NOT NULL,
-		       coalesce(eb.first_name || ' ' || eb.last_name, ''), en.trial, en.draw_run_id IS NULL
+		       coalesce(eb.first_name || ' ' || eb.last_name, ''), en.trial, en.draw_run_id IS NULL,
+		       coalesce((SELECT am.title || coalesce(' · ' || ao.group_label, '') FROM enrolments mv
+		                 JOIN module_offerings ao ON ao.offering_id = mv.offering_id JOIN modules am ON am.module_id = ao.module_id
+		                 WHERE mv.plan_id = en.plan_id AND mv.offering_id = en.alternative_offering_id AND mv.status = 'CONFIRMED'
+		                   AND mv.draw_run_id = en.draw_run_id), '')
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
@@ -237,10 +241,10 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		var x epochsv1.Participant
 		var state string
 		var undrawn bool
-		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial, &undrawn)
+		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial, &undrawn, &x.MovedTo)
 		x.Status = enrolmentStatuses[state]
 		// Added after the draw: by staff, or by a decision on a late enrolment (no draw run decided it).
-		x.AfterDraw = state == Waitlisted && (x.EnteredByName != "" || undrawn)
+		x.AfterDraw = state == Waitlisted && undrawn
 		return &x, err
 	})
 	if err != nil {
@@ -497,11 +501,13 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 		if err != nil {
 			return err
 		}
-		var ran bool
+		ran, err := decided(ctx, tx, l.id, now)
+		if err != nil {
+			return err
+		}
 		var last int
 		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid),
-			       coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`, l.id).Scan(&ran, &last); err != nil {
+			SELECT coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`, l.id).Scan(&last); err != nil {
 			return err
 		}
 		if !ran {

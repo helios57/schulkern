@@ -136,7 +136,7 @@
                         ><sk-icon name="people" />{{ i18n.t('epochs.tm.participants') }}</a
                       >
                     }
-                    @if (o.status === draft && o.editable) {
+                    @if (o.status === draft) {
                       <button
                         skButton
                         variant="soft"
@@ -149,19 +149,17 @@
                         <sk-icon name="check" />{{ i18n.t('modules.offer.release') }}
                       </button>
                     }
-                    @if (o.editable) {
-                      <a
-                        skButton
-                        variant="ghost"
-                        class="sk-btn--block"
-                        [routerLink]="['/modules', m.id, 'offer']"
-                        [queryParams]="{ offering: o.id }"
-                        data-e2e="modules.card.change"
-                        >{{
-                          o.status === draft ? i18n.t('modules.offer.changeDraft') : i18n.t('modules.offer.reopen')
-                        }}</a
-                      >
-                    }
+                    <a
+                      skButton
+                      variant="ghost"
+                      class="sk-btn--block"
+                      [routerLink]="['/modules', m.id, 'offer']"
+                      [queryParams]="{ offering: o.id }"
+                      data-e2e="modules.card.change"
+                      >{{
+                        o.status === draft ? i18n.t('modules.offer.changeDraft') : i18n.t('modules.offer.reopen')
+                      }}</a
+                    >
                   </div>
                 }
               </div>

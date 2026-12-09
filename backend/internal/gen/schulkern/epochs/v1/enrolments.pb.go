@@ -514,8 +514,11 @@ type Participant struct {
 	// The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
 	WaitlistPosition int32 `protobuf:"varint,9,opt,name=waitlist_position,json=waitlistPosition,proto3" json:"waitlist_position,omitempty"`
 	// Put on the waitlist after the draw, by staff or by the decision on a late enrolment (*nach der Ziehung dazugekommen*).
-	AfterDraw     bool `protobuf:"varint,10,opt,name=after_draw,json=afterDraw,proto3" json:"after_draw,omitempty"`
-	Trial         bool `protobuf:"varint,11,opt,name=trial,proto3" json:"trial,omitempty"`
+	AfterDraw bool `protobuf:"varint,10,opt,name=after_draw,json=afterDraw,proto3" json:"after_draw,omitempty"`
+	Trial     bool `protobuf:"varint,11,opt,name=trial,proto3" json:"trial,omitempty"`
+	// The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
+	// the coach plans her window again).
+	MovedTo       string `protobuf:"bytes,12,opt,name=moved_to,json=movedTo,proto3" json:"moved_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -625,6 +628,13 @@ func (x *Participant) GetTrial() bool {
 		return x.Trial
 	}
 	return false
+}
+
+func (x *Participant) GetMovedTo() string {
+	if x != nil {
+		return x.MovedTo
+	}
+	return ""
 }
 
 // A student the school admin can add: she holds no confirmed enrolment in the offering.
@@ -1074,7 +1084,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"coach_name\x18\x04 \x01(\tR\tcoachName\"?\n" +
 	"\x1cGetOfferingEnrolmentsRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
-	"offeringId\"\x8c\x03\n" +
+	"offeringId\"\xa7\x03\n" +
 	"\vParticipant\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12\x1d\n" +
 	"\n" +
@@ -1091,7 +1101,8 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"after_draw\x18\n" +
 	" \x01(\bR\tafterDraw\x12\x14\n" +
-	"\x05trial\x18\v \x01(\bR\x05trial\"\xc8\x01\n" +
+	"\x05trial\x18\v \x01(\bR\x05trial\x12\x19\n" +
+	"\bmoved_to\x18\f \x01(\tR\amovedTo\"\xc8\x01\n" +
 	"\tCandidate\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +

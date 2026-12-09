@@ -89,8 +89,9 @@ test.describe('UJ-02 enough places', () => {
     await expect(holz.getByTestId('enrolments.offering.count')).toHaveText('11 / 12');
     await windowCloses(server);
 
-    // At the close all 11 are confirmed and nobody waits: the overview and the teacher's list follow live.
-    await expect(holz.getByTestId('enrolments.offering.state')).toHaveText('11 Plätze vergeben · 0 auf der Warteliste');
+    // At the close all 11 are confirmed without a lottery and nobody waits: the overview still reads
+    // Reicht für alle (no draw happened), the teacher's list follows live.
+    await expect(holz.getByTestId('enrolments.offering.state')).toHaveText('Reicht für alle');
     await expect(holz.getByTestId('enrolments.offering.count')).toHaveText('11 / 12');
     await shot('UJ-02.S15', 'Enrolments');
     await expect(lukas.getByTestId('tm.places')).toHaveText('11 von 12');
@@ -98,10 +99,15 @@ test.describe('UJ-02 enough places', () => {
     await expect(lukas.getByTestId('tm.asking')).toHaveCount(0);
     await shot('UJ-02.S15', 'TeacherModule', lukas);
 
-    // The offering page: 11 confirmed, an empty waitlist.
+    // The offering page: 11 confirmed, an empty waitlist and no time of a draw.
     await holz.getByTestId('enrolments.offering.title').click();
     await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('11 / 12');
     await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(11);
     await expect(page.getByTestId('offeringDetail.waitlistEmpty')).toHaveText('Die Warteliste ist leer.');
+    await expect(page.getByTestId('offeringDetail.drawn')).toHaveCount(0);
+
+    // No draw happened, so there is no audit row for it.
+    await page.goto('/audit');
+    await expect(page.getByTestId('audit.action.chip').filter({ hasText: 'Ziehung' })).toHaveCount(0);
   });
 });

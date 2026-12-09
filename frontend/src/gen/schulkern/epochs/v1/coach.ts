@@ -93,6 +93,8 @@ export interface ConfirmPlanRequest {
   epochId: string;
   /** The reason for confirming a plan below the school's minimum, at most 500 characters. */
   overrideReason: string;
+  /** An optional note to the student and her guardians, at most 500 characters. */
+  note: string;
 }
 
 export interface ConfirmPlanResponse {
@@ -1056,7 +1058,7 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
 };
 
 function createBaseConfirmPlanRequest(): ConfirmPlanRequest {
-  return { idempotencyKey: "", studentId: "", epochId: "", overrideReason: "" };
+  return { idempotencyKey: "", studentId: "", epochId: "", overrideReason: "", note: "" };
 }
 
 export const ConfirmPlanRequest: MessageFns<ConfirmPlanRequest> = {
@@ -1072,6 +1074,9 @@ export const ConfirmPlanRequest: MessageFns<ConfirmPlanRequest> = {
     }
     if (message.overrideReason !== "") {
       writer.uint32(34).string(message.overrideReason);
+    }
+    if (message.note !== "") {
+      writer.uint32(42).string(message.note);
     }
     return writer;
   },
@@ -1121,6 +1126,14 @@ export const ConfirmPlanRequest: MessageFns<ConfirmPlanRequest> = {
             message.overrideReason = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1155,6 +1168,7 @@ export const ConfirmPlanRequest: MessageFns<ConfirmPlanRequest> = {
         : isSet(object.override_reason)
         ? globalThis.String(object.override_reason)
         : "",
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
     };
   },
 
@@ -1172,6 +1186,9 @@ export const ConfirmPlanRequest: MessageFns<ConfirmPlanRequest> = {
     if (message.overrideReason !== "") {
       obj.overrideReason = message.overrideReason;
     }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
     return obj;
   },
 
@@ -1184,6 +1201,7 @@ export const ConfirmPlanRequest: MessageFns<ConfirmPlanRequest> = {
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
     message.overrideReason = object.overrideReason ?? "";
+    message.note = object.note ?? "";
     return message;
   },
 };

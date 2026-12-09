@@ -65,17 +65,33 @@ func checkAlternative(ctx context.Context, db querier, studentID, offeringID, al
 	return nil
 }
 
-// afterDraw is the state of a place asked for in a limited offering whose draw has run already (the
-// window was extended): a free place is CONFIRMED, a full offering WAITLISTED at the end of its list
-// (the position is returned); without a draw the place is REQUESTED until the draw.
-func afterDraw(ctx context.Context, db querier, offeringID string, max int) (string, int, error) {
+// decided reports whether the places of a limited offering are settled: its draw has run, or its window
+// has closed and nothing is left to draw (a limited offering that is not oversubscribed is confirmed
+// without a draw run, ADR-27). Free places are then taken directly.
+func decided(ctx context.Context, db querier, offeringID string, now time.Time) (bool, error) {
 	var ran bool
-	var confirmed, last int
 	err := db.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid),
-		       (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial)::integer,
+		SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid)
+		    OR (upper(e.enrolment_window) <= $2
+		        AND NOT EXISTS (SELECT 1 FROM enrolments r WHERE r.offering_id = o.offering_id AND r.status = 'REQUESTED'))
+		FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid`,
+		offeringID, now).Scan(&ran)
+	return ran, err
+}
+
+// afterDraw is the state of a place asked for in a limited offering whose places are settled already
+// (the draw has run, or the window was extended): a free place is CONFIRMED, a full offering WAITLISTED at
+// the end of its list (the position is returned); before that the place is REQUESTED until the draw.
+func afterDraw(ctx context.Context, db querier, offeringID string, max int, now time.Time) (string, int, error) {
+	ran, err := decided(ctx, db, offeringID, now)
+	if err != nil {
+		return "", 0, err
+	}
+	var confirmed, last int
+	err = db.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial)::integer,
 		       coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`,
-		offeringID).Scan(&ran, &confirmed, &last)
+		offeringID).Scan(&confirmed, &last)
 	switch {
 	case err != nil:
 		return "", 0, err

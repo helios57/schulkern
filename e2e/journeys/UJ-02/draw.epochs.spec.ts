@@ -146,6 +146,22 @@ test.describe('UJ-02 the draw', () => {
       }),
     );
 
+    // The offering page marks each of the three as moved to the substitute and sums up the draw.
+    await office.goto(`/modules/enrolments?epoch=${world.epoch}`);
+    await office
+      .getByTestId('enrolments.offering')
+      .filter({ hasText: 'Robotik-Labor' })
+      .getByTestId('enrolments.offering.title')
+      .click();
+    await expect(office.getByTestId('offeringDetail.waitlist.outcome')).toHaveText([
+      'Ersatz: Töpfern',
+      'Ersatz: Töpfern',
+      'Ersatz: Töpfern',
+    ]);
+    await expect(office.getByTestId('offeringDetail.drawStatus')).toHaveText(
+      '8 bestätigt, 3 in den Ersatz Töpfern verschoben. Alle sind informiert.',
+    );
+
     // No coach is told: nobody is left without a place.
     await coach.goto('/notifications');
     await expect(coach.getByTestId('notifications.list')).toBeVisible();

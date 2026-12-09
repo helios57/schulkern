@@ -80,8 +80,8 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 2. **Expected:** The draw runs as a job at window close. *Robotik-Labor* confirms the first 8 in the order `sha256(seed ‖ offering_id ‖ student_id)`; the other 3 are `WAITLISTED` in that order. The overview reads *"8 Plätze vergeben · 3 auf der Warteliste"*; the offering page shows the time of the draw; one audit row (*Ziehung*, offering, counts). There is no action to start, preview or repeat a draw.
 
 ### `UJ-02.S10` — The Coach Confirms the Plan; *My Week*
-1. **Action:** After the draw `UP-04` opens Nora's submitted plan and clicks *Plan bestätigen* (screens: `CoachPlans`, `MyWeek`).
-2. **Expected:** Nora's plan is `CONFIRMED` (*Bestätigt von Lukas Meier*). *Meine Woche* shows her timetable by time window live for Nora and `UP-01`, *Holzwerkstatt II* spanning Tue W4–W5; both get the neutral email *Plan bestätigt*. `UP-04`'s participant list for *Holzwerkstatt II* shows 11.
+1. **Action:** After the draw `UP-04` opens Nora's submitted plan, writes a note to her and clicks *Plan bestätigen* (screens: `CoachPlans`, `MyWeek`).
+2. **Expected:** Nora's plan is `CONFIRMED` (*Bestätigt von Lukas Meier*); she sees the note. *Meine Woche* shows her timetable by time window live for Nora and `UP-01`, *Holzwerkstatt II* spanning Tue W4–W5; both get the neutral email *Plan bestätigt*. `UP-04`'s participant list for *Holzwerkstatt II* shows 11.
 
 ### `UJ-02.S11` — Epoch Report as PDF for the Student and the Guardian
 1. **Action:** `UP-03` clicks *Als PDF exportieren* on her Epoch 2 report; `UP-01` (language `fr-CH`) opens Nora's report with the child switcher and does the same (screens: `Reports`, `ReportPdf`).
@@ -100,12 +100,12 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 2. **Expected:** `WITHDRAWN` shows live for both; the request leaves `UP-09`'s queue; the schedule is unchanged.
 
 ### `UJ-02.S15` — A Limited Offering with Enough Places Needs No Lottery
-1. **Action:** *Holzwerkstatt II* has 11 requests for 12 places; the overview reads *Reicht für alle* (*11 / 12*) before the window closes (`clock.Clock`) (screens: `Enrolments`, `TeacherModule`).
-2. **Expected:** All 11 are `CONFIRMED` at window close and nobody is on the waitlist (the overview reads *"11 Plätze vergeben · 0 auf der Warteliste"*); `UP-04`'s participant list shows *"11 von 12"*. The twelfth place stays free and goes to the next accepted enrolment (`UJ-02.E6`).
+1. **Action:** *Holzwerkstatt II* has 11 requests for 12 places when the window closes (`clock.Clock`) (screens: `Enrolments`, `TeacherModule`).
+2. **Expected:** All 11 are `CONFIRMED` at window close (*Reicht für alle*), without a lottery order; `UP-04`'s participant list shows *"11 von 12"*. The twelfth place stays free and goes to the next accepted enrolment (`UJ-02.E6`).
 
 ### `UJ-02.S16` — Waitlisted Students Move to Their Alternative; Everyone Learns the Result
 1. **Action:** The 3 students waitlisted in `UJ-02.S9` each named the alternative *Töpfern* (no maximum). Olivia Nyffeler, one of them, and Valentin Sigrist, one of the 8 confirmed, have their planner open (screens: `Planner`, `Notifications`, `OfferingDetail`).
-2. **Expected:** In the transaction of the draw the 3 are enrolled in *Töpfern* (`CONFIRMED`, marked *durch die Ziehung in Töpfern*) and stay on the waitlist of *Robotik-Labor* in lottery order. Live in Tue W4, Olivia sees *Töpfern* with *Warteliste Robotik-Labor* and Valentin *Robotik-Labor · Bestätigt*. Each of the 11 students and their guardians gets a notice with the result and the neutral email; no coach is told, because nobody is left without a place (`UJ-17.E17`). Nothing else is assigned.
+2. **Expected:** In the transaction of the draw the 3 are enrolled in *Töpfern* (`CONFIRMED`, marked *durch die Ziehung in Töpfern*) and stay on the waitlist of *Robotik-Labor* in lottery order. On the offering page of *Robotik-Labor* each of the 3 is marked *Ersatz: Töpfern* and the status line reads *"8 bestätigt, 3 in den Ersatz Töpfern verschoben. Alle sind informiert."*; a waitlisted student who is moved nowhere is marked *Warteliste · an Coach* (`UJ-17.E17`). Live in Tue W4, Olivia sees *Töpfern* with *Warteliste Robotik-Labor* and Valentin *Robotik-Labor · Bestätigt*. Each of the 11 students and their guardians gets a notice with the result and the neutral email; no coach is told, because nobody is left without a place (`UJ-17.E17`). Nothing else is assigned.
 
 ## Edge Cases
 

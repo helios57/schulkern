@@ -261,7 +261,14 @@ export class CoachPage {
     }
     await this.act(
       async () => {
-        await this.api.confirm(crypto.randomUUID(), d.studentId, d.grid?.epoch?.id ?? '', this.low() ? reason : '');
+        await this.api.confirm(
+          crypto.randomUUID(),
+          d.studentId,
+          d.grid?.epoch?.id ?? '',
+          this.low() ? reason : '',
+          this.note().trim(),
+        );
+        this.note.set('');
         this.done.set(this.low() ? 'epochs.coach.status.override' : 'epochs.coach.status.confirmed');
       },
       (e) => e instanceof GrpcError && e.code === GrpcStatus.FAILED_PRECONDITION && e.message.includes('workload_low'),

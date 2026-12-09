@@ -165,6 +165,7 @@
   "readonly.login": "Du siehst den Plan von {name}. Ändern können ihn nur {name} selbst und der Coach.",
   "readonly.info": "Du siehst den Plan von {name}. Mit einem Zugang nur zur Information kannst du ihn nicht ändern.",
   "returned.chip": "Zurückgegeben",
+  "confirmed.note": "{coach}: «{note}»",
   "returned.text": "{coach} hat den Plan zurückgegeben: «{note}»",
   "returned.text.nocoach": "Dein Plan wurde zurückgegeben: «{note}»",
   "rejected": "Zurückgewiesen",

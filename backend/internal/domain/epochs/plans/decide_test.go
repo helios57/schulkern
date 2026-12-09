@@ -462,9 +462,12 @@ func TestWithdraw_rejectedEnrolmentStays(t *testing.T) {
 // with someone waitlisted.
 func TestWithdraw_concurrentWithAccept(t *testing.T) {
 	w := decideSite(t, 1)
-	people := w.students(2)
-	if _, err := w.enrol(w.as(people[0]), w.offering, ""); err != nil {
-		t.Fatal(err)
+	people := w.students(3)
+	// Two requests for the one place, so the draw runs; the loser leaves the waitlist again.
+	for _, p := range []string{people[0], people[2]} {
+		if _, err := w.enrol(w.as(p), w.offering, ""); err != nil {
+			t.Fatal(err)
+		}
 	}
 	_, closes := w.closes()
 	if err := w.draw(closes); err != nil {
@@ -472,13 +475,19 @@ func TestWithdraw_concurrentWithAccept(t *testing.T) {
 	}
 	// The window is open again for the withdrawal (a reopened window or a draw run early).
 	w.clock.Set(closes.Add(-time.Minute))
+	w.exec(`UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', draw_position = NULL
+		WHERE offering_id = $1::uuid AND status = 'WAITLISTED'`, w.offering, closes)
+	holder := people[0]
+	if st, _ := w.status(holder, w.offering); st != "CONFIRMED" {
+		holder = people[2]
+	}
 	held := w.id(`SELECT en.enrolment_id::text FROM enrolments en WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED'`, w.offering)
 	late := w.pending(people[1])
 	start := make(chan struct{})
 	errs := make(chan error, 2)
 	go func() {
 		<-start
-		_, err := w.svc.Withdraw(w.as(people[0]), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: held})
+		_, err := w.svc.Withdraw(w.as(holder), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: held})
 		errs <- err
 	}()
 	go func() {

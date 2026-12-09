@@ -68,14 +68,13 @@ func TestConcurrent_swapBetweenTwoFullOfferings(t *testing.T) {
 	s := newSite(t)
 	a := s.offer("Töpfern", 2, 4, 4, 1, true)
 	b := s.offer("Töpfern", 2, 4, 4, 1, true)
-	people := s.students(2)
-	first, err := s.enrol(s.as(people[0]), a, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, err := s.enrol(s.as(people[1]), b, "")
-	if err != nil {
-		t.Fatal(err)
+	all := s.students(4)
+	// Each offering has two requests for its one place, so the draw runs for both; the losers leave the
+	// waitlist again, and the two winners swap.
+	for i, p := range all {
+		if _, err := s.enrol(s.as(p), []string{a, a, b, b}[i], ""); err != nil {
+			t.Fatal(err)
+		}
 	}
 	_, closes := s.closes()
 	if err := s.draw(closes); err != nil {
@@ -83,12 +82,24 @@ func TestConcurrent_swapBetweenTwoFullOfferings(t *testing.T) {
 	}
 	// The window is open again for the swap (a reopened window or a draw run early).
 	s.clock.Set(closes.Add(-time.Minute))
-	for i, p := range people {
-		held := []string{a, b}[i]
-		if st, _ := s.status(p, held); st != "CONFIRMED" {
-			t.Fatalf("student %d holds %s before the swap", i, st)
+	var people []string
+	var held []string
+	for i, p := range all {
+		offering := []string{a, a, b, b}[i]
+		st, _ := s.status(p, offering)
+		if st == "WAITLISTED" {
+			s.exec(`UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', draw_position = NULL
+				WHERE offering_id = $1::uuid AND status = 'WAITLISTED'`, offering, closes)
+			continue
 		}
+		people, held = append(people, p), append(held, offering)
 	}
+	if len(people) != 2 || held[0] == held[1] {
+		t.Fatalf("winners %v of %v", people, held)
+	}
+	a, b = held[0], held[1]
+	first := &epochsv1.EnrolResponse{Enrolment: &epochsv1.Enrolment{Id: s.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id WHERE st.user_id = $1::uuid AND en.offering_id = $2::uuid`, people[0], a)}}
+	second := &epochsv1.EnrolResponse{Enrolment: &epochsv1.Enrolment{Id: s.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id WHERE st.user_id = $1::uuid AND en.offering_id = $2::uuid`, people[1], b)}}
 	errA, errB := both(
 		func() error { _, err := s.enrol(s.as(people[0]), b, first.Enrolment.Id); return err },
 		func() error { _, err := s.enrol(s.as(people[1]), a, second.Enrolment.Id); return err })

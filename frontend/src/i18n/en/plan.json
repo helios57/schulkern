@@ -165,6 +165,7 @@
   "readonly.login": "You see the plan of {name}. Only {name} and the coach can change it.",
   "readonly.info": "You see the plan of {name}. With an information-only link you cannot change it.",
   "returned.chip": "Returned",
+  "confirmed.note": "{coach}: “{note}”",
   "returned.text": "{coach} sent the plan back: “{note}”",
   "returned.text.nocoach": "Your plan was sent back: “{note}”",
   "rejected": "Rejected",

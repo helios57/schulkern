@@ -118,6 +118,11 @@ export interface Participant {
   /** Put on the waitlist after the draw, by staff or by the decision on a late enrolment (*nach der Ziehung dazugekommen*). */
   afterDraw: boolean;
   trial: boolean;
+  /**
+   * The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
+   * the coach plans her window again).
+   */
+  movedTo: string;
 }
 
 /** A student the school admin can add: she holds no confirmed enrolment in the offering. */
@@ -1044,6 +1049,7 @@ function createBaseParticipant(): Participant {
     waitlistPosition: 0,
     afterDraw: false,
     trial: false,
+    movedTo: "",
   };
 }
 
@@ -1081,6 +1087,9 @@ export const Participant: MessageFns<Participant> = {
     }
     if (message.trial !== false) {
       writer.uint32(88).bool(message.trial);
+    }
+    if (message.movedTo !== "") {
+      writer.uint32(98).string(message.movedTo);
     }
     return writer;
   },
@@ -1186,6 +1195,14 @@ export const Participant: MessageFns<Participant> = {
             message.trial = reader.bool();
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.movedTo = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1243,6 +1260,11 @@ export const Participant: MessageFns<Participant> = {
         ? globalThis.Boolean(object.after_draw)
         : false,
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+      movedTo: isSet(object.movedTo)
+        ? globalThis.String(object.movedTo)
+        : isSet(object.moved_to)
+        ? globalThis.String(object.moved_to)
+        : "",
     };
   },
 
@@ -1281,6 +1303,9 @@ export const Participant: MessageFns<Participant> = {
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
+    if (message.movedTo !== "") {
+      obj.movedTo = message.movedTo;
+    }
     return obj;
   },
 
@@ -1300,6 +1325,7 @@ export const Participant: MessageFns<Participant> = {
     message.waitlistPosition = object.waitlistPosition ?? 0;
     message.afterDraw = object.afterDraw ?? false;
     message.trial = object.trial ?? false;
+    message.movedTo = object.movedTo ?? "";
     return message;
   },
 };

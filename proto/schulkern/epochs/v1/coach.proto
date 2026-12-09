@@ -105,6 +105,8 @@ message ConfirmPlanRequest {
   string epoch_id = 3;
   // The reason for confirming a plan below the school's minimum, at most 500 characters.
   string override_reason = 4;
+  // An optional note to the student and her guardians, at most 500 characters.
+  string note = 5;
 }
 
 message ConfirmPlanResponse {

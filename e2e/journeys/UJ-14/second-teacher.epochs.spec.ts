@@ -6,9 +6,11 @@ import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epo
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
+import { OS8, enrolWithNote } from '../../fixtures/decide';
 import { signIn, simonEmail, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
+import { setRules } from '../../fixtures/warnings';
 import { rawRpc } from '../../fixtures/rpc';
 
 // UJ-14.S12: a second teacher, the workload, a minimum and a maximum (slice 2C.9, feature epochs, boards
@@ -116,18 +118,31 @@ test.describe('UJ-14 a second teacher', () => {
     await his.getByTestId('modules.card.people').click();
     await expect(simon.getByTestId('tm.title')).toHaveText('Holzwerkstatt I · G2');
     await expect(simon.getByTestId('tm.participants.none')).toBeVisible();
+    // A student enrols with a warning (the module asks for an agreement); Simon sees it and decides it.
+    await withRpc(page, server, (own) => setRules(own, holzId, [{ agreement: true }]));
+    const tim = await newPage();
+    await signIn(tim, server, mail, OS8.email);
+    await enrolWithNote(tim, server, offeringId, 'Ich habe es mit Herrn Meier besprochen.');
     await withRpc(simon, server, async (rpc) => {
-      expect(
-        await statusOf(
-          firstValueFrom(
-            rpc.transport.request(plans, plans.methods.listPendingEnrolments, {
-              epochId: '',
-              offeringId,
-              studentId: '',
-            }),
-          ),
+      const waiting = await firstValueFrom(
+        rpc.transport.request(plans, plans.methods.listPendingEnrolments, { epochId: '', offeringId, studentId: '' }),
+      );
+      expect(waiting.items.map((i) => i.studentName)).toEqual([OS8.name]);
+      const decided = await statusOf(
+        firstValueFrom(
+          rpc.transport.request(plans, plans.methods.decideEnrolment, {
+            idempotencyKey: crypto.randomUUID(),
+            enrolmentId: waiting.items[0]!.enrolmentId,
+            accept: true,
+            comment: '',
+          }),
         ),
-      ).toBe(GrpcStatus.OK);
+      );
+      expect(decided).toBe(GrpcStatus.OK);
+      const after = await firstValueFrom(
+        rpc.transport.request(plans, plans.methods.listPendingEnrolments, { epochId: '', offeringId, studentId: '' }),
+      );
+      expect(after.items).toHaveLength(0);
       const modules = ModuleServiceDefinition;
       const mod = (
         await firstValueFrom(rpc.transport.request(modules, modules.methods.getModule, { moduleId: holzId }))

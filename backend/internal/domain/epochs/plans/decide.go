@@ -333,7 +333,7 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 			case trial || max == 0:
 				next = Confirmed
 			default:
-				if next, position, err = afterDraw(ctx, tx, offeringID, max); err != nil {
+				if next, position, err = afterDraw(ctx, tx, offeringID, max, now); err != nil {
 					return err
 				}
 			}

@@ -77,6 +77,9 @@
       <div class="sk-sm sk-pl-submitted" role="status" data-e2e="plan.confirmedState">
         <span skChip tone="ok" data-e2e="plan.state"><sk-icon name="check" />{{ i18n.t('plan.state.confirmed') }}</span>
         {{ i18n.t('plan.confirmed.text') }}
+        @if (confirmNote()) {
+          <span data-e2e="plan.confirmed.note">{{ confirmNote() }}</span>
+        }
       </div>
     } @else {
       @if (m.plan.returned) {

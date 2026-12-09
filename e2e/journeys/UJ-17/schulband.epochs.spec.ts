@@ -58,6 +58,10 @@ test.describe('UJ-17 a full offering without alternatives', () => {
     await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(9);
     const wait = page.getByTestId('offeringDetail.waitlist.row');
     await expect(wait).toHaveCount(1);
+    await expect(wait.getByTestId('offeringDetail.waitlist.outcome')).toHaveText('Warteliste · an Coach');
+    await expect(page.getByTestId('offeringDetail.drawStatus')).toHaveText(
+      '9 bestätigt, 1 beim Coach. Alle sind informiert.',
+    );
     const name = (await wait.getByTestId('offeringDetail.waitlist.name').innerText()).trim();
     const student = loginStudents().find((s) => s.name === name)!;
 

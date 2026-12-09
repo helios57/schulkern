@@ -125,6 +125,9 @@ message Participant {
   // Put on the waitlist after the draw, by staff or by the decision on a late enrolment (*nach der Ziehung dazugekommen*).
   bool after_draw = 10;
   bool trial = 11;
+  // The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
+  // the coach plans her window again).
+  string moved_to = 12;
 }
 
 // A student the school admin can add: she holds no confirmed enrolment in the offering.

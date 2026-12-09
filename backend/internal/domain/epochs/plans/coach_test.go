@@ -180,8 +180,12 @@ func TestCoach(t *testing.T) {
 	// A plan at or above the minimum is confirmed without a reason and without an audit row.
 	s.exec(`UPDATE epoch_plans SET target_min_ws = 1 WHERE student_id = $1::uuid`, nora)
 	s.exec(`UPDATE module_offerings SET workload_ws = 16 WHERE offering_id = $1::uuid`, math)
-	if got, err := coach.ConfirmPlan(ctx, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: nora}); err != nil || got.Plan.Override || s.auditRows("PLAN_CONFIRMED_OVERRIDE") != 1 {
-		t.Fatalf("at the minimum: %v %v", got, err)
+	if _, err := coach.ConfirmPlan(ctx, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: nora, Note: strings.Repeat("x", 501)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a note that is too long: %v", err)
+	}
+	if got, err := coach.ConfirmPlan(ctx, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: nora, Note: " Gut geplant. "}); err != nil || got.Plan.Override || s.auditRows("PLAN_CONFIRMED_OVERRIDE") != 1 ||
+		got.Plan.CoachNote != "Gut geplant." || got.Plan.Returned {
+		t.Fatalf("at the minimum, with a note: %v %v", got, err)
 	}
 	// A student's change returns the confirmed plan to a draft and removes the badge.
 	if _, err := s.svc.Withdraw(s.as(noraUser), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: plan.Plan.Enrolments[0].Id}); err != nil {
@@ -196,7 +200,7 @@ func TestCoachRenderers(t *testing.T) {
 	r := plans.CoachRenderers()
 	student := &notify.Student{FirstName: "Nora", LastName: "Keller"}
 	for kind, want := range map[string]string{
-		plans.KindPlanConfirmed: "Plan bestätigt: Nora Keller, Epoche 2.",
+		plans.KindPlanConfirmed: "Plan bestätigt: Nora Keller, Epoche 2. «Noch Lernzeit?»",
 		plans.KindPlanReturned:  "Plan zurückgegeben: Nora Keller, Epoche 2. «Noch Lernzeit?»",
 		plans.KindPlanBand:      "Ziel von Nora Keller: 22–24 → 16,5 WS.",
 	} {
@@ -208,6 +212,10 @@ func TestCoachRenderers(t *testing.T) {
 		if got.What != want || got.Topic != "Epochenplan" {
 			t.Errorf("%s: %q", kind, got.What)
 		}
+	}
+	plain := notify.View{Kind: plans.KindPlanConfirmed, Student: student, Params: notify.Params{Before: "2"}}
+	if got := r[plans.KindPlanConfirmed].Render(i18n.DeCH, plain); got.What != "Plan bestätigt: Nora Keller, Epoche 2." {
+		t.Errorf("a confirmation without a note: %q", got.What)
 	}
 	family := notify.View{Kind: plans.KindPlanBand, Student: &notify.Student{FirstName: "Nora", LastName: "Keller"}, Params: notify.Params{Before: "220-240", After: "280-280"}}
 	family.Student.Sight.Guardian = true

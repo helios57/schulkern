@@ -27,8 +27,11 @@ func (s *Service) promote(ctx context.Context, tx pgx.Tx, now time.Time, offerin
 	if err != nil {
 		return err
 	}
-	if max == 0 || run == "" {
+	if max == 0 {
 		return nil
+	}
+	if ran, err := decided(ctx, tx, offeringID, now); err != nil || !ran {
+		return err
 	}
 	for ; taken < max; taken++ {
 		var enrolment, plan, student, alternative string
@@ -53,7 +56,7 @@ func (s *Service) promote(ctx context.Context, tx pgx.Tx, now time.Time, offerin
 			// The place the draw gave her in the alternative goes back.
 			if err := tx.QueryRow(ctx, `
 				UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $4, cancel_reason = 'PROMOTED', updated_at = $4, row_version = row_version + 1
-				WHERE plan_id = $1::uuid AND offering_id = $2::uuid AND status = 'CONFIRMED' AND draw_run_id = $3::uuid
+				WHERE plan_id = $1::uuid AND offering_id = $2::uuid AND status = 'CONFIRMED' AND draw_run_id = NULLIF($3, '')::uuid
 				RETURNING offering_id::text`, plan, alternative, run, now).Scan(&left); err != nil && err != pgx.ErrNoRows {
 				return err
 			}

@@ -820,7 +820,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
 		position := 0
 		if state == Requested {
-			if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), max); err != nil {
+			if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), max, now); err != nil {
 				return err
 			}
 		}

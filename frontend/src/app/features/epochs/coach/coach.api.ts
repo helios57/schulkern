@@ -53,6 +53,7 @@ export class CoachApi {
     studentId: string,
     epochId: string,
     overrideReason: string,
+    note = '',
   ): Promise<Plan | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.confirmPlan, {
@@ -60,6 +61,7 @@ export class CoachApi {
         studentId,
         epochId,
         overrideReason,
+        note,
       }),
     );
     return answer.plan;

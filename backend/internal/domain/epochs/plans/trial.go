@@ -88,7 +88,7 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		next := stateOfPick(warnings, max)
 		position := 0
 		if next == Requested {
-			if next, position, err = afterDraw(ctx, tx, offeringID, max); err != nil {
+			if next, position, err = afterDraw(ctx, tx, offeringID, max, now); err != nil {
 				return err
 			}
 		}

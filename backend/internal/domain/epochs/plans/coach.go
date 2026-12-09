@@ -220,6 +220,10 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 	if utf8.RuneCountInString(reason) > MaxReason {
 		return nil, status.Error(codes.InvalidArgument, "override_reason")
 	}
+	note := strings.TrimSpace(req.GetNote())
+	if utf8.RuneCountInString(note) > MaxReason {
+		return nil, status.Error(codes.InvalidArgument, "note")
+	}
 	out := &epochsv1.ConfirmPlanResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ConfirmPlan", out, func(tx pgx.Tx, now time.Time) error {
 		if _, _, err := c.coachee(ctx, tx, p, now, req.GetStudentId()); err != nil {
@@ -250,14 +254,14 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 		}
 		if low {
 			_, err = tx.Exec(ctx, `
-				UPDATE epoch_plans SET state = 'CONFIRMED', confirmed_by = $2::uuid, confirmed_at = $3, coach_note = NULL, returned_by = NULL,
+				UPDATE epoch_plans SET state = 'CONFIRMED', confirmed_by = $2::uuid, confirmed_at = $3, coach_note = NULLIF($5, ''), returned_by = NULL,
 				       returned_at = NULL, override_reason = $4, override_by = $2::uuid, override_at = $3, updated_at = $3, row_version = row_version + 1
-				WHERE plan_id = $1::uuid`, planID, p.UserID, now, reason)
+				WHERE plan_id = $1::uuid`, planID, p.UserID, now, reason, note)
 		} else {
 			_, err = tx.Exec(ctx, `
-				UPDATE epoch_plans SET state = 'CONFIRMED', confirmed_by = $2::uuid, confirmed_at = $3, coach_note = NULL, returned_by = NULL,
+				UPDATE epoch_plans SET state = 'CONFIRMED', confirmed_by = $2::uuid, confirmed_at = $3, coach_note = NULLIF($4, ''), returned_by = NULL,
 				       returned_at = NULL, override_reason = NULL, override_by = NULL, override_at = NULL, updated_at = $3, row_version = row_version + 1
-				WHERE plan_id = $1::uuid`, planID, p.UserID, now)
+				WHERE plan_id = $1::uuid`, planID, p.UserID, now, note)
 		}
 		if err != nil {
 			return err
@@ -269,7 +273,7 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 				return err
 			}
 		}
-		if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanConfirmed, Params: notify.Params{Before: strconv.Itoa(e.Number)}}); err != nil {
+		if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanConfirmed, Params: notify.Params{Before: strconv.Itoa(e.Number), Message: note}}); err != nil {
 			return err
 		}
 		out.Plan, err = planOf(ctx, tx, req.GetStudentId(), e.ID)
@@ -442,7 +446,11 @@ func CoachRenderers() map[string]notify.Renderer {
 			if v.Student.Sight.Own || v.Student.Sight.Guardian {
 				name = v.Student.FirstName
 			}
-			t.What = i18n.T(l, key, map[string]string{"student": name, "epoch": v.Params.Before, "note": v.Params.Message,
+			k := key
+			if k == i18n.NoticePlanConfirmed && v.Params.Message != "" {
+				k = i18n.NoticePlanConfirmedNote
+			}
+			t.What = i18n.T(l, k, map[string]string{"student": name, "epoch": v.Params.Before, "note": v.Params.Message,
 				"before": bandText(l, v.Params.Before), "after": bandText(l, v.Params.After)})
 			return t
 		}}

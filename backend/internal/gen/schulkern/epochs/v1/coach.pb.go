@@ -520,8 +520,10 @@ type ConfirmPlanRequest struct {
 	EpochId        string                 `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// The reason for confirming a plan below the school's minimum, at most 500 characters.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// An optional note to the student and her guardians, at most 500 characters.
+	Note          string `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConfirmPlanRequest) Reset() {
@@ -578,6 +580,13 @@ func (x *ConfirmPlanRequest) GetEpochId() string {
 func (x *ConfirmPlanRequest) GetOverrideReason() string {
 	if x != nil {
 		return x.OverrideReason
+	}
+	return ""
+}
+
+func (x *ConfirmPlanRequest) GetNote() string {
+	if x != nil {
+		return x.Note
 	}
 	return ""
 }
@@ -902,13 +911,14 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\bhas_plan\x18\t \x01(\bR\ahasPlan\x12\x1d\n" +
 	"\n" +
 	"first_name\x18\n" +
-	" \x01(\tR\tfirstName\"\xa0\x01\n" +
+	" \x01(\tR\tfirstName\"\xb4\x01\n" +
 	"\x12ConfirmPlanRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x19\n" +
 	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12'\n" +
-	"\x0foverride_reason\x18\x04 \x01(\tR\x0eoverrideReason\"D\n" +
+	"\x0foverride_reason\x18\x04 \x01(\tR\x0eoverrideReason\x12\x12\n" +
+	"\x04note\x18\x05 \x01(\tR\x04note\"D\n" +
 	"\x13ConfirmPlanResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\x8a\x01\n" +
 	"\x11ReturnPlanRequest\x12'\n" +

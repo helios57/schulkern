@@ -28,7 +28,8 @@ import (
 // The draw (slice 2B.5; REQ-CUST-ACAD-009; UJ-15.S10, UJ-02.S16, E11; DATA-MODEL §4, "Places"): one job
 // at the close of an epoch's enrolment window, in one transaction, with no RPC to start, preview or
 // repeat it. Step 1, for every limited released offering without a draw_runs row, in the order of
-// their ID: the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), the free
+// their ID: when the requests fit the free places they are all CONFIRMED without a lottery and without a
+// draw_runs row; otherwise the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), the free
 // places go to the first ones, the others are WAITLISTED in that order. Step 2, for the waitlisted
 // enrolments in the order (offering ID, lottery position): the student moves to the alternative she
 // named when it has a free place; otherwise her coach is told. The result is told to the family.
@@ -159,6 +160,21 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		for _, q := range reqs {
 			byStudent[q.student] = q
 			students = append(students, q.student)
+		}
+		if len(reqs) <= places {
+			// Everyone fits: confirmed without a lottery, a draw run, a position or an audit row (ADR-27).
+			for _, q := range reqs {
+				if _, err := tx.Exec(ctx, `
+					UPDATE enrolments SET status = 'CONFIRMED', updated_at = $2, row_version = row_version + 1
+					WHERE enrolment_id = $1::uuid`, q.enrolment, now); err != nil {
+					return err
+				}
+				if err := s.tellFamily(ctx, tx, b, now, q.student, outcomeConfirmed, o.title, ""); err != nil {
+					return err
+				}
+			}
+			touched[o.id] = o
+			continue
 		}
 		order := Lottery(e.DrawSeed, o.id, students)
 

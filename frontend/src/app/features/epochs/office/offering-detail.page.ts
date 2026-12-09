@@ -87,6 +87,23 @@ export class OfferingDetailPage {
     const r = this.roster();
     return r?.drawnOn ? this.i18n.t('epochs.od.draw.at', { date: numericDate(r.drawnOn), time: r.drawnAt }) : '';
   });
+  /** "8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Alle sind informiert." once the draw ran. */
+  protected readonly drawStatus = computed(() => {
+    const r = this.roster();
+    const o = this.offering();
+    if (!r?.drawnOn || !o) return '';
+    const lost = r.waitlist.filter((q) => !q.afterDraw);
+    const moved = lost.filter((q) => q.movedTo);
+    const parts = [this.i18n.t('epochs.od.drawStatus.confirmed', { n: o.enrolled })];
+    if (moved.length) {
+      const names = [...new Set(moved.map((q) => q.movedTo))].join(', ');
+      parts.push(this.i18n.t('epochs.od.drawStatus.moved', { m: moved.length, names }));
+    }
+    if (lost.length > moved.length) {
+      parts.push(this.i18n.t('epochs.od.drawStatus.coach', { k: lost.length - moved.length }));
+    }
+    return `${parts.join(', ')}. ${this.i18n.t('epochs.od.drawStatus.told')}`;
+  });
   protected readonly summary = computed(() => {
     const o = this.offering();
     return o

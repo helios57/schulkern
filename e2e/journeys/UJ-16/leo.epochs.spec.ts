@@ -78,6 +78,7 @@ test.describe('UJ-16 the coach enrols a child without a login', () => {
           studentId: leoId,
           epochId: '',
           overrideReason: '',
+          note: '',
         }),
       );
     } finally {

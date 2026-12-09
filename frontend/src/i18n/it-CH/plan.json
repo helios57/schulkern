@@ -165,6 +165,7 @@
   "readonly.login": "Vedi il piano di {name}. Possono modificarlo solo {name} e il coach.",
   "readonly.info": "Vedi il piano di {name}. Con un accesso solo informativo non puoi modificarlo.",
   "returned.chip": "Restituito",
+  "confirmed.note": "{coach}: «{note}»",
   "returned.text": "{coach} ha restituito il piano: «{note}»",
   "returned.text.nocoach": "Il tuo piano è stato restituito: «{note}»",
   "rejected": "Rifiutata",

@@ -133,6 +133,12 @@ export class PlannerPage {
       note: p.coachNote,
     });
   });
+  /** "Lukas Meier: «…»": the optional note of the coach who confirmed the plan. */
+  protected readonly confirmNote = computed(() => {
+    const p = this.model()?.plan;
+    if (p?.state !== PlanState.PLAN_STATE_CONFIRMED || !p.coachNote) return '';
+    return this.i18n.t('plan.confirmed.note', { coach: this.coach(), note: p.coachNote });
+  });
   /** The window has not opened yet. */
   protected readonly pre = computed(() => {
     const e = this.epoch();

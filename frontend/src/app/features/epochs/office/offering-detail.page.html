@@ -183,6 +183,9 @@
           {{ i18n.t('epochs.od.waitlist.empty') }}
         </div>
       }
+      @if (drawStatus()) {
+        <div class="sk-sm" role="status" data-e2e="offeringDetail.drawStatus">{{ drawStatus() }}</div>
+      }
       <ol class="sk-list-plain" data-e2e="offeringDetail.waitlist">
         @for (q of roster()!.waitlist; track q.enrolmentId) {
           <li class="sk-row" data-e2e="offeringDetail.waitlist.row">
@@ -194,6 +197,13 @@
             <span class="sk-grow">
               <span data-e2e="offeringDetail.waitlist.name">{{ q.name }}</span>
               <span class="sk-xs sk-muted"> · {{ q.className }}</span>
+              @if (!q.afterDraw) {
+                <span class="sk-chip sk-chip--accent" data-e2e="offeringDetail.waitlist.outcome">{{
+                  q.movedTo
+                    ? i18n.t('epochs.od.waitlist.moved', { title: q.movedTo })
+                    : i18n.t('epochs.od.waitlist.coach')
+                }}</span>
+              }
               @if (q.afterDraw) {
                 <span class="sk-xs sk-muted" data-e2e="offeringDetail.waitlist.late">
                   · {{ i18n.t('epochs.od.waitlist.late') }}</span
