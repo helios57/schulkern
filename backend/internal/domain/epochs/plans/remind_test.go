@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -37,7 +38,14 @@ func TestSendPlanReminder(t *testing.T) {
 	send := func(ctx context.Context, k string) (*epochsv1.SendPlanReminderResponse, error) {
 		return admin.SendPlanReminder(ctx, &epochsv1.SendPlanReminderRequest{IdempotencyKey: k, EpochId: epoch})
 	}
-	students := s.count(`SELECT count(DISTINCT student_id)::integer FROM student_enrollments WHERE active_period @> $1::date`, s.clock.Now().Format(time.DateOnly))
+	// Only a student with someone to tell counts as reminded: her own account, or a guardian's with custody or
+	// academic view, not information only, whose account was invited.
+	students := s.count(`
+		SELECT count(*)::integer FROM (SELECT DISTINCT student_id FROM student_enrollments WHERE active_period @> $1::date) e
+		WHERE EXISTS (SELECT 1 FROM students st JOIN users u ON u.user_id = st.user_id WHERE st.student_id = e.student_id AND u.status <> 'NOT_INVITED')
+		   OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id JOIN users u ON u.user_id = g.user_id
+		              WHERE sg.student_id = e.student_id AND sg.valid_period @> $1::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only AND u.status <> 'NOT_INVITED')`,
+		s.clock.Now().Format(time.DateOnly))
 
 	// Only the school admin sends it.
 	for name, ctx := range map[string]context.Context{"secretary": s.staff(authz.RoleSecretary), "student": s.as(noraUser), "guardian": mirjam} {
@@ -179,6 +187,27 @@ func TestSendPlanReminder_failures(t *testing.T) {
 		if _, err := s.pool.Exec(context.Background(), `ALTER TABLE gone_`+table+` RENAME TO `+table); err != nil {
 			t.Fatal(err)
 		}
+	}
+	// An epoch that is over, and one whose window has not opened, is not reminded.
+	now := s.clock.Now()
+	for name, c := range map[string]struct {
+		number int
+		at     time.Time
+	}{"window not open": {4, now}, "done": {1, time.Date(2026, 10, 12, 10, 0, 0, 0, clock.Zurich)}} {
+		s.clock.Set(c.at)
+		id := s.id(`SELECT epoch_id::text FROM epochs WHERE number = $1`, c.number)
+		if _, err := admin.SendPlanReminder(office, &epochsv1.SendPlanReminderRequest{IdempotencyKey: key(), EpochId: id}); code(err) != codes.FailedPrecondition {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	s.clock.Set(now)
+	// Nobody reachable: no account of any family can be told, so nothing is written.
+	s.exec(`UPDATE users SET status = 'NOT_INVITED' WHERE user_id IN (SELECT user_id FROM students WHERE user_id IS NOT NULL UNION SELECT user_id FROM guardians WHERE user_id IS NOT NULL)`)
+	if err := send(); code(err) != codes.FailedPrecondition {
+		t.Fatalf("nobody can be told: %v", err)
+	}
+	if s.count(`SELECT count(*)::integer FROM plan_reminders`) != 0 {
+		t.Fatal("a reminder that reached nobody is not recorded")
 	}
 	// Nobody to remind: every student holds a confirmed plan.
 	s.exec(`INSERT INTO epoch_plans (student_id, epoch_id, state, target_min_ws, target_max_ws, created_at, updated_at)

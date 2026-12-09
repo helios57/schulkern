@@ -9,9 +9,6 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// DefaultEpoch is the epoch the office's lists open on (see nextEpoch); "" without epochs.
-func DefaultEpoch(eps []*epochsv1.Epoch) string { return nextEpoch(eps) }
-
 // FillCounts sets enrolled, requested, waitlisted, rule_count and drawn on the offerings for the
 // office's and the teachers' views (slice 2B.6; UJ-17.S68, UJ-02.S9): the confirmed students without
 // trials, the requests waiting for the draw, the waitlist, the rules of the module and whether the draw

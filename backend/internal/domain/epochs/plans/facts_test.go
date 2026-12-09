@@ -76,7 +76,7 @@ func TestFacts(t *testing.T) {
 		epoch int32
 		phase int32
 	}{
-		"closed": {closes.Add(time.Hour), 2, 2}, "running": {e.First.AddDate(0, 0, 1).Add(12 * time.Hour), 2, 3},
+		"closed": {closes.Add(time.Hour), 2, 2}, "running": {e.First.AddDate(0, 0, 1).Add(12 * time.Hour), 3, 0},
 		"window of the next epoch": {e.ClosingFirst.Add(12 * time.Hour), 3, 1}, "closing week": {e4.ClosingFirst.Add(12 * time.Hour), 5, 4},
 	} {
 		at := time.Date(c.at.Year(), c.at.Month(), c.at.Day(), c.at.Hour(), 0, 0, 0, clock.Zurich)
@@ -91,6 +91,22 @@ func TestFacts(t *testing.T) {
 	}
 	if got, err := facts.Plan(ctx, s.pool, s.clock.Now(), leo); err != nil || got != nil {
 		t.Fatalf("without epochs: %v %v", got, err)
+	}
+}
+
+// A person page shows the plan only of a student enrolled today.
+func TestFacts_notEnrolled(t *testing.T) {
+	s := newSite(t)
+	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	if got, err := (plans.Facts{}).Plan(context.Background(), s.pool, s.clock.Now(), leo); err != nil || got == nil {
+		t.Fatalf("enrolled: %v %v", got, err)
+	}
+	if got, err := (plans.Facts{}).Plan(context.Background(), s.pool, s.clock.Now(), key()); err != nil || got != nil {
+		t.Fatalf("not enrolled: %v %v", got, err)
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, leo, s.clock.Now().AddDate(0, 0, -1).Format(time.DateOnly))
+	if got, err := (plans.Facts{}).Plan(context.Background(), s.pool, s.clock.Now(), leo); err != nil || got != nil {
+		t.Fatalf("left the school: %v %v", got, err)
 	}
 }
 
@@ -121,8 +137,10 @@ type noExec struct{}
 func (noExec) Query(context.Context, string, ...any) (pgx.Rows, error) { return nil, nil }
 func (noExec) QueryRow(context.Context, string, ...any) pgx.Row        { return nil }
 
-// UJ-02.S5: between the close of the window and the first day the plan is still the epoch being enrolled
-// in, so the coaches see who has none; once the epoch runs, the next one is the default.
+// UJ-02.S5: the epoch being planned (catalog.Planning) is the default of the plan, the dashboard card and the
+// reminder alike: between the close of the window and the first day it is the epoch being enrolled in, so the
+// coaches see who has none; on its first day it runs; in the closing weeks of a running epoch the next epoch
+// is the one whose window is open.
 func TestEpochOfPlanAfterClose(t *testing.T) {
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
@@ -136,12 +154,34 @@ func TestEpochOfPlanAfterClose(t *testing.T) {
 	for name, c := range map[string]struct {
 		at   time.Time
 		want string
-	}{"closed": {closes.Add(time.Hour), e2}, "its first day": {e.First.Add(8 * time.Hour), e2}, "running": {e.First.AddDate(0, 0, 1).Add(8 * time.Hour), e3}} {
+	}{"closed": {closes.Add(time.Hour), e2}, "its first day": {e.First.Add(8 * time.Hour), e3}, "running": {e.First.AddDate(0, 0, 1).Add(8 * time.Hour), e3},
+		"window of the next epoch": {e.ClosingFirst.Add(8 * time.Hour), e3}, "between the epochs": {e.Last.AddDate(0, 0, 1).Add(8 * time.Hour), e3}} {
 		s.clock.Set(c.at)
+		// The dashboard card and the person page look at the same epoch.
+		if card, err := (plans.Facts{}).Enrolment(context.Background(), s.pool, c.at); err != nil || card == nil || card.EpochNumber != epochNumber(t, s, got(t, nora, s, c.at)) {
+			t.Errorf("%s: the card names another epoch: %v %v", name, card, err)
+		}
 		if got, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); err != nil || got.Plan.EpochId != c.want {
 			t.Errorf("%s: %v %v", name, got, err)
 		}
 	}
+}
+
+// got is the epoch the plan of the context opens on at an instant.
+func got(t *testing.T, ctx context.Context, s *site, at time.Time) string {
+	t.Helper()
+	s.clock.Set(at)
+	r, err := s.svc.GetPlan(ctx, &epochsv1.GetPlanRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r.Plan.EpochId
+}
+
+// epochNumber is the number of an epoch.
+func epochNumber(t *testing.T, s *site, id string) int32 {
+	t.Helper()
+	return int32(s.count(`SELECT number::integer FROM epochs WHERE epoch_id = $1::uuid`, id))
 }
 
 // A failing read or write is an error, never a card or a silent skip.
@@ -151,7 +191,7 @@ func TestFacts_failures(t *testing.T) {
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	// Which table a card or a plan cannot do without.
 	for table, fails := range map[string]struct{ card, plan bool }{
-		"epoch_plans": {true, true}, "enrolments": {true, false}, "student_enrollments": {true, false}, "school_settings": {false, true},
+		"epoch_plans": {true, true}, "enrolments": {true, false}, "student_enrollments": {true, true}, "school_settings": {false, true},
 	} {
 		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
 			t.Fatal(err)

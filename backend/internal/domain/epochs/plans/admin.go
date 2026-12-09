@@ -98,8 +98,8 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 			eps[i] = catalog.EpochProto(e, now)
 		}
 		id := req.GetEpochId()
-		if id == "" {
-			id = offerings.DefaultEpoch(eps)
+		if planning, ok := catalog.Planning(list, now); id == "" && ok {
+			id = planning.ID
 		}
 		for _, e := range eps {
 			if e.Id == id {

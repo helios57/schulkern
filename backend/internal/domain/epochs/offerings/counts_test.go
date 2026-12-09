@@ -71,9 +71,6 @@ func TestOfferings_counts(t *testing.T) {
 	if err := offerings.FillCounts(context.Background(), s.pool, nil); err != nil {
 		t.Fatal(err)
 	}
-	if offerings.DefaultEpoch([]*epochsv1.Epoch{}) != "" {
-		t.Error("no epochs, no default")
-	}
 }
 
 // A read that fails answers with the error, whichever of the three reads it is.

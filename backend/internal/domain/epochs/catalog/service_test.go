@@ -323,6 +323,51 @@ func TestDates_StatusAt(t *testing.T) {
 	}
 }
 
+// The epoch being planned in each phase of two epochs: epoch 2 runs 26.10.-18.12. (window 28.9.-9.10. 18:00),
+// epoch 3 runs 11.1.-26.3. (window 7.12.-18.12. 18:00).
+func TestPlanning(t *testing.T) {
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+	two := catalog.Epoch{ID: "two", Number: 2, Dates: catalog.Dates{
+		First: day(2026, time.October, 26), Last: day(2026, time.December, 18), EnrolFirst: day(2026, time.September, 28),
+		EnrolLast: day(2026, time.October, 9), ClosesAt: "18:00", ClosingFirst: day(2026, time.December, 14), ClosingLast: day(2026, time.December, 18)}}
+	three := catalog.Epoch{ID: "three", Number: 3, Dates: catalog.Dates{
+		First: day(2027, time.January, 11), Last: day(2027, time.March, 26), EnrolFirst: day(2026, time.December, 7),
+		EnrolLast: day(2026, time.December, 18), ClosesAt: "18:00", ClosingFirst: day(2027, time.March, 22), ClosingLast: day(2027, time.March, 26)}}
+	list := []catalog.Epoch{two, three}
+	for _, c := range []struct {
+		name string
+		now  time.Time
+		want string
+	}{
+		{"window of 2 open", at(2026, time.October, 1, 9, 0), "two"},
+		{"2 closed, not started", at(2026, time.October, 12, 9, 0), "two"},
+		{"first day of 2: it runs, 3 is still to come", at(2026, time.October, 26, 8, 0), "three"},
+		{"running, the next window still to come", at(2026, time.November, 16, 8, 0), "three"},
+		{"window of 3 open in the closing weeks of 2", at(2026, time.December, 8, 8, 0), "three"},
+		{"3 closed before its start", at(2026, time.December, 21, 8, 0), "three"},
+		{"between the epochs", at(2026, time.December, 19, 8, 0), "three"},
+		{"first day of 3", at(2027, time.January, 11, 8, 0), "three"},
+		{"3 running", at(2027, time.February, 1, 8, 0), "three"},
+		{"all over: the last", at(2027, time.April, 1, 8, 0), "three"},
+	} {
+		got, ok := catalog.Planning(list, c.now)
+		if !ok || got.ID != c.want {
+			t.Errorf("%s: %q %v, want %q", c.name, got.ID, ok, c.want)
+		}
+	}
+	// Before 3's window opens, the one still to come wins over the running one; the window of 3 is open
+	// while 2 runs, and 2's own window is open while nothing runs.
+	if got, _ := catalog.Planning(list, at(2026, time.December, 3, 8, 0)); got.ID != "three" {
+		t.Errorf("window of 3 not open yet: %q", got.ID)
+	}
+	if got, _ := catalog.Planning([]catalog.Epoch{two}, at(2026, time.November, 16, 8, 0)); got.ID != "two" {
+		t.Errorf("only the running epoch: %q", got.ID)
+	}
+	if _, ok := catalog.Planning(nil, at(2026, time.December, 3, 8, 0)); ok {
+		t.Error("no epochs, no default")
+	}
+}
+
 // A database that does not answer is INTERNAL, without details; Insert refuses impossible dates.
 func TestService_databaseFailures(t *testing.T) {
 	s := newSite(t)

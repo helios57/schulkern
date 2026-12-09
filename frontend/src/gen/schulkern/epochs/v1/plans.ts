@@ -5194,8 +5194,7 @@ export const PlanServiceDefinition = {
   methods: {
     /**
      * The time windows of the school and the released offerings of an epoch the student may see. An
-     * empty epoch_id takes the epoch to plan: the first whose enrolment window has not ended, else the
-     * last.
+     * empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned").
      */
     getWeekGrid: {
       name: "GetWeekGrid",

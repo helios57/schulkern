@@ -216,9 +216,7 @@ func readStudent(ctx context.Context, db interface {
 	return id, err
 }
 
-// epochOf is the epoch of the plan: the one named, else the first whose enrolment window has not
-// ended or which has not started (between the close of the window and the first day the plans are still
-// confirmed and missing ones reminded, slice 2C.5), else the last of the school year.
+// epochOf is the epoch of the plan: the one named, else the epoch being planned (catalog.Planning).
 func epochOf(ctx context.Context, db catalog.DB, now time.Time, id string) (catalog.Epoch, error) {
 	if id != "" && !isUUID(id) {
 		return catalog.Epoch{}, status.Error(codes.InvalidArgument, "epoch_id")
@@ -237,20 +235,16 @@ func epochOf(ctx context.Context, db catalog.DB, now time.Time, id string) (cata
 	if len(list) == 0 {
 		return catalog.Epoch{}, status.Error(codes.NotFound, "epoch")
 	}
+	if id == "" {
+		e, _ := catalog.Planning(list, now)
+		return e, nil
+	}
 	for _, e := range list {
-		if id != "" && e.ID == id {
+		if e.ID == id {
 			return e, nil
 		}
 	}
-	if id != "" {
-		return catalog.Epoch{}, status.Error(codes.NotFound, "epoch")
-	}
-	for _, e := range list {
-		if _, closes := e.Window(); closes.After(now) || e.First.After(catalog.Day(now)) || e.First.Equal(catalog.Day(now)) {
-			return e, nil
-		}
-	}
-	return list[len(list)-1], nil
+	return catalog.Epoch{}, status.Error(codes.NotFound, "epoch")
 }
 
 // GetWeekGrid returns the time windows and the released offerings of an epoch.

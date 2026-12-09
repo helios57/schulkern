@@ -1659,7 +1659,7 @@ export const CoachServiceDefinition = {
   methods: {
     /**
      * The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-     * empty epoch_id takes the epoch to plan (as PlanService).
+     * empty epoch_id takes the epoch being planned (as PlanService).
      */
     listCoachees: {
       name: "ListCoachees",

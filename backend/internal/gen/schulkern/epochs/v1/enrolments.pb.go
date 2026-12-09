@@ -271,7 +271,8 @@ type SendPlanReminderRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per click: a repeated click or a retry sends once.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// Empty: the epoch the overview lists first.
+	// Empty: the epoch being planned. FAILED_PRECONDITION `epoch_done` or `window_not_open` for an epoch that
+	// cannot be planned any more or yet, `nobody` when no one can be told.
 	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

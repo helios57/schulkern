@@ -991,7 +991,7 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 	return out, nil
 }
 
-// nextEpoch is the epoch one offers in next: the first whose enrolment window is open or still to
+// nextEpoch is the epoch the list of offerings opens on, the one a teacher offers in next: the first whose enrolment window is open or still to
 // come, else the first that has not ended, else the last; "" without epochs.
 func nextEpoch(eps []*epochsv1.Epoch) string {
 	for _, e := range eps {

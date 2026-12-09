@@ -4,6 +4,8 @@ import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { PlanReminder, StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -30,6 +32,7 @@ export class EnrolmentsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(EnrolmentsApi);
   private readonly modules = inject(ModulesApi);
+  private readonly session = inject(SessionStore);
   private readonly epochId = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '';
 
   protected readonly look = STATE_LOOK;
@@ -52,6 +55,10 @@ export class EnrolmentsPage {
   protected readonly remindFailed = signal(false);
   /** A key per intent: a repeated click or a retry after a lost answer sends once. */
   private remindKey = crypto.randomUUID();
+  /** The epoch the key belongs to: a reminder of another epoch is another command. */
+  private remindEpoch = '';
+  /** Only the school admin sends the reminder; the secretary reads the overview (PROFILES §3). */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** Students a reminder reaches (no plan or a draft) and coaches with submitted plans. */
   protected readonly toRemind = computed(() => this.without().length + this.drafts());
   protected readonly canRemind = computed(() => this.toRemind() + this.submitted() > 0);
@@ -97,6 +104,10 @@ export class EnrolmentsPage {
     if (!epoch || this.reminding()) return;
     this.reminding.set(true);
     this.remindFailed.set(false);
+    if (this.remindEpoch !== epoch.id) {
+      this.remindKey = crypto.randomUUID();
+      this.remindEpoch = epoch.id;
+    }
     try {
       this.reminder.set(await this.api.remind(this.remindKey, epoch.id));
       this.remindKey = crypto.randomUUID();

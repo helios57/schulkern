@@ -16,11 +16,16 @@ import (
 // planChanged sends the live event of a plan (PlanChanged: the student's ID only) to the scopes, and tells
 // the office's people pages, whose counts of plans moved (the dashboard and the person page, slice 2C.5).
 func planChanged(ctx context.Context, tx pgx.Tx, now time.Time, scopes []string, student string) error {
-	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
-	if err := events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload}); err != nil {
+	if err := planChangedFor(ctx, tx, now, scopes, student); err != nil {
 		return err
 	}
 	return officeFollows(ctx, tx, now, student)
+}
+
+// planChangedFor sends only the plan event of a student, for a change the people pages do not show.
+func planChangedFor(ctx context.Context, tx events.DB, now time.Time, scopes []string, student string) error {
+	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
 }
 
 // officeFollows tells the office's open people pages that the plans changed (scope office, no content).

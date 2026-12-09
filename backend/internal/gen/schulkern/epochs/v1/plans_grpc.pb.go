@@ -59,8 +59,7 @@ const (
 // slices.
 type PlanServiceClient interface {
 	// The time windows of the school and the released offerings of an epoch the student may see. An
-	// empty epoch_id takes the epoch to plan: the first whose enrolment window has not ended, else the
-	// last.
+	// empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetWeekGrid(ctx context.Context, in *GetWeekGridRequest, opts ...grpc.CallOption) (*GetWeekGridResponse, error)
 	// The student's plan for an epoch with its enrolments, the band and the total in WS; without a
 	// saved plan the answer is a draft with the band a new plan would get.
@@ -238,8 +237,7 @@ func (c *planServiceClient) DecideEnrolment(ctx context.Context, in *DecideEnrol
 // slices.
 type PlanServiceServer interface {
 	// The time windows of the school and the released offerings of an epoch the student may see. An
-	// empty epoch_id takes the epoch to plan: the first whose enrolment window has not ended, else the
-	// last.
+	// empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetWeekGrid(context.Context, *GetWeekGridRequest) (*GetWeekGridResponse, error)
 	// The student's plan for an epoch with its enrolments, the band and the total in WS; without a
 	// saved plan the answer is a draft with the band a new plan would get.

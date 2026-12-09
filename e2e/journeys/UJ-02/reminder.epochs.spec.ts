@@ -2,6 +2,7 @@ import type { Mail } from '../../fixtures/mail';
 import { NORA, JONAS, coachWorld } from '../../fixtures/coach';
 import { LUCA, studentAccepts } from '../../fixtures/behalf';
 import { windowCloses } from '../../fixtures/enrol-admin';
+import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { moveWindow } from '../../fixtures/warnings';
@@ -19,7 +20,7 @@ const reminders = async (mail: Mail, email: string) =>
 const guardianOf = (child: string) => seed.roster.guardians.filter((g) => g.children.split(', ').includes(child));
 
 test.describe('UJ-02 who has no confirmed plan at window close', () => {
-  test('Erinnerung an die ohne Plan: neutral emails to Luca and the guardians of Ben and Lia, a notice to Lukas, nothing assigned @UJ-02.S5', async ({
+  test('Erinnerung an die ohne Plan: neutral emails to Luca and the guardians of Ben and Lia, none to the guardian without an account, a notice to Lukas, nothing assigned @UJ-02.S5', async ({
     server,
     mail,
     newPage,
@@ -50,10 +51,18 @@ test.describe('UJ-02 who has no confirmed plan at window close', () => {
     await expect(w.office.getByTestId('enrolments.remind.status')).toContainText('Nichts wird automatisch zugeteilt.');
     await shot('UJ-02.S5', 'Enrolments', w.office);
 
-    // One click sends once, however fast it is repeated; the overview notes when.
+    // The secretary reads the same overview and has no reminder button.
+    const secretary = await newPage();
+    await useSession(secretary, 'andrea');
+    await secretary.goto(`/modules/enrolments?epoch=${w.world.epoch}`);
+    await expect(secretary.getByTestId('enrolments.students')).toBeVisible();
+    await expect(secretary.getByTestId('enrolments.remind')).toHaveCount(0);
+
+    // One click sends once, however fast it is repeated; the overview notes when, counting the students
+    // somebody could be told about (one of them has no account and no guardian with one).
     await w.office.getByTestId('enrolments.remind').dblclick();
     await expect(w.office.getByTestId('enrolments.remind.status')).toHaveText(
-      `Neutrale Erinnerung an ${without} Lernende gesendet, 09.10.2026, 18:00. Coaches mit eingereichten Plänen informiert: 1.`,
+      `Neutrale Erinnerung an ${without - 1} Lernende gesendet, 09.10.2026, 18:00. Coaches mit eingereichten Plänen informiert: 1.`,
     );
     await shot('UJ-02.S5', 'Enrolments', w.office);
     await server.quiesce();
@@ -61,6 +70,10 @@ test.describe('UJ-02 who has no confirmed plan at window close', () => {
     // Luca and the guardians of Ben and Lia each got one neutral email: no child, no module.
     const ben = guardianOf('Ben Aeschlimann');
     const lia = guardianOf('Lia Bachmann');
+    const carla = guardianOf('Luca Bianchi');
+    expect(carla.map((g) => g.name)).toEqual(['Carla Bianchi']);
+    // Luca's guardian was never invited, so nothing reaches her.
+    for (const g of carla) expect(await reminders(mail, g.email), g.email).toHaveLength(0);
     expect(ben.length + lia.length).toBeGreaterThan(1);
     const asked: [string, string[]][] = [
       [LUCA.email, ['Bianchi']],

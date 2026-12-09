@@ -33,7 +33,7 @@ func day(t time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
 }
 
-// Enrolment is the card of the epoch being enrolled in (the one the catalog lists first) with the state of
+// Enrolment is the card of the epoch being planned with the state of
 // the plans of the students enrolled today.
 func (Facts) Enrolment(ctx context.Context, db people.Querier, now time.Time) (*corev1.EnrolmentStanding, error) {
 	c, ok := catalogDB(db)
@@ -78,8 +78,8 @@ func (Facts) Enrolment(ctx context.Context, db people.Querier, now time.Time) (*
 	return out, nil
 }
 
-// Plan is a student's plan of the epoch being enrolled in with its band; the state is NONE before she saved a
-// pick. nil without an epoch.
+// Plan is a student's plan of the epoch being planned with its band; the state is NONE before she saved a
+// pick. nil without an epoch and for a student not enrolled today.
 func (Facts) Plan(ctx context.Context, db people.Querier, now time.Time, studentID string) (*corev1.PlanStanding, error) {
 	c, ok := catalogDB(db)
 	if !ok {
@@ -87,6 +87,12 @@ func (Facts) Plan(ctx context.Context, db people.Querier, now time.Time, student
 	}
 	e, err := cardEpoch(ctx, c, now)
 	if err != nil || e == nil {
+		return nil, err
+	}
+	// Only a student enrolled today has a plan to show.
+	var enrolled bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
+		studentID, catalog.Day(now).Format(time.DateOnly)).Scan(&enrolled); err != nil || !enrolled {
 		return nil, err
 	}
 	out := &corev1.PlanStanding{EpochNumber: int32(e.Number)}
@@ -133,29 +139,19 @@ func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time,
 	return nil
 }
 
-// cardEpoch is the epoch the dashboard card and the person page look at: the one whose enrolment window is
-// open, else the one that waits for its first day, else the running one, else the next one to come, else the
-// last; nil when the school year has none.
+// cardEpoch is the epoch the dashboard card and the person page look at: the epoch being planned
+// (catalog.Planning); nil when the school year has none.
 func cardEpoch(ctx context.Context, db catalog.DB, now time.Time) (*catalog.Epoch, error) {
 	year, ok, err := catalog.YearOf(ctx, db, catalog.Day(now))
 	if err != nil || !ok {
 		return nil, err
 	}
 	list, err := catalog.List(ctx, db, year.ID)
-	if err != nil || len(list) == 0 {
+	if err != nil {
 		return nil, err
 	}
-	for _, want := range []func(st catalog.Status) bool{
-		func(st catalog.Status) bool { return st.State == catalog.EnrolmentOpen },
-		func(st catalog.Status) bool { return st.State == catalog.Planned && st.EnrolmentClosed },
-		func(st catalog.Status) bool { return st.State == catalog.Running },
-		func(st catalog.Status) bool { return st.State == catalog.Planned },
-	} {
-		for i := range list {
-			if want(list[i].StatusAt(now)) {
-				return &list[i], nil
-			}
-		}
+	if e, ok := catalog.Planning(list, now); ok {
+		return &e, nil
 	}
-	return &list[len(list)-1], nil
+	return nil, nil
 }

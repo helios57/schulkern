@@ -144,6 +144,30 @@ func (d Dates) StatusAt(now time.Time) Status {
 	return Status{State: Planned, EnrolmentClosed: true}
 }
 
+// Planning is the epoch being planned at now, the one every default looks at (the dashboard card, the person
+// page, the plan, the coach's list, the enrolment overview and its reminder): the epoch whose enrolment
+// window is open, else the first whose window has closed and which has not started (on its first day it
+// runs), else the next one to come, else the running one; the last epoch when all are over. ok is false
+// without epochs.
+func Planning(list []Epoch, now time.Time) (e Epoch, ok bool) {
+	for _, want := range []func(st Status) bool{
+		func(st Status) bool { return st.State == EnrolmentOpen },
+		func(st Status) bool { return st.State == Planned && st.EnrolmentClosed },
+		func(st Status) bool { return st.State == Planned },
+		func(st Status) bool { return st.State == Running },
+	} {
+		for _, c := range list {
+			if want(c.StatusAt(now)) {
+				return c, true
+			}
+		}
+	}
+	if len(list) == 0 {
+		return Epoch{}, false
+	}
+	return list[len(list)-1], true
+}
+
 // Overlap is another epoch whose days meet the dates, and the days both would run.
 type Overlap struct {
 	Epoch       Epoch

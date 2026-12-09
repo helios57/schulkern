@@ -244,9 +244,14 @@ func TestPlanner(t *testing.T) {
 		t.Errorf("withdraw after the window: %v", err)
 	}
 	s.clock.Set(time.Date(2026, 9, 27, 23, 0, 0, 0, clock.Zurich))
+	// The epoch still to come is the one being planned, also while the running one lasts.
 	grid, err = s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{})
 	if err != nil || grid.Epoch.Number != 2 || grid.Epoch.State != epochsv1.EpochState_EPOCH_STATE_PLANNED {
 		t.Fatalf("before the window: %v %v", grid, err)
+	}
+	grid, err = s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)})
+	if err != nil || grid.Epoch.Number != 2 || grid.Epoch.State != epochsv1.EpochState_EPOCH_STATE_PLANNED {
+		t.Fatalf("the epoch named, before its window: %v %v", grid, err)
 	}
 	if _, err := s.enrol(nora, hist.Enrolment.OfferingId, ""); code(err) != codes.FailedPrecondition {
 		t.Errorf("before the window: %v", err)

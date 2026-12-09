@@ -39,7 +39,7 @@ const (
 // The draw is a job; no RPC starts, previews or repeats it.
 type EnrolmentAdminServiceClient interface {
 	// The limited released offerings of an epoch with their requests, places, waitlist and whether the
-	// draw ran (board Enrolments). Empty epoch_id: the epoch the catalog lists first.
+	// draw ran (board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetEnrolmentOverview(ctx context.Context, in *GetEnrolmentOverviewRequest, opts ...grpc.CallOption) (*GetEnrolmentOverviewResponse, error)
 	// One offering with its participants, its waitlist in lottery order and, for the school admin, the
 	// students she can add (board OfferingDetail). NOT_FOUND for a draft or personal offering the caller
@@ -131,7 +131,7 @@ func (c *enrolmentAdminServiceClient) SendPlanReminder(ctx context.Context, in *
 // The draw is a job; no RPC starts, previews or repeats it.
 type EnrolmentAdminServiceServer interface {
 	// The limited released offerings of an epoch with their requests, places, waitlist and whether the
-	// draw ran (board Enrolments). Empty epoch_id: the epoch the catalog lists first.
+	// draw ran (board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetEnrolmentOverview(context.Context, *GetEnrolmentOverviewRequest) (*GetEnrolmentOverviewResponse, error)
 	// One offering with its participants, its waitlist in lottery order and, for the school admin, the
 	// students she can add (board OfferingDetail). NOT_FOUND for a draft or personal offering the caller

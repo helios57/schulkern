@@ -41,7 +41,7 @@ const (
 // student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
 type CoachServiceClient interface {
 	// The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-	// empty epoch_id takes the epoch to plan (as PlanService).
+	// empty epoch_id takes the epoch being planned (as PlanService).
 	ListCoachees(ctx context.Context, in *ListCoacheesRequest, opts ...grpc.CallOption) (*ListCoacheesResponse, error)
 	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
 	GetCoacheePlan(ctx context.Context, in *GetCoacheePlanRequest, opts ...grpc.CallOption) (*GetCoacheePlanResponse, error)
@@ -126,7 +126,7 @@ func (c *coachServiceClient) SetTargetBand(ctx context.Context, in *SetTargetBan
 // student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
 type CoachServiceServer interface {
 	// The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-	// empty epoch_id takes the epoch to plan (as PlanService).
+	// empty epoch_id takes the epoch being planned (as PlanService).
 	ListCoachees(context.Context, *ListCoacheesRequest) (*ListCoacheesResponse, error)
 	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
 	GetCoacheePlan(context.Context, *GetCoacheePlanRequest) (*GetCoacheePlanResponse, error)

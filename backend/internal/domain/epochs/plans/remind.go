@@ -10,13 +10,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -49,43 +47,65 @@ func (a *AdminService) SendPlanReminder(ctx context.Context, req *epochsv1.SendP
 		if err != nil {
 			return err
 		}
+		switch st := e.StatusAt(now); {
+		case st.State == catalog.Done:
+			return status.Error(codes.FailedPrecondition, "epoch_done")
+		case st.State == catalog.Planned && !st.EnrolmentClosed:
+			return status.Error(codes.FailedPrecondition, "window_not_open")
+		}
 		reminded, err := remindable(ctx, tx, catalog.Day(now), e.ID)
 		if err != nil {
 			return err
 		}
-		if len(reminded.students) == 0 && len(reminded.waiting) == 0 {
-			return status.Error(codes.FailedPrecondition, "nobody")
-		}
 		b := notify.NewBatch(p.UserID, now)
 		number := fmt.Sprint(e.Number)
+		// A student counts as reminded when at least one person of her family was told, a coach when told.
+		var told []string
 		for _, s := range reminded.students {
-			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindPlanReminder, SubjectKind: notify.SubjectStudent, SubjectID: s.id,
-				Params: notify.Params{Before: number}}, s.family...); err != nil {
+			got, err := b.Add(ctx, tx, notify.Notice{Kind: KindPlanReminder, SubjectKind: notify.SubjectStudent, SubjectID: s.id,
+				Params: notify.Params{Before: number}}, s.family...)
+			if err != nil {
 				return err
+			}
+			if len(got) > 0 {
+				told = append(told, s.id)
 			}
 		}
+		var coaches []string
 		for _, coach := range reminded.coaches() {
-			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindPlansWaiting, SubjectKind: notify.SubjectAccount, SubjectID: coach,
-				Params: notify.Params{Before: number, After: fmt.Sprint(len(reminded.waiting[coach]))}}, coach); err != nil {
+			got, err := b.Add(ctx, tx, notify.Notice{Kind: KindPlansWaiting, SubjectKind: notify.SubjectAccount, SubjectID: coach,
+				Params: notify.Params{Before: number, After: fmt.Sprint(len(reminded.waiting[coach]))}}, coach)
+			if err != nil {
 				return err
 			}
+			if len(got) > 0 {
+				coaches = append(coaches, coach)
+			}
+		}
+		if len(told) == 0 && len(coaches) == 0 {
+			return status.Error(codes.FailedPrecondition, "nobody")
 		}
 		if err := b.Close(ctx, tx); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO plan_reminders (epoch_id, sent_at, sent_by, students, coaches) VALUES ($1::uuid, $2, $3::uuid, $4, $5)`,
-			e.ID, now, p.UserID, len(reminded.students), len(reminded.waiting)); err != nil {
+			e.ID, now, p.UserID, len(told), len(coaches)); err != nil {
 			return err
 		}
-		// The office's overview (and the lists of the coaches told) show the reminder live.
-		payload, _ := proto.Marshal(&epochsv1.PlanChanged{})
-		scopes := []string{events.ScopeOffice}
-		for _, coach := range reminded.coaches() {
-			scopes = append(scopes, events.UserScope(coach))
+		// The office's overview and the lists of the coaches told show the reminder live: one plan event per
+		// student reminded, and per coachee whose submitted plan waits (the clients reload on it).
+		for _, student := range told {
+			if err := planChangedFor(ctx, tx, now, []string{events.ScopeOffice}, student); err != nil {
+				return err
+			}
 		}
-		if err := events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: e.ID, RowVersion: 1, Payload: payload}); err != nil {
-			return err
+		for _, coach := range coaches {
+			for _, student := range reminded.waiting[coach] {
+				if err := planChangedFor(ctx, tx, now, []string{events.ScopeOffice, events.UserScope(coach)}, student); err != nil {
+					return err
+				}
+			}
 		}
 		out.Reminder, err = lastReminder(ctx, tx, e.ID)
 		return err
@@ -96,36 +116,9 @@ func (a *AdminService) SendPlanReminder(ctx context.Context, req *epochsv1.SendP
 	return out, nil
 }
 
-// overviewEpoch is the epoch of an overview: the one named, else the one the catalog lists first (the one
-// being enrolled in).
+// overviewEpoch is the epoch of an overview: the one named, else the epoch being planned (catalog.Planning).
 func overviewEpoch(ctx context.Context, db catalog.DB, now time.Time, id string) (catalog.Epoch, error) {
-	if id != "" && !isUUID(id) {
-		return catalog.Epoch{}, status.Error(codes.InvalidArgument, "epoch_id")
-	}
-	year, ok, err := catalog.YearOf(ctx, db, catalog.Day(now))
-	if err != nil {
-		return catalog.Epoch{}, err
-	}
-	if !ok {
-		return catalog.Epoch{}, status.Error(codes.NotFound, "epoch")
-	}
-	list, err := catalog.List(ctx, db, year.ID)
-	if err != nil {
-		return catalog.Epoch{}, err
-	}
-	eps := make([]*epochsv1.Epoch, len(list))
-	for i, e := range list {
-		eps[i] = catalog.EpochProto(e, now)
-	}
-	if id == "" {
-		id = offerings.DefaultEpoch(eps)
-	}
-	for _, e := range list {
-		if e.ID == id {
-			return e, nil
-		}
-	}
-	return catalog.Epoch{}, status.Error(codes.NotFound, "epoch")
+	return epochOf(ctx, db, now, id)
 }
 
 // remindedStudent is a student whose plan is missing or a draft, with the accounts of her family.

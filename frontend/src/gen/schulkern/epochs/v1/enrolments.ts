@@ -71,7 +71,10 @@ export interface PlanReminder {
 export interface SendPlanReminderRequest {
   /** A UUID per click: a repeated click or a retry sends once. */
   idempotencyKey: string;
-  /** Empty: the epoch the overview lists first. */
+  /**
+   * Empty: the epoch being planned. FAILED_PRECONDITION `epoch_done` or `window_not_open` for an epoch that
+   * cannot be planned any more or yet, `nobody` when no one can be told.
+   */
   epochId: string;
 }
 
@@ -2002,7 +2005,7 @@ export const EnrolmentAdminServiceDefinition = {
   methods: {
     /**
      * The limited released offerings of an epoch with their requests, places, waitlist and whether the
-     * draw ran (board Enrolments). Empty epoch_id: the epoch the catalog lists first.
+     * draw ran (board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
      */
     getEnrolmentOverview: {
       name: "GetEnrolmentOverview",

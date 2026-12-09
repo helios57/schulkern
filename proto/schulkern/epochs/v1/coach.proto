@@ -17,7 +17,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
 service CoachService {
   // The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-  // empty epoch_id takes the epoch to plan (as PlanService).
+  // empty epoch_id takes the epoch being planned (as PlanService).
   rpc ListCoachees(ListCoacheesRequest) returns (ListCoacheesResponse);
   // One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
   rpc GetCoacheePlan(GetCoacheePlanRequest) returns (GetCoacheePlanResponse);

@@ -34,6 +34,8 @@ test.describe('UJ-17 a student’s person page with epochs', () => {
     await expect(w.office.getByTestId('plan.behalf')).toContainText(
       `Plan von ${NORA.name}, bearbeitet durch Karin Tobler`,
     );
+    // The plan opens on the epoch the person page names.
+    await expect(w.office.getByTestId('plan.over')).toContainText('Epoche 2');
     await expect(w.office.getByTestId('plan.ws')).toHaveText('19');
     await shot('UJ-17.S52', 'Planner', w.office);
   });
