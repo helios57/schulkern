@@ -193,6 +193,30 @@ func epochNumber(t *testing.T, s *site, id string) int32 {
 	return int32(s.count(`SELECT number::integer FROM epochs WHERE epoch_id = $1::uuid`, id))
 }
 
+// When every epoch of the year is over, the last one is no epoch to plan: no card, no plan on the person page.
+func TestFacts_allEpochsOver(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	nora := s.id(`SELECT student_id::text FROM students ORDER BY student_id LIMIT 1`)
+	last := s.id(`SELECT epoch_id::text FROM epochs ORDER BY number DESC LIMIT 1`)
+	e, err := catalog.Get(ctx, s.pool, last)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := e.Last.AddDate(0, 0, 1).Add(8 * time.Hour)
+	s.clock.Set(e.Last.Add(-24 * time.Hour).Add(8 * time.Hour))
+	if card, err := (plans.Facts{}).Enrolment(ctx, s.pool, s.clock.Now()); err != nil || card == nil {
+		t.Fatalf("the last epoch is still running: %v %v", card, err)
+	}
+	s.clock.Set(at)
+	if card, err := (plans.Facts{}).Enrolment(ctx, s.pool, at); err != nil || card != nil {
+		t.Errorf("a finished year has no card: %v %v", card, err)
+	}
+	if plan, err := (plans.Facts{}).Plan(ctx, s.pool, at, nora); err != nil || plan != nil {
+		t.Errorf("a finished year has no plan on the person page: %v %v", plan, err)
+	}
+}
+
 // A failing read or write is an error, never a card or a silent skip.
 func TestFacts_failures(t *testing.T) {
 	s := newSite(t)

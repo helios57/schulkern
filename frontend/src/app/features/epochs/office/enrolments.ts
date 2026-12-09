@@ -70,6 +70,7 @@ export function reminderText(i18n: I18n, r: PlanReminder): string {
     time: r.sentAt,
     c: r.coaches,
   };
+  if (r.students === 0) return i18n.t('epochs.enrol.reminded.only', params);
   const first = i18n.t('epochs.enrol.reminded', params);
   return r.coaches > 0 ? `${first} ${i18n.t('epochs.enrol.reminded.coaches', params)}` : first;
 }
@@ -82,6 +83,13 @@ export function canRemind(epoch: Epoch | undefined, students: number, coaches: n
   if (!epoch || epoch.state === EpochState.EPOCH_STATE_DONE) return false;
   if (epoch.state === EpochState.EPOCH_STATE_PLANNED && !epoch.enrolmentClosed) return false;
   return students + coaches > 0;
+}
+
+/** The button names what is sent: the students, or (with none to reach) only the coaches. */
+export function remindLabel(i18n: I18n, students: number, coaches: number): string {
+  return students > 0
+    ? i18n.t('epochs.enrol.remind', { n: students })
+    : i18n.t('epochs.enrol.remind.coaches', { c: coaches });
 }
 
 /** The refusals of the reminder have their own message; anything else is the general one. */

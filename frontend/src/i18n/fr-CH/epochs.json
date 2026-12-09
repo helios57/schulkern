@@ -289,11 +289,13 @@
   "decide.since": "En attente depuis le {date}",
   "decide.entered": "inscrit par {name} · attend une décision",
   "enrol.remind": "Rappel à {n} sans plan",
+  "enrol.remind.coaches": "Informer {c} coachs des plans en attente",
   "enrol.remind.note": "Rien n’est attribué automatiquement. Qui n’a pas de plan confirmé à la fermeture de la fenêtre figure sur la liste de son coach. Le rappel va aux élèves et à leurs parents (portail et courriel neutre) ; pour les plans soumis, le coach apprend qu’ils attendent.",
   "enrol.remind.failed": "Le rappel n’a pas pu être envoyé.",
   "enrol.remind.epochDone": "L’époque est terminée, il n’y a plus rien à rappeler.",
   "enrol.remind.windowNotOpen": "La fenêtre d’inscription de cette époque n’est pas encore ouverte.",
   "enrol.remind.nobody": "Personne à relancer : tous ont un plan ou personne n’est joignable.",
   "enrol.reminded": "Rappel neutre envoyé à {n} élèves, {date}, {time}.",
+  "enrol.reminded.only": "Envoyé, {date}, {time}. Coachs avec des plans soumis informés : {c}.",
   "enrol.reminded.coaches": "Coachs avec des plans soumis informés : {c}."
 }

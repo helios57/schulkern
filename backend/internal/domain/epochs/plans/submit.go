@@ -95,7 +95,7 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 // changed is called by every change of the student or a guardian to a plan: the places of the offerings
 // touched changed (live), and a submitted or confirmed plan is a draft again, which the coach is told.
 func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, planID, student string, offerings ...string) error {
-	if err := s.touched(ctx, tx, now, offerings...); err != nil {
+	if err := s.touched(ctx, tx, now, student, offerings...); err != nil {
 		return err
 	}
 	var number int
@@ -114,12 +114,13 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 	return s.tellCoach(ctx, tx, p, now, student, KindPlanReopened, number)
 }
 
-// touched tells everyone who sees the offerings that their places changed (each once). A change by staff
+// touched tells everyone who sees the offerings that their places changed (each once); the office's people pages
+// follow the plan of student. A change by staff
 // on the student's behalf leaves the state of the plan as it is (PROFILES §3).
-func (s *Service) touched(ctx context.Context, tx pgx.Tx, now time.Time, offerings ...string) error {
+func (s *Service) touched(ctx context.Context, tx pgx.Tx, now time.Time, student string, offerings ...string) error {
 	if len(offerings) > 0 {
 		// The office's counts of plans (the dashboard, the person page) follow every pick.
-		if err := officeFollows(ctx, tx, now, offerings[0]); err != nil {
+		if err := officeFollows(ctx, tx, now, student); err != nil {
 			return err
 		}
 	}

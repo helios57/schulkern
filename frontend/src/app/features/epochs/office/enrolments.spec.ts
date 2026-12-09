@@ -4,7 +4,16 @@ import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { candidateText, canRemind, percent, placesState, remindRefusal, reminderText, rulesText } from './enrolments';
+import {
+  candidateText,
+  canRemind,
+  percent,
+  placesState,
+  remindLabel,
+  remindRefusal,
+  reminderText,
+  rulesText,
+} from './enrolments';
 
 const i18n = {
   t: (key: string, params?: Record<string, string | number>) =>
@@ -52,6 +61,13 @@ describe('the enrolment overview', () => {
       'epochs.enrol.reminded(53,06.10.2026,14:02,1) epochs.enrol.reminded.coaches(53,06.10.2026,14:02,1)',
     );
     expect(reminderText(i18n, PlanReminder.fromPartial({ students: 1 }))).toContain('epochs.enrol.reminded(1,,,0)');
+  });
+
+  it('names on the button and in the line what is really sent', () => {
+    expect(remindLabel(i18n, 3, 2)).toBe('epochs.enrol.remind(3)');
+    expect(remindLabel(i18n, 0, 2)).toBe('epochs.enrol.remind.coaches(2)');
+    const only = { sentOn: { year: 2026, month: 10, day: 6 }, sentAt: '14:02', students: 0, coaches: 2 };
+    expect(reminderText(i18n, PlanReminder.fromPartial(only))).toBe('epochs.enrol.reminded.only(0,06.10.2026,14:02,2)');
   });
 
   it('offers the reminder only for an epoch whose window has opened and that is not over, and only with somebody to reach', () => {

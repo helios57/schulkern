@@ -147,7 +147,8 @@ func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time,
 }
 
 // cardEpoch is the epoch the dashboard card and the person page look at: the epoch being planned
-// (catalog.Planning), with the epochs of the school year; nil when the year has none.
+// (catalog.Planning), with the epochs of the school year; nil when the year has none and when every epoch is
+// over (the last one is then no epoch to plan: no card, no plan on the person page).
 func cardEpoch(ctx context.Context, db catalog.DB, now time.Time) (*catalog.Epoch, []catalog.Epoch, error) {
 	year, ok, err := catalog.YearOf(ctx, db, catalog.Day(now))
 	if err != nil || !ok {
@@ -157,7 +158,7 @@ func cardEpoch(ctx context.Context, db catalog.DB, now time.Time) (*catalog.Epoc
 	if err != nil {
 		return nil, nil, err
 	}
-	if e, ok := catalog.Planning(list, now); ok {
+	if e, ok := catalog.Planning(list, now); ok && e.StatusAt(now).State != catalog.Done {
 		return &e, list, nil
 	}
 	return nil, nil, nil

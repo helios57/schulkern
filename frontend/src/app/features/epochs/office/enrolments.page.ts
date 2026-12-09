@@ -12,7 +12,7 @@ import { Icon } from '../../../ui/icon';
 import { ModulesApi } from '../teacher/modules.api';
 import { slotText } from '../teacher/offering-labels';
 import { EnrolmentsApi } from './enrolments.api';
-import { canRemind, percent, placesState, remindRefusal, reminderText } from './enrolments';
+import { canRemind, percent, placesState, remindLabel, remindRefusal, reminderText } from './enrolments';
 import { STATE_LOOK, rangeText } from './epochs';
 
 /**
@@ -55,6 +55,7 @@ export class EnrolmentsPage {
   /** The students and the coaches a reminder would reach today (the server's count). */
   protected readonly toRemind = signal(0);
   private readonly coachesToTell = signal(0);
+  protected readonly remindLabel = computed(() => remindLabel(this.i18n, this.toRemind(), this.coachesToTell()));
   /** A key per intent: a repeated click or a retry after a lost answer sends once. */
   private remindKey = crypto.randomUUID();
   /** The epoch the key belongs to: a reminder of another epoch is another command. */

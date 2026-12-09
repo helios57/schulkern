@@ -769,7 +769,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			}
 		}
 		if staff {
-			err = s.touched(ctx, tx, now, append(touched, req.GetOfferingId())...)
+			err = s.touched(ctx, tx, now, student, append(touched, req.GetOfferingId())...)
 		} else {
 			err = s.changed(ctx, tx, p, now, planID, student, append(touched, req.GetOfferingId())...)
 		}
@@ -938,7 +938,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 			}
 		}
 		if staff {
-			if err := s.touched(ctx, tx, now, offeringID); err != nil {
+			if err := s.touched(ctx, tx, now, student, offeringID); err != nil {
 				return err
 			}
 			if err := s.onBehalfRemoved(ctx, tx, p, now, student, offeringID); err != nil {

@@ -289,11 +289,13 @@
   "decide.since": "In attesa dal {date}",
   "decide.entered": "iscritto da {name} · attende una decisione",
   "enrol.remind": "Promemoria a {n} senza piano",
+  "enrol.remind.coaches": "Informare {c} coach dei piani in attesa",
   "enrol.remind.note": "Nulla viene assegnato automaticamente. Chi alla chiusura della finestra non ha un piano confermato compare nell’elenco del suo coach. Il promemoria va agli allievi e ai genitori (portale ed e-mail neutra); per i piani inviati il coach viene a sapere che sono in attesa.",
   "enrol.remind.failed": "Impossibile inviare il promemoria.",
   "enrol.remind.epochDone": "L’epoca è terminata, non c’è più nulla da ricordare.",
   "enrol.remind.windowNotOpen": "La finestra di iscrizione di questa epoca non è ancora aperta.",
   "enrol.remind.nobody": "Nessuno da sollecitare: tutti hanno un piano o nessuno è raggiungibile.",
   "enrol.reminded": "Promemoria neutro inviato a {n} allievi, {date}, {time}.",
+  "enrol.reminded.only": "Inviato, {date}, {time}. Coach con piani inviati informati: {c}.",
   "enrol.reminded.coaches": "Coach con piani inviati informati: {c}."
 }
