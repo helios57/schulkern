@@ -52,14 +52,14 @@ One package per core area or feature. Feature packages are registered only when 
 | `RESOURCE_EXHAUSTED` | Rate limit or slow-consumer reset (client resyncs) |
 | `UNAVAILABLE` | Server restart (client resumes) |
 
-**Soft rules** (deadline, window, capacity, minimum, missing data) never error. The response lists `warnings[]` and nothing is saved yet. Codes in `epochs.v1` on this path: `WORKLOAD_LOW` (`ConfirmPlan`), `CAPACITY` (an enrolment over the maximum; `UpdateOffering` with a maximum below the confirmed count), `WINDOW_CLOSED` (`Withdraw` after the window), `TEACHER_BUSY` and `ROOM_BUSY` (`ReleaseOffering`), `CLOSING_WEEK_PASSED` (`RecordCompletions`), `EPOCHS_OVERLAP` (`SaveEpoch`), `TIME_WINDOW_IN_USE` (`SaveTimeWindows`), `EPOCH_STARTED` (`CancelOffering`) and `MISSING_EXTERNAL_ID` (the enrolments export). Then:
+**Soft rules** (deadline, window, capacity, minimum, missing data) never error. The response lists `warnings[]` and nothing is saved yet. Codes in `epochs.v1` on this path: `WORKLOAD_LOW` (`ConfirmPlan`), `CAPACITY` (an enrolment over the maximum; `UpdateOffering` with a maximum below the confirmed count), `WINDOW_CLOSED` (`Withdraw` after the window), `TEACHER_BUSY` and `ROOM_BUSY` (`ReleaseOffering`), `CLOSING_WEEK_PASSED` (`RecordCompletions`), `EPOCHS_OVERLAP` (`SaveEpoch`), `TIME_WINDOW_IN_USE` (`SaveTimeWindows`, a time change of a window in use), `EPOCH_STARTED` (`CancelOffering`) and `MISSING_EXTERNAL_ID` (the enrolments export). Then:
 
 - the rule's owner ([PROFILES §3](../user-profiles/PROFILES.md)) repeats the call with `override_reason`, and it commits;
 - anyone else confirms *send to the office* (in `epochs`: to the student's coach or the offering's teacher): the command is stored in `override_requests` (payload, warnings, `PENDING`) and shown to the owner, who approves (core replays the stored command with the `override_reason`) or declines with a reason. The requester sees the outcome live.
 
 **Enrolment warnings** in `epochs.v1` need no retry and no `override_requests` row: `Enrol` saves the enrolment as `PENDING` and `DecideEnrolment` settles it. The warnings and the state machines are defined only in [DATA-MODEL §4](DATA-MODEL.md). About 70 offerings per epoch: `SearchOfferings` is a plain filtered query, no search index.
 
-Errors carry a localisable key, never SQL or stack traces.
+Errors carry a localisable key, never SQL or stack traces. Integrity stops are `INVALID_ARGUMENT` with the key `room_in_use`, `subject_in_use` or `time_window_in_use` (a removal, renumbering or conversion into a fixed block of a window in use; its start and end stay editable and warn instead).
 
 ## 5. RPC Groups and Their Authorization Rows
 
