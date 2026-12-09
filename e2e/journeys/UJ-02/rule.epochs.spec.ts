@@ -87,6 +87,11 @@ test.describe('UJ-02 a rule that is not met', () => {
     await expect(lukas.getByTestId('tm.places')).toHaveText('0 von 12');
     const decision = card(lukas, yara.name);
     await decision.getByTestId('decide.comment').fill('Einführung in Woche 1');
+    await server.quiesce();
+    const before = {
+      yara: (await notices(mail, yara.email)).length,
+      jasmin: (await notices(mail, jasmin.email)).length,
+    };
     await shot('UJ-02.E4', 'TeacherModule', lukas);
     await decision.getByTestId('decide.accept').click();
     await expect(decision.getByTestId('decide.state')).toHaveText('Platz angefragt');
@@ -111,8 +116,8 @@ test.describe('UJ-02 a rule that is not met', () => {
     expect(await noticeTexts(page)).toContain(text);
     expect(await noticeTexts(mother)).toContain(text);
     await server.quiesce();
-    expect(await notices(mail, yara.email)).not.toHaveLength(0);
-    expect(await notices(mail, jasmin.email)).not.toHaveLength(0);
+    expect((await notices(mail, yara.email)).length).toBe(before.yara + 1);
+    expect((await notices(mail, jasmin.email)).length).toBe(before.jasmin + 1);
     await office.goto('/audit');
     const row = office
       .getByTestId('audit.row')

@@ -96,6 +96,7 @@ test.describe('UJ-15 trial participation', () => {
       'Schnuppern · wartet auf Entscheid',
     );
     await shot('UJ-15.S28', 'CoachPlans', lukas);
+    await server.quiesce();
     const before = {
       nora: (await notices(mail, seed.people.nora.email)).length,
       mirjam: (await notices(mail, seed.people.mirjam.email)).length,

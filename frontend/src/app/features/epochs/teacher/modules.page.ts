@@ -102,6 +102,8 @@ export class ModulesPage {
   protected readonly cancelled = OfferingStatus.OFFERING_STATUS_CANCELLED;
 
   /** The released offerings' requests and the enrolments waiting for a decision, by offering (UJ-14.S19). */
+  private countsSeq = 0;
+  private offeringsSeq = 0;
   private readonly counts = signal<ReadonlyMap<string, { places: string; waiting: string }>>(new Map());
   protected readonly countsOf = (o: Offering) => this.counts().get(o.id);
 
@@ -201,8 +203,10 @@ export class ModulesPage {
   }
 
   private async loadCounts(epochId: string): Promise<void> {
+    const seq = ++this.countsSeq;
     try {
       const week = await this.teacher.week(epochId);
+      if (seq !== this.countsSeq) return;
       const counts = new Map<string, { places: string; waiting: string }>();
       for (const o of week.offerings) {
         const max = o.fields?.maxParticipants ?? 0;
@@ -228,8 +232,10 @@ export class ModulesPage {
   }
 
   private async loadOfferings(): Promise<void> {
+    const seq = ++this.offeringsSeq;
     try {
       const answer = await this.api.myOfferings();
+      if (seq !== this.offeringsSeq) return;
       this.offerings.set(answer.offerings);
       this.epochs.set(answer.epochs);
     } catch (error) {
