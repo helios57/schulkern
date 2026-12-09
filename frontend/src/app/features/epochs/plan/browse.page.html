@@ -64,7 +64,7 @@
           (click)="toggleDrop(d.drop)"
           [attr.data-e2e]="`browse.chip.${d.drop}`"
         >
-          {{ d.value ? `${d.name}: ${d.value}` : d.name }}<sk-icon name="chevron" />
+          {{ d.value ? i18n.t('plan.search.chip', { name: d.name, value: d.value }) : d.name }}<sk-icon name="chevron" />
         </button>
       }
       <button

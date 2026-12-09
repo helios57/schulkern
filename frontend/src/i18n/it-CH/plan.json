@@ -54,6 +54,7 @@
   "search.f.places": "Ancora posti liberi",
   "search.f.all": "Tutti",
   "search.f.pick": "Scegli {name}",
+  "search.chip": "{name}: {value}",
   "search.count.all": "{n} moduli",
   "search.count.some": "{n} moduli su {total}",
   "search.count.fit": " · adatti alle tue fasce orarie libere",

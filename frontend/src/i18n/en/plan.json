@@ -54,6 +54,7 @@
   "search.f.places": "Places left",
   "search.f.all": "All",
   "search.f.pick": "Choose {name}",
+  "search.chip": "{name}: {value}",
   "search.count.all": "{n} modules",
   "search.count.some": "{n} of {total} modules",
   "search.count.fit": " · fitting your free time windows",

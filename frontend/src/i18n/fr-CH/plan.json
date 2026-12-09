@@ -54,6 +54,7 @@
   "search.f.places": "Encore des places",
   "search.f.all": "Tous",
   "search.f.pick": "Choisir {name}",
+  "search.chip": "{name} : {value}",
   "search.count.all": "{n} modules",
   "search.count.some": "{n} modules sur {total}",
   "search.count.fit": " · correspondant à tes plages libres",
