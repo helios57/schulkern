@@ -162,7 +162,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 2. journey step(s) with a happy path and a denial/edge case, each one focused scenario with concrete data and its boards as `(screens: …)`, plus the journey's "Requirements", "Features" and "Phone" lines; a step that grows a second scenario is split into a new ID;
 3. matrix row, and for a screen the board row in [design/README §6](design/README.md);
 4. PROFILES §3 if rights change or if the change affects other people (row in *Changes and who is informed*);
-5. counts in §1, `README.md`, `requirements/README.md` and the matrix header (for a slice built in a lane, the orchestrator writes them on the slice's branch before its gates, §10);
+5. counts in §1, `README.md`, `requirements/README.md` and the matrix header (for a slice built on its own branch, the orchestrator writes them on the slice's branch before its gates, §10);
 6. a fact-based ADR if a trade-off is involved.
 
 **Checks** (Git Bash from the repo root; each must print nothing):
