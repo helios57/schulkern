@@ -1,18 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { GetOfferingEnrolmentsResponse } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
+import { numericDate, value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { ModulesApi } from '../teacher/modules.api';
 import { roomText, slotText } from '../teacher/offering-labels';
 import { enrolledText, placesText, stateLook, workloadText } from './catalog';
+import { EnrolmentsApi } from './enrolments.api';
+import { candidateText, rulesText } from './enrolments';
 
 /**
  * One offering for the office (board OfferingDetail; slice 2A.7): its state, time, room, teachers,
- * places and enrolments, live; the school admin opens the offering form from here. The participants,
- * the waitlist and the decisions join with the enrolments of milestone 2D.
+ * places and enrolments, live; the school admin opens the offering form from here. Slice 2B.6 adds the
+ * participants, the waitlist in lottery order, the time of the draw and, for the school admin, enrolling
+ * over the maximum and adding to the waitlist (UJ-17.S38, S39, UJ-02.S9). The decisions and moves join
+ * with the enrolments of milestone 2D.
  */
 @Component({
   selector: 'sk-offering-detail-page',
@@ -24,10 +33,49 @@ import { enrolledText, placesText, stateLook, workloadText } from './catalog';
 export class OfferingDetailPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
+  private readonly enrolments = inject(EnrolmentsApi);
+  private readonly session = inject(SessionStore);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
-  protected readonly offering = signal<Offering | null>(null);
+  protected readonly roster = signal<GetOfferingEnrolmentsResponse | null>(null);
+  protected readonly offering = computed<Offering | null>(() => this.roster()?.offering ?? null);
   protected readonly failed = signal(false);
+  protected readonly Status = EnrolmentStatus;
+  protected readonly value = value;
+  protected readonly candidateText = candidateText;
+  protected readonly rulesText = (o: Offering) => rulesText(this.i18n, o.ruleCount);
+
+  /** The school admin changes enrolments; the secretary only reads (PROFILES §3). */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  protected readonly max = computed(() => this.offering()?.fields?.maxParticipants ?? 0);
+  protected readonly full = computed(() => this.max() > 0 && (this.offering()?.enrolled ?? 0) >= this.max());
+  protected readonly over = computed(() => this.max() > 0 && (this.offering()?.enrolled ?? 0) > this.max());
+  protected readonly canAct = computed(
+    () =>
+      this.admin() &&
+      !!this.roster()?.canAct &&
+      this.max() > 0 &&
+      this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED,
+  );
+
+  protected readonly who = signal('');
+  protected readonly reason = signal('');
+  protected readonly reasonMissing = signal(false);
+  protected readonly note = signal('');
+  protected readonly actionFailed = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly picked = computed(() => this.roster()?.candidates.find((c) => c.studentId === this.who()));
+  protected readonly drawnText = computed(() => {
+    const r = this.roster();
+    return r?.drawnOn ? this.i18n.t('epochs.od.draw.at', { date: numericDate(r.drawnOn), time: r.drawnAt }) : '';
+  });
+  protected readonly summary = computed(() => {
+    const o = this.offering();
+    return o
+      ? this.i18n.t('epochs.od.summary', { w: o.waitlisted, r: o.requested, p: this.roster()?.pending ?? 0 })
+      : '';
+  });
+  protected readonly teachers = computed(() => this.offering()?.teacherNames.join(', ') ?? '');
   protected readonly look = computed(() => {
     const o = this.offering();
     return o ? stateLook(o) : null;
@@ -52,11 +100,59 @@ export class OfferingDetailPage {
 
   private async load(): Promise<void> {
     try {
-      this.offering.set((await this.api.offering(this.id)) ?? null);
+      this.roster.set(await this.enrolments.roster(this.id));
       this.failed.set(false);
     } catch (error) {
       console.warn('the offering did not load', error);
       this.failed.set(true);
+    }
+  }
+
+  protected pick(id: string): void {
+    this.who.set(id);
+    this.note.set('');
+    this.actionFailed.set(false);
+  }
+
+  /** Enrols the picked student over the maximum; a reason is required, nothing is saved without one. */
+  protected async enrolOver(): Promise<void> {
+    const student = this.who();
+    if (!student || this.busy()) return;
+    const reason = this.reason().trim();
+    this.reasonMissing.set(reason === '');
+    if (reason === '') return;
+    await this.act(async () => {
+      const answer = await this.enrolments.enrolOverMaximum(crypto.randomUUID(), this.id, student, reason);
+      this.note.set(this.i18n.t('epochs.od.done.over', { name: this.picked()?.name ?? '' }));
+      this.reason.set('');
+      return answer;
+    });
+  }
+
+  protected async addToWaitlist(): Promise<void> {
+    const student = this.who();
+    if (!student || this.busy()) return;
+    await this.act(async () => {
+      const name = this.picked()?.name ?? '';
+      const answer = await this.enrolments.addToWaitlist(crypto.randomUUID(), this.id, student);
+      this.note.set(this.i18n.t('epochs.od.done.waitlist', { name }));
+      return answer;
+    });
+  }
+
+  private async act(run: () => Promise<GetOfferingEnrolmentsResponse | undefined>): Promise<void> {
+    this.busy.set(true);
+    try {
+      const answer = await run();
+      if (answer) this.roster.set(answer);
+      this.who.set('');
+      this.actionFailed.set(false);
+    } catch (error) {
+      console.warn('the enrolment did not save', error);
+      this.note.set('');
+      this.actionFailed.set(true);
+    } finally {
+      this.busy.set(false);
     }
   }
 }

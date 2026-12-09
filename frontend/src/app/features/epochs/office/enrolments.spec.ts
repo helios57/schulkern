@@ -1,0 +1,45 @@
+import { Candidate } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import type { I18n } from '../../../core/i18n/i18n';
+import { candidateText, percent, placesState, rulesText } from './enrolments';
+
+const i18n = {
+  t: (key: string, params?: Record<string, string | number>) =>
+    params ? `${key}(${Object.values(params).join(',')})` : key,
+} as unknown as I18n;
+
+const limited = (patch: Partial<Offering>, min = 0): Offering =>
+  Offering.fromPartial({ ...patch, fields: { maxParticipants: 8, minParticipants: min } });
+
+describe('the enrolment overview', () => {
+  it('names the state of a limited offering', () => {
+    const drawn = placesState(limited({ drawn: true, enrolled: 8, waitlisted: 3 }));
+    expect(drawn).toMatchObject({ key: 'epochs.enrol.state.drawn', params: { n: 8, w: 3 }, count: 8, max: 8 });
+    expect(placesState(limited({ requested: 11 }))).toMatchObject({ key: 'epochs.catalog.hint.draw', count: 11 });
+    expect(placesState(limited({ enrolled: 1, requested: 1 }, 6))).toMatchObject({
+      key: 'epochs.catalog.hint.low',
+      tone: 'warn',
+    });
+    expect(placesState(limited({ requested: 5 }, 2))).toMatchObject({ key: 'epochs.enrol.state.enough', tone: 'ok' });
+  });
+
+  it('draws the meter up to full and counts rules', () => {
+    expect(percent(4, 8)).toBe(50);
+    expect(percent(11, 8)).toBe(100);
+    expect(percent(3, 0)).toBe(0);
+    expect(rulesText(i18n, 0)).toBe('');
+    expect(rulesText(i18n, 1)).toBe('epochs.catalog.rules(1)');
+    expect(rulesText(i18n, 2)).toBe('epochs.catalog.rules.many(2)');
+  });
+
+  it('labels the students of the picker by what they hold', () => {
+    const c = (status: EnrolmentStatus) =>
+      Candidate.fromPartial({ name: 'Selina Liechti', className: 'OS 8', status, waitlistPosition: 2 });
+    expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED))).toBe(
+      'epochs.od.who.waitlisted(Selina Liechti,OS 8,2)',
+    );
+    expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_PENDING))).toContain('epochs.od.who.pending');
+    expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_UNSPECIFIED))).toContain('epochs.od.who.plain');
+  });
+});

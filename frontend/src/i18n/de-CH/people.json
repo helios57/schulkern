@@ -671,5 +671,9 @@
   "trail.change.moduleDeleted": "«{module}» gelöscht",
   "trail.change.moduleArchived": "«{module}» archiviert",
   "trail.change.moduleRestored": "«{module}» wiederhergestellt",
-  "audit.subjectColour": "Fach {name}: Farbe {before} → {after}"
+  "audit.subjectColour": "Fach {name}: Farbe {before} → {after}",
+  "trail.action.DRAW_RUN": "Ziehung",
+  "trail.action.ENROLLED_OVER_MAXIMUM": "Über das Maximum eingeschrieben",
+  "trail.change.drawRun": "Ziehung «{offering}»: {confirmed} Plätze vergeben, {waitlisted} auf der Warteliste ({requests} Anfragen)",
+  "trail.change.enrolledOverMaximum": "Über das Maximum eingeschrieben: {offering}"
 }

@@ -131,6 +131,16 @@ const (
 	ModuleArchived Action = "MODULE_ARCHIVED"
 	// ModuleRestored: an archived module brought back.
 	ModuleRestored Action = "MODULE_RESTORED"
+
+	// The actions of slice 2B.6.
+
+	// DrawRun: the draw of a limited offering at window close (no actor; subject the school, related the
+	// offering, field "draw", after {"offering":"Robotik-Labor · G1","requests":11,"confirmed":8,"waitlisted":3}).
+	DrawRun Action = "DRAW_RUN"
+	// EnrolledOverMaximum: a student enrolled over the offering's maximum with the school admin's reason
+	// (subject the student, related the offering, field "offering", after the offering's title and the
+	// count, "Robotik-Labor · G1 (9 / 8)"; override).
+	EnrolledOverMaximum Action = "ENROLLED_OVER_MAXIMUM"
 )
 
 // Entry is one row to append.

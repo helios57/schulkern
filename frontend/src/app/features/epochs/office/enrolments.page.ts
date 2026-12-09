@@ -1,0 +1,73 @@
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { I18n } from '../../../core/i18n/i18n';
+import { Button } from '../../../ui/button';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { ModulesApi } from '../teacher/modules.api';
+import { slotText } from '../teacher/offering-labels';
+import { EnrolmentsApi } from './enrolments.api';
+import { percent, placesState } from './enrolments';
+import { STATE_LOOK, rangeText } from './epochs';
+
+/**
+ * The enrolments of an epoch for the office (board Enrolments; slice 2B.6, UJ-02.S9, UJ-17.S32): the
+ * limited offerings with their requests, places and waitlist, and the state of each one (*Ziehung
+ * nötig*, *Reicht für alle*, *Unter Mindestgrösse*, after the draw *8 Plätze vergeben · 3 auf der
+ * Warteliste*). The draw runs by itself at window close; there is nothing to start. Live.
+ */
+@Component({
+  selector: 'sk-enrolments-page',
+  imports: [RouterLink, Button, Chip, Icon],
+  templateUrl: './enrolments.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EnrolmentsPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(EnrolmentsApi);
+  private readonly modules = inject(ModulesApi);
+  private readonly epochId = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '';
+
+  protected readonly look = STATE_LOOK;
+  protected readonly rangeText = rangeText;
+  protected readonly placesState = placesState;
+  protected readonly percent = percent;
+  protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
+
+  protected readonly epoch = signal<Epoch | undefined>(undefined);
+  protected readonly students = signal(0);
+  protected readonly offerings = signal<readonly Offering[]>([]);
+  protected readonly loaded = signal(false);
+  protected readonly failed = signal(false);
+
+  constructor() {
+    // An offering changed somewhere (a request, the draw, a place given): the cards follow.
+    effect(() => {
+      this.modules.changes();
+      void untracked(() => this.load());
+    });
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const answer = await this.api.overview(this.epochId);
+      this.epoch.set(answer.epoch);
+      this.students.set(answer.studentCount);
+      this.offerings.set(answer.offerings);
+      this.failed.set(false);
+    } catch (error) {
+      console.warn('the enrolments did not load', error);
+      this.failed.set(true);
+    } finally {
+      this.loaded.set(true);
+    }
+  }
+
+  protected title(o: Offering): string {
+    const group = o.fields?.groupLabel ?? '';
+    return group ? `${o.moduleTitle} · ${group}` : o.moduleTitle;
+  }
+}

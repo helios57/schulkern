@@ -75,6 +75,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   MODULE_DELETED: 'people.trail.action.MODULE_DELETED',
   MODULE_ARCHIVED: 'people.trail.action.MODULE_ARCHIVED',
   MODULE_RESTORED: 'people.trail.action.MODULE_RESTORED',
+  DRAW_RUN: 'people.trail.action.DRAW_RUN',
+  ENROLLED_OVER_MAXIMUM: 'people.trail.action.ENROLLED_OVER_MAXIMUM',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -119,6 +121,21 @@ function placed(value: string): { name: string; site: string } {
     return { name: String(parsed.name ?? ''), site: String(parsed.site ?? '') };
   } catch {
     return { name: '', site: value };
+  }
+}
+
+/** The counts of a draw: {"offering":"…","requests":11,"confirmed":8,"waitlisted":3}. */
+export function drawn(value: string): { offering: string; requests: number; confirmed: number; waitlisted: number } {
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    return {
+      offering: String(parsed['offering'] ?? ''),
+      requests: Number(parsed['requests'] ?? 0),
+      confirmed: Number(parsed['confirmed'] ?? 0),
+      waitlisted: Number(parsed['waitlisted'] ?? 0),
+    };
+  } catch {
+    return { offering: value, requests: 0, confirmed: 0, waitlisted: 0 };
   }
 }
 
@@ -362,6 +379,10 @@ export class AuditText {
         return this.i18n.t('people.trail.change.moduleArchived', { module: entry.after });
       case 'MODULE_RESTORED':
         return this.i18n.t('people.trail.change.moduleRestored', { module: entry.after });
+      case 'DRAW_RUN':
+        return this.i18n.t('people.trail.change.drawRun', drawn(entry.after));
+      case 'ENROLLED_OVER_MAXIMUM':
+        return this.i18n.t('people.trail.change.enrolledOverMaximum', { offering: entry.after });
     }
     return entry.action;
   }

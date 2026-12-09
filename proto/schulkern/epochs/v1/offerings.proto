@@ -98,6 +98,11 @@ message Offering {
   // an offering for everyone. Only those who may see the offering get it.
   string personal_student_id = 21;
   string personal_student_name = 22;
+  // The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
+  // overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the draw ran.
+  int32 waitlisted = 23;
+  int32 rule_count = 24;
+  bool drawn = 25;
 }
 
 // A teacher one can name as the second teacher of an offering.

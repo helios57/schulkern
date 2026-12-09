@@ -1,0 +1,66 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/modules/catalog"
+      [queryParams]="epoch() ? { epoch: epoch()!.id } : {}"
+      data-e2e="enrolments.back"
+      ><sk-icon name="back" />{{ i18n.t('epochs.catalog.title') }}</a
+    >
+    @if (epoch(); as e) {
+      <div class="sk-over" data-e2e="enrolments.range">
+        {{ i18n.t('epochs.name', { n: e.number }) }} · {{ rangeText(e.dates?.firstDay, e.dates?.lastDay) }}
+      </div>
+      <h1 class="sk-h1 sk-m0" data-e2e="enrolments.title">
+        {{ i18n.t('epochs.enrol.title', { epoch: i18n.t('epochs.name', { n: e.number }) }) }}
+      </h1>
+      <div class="sk-od-head">
+        <span skChip [tone]="look[e.state].tone" data-e2e="enrolments.state"
+          ><sk-icon [name]="look[e.state].icon" />{{ i18n.t(look[e.state].key) }}</span
+        >
+        <span skChip data-e2e="enrolments.students">{{ i18n.t('epochs.enrol.students', { n: students() }) }}</span>
+      </div>
+    }
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="enrolments.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.enrol.failed') }}
+  </p>
+}
+
+@if (loaded() && epoch()) {
+  <section class="sk-vstack" aria-labelledby="en-limited-title">
+    <h2 class="sk-h3" id="en-limited-title">{{ i18n.t('epochs.enrol.limited') }}</h2>
+    @for (o of offerings(); track o.id) {
+      @let st = placesState(o);
+      <article class="sk-card sk-vstack sk-vstack--tight" data-e2e="enrolments.offering">
+        <div class="sk-od-head">
+          <div class="sk-vstack sk-vstack--tight sk-grow">
+            <h3 class="sk-h3 sk-m0">
+              <a [routerLink]="['/modules/offerings', o.id]" data-e2e="enrolments.offering.title">{{ title(o) }}</a>
+            </h3>
+            <div class="sk-xs sk-muted sk-num" data-e2e="enrolments.offering.meta">
+              {{ slotText(o) }} · {{ o.teacherNames.join(', ') }}
+            </div>
+          </div>
+          <span skChip [tone]="st.tone" data-e2e="enrolments.offering.state"
+            ><sk-icon [name]="st.icon" />{{ i18n.t(st.key, st.params) }}</span
+          >
+        </div>
+        <div class="sk-od-head">
+          <div class="sk-meter sk-grow" [class.sk-meter--warn]="st.tone === 'warn'">
+            <span [style.width.%]="percent(st.count, st.max)"></span>
+          </div>
+          <span class="sk-sm sk-strong sk-num" data-e2e="enrolments.offering.count">{{ st.count }} / {{ st.max }}</span>
+        </div>
+      </article>
+    } @empty {
+      <div class="sk-empty sk-card" data-e2e="enrolments.empty">{{ i18n.t('epochs.enrol.none') }}</div>
+    }
+    <p class="sk-xs sk-muted">{{ i18n.t('epochs.enrol.note') }}</p>
+  </section>
+}

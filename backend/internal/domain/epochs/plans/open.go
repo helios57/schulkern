@@ -32,6 +32,8 @@ func RegisterTopic() {
 	notify.RegisterTopic(KindEnrolmentOpen, i18n.NoticeTopicEnrolmentOpen)
 	notify.RegisterTopic(KindDrawResult, i18n.NoticeTopicDraw)
 	notify.RegisterTopic(KindDrawUnplaced, i18n.NoticeTopicDraw)
+	notify.RegisterTopic(KindStaffEnrolment, i18n.NoticeTopicStaffEnrolment)
+	notify.RegisterTopic(KindPromoted, i18n.NoticeTopicDraw)
 }
 
 // OpenJob is the handler of catalog.JobEnrolmentOpen: when the enrolment window of an epoch has
@@ -108,7 +110,23 @@ func DrawRenderers() map[string]notify.Renderer {
 		outcomeWaitlisted: pick(i18n.NoticeDrawWaitlistedOwn, i18n.NoticeDrawWaitlisted),
 		outcomeMoved:      pick(i18n.NoticeDrawMovedOwn, i18n.NoticeDrawMoved),
 	}
+	staff := map[string][2]i18n.Key{
+		outcomeOver:     {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},
+		outcomeWaitlist: {i18n.NoticeStaffWaitlistOwn, i18n.NoticeStaffWaitlist},
+	}
 	return map[string]notify.Renderer{
+		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
+			if keys, ok := staff[v.Params.Before]; ok {
+				t.What, _ = pick(keys[0], keys[1])(l, v)
+			}
+			return t
+		}},
+		KindPromoted: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/plan"}
+			t.What, _ = pick(i18n.NoticePromotedOwn, i18n.NoticePromoted)(l, v)
+			return t
+		}},
 		KindDrawResult: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/plan"}
 			if f := result[v.Params.Before]; f != nil {

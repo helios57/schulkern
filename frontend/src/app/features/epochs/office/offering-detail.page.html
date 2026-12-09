@@ -20,6 +20,9 @@
             ><sk-icon [name]="l.icon" />{{ i18n.t(l.key) }}</span
           >
         }
+        @if (rulesText(o); as rules) {
+          <span skChip data-e2e="offeringDetail.rules">{{ rules }}</span>
+        }
         <span class="sk-sm sk-muted sk-num" data-e2e="offeringDetail.line"
           >{{ slotText(o) }} · {{ roomText(o) }} · {{ o.teacherNames.join(', ') }}</span
         >
@@ -60,6 +63,214 @@
       <dd class="sk-num" data-e2e="offeringDetail.places">{{ placesText(o) }}</dd>
       <dt>{{ i18n.t('epochs.catalog.col.enrolled') }}</dt>
       <dd class="sk-num">{{ enrolledText(o) }}</dd>
+      @if (drawnText()) {
+        <dt>{{ i18n.t('epochs.od.draw') }}</dt>
+        <dd class="sk-num" data-e2e="offeringDetail.drawn">{{ drawnText() }}</dd>
+      }
     </dl>
   </section>
+
+  @if (max() > 0) {
+    <section
+      class="sk-card sk-vstack sk-vstack--tight"
+      [attr.aria-label]="i18n.t('epochs.od.places')"
+      data-e2e="offeringDetail.placesCard"
+    >
+      <div class="sk-od-head">
+        <span class="sk-num sk-strong" data-e2e="offeringDetail.confirmed">{{ o.enrolled }} / {{ max() }}</span>
+        <span class="sk-sm sk-muted sk-grow">{{ i18n.t('epochs.od.places') }}</span>
+        @if (over()) {
+          <span skChip tone="warn" data-e2e="offeringDetail.exception"
+            ><sk-icon name="alert" />{{ i18n.t('epochs.od.exception') }}</span
+          >
+        }
+      </div>
+      <div class="sk-xs sk-muted sk-num" data-e2e="offeringDetail.summary">{{ summary() }}</div>
+    </section>
+  }
+
+  <section class="sk-vstack" aria-labelledby="od-part-title">
+    <h2 class="sk-h3" id="od-part-title">{{ i18n.t('epochs.od.participants') }}</h2>
+    @if (roster()!.participants.length > 0) {
+      <table class="sk-table sk-table--cards" data-e2e="offeringDetail.participants">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('epochs.od.col.name') }}</th>
+            <th scope="col">{{ i18n.t('epochs.od.col.class') }}</th>
+            <th scope="col">{{ i18n.t('epochs.od.col.coach') }}</th>
+            <th scope="col">{{ i18n.t('epochs.od.col.status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of roster()!.participants; track p.enrolmentId) {
+            <tr data-e2e="offeringDetail.participant">
+              <td data-e2e="offeringDetail.participant.name">{{ p.name }}</td>
+              <td [attr.data-label]="i18n.t('epochs.od.col.class')">{{ p.className }}</td>
+              <td [attr.data-label]="i18n.t('epochs.od.col.coach')">{{ p.coachName }}</td>
+              <td [attr.data-label]="i18n.t('epochs.od.col.status')">
+                <span class="sk-stack">
+                  <span skChip [tone]="p.trial ? 'primary' : 'ok'" data-e2e="offeringDetail.participant.state"
+                    ><sk-icon [name]="p.trial ? 'clock' : 'check'" />{{
+                      i18n.t(p.trial ? 'epochs.od.trial' : 'epochs.od.confirmed')
+                    }}</span
+                  >
+                  @if (p.overMaximum) {
+                    <span skChip tone="warn" data-e2e="offeringDetail.participant.exception"
+                      ><sk-icon name="alert" />{{ i18n.t('epochs.od.exception') }}</span
+                    >
+                  }
+                  @if (p.enteredByName) {
+                    <span class="sk-xs sk-muted" data-e2e="offeringDetail.participant.by">{{
+                      i18n.t('epochs.od.byStaff', { name: p.enteredByName })
+                    }}</span>
+                  }
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="sk-sm sk-muted" data-e2e="offeringDetail.noParticipants">
+        {{ i18n.t('epochs.od.noParticipants') }}
+      </div>
+    }
+  </section>
+
+  @if (max() > 0) {
+    <section class="sk-vstack" aria-labelledby="od-wl-title">
+      <h2 class="sk-h3" id="od-wl-title">{{ i18n.t('epochs.od.waitlist') }}</h2>
+      @if (roster()!.waitlist.length === 0) {
+        <div class="sk-sm sk-muted" data-e2e="offeringDetail.waitlistEmpty">
+          {{ i18n.t('epochs.od.waitlist.empty') }}
+        </div>
+      }
+      <ol class="sk-list-plain" data-e2e="offeringDetail.waitlist">
+        @for (q of roster()!.waitlist; track q.enrolmentId) {
+          <li class="sk-row" data-e2e="offeringDetail.waitlist.row">
+            <span
+              class="sk-rank sk-rank--soft"
+              [attr.aria-label]="i18n.t('epochs.od.waitlist.position', { n: q.waitlistPosition })"
+              >{{ q.waitlistPosition }}</span
+            >
+            <span class="sk-grow">
+              <span data-e2e="offeringDetail.waitlist.name">{{ q.name }}</span>
+              <span class="sk-xs sk-muted"> · {{ q.className }}</span>
+              @if (q.afterDraw) {
+                <span class="sk-xs sk-muted" data-e2e="offeringDetail.waitlist.late">
+                  · {{ i18n.t('epochs.od.waitlist.late') }}</span
+                >
+              }
+              @if (q.enteredByName) {
+                <span class="sk-xs sk-muted" data-e2e="offeringDetail.waitlist.by">
+                  · {{ i18n.t('epochs.od.byStaff', { name: q.enteredByName }) }}</span
+                >
+              }
+            </span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  @if (canAct()) {
+    <section class="sk-card sk-vstack" aria-labelledby="od-act-title" data-e2e="offeringDetail.actions">
+      <h2 class="sk-h3" id="od-act-title">{{ i18n.t('epochs.od.actions') }}</h2>
+      <h3 class="sk-label sk-m0">{{ i18n.t('epochs.od.over.open') }}</h3>
+      @if (roster()!.candidates.length === 0) {
+        <div class="sk-sm" role="status">{{ i18n.t('epochs.od.noCandidates') }}</div>
+      } @else {
+        <div class="sk-field">
+          <label class="sk-label" for="od-add-who">{{ i18n.t('epochs.od.who') }}</label>
+          <select class="sk-input" id="od-add-who" (change)="pick(value($event))" data-e2e="offeringDetail.who">
+            <option value="" [selected]="who() === ''"></option>
+            @for (c of roster()!.candidates; track c.studentId) {
+              <option [value]="c.studentId" [selected]="who() === c.studentId">{{ candidateText(i18n, c) }}</option>
+            }
+          </select>
+        </div>
+        @if (full()) {
+          <div class="sk-banner" role="alert" data-e2e="offeringDetail.full">
+            <sk-icon name="alert" />
+            <div class="sk-vstack">
+              <div>
+                <span class="sk-strong">{{ i18n.t('epochs.od.full', { n: o.enrolled, max: max() }) }}</span>
+                {{ i18n.t('epochs.od.full.waitlist', { w: o.waitlisted }) }}
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="od-add-reason">{{ i18n.t('epochs.od.reason') }}</label>
+                <input
+                  class="sk-input"
+                  id="od-add-reason"
+                  type="text"
+                  autocomplete="off"
+                  [placeholder]="i18n.t('epochs.od.reason.hint')"
+                  [value]="reason()"
+                  [attr.aria-invalid]="reasonMissing()"
+                  (input)="reason.set(value($event)); reasonMissing.set(false)"
+                  data-e2e="offeringDetail.reason"
+                />
+                @if (reasonMissing()) {
+                  <div class="sk-error" role="alert" data-e2e="offeringDetail.reasonMissing">
+                    <sk-icon name="alert" />{{ i18n.t('epochs.od.reason.required') }}
+                  </div>
+                }
+              </div>
+              <div class="sk-notice-line" role="note">
+                <sk-icon name="bell" /><span>{{ i18n.t('epochs.od.notice', { teachers: teachers() }) }}</span>
+              </div>
+              <div class="sk-actions">
+                <button
+                  skButton
+                  variant="primary"
+                  type="button"
+                  [disabled]="who() === '' || busy()"
+                  (click)="enrolOver()"
+                  data-e2e="offeringDetail.enrolOver"
+                >
+                  {{ i18n.t('epochs.od.enrolAnyway') }}
+                </button>
+                @if (o.drawn) {
+                  <button
+                    skButton
+                    type="button"
+                    [disabled]="who() === '' || busy() || picked()?.status === Status.ENROLMENT_STATUS_WAITLISTED"
+                    (click)="addToWaitlist()"
+                    data-e2e="offeringDetail.addWaitlist"
+                  >
+                    {{ i18n.t('epochs.od.addWaitlist') }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="sk-sm sk-muted" data-e2e="offeringDetail.notFull">
+            {{ o.drawn ? i18n.t('epochs.od.notFull', { n: o.enrolled, max: max() }) : i18n.t('epochs.od.notDrawn') }}
+          </div>
+          @if (o.drawn) {
+            <div class="sk-actions">
+              <button
+                skButton
+                type="button"
+                [disabled]="who() === '' || busy() || picked()?.status === Status.ENROLMENT_STATUS_WAITLISTED"
+                (click)="addToWaitlist()"
+                data-e2e="offeringDetail.addWaitlist"
+              >
+                {{ i18n.t('epochs.od.addWaitlist') }}
+              </button>
+            </div>
+          }
+        }
+      }
+      @if (note()) {
+        <div class="sk-xs sk-muted" role="status" data-e2e="offeringDetail.note">{{ note() }}</div>
+      }
+      @if (actionFailed()) {
+        <p class="sk-error" role="alert" data-e2e="offeringDetail.actionFailed">
+          <sk-icon name="alert" />{{ i18n.t('epochs.od.failed.action') }}
+        </p>
+      }
+    </section>
+  }
 }

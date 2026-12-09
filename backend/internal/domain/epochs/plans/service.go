@@ -530,10 +530,23 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if req.GetTrial() {
 			warnings = append(warnings, WarnTrial)
 		}
-		for id := range remove {
+		var freed []string
+		for _, m := range active {
+			if !remove[m.id] {
+				continue
+			}
 			if _, err := tx.Exec(ctx, `
 				UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
-				       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, id, now); err != nil {
+				       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, m.id, now); err != nil {
+				return err
+			}
+			if m.status == Confirmed {
+				freed = append(freed, m.offeringID)
+			}
+		}
+		// A confirmed place that goes back to a drawn offering goes to its waitlist (slice 2B.6).
+		for _, id := range freed {
+			if err := s.promote(ctx, tx, now, id); err != nil {
 				return err
 			}
 		}
@@ -598,11 +611,11 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
-		var epochID, state string
+		var epochID, state, offeringID string
 		err = tx.QueryRow(ctx, `
-			SELECT pl.epoch_id::text, en.status FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			SELECT pl.epoch_id::text, en.status, en.offering_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
-			req.GetEnrolmentId(), student).Scan(&epochID, &state)
+			req.GetEnrolmentId(), student).Scan(&epochID, &state, &offeringID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
 		}
@@ -628,6 +641,11 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
 			       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), now); err != nil {
 			return err
+		}
+		if state == Confirmed {
+			if err := s.promote(ctx, tx, now, offeringID); err != nil {
+				return err
+			}
 		}
 		out.Plan, err = planOf(ctx, tx, student, epochID)
 		return err

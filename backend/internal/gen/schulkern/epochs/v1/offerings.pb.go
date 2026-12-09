@@ -305,8 +305,13 @@ type Offering struct {
 	// an offering for everyone. Only those who may see the offering get it.
 	PersonalStudentId   string `protobuf:"bytes,21,opt,name=personal_student_id,json=personalStudentId,proto3" json:"personal_student_id,omitempty"`
 	PersonalStudentName string `protobuf:"bytes,22,opt,name=personal_student_name,json=personalStudentName,proto3" json:"personal_student_name,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
+	// overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the draw ran.
+	Waitlisted    int32 `protobuf:"varint,23,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
+	RuleCount     int32 `protobuf:"varint,24,opt,name=rule_count,json=ruleCount,proto3" json:"rule_count,omitempty"`
+	Drawn         bool  `protobuf:"varint,25,opt,name=drawn,proto3" json:"drawn,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Offering) Reset() {
@@ -491,6 +496,27 @@ func (x *Offering) GetPersonalStudentName() string {
 		return x.PersonalStudentName
 	}
 	return ""
+}
+
+func (x *Offering) GetWaitlisted() int32 {
+	if x != nil {
+		return x.Waitlisted
+	}
+	return 0
+}
+
+func (x *Offering) GetRuleCount() int32 {
+	if x != nil {
+		return x.RuleCount
+	}
+	return 0
+}
+
+func (x *Offering) GetDrawn() bool {
+	if x != nil {
+		return x.Drawn
+	}
+	return false
 }
 
 // A teacher one can name as the second teacher of an offering.
@@ -929,7 +955,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\x12\x1b\n" +
 	"\town_start\x18\x0e \x01(\tR\bownStart\x12\x17\n" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
-	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\"\xc0\x06\n" +
+	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\"\x95\a\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -958,7 +984,13 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\trequested\x18\x13 \x01(\x05R\trequested\x12%\n" +
 	"\x0esubject_colour\x18\x14 \x01(\x05R\rsubjectColour\x12.\n" +
 	"\x13personal_student_id\x18\x15 \x01(\tR\x11personalStudentId\x122\n" +
-	"\x15personal_student_name\x18\x16 \x01(\tR\x13personalStudentName\"<\n" +
+	"\x15personal_student_name\x18\x16 \x01(\tR\x13personalStudentName\x12\x1e\n" +
+	"\n" +
+	"waitlisted\x18\x17 \x01(\x05R\n" +
+	"waitlisted\x12\x1d\n" +
+	"\n" +
+	"rule_count\x18\x18 \x01(\x05R\truleCount\x12\x14\n" +
+	"\x05drawn\x18\x19 \x01(\bR\x05drawn\"<\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x81\x01\n" +

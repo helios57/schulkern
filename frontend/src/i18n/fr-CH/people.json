@@ -671,5 +671,9 @@
   "trail.change.moduleDeleted": "« {module} » supprimé",
   "trail.change.moduleArchived": "« {module} » archivé",
   "trail.change.moduleRestored": "« {module} » restauré",
-  "audit.subjectColour": "Branche {name} : couleur {before} → {after}"
+  "audit.subjectColour": "Branche {name} : couleur {before} → {after}",
+  "trail.action.DRAW_RUN": "Tirage",
+  "trail.action.ENROLLED_OVER_MAXIMUM": "Inscrit au-delà du maximum",
+  "trail.change.drawRun": "Tirage « {offering} » : {confirmed} places attribuées, {waitlisted} sur la liste d'attente ({requests} demandes)",
+  "trail.change.enrolledOverMaximum": "Inscrit au-delà du maximum : {offering}"
 }

@@ -168,15 +168,20 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": moduleReaders,
 	"/schulkern.epochs.v1.CatalogService/SearchStudents":     moduleReaders,
 	// The week planner (slice 2B.1): guardians and students; the service decides whose plan.
-	"/schulkern.epochs.v1.PlanService/GetWeekGrid":           planBuilders,
-	"/schulkern.epochs.v1.PlanService/GetPlan":               planBuilders,
-	"/schulkern.epochs.v1.PlanService/Enrol":                 planBuilders,
-	"/schulkern.epochs.v1.PlanService/Withdraw":              planBuilders,
-	"/schulkern.epochs.v1.PlanService/SearchOfferings":       planBuilders,
-	"/schulkern.epochs.v1.PlanService/GetOfferingInfo":       planBuilders,
-	"/schulkern.epochs.v1.PlanService/SetAlternative":        planBuilders,
-	"/schulkern.epochs.v1.PlanService/ConvertTrial":          planBuilders,
-	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": schoolAdmin,
+	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     planBuilders,
+	"/schulkern.epochs.v1.PlanService/GetPlan":         planBuilders,
+	"/schulkern.epochs.v1.PlanService/Enrol":           planBuilders,
+	"/schulkern.epochs.v1.PlanService/Withdraw":        planBuilders,
+	"/schulkern.epochs.v1.PlanService/SearchOfferings": planBuilders,
+	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": planBuilders,
+	"/schulkern.epochs.v1.PlanService/SetAlternative":  planBuilders,
+	"/schulkern.epochs.v1.PlanService/ConvertTrial":    planBuilders,
+	// The office's enrolments (slice 2B.6): R secretary and ✓ school admin read; the school admin alone changes.
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  office,
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,
+	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         schoolAdmin,
+	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      schoolAdmin,
+	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings":           schoolAdmin,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

@@ -671,5 +671,9 @@
   "trail.change.moduleDeleted": "«{module}» eliminato",
   "trail.change.moduleArchived": "«{module}» archiviato",
   "trail.change.moduleRestored": "«{module}» ripristinato",
-  "audit.subjectColour": "Materia {name}: colore {before} → {after}"
+  "audit.subjectColour": "Materia {name}: colore {before} → {after}",
+  "trail.action.DRAW_RUN": "Sorteggio",
+  "trail.action.ENROLLED_OVER_MAXIMUM": "Iscritto oltre il massimo",
+  "trail.change.drawRun": "Sorteggio «{offering}»: {confirmed} posti assegnati, {waitlisted} in lista d'attesa ({requests} richieste)",
+  "trail.change.enrolledOverMaximum": "Iscritto oltre il massimo: {offering}"
 }

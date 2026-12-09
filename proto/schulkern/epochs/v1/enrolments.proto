@@ -1,0 +1,123 @@
+// The messages of EnrolmentAdminService (PROTO-CONTRACTS §3, epochs.v1): the office's view of the
+// enrolments of an epoch and the help where places are short (slice 2B.6; REQ-CUST-ACAD-009,
+// REQ-CUST-GOV-021; UJ-17.S38, S39, UJ-02.S9, UJ-17.S68; DATA-MODEL §4, "Places").
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/offerings.proto";
+import "schulkern/epochs/v1/plans.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary,
+// ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
+// The draw is a job; no RPC starts, previews or repeats it.
+service EnrolmentAdminService {
+  // The limited released offerings of an epoch with their requests, places, waitlist and whether the
+  // draw ran (board Enrolments). Empty epoch_id: the epoch the catalog lists first.
+  rpc GetEnrolmentOverview(GetEnrolmentOverviewRequest) returns (GetEnrolmentOverviewResponse);
+  // One offering with its participants, its waitlist in lottery order and, for the school admin, the
+  // students she can add (board OfferingDetail). NOT_FOUND for a draft or personal offering the caller
+  // may not see.
+  rpc GetOfferingEnrolments(GetOfferingEnrolmentsRequest) returns (GetOfferingEnrolmentsResponse);
+  // Puts a student who holds no active enrolment in the offering at the end of its waitlist
+  // (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
+  // maximum and "not_drawn" before its draw; ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+  // a student the offering does not exist for (a personal offering of another student).
+  rpc AddToWaitlist(AddToWaitlistRequest) returns (AddToWaitlistResponse);
+  // Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
+  // stored and audited, the Override chip). The reason is required (INVALID_ARGUMENT "reason").
+  // FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
+  // a confirmed enrolment. A waitlisted student leaves the waitlist.
+  rpc EnrolOverMaximum(EnrolOverMaximumRequest) returns (EnrolOverMaximumResponse);
+}
+
+message GetEnrolmentOverviewRequest {
+  string epoch_id = 1;
+}
+
+message GetEnrolmentOverviewResponse {
+  Epoch epoch = 1;
+  // The students enrolled today.
+  int32 student_count = 2;
+  // The released offerings with a maximum, by weekday, window and title; enrolled, requested, waitlisted
+  // and drawn are filled.
+  repeated Offering offerings = 3;
+}
+
+message GetOfferingEnrolmentsRequest {
+  string offering_id = 1;
+}
+
+// A student in the participant list or on the waitlist.
+message Participant {
+  string enrolment_id = 1;
+  string student_id = 2;
+  // "Selina Liechti".
+  string name = 3;
+  string class_name = 4;
+  string coach_name = 5;
+  EnrolmentStatus status = 6;
+  // Confirmed over the maximum with a reason (the Override chip).
+  bool over_maximum = 7;
+  // Entered by staff: the name of the person; empty when the student or the draw did it.
+  string entered_by_name = 8;
+  // The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
+  int32 waitlist_position = 9;
+  // Added to the waitlist by staff after the draw (*nach der Ziehung dazugekommen*).
+  bool after_draw = 10;
+  bool trial = 11;
+}
+
+// A student the school admin can add: she holds no confirmed enrolment in the offering.
+message Candidate {
+  string student_id = 1;
+  string name = 2;
+  string class_name = 3;
+  // UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds.
+  EnrolmentStatus status = 4;
+  int32 waitlist_position = 5;
+}
+
+message GetOfferingEnrolmentsResponse {
+  // With enrolled, requested, waitlisted, rule_count and drawn.
+  Offering offering = 1;
+  // Confirmed students (a trial one marked), by name.
+  repeated Participant participants = 2;
+  // WAITLISTED, in lottery order, staff additions last.
+  repeated Participant waitlist = 3;
+  // Enrolments waiting for a decision (without trials).
+  int32 pending = 4;
+  // The day and "HH:MM" of the draw; unset until it ran.
+  schulkern.common.v1.LocalDate drawn_on = 5;
+  string drawn_at = 6;
+  // The caller may add students (the school admin): the picker's students, by name. A personal
+  // offering lists only its student.
+  bool can_act = 7;
+  repeated Candidate candidates = 8;
+}
+
+message AddToWaitlistRequest {
+  string idempotency_key = 1;
+  string offering_id = 2;
+  string student_id = 3;
+}
+
+message AddToWaitlistResponse {
+  GetOfferingEnrolmentsResponse offering = 1;
+}
+
+message EnrolOverMaximumRequest {
+  string idempotency_key = 1;
+  string offering_id = 2;
+  string student_id = 3;
+  // Required, at most 500 characters.
+  string reason = 4;
+}
+
+message EnrolOverMaximumResponse {
+  GetOfferingEnrolmentsResponse offering = 1;
+}

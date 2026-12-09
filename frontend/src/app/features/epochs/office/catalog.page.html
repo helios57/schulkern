@@ -44,6 +44,9 @@
         </button>
       }
     </div>
+    <a skButton routerLink="/modules/enrolments" [queryParams]="{ epoch: epochId() }" data-e2e="catalog.enrolments">{{
+      i18n.t('epochs.enrol.open')
+    }}</a>
     @if (admin()) {
       <a skButton variant="ghost" routerLink="/modules/epochs" data-e2e="catalog.manageEpochs">{{
         i18n.t('epochs.catalog.manage')
@@ -158,6 +161,9 @@
                       <span class="sk-xs sk-muted" data-e2e="catalog.row.meta"
                         >{{ subjectText(o) }} · {{ kindText(o) }}</span
                       >
+                      @if (rulesText(o); as rules) {
+                        <span skChip data-e2e="catalog.row.rules">{{ rules }}</span>
+                      }
                       @if (o.personalStudentId) {
                         <span skChip data-e2e="catalog.row.personal"
                           ><sk-icon name="lock" />{{ i18n.t('epochs.catalog.personal') }}</span

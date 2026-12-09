@@ -157,6 +157,13 @@ export interface Offering {
    */
   personalStudentId: string;
   personalStudentName: string;
+  /**
+   * The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
+   * overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the draw ran.
+   */
+  waitlisted: number;
+  ruleCount: number;
+  drawn: boolean;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -631,6 +638,9 @@ function createBaseOffering(): Offering {
     subjectColour: 0,
     personalStudentId: "",
     personalStudentName: "",
+    waitlisted: 0,
+    ruleCount: 0,
+    drawn: false,
   };
 }
 
@@ -704,6 +714,15 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.personalStudentName !== "") {
       writer.uint32(178).string(message.personalStudentName);
+    }
+    if (message.waitlisted !== 0) {
+      writer.uint32(184).int32(message.waitlisted);
+    }
+    if (message.ruleCount !== 0) {
+      writer.uint32(192).int32(message.ruleCount);
+    }
+    if (message.drawn !== false) {
+      writer.uint32(200).bool(message.drawn);
     }
     return writer;
   },
@@ -897,6 +916,30 @@ export const Offering: MessageFns<Offering> = {
             message.personalStudentName = reader.string();
             continue;
           }
+          case 23: {
+            if (tag !== 184) {
+              break;
+            }
+
+            message.waitlisted = reader.int32();
+            continue;
+          }
+          case 24: {
+            if (tag !== 192) {
+              break;
+            }
+
+            message.ruleCount = reader.int32();
+            continue;
+          }
+          case 25: {
+            if (tag !== 200) {
+              break;
+            }
+
+            message.drawn = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -993,6 +1036,13 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.personal_student_name)
         ? globalThis.String(object.personal_student_name)
         : "",
+      waitlisted: isSet(object.waitlisted) ? globalThis.Number(object.waitlisted) : 0,
+      ruleCount: isSet(object.ruleCount)
+        ? globalThis.Number(object.ruleCount)
+        : isSet(object.rule_count)
+        ? globalThis.Number(object.rule_count)
+        : 0,
+      drawn: isSet(object.drawn) ? globalThis.Boolean(object.drawn) : false,
     };
   },
 
@@ -1064,6 +1114,15 @@ export const Offering: MessageFns<Offering> = {
     if (message.personalStudentName !== "") {
       obj.personalStudentName = message.personalStudentName;
     }
+    if (message.waitlisted !== 0) {
+      obj.waitlisted = Math.round(message.waitlisted);
+    }
+    if (message.ruleCount !== 0) {
+      obj.ruleCount = Math.round(message.ruleCount);
+    }
+    if (message.drawn !== false) {
+      obj.drawn = message.drawn;
+    }
     return obj;
   },
 
@@ -1098,6 +1157,9 @@ export const Offering: MessageFns<Offering> = {
     message.subjectColour = object.subjectColour ?? 0;
     message.personalStudentId = object.personalStudentId ?? "";
     message.personalStudentName = object.personalStudentName ?? "";
+    message.waitlisted = object.waitlisted ?? 0;
+    message.ruleCount = object.ruleCount ?? 0;
+    message.drawn = object.drawn ?? false;
     return message;
   },
 };

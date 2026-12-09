@@ -1,0 +1,492 @@
+package plans
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// EnrolmentAdminService (slice 2B.6; REQ-CUST-ACAD-009, REQ-CUST-GOV-021; UJ-17.S38, S39, UJ-02.S9,
+// UJ-17.S68; DATA-MODEL §4, "Places"): the office sees the enrolments of an epoch and helps where places
+// are short. The overview and an offering's participants and waitlist are read by the secretary and the
+// school admin; adding a student to a waitlist and enrolling over the maximum (the warning CAPACITY,
+// with the school admin's reason) are the school admin's alone (PROFILES §3). Everyone concerned is
+// told in the same transaction: the student, her guardians, her coach and the offering's teachers.
+
+// WarnCapacity is the warning of a place over the maximum of an offering.
+const WarnCapacity = "CAPACITY"
+
+// MaxReason is the longest reason of an override.
+const MaxReason = 500
+
+// The notice of the office's enrolment, and its two outcomes in Params.Before.
+const (
+	KindStaffEnrolment = "epochs.staff_enrolment"
+	outcomeOver        = "over"
+	outcomeWaitlist    = "waitlist"
+	// KindPromoted tells that a freed place went to the first waitlisted student.
+	KindPromoted = "epochs.promoted"
+)
+
+// AdminService implements EnrolmentAdminService.
+type AdminService struct {
+	epochsv1.UnimplementedEnrolmentAdminServiceServer
+	s *Service
+}
+
+// NewAdminService returns the service; it shares the planner's database, clock and command store.
+func NewAdminService(s *Service) *AdminService { return &AdminService{s: s} }
+
+func forOffice(p session.Principal) error {
+	if p.Roles&authz.Office == 0 {
+		return status.Error(codes.PermissionDenied, "office")
+	}
+	return nil
+}
+
+func forAdmin(p session.Principal) error {
+	if !p.Roles.Has(authz.RoleSchoolAdmin) {
+		return status.Error(codes.PermissionDenied, "school admin")
+	}
+	return nil
+}
+
+// GetEnrolmentOverview lists the limited released offerings of an epoch with their counts (board
+// Enrolments).
+func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.GetEnrolmentOverviewRequest) (*epochsv1.GetEnrolmentOverviewResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := forOffice(p); err != nil {
+		return nil, err
+	}
+	if id := req.GetEpochId(); id != "" && !isUUID(id) {
+		return nil, status.Error(codes.InvalidArgument, "epoch_id")
+	}
+	now := a.s.clock.Now()
+	out := &epochsv1.GetEnrolmentOverviewResponse{}
+	err = pgx.BeginFunc(ctx, a.s.pool, func(tx pgx.Tx) error {
+		year, ok, err := catalog.YearOf(ctx, tx, catalog.Day(now))
+		if err != nil || !ok {
+			return err
+		}
+		list, err := catalog.List(ctx, tx, year.ID)
+		if err != nil {
+			return err
+		}
+		eps := make([]*epochsv1.Epoch, len(list))
+		for i, e := range list {
+			eps[i] = catalog.EpochProto(e, now)
+		}
+		id := req.GetEpochId()
+		if id == "" {
+			id = offerings.DefaultEpoch(eps)
+		}
+		for _, e := range eps {
+			if e.Id == id {
+				out.Epoch = e
+			}
+		}
+		if out.Epoch == nil {
+			return nil
+		}
+		if err := tx.QueryRow(ctx, `
+			SELECT count(DISTINCT student_id)::integer FROM student_enrollments WHERE active_period @> $1::date`,
+			catalog.Day(now).Format(time.DateOnly)).Scan(&out.StudentCount); err != nil {
+			return err
+		}
+		out.Offerings, err = offerings.Limited(ctx, tx, p, id)
+		return err
+	})
+	if err != nil {
+		return nil, a.s.done("reading the enrolment overview", err)
+	}
+	if out.Epoch == nil && req.GetEpochId() != "" {
+		return nil, status.Error(codes.NotFound, "epoch")
+	}
+	return out, nil
+}
+
+// GetOfferingEnrolments is the participant list and the waitlist of one offering for the office.
+func (a *AdminService) GetOfferingEnrolments(ctx context.Context, req *epochsv1.GetOfferingEnrolmentsRequest) (*epochsv1.GetOfferingEnrolmentsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := forOffice(p); err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetOfferingId()) {
+		return nil, status.Error(codes.InvalidArgument, "offering_id")
+	}
+	out, err := a.roster(ctx, a.s.pool, p, a.s.clock.Now(), req.GetOfferingId())
+	if err != nil {
+		return nil, a.s.done("reading the enrolments of an offering", err)
+	}
+	return out, nil
+}
+
+// roster reads an offering's enrolments: the confirmed students, the waitlist in lottery order (staff
+// additions last), the number waiting for a decision, the draw's time and, for the school admin, the
+// students she can add.
+func (a *AdminService) roster(ctx context.Context, db querier, p session.Principal, now time.Time, offeringID string) (*epochsv1.GetOfferingEnrolmentsResponse, error) {
+	o, err := offerings.Get(ctx, db, p, offeringID)
+	if err != nil {
+		return nil, err
+	}
+	today := catalog.Day(now).Format(time.DateOnly)
+	out := &epochsv1.GetOfferingEnrolmentsResponse{Offering: o, CanAct: p.Roles.Has(authz.RoleSchoolAdmin)}
+	rows, err := db.Query(ctx, `
+		SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
+		       coalesce(co.first_name || ' ' || co.last_name, ''), en.status, en.override_reason IS NOT NULL,
+		       coalesce(eb.first_name || ' ' || eb.last_name, ''), en.trial
+		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
+		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		LEFT JOIN users co ON co.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)
+		LEFT JOIN users eb ON eb.user_id = en.entered_by
+		WHERE en.offering_id = $1::uuid AND en.status IN ('CONFIRMED', 'WAITLISTED')
+		ORDER BY en.status = 'WAITLISTED', CASE WHEN en.status = 'WAITLISTED' THEN en.draw_position END NULLS LAST,
+		         st.last_name, st.first_name, en.enrolment_id`, offeringID, today)
+	if err != nil {
+		return nil, err
+	}
+	people, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Participant, error) {
+		var x epochsv1.Participant
+		var state string
+		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial)
+		x.Status = enrolmentStatuses[state]
+		x.AfterDraw = state == Waitlisted && x.EnteredByName != ""
+		return &x, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	position := map[string]int32{}
+	for _, x := range people {
+		if x.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED {
+			x.WaitlistPosition = int32(len(out.Waitlist) + 1)
+			position[x.StudentId] = x.WaitlistPosition
+			out.Waitlist = append(out.Waitlist, x)
+		} else {
+			out.Participants = append(out.Participants, x)
+		}
+	}
+	var ran *time.Time
+	if err := db.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'PENDING' AND NOT trial)::integer,
+		       (SELECT run_at FROM draw_runs WHERE offering_id = $1::uuid)`, offeringID).Scan(&out.Pending, &ran); err != nil {
+		return nil, err
+	}
+	if ran != nil {
+		at := ran.In(clock.Zurich)
+		out.DrawnOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
+		out.DrawnAt = at.Format("15:04")
+	}
+	if !out.CanAct {
+		return out, nil
+	}
+	// The students the school admin can add: no confirmed enrolment here (a personal offering names only
+	// its student).
+	rows, err = db.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(en.status, '')
+		FROM students st
+		JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $3::uuid
+		LEFT JOIN enrolments en ON en.plan_id = pl.plan_id AND en.offering_id = $1::uuid AND en.status NOT IN ('CANCELLED', 'REJECTED')
+		WHERE coalesce(en.status, '') <> 'CONFIRMED' AND ($4 = '' OR st.student_id = $4::uuid)
+		ORDER BY st.last_name, st.first_name, st.student_id`, offeringID, today, o.Fields.GetEpochId(), o.PersonalStudentId)
+	if err != nil {
+		return nil, err
+	}
+	out.Candidates, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Candidate, error) {
+		var x epochsv1.Candidate
+		var state string
+		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &state)
+		x.Status, x.WaitlistPosition = enrolmentStatuses[state], position[x.StudentId]
+		return &x, err
+	})
+	return out, err
+}
+
+// offeringLock is an offering locked for a change by the office.
+type offeringLock struct {
+	id, epoch, module, title, personal string
+	max                                int
+	version                            int64
+}
+
+// lockOffering locks a released offering and checks the student: NOT_FOUND for an offering that does not
+// exist for her (a draft, a personal offering of another student) or a student not enrolled today.
+func lockOffering(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, studentID string) (offeringLock, error) {
+	l := offeringLock{id: offeringID}
+	err := tx.QueryRow(ctx, `
+		SELECT o.epoch_id::text, o.module_id::text, m.title || coalesce(' · ' || o.group_label, ''),
+		       coalesce(o.personal_for_student_id::text, ''), coalesce(o.max_participants, 0), o.row_version
+		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'
+		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid) FOR UPDATE OF o`, offeringID, studentID).
+		Scan(&l.epoch, &l.module, &l.title, &l.personal, &l.max, &l.version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return l, status.Error(codes.NotFound, "offering")
+	}
+	if err != nil {
+		return l, err
+	}
+	var enrolled bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
+		studentID, catalog.Day(now).Format(time.DateOnly)).Scan(&enrolled); err != nil {
+		return l, err
+	}
+	if !enrolled {
+		return l, status.Error(codes.NotFound, "student")
+	}
+	if l.max == 0 {
+		return l, status.Error(codes.FailedPrecondition, "not_limited")
+	}
+	return l, nil
+}
+
+// planFor makes or finds the student's plan for the epoch (a new one copies the band of her latest).
+func planFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID, epochID string) (string, error) {
+	lo, hi, err := newBand(ctx, tx, studentID)
+	if err != nil {
+		return "", err
+	}
+	var planID string
+	err = tx.QueryRow(ctx, `
+		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, $3::numeric / 10, $4::numeric / 10, $5, $5)
+		ON CONFLICT (student_id, epoch_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, row_version = epoch_plans.row_version + 1
+		RETURNING plan_id::text`, studentID, epochID, lo, hi, now).Scan(&planID)
+	return planID, err
+}
+
+// held reads the student's enrolment in the offering: its ID and state ("" for none).
+func held(ctx context.Context, tx pgx.Tx, planID, offeringID string) (id, state string, err error) {
+	err = tx.QueryRow(ctx, `SELECT enrolment_id::text, status FROM enrolments WHERE plan_id = $1::uuid AND offering_id = $2::uuid FOR UPDATE`,
+		planID, offeringID).Scan(&id, &state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", nil
+	}
+	return id, state, err
+}
+
+// confirmed counts the confirmed students of an offering (trials hold no place).
+func confirmed(ctx context.Context, tx pgx.Tx, offeringID string) (n int, err error) {
+	err = tx.QueryRow(ctx, `SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, offeringID).Scan(&n)
+	return n, err
+}
+
+// EnrolOverMaximum enrols a student in a full offering with the school admin's reason.
+func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.EnrolOverMaximumRequest) (*epochsv1.EnrolOverMaximumResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := forAdmin(p); err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetOfferingId()) || !isUUID(req.GetStudentId()) {
+		return nil, status.Error(codes.InvalidArgument, "offering_id")
+	}
+	reason := strings.TrimSpace(req.GetReason())
+	if reason == "" || utf8.RuneCountInString(reason) > MaxReason {
+		return nil, status.Error(codes.InvalidArgument, "reason")
+	}
+	out := &epochsv1.EnrolOverMaximumResponse{}
+	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "EnrolOverMaximum", out, func(tx pgx.Tx, now time.Time) error {
+		l, err := lockOffering(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
+		if err != nil {
+			return err
+		}
+		taken, err := confirmed(ctx, tx, l.id)
+		if err != nil {
+			return err
+		}
+		if taken < l.max {
+			return status.Error(codes.FailedPrecondition, "not_full")
+		}
+		planID, err := planFor(ctx, tx, now, req.GetStudentId(), l.epoch)
+		if err != nil {
+			return err
+		}
+		enrolment, state, err := held(ctx, tx, planID, l.id)
+		if err != nil {
+			return err
+		}
+		if state == Confirmed {
+			return status.Error(codes.AlreadyExists, "enrolled")
+		}
+		// The warnings of the pick are kept as the badge: the school admin accepts them in the same step.
+		e, err := epochOf(ctx, tx, now, l.epoch)
+		if err != nil {
+			return err
+		}
+		rules, err := rulesFor(ctx, tx, req.GetStudentId(), l.module, e, catalog.Day(now))
+		if err != nil {
+			return err
+		}
+		clash, err := clashes(ctx, tx, planID, l.id)
+		if err != nil {
+			return err
+		}
+		warnings := append(warningsOf(rules, clash, false), WarnCapacity)
+		if enrolment == "" {
+			_, err = tx.Exec(ctx, `
+				INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, override_reason, override_by, override_at, created_at, updated_at)
+				VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $4::uuid, $6, $6, $6)`, planID, l.id, warnings, p.UserID, reason, now)
+		} else {
+			_, err = tx.Exec(ctx, `
+				UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
+				       draw_position = NULL, cancelled_at = NULL, cancel_reason = NULL, entered_by = $3::uuid, override_reason = $4,
+				       override_by = $3::uuid, override_at = $5, updated_at = $5, row_version = row_version + 1
+				WHERE enrolment_id = $1::uuid`, enrolment, warnings, p.UserID, reason, now)
+		}
+		if err != nil {
+			return err
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolledOverMaximum,
+			SubjectKind: audit.KindStudent, SubjectID: req.GetStudentId(), RelatedID: l.id, Field: "offering",
+			Before: fmt.Sprintf("%d / %d", taken, l.max), After: fmt.Sprintf("%s (%d / %d)", l.title, taken+1, l.max),
+			Reason: reason, Override: true}); err != nil {
+			return err
+		}
+		if err := a.tell(ctx, tx, p, now, req.GetStudentId(), outcomeOver, l); err != nil {
+			return err
+		}
+		out.Offering, err = a.roster(ctx, tx, p, now, l.id)
+		return err
+	})
+	if err != nil {
+		return nil, a.s.done("enrolling over the maximum", err)
+	}
+	return out, nil
+}
+
+// clashes tells whether another active enrolment of the plan overlaps the offering in real time.
+func clashes(ctx context.Context, tx pgx.Tx, planID, offeringID string) (bool, error) {
+	active, err := activeChoices(ctx, tx, planID)
+	if err != nil {
+		return false, err
+	}
+	me, err := choiceOf(ctx, tx, offeringID)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(active, func(m choice) bool {
+		return m.offeringID != offeringID && m.takes(me) && (m.status == Pending || m.status == Requested || m.status == Confirmed)
+	}), nil
+}
+
+// AddToWaitlist puts a student at the end of the waitlist of a drawn offering.
+func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWaitlistRequest) (*epochsv1.AddToWaitlistResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := forAdmin(p); err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetOfferingId()) || !isUUID(req.GetStudentId()) {
+		return nil, status.Error(codes.InvalidArgument, "offering_id")
+	}
+	out := &epochsv1.AddToWaitlistResponse{}
+	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "AddToWaitlist", out, func(tx pgx.Tx, now time.Time) error {
+		l, err := lockOffering(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
+		if err != nil {
+			return err
+		}
+		var ran bool
+		var last int
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid),
+			       coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`, l.id).Scan(&ran, &last); err != nil {
+			return err
+		}
+		if !ran {
+			return status.Error(codes.FailedPrecondition, "not_drawn")
+		}
+		planID, err := planFor(ctx, tx, now, req.GetStudentId(), l.epoch)
+		if err != nil {
+			return err
+		}
+		enrolment, state, err := held(ctx, tx, planID, l.id)
+		if err != nil {
+			return err
+		}
+		if state != "" && state != Cancelled && state != "REJECTED" {
+			return status.Error(codes.AlreadyExists, "enrolled")
+		}
+		if enrolment == "" {
+			_, err = tx.Exec(ctx, `
+				INSERT INTO enrolments (plan_id, offering_id, status, warnings, draw_position, entered_by, created_at, updated_at)
+				VALUES ($1::uuid, $2::uuid, 'WAITLISTED', '{}', $3, $4::uuid, $5, $5)`, planID, l.id, last+1, p.UserID, now)
+		} else {
+			_, err = tx.Exec(ctx, `
+				UPDATE enrolments SET status = 'WAITLISTED', warnings = '{}', trial = false, student_note = NULL, alternative_offering_id = NULL,
+				       draw_position = $2, cancelled_at = NULL, cancel_reason = NULL, entered_by = $3::uuid, updated_at = $4,
+				       row_version = row_version + 1
+				WHERE enrolment_id = $1::uuid`, enrolment, last+1, p.UserID, now)
+		}
+		if err != nil {
+			return err
+		}
+		if err := a.tell(ctx, tx, p, now, req.GetStudentId(), outcomeWaitlist, l); err != nil {
+			return err
+		}
+		out.Offering, err = a.roster(ctx, tx, p, now, l.id)
+		return err
+	})
+	if err != nil {
+		return nil, a.s.done("adding to the waitlist", err)
+	}
+	return out, nil
+}
+
+// tell writes the notice of the office's enrolment to everyone concerned (the student, her guardians
+// with custody or academic view, her coach, the offering's teachers; never the actor) and sends the
+// offering's live event to everyone who sees it.
+func (a *AdminService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, outcome string, l offeringLock) error {
+	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, l.id)
+	if err != nil {
+		return err
+	}
+	teachers, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	b := notify.NewBatch(p.UserID, now)
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: l.id,
+		Params: notify.Params{Before: outcome, After: l.title}}, append(circle, teachers...)...); err != nil {
+		return err
+	}
+	if err := b.Close(ctx, tx); err != nil {
+		return err
+	}
+	return offeringChanged(ctx, tx, now, l.id, l.module, l.epoch, l.personal, l.version)
+}

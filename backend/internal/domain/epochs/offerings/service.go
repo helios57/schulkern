@@ -969,6 +969,9 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 			out.Offerings = append(out.Offerings, r.offering)
 		}
 	}
+	if err := FillCounts(ctx, s.pool, out.Offerings); err != nil {
+		return nil, s.done("counting the enrolments", err)
+	}
 	return out, nil
 }
 

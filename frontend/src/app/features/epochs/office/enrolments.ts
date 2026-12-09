@@ -1,0 +1,59 @@
+import { Candidate } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import type { I18n, I18nKey } from '../../../core/i18n/i18n';
+import type { ChipTone } from '../../../ui/chip';
+import type { IconName } from '../../../ui/icon';
+
+/** The state of a limited offering in the overview: after the draw, before it, too few, or enough. */
+export interface PlacesState {
+  key: I18nKey;
+  params: Record<string, number>;
+  tone: ChipTone;
+  icon: IconName;
+  /** The meter's numbers: confirmed after the draw, else the requests, against the maximum. */
+  count: number;
+  max: number;
+}
+
+export function placesState(o: Offering): PlacesState {
+  const max = o.fields?.maxParticipants ?? 0;
+  const min = o.fields?.minParticipants ?? 0;
+  if (o.drawn) {
+    return {
+      key: 'epochs.enrol.state.drawn',
+      params: { n: o.enrolled, w: o.waitlisted },
+      tone: 'ok',
+      icon: 'check',
+      count: o.enrolled,
+      max,
+    };
+  }
+  const asked = o.enrolled + o.requested;
+  if (o.requested > max) {
+    return { key: 'epochs.catalog.hint.draw', params: {}, tone: 'accent', icon: 'clock', count: asked, max };
+  }
+  if (min > 0 && asked < min) {
+    return { key: 'epochs.catalog.hint.low', params: {}, tone: 'warn', icon: 'alert', count: asked, max };
+  }
+  return { key: 'epochs.enrol.state.enough', params: {}, tone: 'ok', icon: 'check', count: asked, max };
+}
+
+/** The meter's width in percent, at most 100. */
+export function percent(count: number, max: number): number {
+  return max > 0 ? Math.min(100, Math.round((100 * count) / max)) : 0;
+}
+
+/** "1 Regel" / "3 Regeln"; empty for none. */
+export function rulesText(i18n: I18n, n: number): string {
+  if (n <= 0) return '';
+  return i18n.t(n === 1 ? 'epochs.catalog.rules' : 'epochs.catalog.rules.many', { n });
+}
+
+/** A student in the picker: the name and class, and the place on the waitlist or the wait for a decision. */
+export function candidateText(i18n: I18n, c: Candidate): string {
+  const params = { name: c.name, class: c.className, n: c.waitlistPosition };
+  if (c.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED) return i18n.t('epochs.od.who.waitlisted', params);
+  if (c.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING) return i18n.t('epochs.od.who.pending', params);
+  return i18n.t('epochs.od.who.plain', params);
+}

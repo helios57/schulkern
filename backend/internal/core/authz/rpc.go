@@ -126,6 +126,12 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/SetAlternative":  ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":    ActionPlanBuild,
+	// The office's enrolments (slice 2B.6): the overview R secretary and ✓ school admin; adding to a waitlist
+	// and enrolling over the maximum the school admin alone (PROFILES §3).
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionEnrolmentsRead,
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": ActionEnrolmentsRead,
+	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         ActionEnrolmentsWrite,
+	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      ActionEnrolmentsWrite,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

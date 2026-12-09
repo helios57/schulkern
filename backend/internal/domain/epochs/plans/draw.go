@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -175,6 +177,13 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 			INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256)
 			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6) RETURNING draw_run_id::text`,
 			e.ID, o.id, now, len(order), places, hex.EncodeToString(sum.Sum(nil))).Scan(&run); err != nil {
+			return err
+		}
+		// One audit row per drawn offering: the offering and the counts, no names (UJ-02.S9).
+		won := min(places, len(order))
+		counts, _ := json.Marshal(map[string]any{"offering": o.title, "requests": len(order), "confirmed": won, "waitlisted": len(order) - won})
+		if err := audit.Append(ctx, tx, now, audit.Entry{Action: audit.DrawRun, SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID,
+			RelatedID: o.id, Field: "draw", After: string(counts)}); err != nil {
 			return err
 		}
 		for i, st := range order {

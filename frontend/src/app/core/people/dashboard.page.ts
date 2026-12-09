@@ -8,7 +8,7 @@ import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
-import { AuditText } from './audit-text';
+import { AuditText, drawn } from './audit-text';
 import { Text, zurichDay } from './labels';
 import { PeopleApi } from './people.api';
 import { RosterApi, problemKey } from './roster.api';
@@ -162,6 +162,10 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.moduleArchived', { module: entry.after });
       case 'MODULE_RESTORED':
         return this.i18n.t('people.trail.change.moduleRestored', { module: entry.after });
+      case 'DRAW_RUN':
+        return this.i18n.t('people.trail.change.drawRun', drawn(entry.after));
+      case 'ENROLLED_OVER_MAXIMUM':
+        return this.i18n.t('people.trail.change.enrolledOverMaximum', { offering: entry.after });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =

@@ -234,6 +234,15 @@ const ActionOfferingsRead Action = "epochs.offerings.read"
 // Coaches, the office and the school admin on behalf follow with their slices.
 const ActionPlanBuild Action = "epochs.plan.build"
 
+// ActionEnrolmentsRead is the office's enrolment overview and an offering's participants and waitlist
+// (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview; reminder", R secretary,
+// ✓ school admin.
+const ActionEnrolmentsRead Action = "epochs.enrolments.read"
+
+// ActionEnrolmentsWrite is adding a student to a waitlist and enrolling over the maximum: the row "Move,
+// add to the waitlist, enrol several students at once, …", the school admin alone.
+const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -264,6 +273,10 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionEnrolmentsRead:
+		return s.Roles&Office != 0
+	case ActionEnrolmentsWrite:
+		return s.Roles.Has(RoleSchoolAdmin)
 	}
 	return false
 }

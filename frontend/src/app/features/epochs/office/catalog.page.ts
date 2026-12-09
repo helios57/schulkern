@@ -28,6 +28,7 @@ import {
   subjectsOf,
   workloadText,
 } from './catalog';
+import { rulesText as rulesOf } from './enrolments';
 import { STATE_LOOK, rangeText } from './epochs';
 
 /**
@@ -63,6 +64,7 @@ export class CatalogPage {
   protected readonly enrolledText = (o: Offering) => enrolledText(this.i18n, o);
   protected readonly workloadText = (o: Offering) => workloadText(this.i18n, o);
   protected readonly stateLook = stateLook;
+  protected readonly rulesText = (o: Offering) => rulesOf(this.i18n, o.ruleCount);
   protected readonly hintLook = hintLook;
 
   /** The school admin authors; the secretary reads (PROFILES §3). */

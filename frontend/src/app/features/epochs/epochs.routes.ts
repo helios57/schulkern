@@ -7,6 +7,7 @@ import { adminOnly } from '../../core/settings/admin';
 import { SessionStore } from '../../core/rpc/session.store';
 import { EpochsApi } from './epochs.api';
 import { epochsDictionary } from './epochs.i18n';
+import { EnrolmentsApi } from './office/enrolments.api';
 import { ModulesApi } from './teacher/modules.api';
 import { modulesDictionary } from './teacher/modules.i18n';
 
@@ -26,12 +27,13 @@ const officeToCatalog: CanActivateFn = (route) =>
  * slice 2A.4 at /modules/:id/offer (board OfferingEdit), the school admin's epochs of the year of
  * slice 2A.1 (board Epochs), and the office of slice 2A.7: the offerings of an epoch at
  * /modules/catalog (board Catalog), one offering at /modules/offerings/:id (board OfferingDetail) and
- * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state).
+ * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state), and
+ * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6).
  */
 export const epochsRoutes: Routes = [
   {
     path: '',
-    providers: [EpochsApi, ModulesApi],
+    providers: [EpochsApi, ModulesApi, EnrolmentsApi],
     resolve: {
       texts: () => inject(I18n).register('epochs', epochsDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
@@ -48,6 +50,11 @@ export const epochsRoutes: Routes = [
         path: 'catalog',
         canMatch: [officeOnly],
         loadComponent: () => import('./office/catalog.page').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'enrolments',
+        canMatch: [officeOnly],
+        loadComponent: () => import('./office/enrolments.page').then((m) => m.EnrolmentsPage),
       },
       {
         path: 'offerings/:id',

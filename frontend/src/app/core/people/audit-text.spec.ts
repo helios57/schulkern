@@ -100,6 +100,21 @@ describe('the texts of the audit trail', () => {
     });
     expect(text.change(cancelled)).toBe('people.trail.change.offeringCancelled{"module":"Holzwerkstatt I"}');
     expect(text.action(cancelled)).toBe('people.trail.action.OFFERING_CANCELLED');
+    const draw = entry({
+      action: 'DRAW_RUN',
+      override: false,
+      after: '{"offering":"Robotik-Labor · G1","requests":11,"confirmed":8,"waitlisted":3}',
+    });
+    expect(text.change(draw)).toBe(
+      'people.trail.change.drawRun{"offering":"Robotik-Labor · G1","requests":11,"confirmed":8,"waitlisted":3}',
+    );
+    expect(text.action(draw)).toBe('people.trail.action.DRAW_RUN');
+    expect(text.change(entry({ action: 'DRAW_RUN', after: 'no json' }))).toBe(
+      'people.trail.change.drawRun{"offering":"no json","requests":0,"confirmed":0,"waitlisted":0}',
+    );
+    expect(text.change(entry({ action: 'ENROLLED_OVER_MAXIMUM', after: 'Robotik-Labor · G1 (9 / 8)' }))).toBe(
+      'people.trail.change.enrolledOverMaximum{"offering":"Robotik-Labor · G1 (9 / 8)"}',
+    );
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 
