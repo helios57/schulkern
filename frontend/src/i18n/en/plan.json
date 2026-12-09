@@ -169,5 +169,11 @@
   "rejected": "Rejected",
   "rejected.by": "{name}: “{comment}”",
   "rejected.plan": "Your plan is unchanged.",
-  "rejected.other": "Find another module"
+  "rejected.other": "Find another module",
+  "title.behalf": "Epoch plan of {name}",
+  "behalf.banner": "Plan of {name}, edited by {actor}. Every change carries the note “entered by {actor}”; {first} and the parents are informed.",
+  "enteredBy": "entered by {name}",
+  "sheet.behalf.decides": "You decide for {first} too: the enrolment is saved and accepted at once. Your comment is optional.",
+  "sheet.behalf.waits": "The enrolment is saved for {first} and waits for the decision of the teacher or the coach. Your comment is optional.",
+  "decidedBy": "Accepted by {name}{note}"
 }

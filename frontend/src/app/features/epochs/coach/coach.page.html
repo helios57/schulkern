@@ -341,9 +341,13 @@
           }
           <div class="sk-co-actions">
             <div class="sk-actions">
-              <a routerLink="/plan" class="sk-btn sk-btn--ghost sk-btn--flush" data-e2e="coach.enrol">{{
-                i18n.t('epochs.coach.enrol', { name: firstName() })
-              }}</a>
+              <a
+                routerLink="/plan"
+                [queryParams]="{ student: d.studentId }"
+                class="sk-btn sk-btn--ghost sk-btn--flush"
+                data-e2e="coach.enrol"
+                >{{ i18n.t('epochs.coach.enrol', { name: firstName() }) }}</a
+              >
             </div>
             <div class="sk-pin-bottom sk-co-pin" data-e2e="coach.actions">
               <div class="sk-sm" role="status" data-e2e="coach.status">{{ status() }}</div>

@@ -9,6 +9,9 @@
     <div class="sk-dc-who">
       <div class="sk-strong" data-e2e="decide.student">{{ item().studentName }}</div>
       <div class="sk-sm sk-muted" data-e2e="decide.who">{{ who() }}</div>
+      @if (waiting() && since()) {
+        <div class="sk-xs sk-muted" data-e2e="decide.since">{{ since() }}</div>
+      }
     </div>
     @if (waiting()) {
       <span skChip tone="warn" data-e2e="decide.state"><sk-icon name="alert" />{{ i18n.t(stateKey()) }}</span>
@@ -28,6 +31,11 @@
       <span skChip data-e2e="decide.trial">{{ i18n.t('epochs.decide.trial') }}</span>
     }
   </h3>
+  @if (item().enteredByName) {
+    <p class="sk-sm sk-m0" data-e2e="decide.entered">
+      {{ i18n.t('epochs.decide.entered', { name: item().enteredByName }) }}
+    </p>
+  }
   @for (line of why(); track $index) {
     <p class="sk-sm sk-m0" data-e2e="decide.why"><sk-icon name="alert" /> {{ line }}</p>
   }

@@ -231,7 +231,8 @@ const ActionOfferingsRead Action = "epochs.offerings.read"
 
 // ActionPlanBuild is planning an epoch (PlanService, slice 2B.1): the PROFILES §3 row "Epoch plan: build
 // and submit", ◐ guardians and ◐ own for the student; the service decides whose plan (the own one now).
-// Coaches, the office and the school admin on behalf follow with their slices.
+// Staff act on a student's behalf (slice 2C.3): the service decides whose plan (the student's coach, the
+// secretary, the school admin).
 const ActionPlanBuild Action = "epochs.plan.build"
 
 // ActionCoachPlans is the coach's work on her coachees' plans (CoachService, slice 2C.1): the PROFILES §3 row
@@ -281,7 +282,7 @@ func Allow(s Subject, action Action) bool {
 	case ActionModulesWrite:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
-		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionCoachPlans, ActionDecideEnrolment:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionOfferingsRead:

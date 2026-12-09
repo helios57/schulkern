@@ -38,6 +38,12 @@ const (
 	NoticeStaffOver           Key = "notice.staff_over"
 	NoticeStaffWaitlistOwn    Key = "notice.staff_waitlist_own"
 	NoticeStaffWaitlist       Key = "notice.staff_waitlist"
+	NoticeStaffBehalfOwn      Key = "notice.staff_behalf_own"
+	NoticeStaffBehalf         Key = "notice.staff_behalf"
+	NoticeStaffBehalfWaitOwn  Key = "notice.staff_behalf_wait_own"
+	NoticeStaffBehalfWait     Key = "notice.staff_behalf_wait"
+	NoticeStaffRemovedOwn     Key = "notice.staff_removed_own"
+	NoticeStaffRemoved        Key = "notice.staff_removed"
 	// A freed place went to the first waitlisted student (slice 2B.6): {student} and {module}.
 	NoticePromotedOwn Key = "notice.promoted_own"
 	NoticePromoted    Key = "notice.promoted"
@@ -95,6 +101,12 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffOver:              "{student} ist über das Maximum in «{module}» eingeschrieben worden.",
 		NoticeStaffWaitlistOwn:       "Du bist auf die Warteliste von «{module}» gesetzt worden.",
 		NoticeStaffWaitlist:          "{student} ist auf die Warteliste von «{module}» gesetzt worden.",
+		NoticeStaffBehalfOwn:         "{actor} hat dich in «{module}» eingeschrieben.",
+		NoticeStaffBehalf:            "{actor} hat {student} in «{module}» eingeschrieben.",
+		NoticeStaffBehalfWaitOwn:     "{actor} hat dich in «{module}» eingeschrieben. Die Einschreibung wartet auf Entscheid.",
+		NoticeStaffBehalfWait:        "{actor} hat {student} in «{module}» eingeschrieben. Die Einschreibung wartet auf Entscheid.",
+		NoticeStaffRemovedOwn:        "{actor} hat dich aus «{module}» abgemeldet.",
+		NoticeStaffRemoved:           "{actor} hat {student} aus «{module}» abgemeldet.",
 		NoticePromotedOwn:            "Du bist von der Warteliste in «{module}» nachgerückt.",
 		NoticePromoted:               "{student} ist von der Warteliste in «{module}» nachgerückt.",
 		NoticeTopicPlan:              "Epochenplan",
@@ -133,6 +145,12 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffOver:              "{student} a été inscrit à « {module} » au-delà du maximum.",
 		NoticeStaffWaitlistOwn:       "Tu as été mis sur la liste d'attente de « {module} ».",
 		NoticeStaffWaitlist:          "{student} a été mis sur la liste d'attente de « {module} ».",
+		NoticeStaffBehalfOwn:         "{actor} t'a inscrit à « {module} ».",
+		NoticeStaffBehalf:            "{actor} a inscrit {student} à « {module} ».",
+		NoticeStaffBehalfWaitOwn:     "{actor} t'a inscrit à « {module} ». L'inscription attend une décision.",
+		NoticeStaffBehalfWait:        "{actor} a inscrit {student} à « {module} ». L'inscription attend une décision.",
+		NoticeStaffRemovedOwn:        "{actor} t'a désinscrit de « {module} ».",
+		NoticeStaffRemoved:           "{actor} a désinscrit {student} de « {module} ».",
 		NoticePromotedOwn:            "Tu as obtenu une place dans « {module} » depuis la liste d'attente.",
 		NoticePromoted:               "{student} a obtenu une place dans « {module} » depuis la liste d'attente.",
 		NoticeTopicPlan:              "Plan d'époque",
@@ -171,6 +189,12 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffOver:              "{student} è stato iscritto a «{module}» oltre il massimo.",
 		NoticeStaffWaitlistOwn:       "Sei stato messo in lista d'attesa per «{module}».",
 		NoticeStaffWaitlist:          "{student} è stato messo in lista d'attesa per «{module}».",
+		NoticeStaffBehalfOwn:         "{actor} ti ha iscritto a «{module}».",
+		NoticeStaffBehalf:            "{actor} ha iscritto {student} a «{module}».",
+		NoticeStaffBehalfWaitOwn:     "{actor} ti ha iscritto a «{module}». L'iscrizione attende una decisione.",
+		NoticeStaffBehalfWait:        "{actor} ha iscritto {student} a «{module}». L'iscrizione attende una decisione.",
+		NoticeStaffRemovedOwn:        "{actor} ti ha cancellato da «{module}».",
+		NoticeStaffRemoved:           "{actor} ha cancellato {student} da «{module}».",
 		NoticePromotedOwn:            "Hai ottenuto un posto in «{module}» dalla lista d'attesa.",
 		NoticePromoted:               "{student} ha ottenuto un posto in «{module}» dalla lista d'attesa.",
 		NoticeTopicPlan:              "Piano dell'epoca",
@@ -209,6 +233,12 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffOver:              "{student} was enrolled in “{module}” over its maximum.",
 		NoticeStaffWaitlistOwn:       "You were put on the waitlist of “{module}”.",
 		NoticeStaffWaitlist:          "{student} was put on the waitlist of “{module}”.",
+		NoticeStaffBehalfOwn:         "{actor} enrolled you in “{module}”.",
+		NoticeStaffBehalf:            "{actor} enrolled {student} in “{module}”.",
+		NoticeStaffBehalfWaitOwn:     "{actor} enrolled you in “{module}”. The enrolment waits for a decision.",
+		NoticeStaffBehalfWait:        "{actor} enrolled {student} in “{module}”. The enrolment waits for a decision.",
+		NoticeStaffRemovedOwn:        "{actor} removed you from “{module}”.",
+		NoticeStaffRemoved:           "{actor} removed {student} from “{module}”.",
 		NoticePromotedOwn:            "You moved up from the waitlist into “{module}”.",
 		NoticePromoted:               "{student} moved up from the waitlist into “{module}”.",
 		NoticeTopicPlan:              "Epoch plan",

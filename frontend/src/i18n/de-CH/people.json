@@ -677,5 +677,10 @@
   "trail.change.drawRun": "Ziehung «{offering}»: {confirmed} Plätze vergeben, {waitlisted} auf der Warteliste ({requests} Anfragen)",
   "trail.change.enrolledOverMaximum": "Über das Maximum eingeschrieben: {offering}",
   "trail.action.PLAN_CONFIRMED_OVERRIDE": "Plan trotz zu wenig Wochenstunden bestätigt",
-  "trail.change.planConfirmedOverride": "Plan bestätigt mit {total} WS, Minimum {min} WS"
+  "trail.change.planConfirmedOverride": "Plan bestätigt mit {total} WS, Minimum {min} WS",
+  "trail.action.ENROLLED_ON_BEHALF": "Einschreibung im Namen",
+  "trail.action.REMOVED_ON_BEHALF": "Abmeldung im Namen",
+  "trail.change.enrolledOnBehalf": "Einschreibung im Namen: {offering}",
+  "trail.change.enrolledOnBehalfRejected": "Einschreibung im Namen trotz Zurückweisung: {offering}",
+  "trail.change.removedOnBehalf": "Abmeldung im Namen: {offering}"
 }

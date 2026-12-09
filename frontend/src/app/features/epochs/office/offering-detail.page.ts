@@ -3,7 +3,10 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GetOfferingEnrolmentsResponse } from '../../../../gen/schulkern/epochs/v1/enrolments';
-import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { EnrolmentStatus, PendingEnrolment } from '../../../../gen/schulkern/epochs/v1/plans';
+import { DecideApi } from '../decide/decide.api';
+import { DecisionCard } from '../decide/decision-card';
+import { DecisionList } from '../decide/decisions';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { numericDate, value } from '../../../core/people/labels';
@@ -25,7 +28,7 @@ import { candidateText, rulesText } from './enrolments';
  */
 @Component({
   selector: 'sk-offering-detail-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [RouterLink, Button, Chip, DecisionCard, Icon],
   templateUrl: './offering-detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +38,9 @@ export class OfferingDetailPage {
   private readonly api = inject(ModulesApi);
   private readonly enrolments = inject(EnrolmentsApi);
   private readonly session = inject(SessionStore);
+  private readonly decide = inject(DecideApi);
+  /** The enrolments waiting for the school admin's decision, and the ones decided on this page (slice 2C.3). */
+  protected readonly decisions = new DecisionList();
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
   protected readonly roster = signal<GetOfferingEnrolmentsResponse | null>(null);
@@ -58,6 +64,9 @@ export class OfferingDetailPage {
       this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED,
   );
 
+  protected readonly decided = computed(() =>
+    this.decisions.items().filter((i) => i.status !== EnrolmentStatus.ENROLMENT_STATUS_PENDING),
+  );
   protected readonly who = signal('');
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
@@ -101,11 +110,32 @@ export class OfferingDetailPage {
   private async load(): Promise<void> {
     try {
       this.roster.set(await this.enrolments.roster(this.id));
+      if (this.admin()) this.decisions.merge(await this.decide.pending('', this.id, ''));
       this.failed.set(false);
     } catch (error) {
       console.warn('the offering did not load', error);
       this.failed.set(true);
     }
+  }
+
+  /** "Karin Tobler (Schulleitung), 12.10.2026: «Mit Ben und seinem Coach besprochen»". */
+  protected decidedBy(item: PendingEnrolment): string {
+    const today = this.session.me()?.today;
+    const who = this.i18n.t('epochs.od.wait.by', {
+      name: item.decidedByName,
+      role: this.i18n.t('epochs.od.wait.role.admin'),
+      date: numericDate(today),
+    });
+    return item.decisionComment ? `${who}: «${item.decisionComment}»` : who;
+  }
+
+  protected decidedState(item: PendingEnrolment): string {
+    // An acceptance that left no free place still reads *Angenommen*: the waitlist is the place, not the verdict.
+    return this.i18n.t(
+      item.status === EnrolmentStatus.ENROLMENT_STATUS_REJECTED
+        ? 'epochs.decide.state.rejected'
+        : 'epochs.decide.state.accepted',
+    );
   }
 
   protected pick(id: string): void {

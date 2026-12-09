@@ -25,6 +25,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -112,49 +113,91 @@ func (s *Service) done(what string, err error) error {
 // requested ID it is the caller's own record. A guardian names the child: she reads the plan of every
 // child she is linked to (also information only) and changes the plan of a child without a login when
 // she has custody or academic view and the link is not information only (PROFILES §3, "Epoch plan: build
-// and submit"). Anyone else is PERMISSION_DENIED, as for a student who does not exist.
+// and submit"). Staff act on a student's behalf (slice 2C.3): the student's coach, the secretary and the
+// school admin; the answer says so (staff). Anyone else is PERMISSION_DENIED, as for a student who does
+// not exist.
 func studentFor(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, requested string) (id string, canAct bool, err error) {
+}, now time.Time, p session.Principal, requested string) (id string, canAct, staff bool, err error) {
 	if requested != "" && !isUUID(requested) {
-		return "", false, status.Error(codes.InvalidArgument, "student_id")
+		return "", false, false, status.Error(codes.InvalidArgument, "student_id")
 	}
 	err = db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&id)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", false, err
+		return "", false, false, err
 	}
 	if err == nil && (requested == "" || requested == id) {
-		return id, true, nil
+		return id, true, false, nil
 	}
 	if requested == "" {
-		return "", false, status.Error(codes.PermissionDenied, "student")
+		return "", false, false, status.Error(codes.PermissionDenied, "student")
 	}
 	rel, err := people.Relations(ctx, db, catalog.Day(now), p.UserID)
 	if err != nil {
-		return "", false, err
+		return "", false, false, err
 	}
 	if !rel.GuardianOf(requested) {
-		return "", false, status.Error(codes.PermissionDenied, "student")
+		ok, err := actsForStudent(ctx, db, now, p, requested)
+		if err != nil {
+			return "", false, false, err
+		}
+		if !ok {
+			return "", false, false, status.Error(codes.PermissionDenied, "student")
+		}
+		return requested, true, true, nil
 	}
 	var login bool
 	if err := db.QueryRow(ctx, `SELECT user_id IS NOT NULL FROM students WHERE student_id = $1::uuid`, requested).Scan(&login); err != nil {
-		return "", false, err
+		return "", false, false, err
 	}
-	return requested, rel.ActsFor(requested) && !login, nil
+	return requested, rel.ActsFor(requested) && !login, false, nil
 }
 
-// studentOf is studentFor for a call that changes the plan: a plan the caller may only read is
-// PERMISSION_DENIED.
+// actsForStudent tells whether staff may act on the student's behalf: the secretary and the school admin
+// for every student, a teacher for her coachees (PROFILES §3, "Epoch plan: build and submit").
+func actsForStudent(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, student string) (bool, error) {
+	var exists bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid)`, student).Scan(&exists); err != nil || !exists {
+		return false, err
+	}
+	if p.Roles&authz.Office != 0 {
+		return true, nil
+	}
+	if p.Roles.Has(authz.RoleTeacher) {
+		coach, err := coachOf(ctx, db, student, now)
+		return coach != "" && coach == p.UserID, err
+	}
+	return false, nil
+}
+
+// studentOf is studentFor for a call that changes the plan as the student or her guardian: a plan the
+// caller may only read, and staff acting for the student, are PERMISSION_DENIED (the calls that staff
+// make use actorOf).
 func studentOf(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }, now time.Time, p session.Principal, requested string) (string, error) {
-	id, canAct, err := studentFor(ctx, db, now, p, requested)
-	if err == nil && !canAct {
+	id, canAct, staff, err := studentFor(ctx, db, now, p, requested)
+	if err == nil && (!canAct || staff) {
 		return "", status.Error(codes.PermissionDenied, "student")
 	}
 	return id, err
+}
+
+// actorOf is studentFor for a call that changes the plan and that staff may make on the student's behalf
+// (enrol, withdraw, submit): the student, and whether staff act for her.
+func actorOf(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, requested string) (id string, staff bool, err error) {
+	id, canAct, staff, err := studentFor(ctx, db, now, p, requested)
+	if err == nil && !canAct {
+		return "", false, status.Error(codes.PermissionDenied, "student")
+	}
+	return id, staff, err
 }
 
 // readStudent is studentFor for a call that only reads.
@@ -162,7 +205,7 @@ func readStudent(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }, now time.Time, p session.Principal, requested string) (string, error) {
-	id, _, err := studentFor(ctx, db, now, p, requested)
+	id, _, _, err := studentFor(ctx, db, now, p, requested)
 	return id, err
 }
 
@@ -296,7 +339,7 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 		return nil, err
 	}
 	now := s.clock.Now()
-	student, canAct, err := studentFor(ctx, s.pool, now, p, req.GetStudentId())
+	student, canAct, staff, err := studentFor(ctx, s.pool, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
@@ -312,7 +355,30 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	if err != nil {
 		return nil, s.done("reading the coach", err)
 	}
-	return &epochsv1.GetPlanResponse{Plan: plan, CanAct: canAct, CoachName: coach}, nil
+	out := &epochsv1.GetPlanResponse{Plan: plan, CanAct: canAct, CoachName: coach, OnBehalf: staff}
+	if staff {
+		if err := s.pool.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, student).
+			Scan(&out.StudentName); err != nil {
+			return nil, s.done("reading the student", err)
+		}
+		if out.Decides, err = decidesFor(ctx, s.pool, now, p, student); err != nil {
+			return nil, s.done("reading the right to decide", err)
+		}
+	}
+	return out, nil
+}
+
+// decidesFor tells whether the caller may accept an enrolment of the student with a warning herself: the
+// school admin and the student's coach (the offering's teachers decide as well, which only the offering
+// tells).
+func decidesFor(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, student string) (bool, error) {
+	if p.Roles.Has(authz.RoleSchoolAdmin) {
+		return true, nil
+	}
+	coach, err := coachOf(ctx, db, student, now)
+	return coach != "" && coach == p.UserID, err
 }
 
 // planOf reads the plan; without a saved one it is a draft with the band a new plan would get.
@@ -351,7 +417,8 @@ func planOf(ctx context.Context, db interface {
 		       en.trial,
 		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
 		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
-		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), '')
+		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), '')
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
@@ -367,7 +434,7 @@ func planOf(ctx context.Context, db interface {
 		var ws int
 		var drawn, moved *bool
 		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
-			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
@@ -535,7 +602,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 	}
 	out := &epochsv1.EnrolResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Enrol", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
+		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -585,6 +652,14 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if err != nil {
 			return err
 		}
+		// Staff who may decide about this enrolment (the student's coach, the offering's teachers, the school
+		// admin) accept their own entry in the same call; the secretary's waits for them (slice 2C.3).
+		decider := false
+		if staff {
+			if decider, err = deciderOf(ctx, tx, now, p, student, req.GetOfferingId()); err != nil {
+				return err
+			}
+		}
 		active, err := activeChoices(ctx, tx, planID)
 		if err != nil {
 			return err
@@ -595,10 +670,16 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		}
 		remove := map[string]bool{}
 		replaced := req.GetReplaceEnrolmentId() == ""
+		revived := false
 		for _, m := range active {
 			switch {
 			case m.offeringID == req.GetOfferingId() && m.status == Rejected:
-				return status.Error(codes.FailedPrecondition, "rejected")
+				// A rejection stands for the student and her guardians; staff who decide enrol her again and the
+				// new entry takes the rejected one's place (ADR-23: an override, never a dead end).
+				if !decider {
+					return status.Error(codes.FailedPrecondition, "rejected")
+				}
+				revived = true
 			case m.offeringID == req.GetOfferingId():
 				// Picked already: the same answer again.
 				if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
@@ -671,10 +752,24 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 				return err
 			}
 		}
-		if err := s.changed(ctx, tx, p, now, planID, student, append(touched, req.GetOfferingId())...); err != nil {
+		if staff {
+			err = s.touched(ctx, tx, now, append(touched, req.GetOfferingId())...)
+		} else {
+			err = s.changed(ctx, tx, p, now, planID, student, append(touched, req.GetOfferingId())...)
+		}
+		if err != nil {
 			return err
 		}
 		state := stateOfPick(warnings, max)
+		// Staff who decide accept an entry with a warning in the same step (CONFIRMED, or REQUESTED before the
+		// draw of a limited offering; a trial holds no place).
+		acceptNow := decider && len(warnings) > 0
+		if acceptNow {
+			state = Requested
+			if req.GetTrial() || max == 0 {
+				state = Confirmed
+			}
+		}
 		// A removed enrolment that was accepted comes back accepted while its warnings are the same
 		// (the Rückgängig of a removal): the decision stays and the state is the one an acceptance has now.
 		var before []string
@@ -684,7 +779,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			Scan(&before, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		keep := accepted && len(warnings) > 0 && slices.Equal(before, warnings)
+		keep := !staff && accepted && len(warnings) > 0 && slices.Equal(before, warnings)
 		if keep {
 			state = Confirmed
 			if max > 0 && !req.GetTrial() {
@@ -692,9 +787,19 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			}
 		}
 		// A local: the command may run again after a deadlock, and every attempt starts from the request's note.
-		stored := note
+		stored, comment := note, ""
 		if state != Pending {
 			stored = ""
+		}
+		if acceptNow {
+			comment = note
+		}
+		enteredBy, decidedBy := "", ""
+		if staff {
+			enteredBy = p.UserID
+		}
+		if acceptNow {
+			decidedBy = p.UserID
 		}
 		// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
 		position := 0
@@ -713,16 +818,33 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, trial, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, $9, $9)
+			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, trial,
+			                        entered_by, decided_by, decided_at, decision_comment, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, NULLIF($11::text, '')::uuid,
+			        NULLIF($12::text, '')::uuid, CASE WHEN $12::text <> '' THEN $9::timestamptz END, NULLIF($13::text, ''), $9, $9)
 			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
 			       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
 			       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
-			       decided_by = CASE WHEN $10 THEN enrolments.decided_by END, decided_at = CASE WHEN $10 THEN enrolments.decided_at END,
-			       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment END,
+			       entered_by = EXCLUDED.entered_by,
+			       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
+			       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
+			       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment ELSE EXCLUDED.decision_comment END,
 			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
-			planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep); err != nil {
+			planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep,
+			enteredBy, decidedBy, comment); err != nil {
 			return err
+		}
+		if staff {
+			var cancelled []string
+			for _, m := range active {
+				if remove[m.id] {
+					cancelled = append(cancelled, m.offeringID)
+				}
+			}
+			if err := s.onBehalf(ctx, tx, p, now, student, req.GetOfferingId(), cancelled, behalfEntry{
+				pending: state == Pending, warned: acceptNow, comment: comment, revived: revived}); err != nil {
+				return err
+			}
 		}
 		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
 			return err
@@ -751,7 +873,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 	}
 	out := &epochsv1.WithdrawResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Withdraw", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
+		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -799,7 +921,14 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 				return err
 			}
 		}
-		if err := s.changed(ctx, tx, p, now, planID, student, offeringID); err != nil {
+		if staff {
+			if err := s.touched(ctx, tx, now, offeringID); err != nil {
+				return err
+			}
+			if err := s.onBehalfRemoved(ctx, tx, p, now, student, offeringID); err != nil {
+				return err
+			}
+		} else if err := s.changed(ctx, tx, p, now, planID, student, offeringID); err != nil {
 			return err
 		}
 		out.Plan, err = planOf(ctx, tx, student, epochID)

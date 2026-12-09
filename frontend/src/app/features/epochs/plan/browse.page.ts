@@ -96,7 +96,7 @@ interface Card {
 })
 export class BrowsePage {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(PlanApi);
+  protected readonly api = inject(PlanApi);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);

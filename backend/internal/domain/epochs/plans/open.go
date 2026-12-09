@@ -107,7 +107,7 @@ func DrawRenderers() map[string]notify.Renderer {
 			} else if v.Student.Sight.Guardian {
 				name = v.Student.FirstName
 			}
-			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "alt": v.Params.Message}), true
+			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "alt": v.Params.Message, "actor": v.Params.Message}), true
 		}
 	}
 	result := map[string]func(l i18n.Locale, v notify.View) (string, bool){
@@ -118,6 +118,10 @@ func DrawRenderers() map[string]notify.Renderer {
 	staff := map[string][2]i18n.Key{
 		outcomeOver:     {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},
 		outcomeWaitlist: {i18n.NoticeStaffWaitlistOwn, i18n.NoticeStaffWaitlist},
+
+		outcomeBehalf:        {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
+		outcomeBehalfPending: {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
+		outcomeBehalfRemoved: {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
 	}
 	return map[string]notify.Renderer{
 		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {

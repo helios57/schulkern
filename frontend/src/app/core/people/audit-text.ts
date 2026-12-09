@@ -77,6 +77,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   MODULE_RESTORED: 'people.trail.action.MODULE_RESTORED',
   DRAW_RUN: 'people.trail.action.DRAW_RUN',
   ENROLLED_OVER_MAXIMUM: 'people.trail.action.ENROLLED_OVER_MAXIMUM',
+  ENROLLED_ON_BEHALF: 'people.trail.action.ENROLLED_ON_BEHALF',
+  REMOVED_ON_BEHALF: 'people.trail.action.REMOVED_ON_BEHALF',
   PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
 };
 
@@ -389,6 +391,15 @@ export class AuditText {
         return this.i18n.t('people.trail.change.drawRun', drawn(entry.after));
       case 'ENROLLED_OVER_MAXIMUM':
         return this.i18n.t('people.trail.change.enrolledOverMaximum', { offering: entry.after });
+      case 'ENROLLED_ON_BEHALF':
+        return this.i18n.t(
+          entry.before === 'REJECTED'
+            ? 'people.trail.change.enrolledOnBehalfRejected'
+            : 'people.trail.change.enrolledOnBehalf',
+          { offering: entry.after },
+        );
+      case 'REMOVED_ON_BEHALF':
+        return this.i18n.t('people.trail.change.removedOnBehalf', { offering: entry.before });
       case 'PLAN_CONFIRMED_OVERRIDE':
         return this.i18n.t('people.trail.change.planConfirmedOverride', {
           total: this.decimal(entry.before),

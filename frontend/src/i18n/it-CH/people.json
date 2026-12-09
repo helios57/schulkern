@@ -677,5 +677,10 @@
   "trail.change.drawRun": "Sorteggio «{offering}»: {confirmed} posti assegnati, {waitlisted} in lista d'attesa ({requests} richieste)",
   "trail.change.enrolledOverMaximum": "Iscritto oltre il massimo: {offering}",
   "trail.action.PLAN_CONFIRMED_OVERRIDE": "Piano confermato nonostante poche ore",
-  "trail.change.planConfirmedOverride": "Piano confermato con {total} OS, minimo {min} OS"
+  "trail.change.planConfirmedOverride": "Piano confermato con {total} OS, minimo {min} OS",
+  "trail.action.ENROLLED_ON_BEHALF": "Iscrizione a nome dell'allievo",
+  "trail.action.REMOVED_ON_BEHALF": "Cancellazione a nome dell'allievo",
+  "trail.change.enrolledOnBehalf": "Iscrizione a nome dell'allievo: {offering}",
+  "trail.change.enrolledOnBehalfRejected": "Iscrizione a nome dell'allievo nonostante il rifiuto: {offering}",
+  "trail.change.removedOnBehalf": "Cancellazione a nome dell'allievo: {offering}"
 }

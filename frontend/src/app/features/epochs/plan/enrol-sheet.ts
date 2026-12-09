@@ -33,7 +33,7 @@ export const NOTE_MAX = 500;
           </ul>
         }
         <p class="sk-sm sk-m0" data-e2e="plan.sheet.intro">
-          {{ i18n.t(trial() ? 'plan.sheet.trial.intro' : 'plan.sheet.intro') }}
+          {{ intro() || i18n.t(trial() ? 'plan.sheet.trial.intro' : 'plan.sheet.intro') }}
         </p>
         <div class="sk-field">
           <label class="sk-label" for="enrol-note">{{ i18n.t('plan.sheet.note') }}</label>
@@ -75,6 +75,8 @@ export class EnrolSheet {
   readonly busy = input(false);
   /** The sheet of a trial (*Schnuppern*, slice 2B.8): its own texts. */
   readonly trial = input(false);
+  /** Staff enrol on the student's behalf (slice 2C.3): what happens with the entry, instead of the student's text. */
+  readonly intro = input('');
   protected readonly note = signal('');
   protected typed(event: Event): void {
     this.note.set((event.target as HTMLTextAreaElement).value);

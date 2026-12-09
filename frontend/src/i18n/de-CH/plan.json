@@ -169,5 +169,11 @@
   "rejected": "Zurückgewiesen",
   "rejected.by": "{name}: «{comment}»",
   "rejected.plan": "Dein Plan ist unverändert.",
-  "rejected.other": "Anderes Modul suchen"
+  "rejected.other": "Anderes Modul suchen",
+  "title.behalf": "Epochenplan von {name}",
+  "behalf.banner": "Plan von {name}, bearbeitet durch {actor}. Jede Änderung trägt den Vermerk «eingetragen von {actor}»; {first} und die Eltern werden informiert.",
+  "enteredBy": "eingetragen von {name}",
+  "sheet.behalf.decides": "Du entscheidest für {first} mit: Die Einschreibung wird gespeichert und gilt sofort als angenommen. Dein Kommentar ist freiwillig.",
+  "sheet.behalf.waits": "Die Einschreibung wird für {first} gespeichert und wartet auf den Entscheid der Lehrperson oder des Coachs. Dein Kommentar ist freiwillig.",
+  "decidedBy": "Angenommen von {name}{note}"
 }

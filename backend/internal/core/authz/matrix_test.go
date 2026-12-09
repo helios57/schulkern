@@ -321,8 +321,8 @@ func TestMatrix_everyRPCTimesEveryPersona(t *testing.T) {
 }
 
 // planBuilders is the row "Epoch plan: build and submit" for the planner's RPCs: UP-01 (guardian) and
-// UP-03 (student); the staff on behalf follow with their slices.
+// UP-03 (student); on a student's behalf UP-04 (own coachees, the service decides), UP-09 and UP-12.
 var planBuilders = map[string]bool{
-	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
-	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }

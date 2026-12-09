@@ -677,5 +677,10 @@
   "trail.change.drawRun": "Tirage « {offering} » : {confirmed} places attribuées, {waitlisted} sur la liste d'attente ({requests} demandes)",
   "trail.change.enrolledOverMaximum": "Inscrit au-delà du maximum : {offering}",
   "trail.action.PLAN_CONFIRMED_OVERRIDE": "Plan confirmé malgré trop peu d'heures",
-  "trail.change.planConfirmedOverride": "Plan confirmé avec {total} HS, minimum {min} HS"
+  "trail.change.planConfirmedOverride": "Plan confirmé avec {total} HS, minimum {min} HS",
+  "trail.action.ENROLLED_ON_BEHALF": "Inscription au nom de l'élève",
+  "trail.action.REMOVED_ON_BEHALF": "Désinscription au nom de l'élève",
+  "trail.change.enrolledOnBehalf": "Inscription au nom de l'élève : {offering}",
+  "trail.change.enrolledOnBehalfRejected": "Inscription au nom de l'élève malgré le refus : {offering}",
+  "trail.change.removedOnBehalf": "Désinscription au nom de l'élève : {offering}"
 }

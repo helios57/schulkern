@@ -169,5 +169,11 @@
   "rejected": "Rifiutata",
   "rejected.by": "{name}: «{comment}»",
   "rejected.plan": "Il tuo piano è invariato.",
-  "rejected.other": "Cercare un altro modulo"
+  "rejected.other": "Cercare un altro modulo",
+  "title.behalf": "Piano d'epoca di {name}",
+  "behalf.banner": "Piano di {name}, modificato da {actor}. Ogni modifica porta la nota «iscritto da {actor}»; {first} e i genitori vengono informati.",
+  "enteredBy": "iscritto da {name}",
+  "sheet.behalf.decides": "Decidi anche per {first}: l'iscrizione viene salvata e accettata subito. Il tuo commento è facoltativo.",
+  "sheet.behalf.waits": "L'iscrizione viene salvata per {first} e attende la decisione dell'insegnante o del coach. Il tuo commento è facoltativo.",
+  "decidedBy": "Accettato da {name}{note}"
 }

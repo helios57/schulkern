@@ -6,7 +6,9 @@
     <h1 class="sk-h1 sk-vh-phone">{{ i18n.t('plan.search.title') }}</h1>
   </div>
   <nav class="sk-seg" [attr.aria-label]="i18n.t('plan.nav.label')">
-    <a routerLink="/plan" data-e2e="browse.nav.week">{{ i18n.t('plan.nav.week') }}</a>
+    <a routerLink="/plan" [queryParams]="api.behalf() ? { student: api.behalf() } : null" data-e2e="browse.nav.week">{{
+      i18n.t('plan.nav.week')
+    }}</a>
     <a routerLink="/plan/search" aria-current="page" data-e2e="browse.nav.search">{{ i18n.t('plan.nav.search') }}</a>
   </nav>
 </header>

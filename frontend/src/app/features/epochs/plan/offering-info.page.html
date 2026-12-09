@@ -274,9 +274,13 @@
         }
         @if (i.enrolment) {
           <div class="sk-actions">
-            <a routerLink="/plan" class="sk-btn sk-btn--primary" data-e2e="info.toPlan">{{
-              i18n.t('plan.info.toPlan')
-            }}</a>
+            <a
+              routerLink="/plan"
+              [queryParams]="api.behalf() ? { student: api.behalf() } : null"
+              class="sk-btn sk-btn--primary"
+              data-e2e="info.toPlan"
+              >{{ i18n.t('plan.info.toPlan') }}</a
+            >
             @if (canPick()) {
               <button type="button" class="sk-btn" [disabled]="busy()" (click)="remove()" data-e2e="info.remove">
                 {{ i18n.t('plan.info.remove') }}

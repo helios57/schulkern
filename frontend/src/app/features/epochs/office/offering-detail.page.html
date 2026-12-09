@@ -89,6 +89,44 @@
     </section>
   }
 
+  @if (admin()) {
+    <section class="sk-vstack" aria-labelledby="od-wait-title" data-e2e="offeringDetail.waiting">
+      <div class="sk-cluster">
+        <h2 class="sk-h3" id="od-wait-title">{{ i18n.t('epochs.od.wait.title') }}</h2>
+        <span skChip tone="accent" data-e2e="offeringDetail.waiting.count">{{ decisions.waiting() }}</span>
+      </div>
+      <p class="sk-sm sk-muted">{{ i18n.t('epochs.od.wait.note') }}</p>
+      @if (decisions.waiting() === 0) {
+        <p class="sk-sm" role="status" data-e2e="offeringDetail.waiting.none">{{ i18n.t('epochs.od.wait.none') }}</p>
+      }
+      @for (item of decisions.items(); track item.enrolmentId) {
+        @if (item.status === Status.ENROLMENT_STATUS_PENDING) {
+          <sk-decision-card [item]="item" (decided)="decisions.decided($event)" />
+        }
+      }
+      @if (decided().length > 0) {
+        <h3 class="sk-over">{{ i18n.t('epochs.od.wait.decided') }}</h3>
+        @for (item of decided(); track item.enrolmentId) {
+          <div class="sk-row" data-e2e="offeringDetail.decided">
+            <span class="sk-vstack">
+              <span
+                ><span class="sk-strong" data-e2e="offeringDetail.decided.name">{{ item.studentName }}</span>
+                <span class="sk-xs sk-muted"> · {{ item.className }}</span></span
+              >
+              <span class="sk-sm" data-e2e="offeringDetail.decided.by">{{ decidedBy(item) }}</span>
+            </span>
+            <span
+              skChip
+              [tone]="item.status === Status.ENROLMENT_STATUS_REJECTED ? 'danger' : 'ok'"
+              data-e2e="offeringDetail.decided.state"
+              >{{ decidedState(item) }}</span
+            >
+          </div>
+        }
+      }
+    </section>
+  }
+
   <section class="sk-vstack" aria-labelledby="od-part-title">
     <h2 class="sk-h3" id="od-part-title">{{ i18n.t('epochs.od.participants') }}</h2>
     @if (roster()!.participants.length > 0) {

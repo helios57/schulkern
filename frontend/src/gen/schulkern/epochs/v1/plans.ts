@@ -210,6 +210,11 @@ export interface Enrolment {
    */
   decisionComment: string;
   decidedByName: string;
+  /**
+   * Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
+   * or a guardian picked it.
+   */
+  enteredByName: string;
 }
 
 export interface Plan {
@@ -257,6 +262,18 @@ export interface GetPlanResponse {
   canAct: boolean;
   /** The coach of the student ("" for none), who confirms the plan. */
   coachName: string;
+  /**
+   * Staff act for the student (the coach, the office; slice 2C.3): `can_act` is true, every change carries
+   * the mark *eingetragen von* and the student's family is told.
+   */
+  onBehalf: boolean;
+  /** The student's name, for the banner of the acting-for state. */
+  studentName: string;
+  /**
+   * The caller may accept an enrolment with a warning in the same step (the student's coach, the school
+   * admin): her own entry is not saved as PENDING.
+   */
+  decides: boolean;
 }
 
 /**
@@ -508,6 +525,12 @@ export interface PendingEnrolment {
   decidedByName: string;
   /** The place on the waitlist when WAITLISTED. */
   waitlistPosition: number;
+  /** The day the enrolment started to wait (slice 2C.3, *Wartet seit*). */
+  waitingSince:
+    | LocalDate
+    | undefined;
+  /** Entered by staff on the student's behalf; empty when the student or a guardian picked it. */
+  enteredByName: string;
 }
 
 export interface ListPendingEnrolmentsRequest {
@@ -922,6 +945,7 @@ function createBaseEnrolment(): Enrolment {
     trial: false,
     decisionComment: "",
     decidedByName: "",
+    enteredByName: "",
   };
 }
 
@@ -962,6 +986,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     if (message.decidedByName !== "") {
       writer.uint32(98).string(message.decidedByName);
+    }
+    if (message.enteredByName !== "") {
+      writer.uint32(106).string(message.enteredByName);
     }
     return writer;
   },
@@ -1075,6 +1102,14 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.decidedByName = reader.string();
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.enteredByName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1129,6 +1164,11 @@ export const Enrolment: MessageFns<Enrolment> = {
         : isSet(object.decided_by_name)
         ? globalThis.String(object.decided_by_name)
         : "",
+      enteredByName: isSet(object.enteredByName)
+        ? globalThis.String(object.enteredByName)
+        : isSet(object.entered_by_name)
+        ? globalThis.String(object.entered_by_name)
+        : "",
     };
   },
 
@@ -1170,6 +1210,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.decidedByName !== "") {
       obj.decidedByName = message.decidedByName;
     }
+    if (message.enteredByName !== "") {
+      obj.enteredByName = message.enteredByName;
+    }
     return obj;
   },
 
@@ -1190,6 +1233,7 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.trial = object.trial ?? false;
     message.decisionComment = object.decisionComment ?? "";
     message.decidedByName = object.decidedByName ?? "";
+    message.enteredByName = object.enteredByName ?? "";
     return message;
   },
 };
@@ -1639,7 +1683,7 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
 };
 
 function createBaseGetPlanResponse(): GetPlanResponse {
-  return { plan: undefined, canAct: false, coachName: "" };
+  return { plan: undefined, canAct: false, coachName: "", onBehalf: false, studentName: "", decides: false };
 }
 
 export const GetPlanResponse: MessageFns<GetPlanResponse> = {
@@ -1652,6 +1696,15 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     }
     if (message.coachName !== "") {
       writer.uint32(26).string(message.coachName);
+    }
+    if (message.onBehalf !== false) {
+      writer.uint32(32).bool(message.onBehalf);
+    }
+    if (message.studentName !== "") {
+      writer.uint32(42).string(message.studentName);
+    }
+    if (message.decides !== false) {
+      writer.uint32(48).bool(message.decides);
     }
     return writer;
   },
@@ -1693,6 +1746,30 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
             message.coachName = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.onBehalf = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.studentName = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.decides = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1718,6 +1795,17 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
         : isSet(object.coach_name)
         ? globalThis.String(object.coach_name)
         : "",
+      onBehalf: isSet(object.onBehalf)
+        ? globalThis.Boolean(object.onBehalf)
+        : isSet(object.on_behalf)
+        ? globalThis.Boolean(object.on_behalf)
+        : false,
+      studentName: isSet(object.studentName)
+        ? globalThis.String(object.studentName)
+        : isSet(object.student_name)
+        ? globalThis.String(object.student_name)
+        : "",
+      decides: isSet(object.decides) ? globalThis.Boolean(object.decides) : false,
     };
   },
 
@@ -1732,6 +1820,15 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     if (message.coachName !== "") {
       obj.coachName = message.coachName;
     }
+    if (message.onBehalf !== false) {
+      obj.onBehalf = message.onBehalf;
+    }
+    if (message.studentName !== "") {
+      obj.studentName = message.studentName;
+    }
+    if (message.decides !== false) {
+      obj.decides = message.decides;
+    }
     return obj;
   },
 
@@ -1743,6 +1840,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.canAct = object.canAct ?? false;
     message.coachName = object.coachName ?? "";
+    message.onBehalf = object.onBehalf ?? false;
+    message.studentName = object.studentName ?? "";
+    message.decides = object.decides ?? false;
     return message;
   },
 };
@@ -4178,6 +4278,8 @@ function createBasePendingEnrolment(): PendingEnrolment {
     decisionComment: "",
     decidedByName: "",
     waitlistPosition: 0,
+    waitingSince: undefined,
+    enteredByName: "",
   };
 }
 
@@ -4239,6 +4341,12 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     }
     if (message.waitlistPosition !== 0) {
       writer.uint32(152).int32(message.waitlistPosition);
+    }
+    if (message.waitingSince !== undefined) {
+      LocalDate.encode(message.waitingSince, writer.uint32(162).fork()).join();
+    }
+    if (message.enteredByName !== "") {
+      writer.uint32(170).string(message.enteredByName);
     }
     return writer;
   },
@@ -4408,6 +4516,22 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
             message.waitlistPosition = reader.int32();
             continue;
           }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.waitingSince = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.enteredByName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4501,6 +4625,16 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
         : isSet(object.waitlist_position)
         ? globalThis.Number(object.waitlist_position)
         : 0,
+      waitingSince: isSet(object.waitingSince)
+        ? LocalDate.fromJSON(object.waitingSince)
+        : isSet(object.waiting_since)
+        ? LocalDate.fromJSON(object.waiting_since)
+        : undefined,
+      enteredByName: isSet(object.enteredByName)
+        ? globalThis.String(object.enteredByName)
+        : isSet(object.entered_by_name)
+        ? globalThis.String(object.entered_by_name)
+        : "",
     };
   },
 
@@ -4563,6 +4697,12 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     if (message.waitlistPosition !== 0) {
       obj.waitlistPosition = Math.round(message.waitlistPosition);
     }
+    if (message.waitingSince !== undefined) {
+      obj.waitingSince = LocalDate.toJSON(message.waitingSince);
+    }
+    if (message.enteredByName !== "") {
+      obj.enteredByName = message.enteredByName;
+    }
     return obj;
   },
 
@@ -4590,6 +4730,10 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     message.decisionComment = object.decisionComment ?? "";
     message.decidedByName = object.decidedByName ?? "";
     message.waitlistPosition = object.waitlistPosition ?? 0;
+    message.waitingSince = (object.waitingSince !== undefined && object.waitingSince !== null)
+      ? LocalDate.fromPartial(object.waitingSince)
+      : undefined;
+    message.enteredByName = object.enteredByName ?? "";
     return message;
   },
 };

@@ -1,0 +1,147 @@
+package plans
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// Enrolling on a student's behalf (slice 2C.3; REQ-CUST-ACAD-008, REQ-CUST-ACAD-009, REQ-CUST-GOV-015;
+// UJ-16.S6, S25, UJ-17.S36, E27; DATA-MODEL §4, "Pending and decision"; PROFILES §3, "Epoch plan: build and
+// submit", "Changes and who is informed"): the student's coach, the secretary and the school admin enrol,
+// remove and submit for a student. Every change is marked (`entered_by`), audited and told to the
+// student's circle and the offering's teachers; it leaves the state of the plan as it is. Staff who may
+// decide (the coach, the offering's teachers, the school admin) accept their own entry with a warning in
+// the same call; the secretary's waits as PENDING for them.
+
+// The outcomes of the notice KindStaffEnrolment (Params.Before) that staff on behalf write; Params.After is
+// the offering's title, Params.Message the name of the person who acted.
+const (
+	outcomeBehalf        = "behalf"
+	outcomeBehalfPending = "behalf_pending"
+	outcomeBehalfRemoved = "behalf_removed"
+)
+
+// deciderOf tells whether the caller may decide about an enrolment of the student in the offering: the school
+// admin, the student's coach and a teacher of the offering.
+func deciderOf(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, student, offering string) (bool, error) {
+	if ok, err := decidesFor(ctx, db, now, p, student); err != nil || ok {
+		return ok, err
+	}
+	var teaches bool
+	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid)`,
+		offering, p.UserID).Scan(&teaches)
+	return teaches, err
+}
+
+// behalfEntry is what the audit row and the notice of an entry on behalf say.
+type behalfEntry struct {
+	// pending: the entry waits for a decider (the secretary's).
+	pending bool
+	// warned: a decider accepted an entry with a warning in the same step (an override with her comment).
+	warned  bool
+	comment string
+	// revived: the entry replaced a rejected one.
+	revived bool
+}
+
+// titleOf is the title of an offering with its group label.
+func titleOf(ctx context.Context, tx pgx.Tx, offering string) (title string, err error) {
+	err = tx.QueryRow(ctx, `SELECT m.title || coalesce(' · ' || o.group_label, '') FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		WHERE o.offering_id = $1::uuid`, offering).Scan(&title)
+	return title, err
+}
+
+// onBehalf writes the audit row and the notices of an enrolment staff made for a student, and of the
+// enrolments it replaced.
+func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, replaced []string, e behalfEntry) error {
+	title, err := titleOf(ctx, tx, offering)
+	if err != nil {
+		return err
+	}
+	before := ""
+	if e.revived {
+		before = Rejected
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolledOnBehalf,
+		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offering, Field: "offering", Before: before, After: title,
+		Reason: e.comment, Override: e.warned}); err != nil {
+		return err
+	}
+	outcome := outcomeBehalf
+	if e.pending {
+		outcome = outcomeBehalfPending
+	}
+	if err := s.tellBehalf(ctx, tx, p, now, student, offering, title, outcome); err != nil {
+		return err
+	}
+	for _, id := range replaced {
+		if err := s.onBehalfRemoved(ctx, tx, p, now, student, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// onBehalfRemoved writes the audit row and the notices of an enrolment staff removed for a student.
+func (s *Service) onBehalfRemoved(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string) error {
+	title, err := titleOf(ctx, tx, offering)
+	if err != nil {
+		return err
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.RemovedOnBehalf,
+		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offering, Field: "offering", Before: title}); err != nil {
+		return err
+	}
+	return s.tellBehalf(ctx, tx, p, now, student, offering, title, outcomeBehalfRemoved)
+}
+
+// tellBehalf writes the notice to the student's circle (herself, her guardians with custody or academic
+// view and not information only, her coach) and the offering's teachers, never to the actor, and sends the
+// live event of the plan to them and the office.
+func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, title, outcome string) error {
+	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, offering)
+	if err != nil {
+		return err
+	}
+	teachers, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	var actor string
+	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&actor); err != nil {
+		return err
+	}
+	everyone := append(circle, teachers...)
+	b := notify.NewBatch(p.UserID, now)
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering,
+		Params: notify.Params{Before: outcome, After: title, Message: actor}}, everyone...); err != nil {
+		return err
+	}
+	if err := b.Close(ctx, tx); err != nil {
+		return err
+	}
+	scopes := []string{events.ScopeOffice}
+	for _, u := range everyone {
+		if sc := events.UserScope(u); !contains(scopes, sc) {
+			scopes = append(scopes, sc)
+		}
+	}
+	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
+}

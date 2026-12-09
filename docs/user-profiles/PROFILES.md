@@ -44,7 +44,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Report / cancel absence | ◐ | – | – | ◐ roll call | ◐ roll call | ✓ proxy | – | – | – | – | ✓ | – | – | – |
 | Request leave / decide leave | ◐ request | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
-| Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
+| Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees; accepts her own entry) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
 | Confirm an epoch plan, send it back, set the target band | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / decide | ◐ propose (children without login) | – | ◐ propose own | ◐ decide (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |

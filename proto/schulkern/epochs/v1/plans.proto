@@ -157,6 +157,9 @@ message Enrolment {
   // for an enrolment nobody decided.
   string decision_comment = 11;
   string decided_by_name = 12;
+  // Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
+  // or a guardian picked it.
+  string entered_by_name = 13;
 }
 
 message Plan {
@@ -198,6 +201,14 @@ message GetPlanResponse {
   bool can_act = 2;
   // The coach of the student ("" for none), who confirms the plan.
   string coach_name = 3;
+  // Staff act for the student (the coach, the office; slice 2C.3): `can_act` is true, every change carries
+  // the mark *eingetragen von* and the student's family is told.
+  bool on_behalf = 4;
+  // The student's name, for the banner of the acting-for state.
+  string student_name = 5;
+  // The caller may accept an enrolment with a warning in the same step (the student's coach, the school
+  // admin): her own entry is not saved as PENDING.
+  bool decides = 6;
 }
 
 // The live event of a plan that was submitted or returned to a draft (scope: the office; the type is
@@ -415,6 +426,10 @@ message PendingEnrolment {
   string decided_by_name = 18;
   // The place on the waitlist when WAITLISTED.
   int32 waitlist_position = 19;
+  // The day the enrolment started to wait (slice 2C.3, *Wartet seit*).
+  schulkern.common.v1.LocalDate waiting_since = 20;
+  // Entered by staff on the student's behalf; empty when the student or a guardian picked it.
+  string entered_by_name = 21;
 }
 
 message ListPendingEnrolmentsRequest {

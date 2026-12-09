@@ -38,6 +38,11 @@ export class PlanApi {
    * The children come from the family service once per visit (slice 2B.7; UJ-15.E5).
    */
   readonly child = signal('');
+  /**
+   * The student staff act for (the coach, the office; slice 2C.3): every call names her like a guardian's
+   * child. Empty for the caller's own plan or a guardian's children.
+   */
+  readonly behalf = signal('');
   readonly children = signal<readonly MyChild[]>([]);
   private childrenLoaded = false;
   /** The query of the last search list, so the way back from the planner keeps the filters. */
@@ -60,9 +65,21 @@ export class PlanApi {
     });
   }
 
+  /** Acts for a student (a staff member's `?student=`); an empty ID goes back to the caller's own plan. */
+  actFor(studentId: string): void {
+    if (studentId) {
+      this.behalf.set(studentId);
+      this.child.set(studentId);
+    } else if (this.behalf()) {
+      this.behalf.set('');
+      this.child.set('');
+      this.childrenLoaded = false;
+    }
+  }
+
   /** Loads the guardian's children once; a guardian starts with the first one. */
   async ensureChildren(): Promise<void> {
-    if (this.childrenLoaded) return;
+    if (this.childrenLoaded || this.behalf()) return;
     try {
       const answer = await firstValueFrom(
         this.transport.request(FamilyServiceDefinition, FamilyServiceDefinition.methods.listMyChildren, {}),

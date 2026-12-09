@@ -154,10 +154,10 @@
 
 ### `UJ-17.S35` — The Office Decides a Pending Enrolment
 1. **Action:** Ben Kaufmann (6th grade) waits for a decision on *Robotik-Labor · G1* (rule *"ab OS 8"*). `UP-09` writes *"Mit Ben und seinem Coach besprochen"* and clicks *Annehmen* (screens: `OfferingDetail`).
-2. **Expected:** The card shows class, coach, waiting since, the unmet rule and the note left with the enrolment. Accepted after the draw with no free place: `WAITLISTED`, listed under *Entschieden* as *Angenommen* by *Karin Tobler (Schulleitung)* with the comment; Ben and his guardians see it live and get a notice with decider and comment, and so does his coach, because someone else decided.
+2. **Expected:** The card shows class, coach, waiting since, the unmet rule and the note left with the enrolment. Accepted after the draw with no free place: `WAITLISTED`, listed under *Entschieden* as *Angenommen* by *Karin Tobler (Schulleitung)* with the comment; Ben's guardians see it live and get a notice with the comment, and so does his coach, because someone else decided.
 
 ### `UJ-17.S36` — The Office Enrols on a Student's Behalf
-1. **Action:** `UP-12` opens Elin Bucher's plan from her person page and enrols her in *Chor* (Wed W2) (screens: `PersonDetail`, `Planner`, `AuditTrail`).
+1. **Action:** `UP-12` opens Elin Bucher's plan (the link on her person page is `UJ-17.S52`) and enrols her in *Chor* (Wed W2) (screens: `PersonDetail`, `Planner`, `AuditTrail`).
 2. **Expected:** `CONFIRMED`, marked *eingetragen von Andrea Brunner*; Elin, her guardians and her coach see it live and each get a notice (who enrolled her), as does the teacher of *Chor*; one audit row (*Einschreibung im Namen*, actor role *Sekretariat*).
 
 ### `UJ-17.S37` — Move a Student to Another Group

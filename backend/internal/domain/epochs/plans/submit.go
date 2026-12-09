@@ -41,7 +41,7 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 	}
 	out := &epochsv1.SubmitPlanResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SubmitPlan", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := studentOf(ctx, tx, now, p, req.GetStudentId())
+		student, _, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -90,11 +90,8 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 // changed is called by every change of the student or a guardian to a plan: the places of the offerings
 // touched changed (live), and a submitted or confirmed plan is a draft again, which the coach is told.
 func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, planID, student string, offerings ...string) error {
-	slices.Sort(offerings)
-	for _, id := range slices.Compact(offerings) {
-		if err := touch(ctx, tx, now, id); err != nil {
-			return err
-		}
+	if err := s.touched(ctx, tx, now, offerings...); err != nil {
+		return err
 	}
 	var number int
 	err := tx.QueryRow(ctx, `
@@ -110,6 +107,18 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 		return err
 	}
 	return s.tellCoach(ctx, tx, p, now, student, KindPlanReopened, number)
+}
+
+// touched tells everyone who sees the offerings that their places changed (each once). A change by staff
+// on the student's behalf leaves the state of the plan as it is (PROFILES §3).
+func (s *Service) touched(ctx context.Context, tx pgx.Tx, now time.Time, offerings ...string) error {
+	slices.Sort(offerings)
+	for _, id := range slices.Compact(offerings) {
+		if err := touch(ctx, tx, now, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // tellCoach writes the notice to the coach of the student (never to the actor) and sends the office's live

@@ -118,6 +118,15 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'PLAN_CONFIRMED_OVERRIDE', before: '14.5', after: '16' }))).toBe(
       'people.trail.change.planConfirmedOverride{"total":"14,5","min":"16"}',
     );
+    expect(text.change(entry({ action: 'ENROLLED_ON_BEHALF', after: 'Chor' }))).toBe(
+      'people.trail.change.enrolledOnBehalf{"offering":"Chor"}',
+    );
+    expect(text.change(entry({ action: 'ENROLLED_ON_BEHALF', before: 'REJECTED', after: 'Chor' }))).toBe(
+      'people.trail.change.enrolledOnBehalfRejected{"offering":"Chor"}',
+    );
+    expect(text.change(entry({ action: 'REMOVED_ON_BEHALF', before: 'Chor' }))).toBe(
+      'people.trail.change.removedOnBehalf{"offering":"Chor"}',
+    );
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 

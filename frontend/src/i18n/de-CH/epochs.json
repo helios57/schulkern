@@ -224,7 +224,7 @@
   "coach.status.returned": "Plan zurückgegeben.",
   "coach.status.band": "Ziel gespeichert.",
   "coach.returned.note": "Zurückgegeben: «{note}»",
-  "coach.empty.title": "{name} hat noch keinen Plan.",
+  "coach.empty.title": "{name} hat noch nichts gewählt.",
   "coach.empty.text": "Nichts wird automatisch zugeteilt. Plan zusammen im Coaching erstellen oder direkt einschreiben.",
   "coach.failed": "Die Coachees konnten nicht geladen werden. Bitte die Seite neu laden.",
   "coach.error": "Das hat nicht geklappt. Der Plan ist neu geladen; bitte nochmals versuchen.",
@@ -277,5 +277,13 @@
   "tm.participants.none": "Noch niemand bestätigt.",
   "tm.asking": "Platz angefragt oder Warteliste",
   "tm.failed": "Das Angebot konnte nicht geladen werden. Bitte die Seite neu laden.",
-  "tm.denied": "Dieses Angebot gehört nicht zu deinen Angeboten."
+  "tm.denied": "Dieses Angebot gehört nicht zu deinen Angeboten.",
+  "od.wait.title": "Wartet auf Entscheid",
+  "od.wait.note": "Regeln sperren niemanden aus: Wer eine Regel nicht erfüllt, schreibt sich trotzdem ein. Die Lehrperson des Angebots oder der Coach entscheidet, das Büro kann für beide entscheiden.",
+  "od.wait.none": "Niemand wartet auf einen Entscheid.",
+  "od.wait.decided": "Entschieden",
+  "od.wait.by": "{name} ({role}), {date}",
+  "od.wait.role.admin": "Schulleitung",
+  "decide.since": "Wartet seit {date}",
+  "decide.entered": "eingetragen von {name} · wartet auf Entscheid"
 }

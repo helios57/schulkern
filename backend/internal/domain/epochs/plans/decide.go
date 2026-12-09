@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -116,7 +117,8 @@ const pendingSQL = `
 	       en.warnings, coalesce(en.student_note, ''), en.trial, en.status, coalesce(en.decision_comment, ''),
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
 	       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
-	            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END
+	            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
+	       en.created_at, coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), '')
 	FROM enrolments en
 	JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 	JOIN students st ON st.student_id = pl.student_id
@@ -152,11 +154,14 @@ func pendingItems(ctx context.Context, db catalog.DB, p session.Principal, now t
 	items, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.PendingEnrolment, error) {
 		var it epochsv1.PendingEnrolment
 		var module, epoch, st string
+		var created time.Time
 		if err := r.Scan(&it.EnrolmentId, &it.StudentId, &it.StudentName, &it.ClassName, &it.CoachName, &it.OfferingId, &it.OfferingTitle,
 			&it.ModuleCode, &module, &epoch, &it.Weekday, &it.StartsAt, &it.EndsAt, &it.Warnings, &it.StudentNote, &it.Trial, &st,
-			&it.DecisionComment, &it.DecidedByName, &it.WaitlistPosition); err != nil {
+			&it.DecisionComment, &it.DecidedByName, &it.WaitlistPosition, &created, &it.EnteredByName); err != nil {
 			return nil, err
 		}
+		day := catalog.Day(created)
+		it.WaitingSince = &commonv1.LocalDate{Year: int32(day.Year()), Month: int32(day.Month()), Day: int32(day.Day())}
 		it.Status = enrolmentStatuses[st]
 		refs[it.EnrolmentId] = ref{module, epoch}
 		return &it, nil

@@ -9,7 +9,9 @@
         · <span data-e2e="plan.window">{{ window() }}</span>
       </div>
     }
-    <h1 class="sk-h1">{{ i18n.t('plan.title') }}</h1>
+    <h1 class="sk-h1">
+      {{ behalfName() ? i18n.t('plan.title.behalf', { name: behalfName() }) : i18n.t('plan.title') }}
+    </h1>
     @if (api.children().length > 0) {
       <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('plan.child.label')" data-e2e="plan.children">
         @for (c of api.children(); track c.studentId) {
@@ -26,8 +28,10 @@
     }
   </div>
   <nav class="sk-seg" [attr.aria-label]="i18n.t('plan.nav.label')">
-    <a routerLink="/plan" aria-current="page" data-e2e="plan.nav.week">{{ i18n.t('plan.nav.week') }}</a>
-    <a routerLink="/plan/search" [queryParams]="api.lastSearch" data-e2e="plan.nav.search">{{
+    <a routerLink="/plan" [queryParams]="behalfParams()" aria-current="page" data-e2e="plan.nav.week">{{
+      i18n.t('plan.nav.week')
+    }}</a>
+    <a routerLink="/plan/search" [queryParams]="searchParams()" data-e2e="plan.nav.search">{{
       i18n.t('plan.nav.search')
     }}</a>
   </nav>
@@ -98,6 +102,13 @@
     }
   </div>
 
+  @if (behalfName()) {
+    <div class="sk-notice-line" role="status" data-e2e="plan.behalf">
+      <sk-icon name="people" /><span>{{
+        i18n.t('plan.behalf.banner', { name: behalfName(), actor: session.name(), first: behalfFirst() })
+      }}</span>
+    </div>
+  }
   @if (readOnly()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.readonly">
       <sk-icon name="info" /><span>{{
@@ -198,6 +209,12 @@
                         }}</span
                       >
                     }
+                    @if (o.entered) {
+                      <span class="sk-xs sk-muted" data-e2e="plan.option.entered">{{ o.entered }}</span>
+                    }
+                    @if (o.decided) {
+                      <span class="sk-xs sk-muted" data-e2e="plan.option.decided">{{ o.decided }}</span>
+                    }
                     @if (o.waitlist) {
                       <span class="sk-xs sk-muted" data-e2e="plan.option.waitlist">{{
                         i18n.t('plan.waitlistNote', { title: o.waitlist })
@@ -263,6 +280,7 @@
     <sk-enrol-sheet
       [title]="title(pending.offering)"
       [lines]="pending.lines"
+      [intro]="sheetIntro()"
       [busy]="busy()"
       (confirmed)="confirm($event)"
       (cancelled)="sheet.set(undefined)"

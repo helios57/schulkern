@@ -146,6 +146,14 @@ const (
 	// subject the student, related the plan, field "WORKLOAD_LOW", before the plan's total in WS, after the
 	// minimum, "14.5" and "16"; override).
 	PlanConfirmedOverride Action = "PLAN_CONFIRMED_OVERRIDE"
+
+	// The actions of slice 2C.3 (subject the student, related the offering, field "offering").
+
+	// EnrolledOnBehalf: staff enrolled a student (after the offering's title; before REJECTED when the entry
+	// replaced a rejected one; reason the decider's comment and override when she accepted a warning).
+	EnrolledOnBehalf Action = "ENROLLED_ON_BEHALF"
+	// RemovedOnBehalf: staff removed a student's enrolment (before the offering's title).
+	RemovedOnBehalf Action = "REMOVED_ON_BEHALF"
 )
 
 // Entry is one row to append.

@@ -224,7 +224,7 @@
   "coach.status.returned": "Plan renvoyé.",
   "coach.status.band": "Objectif enregistré.",
   "coach.returned.note": "Renvoyé : « {note} »",
-  "coach.empty.title": "{name} n'a pas encore de plan.",
+  "coach.empty.title": "{name} n'a encore rien choisi.",
   "coach.empty.text": "Rien n'est attribué automatiquement. Établir le plan ensemble au coaching ou inscrire directement.",
   "coach.failed": "Les coachés n'ont pas pu être chargés. Recharge la page.",
   "coach.error": "Cela n'a pas fonctionné. Le plan est rechargé ; réessaie.",
@@ -277,5 +277,13 @@
   "tm.participants.none": "Personne n'est encore confirmé.",
   "tm.asking": "Place demandée ou liste d'attente",
   "tm.failed": "L'offre n'a pas pu être chargée. Veuillez recharger la page.",
-  "tm.denied": "Cette offre ne fait pas partie de tes offres."
+  "tm.denied": "Cette offre ne fait pas partie de tes offres.",
+  "od.wait.title": "Attend une décision",
+  "od.wait.note": "Les règles n'excluent personne : qui ne remplit pas une règle s'inscrit quand même. L'enseignant de l'offre ou le coach décide, le bureau peut décider pour les deux.",
+  "od.wait.none": "Personne n'attend une décision.",
+  "od.wait.decided": "Décidé",
+  "od.wait.by": "{name} ({role}), {date}",
+  "od.wait.role.admin": "Direction",
+  "decide.since": "En attente depuis le {date}",
+  "decide.entered": "inscrit par {name} · attend une décision"
 }

@@ -169,5 +169,11 @@
   "rejected": "Refusée",
   "rejected.by": "{name} : « {comment} »",
   "rejected.plan": "Ton plan est inchangé.",
-  "rejected.other": "Chercher un autre module"
+  "rejected.other": "Chercher un autre module",
+  "title.behalf": "Plan d'époque de {name}",
+  "behalf.banner": "Plan de {name}, modifié par {actor}. Chaque modification porte la mention « inscrit par {actor} » ; {first} et les parents sont informés.",
+  "enteredBy": "inscrit par {name}",
+  "sheet.behalf.decides": "Tu décides aussi pour {first} : l'inscription est enregistrée et acceptée tout de suite. Ton commentaire est facultatif.",
+  "sheet.behalf.waits": "L'inscription est enregistrée pour {first} et attend la décision de l'enseignant ou du coach. Ton commentaire est facultatif.",
+  "decidedBy": "Accepté par {name}{note}"
 }

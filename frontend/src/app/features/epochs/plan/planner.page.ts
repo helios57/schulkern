@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Enrolment, EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
@@ -12,6 +12,7 @@ import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, date } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
+import { warningLines } from './warnings';
 import { Cell, PlanModel, WEEKDAYS, isOwnTime, offeringTitle, tenths, trialChip, weekdayOf } from './plan';
 import { PlanApi } from './plan.api';
 import { UndoToast } from './undo-toast';
@@ -34,6 +35,10 @@ interface Option {
   waitlist: string;
   /** The window holds more than one choice (UJ-15.E14). */
   doubled: boolean;
+  /** "eingetragen von Andrea Brunner": staff entered the choice for the student (slice 2C.3). */
+  entered: string;
+  /** "Angenommen von Lukas Meier: «…»": a warning of the choice was accepted (slice 2C.3). */
+  decided: string;
 }
 
 /**
@@ -54,7 +59,9 @@ interface Option {
 export class PlannerPage {
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
-  private readonly session = inject(SessionStore);
+  protected readonly session = inject(SessionStore);
+  /** A student named in the address (`?student=`): staff act for her (slice 2C.3). */
+  private readonly studentParam = inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '';
 
   protected readonly days = WEEKDAYS;
   protected readonly model = signal<PlanModel | undefined>(undefined);
@@ -73,6 +80,24 @@ export class PlannerPage {
   protected readonly canAct = signal(true);
   /** The name of the coach, who confirms the plan. */
   protected readonly coach = signal('');
+  /** The name of the student whose plan staff change (empty for her own plan or a guardian's child). */
+  protected readonly behalfName = signal('');
+  /** Staff who decide accept their own entry with a warning in the same step. */
+  protected readonly decides = signal(false);
+  protected readonly behalfFirst = computed(() => this.behalfName().split(' ')[0] ?? '');
+  protected readonly behalfParams = computed(() => (this.api.behalf() ? { student: this.api.behalf() } : null));
+  protected readonly searchParams = computed(() => ({
+    ...this.api.lastSearch,
+    ...(this.api.behalf() ? { student: this.api.behalf() } : {}),
+  }));
+  /** What happens with an entry that carries a warning, in the sheet: accepted at once, or waiting for a decision. */
+  protected readonly sheetIntro = computed(() =>
+    this.behalfName()
+      ? this.i18n.t(this.decides() ? 'plan.sheet.behalf.decides' : 'plan.sheet.behalf.waits', {
+          first: this.behalfFirst(),
+        })
+      : '',
+  );
   protected readonly state = PlanState;
 
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
@@ -175,6 +200,7 @@ export class PlannerPage {
   });
 
   constructor() {
+    this.api.actFor(this.studentParam);
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());
@@ -202,6 +228,8 @@ export class PlannerPage {
       const answer = await this.api.plan(grid.epoch?.id ?? '');
       this.canAct.set(answer.canAct);
       this.coach.set(answer.coachName);
+      this.behalfName.set(answer.onBehalf ? answer.studentName : '');
+      this.decides.set(answer.decides);
       if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
       this.notStudent.set(false);
       this.failed.set(false);
@@ -295,6 +323,15 @@ export class PlannerPage {
       chip: this.chipOf(held?.enrolment, !!waiting, o),
       waitlist: on ? cell.waiting.map((w) => offeringTitle(w.offering)).join(', ') : '',
       doubled: on && cell.held.length > 1,
+      entered: held?.enrolment.enteredByName
+        ? this.i18n.t('plan.enteredBy', { name: held.enrolment.enteredByName })
+        : '',
+      decided: held?.enrolment.decidedByName
+        ? this.i18n.t('plan.decidedBy', {
+            name: held.enrolment.decidedByName,
+            note: held.enrolment.decisionComment ? `: «${held.enrolment.decisionComment}»` : '',
+          })
+        : '',
     };
   }
 
@@ -350,6 +387,16 @@ export class PlannerPage {
           lines: [this.clashLine([...clashing.values()])],
           replace: cell.enrolment?.id ?? '',
         });
+        return;
+      }
+    }
+    // Staff see the warnings of the pick before it is saved: with a rule or a closed window the sheet asks
+    // for the comment first (UJ-16.S25); the student's own pick is saved at once and waits for a decision.
+    if (this.behalfName()) {
+      const info = await this.api.offeringInfo(o.id);
+      const lines = warningLines(this.i18n, info.warnings, info.rules, info.clashWith);
+      if (lines.length > 0) {
+        this.sheet.set({ offering: o, lines, replace: cell.enrolment?.id ?? '' });
         return;
       }
     }

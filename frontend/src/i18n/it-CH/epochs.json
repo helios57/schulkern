@@ -224,7 +224,7 @@
   "coach.status.returned": "Piano restituito.",
   "coach.status.band": "Obiettivo salvato.",
   "coach.returned.note": "Restituito: «{note}»",
-  "coach.empty.title": "{name} non ha ancora un piano.",
+  "coach.empty.title": "{name} non ha ancora scelto nulla.",
   "coach.empty.text": "Nulla viene assegnato automaticamente. Creare il piano insieme nel coaching o iscrivere direttamente.",
   "coach.failed": "I coachee non sono stati caricati. Ricarica la pagina.",
   "coach.error": "Non ha funzionato. Il piano è stato ricaricato; riprova.",
@@ -277,5 +277,13 @@
   "tm.participants.none": "Nessuno è ancora confermato.",
   "tm.asking": "Posto richiesto o lista d'attesa",
   "tm.failed": "L'offerta non è stata caricata. Ricaricare la pagina.",
-  "tm.denied": "Questa offerta non è tra le tue offerte."
+  "tm.denied": "Questa offerta non è tra le tue offerte.",
+  "od.wait.title": "In attesa di decisione",
+  "od.wait.note": "Le regole non escludono nessuno: chi non soddisfa una regola si iscrive comunque. Decide l'insegnante dell'offerta o il coach, la segreteria può decidere per entrambi.",
+  "od.wait.none": "Nessuno attende una decisione.",
+  "od.wait.decided": "Deciso",
+  "od.wait.by": "{name} ({role}), {date}",
+  "od.wait.role.admin": "Direzione",
+  "decide.since": "In attesa dal {date}",
+  "decide.entered": "iscritto da {name} · attende una decisione"
 }

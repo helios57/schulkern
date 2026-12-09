@@ -166,6 +166,15 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.drawRun', drawn(entry.after));
       case 'ENROLLED_OVER_MAXIMUM':
         return this.i18n.t('people.trail.change.enrolledOverMaximum', { offering: entry.after });
+      case 'ENROLLED_ON_BEHALF':
+        return this.i18n.t(
+          entry.before === 'REJECTED'
+            ? 'people.trail.change.enrolledOnBehalfRejected'
+            : 'people.trail.change.enrolledOnBehalf',
+          { offering: entry.after },
+        );
+      case 'REMOVED_ON_BEHALF':
+        return this.i18n.t('people.trail.change.removedOnBehalf', { offering: entry.before });
       case 'PLAN_CONFIRMED_OVERRIDE':
         return this.i18n.t('people.trail.change.planConfirmedOverride', {
           total: this.text.decimal(entry.before),

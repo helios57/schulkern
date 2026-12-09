@@ -224,7 +224,7 @@
   "coach.status.returned": "Plan sent back.",
   "coach.status.band": "Target saved.",
   "coach.returned.note": "Sent back: “{note}”",
-  "coach.empty.title": "{name} has no plan yet.",
+  "coach.empty.title": "{name} has not chosen anything yet.",
   "coach.empty.text": "Nothing is assigned automatically. Make the plan together in coaching or enrol directly.",
   "coach.failed": "The coachees did not load. Please reload the page.",
   "coach.error": "That did not work. The plan is reloaded; please try again.",
@@ -277,5 +277,13 @@
   "tm.participants.none": "Nobody is confirmed yet.",
   "tm.asking": "Place requested or waitlist",
   "tm.failed": "The offering could not be loaded. Please reload the page.",
-  "tm.denied": "This offering is not one of yours."
+  "tm.denied": "This offering is not one of yours.",
+  "od.wait.title": "Waiting for a decision",
+  "od.wait.note": "Rules never lock anyone out: whoever does not meet a rule enrols anyway. The offering's teacher or the coach decides, and the office can decide for both.",
+  "od.wait.none": "Nobody is waiting for a decision.",
+  "od.wait.decided": "Decided",
+  "od.wait.by": "{name} ({role}), {date}",
+  "od.wait.role.admin": "School leadership",
+  "decide.since": "Waiting since {date}",
+  "decide.entered": "entered by {name} · waiting for a decision"
 }

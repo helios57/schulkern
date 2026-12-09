@@ -3,6 +3,7 @@ import { EnrolmentStatus, PendingEnrolment } from '../../../../gen/schulkern/epo
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
+import { numericDate } from '../../../core/people/labels';
 import { Icon } from '../../../ui/icon';
 import { initials } from '../coach/coach';
 import { DecideApi } from './decide.api';
@@ -38,6 +39,11 @@ export class DecisionCard {
   protected readonly waiting = computed(() => isWaiting(this.item()));
   protected readonly name = computed(() => firstName(this.item().studentName));
   protected readonly why = computed(() => whyLines(this.i18n, this.item()));
+  /** "Wartet seit 07.10.": the day the enrolment started to wait. */
+  protected readonly since = computed(() => {
+    const d = this.item().waitingSince;
+    return d ? this.i18n.t('epochs.decide.since', { date: numericDate(d).slice(0, 6) }) : '';
+  });
   protected readonly initials = computed(() => initials(this.item().studentName));
   protected readonly who = computed(() => {
     const i = this.item();
