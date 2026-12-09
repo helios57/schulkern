@@ -36,12 +36,14 @@ export class CoachPage {
   private readonly decide = inject(DecideApi);
   /** An epoch named in the address (`?epoch=`): until an epoch choice is drawn, the way to look at another one. */
   private readonly epochParam = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '';
+  /** A student named in the address (`?student=`, the link of a decision notice) opens her plan at once. */
+  private readonly studentParam = inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '';
   /** The enrolments of the open plan that wait for her decision, and the ones she decided here (slice 2C.2). */
   protected readonly waitingList = new DecisionList();
 
   protected readonly days = WEEKDAYS;
   protected readonly list = signal<ListCoacheesResponse | undefined>(undefined);
-  protected readonly selected = signal('');
+  protected readonly selected = signal(this.studentParam);
   protected readonly detail = signal<GetCoacheePlanResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly error = signal(false);

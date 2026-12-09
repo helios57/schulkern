@@ -261,6 +261,13 @@ func TestDecisionRenderers(t *testing.T) {
 	if got := r[plans.KindEnrolmentAccepted].Render(i18n.En, v); got.What != "Enrolment accepted: Elin in “Robotik-Labor”." {
 		t.Errorf("accepted: %q", got.What)
 	}
+	if got := r[plans.KindEnrolmentAccepted].Render(i18n.DeCH, v); got.Link != "/plan" {
+		t.Errorf("the family's link: %q", got.Link)
+	}
+	v.Student = &notify.Student{ID: "s1", FirstName: "Elin", LastName: "Bucher"}
+	if got := r[plans.KindEnrolmentAccepted].Render(i18n.DeCH, v); got.Link != "/coachees?student=s1" {
+		t.Errorf("the coach's link: %q", got.Link)
+	}
 	if got := r[plans.KindEnrolmentWaitlisted].Render(i18n.DeCH, notify.View{}); got.What != "" {
 		t.Errorf("no student: %q", got.What)
 	}
@@ -491,5 +498,47 @@ func TestListPendingEnrolments_studentFilterForTheTeacher(t *testing.T) {
 	list, err := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{StudentId: w.student})
 	if err != nil || len(list.Items) != 1 {
 		t.Fatalf("the teacher's student filter: %v %v", list, err)
+	}
+}
+
+// Removing an accepted enrolment and enrolling again (the Rückgängig) keeps the acceptance while the warnings
+// are the same, in the state an acceptance has now; other warnings make it a new pending request.
+func TestEnrol_restoredEnrolmentKeepsItsAcceptance(t *testing.T) {
+	w := decideSite(t, 1)
+	w.exec(`INSERT INTO module_rules (module_id, kind) SELECT module_id, 'AGREEMENT' FROM modules WHERE title = 'Töpfern'`)
+	me := w.as(w.studentUser)
+	got, err := w.enrol(me, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := got.Enrolment.Id
+	if _, err := w.decide(w.teacher, id, true, "Gerne"); err != nil {
+		t.Fatal(err)
+	}
+	for round, changed := range []bool{false, true} {
+		if _, err := w.svc.Withdraw(me, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: id}); err != nil {
+			t.Fatalf("round %d: %v", round, err)
+		}
+		if changed {
+			w.exec(`UPDATE enrolments SET warnings = '{RULE_GRADE}' WHERE enrolment_id = $1::uuid`, id)
+		}
+		again, err := w.enrol(me, w.offering, "")
+		if err != nil {
+			t.Fatalf("round %d: %v", round, err)
+		}
+		if again.Enrolment.Id != id {
+			t.Fatalf("round %d: the row is not reused", round)
+		}
+		want, decided := plans.Requested, 1
+		if changed {
+			want, decided = plans.Pending, 0
+		}
+		if n := w.count(`SELECT count(*)::integer FROM enrolments WHERE enrolment_id = $1::uuid AND status = $2
+			AND (decided_by IS NOT NULL AND decision_comment = 'Gerne')::integer = $3`, id, want, decided); n != 1 {
+			var st, wn string
+			var by bool
+			_ = w.pool.QueryRow(context.Background(), `SELECT status, warnings::text, decided_by IS NOT NULL FROM enrolments WHERE enrolment_id = $1::uuid`, id).Scan(&st, &wn, &by)
+			t.Fatalf("round %d (changed warnings %v): want %s with decision %d; got %s %s %v", round, changed, want, decided, st, wn, by)
+		}
 	}
 }

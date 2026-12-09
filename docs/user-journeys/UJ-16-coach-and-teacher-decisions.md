@@ -39,11 +39,11 @@
 
 ### `UJ-16.S7` — The Coach Rejects a Pending Enrolment
 1. **Action:** OS 7 coachee Elin Bucher enrolled in *Robotik-Labor* (rule *"ab OS 8"*). After talking with her, `UP-04` opens her plan, writes *"nächstes Jahr"* and clicks *Zurückweisen* (screens: `CoachPlans`, `Browse`, `OfferingInfo`).
-2. **Expected:** `REJECTED` with the comment; Tue W4 is free again in her plan and open WS drop. Elin and her guardians see *Zurückgewiesen* with *"Lukas Meier: «nächstes Jahr»"* live on the card and the offering page (*"Dein Plan ist unverändert."*, *Anderes Modul suchen*) and get a neutral email. The enrolment leaves Simon Hunziker's list.
+2. **Expected:** `REJECTED` with the comment; Tue W4 is free again in her plan and open WS drop. Elin sees *Zurückgewiesen* with *"Lukas Meier: «nächstes Jahr»"* live on the card and the offering page (*"Dein Plan ist unverändert."*, *Anderes Modul suchen*) and gets the notice and a neutral email without the comment; her mother, still only invited, has no account yet. The enrolment leaves Simon Hunziker's list.
 
 ### `UJ-16.S8` — The Teacher Accepts from *Meine Woche*
 1. **Action:** Tim Aebi (OS 7) enrolled in *Werken* (rule *"bis 6. Klasse"*) with a note. `UP-04`, teacher of *Werken*, writes *"Hilft den Jüngeren"* in the card on his start page and clicks *Annehmen* (screens: `TeacherWeek`, `TeacherModule`).
-2. **Expected:** The card shows the student, class, coach, the unmet rule and the note. Accepted: `CONFIRMED` at once (no maximum); Tim is on the participant list (10); the card reads *Angenommen* with the comment; Tim and his guardians see it live and get the notice with the comment.
+2. **Expected:** The card shows the student, class, coach, the unmet rule and the note. Accepted: `CONFIRMED` at once (no maximum); Tim is the one participant on the list of *Werken* (*1 Teilnehmende*); the card reads *Angenommen* with the comment; Tim and his guardians see it live and get the notice with the comment.
 
 ### `UJ-16.S9` — Participant List and CSV
 1. **Action:** `UP-04` opens *Teilnehmende* of *Holzwerkstatt II* and clicks *Liste als CSV*; meanwhile a student is confirmed (screens: `Modules`, `TeacherModule`).
@@ -133,9 +133,9 @@
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |
-| `UJ-16.E1` | Petra Lang, neither teacher of *Robotik-Labor* nor Elin Bucher's coach, calls `DecideEnrolment` for Elin's pending enrolment. | `PERMISSION_DENIED`; the enrolment is not in her lists. |
+| `UJ-16.E1` | A teacher who neither teaches *Töpfern* nor coaches the student calls `DecideEnrolment` for the student's pending enrolment in *Töpfern*. | `PERMISSION_DENIED`; the enrolment is not in her lists. |
 | `UJ-16.E2` | `UP-04` clicks *Zurückweisen* without a comment (screens: `CoachPlans`). | *"Zum Zurückweisen einen kurzen Kommentar eintragen …"*; the enrolment stays `PENDING`. |
-| `UJ-16.E3` | After the draw, *Robotik-Labor* is full (8 of 8). `UP-04` accepts Nora's pending late enrolment in it as her coach (screens: `CoachPlans`, `OfferingDetail`). | `WAITLISTED` at the end of the waitlist (*nach der Ziehung dazugekommen*), not `CONFIRMED`; Nora sees *Warteliste* live and, like `UP-01`, gets the notice. |
+| `UJ-16.E3` | After the draw, *Robotik-Labor* is full (1 of 1). `UP-04` accepts Nora's pending late enrolment in it as her coach (screens: `CoachPlans`, `OfferingDetail`). | `WAITLISTED` at the end of the waitlist (*nach der Ziehung dazugekommen*), not `CONFIRMED`; Nora sees *Warteliste* live and, like `UP-01`, gets the notice. |
 | `UJ-16.E4` | Jonas Flury's submitted plan has `14.5 WS` (school minimum 16). `UP-04` clicks *Trotzdem bestätigen* without, then with the reason *"schriftliche Vereinbarung mit den Eltern"* (screens: `CoachPlans`). | Hint *"14,5 Wochenstunden, 1,5 unter dem Minimum der Schule (16 WS)."* Without a reason: *"Ohne Begründung bleibt der Plan eingereicht."* With it: `CONFIRMED` with the *Override* chip, one audit row (rule, reason); Jonas and his guardians get the notice *Plan bestätigt*. |
 | `UJ-16.E5` | `UP-04` clicks *Zurückweisen zur Überarbeitung* on a self-module proposal without a comment (screens: `SelfModuleReview`). | *"Für eine Überarbeitung kurz notieren, was fehlt."*; the proposal stays `PROPOSED`. *Annehmen* works without a comment. |
 | `UJ-16.E6` | On `2027-01-06`, after the closing week, `UP-04` records the two open completions of *Holzwerkstatt II* (screens: `TeacherModule`). | Warning *"Die Abschlusswoche ist vorbei."*; he saves with a reason (badge, audit row). Reports of that epoch lose their open entries live; the two students, their guardians and their coaches are told as in `UJ-16.S11`. |

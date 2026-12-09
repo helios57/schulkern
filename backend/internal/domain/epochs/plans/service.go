@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -674,6 +675,22 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			return err
 		}
 		state := stateOfPick(warnings, max)
+		// A removed enrolment that was accepted comes back accepted while its warnings are the same
+		// (the Rückgängig of a removal): the decision stays and the state is the one an acceptance has now.
+		var before []string
+		var accepted bool
+		if err := tx.QueryRow(ctx, `SELECT warnings, decided_by IS NOT NULL FROM enrolments
+			WHERE plan_id = $1::uuid AND offering_id = $2::uuid AND status = 'CANCELLED'`, planID, req.GetOfferingId()).
+			Scan(&before, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		keep := accepted && len(warnings) > 0 && slices.Equal(before, warnings)
+		if keep {
+			state = Confirmed
+			if max > 0 && !req.GetTrial() {
+				state = Requested
+			}
+		}
 		// A local: the command may run again after a deadlock, and every attempt starts from the request's note.
 		stored := note
 		if state != Pending {
@@ -701,9 +718,10 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
 			       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
 			       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
-			       decided_by = NULL, decided_at = NULL, decision_comment = NULL,
+			       decided_by = CASE WHEN $10 THEN enrolments.decided_by END, decided_at = CASE WHEN $10 THEN enrolments.decided_at END,
+			       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment END,
 			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
-			planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now); err != nil {
+			planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep); err != nil {
 			return err
 		}
 		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {

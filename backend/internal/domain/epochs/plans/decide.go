@@ -423,6 +423,10 @@ func DecisionRenderers() map[string]notify.Renderer {
 			if v.Student == nil {
 				return t
 			}
+			// The coach (or the office) reads it on the coach screen, the family on the plan.
+			if !v.Student.Sight.Own && !v.Student.Sight.Guardian {
+				t.Link = "/coachees?student=" + v.Student.ID
+			}
 			name := v.Student.Name()
 			if v.Student.Sight.Own || v.Student.Sight.Guardian {
 				name = v.Student.FirstName
