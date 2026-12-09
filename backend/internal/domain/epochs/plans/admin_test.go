@@ -322,3 +322,31 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 		}
 	}
 }
+
+// A student the draw waitlisted, whose place was cancelled, is re-added by the office: the row is no longer
+// the draw's (AfterDraw, not Drawn).
+func TestAddToWaitlist_readdedAfterDraw(t *testing.T) {
+	s := newSite(t)
+	offering, _, admin := s.drawn(1, 2)
+	adminCtx := s.staff(authz.RoleSchoolAdmin)
+	lostID := s.id(`SELECT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE en.offering_id = $1::uuid AND en.status = 'WAITLISTED' AND en.draw_run_id IS NOT NULL`, offering)
+	s.exec(`UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', draw_position = NULL
+		WHERE offering_id = $1::uuid AND draw_run_id IS NOT NULL AND status = 'WAITLISTED'`, offering, s.clock.Now())
+	again, err := admin.AddToWaitlist(adminCtx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: lostID})
+	if err != nil {
+		t.Fatalf("re-adding: %v", err)
+	}
+	found := false
+	for _, q := range again.Offering.Waitlist {
+		if q.StudentId == lostID {
+			found = true
+			if !q.AfterDraw || q.Drawn || q.MovedTo != "" {
+				t.Fatalf("a re-added student reads as drawn: %v", q)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("the student is not on the waitlist")
+	}
+}

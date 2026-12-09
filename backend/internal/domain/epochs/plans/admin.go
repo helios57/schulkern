@@ -540,7 +540,7 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 			_, err = tx.Exec(ctx, `
 				UPDATE enrolments SET status = 'WAITLISTED', warnings = '{}', trial = false, student_note = NULL, alternative_offering_id = NULL,
 				       draw_position = $2, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
-				       decision_comment = NULL, entered_by = $3::uuid, updated_at = $4,
+				       decision_comment = NULL, entered_by = $3::uuid, updated_at = $4, draw_run_id = NULL,
 				       row_version = row_version + 1
 				WHERE enrolment_id = $1::uuid`, enrolment, last+1, p.UserID, now)
 		}

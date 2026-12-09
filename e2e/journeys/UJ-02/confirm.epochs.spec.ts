@@ -78,6 +78,12 @@ test.describe('UJ-02 the coach confirms the plan', () => {
     await server.quiesce();
     expect((await notices(mail, seed.people.nora.email)).length).toBe(before.nora + 1);
     expect((await notices(mail, seed.people.mirjam.email)).length).toBe(before.mirjam + 1);
+    // The newest email of both is the one about the plan, and it names neither module nor note.
+    for (const who of [seed.people.nora.email, seed.people.mirjam.email]) {
+      const newest = (await notices(mail, who))[0]!;
+      expect(newest.text).toContain('Epochenplan');
+      expect(newest.text).not.toContain(note);
+    }
     await w.lukas.goto(`/modules/offering/${holz}`);
     await expect(w.lukas.getByTestId('tm.places')).toHaveText('11 von 12');
     await expect(w.lukas.getByTestId('tm.participant')).toHaveCount(11);
