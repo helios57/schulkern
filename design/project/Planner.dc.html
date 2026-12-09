@@ -259,11 +259,11 @@ class Component extends DCLogic {
       ['nt1', 'Do', 1, 1, 'Naturlehre: Wasser · G1', 1.5, TA], ['band', 'Do', 1, 1, 'Schulband', 1, TP, 'max. 9 · 7 angefragt', 'limit'],
       ['geom', 'Do', 2, 1, 'Geometrie: Dreiecke', 1, TP], ['bruch1', 'Do', 2, 1, 'Bruchrechnen · G1', 1.5, TA],
       ['nt2', 'Do', 3, 1, 'Naturlehre: Wasser · G2', 1.5, TA], ['bruch2', 'Do', 3, 1, 'Bruchrechnen · G2', 1.5, TA],
-      ['theater', 'Do', 4, 2, 'Theater', 2, TP], ['garten', 'Do', 4, 1, 'Schulgarten', 1, TP],
+      ['theater', 'Do', 4, 2, 'Theater', 2, TP], ['garten', 'Do', 4, 1, 'Schulgarten', 1, TP], ['holz3', 'Do', 4, 2, 'Holzwerkstatt III', 1.5, TP, 'max. 8 · 3 angefragt', 'limit', '13:45–15:15'],
       ['hand2', 'Do', 5, 1, 'Handarbeit · G2', 1, TP, 'max. 10 · 4 angefragt', 'limit'],
       ['recht', 'Fr', 1, 1, 'Deutsch: Rechtschreibung', 1.5, TA], ['mal', 'Fr', 1, 1, 'Malatelier', 1, TP],
       ['rat', 'Fr', 2, 1, 'Klassenrat', 1, TP], ['geom2', 'Fr', 2, 1, 'Geometrie: Dreiecke · G2', 1, TP]
-    ].map((a) => ({ id: a[0], d: a[1], w: a[2], len: a[3], title: a[4], ws: a[5], kind: a[6], note: a[7] || '', noteKind: a[8] || '' }));
+    ].map((a) => ({ id: a[0], d: a[1], w: a[2], len: a[3], title: a[4], ws: a[5], kind: a[6], note: a[7] || '', noteKind: a[8] || '', own: a[9] || '' }));
     const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
     const short = [['08:45', '09:45'], ['10:00', '11:00']];
     const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -325,7 +325,7 @@ class Component extends DCLogic {
       if (o.noteKind === 'limit') { plain = o.note; if (on) { cls = 'sk-chip sk-chip--accent'; icon = CLOCK; chip = 'Platz angefragt'; } }
       if (isTrial) { cls = 'sk-chip sk-chip--primary'; icon = EYE; chip = 'Schnuppern'; plain = 'zählt keine WS'; }
       if (clash[o.id]) { cls = 'sk-chip sk-chip--warn'; icon = WARN; chip = 'Zeitfenster doppelt belegt'; plain = 'auch gewählt: ' + clash[o.id]; }
-      const lead = (o.len === 2 ? 'bis ' + until : '') + (o.len === 2 && o.ws ? ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS' : '');
+      const lead = o.own ? 'eigene Zeit ' + o.own + (o.ws ? ' · ' + fmt(o.ws) + ' WS' : '') : (o.len === 2 ? 'bis ' + until : '') + (o.len === 2 && o.ws ? ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS' : '');
       return {
         title: o.title, titleCls: 'sk-strong', on: on, locked: readonly, pick: choose(o, false), dot: dotStyle(on),
         hasMeta: true, meta: (lead ? lead + ' · ' : '') + o.kind,

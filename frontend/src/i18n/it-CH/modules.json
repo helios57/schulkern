@@ -188,5 +188,15 @@
   "offer.module": "Modulo",
   "offer.teacher": "Docente",
   "offer.teacher.help": "Il docente viene informato.",
-  "offer.teacher.self": "Io stesso"
+  "offer.teacher.self": "Io stesso",
+  "offer.kind": "Tipo di orario",
+  "offer.kind.windows": "Fasce orarie",
+  "offer.kind.own": "Orario proprio",
+  "offer.own.day": "Giorno",
+  "offer.own.from": "Inizio",
+  "offer.own.to": "Fine",
+  "offer.own.error": "La fine precede l'inizio.",
+  "offer.own.missing": "Inserisci il giorno, l'inizio e la fine.",
+  "offer.own.mark": "orario proprio",
+  "offer.grid.helpOwn": "L'orario proprio compare nelle fasce che tocca, con le ore reali. In grigio le tue altre offerte di questo periodo, con il codice del modulo."
 }

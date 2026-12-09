@@ -143,7 +143,7 @@ func office(p session.Principal) bool { return p.Roles&authz.Office != 0 }
 const selectOfferings = `
 	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, o.epoch_id::text, e.number,
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
-	       coalesce(to_char(fw.starts_at, 'HH24:MI'), ''), coalesce(to_char(lw.ends_at, 'HH24:MI'), ''),
+	       coalesce(to_char(o.starts_at, 'HH24:MI'), to_char(fw.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), to_char(lw.ends_at, 'HH24:MI'), ''),
 	       coalesce(o.room_id::text, ''), coalesce(r.name, ''), coalesce(o.max_participants, 0), coalesce(o.min_participants, 0), o.status,
 	       coalesce((o.workload_ws * 10)::integer, 0), o.row_version,
 	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
@@ -152,7 +152,7 @@ const selectOfferings = `
 	       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $1::uuid),
 	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0), o.override_reason IS NOT NULL,
 	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
-	       coalesce(s.name, ''), m.kind
+	       coalesce(s.name, ''), m.kind, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), '')
 	FROM module_offerings o
 	JOIN modules m ON m.module_id = o.module_id
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
@@ -186,7 +186,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 		if err := cr.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &f.EpochId, &o.EpochNumber,
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
-			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind); err != nil {
+			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -282,6 +282,8 @@ type fields struct {
 	pass                 int
 	workload             *string
 	second               string
+	// ownStart and ownEnd are the own start and end time ("HH:MM", both or none) instead of windows.
+	ownStart, ownEnd string
 }
 
 // check checks the fields of the form against the school's epochs, time windows, rooms and teachers,
@@ -294,11 +296,19 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 	if !in.GetNoFixedTime() {
 		f.weekday, f.first, f.last = int(in.GetWeekday()), int(in.GetFirstWindow()), int(in.GetLastWindow())
 	}
+	f.ownStart, f.ownEnd = in.GetOwnStart(), in.GetOwnEnd()
+	own := f.ownStart != "" || f.ownEnd != ""
+	// Windows (or none) must be well formed; an own time stands with its weekday, without windows, and
+	// ends after it starts (UJ-14.E17).
+	badTime := in.GetNoFixedTime() && (in.GetWeekday() != 0 || in.GetFirstWindow() != 0 || in.GetLastWindow() != 0) ||
+		!in.GetNoFixedTime() && (f.weekday < 1 || f.weekday > 5 || f.first < 1 || f.last < f.first || f.last > f.first+1)
+	if own {
+		badTime = in.GetNoFixedTime() || f.weekday < 1 || f.weekday > 5 || f.first != 0 || f.last != 0 || !validRange(f.ownStart, f.ownEnd)
+	}
 	switch {
 	case !isUUID(f.epoch):
 		return f, status.Error(codes.InvalidArgument, "epoch")
-	case in.GetNoFixedTime() && (in.GetWeekday() != 0 || in.GetFirstWindow() != 0 || in.GetLastWindow() != 0),
-		!in.GetNoFixedTime() && (f.weekday < 1 || f.weekday > 5 || f.first < 1 || f.last < f.first || f.last > f.first+1):
+	case badTime:
 		return f, status.Error(codes.InvalidArgument, "time")
 	case f.room != "" && !isUUID(f.room):
 		return f, status.Error(codes.InvalidArgument, "room")
@@ -336,7 +346,7 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM epochs WHERE epoch_id = $1::uuid),
 		       $2 = '' OR EXISTS (SELECT 1 FROM rooms WHERE room_id::text = $2),
-		       $3 = 0 OR (SELECT count(*) FROM time_windows WHERE weekday = $3 AND position BETWEEN $4 AND $5 AND kind = 'MODULE') = $5 - $4 + 1,
+		       $4 = 0 OR (SELECT count(*) FROM time_windows WHERE weekday = $3 AND position BETWEEN $4 AND $5 AND kind = 'MODULE') = $5 - $4 + 1,
 		       $6 = '' OR EXISTS (SELECT 1 FROM users WHERE user_id::text = $6 AND roles & $7 <> 0)`,
 		f.epoch, f.room, f.weekday, f.first, f.last, f.second, int32(authz.RoleTeacher)).Scan(&epoch, &room, &windows, &teacher); err != nil {
 		return f, err
@@ -352,6 +362,13 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 		return f, status.Error(codes.InvalidArgument, "second_teacher")
 	}
 	return f, nil
+}
+
+// validRange: both are "HH:MM" of a day and the end is after the start.
+func validRange(start, end string) bool {
+	a, err1 := time.Parse("15:04", start)
+	b, err2 := time.Parse("15:04", end)
+	return err1 == nil && err2 == nil && start == a.Format("15:04") && end == b.Format("15:04") && b.After(a)
 }
 
 // orNull is the stored value of an optional number or ID: NULL for the zero value.
@@ -464,13 +481,13 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		if err := tx.QueryRow(ctx, `
 			WITH o AS (
 			    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
-			                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent)
-			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14)
+			                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at)
+			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time)
 			    RETURNING offering_id)
 			INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 			RETURNING offering_id::text`,
 			req.GetModuleId(), f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass)).Scan(&id); err != nil {
+			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd)).Scan(&id); err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, id, "", f.second); err != nil {
@@ -539,10 +556,11 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if _, err := tx.Exec(ctx, `
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
-			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric
+			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
+			       starts_at = $14::time, ends_at = $15::time
 			WHERE offering_id = $1::uuid`,
 			r.offering.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
-			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload); err != nil {
+			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd)); err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, r.offering.Id, r.offering.Fields.SecondTeacherId, f.second); err != nil {
@@ -635,49 +653,45 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 var errHeld = errors.New("offerings: held back by a warning")
 
 // busyAt lists the released offerings of the epoch that a teacher of o teaches at an overlapping time
-// window of the same weekday (TEACHER_BUSY), with the windows both take.
+// on the same weekday (TEACHER_BUSY), by real intervals: a window's start and end, or an offering's
+// own times (touching ends are no clash). Each is named with its own times, or with the windows that
+// overlap o.
 func busyAt(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering) ([]*epochsv1.BusyOffering, error) {
-	f := o.Fields
-	if f.NoFixedTime {
-		return nil, nil
-	}
-	rows, err := tx.Query(ctx, `
-		SELECT m.title, x.weekday, to_char(fw.starts_at, 'HH24:MI'), to_char(lw.ends_at, 'HH24:MI')
-		FROM module_offerings x
-		JOIN modules m ON m.module_id = x.module_id
-		JOIN time_windows fw ON fw.weekday = x.weekday AND fw.position = greatest(x.first_window, $4)
-		JOIN time_windows lw ON lw.weekday = x.weekday AND lw.position = least(x.last_window, $5)
-		WHERE x.offering_id <> $1::uuid AND x.epoch_id = $2::uuid AND x.status = 'RELEASED' AND x.weekday = $3
-		  AND x.first_window <= $5 AND x.last_window >= $4
-		  AND EXISTS (SELECT 1 FROM module_offering_teachers a JOIN module_offering_teachers b ON a.user_id = b.user_id
-		              WHERE a.offering_id = x.offering_id AND b.offering_id = $1::uuid)
-		ORDER BY fw.starts_at, lower(m.title)`, o.Id, f.EpochId, f.Weekday, f.FirstWindow, f.LastWindow)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*epochsv1.BusyOffering, error) {
-		var b epochsv1.BusyOffering
-		return &b, row.Scan(&b.ModuleTitle, &b.Weekday, &b.StartsAt, &b.EndsAt)
-	})
+	return overlapping(ctx, tx, o, true, "")
 }
 
-// roomBusyAt lists the released offerings of the epoch in o's room at an overlapping time window of
-// the same weekday (ROOM_BUSY), with the windows both take. An offering without a room or without a
-// fixed time books no room.
+// roomBusyAt lists the released offerings of the epoch in o's room at an overlapping time of the same
+// weekday (ROOM_BUSY), by real intervals. An offering without a room or without a fixed time books no
+// room.
 func roomBusyAt(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering) ([]*epochsv1.BusyOffering, error) {
+	if o.Fields.RoomId == "" {
+		return nil, nil
+	}
+	return overlapping(ctx, tx, o, false, o.Fields.RoomId)
+}
+
+// overlapping lists the released offerings of o's epoch and weekday whose pieces (each window of x, or
+// x's own time) overlap o's interval; with sameTeacher only those a teacher of o teaches, with a room
+// only those in it.
+func overlapping(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, sameTeacher bool, room string) ([]*epochsv1.BusyOffering, error) {
 	f := o.Fields
-	if f.NoFixedTime || f.RoomId == "" {
+	if f.NoFixedTime || o.StartsAt == "" {
 		return nil, nil
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT m.title, x.weekday, to_char(fw.starts_at, 'HH24:MI'), to_char(lw.ends_at, 'HH24:MI')
+		SELECT m.title || coalesce(' · ' || x.group_label, ''), x.weekday, to_char(min(p.s), 'HH24:MI'), to_char(max(p.e), 'HH24:MI')
 		FROM module_offerings x
 		JOIN modules m ON m.module_id = x.module_id
-		JOIN time_windows fw ON fw.weekday = x.weekday AND fw.position = greatest(x.first_window, $4)
-		JOIN time_windows lw ON lw.weekday = x.weekday AND lw.position = least(x.last_window, $5)
+		JOIN LATERAL (
+		    SELECT coalesce(x.starts_at, w.starts_at) AS s, coalesce(x.ends_at, w.ends_at) AS e
+		    FROM (SELECT 1) one LEFT JOIN time_windows w ON x.starts_at IS NULL AND w.weekday = x.weekday
+		         AND w.position BETWEEN x.first_window AND x.last_window) p ON p.s < $5::time AND p.e > $4::time
 		WHERE x.offering_id <> $1::uuid AND x.epoch_id = $2::uuid AND x.status = 'RELEASED' AND x.weekday = $3
-		  AND x.first_window <= $5 AND x.last_window >= $4 AND x.room_id = $6::uuid
-		ORDER BY fw.starts_at, lower(m.title)`, o.Id, f.EpochId, f.Weekday, f.FirstWindow, f.LastWindow, f.RoomId)
+		  AND ($6::uuid IS NULL OR x.room_id = $6::uuid)
+		  AND (NOT $7::boolean OR EXISTS (SELECT 1 FROM module_offering_teachers a JOIN module_offering_teachers b ON a.user_id = b.user_id
+		                                  WHERE a.offering_id = x.offering_id AND b.offering_id = $1::uuid))
+		GROUP BY x.offering_id, m.title, x.group_label, x.weekday
+		ORDER BY min(p.s), lower(m.title)`, o.Id, f.EpochId, f.Weekday, o.StartsAt, o.EndsAt, orNull(room), sameTeacher)
 	if err != nil {
 		return nil, err
 	}
@@ -787,9 +801,9 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	var id string
 	err := tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
-		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at)
+		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at)
 		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id, o.workload_ws,
-		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3
+		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at
 		FROM module_offerings o, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)

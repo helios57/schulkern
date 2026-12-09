@@ -85,6 +85,10 @@ export class OfferingEditPage {
   protected readonly epochId = signal('');
   protected readonly noFixedTime = signal(false);
   protected readonly weekday = signal(0);
+  /** *Eigene Zeit* (slice 2A.12, UJ-14.S25): the weekday, a start and an end instead of windows. */
+  protected readonly ownTime = signal(false);
+  protected readonly ownStart = signal('');
+  protected readonly ownEnd = signal('');
   /** The first chosen window (its position); the chosen windows are `length` consecutive ones from it. */
   protected readonly position = signal(0);
   /** *Dauer*: 1 or 2 time windows. */
@@ -182,9 +186,23 @@ export class OfferingEditPage {
   private readonly chosenLast = computed(() =>
     this.windows().find((w) => w.weekday === this.weekday() && w.position === this.position() + this.length() - 1),
   );
-  protected readonly hasSlot = computed(() => !this.noFixedTime() && !!this.chosen());
+  protected readonly hasSlot = computed(() => !this.noFixedTime() && !this.ownTime() && !!this.chosen());
+  /** The own time when the form holds a complete, valid one. */
+  private readonly ownValid = computed(
+    () =>
+      !this.noFixedTime() &&
+      this.ownTime() &&
+      this.weekday() >= 1 &&
+      !!this.ownStart() &&
+      !!this.ownEnd() &&
+      this.ownEnd() > this.ownStart(),
+  );
   protected readonly slot = computed(() => {
     if (this.noFixedTime()) return this.i18n.t('modules.offer.noFixedTime');
+    if (this.ownTime())
+      return this.ownValid()
+        ? `${this.i18n.t(DAYS[this.weekday() - 1])} ${this.ownStart()}–${this.ownEnd()}`
+        : this.i18n.t('modules.offer.slot.none');
     const first = this.chosen();
     const last = this.chosenLast() ?? first;
     return first && last
@@ -193,8 +211,11 @@ export class OfferingEditPage {
   });
 
   protected readonly errors = computed(() => {
-    const e: { time?: I18nKey; min?: I18nKey; max?: I18nKey; minMax?: I18nKey; pass?: I18nKey } = {};
-    if (!this.noFixedTime() && !this.chosen()) e.time = 'modules.offer.time.error';
+    const e: { time?: I18nKey; own?: I18nKey; min?: I18nKey; max?: I18nKey; minMax?: I18nKey; pass?: I18nKey } = {};
+    if (!this.noFixedTime() && this.ownTime()) {
+      if (this.weekday() < 1 || !this.ownStart() || !this.ownEnd()) e.time = 'modules.offer.own.missing';
+      else if (this.ownEnd() <= this.ownStart()) e.own = 'modules.offer.own.error';
+    } else if (!this.noFixedTime() && !this.chosen()) e.time = 'modules.offer.time.error';
     const number = /^[1-9][0-9]{0,2}$/;
     const min = this.min().trim();
     const max = this.max().trim();
@@ -235,21 +256,23 @@ export class OfferingEditPage {
         } else if (w.kind === TimeWindowKind.TIME_WINDOW_KIND_FIXED) {
           out.push({ ...base, kind: 'fixed', label: w.label, aria: `${span}, ${w.label}` });
         } else if (
-          !this.noFixedTime() &&
-          this.weekday() === day &&
-          row >= this.position() &&
-          row < this.position() + this.length()
+          this.ownValid()
+            ? this.weekday() === day && this.ownStart() < w.endsAt && this.ownEnd() > w.startsAt
+            : !this.noFixedTime() &&
+              !this.ownTime() &&
+              this.weekday() === day &&
+              row >= this.position() &&
+              row < this.position() + this.length()
         ) {
+          // An own time stands in every window it overlaps, with its real times (placement rule).
           out.push({
             ...base,
             kind: 'selected',
-            label: this.module()?.code ?? '',
+            label: this.ownValid() ? `${this.ownStart()}–${this.ownEnd()}` : (this.module()?.code ?? ''),
             aria: this.i18n.t('modules.offer.cell.chosen', { slot: this.slot() }),
           });
         } else {
-          const taken = busy.find(
-            (o) => o.fields!.weekday === day && o.fields!.firstWindow <= row && row <= o.fields!.lastWindow,
-          );
+          const taken = busy.find((o) => o.fields!.weekday === day && o.startsAt < w.endsAt && o.endsAt > w.startsAt);
           out.push(
             taken
               ? {
@@ -348,6 +371,9 @@ export class OfferingEditPage {
     this.epochId.set(f.epochId);
     this.noFixedTime.set(f.noFixedTime);
     this.weekday.set(f.weekday);
+    this.ownTime.set(f.ownStart !== '');
+    this.ownStart.set(f.ownStart);
+    this.ownEnd.set(f.ownEnd);
     this.position.set(f.firstWindow);
     this.length.set(f.lastWindow > f.firstWindow ? 2 : 1);
     this.roomId.set(f.roomId);
@@ -396,7 +422,22 @@ export class OfferingEditPage {
   }
 
   protected pick(c: Cell): void {
-    this.place(c.weekday, c.position, this.length());
+    if (this.ownTime()) {
+      this.weekday.set(c.weekday);
+      this.changed();
+    } else this.place(c.weekday, c.position, this.length());
+  }
+
+  /** *Zeitfenster* or *Eigene Zeit*: the form takes the other kind's fields. */
+  protected setOwnTime(own: boolean): void {
+    this.ownTime.set(own);
+    if (own && this.weekday() < 1) this.weekday.set(1);
+    this.changed();
+  }
+
+  protected setOwnWeekday(day: number): void {
+    this.weekday.set(day);
+    this.changed();
   }
 
   protected setLength(length: 1 | 2): void {
@@ -411,12 +452,15 @@ export class OfferingEditPage {
 
   private fields(): OfferingFields {
     const none = this.noFixedTime();
+    const own = !none && this.ownTime();
     return {
       epochId: this.epochId(),
       noFixedTime: none,
       weekday: none ? 0 : this.weekday(),
-      firstWindow: none ? 0 : this.position(),
-      lastWindow: none ? 0 : this.position() + this.length() - 1,
+      firstWindow: none || own ? 0 : this.position(),
+      lastWindow: none || own ? 0 : this.position() + this.length() - 1,
+      ownStart: own ? this.ownStart() : '',
+      ownEnd: own ? this.ownEnd() : '',
       roomId: this.roomId(),
       maxParticipants: this.max().trim() ? Number(this.max().trim()) : 0,
       minParticipants: this.min().trim() ? Number(this.min().trim()) : 0,

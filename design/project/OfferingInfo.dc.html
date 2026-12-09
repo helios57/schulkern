@@ -49,6 +49,7 @@ a{color:inherit}
           <span class="sk-chip">{{subject}}</span>
           <span class="sk-chip">{{kind}}</span>
           <span class="sk-chip sk-num">{{wsLabel}}</span>
+          <sc-if value="{{isOwn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>eigene Zeit</span></sc-if>
           <sc-if value="{{isTrial}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></sc-if>
           <sc-if value="{{trialAsked}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern · wartet auf Entscheid</span></sc-if>
           <sc-if value="{{isReq}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Platz angefragt</span></sc-if>
@@ -208,7 +209,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -250,6 +251,12 @@ class Component extends DCLogic {
         win: 'Dienstag, 13:30–14:30', room: 'Labor', teacher: 'Simon Hunziker',
         desc: 'Du baust und programmierst einen Roboter, der einer Linie folgt und Hindernissen ausweicht.',
         rules: [], max: 8, count: 11
+      },
+      eigen: {
+        title: 'Holzwerkstatt III', over: 'Donnerstag, 13:45–15:15', subject: 'Werken', ws: 1.5, own: true,
+        win: 'Donnerstag, 13:45–15:15 (eigene Zeit)', room: 'Werkraum', teacher: 'Lukas Meier',
+        desc: 'Du baust ein Werkstück nach eigenem Entwurf und lernst die Maschinen der Werkstatt kennen.',
+        rules: [], max: 8, count: 3
       }
     };
     const cases = {
@@ -259,7 +266,8 @@ class Component extends DCLogic {
       'Zeitfenster belegt': { o: 'robo', warn: 'clash' },
       'Fenster geschlossen': { o: 'holz', warn: 'closed' },
       'Zurückgewiesen': { o: 'robo', warn: 'clash', rejected: true },
-      'Schnuppern': { o: 'hand', warn: '', trial: true }
+      'Schnuppern': { o: 'hand', warn: '', trial: true },
+      'Eigene Zeit': { o: 'eigen', warn: '' }
     };
     const cs = cases[ex] || cases['Platz anfragen'];
     const o = O[cs.o];
@@ -316,7 +324,7 @@ class Component extends DCLogic {
       hasStatus: !!status,
       title: o.title, over: o.over, subject: o.subject, kind: 'Treffpunkt',
       kindText: 'Die Lehrperson leitet das Modul. Ihr trefft euch jede Woche im Zeitfenster.',
-      wsLabel: fmt(o.ws) + ' WS', win: o.win, room: o.room, teacher: o.teacher, desc: o.desc,
+      isOwn: !!o.own, wsLabel: fmt(o.ws) + ' WS', win: o.win, room: o.room, teacher: o.teacher, desc: o.desc,
       hasRules: o.rules.length > 0, noRules: o.rules.length === 0,
       rules: o.rules.map((r) => {
         const bad = warn === 'rule' && r.id === 'prereq';

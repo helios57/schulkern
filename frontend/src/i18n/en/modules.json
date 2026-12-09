@@ -188,5 +188,15 @@
   "offer.module": "Module",
   "offer.teacher": "Teacher",
   "offer.teacher.help": "The teacher is told.",
-  "offer.teacher.self": "Myself"
+  "offer.teacher.self": "Myself",
+  "offer.kind": "Kind of time",
+  "offer.kind.windows": "Time windows",
+  "offer.kind.own": "Own time",
+  "offer.own.day": "Weekday",
+  "offer.own.from": "Start",
+  "offer.own.to": "End",
+  "offer.own.error": "The end is before the start.",
+  "offer.own.missing": "Please enter the weekday, start and end.",
+  "offer.own.mark": "own time",
+  "offer.grid.helpOwn": "The own time is shown in the time windows it touches, with its real times. Grey are your other offerings of this epoch, with their module code."
 }

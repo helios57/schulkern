@@ -131,7 +131,61 @@
       <legend class="sk-label">{{ i18n.t('modules.offer.when') }}</legend>
       <div class="sk-vstack sk-vstack--tight">
         @if (!noFixedTime()) {
-          <div class="sk-sm sk-muted">{{ i18n.t('modules.offer.grid.help') }}</div>
+          <div class="sk-seg sk-oe-seg" role="group" [attr.aria-label]="i18n.t('modules.offer.kind')">
+            <button
+              type="button"
+              [attr.aria-pressed]="!ownTime()"
+              (click)="setOwnTime(false)"
+              data-e2e="offeringEdit.kind.windows"
+            >
+              {{ i18n.t('modules.offer.kind.windows') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="ownTime()"
+              (click)="setOwnTime(true)"
+              data-e2e="offeringEdit.kind.own"
+            >
+              {{ i18n.t('modules.offer.kind.own') }}
+            </button>
+          </div>
+          @if (ownTime()) {
+            <div class="sk-fieldrow">
+              <sk-field [label]="i18n.t('modules.offer.own.day')">
+                <select skInput (change)="setOwnWeekday(+value($event))" data-e2e="offeringEdit.ownDay">
+                  @for (d of days; track d) {
+                    <option [value]="$index + 1" [selected]="weekday() === $index + 1">{{ i18n.t(d) }}</option>
+                  }
+                </select>
+              </sk-field>
+              <sk-field [label]="i18n.t('modules.offer.own.from')">
+                <input
+                  skInput
+                  type="time"
+                  [value]="ownStart()"
+                  (input)="ownStart.set(value($event)); changed()"
+                  data-e2e="offeringEdit.ownStart"
+                />
+              </sk-field>
+              <sk-field [label]="i18n.t('modules.offer.own.to')">
+                <input
+                  skInput
+                  type="time"
+                  [value]="ownEnd()"
+                  (input)="ownEnd.set(value($event)); changed()"
+                  data-e2e="offeringEdit.ownEnd"
+                />
+              </sk-field>
+            </div>
+            @if (tried() && errors().own; as e) {
+              <div class="sk-error" role="alert" data-e2e="offeringEdit.ownError">
+                <sk-icon name="error" />{{ i18n.t(e) }}
+              </div>
+            }
+          }
+          <div class="sk-sm sk-muted">
+            {{ ownTime() ? i18n.t('modules.offer.grid.helpOwn') : i18n.t('modules.offer.grid.help') }}
+          </div>
           <div
             class="sk-oe-grid"
             role="group"
@@ -170,6 +224,7 @@
                     [attr.aria-label]="c.aria"
                     [style.grid-column]="c.column"
                     [style.grid-row]="c.row"
+                    [attr.data-window]="c.position"
                     data-e2e="offeringEdit.cell.selected"
                   >
                     <sk-icon name="check" />{{ c.label }}
@@ -195,27 +250,29 @@
             }
           </div>
           <div class="sk-xs sk-muted">{{ i18n.t('modules.offer.grid.legend') }}</div>
-          <div class="sk-oe-len">
-            <span class="sk-sm" id="oe-len-label">{{ i18n.t('modules.offer.len') }}</span>
-            <div class="sk-seg sk-oe-seg" role="group" aria-labelledby="oe-len-label">
-              <button
-                type="button"
-                [attr.aria-pressed]="length() === 1"
-                (click)="setLength(1)"
-                data-e2e="offeringEdit.len.1"
-              >
-                {{ i18n.t('modules.offer.len.1') }}
-              </button>
-              <button
-                type="button"
-                [attr.aria-pressed]="length() === 2"
-                (click)="setLength(2)"
-                data-e2e="offeringEdit.len.2"
-              >
-                {{ i18n.t('modules.offer.len.2') }}
-              </button>
+          @if (!ownTime()) {
+            <div class="sk-oe-len">
+              <span class="sk-sm" id="oe-len-label">{{ i18n.t('modules.offer.len') }}</span>
+              <div class="sk-seg sk-oe-seg" role="group" aria-labelledby="oe-len-label">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="length() === 1"
+                  (click)="setLength(1)"
+                  data-e2e="offeringEdit.len.1"
+                >
+                  {{ i18n.t('modules.offer.len.1') }}
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="length() === 2"
+                  (click)="setLength(2)"
+                  data-e2e="offeringEdit.len.2"
+                >
+                  {{ i18n.t('modules.offer.len.2') }}
+                </button>
+              </div>
             </div>
-          </div>
+          }
         }
         <label class="sk-check"
           ><input

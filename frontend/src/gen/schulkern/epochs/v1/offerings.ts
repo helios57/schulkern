@@ -98,6 +98,13 @@ export interface OfferingFields {
   workloadTenths: number;
   /** The second teacher (a teacher's user ID); empty for none. A teacher added or removed is told. */
   secondTeacherId: string;
+  /**
+   * An own start and end time instead of windows (slice 2A.12, UJ-14.S25): "HH:MM" both, with the
+   * weekday and no windows; empty for windows or no fixed time. Windows and an own time together, or
+   * an end not after the start, is INVALID_ARGUMENT "time".
+   */
+  ownStart: string;
+  ownEnd: string;
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -111,7 +118,10 @@ export interface Offering {
     | undefined;
   /** The epoch's number in its school year. */
   epochNumber: number;
-  /** "HH:MM" from the start of the first to the end of the last window; empty without a fixed time. */
+  /**
+   * "HH:MM" from the start of the first to the end of the last window, or the own start and end time;
+   * empty without a fixed time.
+   */
   startsAt: string;
   endsAt: string;
   /** Empty for *Kein Raum*. */
@@ -178,6 +188,8 @@ function createBaseOfferingFields(): OfferingFields {
     passPercent: 0,
     workloadTenths: 0,
     secondTeacherId: "",
+    ownStart: "",
+    ownEnd: "",
   };
 }
 
@@ -221,6 +233,12 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.secondTeacherId !== "") {
       writer.uint32(106).string(message.secondTeacherId);
+    }
+    if (message.ownStart !== "") {
+      writer.uint32(114).string(message.ownStart);
+    }
+    if (message.ownEnd !== "") {
+      writer.uint32(122).string(message.ownEnd);
     }
     return writer;
   },
@@ -342,6 +360,22 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.secondTeacherId = reader.string();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.ownStart = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.ownEnd = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -413,6 +447,16 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         : isSet(object.second_teacher_id)
         ? globalThis.String(object.second_teacher_id)
         : "",
+      ownStart: isSet(object.ownStart)
+        ? globalThis.String(object.ownStart)
+        : isSet(object.own_start)
+        ? globalThis.String(object.own_start)
+        : "",
+      ownEnd: isSet(object.ownEnd)
+        ? globalThis.String(object.ownEnd)
+        : isSet(object.own_end)
+        ? globalThis.String(object.own_end)
+        : "",
     };
   },
 
@@ -457,6 +501,12 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.secondTeacherId !== "") {
       obj.secondTeacherId = message.secondTeacherId;
     }
+    if (message.ownStart !== "") {
+      obj.ownStart = message.ownStart;
+    }
+    if (message.ownEnd !== "") {
+      obj.ownEnd = message.ownEnd;
+    }
     return obj;
   },
 
@@ -478,6 +528,8 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.passPercent = object.passPercent ?? 0;
     message.workloadTenths = object.workloadTenths ?? 0;
     message.secondTeacherId = object.secondTeacherId ?? "";
+    message.ownStart = object.ownStart ?? "";
+    message.ownEnd = object.ownEnd ?? "";
     return message;
   },
 };

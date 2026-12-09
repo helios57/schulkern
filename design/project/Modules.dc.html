@@ -80,7 +80,10 @@ a{color:inherit}
                 <span class="sk-over" style="flex: 1; min-width: 0">{{m.blockLabel}}</span>
                 <span class="{{m.chipCls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.icon}}"/></svg>{{m.state}}</span>
               </div>
-              <div class="sk-sm sk-strong sk-num">{{m.line}}</div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px">
+                <span class="sk-sm sk-strong sk-num">{{m.line}}</span>
+                <sc-if value="{{m.hasOwnTime}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>eigene Zeit</span></sc-if>
+              </div>
               <sc-if value="{{m.hasMeter}}" hint-placeholder-val="{{ false }}">
                 <div class="sk-meter" style="background: var(--sk-border)"><span style="width: {{m.pct}}"></span></div>
               </sc-if>
@@ -202,7 +205,7 @@ class Component extends DCLogic {
       mods: [
         { id: 'velo', title: 'Werkstatt: Velo flicken', meta: 'Technik · Treffpunkt · 1 WS', rules: 0, st: 'draft', line: 'Mo 14:45–15:45 · Werkraum', sub: 'Höchstens 8 Plätze · noch nicht sichtbar für Schülerinnen und Schüler' },
         { id: 'holz1', title: 'Holzwerkstatt I', meta: 'Werken · Treffpunkt · 2 WS', rules: 1, rulesText: 'Ab OS 7', st: 'none', line: 'Zuletzt in Epoche 1: Do 13:30–15:45', sub: 'Werkraum · 12 Teilnehmende', last: 'Do 13:30–15:45 · Werkraum' },
-        { id: 'holz3', title: 'Holzwerkstatt III', meta: 'Werken · Treffpunkt · 2 WS', rules: 1, rulesText: 'Holzwerkstatt II besucht', st: 'none', line: 'Bisher in keiner Epoche angeboten', sub: 'Neu im Katalog' },
+        { id: 'holz3', title: 'Holzwerkstatt III', meta: 'Werken · Treffpunkt · 2 WS', rules: 1, rulesText: 'Holzwerkstatt II besucht', st: 'none', line: 'Bisher in keiner Epoche angeboten', sub: 'Neu im Katalog', st3: 'released', line3: 'Do 13:45–15:15 · Werkraum', sub3: 'Noch niemand eingeschrieben', own3: true },
         { id: 'holz2', title: 'Holzwerkstatt II', meta: 'Werken · Treffpunkt · 2 WS', rules: 2, rulesText: 'Ab OS 8 · Holzwerkstatt I besucht', st: 'released', line: 'Di 13:30–15:45 · Werkraum', sub: '11 von 12 Plätzen angefragt', pct: '92%', waiting: 1 },
         { id: 'proz', title: 'Mathematik: Prozentrechnen', meta: 'Mathematik · Treffpunkt mit Aufträgen · 1,5 WS', rules: 0, st: 'released', line: 'G1 · Mo 13:30–14:30 · Zimmer 3', sub: '9 eingeschrieben', more: [{ label: 'Epoche 2 · zweite Gruppe', line: 'G2 · Do 09:45–10:45 · Zimmer 3', sub: 'Noch nicht sichtbar für Schülerinnen und Schüler', st: 'draft' }] },
         { id: 'rat', title: 'Klassenrat', meta: 'ohne Fach · Treffpunkt · 1 WS', rules: 0, st: 'released', line: 'Fr 10:00–11:00 · Zimmer 4', sub: '14 eingeschrieben' }
@@ -265,7 +268,7 @@ class Component extends DCLogic {
         more: (m.more || []).map((x) => Object.assign({}, x, looks[x.st])),
         hasRules: m.rules > 0, rules: m.rules === 1 ? '1 Regel' : m.rules + ' Regeln',
         editLabel: m.title + ' bearbeiten',
-        hasMeter: m.st === 'released' && !!m.pct,
+        hasMeter: m.st === 'released' && !!m.pct, hasOwnTime: e3 && !!m.own3,
         hasWaiting: m.st === 'released' && !!m.waiting, waiting: m.waiting + ' wartet auf Entscheid',
         canCopy: m.st === 'none' && !!m.last, isFresh: m.st === 'none' && !m.last, isDraft: m.st === 'draft', isReleased: m.st === 'released',
         copy: change(m.id, e3 ? { st3: 'draft', line3: m.last, sub3: 'Aus Epoche 2 übernommen · noch nicht sichtbar für Schülerinnen und Schüler' } : { st: 'draft', line: m.last, sub: 'Aus Epoche 1 übernommen · noch nicht sichtbar für Schülerinnen und Schüler' }, '«' + m.title + '» als Entwurf aus Epoche ' + (st.epoch - 1) + ' übernommen. Prüfen und freigeben.'),

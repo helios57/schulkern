@@ -67,7 +67,14 @@
                     >
                   }
                 </div>
-                <div class="sk-sm sk-strong sk-num" data-e2e="modules.card.time">{{ summaryText(o) }}</div>
+                <div class="sk-cluster">
+                  <span class="sk-sm sk-strong sk-num" data-e2e="modules.card.time">{{ summaryText(o) }}</span>
+                  @if (o.fields?.ownStart) {
+                    <span skChip data-e2e="modules.card.own"
+                      ><sk-icon name="clock" />{{ i18n.t('modules.offer.own.mark') }}</span
+                    >
+                  }
+                </div>
                 @if (o.fields?.topic; as topic) {
                   <div class="sk-xs" data-e2e="modules.card.topic">
                     {{ i18n.t('modules.offer.topicLine', { topic }) }}

@@ -111,8 +111,13 @@ type OfferingFields struct {
 	WorkloadTenths int32 `protobuf:"varint,12,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The second teacher (a teacher's user ID); empty for none. A teacher added or removed is told.
 	SecondTeacherId string `protobuf:"bytes,13,opt,name=second_teacher_id,json=secondTeacherId,proto3" json:"second_teacher_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// An own start and end time instead of windows (slice 2A.12, UJ-14.S25): "HH:MM" both, with the
+	// weekday and no windows; empty for windows or no fixed time. Windows and an own time together, or
+	// an end not after the start, is INVALID_ARGUMENT "time".
+	OwnStart      string `protobuf:"bytes,14,opt,name=own_start,json=ownStart,proto3" json:"own_start,omitempty"`
+	OwnEnd        string `protobuf:"bytes,15,opt,name=own_end,json=ownEnd,proto3" json:"own_end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *OfferingFields) Reset() {
@@ -236,6 +241,20 @@ func (x *OfferingFields) GetSecondTeacherId() string {
 	return ""
 }
 
+func (x *OfferingFields) GetOwnStart() string {
+	if x != nil {
+		return x.OwnStart
+	}
+	return ""
+}
+
+func (x *OfferingFields) GetOwnEnd() string {
+	if x != nil {
+		return x.OwnEnd
+	}
+	return ""
+}
+
 // An offering as its teachers, the office and (when released) everyone see it.
 type Offering struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -246,7 +265,8 @@ type Offering struct {
 	Fields      *OfferingFields        `protobuf:"bytes,5,opt,name=fields,proto3" json:"fields,omitempty"`
 	// The epoch's number in its school year.
 	EpochNumber int32 `protobuf:"varint,6,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
-	// "HH:MM" from the start of the first to the end of the last window; empty without a fixed time.
+	// "HH:MM" from the start of the first to the end of the last window, or the own start and end time;
+	// empty without a fixed time.
 	StartsAt string `protobuf:"bytes,7,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	EndsAt   string `protobuf:"bytes,8,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	// Empty for *Kein Raum*.
@@ -625,7 +645,7 @@ var File_schulkern_epochs_v1_offerings_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xcb\x03\n" +
+	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\x81\x04\n" +
 	"\x0eOfferingFields\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\"\n" +
 	"\rno_fixed_time\x18\x02 \x01(\bR\vnoFixedTime\x12\x18\n" +
@@ -642,7 +662,9 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	" \x01(\tR\x05topic\x12!\n" +
 	"\fpass_percent\x18\v \x01(\x05R\vpassPercent\x12'\n" +
 	"\x0fworkload_tenths\x18\f \x01(\x05R\x0eworkloadTenths\x12*\n" +
-	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\"\xb5\x05\n" +
+	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\x12\x1b\n" +
+	"\town_start\x18\x0e \x01(\tR\bownStart\x12\x17\n" +
+	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\"\xb5\x05\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +

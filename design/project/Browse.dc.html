@@ -104,6 +104,7 @@ a{color:inherit}
                   <span class="sk-chip">{{c.subject}}</span>
                   <span class="sk-chip">{{c.kind}}</span>
                   <span class="sk-chip sk-chip--primary sk-num">{{c.wsLabel}}</span>
+                  <sc-if value="{{c.isOwn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>eigene Zeit</span></sc-if>
                 </span>
                 <span class="sk-sm sk-num"><span class="sk-strong">{{c.when}}</span> · {{c.teacher}}</span>
                 <span class="sk-sm sk-muted sk-num">{{c.places}}</span>
@@ -210,6 +211,7 @@ class Component extends DCLogic {
       { id: 'chor', title: 'Chor', subject: 'Musik', kind: GT, ws: 1, day: 'Mi', win: ['Mi2'], when: 'Mi 10:00–11:00', teacher: 'Miriam Hofer', count: 23 },
       { id: 'bruch2', title: 'Bruchrechnen · G2', subject: 'Mathematik', kind: GA, ws: 1.5, day: 'Do', win: ['Do3'], when: 'Do 11:00–12:00', teacher: 'Simon Hunziker', count: 13 },
       { id: 'theater', title: 'Theater', subject: 'Theater', kind: GT, ws: 2, day: 'Do', win: ['Do4', 'Do5'], when: 'Do 13:30–15:45', teacher: 'Daniel Ryser', count: 15 },
+      { id: 'holz3', title: 'Holzwerkstatt III', subject: 'Werken', kind: GT, ws: 1.5, day: 'Do', win: ['Do4', 'Do5'], when: 'Do 13:45–15:15', own: true, teacher: 'Lukas Meier', max: 8, count: 3 },
       { id: 'garten', title: 'Schulgarten', subject: 'Natur und Technik', kind: GT, ws: 1, day: 'Do', win: ['Do4'], when: 'Do 13:30–14:30', teacher: 'Simon Hunziker', count: 10 },
       { id: 'lese', title: 'Lesetagebuch', subject: 'Deutsch', kind: 'Selbstauftrag', ws: 1, day: 'Ohne feste Zeit', win: [], when: 'Ohne feste Zeit', teacher: 'Petra Lang', count: 22 }
     ];
@@ -265,7 +267,7 @@ class Component extends DCLogic {
       const mineNow = state === 'in' || state === 'req' || state === 'wait' || state === 'trial';
       cards.push({
         title: o.title, hasTopic: !!o.topic, topic: o.topic || '', isTrial: state === 'trial', subject: o.subject, kind: o.kind, wsLabel: o.ws ? fmt(o.ws) + ' WS' : 'ohne WS',
-        when: o.when, teacher: o.teacher,
+        when: o.when, isOwn: !!o.own, teacher: o.teacher,
         places: !o.max ? n + ' eingeschrieben'
           : (n > o.max ? n + ' Anfragen für ' + o.max + ' Plätze · Ziehung am 09.10.' : n + ' von ' + o.max + ' Plätzen angefragt'),
         rule: o.rule ? o.rule[0] : '', ruleOk: !!o.rule && o.rule[1], ruleBad: ruleBad,

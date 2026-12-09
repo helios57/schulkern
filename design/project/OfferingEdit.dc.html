@@ -118,8 +118,33 @@ a{color:inherit}
         <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
           <legend class="sk-label" style="padding: 0">Wann?</legend>
           <div style="display: flex; flex-direction: column; gap: 10px">
+            <div class="sk-seg" role="group" aria-label="Zeitart" style="display: flex; max-width: 320px">
+              <button type="button" aria-pressed="{{kindWindows}}" onClick="{{setWindows}}">Zeitfenster</button>
+              <button type="button" aria-pressed="{{kindOwn}}" onClick="{{setOwn}}">Eigene Zeit</button>
+            </div>
+            <sc-if value="{{ownMode}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px">
+                <div class="sk-field">
+                  <label class="sk-label" for="oe-day">Wochentag</label>
+                  <select class="sk-input" id="oe-day" value="{{day}}" onChange="{{setDay}}">
+                    <option value="Mo">Montag</option><option value="Di">Dienstag</option><option value="Mi">Mittwoch</option><option value="Do">Donnerstag</option><option value="Fr">Freitag</option>
+                  </select>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="oe-from">Beginn</label>
+                  <input class="sk-input sk-num" id="oe-from" type="time" value="{{ownStart}}" onChange="{{setOwnStart}}" style="max-width: 130px">
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="oe-to">Ende</label>
+                  <input class="sk-input sk-num" id="oe-to" type="time" value="{{ownEnd}}" onChange="{{setOwnEnd}}" style="max-width: 130px">
+                </div>
+              </div>
+              <sc-if value="{{errOwn}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Das Ende liegt vor dem Beginn.</div>
+              </sc-if>
+            </sc-if>
             <sc-if value="{{fixed}}" hint-placeholder-val="{{ true }}">
-              <div class="sk-sm sk-muted">Ein Zeitfenster wählen. Grau sind die eigenen Angebote in {{epName}}, mit Modulcode.</div>
+              <div class="sk-sm sk-muted">{{gridHelp}}</div>
               <div role="group" aria-label="Woche nach Zeitfenstern" style="display: grid; grid-template-columns: 18px repeat(5, minmax(0, 1fr)); gap: 4px; align-items: stretch">
                 <span style="grid-column: 1; grid-row: 1"></span>
                 <span class="sk-xs sk-muted" style="grid-column: 2; grid-row: 1; text-align: center">Mo</span>
@@ -137,6 +162,7 @@ a{color:inherit}
                 </sc-for>
               </div>
               <div class="sk-xs sk-muted">Links steht die Nummer des Zeitfensters, im Feld die Startzeit des Tages. Mi und Fr haben zwei Zeitfenster, danach Coaching.</div>
+              <sc-if value="{{windowMode}}" hint-placeholder-val="{{ true }}">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
                 <span class="sk-sm" id="oe-len-label">Dauer</span>
                 <div class="sk-seg" role="group" aria-labelledby="oe-len-label" style="display: flex; flex: 1 1 220px; max-width: 320px">
@@ -144,6 +170,7 @@ a{color:inherit}
                   <button type="button" aria-pressed="{{lenTwo}}" onClick="{{setTwo}}" style="padding: 0 8px">2 Zeitfenster</button>
                 </div>
               </div>
+              </sc-if>
             </sc-if>
             <label class="sk-check"><input type="checkbox" checked="{{none}}" onChange="{{toggleNone}}" style="flex: none">Ohne feste Zeit</label>
             <div class="sk-sm" role="status"><span class="sk-strong">{{slotText}}</span> {{slotHint}}</div>
@@ -313,29 +340,34 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled","enrolled, fewer places","minimum above maximum","office"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled","enrolled, fewer places","minimum above maximum","office","own time","own time, end before start"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       touched: false, ep: '2', day: 'Do', first: 4, len: 2, none: false, room: 'Werkraum', min: '', max: '12', ws: '2',
       group: '', taken: null, more: false, personal: false, reason: '', tried: false, released: false, overridden: false, status: '',
-      topic: '', pass: '', msg: '', isChange: false, cancel: '', office: false
+      topic: '', pass: '', msg: '', isChange: false, cancel: '', office: false, own: false, ownStart: '13:45', ownEnd: '15:15'
     };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     // enrolled: the teacher changes a released offering that has enrolments (Holzwerkstatt II, Tue → Thu); no reason, everybody is informed
-    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true }, 'enrolled, fewer places': { isChange: true, day: 'Di', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', max: '6' }, 'minimum above maximum': { min: '14', max: '12' }, office: { office: true } };
-    const cur = this.state.touched ? this.state : Object.assign({}, this.state, presets[this.props.view] || {});
-    const up = (patch) => this.setState(Object.assign({}, cur, patch, { touched: true }));
+    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true }, 'enrolled, fewer places': { isChange: true, day: 'Di', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', max: '6' }, 'minimum above maximum': { min: '14', max: '12' }, office: { office: true }, 'own time': { own: true, day: 'Do' }, 'own time, end before start': { own: true, day: 'Do', ownStart: '15:15', ownEnd: '13:45', tried: true } };
+    const st = this.state.touched ? this.state : Object.assign({}, this.state, presets[this.props.view] || {});
+    const up = (patch) => this.setState(Object.assign({}, st, patch, { touched: true }));
 
     const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
     const full = [['08:30', '09:30'], ['09:45', '10:45'], ['11:00', '12:00'], ['13:30', '14:30'], ['14:45', '15:45']];
     const short = [['08:45', '09:45'], ['10:00', '11:00']];
     const times = { Mo: full, Di: full, Mi: short, Do: full, Fr: short };
     const span = (d, a, b) => d + ' ' + times[d][a - 1][0] + '–' + times[d][b - 1][1];
+    // An own time takes no window: the grid shows it in the windows it overlaps (touching ends do not overlap), with its real times.
+    const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const ownOk = st.own && !st.none && !!st.ownStart && !!st.ownEnd && mins(st.ownEnd) > mins(st.ownStart);
+    const ownRows = ownOk ? times[st.day].map((t, i) => i + 1).filter((r) => mins(times[st.day][r - 1][0]) < mins(st.ownEnd) && mins(times[st.day][r - 1][1]) > mins(st.ownStart)) : [];
+    const cur = st.own ? Object.assign({}, st, { first: ownRows.length ? ownRows[0] : 0, len: ownRows.length || 1 }) : st;
     const isNext = cur.ep === '2';
     const isChange = !!cur.isChange;
     const own = isNext ? Object.assign({
@@ -358,7 +390,7 @@ class Component extends DCLogic {
     const uniq = (list) => list.filter((v, i) => v && list.indexOf(v) === i);
     const ownHits = uniq(keys.map((k) => (busy[k] ? busy[k].title : '')));
     const roomHits = uniq(keys.map((k) => ((rooms[cur.room] || {})[k] || '')));
-    const slot = hasSlot ? span(cur.day, cur.first, last) : '';
+    const slot = !hasSlot ? '' : cur.own ? cur.day + ' ' + cur.ownStart + '–' + cur.ownEnd : span(cur.day, cur.first, last);
     const warnings = ownHits.map((t) => ({ text: 'Am ' + slot + ' findet bereits «' + t + '» mit derselben Lehrperson statt.' }))
       .concat(roomHits.map((t) => ({ text: 'Der Raum «' + cur.room + '» ist dann durch «' + t + '» belegt.' })));
     const warn = warnings.length > 0;
@@ -377,7 +409,7 @@ class Component extends DCLogic {
         if (inSel) {
           if (r === cur.first) {
             cells.push(cell({
-              isSel: true, label: isChange ? 'WER-002' : 'WER-001', aria: 'Gewählt: ' + slot,
+              isSel: true, label: cur.own ? cur.ownStart + '–' + cur.ownEnd : (isChange ? 'WER-002' : 'WER-001'), aria: 'Gewählt: ' + slot,
               cls: warn ? 'sk-slot sk-slot--warn' : 'sk-slot',
               icon: warn ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
               style: 'grid-column: ' + (c + 2) + '; grid-row: ' + (r + 1) + ' / span ' + len + '; border: 2px solid ' + (warn ? 'var(--sk-warn)' : 'var(--sk-primary)')
@@ -434,13 +466,19 @@ class Component extends DCLogic {
       groupSuffix: cur.group ? ' · ' + cur.group : '',
       ep: cur.ep, epName: 'Epoche ' + cur.ep, epHelp: (isNext ? 'Die nächste Epoche. Einschreibung ' : 'Einschreibung ') + windows[cur.ep] + '.', setEp: (ev) => up({ ep: ev.target.value, status: '' }),
       hasGroup: !!cur.group, group: cur.group, setGroup: (ev) => up({ group: ev.target.value }),
+      kindWindows: !cur.own, kindOwn: !!cur.own, windowMode: !cur.own, ownMode: !!cur.own && !cur.none,
+      setWindows: () => up({ own: false, tried: false, status: '' }), setOwn: () => up({ own: true, none: false, tried: false, status: '' }),
+      day: cur.day, setDay: (ev) => up({ day: ev.target.value, status: '' }),
+      ownStart: cur.ownStart, ownEnd: cur.ownEnd, setOwnStart: (ev) => up({ ownStart: ev.target.value, status: '' }), setOwnEnd: (ev) => up({ ownEnd: ev.target.value, status: '' }),
+      errOwn: !!cur.own && !cur.none && !!cur.ownStart && !!cur.ownEnd && mins(cur.ownEnd) <= mins(cur.ownStart),
+      gridHelp: cur.own ? 'Die eigene Zeit steht in den Zeitfenstern, die sie berührt, mit ihren echten Zeiten. Grau sind die eigenen Angebote in ' + 'Epoche ' + cur.ep + '.' : 'Ein Zeitfenster wählen. Grau sind die eigenen Angebote in Epoche ' + cur.ep + ', mit Modulcode.',
       fixed: !cur.none, none: cur.none, toggleNone: () => up({ none: !cur.none, tried: false, status: '' }),
       cells: cells,
       lenOne: cur.len === 1, lenTwo: cur.len === 2,
       setOne: () => up({ len: 1, status: '' }),
       setTwo: () => up({ len: 2, first: hasSlot && cur.first === times[cur.day].length ? cur.first - 1 : cur.first, status: '' }),
       slotText: cur.none ? 'Ohne feste Zeit' : (hasSlot ? slot : 'Noch kein Zeitfenster gewählt'),
-      slotHint: cur.none ? '· belegt kein Zeitfenster im Plan' : (isChange ? '· bisher Di 13:30–15:45' : (hasSlot && !cur.touched && cur.day === 'Do' ? '· Vorschlag wie in Epoche 1' : '')),
+      slotHint: cur.none ? '· belegt kein Zeitfenster im Plan' : (cur.own ? (ownRows.length ? '· steht im Plan in ' + ownRows.map((r) => 'Zeitfenster ' + r).join(' und ') : '') : (isChange ? '· bisher Di 13:30–15:45' : (hasSlot && !cur.touched && cur.day === 'Do' ? '· Vorschlag wie in Epoche 1' : ''))),
       errSlot: errSlot,
       room: cur.room, roomText: cur.room || 'kein Raum', setRoom: (ev) => up({ room: ev.target.value, status: '' }),
       min: cur.min, max: cur.max,

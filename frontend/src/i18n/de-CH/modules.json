@@ -188,5 +188,15 @@
   "offer.module": "Modul",
   "offer.teacher": "Lehrperson",
   "offer.teacher.help": "Die Lehrperson wird informiert.",
-  "offer.teacher.self": "Ich selbst"
+  "offer.teacher.self": "Ich selbst",
+  "offer.kind": "Zeitart",
+  "offer.kind.windows": "Zeitfenster",
+  "offer.kind.own": "Eigene Zeit",
+  "offer.own.day": "Wochentag",
+  "offer.own.from": "Beginn",
+  "offer.own.to": "Ende",
+  "offer.own.error": "Das Ende liegt vor dem Beginn.",
+  "offer.own.missing": "Bitte Wochentag, Beginn und Ende eintragen.",
+  "offer.own.mark": "eigene Zeit",
+  "offer.grid.helpOwn": "Die eigene Zeit steht in den Zeitfenstern, die sie berührt, mit ihren echten Zeiten. Grau sind die eigenen Angebote dieser Epoche, mit Modulcode."
 }

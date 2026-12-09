@@ -188,5 +188,15 @@
   "offer.module": "Module",
   "offer.teacher": "Enseignant·e",
   "offer.teacher.help": "L’enseignant·e est informé·e.",
-  "offer.teacher.self": "Moi-même"
+  "offer.teacher.self": "Moi-même",
+  "offer.kind": "Type d'horaire",
+  "offer.kind.windows": "Plages horaires",
+  "offer.kind.own": "Horaire propre",
+  "offer.own.day": "Jour",
+  "offer.own.from": "Début",
+  "offer.own.to": "Fin",
+  "offer.own.error": "La fin est avant le début.",
+  "offer.own.missing": "Saisis le jour, le début et la fin.",
+  "offer.own.mark": "horaire propre",
+  "offer.grid.helpOwn": "L'horaire propre apparaît dans les plages qu'il touche, avec ses heures réelles. En gris, tes autres offres de cette période, avec le code du module."
 }
