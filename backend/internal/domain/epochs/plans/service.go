@@ -674,8 +674,10 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			return err
 		}
 		state := stateOfPick(warnings, max)
+		// A local: the command may run again after a deadlock, and every attempt starts from the request's note.
+		stored := note
 		if state != Pending {
-			note = ""
+			stored = ""
 		}
 		// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
 		position := 0
@@ -701,7 +703,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
 			       decided_by = NULL, decided_at = NULL, decision_comment = NULL,
 			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
-			planID, req.GetOfferingId(), state, append([]string{}, warnings...), note, alternative, position, req.GetTrial(), now); err != nil {
+			planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now); err != nil {
 			return err
 		}
 		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
