@@ -47,7 +47,8 @@ a{color:inherit}
         </div>
       </div>
       <div class="sk-actions">
-        <button type="button" class="sk-btn" onClick="{{remind}}">Erinnerung an 3 ohne Plan</button>
+        <button type="button" class="sk-btn" onClick="{{remind}}" disabled="{{remindDone}}">{{remindLabel}}</button>
+        <button type="button" class="sk-btn sk-btn--ghost" onClick="{{refuse}}">Sonderfälle zeigen</button>
       </div>
     </div>
 
@@ -68,6 +69,7 @@ a{color:inherit}
       <div class="sk-meter" role="img" aria-label="47 von 55 Plänen bestätigt"><span style="width: 85%"></span></div>
       <div class="sk-sm"><span class="sk-strong">Ohne Plan:</span> Joel Stalder (OS 8, Coach Petra Lang) · Mira Wüthrich (OS 7, Coach Petra Lang) · Kevin Imhof (OS 9, Coach Simon Hunziker)</div>
       <div class="sk-xs sk-muted" role="status">{{remindStatus}}</div>
+      <div class="sk-xs sk-error" role="alert" style="display: {{refusalShow}}">Die Epoche ist vorbei, es gibt nichts mehr zu erinnern.</div>
     </section>
 
     <div class="sk-cols">
@@ -150,7 +152,7 @@ a{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { reminded: false, drawn: 0, asking: false, cancelled: false };
+    this.state = { reminded: false, refused: false, drawn: 0, asking: false, cancelled: false };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -199,11 +201,15 @@ class Component extends DCLogic {
       windowLabel: drawn ? 'Fenster geschlossen seit Fr, 09.10., 18:00' : 'Fenster schliesst Fr, 09.10., 18:00',
       windowChipCls: drawn ? 'sk-chip' : 'sk-chip sk-chip--primary',
       remind: () => this.setState({ reminded: true }),
+      remindDone: st.reminded,
+      remindLabel: st.refused ? 'Coaches informieren: 1 mit wartenden Plänen' : 'Erinnerung an 3 ohne Plan',
+      refuse: () => this.setState({ refused: !st.refused }),
+      refusalShow: st.refused ? 'block' : 'none',
       remindStatus: st.reminded
-        ? 'Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02.'
-        : 'Nichts wird automatisch zugeteilt. Wer bei Fensterschluss keinen bestätigten Plan hat, erscheint auf der Liste des Coachs.',
+        ? 'Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02. Coaches mit eingereichten Plänen informiert: 1.'
+        : 'Nichts wird automatisch zugeteilt. Wer bei Fensterschluss keinen bestätigten Plan hat, erscheint auf der Liste des Coachs. Die Erinnerung geht an die Lernenden und ihre Eltern (Portal und neutrale E-Mail); für eingereichte Pläne erfährt der Coach, dass sie warten.',
       stats: [
-        { label: 'Pläne bestätigt', value: '47 / 55' }, { label: 'Eingereicht', value: '5' },
+        { label: 'Pläne bestätigt', value: '47 / 55' }, { label: 'Eingereicht', value: '4' },
         { label: 'Ohne Plan', value: '3' }, { label: 'Überbucht', value: drawn ? '0 / 6' : '1 / 6' }
       ],
       offers: [

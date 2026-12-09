@@ -7,7 +7,7 @@
   1. *Spiel-Schule* after the day-1 import (`UJ-13.S1`) and two invitation waves; today is `2026-10-06` (`clock.Clock`) unless a step sets another date. 55 students in 5 classes (*Basisstufe*, *3./4. Klasse*, *5./6. Klasse*, *OS 7/8*, *OS 8/9*), 85 guardians, 13 staff (6 teachers, `UP-09`, `UP-12` and the personas of the other staff roles `UP-05`–`UP-08`, `UP-10`). Every student has exactly one coach.
   2. Invitations: wave 1 (`2026-09-15`: OS students, guardians, teachers) 117 sent, 99 accepted, 16 open, 2 rejected by the mail server (Thomas Zaugg, Agim Ramadani); wave 2 (`2026-10-01`: `UP-12`) 1 sent, accepted. Not yet invited: Petra Gerber (`de-CH`) and Hélène Favre (`fr-CH`), both guardians.
   3. Second roster export of the administration system: `students.csv` (55 rows) and `staff.csv` (6 rows). Against the database: Nora Keller's class is *OS 8/9* and her first name *Norah* (locally corrected to *Nora*), Tim Aebi has a new birth date, Finn Gerber has a new second guardian (Petra Gerber), row 38 lacks the grade, and Levin Kaufmann (`S-1019`) is no longer in the file.
-  4. For the `epochs` steps: epochs, time windows and offerings as in `UJ-02`; Epoch 2 has 68 offerings, 6 of them with a maximum; plans: 47 confirmed, 5 submitted, 3 without a plan (Luca Bianchi, Ben Aeschlimann and Lia Bachmann).
+  4. For the `epochs` steps: epochs, time windows and offerings as in `UJ-02`; Epoch 2 has 68 offerings, 6 of them with a maximum; plans at the start: 2 submitted (Nora Keller, Jonas Flury), none confirmed, 53 without a plan; a step that needs another split names it in its action.
 - **Phone (390 px):** S1–S5, S12, S14, S17, S19, S24, S25, S28, S31, S32, S34, S42, S45 and S48 also run in the phone project (every office board; tables become cards).
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary, except `E31`, a raw-RPC denial, which is a Playwright test; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
@@ -118,7 +118,7 @@
 
 ### `UJ-17.S26` — The Dashboard During the Enrolment Window
 1. **Action:** On `2026-10-06` with the Epoch 2 window closing Fri `2026-10-09`, 18:00, and Nora Keller's and Jonas Flury's plans submitted, `UP-09` opens *Übersicht*; coach `UP-04` confirms Nora's plan (screens: `Dashboard`, `Enrolments`).
-2. **Expected:** *"55 ohne bestätigten Epochenplan"* (*2 eingereicht, 53 ohne Plan*) with the closing time (*Fenster schliesst Fr, 09.10., 18:00*); the row leads to *Einschreibungen*. The epoch card is the epoch being planned and shows its four phases with dates (*Einschreibung* now, *Ziehung*, *Epoche läuft*, *Abschlusswoche*; the last two are marked now only when no later epoch is left to plan) and *"0 von 55 Plänen bestätigt"*; while another epoch runs, a line under the card names it (*"Epoche 1 (17.08.–09.10.2026) ist in der Abschlusswoche."*, or *läuft*). Once every epoch of the year is over there is no card. Live: 55 → 54 and 0 → 1.
+2. **Expected:** *"55 ohne bestätigten Epochenplan"* (*2 eingereicht, 53 ohne Plan*) with the closing time (*Fenster schliesst Fr, 09.10., 18:00*); the row leads to *Einschreibungen*. The row shows only while the epoch is being enrolled, see [DATA-MODEL](../architecture/DATA-MODEL.md) *Dashboard row of unconfirmed plans*. The epoch card is the epoch being planned and shows its four phases with dates (*Einschreibung* now, *Ziehung*, *Epoche läuft*, *Abschlusswoche*; the last two are marked now only when no later epoch is left to plan) and *"0 von 55 Plänen bestätigt"*; while another epoch runs, a line under the card names it (*"Epoche 1 (17.08.–09.10.2026) ist in der Abschlusswoche."*, or *läuft*). Once every epoch of the year is over there is no card. Live: 55 → 54 and 0 → 1.
 
 ### `UJ-17.S27` — Changing a Time Window That Is in Use
 1. **Action:** `UP-09` moves Monday's fourth window to `13:45–14:45` and the fifth to `15:00–16:00`, enters the reason *"Längere Mittagspause am Montag"* and clicks *Trotzdem ändern* (screens: `TimeWindows`, `MyWeek`).
@@ -145,8 +145,8 @@
 2. **Expected:** The Epoch 2 catalog after requests: rows show the rules chip and enrolled/requested; *Ziehung nötig* for *Robotik-Labor · G1*, 11 for 8; *Unter Mindestgrösse* for *Töpfern*, 3 of min 6.
 
 ### `UJ-17.S32` — The Enrolment Overview
-1. **Action:** `UP-09` opens *Zu den Einschreibungen* for Epoch 2 while a student requests a place in *Schulband* (screens: `Catalog`, `Enrolments`).
-2. **Expected:** Tiles *Pläne bestätigt 47 / 55 · Eingereicht 5 · Ohne Plan 3 · Überbucht 1 / 6*; the three students without a plan with class and coach (Luca Bianchi, OS 8, Lukas Meier; Ben Aeschlimann and Lia Bachmann, *Basisstufe*, Miriam Hofer). The six limited offerings each show requests against places and a state (*Ziehung nötig*, *Reicht für alle*, *Unter Mindestgrösse*). *Schulband* goes from 7 to 8 of 9 live.
+1. **Action:** With eleven students holding a draft plan with *Robotik-Labor · G1* and nobody submitted or confirmed, `UP-09` opens *Zu den Einschreibungen* for Epoch 2 while a student requests a place in *Schulband* (screens: `Catalog`, `Enrolments`).
+2. **Expected:** Tiles *Pläne bestätigt 0 / 55 · Eingereicht 0 · Ohne Plan 44 · Überbucht 1 / 6*; the 44 students without a plan with class and coach (Luca Bianchi, OS 8, Lukas Meier, among them). The six limited offerings each show requests against places and a state (*Ziehung nötig*, *Reicht für alle*, *Unter Mindestgrösse*). *Schulband* goes from 7 to 8 of 9 live.
 
 ### `UJ-17.S34` — An Offering's Detail Page
 1. **Action:** On `2026-10-12`, after the draw, `UP-09` opens *Robotik-Labor · G1* from the catalog (screens: `Catalog`, `OfferingDetail`).
@@ -249,7 +249,7 @@
 
 ### `UJ-17.S53` — A Coach Change Moves the Plans Along
 1. **Action:** With `epochs` on, Lara Wenger has submitted her plan and Tim Aebi's enrolment in *Werken* waits for a decision. `UP-04` and Petra Lang have their coach list open while `UP-09` moves Lara and Tim to Petra Lang (`UJ-17.S18`) (screens: `Classes`, `CoachPlans`).
-2. **Expected:** Live, both students leave `UP-04`'s coach list (10 → 8 coachees) and appear on Petra Lang's: Lara with her submitted plan, Tim with *1 Entscheid offen*, which Petra Lang sees in his plan; `UP-04`'s next request for their plans gets `PERMISSION_DENIED`, one for his coachee Elin Bucher does not. Requests (`UJ-17.S45`) follow the new coach the same way.
+2. **Expected:** Live, both students leave `UP-04`'s coach list (10 → 8 coachees) and appear on Petra Lang's: Lara with her submitted plan, Tim with *1 Entscheid offen*, which Petra Lang sees in his plan; `UP-04`'s next request for their plans gets `PERMISSION_DENIED`, one for his coachee Elin Bucher does not.
 
 ### `UJ-17.S54` — Rights Reduced to Information Only: Planner Actions Go Live
 1. **Action:** With `epochs` on and the day `2026-10-06`, Nicole Kaufmann has the Epoch 2 week of Ben (a child without a login) open, with *Chor* on Wednesday in window 2 and the action *Zum Wochenplaner*; a raw `Enrol` for Ben succeeds. `UP-09` changes her rights to *Nur Information* (`UJ-17.S8`) (screens: `PersonEdit`, `MyWeek`).

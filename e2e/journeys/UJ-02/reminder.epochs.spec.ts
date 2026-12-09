@@ -86,7 +86,7 @@ test.describe('UJ-02 who has no confirmed plan at window close', () => {
       // The greeting names the reader; no child's name and no module follows.
       for (const name of forbidden) expect(got[0]!.text, `${email} ${name}`).not.toContain(name);
     }
-    // Their portal notices: the student herself reads "Dein Plan", a guardian the child's first name.
+    // Her portal notice: the student reads "Dein Plan" (the guardians' wording, with the child's first name, is a Go test of the renderer).
     await luca.goto('/notifications');
     await expect(luca.getByTestId('notifications.entry.what')).toContainText([
       'Dein Plan für Epoche 2 fehlt noch oder ist ein Entwurf. Bitte reiche ihn ein, damit der Coach ihn bestätigen kann.',

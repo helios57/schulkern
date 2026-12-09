@@ -12,7 +12,7 @@ import { Icon } from '../../../ui/icon';
 import { ModulesApi } from '../teacher/modules.api';
 import { slotText } from '../teacher/offering-labels';
 import { EnrolmentsApi } from './enrolments.api';
-import { canRemind, percent, placesState, remindLabel, remindRefusal, reminderText } from './enrolments';
+import { canRemind, percent, placesState, remindFigures, remindLabel, remindRefusal, reminderText } from './enrolments';
 import { STATE_LOOK, rangeText } from './epochs';
 
 /**
@@ -58,12 +58,18 @@ export class EnrolmentsPage {
   protected readonly remindLabel = computed(() => remindLabel(this.i18n, this.toRemind(), this.coachesToTell()));
   /** A key per intent: a repeated click or a retry after a lost answer sends once. */
   private remindKey = crypto.randomUUID();
+  /** The figures the last reminder went out for; the button stays off until they change. */
+  private readonly sentFor = signal('');
   /** The epoch the key belongs to: a reminder of another epoch is another command. */
   private remindEpoch = '';
   /** Only the school admin sends the reminder; the secretary reads the overview (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** The reminder goes to an epoch whose window has opened and that is not over (the server refuses any other). */
-  protected readonly canRemind = computed(() => canRemind(this.epoch(), this.toRemind(), this.coachesToTell()));
+  protected readonly canRemind = computed(
+    () =>
+      canRemind(this.epoch(), this.toRemind(), this.coachesToTell()) &&
+      this.sentFor() !== remindFigures(this.epoch()?.id ?? '', this.toRemind(), this.coachesToTell()),
+  );
   protected readonly reminderLine = computed(() => {
     const r = this.reminder();
     return r ? reminderText(this.i18n, r) : this.i18n.t('epochs.enrol.remind.note');
@@ -92,6 +98,13 @@ export class EnrolmentsPage {
       this.reminder.set(answer.reminder);
       this.toRemind.set(answer.remindableStudents);
       this.coachesToTell.set(answer.remindableCoaches);
+      if (
+        this.sentFor() &&
+        this.sentFor() !== remindFigures(answer.epoch?.id ?? '', answer.remindableStudents, answer.remindableCoaches)
+      ) {
+        this.sentFor.set('');
+        this.remindKey = crypto.randomUUID();
+      }
       this.failed.set(false);
     } catch (error) {
       console.warn('the enrolments did not load', error);
@@ -112,8 +125,12 @@ export class EnrolmentsPage {
       this.remindEpoch = epoch.id;
     }
     try {
+      const figures = remindFigures(epoch.id, this.toRemind(), this.coachesToTell());
       this.reminder.set(await this.api.remind(this.remindKey, epoch.id));
-      this.remindKey = crypto.randomUUID();
+      // The key stays: a second send of the same intent is answered, not repeated. Once the figures change the
+      // button is on again with a new key.
+      this.sentFor.set(figures);
+      await this.load();
     } catch (error) {
       console.warn('the reminder was not sent', error);
       this.remindError.set(remindRefusal(error));

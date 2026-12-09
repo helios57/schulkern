@@ -9,6 +9,7 @@ import {
   canRemind,
   percent,
   placesState,
+  remindFigures,
   remindLabel,
   remindRefusal,
   reminderText,
@@ -79,6 +80,12 @@ describe('the enrolment overview', () => {
     expect(canRemind(epoch(EpochState.EPOCH_STATE_PLANNED), 3, 1)).toBe(false);
     expect(canRemind(epoch(EpochState.EPOCH_STATE_DONE), 3, 1)).toBe(false);
     expect(canRemind(undefined, 3, 1)).toBe(false);
+  });
+
+  it('keeps a sent reminder off until the figures change', () => {
+    expect(remindFigures('e2', 53, 8)).toBe(remindFigures('e2', 53, 8));
+    expect(remindFigures('e2', 53, 8)).not.toBe(remindFigures('e2', 52, 8));
+    expect(remindFigures('e2', 53, 8)).not.toBe(remindFigures('e3', 53, 8));
   });
 
   it('gives each refusal of the reminder its own message', () => {

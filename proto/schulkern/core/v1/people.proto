@@ -289,7 +289,7 @@ message RunningEpoch {
 // epoch, with the epoch's number (UJ-17.S52).
 message PlanStanding {
   int32 epoch_number = 1;
-  // The state of the plan; NONE before one exists.
+  // The state of the plan; UNSPECIFIED before one exists.
   PlanStandingState state = 2;
   // The target band in tenths of a WS (min = max for a fixed value); 0 without a plan.
   int32 target_min_tenths = 3;
@@ -387,7 +387,7 @@ message GetPersonRequest {
 
 message GetPersonResponse {
   Person person = 1;
-  // A student's plan of the epoch (feature epochs, for staff who may open the plan); unset otherwise.
+  // A student's plan of the epoch for the office (GetPerson is office-only; feature epochs); unset otherwise.
   PlanStanding plan = 2;
 }
 

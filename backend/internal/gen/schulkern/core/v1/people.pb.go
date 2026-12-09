@@ -1368,7 +1368,7 @@ func (x *RunningEpoch) GetClosingWeek() bool {
 type PlanStanding struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	EpochNumber int32                  `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
-	// The state of the plan; NONE before one exists.
+	// The state of the plan; UNSPECIFIED before one exists.
 	State PlanStandingState `protobuf:"varint,2,opt,name=state,proto3,enum=schulkern.core.v1.PlanStandingState" json:"state,omitempty"`
 	// The target band in tenths of a WS (min = max for a fixed value); 0 without a plan.
 	TargetMinTenths int32 `protobuf:"varint,3,opt,name=target_min_tenths,json=targetMinTenths,proto3" json:"target_min_tenths,omitempty"`
@@ -2026,7 +2026,7 @@ func (x *GetPersonRequest) GetId() string {
 type GetPersonResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Person *Person                `protobuf:"bytes,1,opt,name=person,proto3" json:"person,omitempty"`
-	// A student's plan of the epoch (feature epochs, for staff who may open the plan); unset otherwise.
+	// A student's plan of the epoch for the office (GetPerson is office-only; feature epochs); unset otherwise.
 	Plan          *PlanStanding `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

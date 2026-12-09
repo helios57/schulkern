@@ -447,7 +447,7 @@ export interface RunningEpoch {
  */
 export interface PlanStanding {
   epochNumber: number;
-  /** The state of the plan; NONE before one exists. */
+  /** The state of the plan; UNSPECIFIED before one exists. */
   state: PlanStandingState;
   /** The target band in tenths of a WS (min = max for a fixed value); 0 without a plan. */
   targetMinTenths: number;
@@ -544,7 +544,7 @@ export interface GetPersonResponse {
   person:
     | Person
     | undefined;
-  /** A student's plan of the epoch (feature epochs, for staff who may open the plan); unset otherwise. */
+  /** A student's plan of the epoch for the office (GetPerson is office-only; feature epochs); unset otherwise. */
   plan: PlanStanding | undefined;
 }
 

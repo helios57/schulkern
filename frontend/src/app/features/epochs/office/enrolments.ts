@@ -85,6 +85,11 @@ export function canRemind(epoch: Epoch | undefined, students: number, coaches: n
   return students + coaches > 0;
 }
 
+/** The figures a reminder was sent for: the same epoch and the same counts say there is nothing new to remind. */
+export function remindFigures(epochId: string, students: number, coaches: number): string {
+  return `${epochId}:${students}:${coaches}`;
+}
+
 /** The button names what is sent: the students, or (with none to reach) only the coaches. */
 export function remindLabel(i18n: I18n, students: number, coaches: number): string {
   return students > 0
