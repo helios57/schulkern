@@ -15,7 +15,7 @@ import {
   waiting,
   werken,
 } from '../../fixtures/decide';
-import { signInByLink, useSession } from '../../fixtures/login';
+import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { askFor } from '../../fixtures/places';
@@ -145,6 +145,9 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
   }) => {
     await server.clock.set(JOURNEY_DAY);
     await server.quiesce();
+    // Simon Hunziker signs in first: the offering made below sends him a notice, and the sign-in link must be the only new mail.
+    const simon = await newPage();
+    await signIn(simon, server, mail, simonEmail());
     const office = await newPage();
     await useSession(office, 'karin');
     const admin = await rawRpc(office.request, server.url);
@@ -154,13 +157,14 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
     } finally {
       admin.close();
     }
-    const [elin, lukas, simon] = await Promise.all([newPage(), newPage(), newPage()]);
-    await Promise.all([
-      signInByLink(elin, server, mail, ELIN.email),
-      useSession(lukas, 'lukas'),
-      useSession(simon, 'simon'),
-    ]);
+    const [elin, lukas] = await Promise.all([newPage(), newPage()]);
+    await Promise.all([signInByLink(elin, server, mail, ELIN.email), useSession(lukas, 'lukas')]);
     await enrolWithNote(elin, server, offering, '');
+    // Her week holds the pending choice in Tue W4, and the meter notes the waiting hours.
+    await elin.goto('/plan');
+    const tueW4 = elin.locator('[data-e2e="plan.cell"][data-day="2"][data-window="4"]');
+    await expect(tueW4.locator('[data-e2e="plan.option"][aria-checked="true"]')).toHaveCount(1);
+    await expect(elin.getByTestId('plan.hint')).toContainText('warten auf Entscheid');
     await elin.goto('/plan/search?q=robotik&free=0');
     const robotikCard = elin.getByTestId('browse.card').filter({ hasText: 'Robotik-Labor' });
     await expect(robotikCard.getByTestId('browse.card.state')).toHaveText('Wartet auf Entscheid');
@@ -190,6 +194,12 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
     } finally {
       own.close();
     }
+
+    // Tue W4 is free again in her week and the waiting hours are gone from the meter.
+    await elin.goto('/plan');
+    await expect(tueW4.locator('[data-e2e="plan.option"][aria-checked="true"]')).toHaveCount(0);
+    await expect(elin.getByTestId('plan.hint')).not.toContainText('warten auf Entscheid');
+    await elin.goto('/plan/search?q=robotik&free=0');
 
     // Elin sees it live on the card and on the offering page.
     await expect(robotikCard.getByTestId('browse.card.rejected')).toHaveText('Zurückgewiesen');

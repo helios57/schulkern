@@ -121,13 +121,8 @@ export const START = /^[^?#]*:\/\/[^/]+\/(overview)?$/;
  * recovery codes with Argon2id: that is the auth journeys' to test, not every journey's to repeat
  * (AGENTS.md §6.8 Sessions). Guardians sign in with the link alone and keep doing it in the test.
  */
-export const STORED_SESSIONS = ['karin', 'andrea', 'lukas', 'simon'] as const;
+export const STORED_SESSIONS = ['karin', 'andrea', 'lukas'] as const;
 export type StoredSession = (typeof STORED_SESSIONS)[number];
-
-/** The address of a stored session: a persona's, or Simon Hunziker's of the roster (UJ-15.S12, UJ-16.S7). */
-export function storedEmail(who: StoredSession): string {
-  return who === 'simon' ? seed.roster.staff.find((s) => s.name === 'Simon Hunziker')!.email : seed.people[who].email;
-}
 
 const statePath = (who: StoredSession) => join(sessionDir(), `${who}.json`);
 
@@ -154,7 +149,7 @@ export async function useSession(page: Page, who: StoredSession): Promise<void> 
   };
   await page.context().addCookies(state.cookies);
   await page.goto('/');
-  await expect(page).toHaveURL(who === 'lukas' || who === 'simon' ? '/' : '/overview');
+  await expect(page).toHaveURL(who === 'lukas' ? '/' : '/overview');
 }
 
 const factorPath = (who: StoredSession) => join(sessionDir(), `${who}.factor.json`);
@@ -176,4 +171,9 @@ export function storedFactor(server: Server, who: StoredSession, email: string):
   factors.set(server, perServer);
   perServer.set(email, factor);
   return factor;
+}
+
+/** Simon Hunziker's address (a teacher of the roster, no stored session): UJ-15.S12, UJ-16.S7. */
+export function simonEmail(): string {
+  return seed.roster.staff.find((s) => s.name === 'Simon Hunziker')!.email;
 }

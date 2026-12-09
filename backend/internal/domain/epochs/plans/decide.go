@@ -222,7 +222,7 @@ func teachesOffering(ctx context.Context, db catalog.DB, p session.Principal, of
 
 // coachesStudent is nil when the caller is the student's coach or the school admin.
 func coachesStudent(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student string) error {
-	coach, err := coachOf(ctx, db, student)
+	coach, err := coachOf(ctx, db, student, now)
 	if err != nil {
 		return err
 	}
@@ -250,11 +250,14 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		var planID, student, offeringID, moduleID, epochID, state, personal string
 		var trial bool
 		var max int
+		if err := lockOfferingOf(ctx, tx, req.GetEnrolmentId()); err != nil {
+			return err
+		}
 		err := tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.student_id::text, o.offering_id::text, o.module_id::text, o.epoch_id::text, en.status, en.trial,
 			       coalesce(o.max_participants, 0), coalesce(o.personal_for_student_id::text, '')
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id
-			WHERE en.enrolment_id = $1::uuid FOR UPDATE OF en, o`, req.GetEnrolmentId()).
+			WHERE en.enrolment_id = $1::uuid FOR UPDATE OF en`, req.GetEnrolmentId()).
 			Scan(&planID, &student, &offeringID, &moduleID, &epochID, &state, &trial, &max, &personal)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
@@ -270,7 +273,7 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 			}
 		}
 		if !allowed {
-			coach, err := coachOf(ctx, tx, student)
+			coach, err := coachOf(ctx, tx, student, now)
 			if err != nil {
 				return err
 			}
@@ -418,4 +421,15 @@ func DecisionRenderers() map[string]notify.Renderer {
 		KindEnrolmentWaitlisted: text(i18n.NoticeEnrolmentWaitlisted),
 		KindEnrolmentRejected:   text(i18n.NoticeEnrolmentRejected),
 	}
+}
+
+// lockOfferingOf locks the offering of an enrolment before the enrolment itself, the order Enrol takes (offering,
+// then enrolment), so two commands on the same offering never wait for each other. An unknown enrolment locks
+// nothing; the caller's own query answers NOT_FOUND.
+func lockOfferingOf(ctx context.Context, tx pgx.Tx, enrolment string) error {
+	if !isUUID(enrolment) {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = (SELECT offering_id FROM enrolments WHERE enrolment_id = $1::uuid) FOR UPDATE`, enrolment)
+	return err
 }

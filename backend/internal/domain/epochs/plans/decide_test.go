@@ -331,3 +331,90 @@ func TestTeacherService_epochOfTheWeek(t *testing.T) {
 		t.Fatalf("an unknown epoch: %v", err)
 	}
 }
+
+// A reused row (a rejected enrolment the school admin enrols over the maximum or puts on the waitlist) shows
+// nothing of the old decision.
+func TestDecideEnrolment_reusedRowLosesTheOldDecision(t *testing.T) {
+	w := decideSite(t, 1)
+	people := w.students(3)
+	if _, err := w.enrol(w.as(people[0]), w.offering, ""); err != nil {
+		t.Fatal(err)
+	}
+	_, closes := w.closes()
+	if err := w.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	admin := plans.NewAdminService(w.svc)
+	adminCtx := w.as(w.admin)
+	studentOf := func(user string) string {
+		return w.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, user)
+	}
+	for i, user := range []string{people[1], people[2]} {
+		id := w.pending(user)
+		if _, err := w.decide(w.teacher, id, false, "nächstes Jahr"); err != nil {
+			t.Fatal(err)
+		}
+		var err error
+		if i == 0 {
+			_, err = admin.AddToWaitlist(adminCtx, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: studentOf(user)})
+		} else {
+			_, err = admin.EnrolOverMaximum(adminCtx, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: studentOf(user), Reason: "Platz da"})
+		}
+		if err != nil {
+			t.Fatalf("round %d: %v", i, err)
+		}
+		if n := w.count(`SELECT count(*)::integer FROM enrolments WHERE enrolment_id = $1::uuid AND status <> 'REJECTED'
+			AND decided_by IS NULL AND decided_at IS NULL AND decision_comment IS NULL`, id); n != 1 {
+			t.Fatalf("round %d: the old decision stays on the reused row", i)
+		}
+	}
+}
+
+// Two deciders decide the same enrolment at once: one decision wins, the other is told it is no longer pending.
+func TestDecideEnrolment_concurrentDeciders(t *testing.T) {
+	w := decideSite(t, 0)
+	id := w.pending(w.studentUser)
+	type result struct {
+		accept bool
+		err    error
+	}
+	results := make(chan result, 2)
+	start := make(chan struct{})
+	for _, accept := range []bool{true, false} {
+		go func() {
+			<-start
+			who := w.teacher
+			if !accept {
+				who = w.admin
+			}
+			_, err := w.decide(who, id, accept, "Kommentar")
+			results <- result{accept, err}
+		}()
+	}
+	close(start)
+	var won *result
+	for range 2 {
+		r := <-results
+		switch {
+		case r.err == nil && won == nil:
+			won = &r
+		case r.err == nil:
+			t.Fatal("both decisions won")
+		case code(r.err) != codes.FailedPrecondition:
+			t.Fatalf("the other decider: %v", r.err)
+		}
+	}
+	if won == nil {
+		t.Fatal("no decision won")
+	}
+	want := "REJECTED"
+	if won.accept {
+		want = "CONFIRMED"
+	}
+	if n := w.count(`SELECT count(*)::integer FROM enrolments WHERE enrolment_id = $1::uuid AND status = $2 AND decided_by IS NOT NULL`, id, want); n != 1 {
+		t.Fatalf("the stored decision is not the winner's (%s)", want)
+	}
+	if w.notices(w.studentUser, plans.KindEnrolmentAccepted)+w.notices(w.studentUser, plans.KindEnrolmentRejected) != 1 {
+		t.Fatal("exactly one notice")
+	}
+}

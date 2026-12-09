@@ -2,7 +2,7 @@ import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
 import { withRpc } from '../../fixtures/catalog';
 import { card } from '../../fixtures/decide';
-import { useSession } from '../../fixtures/login';
+import { signIn, simonEmail } from '../../fixtures/login';
 import { myPlan } from '../../fixtures/warnings';
 
 // UJ-15.S12: a rule not met, *Trotzdem einschreiben* (slice 2C.1, feature epochs, boards Browse,
@@ -26,7 +26,7 @@ test.describe('UJ-15 a rule that is not met', () => {
     await expect(noraRow.getByTestId('coach.row.decisions')).toHaveCount(0);
     // Simon Hunziker, who teaches the module, has his start page open: nothing waits for him yet.
     const simon = await newPage();
-    await useSession(simon, 'simon');
+    await signIn(simon, server, mail, simonEmail());
     await expect(simon.getByTestId('week.title')).toHaveText('Meine Woche');
     await expect(card(simon, NORA.name)).toHaveCount(0);
 
@@ -79,6 +79,5 @@ test.describe('UJ-15 a rule that is not met', () => {
     await expect(simon.getByTestId('week.todo.decisions').getByTestId('week.todo.title')).toHaveText(
       '1 Einschreibung wartet auf Entscheid',
     );
-    await shot('UJ-15.S12', 'TeacherWeek', simon);
   });
 });

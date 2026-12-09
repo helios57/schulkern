@@ -36,9 +36,9 @@
 
   <section class="sk-card sk-vstack" aria-labelledby="tm-people" data-e2e="tm.participants">
     <h2 class="sk-h3" id="tm-people">{{ i18n.t('epochs.tm.participants') }}</h2>
-    <ul class="sk-tw-rows">
+    <ul class="sk-tk-rows">
       @for (p of confirmed(); track p.studentId) {
-        <li class="sk-tw-row sk-tw-row--people" data-e2e="tm.participant">
+        <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.participant">
           <span class="sk-strong" data-e2e="tm.participant.name">{{ p.name }}</span>
           <span class="sk-sm" data-e2e="tm.participant.class">{{ p.className }}</span>
           <span class="sk-sm" data-e2e="tm.participant.coach">{{ p.coachName }}</span>
@@ -52,9 +52,9 @@
     </ul>
     @if (others().length > 0) {
       <h3 class="sk-over sk-m0">{{ i18n.t('epochs.tm.asking') }}</h3>
-      <ul class="sk-tw-rows">
+      <ul class="sk-tk-rows">
         @for (p of others(); track p.studentId) {
-          <li class="sk-tw-row sk-tw-row--people" data-e2e="tm.asking">
+          <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.asking">
             <span class="sk-strong">{{ p.name }}</span>
             <span class="sk-sm">{{ p.className }}</span>
             <span class="sk-sm">{{ p.coachName }}</span>

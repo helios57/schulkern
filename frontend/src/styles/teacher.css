@@ -24,7 +24,7 @@
   resize: vertical;
 }
 
-.sk-tw-todo {
+.sk-tk-todo {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -33,13 +33,13 @@
   text-decoration: none;
 }
 
-.sk-tw-todo-text {
+.sk-tk-todo-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.sk-tw-rows {
+.sk-tk-rows {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -47,7 +47,7 @@
   flex-direction: column;
 }
 
-.sk-tw-row {
+.sk-tk-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
   align-items: baseline;
@@ -58,16 +58,16 @@
   text-decoration: none;
 }
 
-.sk-tw-row--people {
+.sk-tk-row--people {
   grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
 }
 
-.sk-tw-row-title {
+.sk-tk-row-title {
   grid-column: 1 / -1;
 }
 
 @media (min-width: 720px) {
-  .sk-tw-row-title {
+  .sk-tk-row-title {
     grid-column: auto;
   }
 }

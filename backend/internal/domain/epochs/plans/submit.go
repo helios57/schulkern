@@ -115,7 +115,7 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 // tellCoach writes the notice to the coach of the student (never to the actor) and sends the office's live
 // event.
 func (s *Service) tellCoach(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, kind string, epoch int) error {
-	coach, err := coachOf(ctx, tx, student)
+	coach, err := coachOf(ctx, tx, student, now)
 	if err != nil {
 		return err
 	}

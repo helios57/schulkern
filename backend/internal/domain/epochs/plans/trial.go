@@ -39,13 +39,16 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		var planID, epochID, offeringID, moduleID, state string
 		var trial bool
 		var max int
+		if err := lockOfferingOf(ctx, tx, req.GetEnrolmentId()); err != nil {
+			return err
+		}
 		err = tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.epoch_id::text, en.offering_id::text, o.module_id::text, en.status, en.trial,
 			       coalesce(o.max_participants, 0)
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			JOIN module_offerings o ON o.offering_id = en.offering_id
 			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED'
-			FOR UPDATE OF en, o`, req.GetEnrolmentId(), student).Scan(&planID, &epochID, &offeringID, &moduleID, &state, &trial, &max)
+			FOR UPDATE OF en`, req.GetEnrolmentId(), student).Scan(&planID, &epochID, &offeringID, &moduleID, &state, &trial, &max)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
 		}
