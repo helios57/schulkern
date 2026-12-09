@@ -2203,6 +2203,9 @@ type PendingEnrolment struct {
 	WaitingSince *v1.LocalDate `protobuf:"bytes,20,opt,name=waiting_since,json=waitingSince,proto3" json:"waiting_since,omitempty"`
 	// Entered by staff on the student's behalf; empty when the student or a guardian picked it.
 	EnteredByName string `protobuf:"bytes,21,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
+	// The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided.
+	DecidedOn     *v1.LocalDate `protobuf:"bytes,22,opt,name=decided_on,json=decidedOn,proto3" json:"decided_on,omitempty"`
+	DecidedByRole string        `protobuf:"bytes,23,opt,name=decided_by_role,json=decidedByRole,proto3" json:"decided_by_role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2380,6 +2383,20 @@ func (x *PendingEnrolment) GetWaitingSince() *v1.LocalDate {
 func (x *PendingEnrolment) GetEnteredByName() string {
 	if x != nil {
 		return x.EnteredByName
+	}
+	return ""
+}
+
+func (x *PendingEnrolment) GetDecidedOn() *v1.LocalDate {
+	if x != nil {
+		return x.DecidedOn
+	}
+	return nil
+}
+
+func (x *PendingEnrolment) GetDecidedByRole() string {
+	if x != nil {
+		return x.DecidedByRole
 	}
 	return ""
 }
@@ -2783,7 +2800,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x04plan\x18\v \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x1a\n" +
 	"\bwarnings\x18\f \x03(\tR\bwarnings\x12D\n" +
 	"\falternatives\x18\r \x03(\v2 .schulkern.epochs.v1.AlternativeR\falternatives\x12:\n" +
-	"\brejected\x18\x0e \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\brejected\"\xa4\x06\n" +
+	"\brejected\x18\x0e \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\brejected\"\x8b\a\n" +
 	"\x10PendingEnrolment\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12\x1d\n" +
 	"\n" +
@@ -2811,7 +2828,10 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x0fdecided_by_name\x18\x12 \x01(\tR\rdecidedByName\x12+\n" +
 	"\x11waitlist_position\x18\x13 \x01(\x05R\x10waitlistPosition\x12C\n" +
 	"\rwaiting_since\x18\x14 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\fwaitingSince\x12&\n" +
-	"\x0fentered_by_name\x18\x15 \x01(\tR\renteredByName\"y\n" +
+	"\x0fentered_by_name\x18\x15 \x01(\tR\renteredByName\x12=\n" +
+	"\n" +
+	"decided_on\x18\x16 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tdecidedOn\x12&\n" +
+	"\x0fdecided_by_role\x18\x17 \x01(\tR\rdecidedByRole\"y\n" +
 	"\x1cListPendingEnrolmentsRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
@@ -2946,35 +2966,36 @@ var file_schulkern_epochs_v1_plans_proto_depIdxs = []int32{
 	25, // 33: schulkern.epochs.v1.PendingEnrolment.rules:type_name -> schulkern.epochs.v1.RuleCheck
 	1,  // 34: schulkern.epochs.v1.PendingEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
 	35, // 35: schulkern.epochs.v1.PendingEnrolment.waiting_since:type_name -> schulkern.common.v1.LocalDate
-	28, // 36: schulkern.epochs.v1.ListPendingEnrolmentsResponse.items:type_name -> schulkern.epochs.v1.PendingEnrolment
-	28, // 37: schulkern.epochs.v1.DecideEnrolmentResponse.decided:type_name -> schulkern.epochs.v1.PendingEnrolment
-	3,  // 38: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
-	7,  // 39: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
-	12, // 40: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
-	18, // 41: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
-	20, // 42: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
-	24, // 43: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
-	14, // 44: schulkern.epochs.v1.PlanService.SetAlternative:input_type -> schulkern.epochs.v1.SetAlternativeRequest
-	16, // 45: schulkern.epochs.v1.PlanService.ConvertTrial:input_type -> schulkern.epochs.v1.ConvertTrialRequest
-	10, // 46: schulkern.epochs.v1.PlanService.SubmitPlan:input_type -> schulkern.epochs.v1.SubmitPlanRequest
-	29, // 47: schulkern.epochs.v1.PlanService.ListPendingEnrolments:input_type -> schulkern.epochs.v1.ListPendingEnrolmentsRequest
-	31, // 48: schulkern.epochs.v1.PlanService.DecideEnrolment:input_type -> schulkern.epochs.v1.DecideEnrolmentRequest
-	4,  // 49: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
-	8,  // 50: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
-	13, // 51: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
-	19, // 52: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
-	23, // 53: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
-	27, // 54: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
-	15, // 55: schulkern.epochs.v1.PlanService.SetAlternative:output_type -> schulkern.epochs.v1.SetAlternativeResponse
-	17, // 56: schulkern.epochs.v1.PlanService.ConvertTrial:output_type -> schulkern.epochs.v1.ConvertTrialResponse
-	11, // 57: schulkern.epochs.v1.PlanService.SubmitPlan:output_type -> schulkern.epochs.v1.SubmitPlanResponse
-	30, // 58: schulkern.epochs.v1.PlanService.ListPendingEnrolments:output_type -> schulkern.epochs.v1.ListPendingEnrolmentsResponse
-	32, // 59: schulkern.epochs.v1.PlanService.DecideEnrolment:output_type -> schulkern.epochs.v1.DecideEnrolmentResponse
-	49, // [49:60] is the sub-list for method output_type
-	38, // [38:49] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	35, // 36: schulkern.epochs.v1.PendingEnrolment.decided_on:type_name -> schulkern.common.v1.LocalDate
+	28, // 37: schulkern.epochs.v1.ListPendingEnrolmentsResponse.items:type_name -> schulkern.epochs.v1.PendingEnrolment
+	28, // 38: schulkern.epochs.v1.DecideEnrolmentResponse.decided:type_name -> schulkern.epochs.v1.PendingEnrolment
+	3,  // 39: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
+	7,  // 40: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
+	12, // 41: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
+	18, // 42: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
+	20, // 43: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
+	24, // 44: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
+	14, // 45: schulkern.epochs.v1.PlanService.SetAlternative:input_type -> schulkern.epochs.v1.SetAlternativeRequest
+	16, // 46: schulkern.epochs.v1.PlanService.ConvertTrial:input_type -> schulkern.epochs.v1.ConvertTrialRequest
+	10, // 47: schulkern.epochs.v1.PlanService.SubmitPlan:input_type -> schulkern.epochs.v1.SubmitPlanRequest
+	29, // 48: schulkern.epochs.v1.PlanService.ListPendingEnrolments:input_type -> schulkern.epochs.v1.ListPendingEnrolmentsRequest
+	31, // 49: schulkern.epochs.v1.PlanService.DecideEnrolment:input_type -> schulkern.epochs.v1.DecideEnrolmentRequest
+	4,  // 50: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
+	8,  // 51: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
+	13, // 52: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
+	19, // 53: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
+	23, // 54: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
+	27, // 55: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
+	15, // 56: schulkern.epochs.v1.PlanService.SetAlternative:output_type -> schulkern.epochs.v1.SetAlternativeResponse
+	17, // 57: schulkern.epochs.v1.PlanService.ConvertTrial:output_type -> schulkern.epochs.v1.ConvertTrialResponse
+	11, // 58: schulkern.epochs.v1.PlanService.SubmitPlan:output_type -> schulkern.epochs.v1.SubmitPlanResponse
+	30, // 59: schulkern.epochs.v1.PlanService.ListPendingEnrolments:output_type -> schulkern.epochs.v1.ListPendingEnrolmentsResponse
+	32, // 60: schulkern.epochs.v1.PlanService.DecideEnrolment:output_type -> schulkern.epochs.v1.DecideEnrolmentResponse
+	50, // [50:61] is the sub-list for method output_type
+	39, // [39:50] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_plans_proto_init() }

@@ -531,6 +531,9 @@ export interface PendingEnrolment {
     | undefined;
   /** Entered by staff on the student's behalf; empty when the student or a guardian picked it. */
   enteredByName: string;
+  /** The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided. */
+  decidedOn: LocalDate | undefined;
+  decidedByRole: string;
 }
 
 export interface ListPendingEnrolmentsRequest {
@@ -4280,6 +4283,8 @@ function createBasePendingEnrolment(): PendingEnrolment {
     waitlistPosition: 0,
     waitingSince: undefined,
     enteredByName: "",
+    decidedOn: undefined,
+    decidedByRole: "",
   };
 }
 
@@ -4347,6 +4352,12 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     }
     if (message.enteredByName !== "") {
       writer.uint32(170).string(message.enteredByName);
+    }
+    if (message.decidedOn !== undefined) {
+      LocalDate.encode(message.decidedOn, writer.uint32(178).fork()).join();
+    }
+    if (message.decidedByRole !== "") {
+      writer.uint32(186).string(message.decidedByRole);
     }
     return writer;
   },
@@ -4532,6 +4543,22 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
             message.enteredByName = reader.string();
             continue;
           }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.decidedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.decidedByRole = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4635,6 +4662,16 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
         : isSet(object.entered_by_name)
         ? globalThis.String(object.entered_by_name)
         : "",
+      decidedOn: isSet(object.decidedOn)
+        ? LocalDate.fromJSON(object.decidedOn)
+        : isSet(object.decided_on)
+        ? LocalDate.fromJSON(object.decided_on)
+        : undefined,
+      decidedByRole: isSet(object.decidedByRole)
+        ? globalThis.String(object.decidedByRole)
+        : isSet(object.decided_by_role)
+        ? globalThis.String(object.decided_by_role)
+        : "",
     };
   },
 
@@ -4703,6 +4740,12 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     if (message.enteredByName !== "") {
       obj.enteredByName = message.enteredByName;
     }
+    if (message.decidedOn !== undefined) {
+      obj.decidedOn = LocalDate.toJSON(message.decidedOn);
+    }
+    if (message.decidedByRole !== "") {
+      obj.decidedByRole = message.decidedByRole;
+    }
     return obj;
   },
 
@@ -4734,6 +4777,10 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
       ? LocalDate.fromPartial(object.waitingSince)
       : undefined;
     message.enteredByName = object.enteredByName ?? "";
+    message.decidedOn = (object.decidedOn !== undefined && object.decidedOn !== null)
+      ? LocalDate.fromPartial(object.decidedOn)
+      : undefined;
+    message.decidedByRole = object.decidedByRole ?? "";
     return message;
   },
 };

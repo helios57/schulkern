@@ -87,6 +87,14 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
     expect(told).toContain('Plan bestätigt: Luca, Epoche 2.');
     const plan = await planFor(lukas, server, lucaId);
     expect(plan.enrolments.map((e) => e.enteredByName)).toEqual(Array(5).fill('Lukas Meier'));
+
+    // One audit row for the submission on his behalf (his mother is only invited: no account, no notice yet).
+    await office.goto('/audit');
+    const submitted = office
+      .getByTestId('audit.row')
+      .filter({ has: office.getByTestId('audit.action.chip').getByText('Plan im Namen eingereicht') });
+    await expect(submitted).toHaveCount(1);
+    await expect(submitted.getByTestId('audit.actor')).toHaveText('Lukas Meier');
   });
 
   test('Luca (OS 8) in Berufswahl (Ab OS 9): the warning before saving, a comment, accepted in the same step @UJ-16.S25', async ({

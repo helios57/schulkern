@@ -284,6 +284,8 @@
   "od.wait.decided": "Décidé",
   "od.wait.by": "{name} ({role}), {date}",
   "od.wait.role.admin": "Direction",
+  "od.wait.role.coach": "Coach",
+  "od.wait.role.teacher": "Enseignant",
   "decide.since": "En attente depuis le {date}",
   "decide.entered": "inscrit par {name} · attend une décision"
 }

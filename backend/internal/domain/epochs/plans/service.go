@@ -613,6 +613,10 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if err != nil {
 			return err
 		}
+		// A trial and an alternative stay with the student and her guardians (PROFILES §3, on behalf).
+		if staff && (req.GetTrial() || req.GetAlternativeOfferingId() != "") {
+			return status.Error(codes.PermissionDenied, "on_behalf")
+		}
 		// An offering the student may not see does not exist for her: a draft, a cancelled one, a
 		// personal one of another student.
 		visible := func() (epochID, moduleID string, max int, err error) {
@@ -786,7 +790,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			Scan(&before, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		keep := !staff && accepted && len(warnings) > 0 && slices.Equal(before, warnings)
+		keep := accepted && len(warnings) > 0 && slices.Equal(before, warnings)
 		if keep {
 			state = Confirmed
 			if max > 0 && !req.GetTrial() {
@@ -798,14 +802,14 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if state != Pending {
 			stored = ""
 		}
-		if acceptNow {
+		if acceptNow && !keep {
 			comment = note
 		}
 		enteredBy, decidedBy := "", ""
 		if staff {
 			enteredBy = p.UserID
 		}
-		if acceptNow {
+		if acceptNow && !keep {
 			decidedBy = p.UserID
 		}
 		// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
@@ -849,7 +853,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 				}
 			}
 			if err := s.onBehalf(ctx, tx, p, now, student, req.GetOfferingId(), cancelled, behalfEntry{
-				pending: state == Pending, warned: acceptNow, comment: comment, revived: revived}); err != nil {
+				pending: state == Pending, warned: decidedBy != "", comment: comment, revived: revived}); err != nil {
 				return err
 			}
 		}

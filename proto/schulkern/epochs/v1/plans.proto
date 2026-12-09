@@ -430,6 +430,9 @@ message PendingEnrolment {
   schulkern.common.v1.LocalDate waiting_since = 20;
   // Entered by staff on the student's behalf; empty when the student or a guardian picked it.
   string entered_by_name = 21;
+  // The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided.
+  schulkern.common.v1.LocalDate decided_on = 22;
+  string decided_by_role = 23;
 }
 
 message ListPendingEnrolmentsRequest {

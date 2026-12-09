@@ -108,7 +108,7 @@ func pendingEpochs(ctx context.Context, db catalog.DB, now time.Time, id string)
 
 // pendingSQL reads enrolments of an epoch with what a decider needs. $1 the epochs, $2 the offering ("" for
 // every), $3 the student ("" for every), $4 the enrolment ("" for every), $5 whether pending ones only,
-// $6 the caller is the school admin, $7 the caller's user, $8 today.
+// $6 the caller is the school admin, $7 the caller's user, $8 today, $9 the school admin's role bit.
 const pendingSQL = `
 	SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),
@@ -118,7 +118,10 @@ const pendingSQL = `
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
 	       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
 	            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
-	       en.created_at, coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), '')
+	       en.created_at, coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
+	       en.decided_at, coalesce((SELECT CASE WHEN u.roles & $9::integer <> 0 THEN 'admin'
+	            WHEN u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id) THEN 'coach' ELSE 'teacher' END
+	            FROM users u WHERE u.user_id = en.decided_by), '')
 	FROM enrolments en
 	JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 	JOIN students st ON st.student_id = pl.student_id
@@ -145,7 +148,7 @@ func pendingItems(ctx context.Context, db catalog.DB, p session.Principal, now t
 		ids[i], epochOfID[e.ID] = e.ID, e
 	}
 	rows, err := db.Query(ctx, pendingSQL, ids, offering, student, enrolment, pendingOnly, p.Roles.Has(authz.RoleSchoolAdmin), p.UserID,
-		today.Format(time.DateOnly))
+		today.Format(time.DateOnly), int32(authz.RoleSchoolAdmin))
 	if err != nil {
 		return nil, err
 	}
@@ -155,13 +158,18 @@ func pendingItems(ctx context.Context, db catalog.DB, p session.Principal, now t
 		var it epochsv1.PendingEnrolment
 		var module, epoch, st string
 		var created time.Time
+		var decidedAt *time.Time
 		if err := r.Scan(&it.EnrolmentId, &it.StudentId, &it.StudentName, &it.ClassName, &it.CoachName, &it.OfferingId, &it.OfferingTitle,
 			&it.ModuleCode, &module, &epoch, &it.Weekday, &it.StartsAt, &it.EndsAt, &it.Warnings, &it.StudentNote, &it.Trial, &st,
-			&it.DecisionComment, &it.DecidedByName, &it.WaitlistPosition, &created, &it.EnteredByName); err != nil {
+			&it.DecisionComment, &it.DecidedByName, &it.WaitlistPosition, &created, &it.EnteredByName, &decidedAt, &it.DecidedByRole); err != nil {
 			return nil, err
 		}
 		day := catalog.Day(created)
 		it.WaitingSince = &commonv1.LocalDate{Year: int32(day.Year()), Month: int32(day.Month()), Day: int32(day.Day())}
+		if decidedAt != nil {
+			on := catalog.Day(*decidedAt)
+			it.DecidedOn = &commonv1.LocalDate{Year: int32(on.Year()), Month: int32(on.Month()), Day: int32(on.Day())}
+		}
 		it.Status = enrolmentStatuses[st]
 		refs[it.EnrolmentId] = ref{module, epoch}
 		return &it, nil

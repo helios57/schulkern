@@ -125,13 +125,13 @@ func TestEnrolOnBehalf_rejectedAndTrialAndLimit(t *testing.T) {
 	if _, err := w.svc.Enrol(w.as(w.teacher), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: w.student, OfferingId: w.offering}); code(err) != codes.PermissionDenied {
 		t.Fatalf("a teacher who does not coach her may not act for her: %v", err)
 	}
-	// A trial entry of the coach is accepted and holds no place; a plain one in a limited offering asks for one.
-	trial, err := w.behalf(w.admin, w.offering, "", true)
-	if err != nil || trial.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !trial.Enrolment.Trial {
-		t.Fatalf("a trial: %v %v", trial, err)
+	// A trial and an alternative stay with the student and her guardians.
+	if _, err := w.behalf(w.admin, w.offering, "", true); code(err) != codes.PermissionDenied {
+		t.Fatalf("a trial on behalf: %v", err)
 	}
-	if _, err := w.svc.Withdraw(w.as(w.admin), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: w.student, EnrolmentId: trial.Enrolment.Id}); err != nil {
-		t.Fatal(err)
+	if _, err := w.svc.Enrol(w.as(w.admin), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: w.student, OfferingId: w.offering,
+		AlternativeOfferingId: "00000000-0000-0000-0000-000000000001"}); code(err) != codes.PermissionDenied {
+		t.Fatalf("an alternative on behalf: %v", err)
 	}
 	w.rule(w.offering)
 	asked, err := w.behalf(w.admin, w.offering, "", false)
@@ -224,5 +224,37 @@ func TestStaffWhoIsAlsoAGuardianKeepsStaffRights(t *testing.T) {
 	}
 	if p, err := w.svc.GetPlan(w.as(w.coach), &epochsv1.GetPlanRequest{StudentId: w.student}); err != nil || !p.OnBehalf || !p.CanAct {
 		t.Fatalf("the plan: %v %v", p, err)
+	}
+}
+
+// Removing an accepted enrolment on a student's behalf and restoring it keeps the earlier decision, whoever
+// restores it; the restore itself is still marked, audited and told.
+func TestEnrolOnBehalf_restoreKeepsTheDecision(t *testing.T) {
+	w := decideSite(t, 1)
+	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
+	w.exec(`INSERT INTO module_rules (module_id, kind) SELECT module_id, 'AGREEMENT' FROM modules WHERE title = 'Töpfern'`)
+	got, err := w.enrol(w.as(w.studentUser), w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := got.Enrolment.Id
+	if _, err := w.decide(w.teacher, id, true, "Gerne"); err != nil {
+		t.Fatal(err)
+	}
+	for _, who := range []string{secretary, w.coach} {
+		if _, err := w.svc.Withdraw(w.as(who), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: w.student, EnrolmentId: id}); err != nil {
+			t.Fatal(err)
+		}
+		again, err := w.behalf(who, w.offering, "", false)
+		if err != nil || again.Enrolment.Id != id {
+			t.Fatalf("restore: %v %v", again, err)
+		}
+		if n := w.count(`SELECT count(*) FROM enrolments WHERE enrolment_id = $1::uuid AND status = 'REQUESTED' AND decided_by = $2::uuid
+			AND decision_comment = 'Gerne' AND entered_by = $3::uuid`, id, w.teacher, who); n != 1 {
+			t.Fatalf("the decision is kept and the restore is marked (restored by %s)", who)
+		}
+	}
+	if w.auditRows("ENROLLED_ON_BEHALF") != 2 {
+		t.Fatal("each restore is audited")
 	}
 }

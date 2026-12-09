@@ -128,6 +128,9 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
     ]);
     await elin.goto('/plan');
     await stefan.goto('/plan');
+    await lukas.goto('/coachees');
+    await lukas.getByTestId('coach.row').filter({ hasText: ELIN.name }).click();
+    await expect(lukas.getByTestId('coach.empty.plan')).toBeVisible();
 
     // Her person page, then her plan with the office's on-behalf state.
     await andrea.goto(`/people/${elinId}`);
@@ -144,6 +147,7 @@ test.describe('UJ-17 the office decides and enrols on behalf', () => {
     // Elin and her guardian see it live; each has the notice naming who enrolled her, so has her coach.
     await expect(option(elin, 3, 2, 'Chor')).toHaveAttribute('aria-checked', 'true');
     await expect(option(stefan, 3, 2, 'Chor')).toHaveAttribute('aria-checked', 'true');
+    await expect(lukas.getByTestId('coach.cell.title').filter({ hasText: 'Chor' })).toBeVisible();
     expect(await noticeTexts(elin)).toContain('Andrea Brunner hat dich in «Chor» eingeschrieben.');
     expect(await noticeTexts(stefan)).toContain('Andrea Brunner hat Elin in «Chor» eingeschrieben.');
     expect(await noticeTexts(lukas)).toContain('Andrea Brunner hat Elin Bucher in «Chor» eingeschrieben.');

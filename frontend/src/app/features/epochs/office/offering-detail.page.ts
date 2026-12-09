@@ -26,6 +26,15 @@ import { candidateText, rulesText } from './enrolments';
  * over the maximum and adding to the waitlist (UJ-17.S38, S39, UJ-02.S9). The decisions and moves join
  * with the enrolments of milestone 2D.
  */
+const ROLE_KEYS: Record<
+  string,
+  'epochs.od.wait.role.admin' | 'epochs.od.wait.role.coach' | 'epochs.od.wait.role.teacher'
+> = {
+  admin: 'epochs.od.wait.role.admin',
+  coach: 'epochs.od.wait.role.coach',
+  teacher: 'epochs.od.wait.role.teacher',
+};
+
 @Component({
   selector: 'sk-offering-detail-page',
   imports: [RouterLink, Button, Chip, DecisionCard, Icon],
@@ -120,11 +129,10 @@ export class OfferingDetailPage {
 
   /** "Karin Tobler (Schulleitung), 12.10.2026: «Mit Ben und seinem Coach besprochen»". */
   protected decidedBy(item: PendingEnrolment): string {
-    const today = this.session.me()?.today;
     const who = this.i18n.t('epochs.od.wait.by', {
       name: item.decidedByName,
-      role: this.i18n.t('epochs.od.wait.role.admin'),
-      date: numericDate(today),
+      role: this.i18n.t(ROLE_KEYS[item.decidedByRole] ?? 'epochs.od.wait.role.admin'),
+      date: numericDate(item.decidedOn),
     });
     return item.decisionComment ? `${who}: «${item.decisionComment}»` : who;
   }

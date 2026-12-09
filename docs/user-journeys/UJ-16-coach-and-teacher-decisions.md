@@ -35,7 +35,7 @@
 
 ### `UJ-16.S6` — Build a Plan with a Coachee Who Has None
 1. **Action:** In the coaching, `UP-04` selects Luca Bianchi (*Ohne Plan*), clicks *Für Luca einschreiben*, picks five offerings without a warning, submits the plan for him and confirms it in the coaching (screens: `CoachPlans`, `Planner`).
-2. **Expected:** The empty state reads *"Luca hat noch nichts gewählt. Nichts wird automatisch zugeteilt."* Each enrolment is marked as entered by him. The plan is `CONFIRMED`; Luca sees it live, and he and his guardians are told what was entered for him, that his coach submitted the plan for him (one audit row, *Plan im Namen eingereicht*) and that it is confirmed.
+2. **Expected:** The empty state reads *"Luca hat noch nichts gewählt. Nichts wird automatisch zugeteilt."* Each enrolment is marked as entered by him. The plan is `CONFIRMED`; Luca sees it live and is told what was entered for him, that his coach submitted the plan for him and that it is confirmed; one audit row, *Plan im Namen eingereicht*. His mother is still only invited and has no account to be told on.
 
 ### `UJ-16.S7` — The Coach Rejects a Pending Enrolment
 1. **Action:** OS 7 coachee Elin Bucher enrolled in *Robotik-Labor* (rule *"ab OS 8"*). After talking with her, `UP-04` opens her plan, writes *"nächstes Jahr"* and clicks *Zurückweisen* (screens: `CoachPlans`, `Browse`, `OfferingInfo`).
