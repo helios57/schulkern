@@ -141,5 +141,14 @@
   "info.places.draw": "More requests than places: the draw decides on {date}.",
   "info.rule.metEpoch": "Attended in epoch {n}.",
   "info.window": "{day}, {start}–{end}",
-  "info.window.two": "{day}, {start}–{end} (two time windows)"
+  "info.window.two": "{day}, {start}–{end} (two time windows)",
+  "trial": "Trial",
+  "trial.waiting": "Trial · waiting for a decision",
+  "warn.trial": "Trial: the teacher or your coach has to agree.",
+  "info.trial.act": "Try it",
+  "info.trial.help": "A trial counts no weekly hours and needs the agreement of the teacher or your coach.",
+  "info.trial.regular": "Enrol regularly",
+  "sheet.trial.title": "Try it",
+  "sheet.trial.intro": "A trial counts no weekly hours and needs the agreement of the teacher or your coach. The request is saved and waits for the decision.",
+  "sheet.trial.confirm": "Ask for a trial"
 }

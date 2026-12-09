@@ -127,6 +127,7 @@
             <a
               class="sk-br-info sk-br-link"
               [routerLink]="['/plan/offerings', c.hit.offering!.id]"
+              (click)="opened(c)"
               data-e2e="browse.card.info"
             >
               <h2 class="sk-h3 sk-br-title" lang="de" data-e2e="browse.card.title">{{ c.title }}</h2>

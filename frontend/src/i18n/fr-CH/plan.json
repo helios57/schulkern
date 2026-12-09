@@ -141,5 +141,14 @@
   "info.places.draw": "Plus de demandes que de places : le {date}, le tirage décide.",
   "info.rule.metEpoch": "Suivi à l'époque {n}.",
   "info.window": "{day}, {start}–{end}",
-  "info.window.two": "{day}, {start}–{end} (deux plages horaires)"
+  "info.window.two": "{day}, {start}–{end} (deux plages horaires)",
+  "trial": "Essai",
+  "trial.waiting": "Essai · en attente de décision",
+  "warn.trial": "Essai : l'enseignant ou ton coach doit être d'accord.",
+  "info.trial.act": "Essayer",
+  "info.trial.help": "Un essai ne compte aucune heure hebdomadaire et nécessite l'accord de l'enseignant ou de ton coach.",
+  "info.trial.regular": "S'inscrire normalement",
+  "sheet.trial.title": "Essayer",
+  "sheet.trial.intro": "Un essai ne compte aucune heure hebdomadaire et nécessite l'accord de l'enseignant ou de ton coach. La demande est enregistrée et attend la décision.",
+  "sheet.trial.confirm": "Demander un essai"
 }

@@ -237,6 +237,7 @@ export async function enrolAll(page: Page, server: Server, offeringIds: readonly
           replaceEnrolmentId: '',
           studentNote: '',
           alternativeOfferingId: '',
+          trial: false,
         }),
       );
     }

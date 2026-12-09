@@ -3,9 +3,8 @@
 // windows and every released offering of an epoch, GetPlan the student's enrolments with the band and the
 // total in WS, Enrol picks an offering (swapping the choice it replaces) and Withdraw removes an enrolment
 // inside the enrolment window. A student plans her own epoch; a draft or cancelled offering does not exist
-// for her (NOT_FOUND). The warnings of an enrolment, places and the draw, the trial and submitting join
-// with their slices: until then a pick outside the window or into a window another enrolment holds is
-// FAILED_PRECONDITION.
+// for her (NOT_FOUND). A pick with a warning (a rule, a clash, a closed window, a trial) is saved as
+// PENDING; decisions and submitting join with their slices.
 package plans
 
 import (
@@ -189,7 +188,7 @@ func releasedOfferings(ctx context.Context, db interface {
 		       coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
 		       coalesce(o.max_participants, 0), coalesce((o.workload_ws * 10)::integer, 0),
 		       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(s.name, ''), coalesce(s.colour, 0), m.kind,
-		       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED')::integer,
+		       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial)::integer,
 		       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'REQUESTED')::integer,
 		       o.row_version,
 		       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
@@ -269,6 +268,7 @@ func planOf(ctx context.Context, db interface {
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
 		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id, dr.offering_id <> en.offering_id,
+		       en.trial,
 		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
 		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
@@ -285,12 +285,12 @@ func planOf(ctx context.Context, db interface {
 		var ws int
 		var drawn, moved *bool
 		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
-			&en.WaitlistPosition); err != nil {
+			&en.Trial, &en.WaitlistPosition); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
 		en.Drawn, en.MovedByDraw = drawn != nil && *drawn, moved != nil && *moved
-		if st == Requested || st == Confirmed {
+		if (st == Requested || st == Confirmed) && !en.Trial {
 			tenths = append(tenths, ws)
 		}
 		return &en, nil
@@ -379,6 +379,30 @@ const choiceSQL = `
 	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
 	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window`
 
+// activeChoices locks and reads the active enrolments of a plan.
+func activeChoices(ctx context.Context, tx pgx.Tx, planID string) ([]choice, error) {
+	rows, err := tx.Query(ctx, choiceSQL+` WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`, planID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
+		err = r.Scan(&c.id, &c.offeringID, &c.status, &c.weekday, &c.first, &c.last, &c.starts, &c.ends)
+		return c, err
+	})
+}
+
+// choiceOf reads the real times of an offering (a window's, or its own).
+func choiceOf(ctx context.Context, tx pgx.Tx, offeringID string) (me choice, err error) {
+	err = tx.QueryRow(ctx, `
+		SELECT coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
+		       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
+		FROM module_offerings o
+		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
+		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+		WHERE o.offering_id = $1::uuid`, offeringID).Scan(&me.weekday, &me.first, &me.last, &me.starts, &me.ends)
+	return me, err
+}
+
 // openWindow checks that the enrolment window of the epoch has opened; a pick after it closed is
 // saved with the warning WINDOW_CLOSED (slice 2B.4) and reports true.
 func openWindow(e catalog.Epoch, now time.Time) (closed bool, err error) {
@@ -447,25 +471,12 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			RETURNING plan_id::text`, student, epochID, lo, hi, now).Scan(&planID); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, choiceSQL+` WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`, planID)
+		active, err := activeChoices(ctx, tx, planID)
 		if err != nil {
 			return err
 		}
-		active, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
-			err = r.Scan(&c.id, &c.offeringID, &c.status, &c.weekday, &c.first, &c.last, &c.starts, &c.ends)
-			return c, err
-		})
+		me, err := choiceOf(ctx, tx, req.GetOfferingId())
 		if err != nil {
-			return err
-		}
-		var me choice
-		if err := tx.QueryRow(ctx, `
-			SELECT coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
-			       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
-			FROM module_offerings o
-			LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-			LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
-			WHERE o.offering_id = $1::uuid`, req.GetOfferingId()).Scan(&me.weekday, &me.first, &me.last, &me.starts, &me.ends); err != nil {
 			return err
 		}
 		remove := map[string]bool{}
@@ -502,7 +513,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			if remove[m.id] || !m.takes(me) {
 				continue
 			}
-			if !closed && me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
+			if !closed && !req.GetTrial() && me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
 				remove[m.id] = true
 				continue
 			}
@@ -516,6 +527,9 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			return err
 		}
 		warnings := warningsOf(rules, clash, closed)
+		if req.GetTrial() {
+			warnings = append(warnings, WarnTrial)
+		}
 		for id := range remove {
 			if _, err := tx.Exec(ctx, `
 				UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
@@ -544,13 +558,13 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, $8)
-			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings,
+			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, trial, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, $9, $9)
+			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
 			       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
 			       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
 			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
-			planID, req.GetOfferingId(), state, append([]string{}, warnings...), note, alternative, position, now); err != nil {
+			planID, req.GetOfferingId(), state, append([]string{}, warnings...), note, alternative, position, req.GetTrial(), now); err != nil {
 			return err
 		}
 		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {

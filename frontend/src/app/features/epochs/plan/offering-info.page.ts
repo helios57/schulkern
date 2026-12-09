@@ -13,7 +13,7 @@ import { KINDS, kindName } from '../teacher/labels';
 import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import { tenths } from './plan';
+import { tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
@@ -60,6 +60,8 @@ export class OfferingInfoPage {
   protected readonly busy = signal(false);
   /** The sheet *Trotzdem einschreiben* is open. */
   protected readonly sheet = signal(false);
+  /** The sheet of the trial (*Schnuppern*) is open. */
+  protected readonly trialSheet = signal(false);
   /** The page took the student's own action: the line under the title. */
   protected readonly done = signal<'' | 'enrolled'>('');
   /** The title of the module just removed, for the toast. */
@@ -137,7 +139,12 @@ export class OfferingInfoPage {
   });
   protected readonly goals = computed(() => this.info()?.learningGoals ?? []);
   protected readonly ownTime = computed(() => !!this.offering()?.fields?.ownStart);
+  /** *Schnuppern*: before the pick, while choosing is open and the student has no enrolment in it. */
+  protected readonly canTrial = computed(() => this.canPick() && !!this.info() && !this.info()?.enrolment);
+  protected readonly trial = computed(() => this.info()?.enrolment?.trial ?? false);
   protected readonly state = computed(() => {
+    const t = trialChip(this.info()?.enrolment);
+    if (t) return { key: t.key, tone: t.tone, icon: t.tone === 'ok' ? 'check' : 'clock' } as const;
     const key = stateOf(this.info()?.enrolment?.status);
     return key
       ? (
@@ -298,6 +305,33 @@ export class OfferingInfoPage {
       this.removed.set('');
     });
     this.sheet.set(false);
+  }
+
+  /** *Schnuppern*: the first tap opens the sheet, its button saves the trial with the note. */
+  protected async tryOut(note = ''): Promise<void> {
+    const i = this.info();
+    if (!i || this.busy() || !this.canTrial()) return;
+    if (!this.trialSheet()) {
+      this.trialSheet.set(true);
+      return;
+    }
+    await this.change(async () => {
+      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, '', true);
+      this.done.set('');
+      this.removed.set('');
+    });
+    this.trialSheet.set(false);
+  }
+
+  /** *Regulär einschreiben*: the trial becomes a regular enrolment, the normal rules apply. */
+  protected async regular(): Promise<void> {
+    const i = this.info();
+    if (!i?.enrolment || this.busy() || !this.trial() || !this.canPick()) return;
+    const id = i.enrolment.id;
+    const alt = (i.offering?.fields?.maxParticipants ?? 0) > 0 ? this.alt() : '';
+    await this.change(async () => {
+      await this.api.convertTrial(crypto.randomUUID(), id, alt);
+    });
   }
 
   /** *Aus dem Plan entfernen*: removes the enrolment; the toast offers *Rückgängig*. */

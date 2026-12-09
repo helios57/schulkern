@@ -24,6 +24,16 @@ export interface Cell {
   covered: boolean;
 }
 
+/** The mark of a trial enrolment (*Schnuppern*, slice 2B.8): waiting for a decision, or accepted. */
+export function trialChip(
+  en: Enrolment | undefined,
+): { key: 'plan.trial' | 'plan.trial.waiting'; tone: 'ok' | 'warn' } | undefined {
+  if (!en?.trial) return undefined;
+  return en.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING
+    ? { key: 'plan.trial.waiting', tone: 'warn' }
+    : { key: 'plan.trial', tone: 'ok' };
+}
+
 /** The weekdays 1 (Monday) to 5 (Friday). */
 export const WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
 
@@ -98,6 +108,7 @@ export class PlanModel {
       return (
         kind !== undefined &&
         kind !== ModuleKind.MODULE_KIND_STUDY_TIME &&
+        !e.trial &&
         e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED
       );
     }).length;

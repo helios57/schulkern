@@ -7,7 +7,9 @@
 // the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
 // Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
 // is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
-// starts, previews or repeats the draw). Decisions, the trial and submitting join with their slices.
+// starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
+// the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
+// Decisions and submitting join with their slices.
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -51,6 +53,11 @@ service PlanService {
   // GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
   // offering the student does not have or may not see; FAILED_PRECONDITION "window_closed".
   rpc SetAlternative(SetAlternativeRequest) returns (SetAlternativeResponse);
+  // Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
+  // and the normal rules run again (warnings, places, the enrolment window), so the answer is
+  // REQUESTED or CONFIRMED without a warning, PENDING with one. NOT_FOUND for an enrolment that is not
+  // hers; FAILED_PRECONDITION "not_trial" for a regular enrolment and "window_not_open" before the window.
+  rpc ConvertTrial(ConvertTrialRequest) returns (ConvertTrialResponse);
 }
 
 // A time window of the school's week.
@@ -120,6 +127,9 @@ message Enrolment {
   bool moved_by_draw = 8;
   // The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
   int32 waitlist_position = 9;
+  // A trial (*Schnuppern*, slice 2B.8): PENDING with the warning TRIAL until accepted, then CONFIRMED;
+  // it counts no WS, holds no place and takes no part in the draw.
+  bool trial = 10;
 }
 
 message Plan {
@@ -160,6 +170,9 @@ message EnrolRequest {
   // none; kept only on a REQUESTED enrolment. INVALID_ARGUMENT when it is not one of the offering's
   // alternatives.
   string alternative_offering_id = 6;
+  // Takes part on trial (slice 2B.8): saved as PENDING with the warning TRIAL (and the other warnings the
+  // pick has), whatever the offering's places; the note is kept.
+  bool trial = 7;
 }
 
 message EnrolResponse {
@@ -177,6 +190,19 @@ message SetAlternativeRequest {
 
 message SetAlternativeResponse {
   Plan plan = 1;
+}
+
+message ConvertTrialRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string enrolment_id = 3;
+  // An alternative to name when the conversion asks for a place in a limited offering; empty for none.
+  string alternative_offering_id = 4;
+}
+
+message ConvertTrialResponse {
+  Enrolment enrolment = 1;
+  Plan plan = 2;
 }
 
 message WithdrawRequest {

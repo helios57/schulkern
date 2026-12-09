@@ -263,4 +263,49 @@ test.describe('UJ-15 search list', () => {
     await expect(page.getByTestId('browse.card')).toHaveCount(6);
     expect(new URL(page.url()).searchParams.get('q')).toBeNull();
   });
+
+  test('the list keeps its place: text, filters, count and the card she opened survive the way back and a reload @UJ-15.S26', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await openSearch({ page, server, mail, newPage });
+    await page.getByTestId('browse.q').fill('a');
+    await choose(page, 'day', 'Di');
+    await page.getByTestId('browse.chip.free').click();
+    await expect(page.getByTestId('browse.chip.free')).toHaveAttribute('aria-pressed', 'false');
+    const count = await page.getByTestId('browse.count').innerText();
+    const cards = page.getByTestId('browse.card');
+    const n = await cards.count();
+    expect(n).toBeGreaterThan(3);
+    const last = cards.nth(n - 1);
+    const title = await last.getByTestId('browse.card.title').innerText();
+    await last.scrollIntoViewIfNeeded();
+    await last.getByTestId('browse.card.info').click();
+    await expect(page.getByTestId('info.title')).toHaveText(title);
+    await shot('UJ-15.S26', 'OfferingInfo');
+    await page.getByTestId('info.back').click();
+
+    // Nothing is reset: the same text, filters and count, and the card she opened is in view again.
+    const same = async () => {
+      await expect(page.getByTestId('browse.q')).toHaveValue('a');
+      await expect(page.getByTestId('browse.chip.day')).toHaveText('Tag: Di');
+      await expect(page.getByTestId('browse.chip.free')).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.getByTestId('browse.count')).toHaveText(count);
+      await expect(cards).toHaveCount(n);
+    };
+    await same();
+    await expect(titles(page).nth(n - 1)).toHaveText(title);
+    await expect(cards.nth(n - 1)).toBeInViewport();
+    await shot('UJ-15.S26', 'Browse');
+
+    // Search and filters are part of the address, so a reload shows the same list.
+    const address = page.url();
+    await page.reload();
+    await same();
+    expect(page.url()).toBe(address);
+    await shot('UJ-15.S26', 'Browse');
+  });
 });

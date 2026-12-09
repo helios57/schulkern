@@ -1,7 +1,7 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus, GetWeekGridResponse, Plan } from '../../../../gen/schulkern/epochs/v1/plans';
-import { PlanModel, tenths, weekdayOf } from './plan';
+import { PlanModel, tenths, trialChip, weekdayOf } from './plan';
 
 const window = (weekday: number, position: number, fixed = false) => ({
   weekday,
@@ -102,6 +102,28 @@ describe('the planner model', () => {
 
   it('has an empty meter without a band', () => {
     expect(new PlanModel(grid, Plan.fromPartial({})).percent).toBe(0);
+  });
+});
+
+describe('a trial', () => {
+  const trial = (status: EnrolmentStatus) => ({ ...enrolment('t', 'geo', status), trial: true });
+
+  it('is marked while it waits and after it was accepted, and not when it is regular', () => {
+    expect(trialChip(undefined)).toBeUndefined();
+    expect(trialChip({ ...trial(EnrolmentStatus.ENROLMENT_STATUS_PENDING), trial: false } as never)).toBeUndefined();
+    expect(trialChip(trial(EnrolmentStatus.ENROLMENT_STATUS_PENDING) as never)).toEqual({
+      key: 'plan.trial.waiting',
+      tone: 'warn',
+    });
+    expect(trialChip(trial(EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED) as never)).toEqual({
+      key: 'plan.trial',
+      tone: 'ok',
+    });
+  });
+
+  it('is no module of the plan', () => {
+    const m = new PlanModel(grid, plan([enrolment('e1', 'math'), trial(EnrolmentStatus.ENROLMENT_STATUS_PENDING)]));
+    expect(m.modules).toBe(1);
   });
 });
 

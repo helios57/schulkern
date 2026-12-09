@@ -8,6 +8,7 @@ import {
   GetWeekGridResponse,
   PlanServiceDefinition,
   SetAlternativeResponse,
+  ConvertTrialResponse,
   SearchOfferingsRequest,
   SearchOfferingsResponse,
   WithdrawResponse,
@@ -30,6 +31,8 @@ export class PlanApi {
   readonly changes = signal(0);
   /** The query of the last search list, so the way back from the planner keeps the filters. */
   lastSearch: Record<string, string> = {};
+  /** The offering whose page was opened from the search list: the way back scrolls to its card (UJ-15.S26). */
+  lastCard = '';
 
   constructor() {
     const events = inject(EventStream, { optional: true });
@@ -86,6 +89,7 @@ export class PlanApi {
     replaceEnrolmentId: string,
     studentNote = '',
     alternativeOfferingId = '',
+    trial = false,
   ): Promise<EnrolResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.enrol, {
@@ -94,6 +98,19 @@ export class PlanApi {
         offeringId,
         replaceEnrolmentId,
         studentNote,
+        alternativeOfferingId,
+        trial,
+      }),
+    );
+  }
+
+  /** *Regulär einschreiben*: turns the trial into a regular enrolment (the normal rules apply). */
+  convertTrial(idempotencyKey: string, enrolmentId: string, alternativeOfferingId = ''): Promise<ConvertTrialResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.convertTrial, {
+        idempotencyKey,
+        studentId: '',
+        enrolmentId,
         alternativeOfferingId,
       }),
     );

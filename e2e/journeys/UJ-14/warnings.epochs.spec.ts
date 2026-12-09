@@ -328,6 +328,7 @@ test.describe('UJ-14 warnings wait for a decision', () => {
               replaceEnrolmentId: '',
               studentNote: '',
               alternativeOfferingId: '',
+              trial: false,
             }),
           ),
         ),

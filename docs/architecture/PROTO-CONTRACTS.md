@@ -85,7 +85,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md); th
 | `CatalogService.ListEpochs`, `SaveEpoch`, `CopyEpochOfferings` | School settings, rooms, subjects, time windows, epochs of the year |
 | `CatalogService.CancelOffering` (with enrolments); `EnrolmentAdminService.MoveEnrolment`, `AddToWaitlist` | Move, cancel an offering with enrolments, import the catalog |
 | `EnrolmentAdminService.GetEnrolmentOverview`, `SendPlanReminder` | Enrolment overview; reminder |
-| `PlanService.GetWeekGrid`, `SearchOfferings`, `GetOfferingInfo`, `GetPlan`, `Enrol` (optional `alternative_offering_id`), `Withdraw`, `SetAlternative` (a `REQUESTED` enrolment inside the window; `INVALID_ARGUMENT` for an offering that `GetOfferingInfo.alternatives` does not list), `SubmitPlan` | Epoch plan: build and submit |
+| `PlanService.GetWeekGrid`, `SearchOfferings`, `GetOfferingInfo`, `GetPlan`, `Enrol` (optional `alternative_offering_id`), `Withdraw`, `Enrol` with `trial` (saved `PENDING` with `TRIAL`), `ConvertTrial` (a `PENDING` or `CONFIRMED` trial becomes a regular enrolment: warnings, places and window run again; `FAILED_PRECONDITION` `not_trial`), `SetAlternative` (a `REQUESTED` enrolment inside the window; `INVALID_ARGUMENT` for an offering that `GetOfferingInfo.alternatives` does not list), `SubmitPlan` | Epoch plan: build and submit |
 | `PlanService.ListPendingEnrolments`, `DecideEnrolment` | Decide a pending enrolment |
 | `CoachService.ListCoachees`, `SetTargetBand`, `ConfirmPlan`, `ReturnPlan` | Confirm an epoch plan |
 | `SelfModuleService` | Self modules: propose / decide |

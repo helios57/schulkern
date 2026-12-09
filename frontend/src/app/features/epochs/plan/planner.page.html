@@ -192,9 +192,9 @@
         <div class="sk-row" data-e2e="plan.nofixed.item">
           <span class="sk-strong" lang="de" data-e2e="plan.nofixed.title">{{ title(n.offering) }}</span>
           <span class="sk-xs sk-muted sk-num" data-e2e="plan.nofixed.ws">{{ wsOf(n.offering) }}</span>
-          @if (pending(n.enrolment.status)) {
-            <span skChip tone="warn" data-e2e="plan.nofixed.chip"
-              ><sk-icon name="clock" />{{ i18n.t('plan.waiting') }}</span
+          @if (nofixedChip(n.enrolment); as chip) {
+            <span skChip [tone]="chip.tone" data-e2e="plan.nofixed.chip"
+              ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(chip.key) }}</span
             >
           }
         </div>

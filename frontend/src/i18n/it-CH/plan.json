@@ -141,5 +141,14 @@
   "info.places.draw": "Più richieste che posti: il {date} decide il sorteggio.",
   "info.rule.metEpoch": "Frequentato nell'epoca {n}.",
   "info.window": "{day}, {start}–{end}",
-  "info.window.two": "{day}, {start}–{end} (due fasce orarie)"
+  "info.window.two": "{day}, {start}–{end} (due fasce orarie)",
+  "trial": "Prova",
+  "trial.waiting": "Prova · in attesa di decisione",
+  "warn.trial": "Prova: l'insegnante o il tuo coach deve essere d'accordo.",
+  "info.trial.act": "Prova",
+  "info.trial.help": "Una prova non conta alcuna ora settimanale e richiede il consenso dell'insegnante o del tuo coach.",
+  "info.trial.regular": "Iscriviti normalmente",
+  "sheet.trial.title": "Prova",
+  "sheet.trial.intro": "Una prova non conta alcuna ora settimanale e richiede il consenso dell'insegnante o del tuo coach. La richiesta viene salvata e attende la decisione.",
+  "sheet.trial.confirm": "Chiedi una prova"
 }

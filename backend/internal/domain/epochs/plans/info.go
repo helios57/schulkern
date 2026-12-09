@@ -111,7 +111,7 @@ func rulesFor(ctx context.Context, db interface {
 		              JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		              JOIN module_offerings mo ON mo.offering_id = en.offering_id
 		              JOIN epochs pe ON pe.epoch_id = mo.epoch_id
-		              WHERE pl.student_id = $1::uuid AND mo.module_id = r.requires_module_id AND en.status = 'CONFIRMED'
+		              WHERE pl.student_id = $1::uuid AND mo.module_id = r.requires_module_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		                AND upper(pe.active_period) <= lower((SELECT active_period FROM epochs WHERE epoch_id = $2::uuid)))
 		         ELSE false END,
 		       CASE r.kind WHEN 'PREREQUISITE' THEN coalesce((
@@ -119,7 +119,7 @@ func rulesFor(ctx context.Context, db interface {
 		              JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		              JOIN module_offerings mo ON mo.offering_id = en.offering_id
 		              JOIN epochs pe ON pe.epoch_id = mo.epoch_id
-		              WHERE pl.student_id = $1::uuid AND mo.module_id = r.requires_module_id AND en.status = 'CONFIRMED'
+		              WHERE pl.student_id = $1::uuid AND mo.module_id = r.requires_module_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		                AND upper(pe.active_period) <= lower((SELECT active_period FROM epochs WHERE epoch_id = $2::uuid))), 0)
 		         ELSE 0 END
 		FROM module_rules r LEFT JOIN modules q ON q.module_id = r.requires_module_id

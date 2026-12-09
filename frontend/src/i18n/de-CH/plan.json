@@ -141,5 +141,14 @@
   "info.places.draw": "Mehr Anfragen als Plätze: Am {date} entscheidet die Ziehung.",
   "info.rule.metEpoch": "In Epoche {n} besucht.",
   "info.window": "{day}, {start}–{end}",
-  "info.window.two": "{day}, {start}–{end} (zwei Zeitfenster)"
+  "info.window.two": "{day}, {start}–{end} (zwei Zeitfenster)",
+  "trial": "Schnuppern",
+  "trial.waiting": "Schnuppern · wartet auf Entscheid",
+  "warn.trial": "Schnuppern: Die Lehrperson oder dein Coach muss einverstanden sein.",
+  "info.trial.act": "Schnuppern",
+  "info.trial.help": "Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs.",
+  "info.trial.regular": "Regulär einschreiben",
+  "sheet.trial.title": "Schnuppern",
+  "sheet.trial.intro": "Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs. Die Anfrage wird gespeichert und wartet auf den Entscheid.",
+  "sheet.trial.confirm": "Schnuppern anfragen"
 }

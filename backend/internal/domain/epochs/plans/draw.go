@@ -148,7 +148,7 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 			return err
 		}
 		var taken int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, o.id).Scan(&taken); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, o.id).Scan(&taken); err != nil {
 			return err
 		}
 		places := max(0, o.max-taken)
@@ -249,7 +249,7 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 	var active bool
 	err := tx.QueryRow(ctx, `
 		SELECT m.title || coalesce(' · ' || a.group_label, ''), coalesce(a.max_participants, 0),
-		       (SELECT count(*) FROM enrolments c WHERE c.offering_id = a.offering_id AND c.status = 'CONFIRMED')::integer,
+		       (SELECT count(*) FROM enrolments c WHERE c.offering_id = a.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial)::integer,
 		       pl.plan_id::text,
 		       EXISTS (SELECT 1 FROM enrolments x WHERE x.plan_id = pl.plan_id AND x.offering_id = a.offering_id AND x.status <> 'CANCELLED')
 		FROM module_offerings a JOIN modules m ON m.module_id = a.module_id

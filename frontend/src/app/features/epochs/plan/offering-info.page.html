@@ -232,6 +232,29 @@
             {{ actionLabel() }}
           </button>
         }
+        @if (canTrial()) {
+          <button
+            type="button"
+            class="sk-btn sk-btn--block"
+            [disabled]="busy()"
+            (click)="tryOut()"
+            data-e2e="info.trial"
+          >
+            {{ i18n.t('plan.info.trial.act') }}
+          </button>
+          <p class="sk-xs sk-muted sk-m0" data-e2e="info.trial.help">{{ i18n.t('plan.info.trial.help') }}</p>
+        }
+        @if (trial() && canPick()) {
+          <button
+            type="button"
+            class="sk-btn sk-btn--primary sk-btn--block"
+            [disabled]="busy()"
+            (click)="regular()"
+            data-e2e="info.regular"
+          >
+            {{ i18n.t('plan.info.trial.regular') }}
+          </button>
+        }
         @if (i.enrolment) {
           <div class="sk-actions">
             <a routerLink="/plan" class="sk-btn sk-btn--primary" data-e2e="info.toPlan">{{
@@ -251,6 +274,17 @@
   @if (removed()) {
     <sk-undo-toast [title]="removed()" [busy]="busy()" (undone)="undo()" />
   }
+}
+
+@if (trialSheet()) {
+  <sk-enrol-sheet
+    [title]="title()"
+    [lines]="warnings()"
+    [trial]="true"
+    [busy]="busy()"
+    (confirmed)="tryOut($event)"
+    (cancelled)="trialSheet.set(false)"
+  />
 }
 
 @if (sheet()) {

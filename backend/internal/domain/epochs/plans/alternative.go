@@ -73,7 +73,7 @@ func afterDraw(ctx context.Context, db querier, offeringID string, max int) (str
 	var confirmed, last int
 	err := db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid),
-		       (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED')::integer,
+		       (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial)::integer,
 		       coalesce((SELECT max(draw_position) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'), 0)`,
 		offeringID).Scan(&ran, &confirmed, &last)
 	switch {

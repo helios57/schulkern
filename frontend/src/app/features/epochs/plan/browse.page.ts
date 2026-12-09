@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  Injector,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -26,7 +37,7 @@ import {
   toRequest,
 } from './search';
 import { EnrolSheet } from './enrol-sheet';
-import { tenths } from './plan';
+import { tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { ruleText } from '../teacher/rules';
 import { UndoToast } from './undo-toast';
@@ -84,6 +95,8 @@ interface Card {
 export class BrowsePage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PlanApi);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
@@ -216,11 +229,31 @@ export class BrowsePage {
       if (mine !== this.asked) return;
       this.answer.set(answer);
       this.failed.set(false);
+      this.scrollBack();
     } catch (e) {
       if (mine !== this.asked) return;
       if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) this.notStudent.set(true);
       else this.failed.set(true);
     }
+  }
+
+  /** The way back from an offering page: the card she opened is in view again (UJ-15.S26). */
+  private scrollBack(): void {
+    const id = this.api.lastCard;
+    if (!id) return;
+    this.api.lastCard = '';
+    afterNextRender(
+      () => {
+        const el = (this.host.nativeElement as HTMLElement).querySelector(`[data-offering="${id}"]`);
+        el?.scrollIntoView({ block: 'center' });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** The card's link opens the offering page: the list remembers the card for the way back. */
+  protected opened(c: Card): void {
+    this.api.lastCard = c.hit.offering!.id;
   }
 
   private card(hit: SearchHit): Card {
@@ -269,13 +302,14 @@ export class BrowsePage {
       opensOn: opens ? this.i18n.t('plan.search.opensOn', { date: date(opens, true) }) : '',
       act,
       enrolled: en
-        ? en.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED
-          ? { key: 'plan.asked', tone: 'accent' }
-          : en.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING
-            ? { key: 'plan.waiting', tone: 'warn' }
-            : en.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED
-              ? { key: 'plan.waitlisted', tone: 'warn' }
-              : { key: 'plan.search.state.in', tone: 'ok' }
+        ? (trialChip(en) ??
+          (en.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED
+            ? { key: 'plan.asked', tone: 'accent' }
+            : en.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING
+              ? { key: 'plan.waiting', tone: 'warn' }
+              : en.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED
+                ? { key: 'plan.waitlisted', tone: 'warn' }
+                : { key: 'plan.search.state.in', tone: 'ok' }))
         : undefined,
       enrolmentId: en?.id ?? '',
     };

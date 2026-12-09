@@ -12,7 +12,7 @@ import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, date } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
-import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
+import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, trialChip, weekdayOf } from './plan';
 import { PlanApi } from './plan.api';
 import { UndoToast } from './undo-toast';
 
@@ -232,6 +232,8 @@ export class PlannerPage {
   /** The state chip of a choice: asked, waiting for a decision, the draw's result or the waitlist. */
   private chipOf(en: Enrolment | undefined, waitlisted: boolean, o: Offering): Option['chip'] {
     if (waitlisted) return { key: 'plan.waitlisted', tone: 'warn' };
+    const trial = trialChip(en);
+    if (trial) return trial;
     switch (en?.status) {
       case EnrolmentStatus.ENROLMENT_STATUS_REQUESTED:
         return { key: 'plan.asked', tone: 'accent' };
@@ -286,8 +288,12 @@ export class PlannerPage {
     return o.workloadTenths ? this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) }) : '';
   }
 
-  protected pending(status: EnrolmentStatus): boolean {
-    return status === EnrolmentStatus.ENROLMENT_STATUS_PENDING;
+  /** The chip of a choice without a fixed time: a trial, or waiting for a decision. */
+  protected nofixedChip(en: Enrolment): { key: I18nKey; tone: 'ok' | 'warn' } | undefined {
+    return (
+      trialChip(en) ??
+      (en.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING ? { key: 'plan.waiting', tone: 'warn' } : undefined)
+    );
   }
 
   protected title(o: Offering): string {

@@ -21,14 +21,20 @@ export const NOTE_MAX = 500;
         aria-labelledby="enrol-sheet-title"
         data-e2e="plan.sheet"
       >
-        <h2 class="sk-h3" id="enrol-sheet-title">{{ i18n.t('plan.sheet.title') }}</h2>
+        <h2 class="sk-h3" id="enrol-sheet-title">
+          {{ i18n.t(trial() ? 'plan.sheet.trial.title' : 'plan.sheet.title') }}
+        </h2>
         <p class="sk-strong sk-m0">{{ title() }}</p>
-        <ul class="sk-pl-warns" data-e2e="plan.sheet.warnings">
-          @for (line of lines(); track line) {
-            <li data-e2e="plan.sheet.warning">{{ line }}</li>
-          }
-        </ul>
-        <p class="sk-sm sk-m0">{{ i18n.t('plan.sheet.intro') }}</p>
+        @if (lines().length > 0) {
+          <ul class="sk-pl-warns" data-e2e="plan.sheet.warnings">
+            @for (line of lines(); track line) {
+              <li data-e2e="plan.sheet.warning">{{ line }}</li>
+            }
+          </ul>
+        }
+        <p class="sk-sm sk-m0" data-e2e="plan.sheet.intro">
+          {{ i18n.t(trial() ? 'plan.sheet.trial.intro' : 'plan.sheet.intro') }}
+        </p>
         <div class="sk-field">
           <label class="sk-label" for="enrol-note">{{ i18n.t('plan.sheet.note') }}</label>
           <textarea
@@ -53,7 +59,7 @@ export const NOTE_MAX = 500;
             (click)="confirmed.emit(note().trim())"
             data-e2e="plan.sheet.confirm"
           >
-            {{ i18n.t('plan.sheet.confirm') }}
+            {{ i18n.t(trial() ? 'plan.sheet.trial.confirm' : 'plan.sheet.confirm') }}
           </button>
         </div>
       </section>
@@ -67,6 +73,8 @@ export class EnrolSheet {
   readonly title = input.required<string>();
   readonly lines = input.required<readonly string[]>();
   readonly busy = input(false);
+  /** The sheet of a trial (*Schnuppern*, slice 2B.8): its own texts. */
+  readonly trial = input(false);
   protected readonly note = signal('');
   protected typed(event: Event): void {
     this.note.set((event.target as HTMLTextAreaElement).value);

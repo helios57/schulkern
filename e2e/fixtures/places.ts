@@ -51,6 +51,7 @@ export async function askFor(page: Page, server: Server, offeringId: string, alt
         replaceEnrolmentId: '',
         studentNote: '',
         alternativeOfferingId: alternative,
+        trial: false,
       }),
     );
   } finally {
