@@ -244,5 +244,22 @@
   "form.restore": "Wiederherstellen",
   "filter.archived": "Archiviert",
   "archived.chip": "Archiviert",
-  "archived.empty": "Kein archiviertes Modul."
+  "archived.empty": "Kein archiviertes Modul.",
+  "weeks.title": "Wochenprogramm",
+  "weeks.help": "Eine Zeile pro Schulwoche. Alle Felder sind freiwillig. Speichern ändert nichts am Angebot und informiert niemanden.",
+  "weeks.afterSave": "Das Wochenprogramm lässt sich eintragen, sobald das Angebot gespeichert ist.",
+  "weeks.week": "Woche {n} · {dates}",
+  "weeks.closing": "Abschlusswoche",
+  "weeks.topic": "Thema",
+  "weeks.input": "Input",
+  "weeks.tasks": "Aufgaben",
+  "weeks.handIn": "Abgeben oder zeigen",
+  "weeks.time": "Zeit",
+  "weeks.tooLong": "Höchstens 200 Zeichen.",
+  "weeks.save": "Wochenprogramm speichern",
+  "weeks.saved": "Wochenprogramm gespeichert.",
+  "weeks.failed": "Das Wochenprogramm konnte nicht gespeichert werden. Bitte noch einmal versuchen.",
+  "weeks.loadFailed": "Das Wochenprogramm konnte nicht geladen werden. Bitte die Seite neu laden.",
+  "offer.weeksDropped.one": "Epoche {epoch} hat {n} Wochen: Woche {week} wurde nicht übernommen.",
+  "offer.weeksDropped.many": "Epoche {epoch} hat {n} Wochen: Die Wochen {week} wurden nicht übernommen."
 }

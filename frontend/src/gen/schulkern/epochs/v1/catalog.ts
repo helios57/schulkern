@@ -8,7 +8,15 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
-import { BusyOffering, Offering, OfferingFields, TeacherOption } from "./offerings";
+import {
+  BusyOffering,
+  DroppedWeek,
+  Offering,
+  OfferingFields,
+  ProgrammeWeek,
+  TeacherOption,
+  WeekTexts,
+} from "./offerings";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -186,7 +194,39 @@ export interface CopyOfferingRequest {
 }
 
 export interface CopyOfferingResponse {
-  offering: Offering | undefined;
+  offering:
+    | Offering
+    | undefined;
+  /**
+   * The weeks of the source programme beyond the target epoch's weeks, which were not copied
+   * (UJ-14.E16), and the number of weeks the target epoch has.
+   */
+  droppedWeeks: DroppedWeek[];
+  targetWeeks: number;
+}
+
+export interface GetWeekProgrammeRequest {
+  offeringId: string;
+}
+
+export interface GetWeekProgrammeResponse {
+  weeks: ProgrammeWeek[];
+}
+
+export interface SaveWeekProgrammeRequest {
+  idempotencyKey: string;
+  offeringId: string;
+  /** The weeks to keep, by their Monday; a week not listed ends up empty. */
+  weeks: SavedWeek[];
+}
+
+export interface SavedWeek {
+  weekStart: string;
+  texts: WeekTexts | undefined;
+}
+
+export interface SaveWeekProgrammeResponse {
+  weeks: ProgrammeWeek[];
 }
 
 export interface CancelOfferingRequest {
@@ -1668,13 +1708,19 @@ export const CopyOfferingRequest: MessageFns<CopyOfferingRequest> = {
 };
 
 function createBaseCopyOfferingResponse(): CopyOfferingResponse {
-  return { offering: undefined };
+  return { offering: undefined, droppedWeeks: [], targetWeeks: 0 };
 }
 
 export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
   encode(message: CopyOfferingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offering !== undefined) {
       Offering.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.droppedWeeks) {
+      DroppedWeek.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.targetWeeks !== 0) {
+      writer.uint32(24).int32(message.targetWeeks);
     }
     return writer;
   },
@@ -1700,6 +1746,22 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
             message.offering = Offering.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.droppedWeeks.push(DroppedWeek.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.targetWeeks = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1713,13 +1775,31 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
   },
 
   fromJSON(object: any): CopyOfferingResponse {
-    return { offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined };
+    return {
+      offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
+      droppedWeeks: globalThis.Array.isArray(object?.droppedWeeks)
+        ? object.droppedWeeks.map((e: any) => DroppedWeek.fromJSON(e))
+        : globalThis.Array.isArray(object?.dropped_weeks)
+        ? object.dropped_weeks.map((e: any) => DroppedWeek.fromJSON(e))
+        : [],
+      targetWeeks: isSet(object.targetWeeks)
+        ? globalThis.Number(object.targetWeeks)
+        : isSet(object.target_weeks)
+        ? globalThis.Number(object.target_weeks)
+        : 0,
+    };
   },
 
   toJSON(message: CopyOfferingResponse): unknown {
     const obj: any = {};
     if (message.offering !== undefined) {
       obj.offering = Offering.toJSON(message.offering);
+    }
+    if (message.droppedWeeks?.length) {
+      obj.droppedWeeks = message.droppedWeeks.map((e) => DroppedWeek.toJSON(e));
+    }
+    if (message.targetWeeks !== 0) {
+      obj.targetWeeks = Math.round(message.targetWeeks);
     }
     return obj;
   },
@@ -1732,6 +1812,419 @@ export const CopyOfferingResponse: MessageFns<CopyOfferingResponse> = {
     message.offering = (object.offering !== undefined && object.offering !== null)
       ? Offering.fromPartial(object.offering)
       : undefined;
+    message.droppedWeeks = object.droppedWeeks?.map((e) => DroppedWeek.fromPartial(e)) || [];
+    message.targetWeeks = object.targetWeeks ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetWeekProgrammeRequest(): GetWeekProgrammeRequest {
+  return { offeringId: "" };
+}
+
+export const GetWeekProgrammeRequest: MessageFns<GetWeekProgrammeRequest> = {
+  encode(message: GetWeekProgrammeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekProgrammeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekProgrammeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekProgrammeRequest {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetWeekProgrammeRequest): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekProgrammeRequest>): GetWeekProgrammeRequest {
+    return GetWeekProgrammeRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekProgrammeRequest>): GetWeekProgrammeRequest {
+    const message = createBaseGetWeekProgrammeRequest();
+    message.offeringId = object.offeringId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetWeekProgrammeResponse(): GetWeekProgrammeResponse {
+  return { weeks: [] };
+}
+
+export const GetWeekProgrammeResponse: MessageFns<GetWeekProgrammeResponse> = {
+  encode(message: GetWeekProgrammeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.weeks) {
+      ProgrammeWeek.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekProgrammeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekProgrammeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.weeks.push(ProgrammeWeek.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekProgrammeResponse {
+    return {
+      weeks: globalThis.Array.isArray(object?.weeks) ? object.weeks.map((e: any) => ProgrammeWeek.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: GetWeekProgrammeResponse): unknown {
+    const obj: any = {};
+    if (message.weeks?.length) {
+      obj.weeks = message.weeks.map((e) => ProgrammeWeek.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekProgrammeResponse>): GetWeekProgrammeResponse {
+    return GetWeekProgrammeResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekProgrammeResponse>): GetWeekProgrammeResponse {
+    const message = createBaseGetWeekProgrammeResponse();
+    message.weeks = object.weeks?.map((e) => ProgrammeWeek.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveWeekProgrammeRequest(): SaveWeekProgrammeRequest {
+  return { idempotencyKey: "", offeringId: "", weeks: [] };
+}
+
+export const SaveWeekProgrammeRequest: MessageFns<SaveWeekProgrammeRequest> = {
+  encode(message: SaveWeekProgrammeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    for (const v of message.weeks) {
+      SavedWeek.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveWeekProgrammeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveWeekProgrammeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.weeks.push(SavedWeek.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveWeekProgrammeRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      weeks: globalThis.Array.isArray(object?.weeks) ? object.weeks.map((e: any) => SavedWeek.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SaveWeekProgrammeRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.weeks?.length) {
+      obj.weeks = message.weeks.map((e) => SavedWeek.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveWeekProgrammeRequest>): SaveWeekProgrammeRequest {
+    return SaveWeekProgrammeRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveWeekProgrammeRequest>): SaveWeekProgrammeRequest {
+    const message = createBaseSaveWeekProgrammeRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.weeks = object.weeks?.map((e) => SavedWeek.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSavedWeek(): SavedWeek {
+  return { weekStart: "", texts: undefined };
+}
+
+export const SavedWeek: MessageFns<SavedWeek> = {
+  encode(message: SavedWeek, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.weekStart !== "") {
+      writer.uint32(10).string(message.weekStart);
+    }
+    if (message.texts !== undefined) {
+      WeekTexts.encode(message.texts, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SavedWeek {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSavedWeek();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.weekStart = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.texts = WeekTexts.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SavedWeek {
+    return {
+      weekStart: isSet(object.weekStart)
+        ? globalThis.String(object.weekStart)
+        : isSet(object.week_start)
+        ? globalThis.String(object.week_start)
+        : "",
+      texts: isSet(object.texts) ? WeekTexts.fromJSON(object.texts) : undefined,
+    };
+  },
+
+  toJSON(message: SavedWeek): unknown {
+    const obj: any = {};
+    if (message.weekStart !== "") {
+      obj.weekStart = message.weekStart;
+    }
+    if (message.texts !== undefined) {
+      obj.texts = WeekTexts.toJSON(message.texts);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SavedWeek>): SavedWeek {
+    return SavedWeek.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SavedWeek>): SavedWeek {
+    const message = createBaseSavedWeek();
+    message.weekStart = object.weekStart ?? "";
+    message.texts = (object.texts !== undefined && object.texts !== null)
+      ? WeekTexts.fromPartial(object.texts)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveWeekProgrammeResponse(): SaveWeekProgrammeResponse {
+  return { weeks: [] };
+}
+
+export const SaveWeekProgrammeResponse: MessageFns<SaveWeekProgrammeResponse> = {
+  encode(message: SaveWeekProgrammeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.weeks) {
+      ProgrammeWeek.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveWeekProgrammeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveWeekProgrammeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.weeks.push(ProgrammeWeek.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveWeekProgrammeResponse {
+    return {
+      weeks: globalThis.Array.isArray(object?.weeks) ? object.weeks.map((e: any) => ProgrammeWeek.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SaveWeekProgrammeResponse): unknown {
+    const obj: any = {};
+    if (message.weeks?.length) {
+      obj.weeks = message.weeks.map((e) => ProgrammeWeek.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveWeekProgrammeResponse>): SaveWeekProgrammeResponse {
+    return SaveWeekProgrammeResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveWeekProgrammeResponse>): SaveWeekProgrammeResponse {
+    const message = createBaseSaveWeekProgrammeResponse();
+    message.weeks = object.weeks?.map((e) => ProgrammeWeek.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2999,6 +3492,35 @@ export const CatalogServiceDefinition = {
       requestType: CancelOfferingRequest as typeof CancelOfferingRequest,
       requestStream: false,
       responseType: CancelOfferingResponse as typeof CancelOfferingResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
+     * with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND
+     * as for GetOffering.
+     */
+    getWeekProgramme: {
+      name: "GetWeekProgramme",
+      requestType: GetWeekProgrammeRequest as typeof GetWeekProgrammeRequest,
+      requestStream: false,
+      responseType: GetWeekProgrammeResponse as typeof GetWeekProgrammeResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the
+     * event OfferingChanged). The offering's teachers and the school admin; PERMISSION_DENIED for another
+     * teacher (UJ-14.E20), FAILED_PRECONDITION "cancelled". INVALID_ARGUMENT "week" (a week_start that
+     * is no week of the epoch) or "week:<position>:<field>" (topic, input, tasks, hand_in, time_needed)
+     * for a text of more than 200 characters (UJ-14.E19); nothing is saved then. A week without any text
+     * is not stored.
+     */
+    saveWeekProgramme: {
+      name: "SaveWeekProgramme",
+      requestType: SaveWeekProgrammeRequest as typeof SaveWeekProgrammeRequest,
+      requestStream: false,
+      responseType: SaveWeekProgrammeResponse as typeof SaveWeekProgrammeResponse,
       responseStream: false,
       options: {},
     },

@@ -96,6 +96,28 @@ a{color:inherit}
           </sc-if>
         </section>
 
+        <section class="sk-card" aria-labelledby="oi-weeks" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h3" id="oi-weeks">Wochenprogramm</h2>
+          <p class="sk-xs sk-muted" style="margin: 0">Nur Wochen mit Inhalt. Leere Wochen und ein Angebot ohne Wochenprogramm zeigen nichts.</p>
+          <article aria-label="Woche 1, 26.–30.10." style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--sk-border)">
+            <div style="display: flex; gap: 8px; align-items: center"><strong class="sk-num">Woche 1 · 26.–30.10.</strong><span class="sk-chip sk-chip--primary">Diese Woche</span></div>
+            <dl class="sk-sm" style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px">
+              <dt class="sk-muted">Thema</dt><dd style="margin: 0">Messen und Anreissen</dd>
+              <dt class="sk-muted">Input</dt><dd style="margin: 0">Werkzeuge kennenlernen</dd>
+              <dt class="sk-muted">Aufgaben</dt><dd style="margin: 0">Brett nach Plan anreissen</dd>
+              <dt class="sk-muted">Abgeben oder zeigen</dt><dd style="margin: 0">Anriss zeigen</dd>
+              <dt class="sk-muted">Zeit</dt><dd style="margin: 0" class="sk-num">1 h</dd>
+            </dl>
+          </article>
+          <article aria-label="Woche 8, 14.–18.12." style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--sk-border)">
+            <div style="display: flex; gap: 8px; align-items: center"><strong class="sk-num">Woche 8 · 14.–18.12.</strong><span class="sk-xs sk-muted">Abschlusswoche</span></div>
+            <dl class="sk-sm" style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px">
+              <dt class="sk-muted">Thema</dt><dd style="margin: 0">Lernkontrolle</dd>
+              <dt class="sk-muted">Abgeben oder zeigen</dt><dd style="margin: 0">Werkstück abgeben</dd>
+            </dl>
+          </article>
+        </section>
+
         <section class="sk-card" aria-labelledby="oi-rules" style="display: flex; flex-direction: column; gap: 10px">
           <h2 class="sk-h3" id="oi-rules">Regeln für dieses Modul</h2>
           <sc-if value="{{hasRules}}" hint-placeholder-val="{{ true }}">

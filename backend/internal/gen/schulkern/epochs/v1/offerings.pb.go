@@ -641,6 +641,231 @@ func (x *OfferingChanged) GetEpochId() string {
 	return ""
 }
 
+// The five optional texts of one school week of the week programme (*Wochenprogramm*, slice 2A.10,
+// UJ-14.S24), each at most 200 characters.
+type WeekTexts struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Topic string                 `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
+	// What is introduced.
+	Input string `protobuf:"bytes,2,opt,name=input,proto3" json:"input,omitempty"`
+	Tasks string `protobuf:"bytes,3,opt,name=tasks,proto3" json:"tasks,omitempty"`
+	// What to hand in or show.
+	HandIn string `protobuf:"bytes,4,opt,name=hand_in,json=handIn,proto3" json:"hand_in,omitempty"`
+	// The expected time ("1 h").
+	TimeNeeded    string `protobuf:"bytes,5,opt,name=time_needed,json=timeNeeded,proto3" json:"time_needed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WeekTexts) Reset() {
+	*x = WeekTexts{}
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WeekTexts) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WeekTexts) ProtoMessage() {}
+
+func (x *WeekTexts) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WeekTexts.ProtoReflect.Descriptor instead.
+func (*WeekTexts) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *WeekTexts) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+func (x *WeekTexts) GetInput() string {
+	if x != nil {
+		return x.Input
+	}
+	return ""
+}
+
+func (x *WeekTexts) GetTasks() string {
+	if x != nil {
+		return x.Tasks
+	}
+	return ""
+}
+
+func (x *WeekTexts) GetHandIn() string {
+	if x != nil {
+		return x.HandIn
+	}
+	return ""
+}
+
+func (x *WeekTexts) GetTimeNeeded() string {
+	if x != nil {
+		return x.TimeNeeded
+	}
+	return ""
+}
+
+// One school week of an epoch with its texts: every calendar week that overlaps the epoch.
+type ProgrammeWeek struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Monday, "2026-10-26".
+	WeekStart string `protobuf:"bytes,1,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
+	// The Friday, "2026-10-30".
+	WeekEnd string `protobuf:"bytes,2,opt,name=week_end,json=weekEnd,proto3" json:"week_end,omitempty"`
+	// 1 for the first school week of the epoch.
+	Position int32 `protobuf:"varint,3,opt,name=position,proto3" json:"position,omitempty"`
+	// The week overlaps the epoch's closing week (*Abschlusswoche*).
+	Closing bool `protobuf:"varint,4,opt,name=closing,proto3" json:"closing,omitempty"`
+	// Today (clock.Clock) lies in this week (*Diese Woche*).
+	Current       bool       `protobuf:"varint,5,opt,name=current,proto3" json:"current,omitempty"`
+	Texts         *WeekTexts `protobuf:"bytes,6,opt,name=texts,proto3" json:"texts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProgrammeWeek) Reset() {
+	*x = ProgrammeWeek{}
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProgrammeWeek) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProgrammeWeek) ProtoMessage() {}
+
+func (x *ProgrammeWeek) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProgrammeWeek.ProtoReflect.Descriptor instead.
+func (*ProgrammeWeek) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ProgrammeWeek) GetWeekStart() string {
+	if x != nil {
+		return x.WeekStart
+	}
+	return ""
+}
+
+func (x *ProgrammeWeek) GetWeekEnd() string {
+	if x != nil {
+		return x.WeekEnd
+	}
+	return ""
+}
+
+func (x *ProgrammeWeek) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *ProgrammeWeek) GetClosing() bool {
+	if x != nil {
+		return x.Closing
+	}
+	return false
+}
+
+func (x *ProgrammeWeek) GetCurrent() bool {
+	if x != nil {
+		return x.Current
+	}
+	return false
+}
+
+func (x *ProgrammeWeek) GetTexts() *WeekTexts {
+	if x != nil {
+		return x.Texts
+	}
+	return nil
+}
+
+// A week of an earlier epoch's programme that a copy did not take over: the target epoch has fewer weeks.
+type DroppedWeek struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Position int32                  `protobuf:"varint,1,opt,name=position,proto3" json:"position,omitempty"`
+	// The week's topic, empty when it had none.
+	Topic         string `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DroppedWeek) Reset() {
+	*x = DroppedWeek{}
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DroppedWeek) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DroppedWeek) ProtoMessage() {}
+
+func (x *DroppedWeek) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DroppedWeek.ProtoReflect.Descriptor instead.
+func (*DroppedWeek) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *DroppedWeek) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *DroppedWeek) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
 var File_schulkern_epochs_v1_offerings_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
@@ -703,7 +928,25 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12\x19\n" +
-	"\bepoch_id\x18\x03 \x01(\tR\aepochId*\x89\x01\n" +
+	"\bepoch_id\x18\x03 \x01(\tR\aepochId\"\x87\x01\n" +
+	"\tWeekTexts\x12\x14\n" +
+	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x14\n" +
+	"\x05input\x18\x02 \x01(\tR\x05input\x12\x14\n" +
+	"\x05tasks\x18\x03 \x01(\tR\x05tasks\x12\x17\n" +
+	"\ahand_in\x18\x04 \x01(\tR\x06handIn\x12\x1f\n" +
+	"\vtime_needed\x18\x05 \x01(\tR\n" +
+	"timeNeeded\"\xcf\x01\n" +
+	"\rProgrammeWeek\x12\x1d\n" +
+	"\n" +
+	"week_start\x18\x01 \x01(\tR\tweekStart\x12\x19\n" +
+	"\bweek_end\x18\x02 \x01(\tR\aweekEnd\x12\x1a\n" +
+	"\bposition\x18\x03 \x01(\x05R\bposition\x12\x18\n" +
+	"\aclosing\x18\x04 \x01(\bR\aclosing\x12\x18\n" +
+	"\acurrent\x18\x05 \x01(\bR\acurrent\x124\n" +
+	"\x05texts\x18\x06 \x01(\v2\x1e.schulkern.epochs.v1.WeekTextsR\x05texts\"?\n" +
+	"\vDroppedWeek\x12\x1a\n" +
+	"\bposition\x18\x01 \x01(\x05R\bposition\x12\x14\n" +
+	"\x05topic\x18\x02 \x01(\tR\x05topic*\x89\x01\n" +
 	"\x0eOfferingStatus\x12\x1f\n" +
 	"\x1bOFFERING_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15OFFERING_STATUS_DRAFT\x10\x01\x12\x1c\n" +
@@ -723,7 +966,7 @@ func file_schulkern_epochs_v1_offerings_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_offerings_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_offerings_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_schulkern_epochs_v1_offerings_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_schulkern_epochs_v1_offerings_proto_goTypes = []any{
 	(OfferingStatus)(0),     // 0: schulkern.epochs.v1.OfferingStatus
 	(*OfferingFields)(nil),  // 1: schulkern.epochs.v1.OfferingFields
@@ -731,17 +974,21 @@ var file_schulkern_epochs_v1_offerings_proto_goTypes = []any{
 	(*TeacherOption)(nil),   // 3: schulkern.epochs.v1.TeacherOption
 	(*BusyOffering)(nil),    // 4: schulkern.epochs.v1.BusyOffering
 	(*OfferingChanged)(nil), // 5: schulkern.epochs.v1.OfferingChanged
-	(ModuleKind)(0),         // 6: schulkern.epochs.v1.ModuleKind
+	(*WeekTexts)(nil),       // 6: schulkern.epochs.v1.WeekTexts
+	(*ProgrammeWeek)(nil),   // 7: schulkern.epochs.v1.ProgrammeWeek
+	(*DroppedWeek)(nil),     // 8: schulkern.epochs.v1.DroppedWeek
+	(ModuleKind)(0),         // 9: schulkern.epochs.v1.ModuleKind
 }
 var file_schulkern_epochs_v1_offerings_proto_depIdxs = []int32{
 	1, // 0: schulkern.epochs.v1.Offering.fields:type_name -> schulkern.epochs.v1.OfferingFields
 	0, // 1: schulkern.epochs.v1.Offering.status:type_name -> schulkern.epochs.v1.OfferingStatus
-	6, // 2: schulkern.epochs.v1.Offering.module_kind:type_name -> schulkern.epochs.v1.ModuleKind
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	9, // 2: schulkern.epochs.v1.Offering.module_kind:type_name -> schulkern.epochs.v1.ModuleKind
+	6, // 3: schulkern.epochs.v1.ProgrammeWeek.texts:type_name -> schulkern.epochs.v1.WeekTexts
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_offerings_proto_init() }
@@ -756,7 +1003,7 @@ func file_schulkern_epochs_v1_offerings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_offerings_proto_rawDesc), len(file_schulkern_epochs_v1_offerings_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   5,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

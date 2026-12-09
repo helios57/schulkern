@@ -157,6 +157,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/ReleaseOffering": moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CopyOffering":    moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CancelOffering":  moduleWriters,
+	// The week programme (slice 2A.10): read like one offering, written like the offering.
+	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":  offeringReaders,
+	"/schulkern.epochs.v1.CatalogService/SaveWeekProgramme": moduleWriters,
 	// The office catalog (slice 2A.7): the offerings of an epoch, the same readers as the module
 	// catalog (R teacher, R secretary, ✓ school admin); copying an epoch's offerings, the school admin
 	// alone (the row of the epochs of the year).

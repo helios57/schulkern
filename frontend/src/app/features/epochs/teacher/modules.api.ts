@@ -4,11 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import { SchoolSettings, SettingsServiceDefinition, Subject } from '../../../../gen/schulkern/core/v1/settings';
 import {
   CatalogServiceDefinition,
+  CopyOfferingResponse,
   ListMyOfferingsResponse,
   ReleaseOfferingResponse,
+  SavedWeek,
 } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleFields, ModuleRule, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
-import { Offering, OfferingFields } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { Offering, OfferingFields, ProgrammeWeek } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
@@ -172,12 +174,35 @@ export class ModulesApi {
     );
   }
 
-  /** Copies an offering into an epoch as a draft, without its topic (slice 2A.6). */
-  async copyOffering(idempotencyKey: string, offeringId: string, epochId: string): Promise<Offering | undefined> {
-    const answer = await firstValueFrom(
+  /** Copies an offering into an epoch as a draft, without its topic (slice 2A.6); the answer names the weeks that did not fit. */
+  copyOffering(idempotencyKey: string, offeringId: string, epochId: string): Promise<CopyOfferingResponse> {
+    return firstValueFrom(
       this.transport.request(this.catalog, this.catalog.methods.copyOffering, { idempotencyKey, offeringId, epochId }),
     );
-    return answer.offering;
+  }
+
+  /** The week programme of an offering: one entry per school week of its epoch (slice 2A.10). */
+  async weekProgramme(offeringId: string): Promise<readonly ProgrammeWeek[]> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.getWeekProgramme, { offeringId }),
+    );
+    return answer.weeks;
+  }
+
+  /** Replaces the week programme (slice 2A.10). */
+  async saveWeekProgramme(
+    idempotencyKey: string,
+    offeringId: string,
+    weeks: readonly SavedWeek[],
+  ): Promise<readonly ProgrammeWeek[]> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.saveWeekProgramme, {
+        idempotencyKey,
+        offeringId,
+        weeks: [...weeks],
+      }),
+    );
+    return answer.weeks;
   }
 
   /** Cancels a released offering without enrolments (slice 2A.6). */

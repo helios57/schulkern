@@ -244,5 +244,22 @@
   "form.restore": "Ripristina",
   "filter.archived": "Archiviati",
   "archived.chip": "Archiviato",
-  "archived.empty": "Nessun modulo archiviato."
+  "archived.empty": "Nessun modulo archiviato.",
+  "weeks.title": "Programma settimanale",
+  "weeks.help": "Una riga per settimana di scuola. Tutti i campi sono facoltativi. Salvare non cambia nulla dell'offerta e non informa nessuno.",
+  "weeks.afterSave": "Il programma settimanale si può inserire non appena l'offerta è salvata.",
+  "weeks.week": "Settimana {n} · {dates}",
+  "weeks.closing": "Settimana di chiusura",
+  "weeks.topic": "Tema",
+  "weeks.input": "Input",
+  "weeks.tasks": "Compiti",
+  "weeks.handIn": "Da consegnare o mostrare",
+  "weeks.time": "Tempo",
+  "weeks.tooLong": "Al massimo 200 caratteri.",
+  "weeks.save": "Salvare il programma settimanale",
+  "weeks.saved": "Programma settimanale salvato.",
+  "weeks.failed": "Il programma settimanale non è stato salvato. Riprovare.",
+  "weeks.loadFailed": "Il programma settimanale non è stato caricato. Ricaricare la pagina.",
+  "offer.weeksDropped.one": "L'epoca {epoch} ha {n} settimane: la settimana {week} non è stata ripresa.",
+  "offer.weeksDropped.many": "L'epoca {epoch} ha {n} settimane: le settimane {week} non sono state riprese."
 }

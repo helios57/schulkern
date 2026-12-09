@@ -38,6 +38,9 @@
 @if (view() === 'mine') {
   @if (toast(); as t) {
     <div class="sk-toast sk-self-start" role="status" data-e2e="modules.toast"><sk-icon name="check" />{{ t }}</div>
+    @if (hint(); as h) {
+      <div class="sk-sm" role="status" data-e2e="modules.toast.weeks">{{ h }}</div>
+    }
   }
   @if (failedAction()) {
     <div class="sk-error" role="alert" data-e2e="modules.failed">{{ i18n.t('modules.form.saveFailed') }}</div>

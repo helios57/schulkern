@@ -103,6 +103,10 @@ var rpcRules = map[string]Action{
 	// Copy and cancel (slice 2A.6): the offering's teachers, the school admin all (the service decides).
 	"/schulkern.epochs.v1.CatalogService/CopyOffering":   ActionModulesWrite,
 	"/schulkern.epochs.v1.CatalogService/CancelOffering": ActionModulesWrite,
+	// The week programme (slice 2A.10): read by everyone who may see the offering, written by its
+	// teachers and the school admin (the service decides).
+	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":  ActionOfferingsRead,
+	"/schulkern.epochs.v1.CatalogService/SaveWeekProgramme": ActionModulesWrite,
 	// The office catalog (slice 2A.7): the offerings of an epoch for the row "Epochs: catalog and
 	// offerings" (a draft only for its teachers and the office, the service decides); copying an
 	// epoch's offerings is the row "School settings, rooms, subjects, time windows, epochs of the

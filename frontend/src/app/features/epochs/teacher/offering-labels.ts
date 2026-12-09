@@ -1,6 +1,6 @@
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { DroppedWeek, Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 
 /** The short names of the weekdays 1–5 (Mo … Fr). */
@@ -82,4 +82,22 @@ export function summaryText(i18n: I18n, o: Offering): string {
 /** The room, or "kein Raum". */
 export function roomText(i18n: I18n, o: Offering): string {
   return o.roomName || i18n.t('modules.offer.room.none');
+}
+
+/** "26.–30.10." for the Monday and Friday of a school week ("2026-10-26", "2026-10-30"); "28.12.–01.01." across a month. */
+export function weekDates(monday: string, friday: string): string {
+  const [, m1, d1] = monday.split('-');
+  const [, m2, d2] = friday.split('-');
+  return m1 === m2 ? `${d1}.–${d2}.${m2}.` : `${d1}.${m1}.–${d2}.${m2}.`;
+}
+
+/** The hint of a copy: "Epoche 3 hat 7 Wochen: Woche 8 («Lernkontrolle») wurde nicht übernommen."; "" when every week fitted. */
+export function droppedWeeks(i18n: I18n, epoch: number, target: number, dropped: readonly DroppedWeek[]): string {
+  if (dropped.length === 0) return '';
+  const named = dropped.map((d) => (d.topic ? `${d.position} («${d.topic}»)` : String(d.position))).join(', ');
+  return i18n.t(dropped.length === 1 ? 'modules.offer.weeksDropped.one' : 'modules.offer.weeksDropped.many', {
+    epoch,
+    n: target,
+    week: named,
+  });
 }

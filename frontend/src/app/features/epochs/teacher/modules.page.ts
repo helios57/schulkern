@@ -12,7 +12,7 @@ import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
 import { ModulesApi } from './modules.api';
 import { ruleCount, rulesLine } from './rules';
-import { nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
+import { droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
 
 type View = 'mine' | 'all';
 
@@ -100,6 +100,8 @@ export class ModulesPage {
 
   /** The line after a copy or a release on a card (slice 2A.6). */
   protected readonly toast = signal('');
+  /** Under the toast of a copy: the weeks of the week programme the target epoch has no room for (UJ-14.E16). */
+  protected readonly hint = signal('');
   protected readonly busy = signal(false);
   protected readonly failedAction = signal(false);
 
@@ -129,10 +131,12 @@ export class ModulesPage {
   /** *Aus Epoche n übernehmen*: a draft for the next epoch with the same values but the topic. */
   protected async copy(m: Module, from: Offering, into: Epoch): Promise<void> {
     await this.act(async () => {
-      const copied = await this.api.copyOffering(crypto.randomUUID(), from.id, into.id);
+      const answer = await this.api.copyOffering(crypto.randomUUID(), from.id, into.id);
+      const copied = answer.offering;
       if (copied) {
         this.offerings.update((list) => [...list, copied]);
         this.toast.set(this.i18n.t('modules.offer.copied', { title: m.title, n: from.epochNumber }));
+        this.hint.set(droppedWeeks(this.i18n, into.number, answer.targetWeeks, answer.droppedWeeks));
       }
     });
   }
@@ -155,6 +159,7 @@ export class ModulesPage {
     if (this.busy()) return;
     this.busy.set(true);
     this.toast.set('');
+    this.hint.set('');
     this.failedAction.set(false);
     try {
       await action();

@@ -789,7 +789,7 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 		if err := notArchived(ctx, tx, src.offering.ModuleId); err != nil {
 			return err
 		}
-		id, ids, err := copyInto(ctx, tx, p, now, src.offering.Id, req.GetEpochId())
+		id, ids, dropped, weeks, err := copyInto(ctx, tx, p, now, src.offering.Id, req.GetEpochId())
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.InvalidArgument, "epoch")
 		}
@@ -806,6 +806,7 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 			return err
 		}
 		out.Offering = r.offering
+		out.DroppedWeeks, out.TargetWeeks = dropped, int32(weeks)
 		return nil
 	})
 	if err != nil {
@@ -814,9 +815,10 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 	return out, nil
 }
 
-// copyInto copies an offering into an epoch as a draft with its teachers and writes its live event;
-// pgx.ErrNoRows when there is no such epoch. It returns the draft and its teachers.
-func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, epochID string) (string, []string, error) {
+// copyInto copies an offering into an epoch as a draft with its teachers and its week programme (by
+// position) and writes its live event; pgx.ErrNoRows when there is no such epoch. It returns the
+// draft, its teachers, the programme weeks that did not fit and the number of weeks of the epoch.
+func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, epochID string) (string, []string, []*epochsv1.DroppedWeek, int, error) {
 	var id string
 	err := tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
@@ -827,24 +829,28 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, 0, err
 	}
 	teachers, err := tx.Query(ctx, `
 		INSERT INTO module_offering_teachers (offering_id, user_id, lead)
 		SELECT $2::uuid, user_id, lead FROM module_offering_teachers WHERE offering_id = $1::uuid
 		RETURNING user_id::text`, offeringID, id)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, 0, err
 	}
 	ids, err := pgx.CollectRows(teachers, pgx.RowTo[string])
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, 0, err
+	}
+	dropped, weeks, err := copyWeeks(ctx, tx, offeringID, epochID, id)
+	if err != nil {
+		return "", nil, nil, 0, err
 	}
 	r, err := one(ctx, tx, p, id)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, 0, err
 	}
-	return id, ids, changed(ctx, tx, now, r.offering)
+	return id, ids, dropped, weeks, changed(ctx, tx, now, r.offering)
 }
 
 // made tells each teacher how many offerings someone else made for her in one run (PROFILES §3, one
@@ -973,7 +979,7 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 		}
 		counts := map[string]int{}
 		for _, id := range ids {
-			_, teachers, err := copyInto(ctx, tx, p, now, id, target)
+			_, teachers, _, _, err := copyInto(ctx, tx, p, now, id, target)
 			if err != nil {
 				return err
 			}

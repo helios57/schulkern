@@ -502,6 +502,64 @@
       }
     </div>
 
+    <section class="sk-vstack" aria-labelledby="oe-weeks-title" data-e2e="offeringEdit.weeks">
+      <h2 class="sk-h3 sk-m0" id="oe-weeks-title">{{ i18n.t('modules.weeks.title') }}</h2>
+      @if (offering()) {
+        <div class="sk-sm sk-muted">{{ i18n.t('modules.weeks.help') }}</div>
+        @for (row of weeks(); track row.week.weekStart; let i = $index) {
+          <fieldset class="sk-vstack sk-vstack--tight" [attr.data-e2e]="`offeringEdit.week.${row.week.position}`">
+            <legend class="sk-strong sk-num">
+              <span [attr.data-e2e]="`offeringEdit.week.${row.week.position}.title`">{{
+                i18n.t('modules.weeks.week', {
+                  n: row.week.position,
+                  dates: weekDates(row.week.weekStart, row.week.weekEnd),
+                })
+              }}</span>
+              @if (row.week.closing) {
+                <span skChip [attr.data-e2e]="`offeringEdit.week.${row.week.position}.closing`">{{
+                  i18n.t('modules.weeks.closing')
+                }}</span>
+              }
+            </legend>
+            <div class="sk-fieldrow">
+              @for (f of weekFields; track f) {
+                <sk-field
+                  [label]="i18n.t(weekLabels[f])"
+                  [error]="row.tooLong[f] ? i18n.t('modules.weeks.tooLong') : undefined"
+                >
+                  <input
+                    skInput
+                    type="text"
+                    autocomplete="off"
+                    [value]="row.values[f]"
+                    (input)="typeWeek(i, f, value($event))"
+                    [attr.data-e2e]="`offeringEdit.week.${row.week.position}.${f}`"
+                  />
+                </sk-field>
+              }
+            </div>
+          </fieldset>
+        }
+        <div class="sk-actions">
+          <button skButton type="button" [disabled]="saving()" (click)="saveWeeks()" data-e2e="offeringEdit.weeks.save">
+            {{ i18n.t('modules.weeks.save') }}
+          </button>
+        </div>
+        <div class="sk-xs sk-muted" role="status" data-e2e="offeringEdit.weeks.status">
+          @if (weekStatus(); as s) {
+            {{ i18n.t(s) }}
+          }
+        </div>
+        @if (weekFailed()) {
+          <div class="sk-error" role="alert" data-e2e="offeringEdit.weeks.failed">
+            {{ i18n.t('modules.weeks.failed') }}
+          </div>
+        }
+      } @else {
+        <div class="sk-sm sk-muted">{{ i18n.t('modules.weeks.afterSave') }}</div>
+      }
+    </section>
+
     @if (released()) {
       <section
         class="sk-card sk-vstack sk-vstack--tight"

@@ -312,6 +312,26 @@ a{color:inherit}
           </sc-if>
           <div class="sk-xs sk-muted" role="status">{{status}}</div>
         </div>
+        <section aria-labelledby="oe-weeks" style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+          <h2 class="sk-h3" id="oe-weeks">Wochenprogramm</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">Eine Zeile pro Schulwoche. Alle Felder sind freiwillig. Speichern ändert nichts am Angebot und informiert niemanden.</p>
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <legend class="sk-strong sk-num">Woche 1 · 26.–30.10.</legend>
+            <div class="sk-fieldrow">
+              <div class="sk-field"><label class="sk-label" for="oe-w1-topic">Thema</label><input class="sk-input" id="oe-w1-topic" maxlength="200" value="Messen und Anreissen"></div>
+              <div class="sk-field"><label class="sk-label" for="oe-w1-input">Input</label><input class="sk-input" id="oe-w1-input" maxlength="200" value="Werkzeuge kennenlernen"></div>
+              <div class="sk-field"><label class="sk-label" for="oe-w1-tasks">Aufgaben</label><input class="sk-input" id="oe-w1-tasks" maxlength="200" value="Brett nach Plan anreissen"></div>
+              <div class="sk-field"><label class="sk-label" for="oe-w1-hand">Abgeben oder zeigen</label><input class="sk-input" id="oe-w1-hand" maxlength="200" value="Anriss zeigen"></div>
+              <div class="sk-field"><label class="sk-label" for="oe-w1-time">Zeit</label><input class="sk-input" id="oe-w1-time" maxlength="200" value="1 h"></div>
+            </div>
+          </fieldset>
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <legend class="sk-strong sk-num">Woche 3 · 09.–13.11.</legend>
+            <div class="sk-field"><label class="sk-label" for="oe-w3-tasks">Aufgaben</label><input class="sk-input" id="oe-w3-tasks" aria-invalid="true" aria-describedby="oe-w3-err"><div class="sk-error" id="oe-w3-err" role="alert">Höchstens 200 Zeichen.</div></div>
+          </fieldset>
+          <p class="sk-xs sk-muted" style="margin: 0">Die weiteren Wochen folgen in derselben Form. Die Abschlusswoche trägt den Zusatz «Abschlusswoche».</p>
+          <div class="sk-actions"><button type="button" class="sk-btn">Wochenprogramm speichern</button></div>
+        </section>
         <sc-if value="{{isChange}}" hint-placeholder-val="{{ false }}">
           <section aria-labelledby="oe-cancel" style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
             <h2 class="sk-h3" id="oe-cancel">Angebot absagen</h2>

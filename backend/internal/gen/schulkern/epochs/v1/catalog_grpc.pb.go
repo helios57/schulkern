@@ -33,6 +33,8 @@ const (
 	CatalogService_ReleaseOffering_FullMethodName    = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
 	CatalogService_CopyOffering_FullMethodName       = "/schulkern.epochs.v1.CatalogService/CopyOffering"
 	CatalogService_CancelOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/CancelOffering"
+	CatalogService_GetWeekProgramme_FullMethodName   = "/schulkern.epochs.v1.CatalogService/GetWeekProgramme"
+	CatalogService_SaveWeekProgramme_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
 	CatalogService_ListEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
 	CatalogService_CopyEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
 )
@@ -97,6 +99,17 @@ type CatalogServiceClient interface {
 	// milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
 	// school admin, UJ-14.E4.)
 	CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error)
+	// The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
+	// with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND
+	// as for GetOffering.
+	GetWeekProgramme(ctx context.Context, in *GetWeekProgrammeRequest, opts ...grpc.CallOption) (*GetWeekProgrammeResponse, error)
+	// Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the
+	// event OfferingChanged). The offering's teachers and the school admin; PERMISSION_DENIED for another
+	// teacher (UJ-14.E20), FAILED_PRECONDITION "cancelled". INVALID_ARGUMENT "week" (a week_start that
+	// is no week of the epoch) or "week:<position>:<field>" (topic, input, tasks, hand_in, time_needed)
+	// for a text of more than 200 characters (UJ-14.E19); nothing is saved then. A week without any text
+	// is not stored.
+	SaveWeekProgramme(ctx context.Context, in *SaveWeekProgrammeRequest, opts ...grpc.CallOption) (*SaveWeekProgrammeResponse, error)
 	// The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
 	// year with their number of offerings, and every offering of the chosen epoch the caller may see (a
 	// draft only for its teachers and the office), by weekday and time window, those without a fixed time
@@ -208,6 +221,26 @@ func (c *catalogServiceClient) CancelOffering(ctx context.Context, in *CancelOff
 	return out, nil
 }
 
+func (c *catalogServiceClient) GetWeekProgramme(ctx context.Context, in *GetWeekProgrammeRequest, opts ...grpc.CallOption) (*GetWeekProgrammeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWeekProgrammeResponse)
+	err := c.cc.Invoke(ctx, CatalogService_GetWeekProgramme_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SaveWeekProgramme(ctx context.Context, in *SaveWeekProgrammeRequest, opts ...grpc.CallOption) (*SaveWeekProgrammeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveWeekProgrammeResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SaveWeekProgramme_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *catalogServiceClient) ListEpochOfferings(ctx context.Context, in *ListEpochOfferingsRequest, opts ...grpc.CallOption) (*ListEpochOfferingsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListEpochOfferingsResponse)
@@ -288,6 +321,17 @@ type CatalogServiceServer interface {
 	// milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
 	// school admin, UJ-14.E4.)
 	CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error)
+	// The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
+	// with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND
+	// as for GetOffering.
+	GetWeekProgramme(context.Context, *GetWeekProgrammeRequest) (*GetWeekProgrammeResponse, error)
+	// Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the
+	// event OfferingChanged). The offering's teachers and the school admin; PERMISSION_DENIED for another
+	// teacher (UJ-14.E20), FAILED_PRECONDITION "cancelled". INVALID_ARGUMENT "week" (a week_start that
+	// is no week of the epoch) or "week:<position>:<field>" (topic, input, tasks, hand_in, time_needed)
+	// for a text of more than 200 characters (UJ-14.E19); nothing is saved then. A week without any text
+	// is not stored.
+	SaveWeekProgramme(context.Context, *SaveWeekProgrammeRequest) (*SaveWeekProgrammeResponse, error)
 	// The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
 	// year with their number of offerings, and every offering of the chosen epoch the caller may see (a
 	// draft only for its teachers and the office), by weekday and time window, those without a fixed time
@@ -335,6 +379,12 @@ func (UnimplementedCatalogServiceServer) CopyOffering(context.Context, *CopyOffe
 }
 func (UnimplementedCatalogServiceServer) CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) GetWeekProgramme(context.Context, *GetWeekProgrammeRequest) (*GetWeekProgrammeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWeekProgramme not implemented")
+}
+func (UnimplementedCatalogServiceServer) SaveWeekProgramme(context.Context, *SaveWeekProgrammeRequest) (*SaveWeekProgrammeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveWeekProgramme not implemented")
 }
 func (UnimplementedCatalogServiceServer) ListEpochOfferings(context.Context, *ListEpochOfferingsRequest) (*ListEpochOfferingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListEpochOfferings not implemented")
@@ -525,6 +575,42 @@ func _CatalogService_CancelOffering_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_GetWeekProgramme_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWeekProgrammeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).GetWeekProgramme(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_GetWeekProgramme_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).GetWeekProgramme(ctx, req.(*GetWeekProgrammeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_SaveWeekProgramme_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveWeekProgrammeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SaveWeekProgramme(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SaveWeekProgramme_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SaveWeekProgramme(ctx, req.(*SaveWeekProgrammeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CatalogService_ListEpochOfferings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListEpochOfferingsRequest)
 	if err := dec(in); err != nil {
@@ -603,6 +689,14 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelOffering",
 			Handler:    _CatalogService_CancelOffering_Handler,
+		},
+		{
+			MethodName: "GetWeekProgramme",
+			Handler:    _CatalogService_GetWeekProgramme_Handler,
+		},
+		{
+			MethodName: "SaveWeekProgramme",
+			Handler:    _CatalogService_SaveWeekProgramme_Handler,
 		},
 		{
 			MethodName: "ListEpochOfferings",

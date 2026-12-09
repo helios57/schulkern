@@ -113,3 +113,38 @@ message OfferingChanged {
   string module_id = 2;
   string epoch_id = 3;
 }
+
+// The five optional texts of one school week of the week programme (*Wochenprogramm*, slice 2A.10,
+// UJ-14.S24), each at most 200 characters.
+message WeekTexts {
+  string topic = 1;
+  // What is introduced.
+  string input = 2;
+  string tasks = 3;
+  // What to hand in or show.
+  string hand_in = 4;
+  // The expected time ("1 h").
+  string time_needed = 5;
+}
+
+// One school week of an epoch with its texts: every calendar week that overlaps the epoch.
+message ProgrammeWeek {
+  // The Monday, "2026-10-26".
+  string week_start = 1;
+  // The Friday, "2026-10-30".
+  string week_end = 2;
+  // 1 for the first school week of the epoch.
+  int32 position = 3;
+  // The week overlaps the epoch's closing week (*Abschlusswoche*).
+  bool closing = 4;
+  // Today (clock.Clock) lies in this week (*Diese Woche*).
+  bool current = 5;
+  WeekTexts texts = 6;
+}
+
+// A week of an earlier epoch's programme that a copy did not take over: the target epoch has fewer weeks.
+message DroppedWeek {
+  int32 position = 1;
+  // The week's topic, empty when it had none.
+  string topic = 2;
+}

@@ -8,6 +8,7 @@ import {
   Offering,
   OfferingFields,
   OfferingStatus,
+  ProgrammeWeek,
   TeacherOption,
 } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -20,7 +21,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { WORKLOADS, hours, meta } from './labels';
 import { ModulesApi } from './modules.api';
-import { DAYS, epochLabel, nextEpoch, roomText, seatsText, slotText, windowText } from './offering-labels';
+import { DAYS, epochLabel, nextEpoch, roomText, seatsText, slotText, weekDates, windowText } from './offering-labels';
 
 /** A cell of the week grid's pick variant, placed by weekday (column) and window position (row). */
 interface Cell {
@@ -34,6 +35,29 @@ interface Cell {
   position: number;
 }
 
+/** The texts of the week programme, by field; the order of the form. */
+const WEEK_FIELDS = ['topic', 'input', 'tasks', 'handIn', 'timeNeeded'] as const;
+type WeekField = (typeof WEEK_FIELDS)[number];
+
+const WEEK_LABELS: Record<WeekField, I18nKey> = {
+  topic: 'modules.weeks.topic',
+  input: 'modules.weeks.input',
+  tasks: 'modules.weeks.tasks',
+  handIn: 'modules.weeks.handIn',
+  timeNeeded: 'modules.weeks.time',
+};
+
+/** The longest text of a cell of the week programme. */
+const WEEK_MAX = 200;
+
+/** A school week of the form: its entry and the texts as typed. */
+interface WeekRow {
+  week: ProgrammeWeek;
+  values: Record<WeekField, string>;
+  /** The fields over the limit after a save was tried. */
+  tooLong: Partial<Record<WeekField, boolean>>;
+}
+
 /**
  * Offer a module for an epoch (board OfferingEdit; slice 2A.4, UJ-14.S15, E5): the epoch, one time
  * window picked on the week grid or *Ohne feste Zeit*, the room and the maximum; saved as a draft or
@@ -45,7 +69,9 @@ interface Cell {
  * a new offering with the values of an earlier one but its topic (*Mit anderer Zeit anbieten*,
  * UJ-14.S10). Slice 2A.7 adds the office state (UJ-14.S17): at /modules/offer the school admin picks
  * the module and the teacher it is for (the module's author first; the teacher is told), with the
- * epoch from ?epoch=<id>; for the office the way back leads to the offerings of the epoch.
+ * epoch from ?epoch=<id>; for the office the way back leads to the offerings of the epoch. Slice 2A.10
+ * adds the week programme (*Wochenprogramm*, UJ-14.S24, E19): one row per school week with five
+ * optional texts, saved on its own in every state.
  */
 @Component({
   selector: 'sk-offering-edit-page',
@@ -120,6 +146,14 @@ export class OfferingEditPage {
   private readonly busyRoom = signal('');
   protected readonly reason = signal('');
   protected readonly triedReason = signal(false);
+  /** The week programme as the form holds it (slice 2A.10): empty until the offering exists. */
+  protected readonly weeks = signal<readonly WeekRow[]>([]);
+  protected readonly weekFields = WEEK_FIELDS;
+  protected readonly weekLabels = WEEK_LABELS;
+  protected readonly weekStatus = signal<I18nKey | null>(null);
+  protected readonly weekFailed = signal(false);
+  private weekKey = crypto.randomUUID();
+  protected readonly weekDates = weekDates;
   /** *Angebot absagen*: the confirmation is shown. */
   protected readonly confirmCancel = signal(false);
 
@@ -332,6 +366,7 @@ export class OfferingEditPage {
       this.windows.set(settings?.timeWindows ?? []);
       if (offering) {
         this.take(offering);
+        await this.loadWeeks(offering.id);
         this.showReleased.set(offering.status === OfferingStatus.OFFERING_STATUS_RELEASED);
       } else {
         // *Mit anderer Zeit anbieten*: the values of the earlier offering, for the next epoch, without its topic.
@@ -485,12 +520,14 @@ export class OfferingEditPage {
     this.key = crypto.randomUUID();
     if (!saved) return null;
     this.take(saved);
-    if (!current)
+    if (!current) {
+      await this.loadWeeks(saved.id);
       await this.router.navigate([], {
         queryParams: { offering: saved.id },
         replaceUrl: true,
         relativeTo: this.activated,
       });
+    }
     return saved;
   }
 
@@ -535,6 +572,72 @@ export class OfferingEditPage {
         this.showReleased.set(true);
       }
     });
+  }
+
+  private async loadWeeks(offeringId: string): Promise<void> {
+    this.setWeeks(await this.api.weekProgramme(offeringId));
+  }
+
+  private setWeeks(weeks: readonly ProgrammeWeek[]): void {
+    this.weeks.set(
+      weeks.map((week) => {
+        const t = week.texts;
+        return {
+          week,
+          values: {
+            topic: t?.topic ?? '',
+            input: t?.input ?? '',
+            tasks: t?.tasks ?? '',
+            handIn: t?.handIn ?? '',
+            timeNeeded: t?.timeNeeded ?? '',
+          },
+          tooLong: {},
+        };
+      }),
+    );
+  }
+
+  /** The cell's text as typed: the limit is shown only after a save was tried. */
+  protected typeWeek(index: number, field: WeekField, text: string): void {
+    this.weekStatus.set(null);
+    this.weeks.update((rows) =>
+      rows.map((r, i) =>
+        i === index ? { ...r, values: { ...r.values, [field]: text }, tooLong: { ...r.tooLong, [field]: false } } : r,
+      ),
+    );
+  }
+
+  /**
+   * *Wochenprogramm speichern*: a text over 200 characters is marked in its cell and nothing is saved
+   * (UJ-14.E19); otherwise the whole programme is saved, in every state of the offering.
+   */
+  protected async saveWeeks(): Promise<void> {
+    const current = this.offering();
+    if (!current || this.saving()) return;
+    this.weekStatus.set(null);
+    this.weekFailed.set(false);
+    const rows = this.weeks().map((r) => ({
+      ...r,
+      tooLong: Object.fromEntries(WEEK_FIELDS.map((f) => [f, [...r.values[f].trim()].length > WEEK_MAX])),
+    }));
+    this.weeks.set(rows);
+    if (rows.some((r) => Object.values(r.tooLong).some(Boolean))) return;
+    this.saving.set(true);
+    try {
+      const saved = await this.api.saveWeekProgramme(
+        this.weekKey,
+        current.id,
+        rows.map((r) => ({ weekStart: r.week.weekStart, texts: { ...r.values } })),
+      );
+      this.weekKey = crypto.randomUUID();
+      this.setWeeks(saved);
+      this.weekStatus.set('modules.weeks.saved');
+    } catch (error) {
+      console.warn('saving the week programme failed', error);
+      this.weekFailed.set(true);
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   /** *Angebot absagen*, confirmed: the offering is cancelled and the page goes back to the modules. */

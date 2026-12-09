@@ -69,6 +69,17 @@ service CatalogService {
   // milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
   // school admin, UJ-14.E4.)
   rpc CancelOffering(CancelOfferingRequest) returns (CancelOfferingResponse);
+  // The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
+  // with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND
+  // as for GetOffering.
+  rpc GetWeekProgramme(GetWeekProgrammeRequest) returns (GetWeekProgrammeResponse);
+  // Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the
+  // event OfferingChanged). The offering's teachers and the school admin; PERMISSION_DENIED for another
+  // teacher (UJ-14.E20), FAILED_PRECONDITION "cancelled". INVALID_ARGUMENT "week" (a week_start that
+  // is no week of the epoch) or "week:<position>:<field>" (topic, input, tasks, hand_in, time_needed)
+  // for a text of more than 200 characters (UJ-14.E19); nothing is saved then. A week without any text
+  // is not stored.
+  rpc SaveWeekProgramme(SaveWeekProgrammeRequest) returns (SaveWeekProgrammeResponse);
 
   // The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
   // year with their number of offerings, and every offering of the chosen epoch the caller may see (a
@@ -182,6 +193,34 @@ message CopyOfferingRequest {
 
 message CopyOfferingResponse {
   Offering offering = 1;
+  // The weeks of the source programme beyond the target epoch's weeks, which were not copied
+  // (UJ-14.E16), and the number of weeks the target epoch has.
+  repeated DroppedWeek dropped_weeks = 2;
+  int32 target_weeks = 3;
+}
+
+message GetWeekProgrammeRequest {
+  string offering_id = 1;
+}
+
+message GetWeekProgrammeResponse {
+  repeated ProgrammeWeek weeks = 1;
+}
+
+message SaveWeekProgrammeRequest {
+  string idempotency_key = 1;
+  string offering_id = 2;
+  // The weeks to keep, by their Monday; a week not listed ends up empty.
+  repeated SavedWeek weeks = 3;
+}
+
+message SavedWeek {
+  string week_start = 1;
+  WeekTexts texts = 2;
+}
+
+message SaveWeekProgrammeResponse {
+  repeated ProgrammeWeek weeks = 1;
 }
 
 message CancelOfferingRequest {

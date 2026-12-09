@@ -244,5 +244,22 @@
   "form.restore": "Restore",
   "filter.archived": "Archived",
   "archived.chip": "Archived",
-  "archived.empty": "No archived module."
+  "archived.empty": "No archived module.",
+  "weeks.title": "Week programme",
+  "weeks.help": "One row per school week. All fields are optional. Saving changes nothing about the offering and tells nobody.",
+  "weeks.afterSave": "The week programme can be filled in as soon as the offering is saved.",
+  "weeks.week": "Week {n} · {dates}",
+  "weeks.closing": "Closing week",
+  "weeks.topic": "Topic",
+  "weeks.input": "Input",
+  "weeks.tasks": "Tasks",
+  "weeks.handIn": "To hand in or show",
+  "weeks.time": "Time",
+  "weeks.tooLong": "At most 200 characters.",
+  "weeks.save": "Save week programme",
+  "weeks.saved": "Week programme saved.",
+  "weeks.failed": "The week programme could not be saved. Please try again.",
+  "weeks.loadFailed": "The week programme could not be loaded. Please reload the page.",
+  "offer.weeksDropped.one": "Epoch {epoch} has {n} weeks: week {week} was not taken over.",
+  "offer.weeksDropped.many": "Epoch {epoch} has {n} weeks: weeks {week} were not taken over."
 }

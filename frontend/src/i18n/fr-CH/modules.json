@@ -244,5 +244,22 @@
   "form.restore": "Restaurer",
   "filter.archived": "Archivés",
   "archived.chip": "Archivé",
-  "archived.empty": "Aucun module archivé."
+  "archived.empty": "Aucun module archivé.",
+  "weeks.title": "Programme hebdomadaire",
+  "weeks.help": "Une ligne par semaine d'école. Tous les champs sont facultatifs. L'enregistrement ne change rien à l'offre et n'informe personne.",
+  "weeks.afterSave": "Le programme hebdomadaire peut être saisi dès que l'offre est enregistrée.",
+  "weeks.week": "Semaine {n} · {dates}",
+  "weeks.closing": "Semaine de clôture",
+  "weeks.topic": "Thème",
+  "weeks.input": "Apport",
+  "weeks.tasks": "Tâches",
+  "weeks.handIn": "À rendre ou à montrer",
+  "weeks.time": "Temps",
+  "weeks.tooLong": "200 caractères au maximum.",
+  "weeks.save": "Enregistrer le programme hebdomadaire",
+  "weeks.saved": "Programme hebdomadaire enregistré.",
+  "weeks.failed": "Le programme hebdomadaire n'a pas pu être enregistré. Veuillez réessayer.",
+  "weeks.loadFailed": "Le programme hebdomadaire n'a pas pu être chargé. Veuillez recharger la page.",
+  "offer.weeksDropped.one": "L'époque {epoch} compte {n} semaines : la semaine {week} n'a pas été reprise.",
+  "offer.weeksDropped.many": "L'époque {epoch} compte {n} semaines : les semaines {week} n'ont pas été reprises."
 }
