@@ -664,5 +664,11 @@
   "trail.action.OFFERING_RELEASED": "Offerta",
   "trail.change.offeringReleased": "«{module}» pubblicata nonostante una sovrapposizione",
   "trail.action.OFFERING_CANCELLED": "Offerta",
-  "trail.change.offeringCancelled": "«{module}» annullata"
+  "trail.change.offeringCancelled": "«{module}» annullata",
+  "trail.action.MODULE_DELETED": "Modulo",
+  "trail.action.MODULE_ARCHIVED": "Modulo",
+  "trail.action.MODULE_RESTORED": "Modulo",
+  "trail.change.moduleDeleted": "«{module}» eliminato",
+  "trail.change.moduleArchived": "«{module}» archiviato",
+  "trail.change.moduleRestored": "«{module}» ripristinato"
 }

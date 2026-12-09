@@ -231,5 +231,18 @@
   "rules.cycle.direct": "Das geht nicht: «{module}» setzt selbst «{self}» voraus. So entstünde ein Kreis, und niemand könnte beginnen. Entferne diese Regel oder ändere zuerst die Regel bei «{module}».",
   "rules.cycle.via": "Das geht nicht: «{module}» setzt über {via} «{self}» voraus. So entstünde ein Kreis, und niemand könnte beginnen. Entferne diese Regel oder ändere zuerst die Regel bei «{module}».",
   "rules.cycle.status": "Nicht gespeichert: Zuerst den Kreis bei den Regeln auflösen.",
-  "form.offer": "Für Epoche anbieten"
+  "form.offer": "Für Epoche anbieten",
+  "form.remove": "Modul entfernen",
+  "form.delete": "Modul löschen",
+  "form.delete.help": "Dieses Modul wurde nie angeboten. Du kannst es endgültig löschen; Entwürfe und Regeln, die es nennen, verschwinden mit.",
+  "form.delete.confirmText": "«{title}» wurde nie angeboten und wird endgültig gelöscht.",
+  "form.delete.confirm": "Endgültig löschen",
+  "form.offered.line": "Schon angeboten: archivieren statt löschen.",
+  "form.archive": "Archivieren",
+  "form.archive.help": "Ein archiviertes Modul verschwindet aus den Listen und lässt sich nicht mehr anbieten. Alle bisherigen Angebote, Abschlüsse und Berichte bleiben unverändert.",
+  "form.archived.line": "Archiviert: Das Modul steht nicht mehr in den Listen und lässt sich nicht anbieten.",
+  "form.restore": "Wiederherstellen",
+  "filter.archived": "Archiviert",
+  "archived.chip": "Archiviert",
+  "archived.empty": "Kein archiviertes Modul."
 }

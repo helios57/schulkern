@@ -58,6 +58,8 @@ export class ModulesPage {
   protected readonly mine = signal<readonly Module[] | null>(null);
   protected readonly all = signal<readonly Module[] | null>(null);
   protected readonly failed = signal(false);
+  /** The filter *Archiviert* (slice 2A.9, UJ-14.E14): the archived modules instead of those in use. */
+  protected readonly archived = signal(false);
 
   protected readonly query = signal('');
   protected readonly subject = signal('');
@@ -186,7 +188,12 @@ export class ModulesPage {
 
   private async load(): Promise<void> {
     try {
-      const [mine, all, subjects] = await Promise.all([this.api.mine(), this.api.all(), this.api.subjects()]);
+      const archived = this.archived();
+      const [mine, all, subjects] = await Promise.all([
+        this.api.mine(archived),
+        this.api.all(archived),
+        this.api.subjects(),
+      ]);
       this.schoolSubjects.set(subjects);
       this.mine.set(mine);
       this.all.set(all);
@@ -194,6 +201,13 @@ export class ModulesPage {
       console.warn('the modules did not load', error);
       this.failed.set(true);
     }
+  }
+
+  protected toggleArchived(): void {
+    this.archived.update((on) => !on);
+    this.mine.set(null);
+    this.all.set(null);
+    void this.load();
   }
 
   protected clearFilter(): void {

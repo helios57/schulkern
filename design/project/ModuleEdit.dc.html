@@ -269,6 +269,16 @@ a{color:inherit}
         </div>
         <div class="{{statusCls}}" role="status">{{status}}</div>
       </div>
+
+      <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-card" aria-labelledby="me-remove-title" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="me-remove-title" style="margin: 0">Modul entfernen</h2>
+          <span class="sk-sm sk-strong">Schon angeboten: archivieren statt löschen.</span>
+          <span class="sk-sm sk-muted">Ein archiviertes Modul verschwindet aus den Listen und lässt sich nicht mehr anbieten. Alle bisherigen Angebote, Abschlüsse und Berichte bleiben unverändert.</span>
+          <div class="sk-actions"><button type="button" class="sk-btn">Archivieren</button></div>
+          <span class="sk-sm sk-muted">Ein archiviertes Modul zeigt stattdessen «Archiviert: Das Modul steht nicht mehr in den Listen und lässt sich nicht anbieten.» und die Schaltfläche «Wiederherstellen». Ein nie angebotenes Modul zeigt «Modul löschen»; nach dem Tippen fragt es: «Holzwerkstatt III wurde nie angeboten und wird endgültig gelöscht.» mit «Abbrechen» und «Endgültig löschen».</span>
+        </section>
+      </sc-if>
     </div>
   </main>
 </div>

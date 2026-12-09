@@ -121,6 +121,16 @@ const (
 	// OfferingCancelled: an offering cancelled (subject the school, related the offering, field
 	// "offering", before RELEASED, after the module's title).
 	OfferingCancelled Action = "OFFERING_CANCELLED"
+
+	// The actions of slice 2A.9 (subject the school, related the module, field "module", after the
+	// module's code and title).
+
+	// ModuleDeleted: a module never offered, deleted.
+	ModuleDeleted Action = "MODULE_DELETED"
+	// ModuleArchived: an offered module archived.
+	ModuleArchived Action = "MODULE_ARCHIVED"
+	// ModuleRestored: an archived module brought back.
+	ModuleRestored Action = "MODULE_RESTORED"
 )
 
 // Entry is one row to append.

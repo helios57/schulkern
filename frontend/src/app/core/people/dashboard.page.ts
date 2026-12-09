@@ -156,6 +156,12 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':
         return this.i18n.t('people.trail.change.offeringCancelled', { module: entry.after });
+      case 'MODULE_DELETED':
+        return this.i18n.t('people.trail.change.moduleDeleted', { module: entry.after });
+      case 'MODULE_ARCHIVED':
+        return this.i18n.t('people.trail.change.moduleArchived', { module: entry.after });
+      case 'MODULE_RESTORED':
+        return this.i18n.t('people.trail.change.moduleRestored', { module: entry.after });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =

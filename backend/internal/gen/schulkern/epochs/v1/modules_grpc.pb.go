@@ -31,6 +31,9 @@ const (
 	ModuleService_CreateModule_FullMethodName   = "/schulkern.epochs.v1.ModuleService/CreateModule"
 	ModuleService_UpdateModule_FullMethodName   = "/schulkern.epochs.v1.ModuleService/UpdateModule"
 	ModuleService_SetModuleRules_FullMethodName = "/schulkern.epochs.v1.ModuleService/SetModuleRules"
+	ModuleService_DeleteModule_FullMethodName   = "/schulkern.epochs.v1.ModuleService/DeleteModule"
+	ModuleService_ArchiveModule_FullMethodName  = "/schulkern.epochs.v1.ModuleService/ArchiveModule"
+	ModuleService_RestoreModule_FullMethodName  = "/schulkern.epochs.v1.ModuleService/RestoreModule"
 )
 
 // ModuleServiceClient is the client API for ModuleService service.
@@ -61,6 +64,17 @@ type ModuleServiceClient interface {
 	// "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
 	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
 	SetModuleRules(ctx context.Context, in *SetModuleRulesRequest, opts ...grpc.CallOption) (*SetModuleRulesResponse, error)
+	// Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
+	// released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
+	// FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
+	// for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+	DeleteModule(ctx context.Context, in *DeleteModuleRequest, opts ...grpc.CallOption) (*DeleteModuleResponse, error)
+	// Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
+	// archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
+	// Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+	ArchiveModule(ctx context.Context, in *ArchiveModuleRequest, opts ...grpc.CallOption) (*ArchiveModuleResponse, error)
+	// Brings an archived module back. Errors as DeleteModule; one audit row.
+	RestoreModule(ctx context.Context, in *RestoreModuleRequest, opts ...grpc.CallOption) (*RestoreModuleResponse, error)
 }
 
 type moduleServiceClient struct {
@@ -131,6 +145,36 @@ func (c *moduleServiceClient) SetModuleRules(ctx context.Context, in *SetModuleR
 	return out, nil
 }
 
+func (c *moduleServiceClient) DeleteModule(ctx context.Context, in *DeleteModuleRequest, opts ...grpc.CallOption) (*DeleteModuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteModuleResponse)
+	err := c.cc.Invoke(ctx, ModuleService_DeleteModule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moduleServiceClient) ArchiveModule(ctx context.Context, in *ArchiveModuleRequest, opts ...grpc.CallOption) (*ArchiveModuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ArchiveModuleResponse)
+	err := c.cc.Invoke(ctx, ModuleService_ArchiveModule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moduleServiceClient) RestoreModule(ctx context.Context, in *RestoreModuleRequest, opts ...grpc.CallOption) (*RestoreModuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestoreModuleResponse)
+	err := c.cc.Invoke(ctx, ModuleService_RestoreModule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ModuleServiceServer is the server API for ModuleService service.
 // All implementations must embed UnimplementedModuleServiceServer
 // for forward compatibility.
@@ -159,6 +203,17 @@ type ModuleServiceServer interface {
 	// "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
 	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
 	SetModuleRules(context.Context, *SetModuleRulesRequest) (*SetModuleRulesResponse, error)
+	// Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
+	// released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
+	// FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
+	// for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+	DeleteModule(context.Context, *DeleteModuleRequest) (*DeleteModuleResponse, error)
+	// Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
+	// archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
+	// Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+	ArchiveModule(context.Context, *ArchiveModuleRequest) (*ArchiveModuleResponse, error)
+	// Brings an archived module back. Errors as DeleteModule; one audit row.
+	RestoreModule(context.Context, *RestoreModuleRequest) (*RestoreModuleResponse, error)
 	mustEmbedUnimplementedModuleServiceServer()
 }
 
@@ -186,6 +241,15 @@ func (UnimplementedModuleServiceServer) UpdateModule(context.Context, *UpdateMod
 }
 func (UnimplementedModuleServiceServer) SetModuleRules(context.Context, *SetModuleRulesRequest) (*SetModuleRulesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetModuleRules not implemented")
+}
+func (UnimplementedModuleServiceServer) DeleteModule(context.Context, *DeleteModuleRequest) (*DeleteModuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteModule not implemented")
+}
+func (UnimplementedModuleServiceServer) ArchiveModule(context.Context, *ArchiveModuleRequest) (*ArchiveModuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ArchiveModule not implemented")
+}
+func (UnimplementedModuleServiceServer) RestoreModule(context.Context, *RestoreModuleRequest) (*RestoreModuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestoreModule not implemented")
 }
 func (UnimplementedModuleServiceServer) mustEmbedUnimplementedModuleServiceServer() {}
 func (UnimplementedModuleServiceServer) testEmbeddedByValue()                       {}
@@ -316,6 +380,60 @@ func _ModuleService_SetModuleRules_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ModuleService_DeleteModule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteModuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModuleServiceServer).DeleteModule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModuleService_DeleteModule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModuleServiceServer).DeleteModule(ctx, req.(*DeleteModuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModuleService_ArchiveModule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArchiveModuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModuleServiceServer).ArchiveModule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModuleService_ArchiveModule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModuleServiceServer).ArchiveModule(ctx, req.(*ArchiveModuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModuleService_RestoreModule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestoreModuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModuleServiceServer).RestoreModule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModuleService_RestoreModule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModuleServiceServer).RestoreModule(ctx, req.(*RestoreModuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ModuleService_ServiceDesc is the grpc.ServiceDesc for ModuleService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -346,6 +464,18 @@ var ModuleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetModuleRules",
 			Handler:    _ModuleService_SetModuleRules_Handler,
+		},
+		{
+			MethodName: "DeleteModule",
+			Handler:    _ModuleService_DeleteModule_Handler,
+		},
+		{
+			MethodName: "ArchiveModule",
+			Handler:    _ModuleService_ArchiveModule_Handler,
+		},
+		{
+			MethodName: "RestoreModule",
+			Handler:    _ModuleService_RestoreModule_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

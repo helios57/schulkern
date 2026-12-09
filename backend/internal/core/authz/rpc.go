@@ -88,6 +88,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.ModuleService/CreateModule":   ActionModulesWrite,
 	"/schulkern.epochs.v1.ModuleService/UpdateModule":   ActionModulesWrite,
 	"/schulkern.epochs.v1.ModuleService/SetModuleRules": ActionModulesWrite,
+	// Delete, archive and restore (slice 2A.9): the author, the school admin any (the service decides).
+	"/schulkern.epochs.v1.ModuleService/DeleteModule":  ActionModulesWrite,
+	"/schulkern.epochs.v1.ModuleService/ArchiveModule": ActionModulesWrite,
+	"/schulkern.epochs.v1.ModuleService/RestoreModule": ActionModulesWrite,
 	// The offerings (slice 2A.4): a teacher's own offerings and one offering (also for the families,
 	// who see only released ones: the service answers NOT_FOUND for a draft); a teacher creates,
 	// changes and releases the offerings she teaches, the school admin all (the service decides).

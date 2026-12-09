@@ -324,7 +324,7 @@
   @if (editable()) {
     <div class="sk-vstack sk-vstack--tight">
       <div class="sk-actions">
-        @if (id && !hasCycle()) {
+        @if (id && !hasCycle() && !archived()) {
           <a skButton [routerLink]="['/modules', id, 'offer']" data-e2e="moduleEdit.offer">{{
             i18n.t('modules.form.offer')
           }}</a>
@@ -344,3 +344,71 @@
     </div>
   }
 </form>
+
+@if (id && module(); as m) {
+  @if (m.editable) {
+    <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="me-remove-title" data-e2e="moduleEdit.remove">
+      <h2 class="sk-h3 sk-m0" id="me-remove-title">{{ i18n.t('modules.form.remove') }}</h2>
+      @if (m.archived) {
+        <div class="sk-sm sk-strong" role="status" data-e2e="moduleEdit.archivedLine">
+          {{ i18n.t('modules.form.archived.line') }}
+        </div>
+        <button
+          skButton
+          type="button"
+          class="sk-self-start"
+          [disabled]="saving()"
+          (click)="setArchived(false)"
+          data-e2e="moduleEdit.restore"
+        >
+          {{ i18n.t('modules.form.restore') }}
+        </button>
+      } @else if (m.everOffered) {
+        <div class="sk-sm sk-strong" data-e2e="moduleEdit.offeredLine">{{ i18n.t('modules.form.offered.line') }}</div>
+        <div class="sk-sm sk-muted">{{ i18n.t('modules.form.archive.help') }}</div>
+        <button
+          skButton
+          type="button"
+          class="sk-self-start"
+          [disabled]="saving()"
+          (click)="setArchived(true)"
+          data-e2e="moduleEdit.archive"
+        >
+          {{ i18n.t('modules.form.archive') }}
+        </button>
+      } @else {
+        <div class="sk-sm sk-muted">{{ i18n.t('modules.form.delete.help') }}</div>
+        @if (confirmDelete()) {
+          <div class="sk-sm sk-strong" role="status" data-e2e="moduleEdit.delete.text">
+            {{ i18n.t('modules.form.delete.confirmText', { title: m.title }) }}
+          </div>
+          <div class="sk-actions">
+            <button skButton type="button" (click)="confirmDelete.set(false)" data-e2e="moduleEdit.delete.back">
+              {{ i18n.t('modules.offer.cancel') }}
+            </button>
+            <button
+              skButton
+              variant="danger"
+              type="button"
+              [disabled]="saving()"
+              (click)="deleteModule()"
+              data-e2e="moduleEdit.delete.confirm"
+            >
+              {{ i18n.t('modules.form.delete.confirm') }}
+            </button>
+          </div>
+        } @else {
+          <button
+            skButton
+            type="button"
+            class="sk-self-start"
+            (click)="confirmDelete.set(true)"
+            data-e2e="moduleEdit.delete"
+          >
+            <sk-icon name="close" />{{ i18n.t('modules.form.delete') }}
+          </button>
+        }
+      }
+    </section>
+  }
+}

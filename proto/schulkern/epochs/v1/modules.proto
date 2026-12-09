@@ -33,6 +33,17 @@ service ModuleService {
   // "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
   // PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
   rpc SetModuleRules(SetModuleRulesRequest) returns (SetModuleRulesResponse);
+  // Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
+  // released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
+  // FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
+  // for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+  rpc DeleteModule(DeleteModuleRequest) returns (DeleteModuleResponse);
+  // Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
+  // archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
+  // Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+  rpc ArchiveModule(ArchiveModuleRequest) returns (ArchiveModuleResponse);
+  // Brings an archived module back. Errors as DeleteModule; one audit row.
+  rpc RestoreModule(RestoreModuleRequest) returns (RestoreModuleResponse);
 }
 
 // The kind of a module (GLOSSARY): *Treffpunkt*, *Treffpunkt mit Aufträgen*, *Selbstauftrag*,
@@ -76,6 +87,10 @@ message Module {
   string owner_user_id = 15;
   // Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement.
   repeated ModuleRule rules = 16;
+  // Archived (slice 2A.9): hidden from the lists, no new offerings.
+  bool archived = 17;
+  // At least one of its offerings was released once (also a cancelled one): it can only be archived.
+  bool ever_offered = 18;
 }
 
 enum RuleKind {
@@ -99,13 +114,19 @@ message ModuleRule {
   string required_module_code = 6;
 }
 
-message ListMyModulesRequest {}
+message ListMyModulesRequest {
+  // false: the modules in use; true: the archived ones (slice 2A.9).
+  bool archived = 1;
+}
 
 message ListMyModulesResponse {
   repeated Module modules = 1;
 }
 
-message ListAllModulesRequest {}
+message ListAllModulesRequest {
+  // false: the modules in use; true: the archived ones (slice 2A.9).
+  bool archived = 1;
+}
 
 message ListAllModulesResponse {
   repeated Module modules = 1;
@@ -165,5 +186,30 @@ message SetModuleRulesRequest {
 }
 
 message SetModuleRulesResponse {
+  Module module = 1;
+}
+
+message DeleteModuleRequest {
+  string idempotency_key = 1;
+  string module_id = 2;
+}
+
+message DeleteModuleResponse {}
+
+message ArchiveModuleRequest {
+  string idempotency_key = 1;
+  string module_id = 2;
+}
+
+message ArchiveModuleResponse {
+  Module module = 1;
+}
+
+message RestoreModuleRequest {
+  string idempotency_key = 1;
+  string module_id = 2;
+}
+
+message RestoreModuleResponse {
   Module module = 1;
 }

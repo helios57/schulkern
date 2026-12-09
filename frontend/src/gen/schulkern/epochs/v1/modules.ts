@@ -158,6 +158,10 @@ export interface Module {
   ownerUserId: string;
   /** Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement. */
   rules: ModuleRule[];
+  /** Archived (slice 2A.9): hidden from the lists, no new offerings. */
+  archived: boolean;
+  /** At least one of its offerings was released once (also a cancelled one): it can only be archived. */
+  everOffered: boolean;
 }
 
 /** A rule of a module; every rule only warns. */
@@ -172,6 +176,8 @@ export interface ModuleRule {
 }
 
 export interface ListMyModulesRequest {
+  /** false: the modules in use; true: the archived ones (slice 2A.9). */
+  archived: boolean;
 }
 
 export interface ListMyModulesResponse {
@@ -179,6 +185,8 @@ export interface ListMyModulesResponse {
 }
 
 export interface ListAllModulesRequest {
+  /** false: the modules in use; true: the archived ones (slice 2A.9). */
+  archived: boolean;
 }
 
 export interface ListAllModulesResponse {
@@ -246,6 +254,32 @@ export interface SetModuleRulesResponse {
   module: Module | undefined;
 }
 
+export interface DeleteModuleRequest {
+  idempotencyKey: string;
+  moduleId: string;
+}
+
+export interface DeleteModuleResponse {
+}
+
+export interface ArchiveModuleRequest {
+  idempotencyKey: string;
+  moduleId: string;
+}
+
+export interface ArchiveModuleResponse {
+  module: Module | undefined;
+}
+
+export interface RestoreModuleRequest {
+  idempotencyKey: string;
+  moduleId: string;
+}
+
+export interface RestoreModuleResponse {
+  module: Module | undefined;
+}
+
 function createBaseModule(): Module {
   return {
     id: "",
@@ -264,6 +298,8 @@ function createBaseModule(): Module {
     additionalInfo: "",
     ownerUserId: "",
     rules: [],
+    archived: false,
+    everOffered: false,
   };
 }
 
@@ -316,6 +352,12 @@ export const Module: MessageFns<Module> = {
     }
     for (const v of message.rules) {
       ModuleRule.encode(v!, writer.uint32(130).fork()).join();
+    }
+    if (message.archived !== false) {
+      writer.uint32(136).bool(message.archived);
+    }
+    if (message.everOffered !== false) {
+      writer.uint32(144).bool(message.everOffered);
     }
     return writer;
   },
@@ -461,6 +503,22 @@ export const Module: MessageFns<Module> = {
             message.rules.push(ModuleRule.decode(reader, reader.uint32()));
             continue;
           }
+          case 17: {
+            if (tag !== 136) {
+              break;
+            }
+
+            message.archived = reader.bool();
+            continue;
+          }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.everOffered = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -529,6 +587,12 @@ export const Module: MessageFns<Module> = {
       rules: globalThis.Array.isArray(object?.rules)
         ? object.rules.map((e: any) => ModuleRule.fromJSON(e))
         : [],
+      archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
+      everOffered: isSet(object.everOffered)
+        ? globalThis.Boolean(object.everOffered)
+        : isSet(object.ever_offered)
+        ? globalThis.Boolean(object.ever_offered)
+        : false,
     };
   },
 
@@ -582,6 +646,12 @@ export const Module: MessageFns<Module> = {
     if (message.rules?.length) {
       obj.rules = message.rules.map((e) => ModuleRule.toJSON(e));
     }
+    if (message.archived !== false) {
+      obj.archived = message.archived;
+    }
+    if (message.everOffered !== false) {
+      obj.everOffered = message.everOffered;
+    }
     return obj;
   },
 
@@ -606,6 +676,8 @@ export const Module: MessageFns<Module> = {
     message.additionalInfo = object.additionalInfo ?? "";
     message.ownerUserId = object.ownerUserId ?? "";
     message.rules = object.rules?.map((e) => ModuleRule.fromPartial(e)) || [];
+    message.archived = object.archived ?? false;
+    message.everOffered = object.everOffered ?? false;
     return message;
   },
 };
@@ -780,11 +852,14 @@ export const ModuleRule: MessageFns<ModuleRule> = {
 };
 
 function createBaseListMyModulesRequest(): ListMyModulesRequest {
-  return {};
+  return { archived: false };
 }
 
 export const ListMyModulesRequest: MessageFns<ListMyModulesRequest> = {
-  encode(_: ListMyModulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: ListMyModulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.archived !== false) {
+      writer.uint32(8).bool(message.archived);
+    }
     return writer;
   },
 
@@ -801,6 +876,14 @@ export const ListMyModulesRequest: MessageFns<ListMyModulesRequest> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.archived = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -813,20 +896,24 @@ export const ListMyModulesRequest: MessageFns<ListMyModulesRequest> = {
     }
   },
 
-  fromJSON(_: any): ListMyModulesRequest {
-    return {};
+  fromJSON(object: any): ListMyModulesRequest {
+    return { archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false };
   },
 
-  toJSON(_: ListMyModulesRequest): unknown {
+  toJSON(message: ListMyModulesRequest): unknown {
     const obj: any = {};
+    if (message.archived !== false) {
+      obj.archived = message.archived;
+    }
     return obj;
   },
 
   create(base?: DeepPartial<ListMyModulesRequest>): ListMyModulesRequest {
     return ListMyModulesRequest.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<ListMyModulesRequest>): ListMyModulesRequest {
+  fromPartial(object: DeepPartial<ListMyModulesRequest>): ListMyModulesRequest {
     const message = createBaseListMyModulesRequest();
+    message.archived = object.archived ?? false;
     return message;
   },
 };
@@ -901,11 +988,14 @@ export const ListMyModulesResponse: MessageFns<ListMyModulesResponse> = {
 };
 
 function createBaseListAllModulesRequest(): ListAllModulesRequest {
-  return {};
+  return { archived: false };
 }
 
 export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
-  encode(_: ListAllModulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: ListAllModulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.archived !== false) {
+      writer.uint32(8).bool(message.archived);
+    }
     return writer;
   },
 
@@ -922,6 +1012,14 @@ export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.archived = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -934,20 +1032,24 @@ export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
     }
   },
 
-  fromJSON(_: any): ListAllModulesRequest {
-    return {};
+  fromJSON(object: any): ListAllModulesRequest {
+    return { archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false };
   },
 
-  toJSON(_: ListAllModulesRequest): unknown {
+  toJSON(message: ListAllModulesRequest): unknown {
     const obj: any = {};
+    if (message.archived !== false) {
+      obj.archived = message.archived;
+    }
     return obj;
   },
 
   create(base?: DeepPartial<ListAllModulesRequest>): ListAllModulesRequest {
     return ListAllModulesRequest.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<ListAllModulesRequest>): ListAllModulesRequest {
+  fromPartial(object: DeepPartial<ListAllModulesRequest>): ListAllModulesRequest {
     const message = createBaseListAllModulesRequest();
+    message.archived = object.archived ?? false;
     return message;
   },
 };
@@ -1908,6 +2010,475 @@ export const SetModuleRulesResponse: MessageFns<SetModuleRulesResponse> = {
   },
 };
 
+function createBaseDeleteModuleRequest(): DeleteModuleRequest {
+  return { idempotencyKey: "", moduleId: "" };
+}
+
+export const DeleteModuleRequest: MessageFns<DeleteModuleRequest> = {
+  encode(message: DeleteModuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteModuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteModuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteModuleRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteModuleRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteModuleRequest>): DeleteModuleRequest {
+    return DeleteModuleRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeleteModuleRequest>): DeleteModuleRequest {
+    const message = createBaseDeleteModuleRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.moduleId = object.moduleId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteModuleResponse(): DeleteModuleResponse {
+  return {};
+}
+
+export const DeleteModuleResponse: MessageFns<DeleteModuleResponse> = {
+  encode(_: DeleteModuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteModuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteModuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): DeleteModuleResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteModuleResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteModuleResponse>): DeleteModuleResponse {
+    return DeleteModuleResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<DeleteModuleResponse>): DeleteModuleResponse {
+    const message = createBaseDeleteModuleResponse();
+    return message;
+  },
+};
+
+function createBaseArchiveModuleRequest(): ArchiveModuleRequest {
+  return { idempotencyKey: "", moduleId: "" };
+}
+
+export const ArchiveModuleRequest: MessageFns<ArchiveModuleRequest> = {
+  encode(message: ArchiveModuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ArchiveModuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseArchiveModuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ArchiveModuleRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ArchiveModuleRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ArchiveModuleRequest>): ArchiveModuleRequest {
+    return ArchiveModuleRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ArchiveModuleRequest>): ArchiveModuleRequest {
+    const message = createBaseArchiveModuleRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.moduleId = object.moduleId ?? "";
+    return message;
+  },
+};
+
+function createBaseArchiveModuleResponse(): ArchiveModuleResponse {
+  return { module: undefined };
+}
+
+export const ArchiveModuleResponse: MessageFns<ArchiveModuleResponse> = {
+  encode(message: ArchiveModuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.module !== undefined) {
+      Module.encode(message.module, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ArchiveModuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseArchiveModuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.module = Module.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ArchiveModuleResponse {
+    return { module: isSet(object.module) ? Module.fromJSON(object.module) : undefined };
+  },
+
+  toJSON(message: ArchiveModuleResponse): unknown {
+    const obj: any = {};
+    if (message.module !== undefined) {
+      obj.module = Module.toJSON(message.module);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ArchiveModuleResponse>): ArchiveModuleResponse {
+    return ArchiveModuleResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ArchiveModuleResponse>): ArchiveModuleResponse {
+    const message = createBaseArchiveModuleResponse();
+    message.module = (object.module !== undefined && object.module !== null)
+      ? Module.fromPartial(object.module)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRestoreModuleRequest(): RestoreModuleRequest {
+  return { idempotencyKey: "", moduleId: "" };
+}
+
+export const RestoreModuleRequest: MessageFns<RestoreModuleRequest> = {
+  encode(message: RestoreModuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RestoreModuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRestoreModuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RestoreModuleRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RestoreModuleRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RestoreModuleRequest>): RestoreModuleRequest {
+    return RestoreModuleRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RestoreModuleRequest>): RestoreModuleRequest {
+    const message = createBaseRestoreModuleRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.moduleId = object.moduleId ?? "";
+    return message;
+  },
+};
+
+function createBaseRestoreModuleResponse(): RestoreModuleResponse {
+  return { module: undefined };
+}
+
+export const RestoreModuleResponse: MessageFns<RestoreModuleResponse> = {
+  encode(message: RestoreModuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.module !== undefined) {
+      Module.encode(message.module, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RestoreModuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRestoreModuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.module = Module.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RestoreModuleResponse {
+    return { module: isSet(object.module) ? Module.fromJSON(object.module) : undefined };
+  },
+
+  toJSON(message: RestoreModuleResponse): unknown {
+    const obj: any = {};
+    if (message.module !== undefined) {
+      obj.module = Module.toJSON(message.module);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RestoreModuleResponse>): RestoreModuleResponse {
+    return RestoreModuleResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RestoreModuleResponse>): RestoreModuleResponse {
+    const message = createBaseRestoreModuleResponse();
+    message.module = (object.module !== undefined && object.module !== null)
+      ? Module.fromPartial(object.module)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3, "Epochs: catalog and offerings"): ◐ own for a teacher (create, edit),
  * R others; R secretary; ✓ school admin. The RPC rule lets the roles in; the service decides on the
@@ -1983,6 +2554,42 @@ export const ModuleServiceDefinition = {
       requestType: SetModuleRulesRequest as typeof SetModuleRulesRequest,
       requestStream: false,
       responseType: SetModuleRulesResponse as typeof SetModuleRulesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
+     * released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
+     * FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
+     * for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+     */
+    deleteModule: {
+      name: "DeleteModule",
+      requestType: DeleteModuleRequest as typeof DeleteModuleRequest,
+      requestStream: false,
+      responseType: DeleteModuleResponse as typeof DeleteModuleResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
+     * archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
+     * Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+     */
+    archiveModule: {
+      name: "ArchiveModule",
+      requestType: ArchiveModuleRequest as typeof ArchiveModuleRequest,
+      requestStream: false,
+      responseType: ArchiveModuleResponse as typeof ArchiveModuleResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Brings an archived module back. Errors as DeleteModule; one audit row. */
+    restoreModule: {
+      name: "RestoreModule",
+      requestType: RestoreModuleRequest as typeof RestoreModuleRequest,
+      requestStream: false,
+      responseType: RestoreModuleResponse as typeof RestoreModuleResponse,
       responseStream: false,
       options: {},
     },

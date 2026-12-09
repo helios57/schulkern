@@ -212,7 +212,8 @@ const selectModules = `
 	       coalesce((m.workload_ws * 10)::integer, 0), m.description, coalesce(u.first_name || ' ' || u.last_name, ''),
 	       coalesce(m.owner_user_id::text, ''),
 	       (SELECT count(DISTINCT o.epoch_id) FROM module_offerings o WHERE o.module_id = m.module_id AND o.status = 'RELEASED')::integer,
-	       m.completion_criteria, m.learning_goals, m.additional_info
+	       m.completion_criteria, m.learning_goals, m.additional_info, m.archived_at IS NOT NULL,
+	       EXISTS (SELECT 1 FROM module_offerings o WHERE o.module_id = m.module_id AND o.released_at IS NOT NULL)
 	FROM modules m
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	LEFT JOIN users u ON u.user_id = m.owner_user_id`
@@ -228,7 +229,7 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 		var kind, owner string
 		var tenths int32
 		if err := row.Scan(&m.Id, &m.Code, &m.Title, &m.SubjectId, &m.SubjectName, &kind, &tenths, &m.Description, &m.OwnerName, &owner, &m.TimesOffered,
-			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo); err != nil {
+			&m.CompletionCriteria, &m.LearningGoals, &m.AdditionalInfo, &m.Archived, &m.EverOffered); err != nil {
 			return nil, err
 		}
 		m.Kind, m.WorkloadTenths, m.OwnerUserId = kindOf(kind), tenths, owner
@@ -246,26 +247,26 @@ func mayEdit(p session.Principal, owner string) bool {
 	return owner == p.UserID || p.Roles.Has(authz.RoleSchoolAdmin)
 }
 
-// ListMyModules returns the caller's own modules.
-func (s *Service) ListMyModules(ctx context.Context, _ *epochsv1.ListMyModulesRequest) (*epochsv1.ListMyModulesResponse, error) {
+// ListMyModules returns the caller's own modules in use (archived = true: the archived ones).
+func (s *Service) ListMyModules(ctx context.Context, req *epochsv1.ListMyModulesRequest) (*epochsv1.ListMyModulesResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	mods, err := list(ctx, s.pool, p, `WHERE m.owner_user_id = $1::uuid`, p.UserID)
+	mods, err := list(ctx, s.pool, p, `WHERE m.owner_user_id = $1::uuid AND (m.archived_at IS NOT NULL) = $2`, p.UserID, req.GetArchived())
 	if err != nil {
 		return nil, s.done("listing the own modules", err)
 	}
 	return &epochsv1.ListMyModulesResponse{Modules: mods}, nil
 }
 
-// ListAllModules returns every module of the school.
-func (s *Service) ListAllModules(ctx context.Context, _ *epochsv1.ListAllModulesRequest) (*epochsv1.ListAllModulesResponse, error) {
+// ListAllModules returns every module of the school in use (archived = true: the archived ones).
+func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModulesRequest) (*epochsv1.ListAllModulesResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	mods, err := list(ctx, s.pool, p, ``)
+	mods, err := list(ctx, s.pool, p, `WHERE (m.archived_at IS NOT NULL) = $1`, req.GetArchived())
 	if err != nil {
 		return nil, s.done("listing the modules", err)
 	}

@@ -231,5 +231,18 @@
   "rules.cycle.direct": "Non è possibile: «{module}» richiede già «{self}». Si creerebbe un cerchio e nessuno potrebbe iniziare. Rimuovi questa regola o modifica prima la regola di «{module}».",
   "rules.cycle.via": "Non è possibile: «{module}» richiede «{self}» tramite {via}. Si creerebbe un cerchio e nessuno potrebbe iniziare. Rimuovi questa regola o modifica prima la regola di «{module}».",
   "rules.cycle.status": "Non salvato: risolvi prima il cerchio nelle regole.",
-  "form.offer": "Offrire per un’epoca"
+  "form.offer": "Offrire per un’epoca",
+  "form.remove": "Rimuovi il modulo",
+  "form.delete": "Elimina il modulo",
+  "form.delete.help": "Questo modulo non è mai stato offerto. Puoi eliminarlo definitivamente; le bozze e le regole che lo citano scompaiono con lui.",
+  "form.delete.confirmText": "«{title}» non è mai stato offerto e verrà eliminato definitivamente.",
+  "form.delete.confirm": "Elimina definitivamente",
+  "form.offered.line": "Già offerto: archivia invece di eliminare.",
+  "form.archive": "Archivia",
+  "form.archive.help": "Un modulo archiviato scompare dagli elenchi e non può più essere offerto. Le offerte, le conclusioni e i rapporti esistenti restano invariati.",
+  "form.archived.line": "Archiviato: il modulo non è più negli elenchi e non può essere offerto.",
+  "form.restore": "Ripristina",
+  "filter.archived": "Archiviati",
+  "archived.chip": "Archiviato",
+  "archived.empty": "Nessun modulo archiviato."
 }

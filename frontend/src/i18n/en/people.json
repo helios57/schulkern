@@ -664,5 +664,11 @@
   "trail.action.OFFERING_RELEASED": "Offering",
   "trail.change.offeringReleased": "“{module}” released despite an overlap",
   "trail.action.OFFERING_CANCELLED": "Offering",
-  "trail.change.offeringCancelled": "“{module}” cancelled"
+  "trail.change.offeringCancelled": "“{module}” cancelled",
+  "trail.action.MODULE_DELETED": "Module",
+  "trail.action.MODULE_ARCHIVED": "Module",
+  "trail.action.MODULE_RESTORED": "Module",
+  "trail.change.moduleDeleted": "“{module}” deleted",
+  "trail.change.moduleArchived": "“{module}” archived",
+  "trail.change.moduleRestored": "“{module}” restored"
 }

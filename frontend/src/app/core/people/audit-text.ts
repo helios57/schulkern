@@ -71,6 +71,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
   OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
+  MODULE_DELETED: 'people.trail.action.MODULE_DELETED',
+  MODULE_ARCHIVED: 'people.trail.action.MODULE_ARCHIVED',
+  MODULE_RESTORED: 'people.trail.action.MODULE_RESTORED',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -332,6 +335,12 @@ export class AuditText {
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':
         return this.i18n.t('people.trail.change.offeringCancelled', { module: entry.after });
+      case 'MODULE_DELETED':
+        return this.i18n.t('people.trail.change.moduleDeleted', { module: entry.after });
+      case 'MODULE_ARCHIVED':
+        return this.i18n.t('people.trail.change.moduleArchived', { module: entry.after });
+      case 'MODULE_RESTORED':
+        return this.i18n.t('people.trail.change.moduleRestored', { module: entry.after });
     }
     return entry.action;
   }

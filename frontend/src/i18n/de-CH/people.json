@@ -664,5 +664,11 @@
   "trail.action.OFFERING_RELEASED": "Angebot",
   "trail.change.offeringReleased": "«{module}» trotz Überschneidung freigegeben",
   "trail.action.OFFERING_CANCELLED": "Angebot",
-  "trail.change.offeringCancelled": "«{module}» abgesagt"
+  "trail.change.offeringCancelled": "«{module}» abgesagt",
+  "trail.action.MODULE_DELETED": "Modul",
+  "trail.action.MODULE_ARCHIVED": "Modul",
+  "trail.action.MODULE_RESTORED": "Modul",
+  "trail.change.moduleDeleted": "«{module}» gelöscht",
+  "trail.change.moduleArchived": "«{module}» archiviert",
+  "trail.change.moduleRestored": "«{module}» wiederhergestellt"
 }

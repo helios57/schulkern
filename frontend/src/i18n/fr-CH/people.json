@@ -664,5 +664,11 @@
   "trail.action.OFFERING_RELEASED": "Offre",
   "trail.change.offeringReleased": "« {module} » publiée malgré un chevauchement",
   "trail.action.OFFERING_CANCELLED": "Offre",
-  "trail.change.offeringCancelled": "« {module} » annulée"
+  "trail.change.offeringCancelled": "« {module} » annulée",
+  "trail.action.MODULE_DELETED": "Module",
+  "trail.action.MODULE_ARCHIVED": "Module",
+  "trail.action.MODULE_RESTORED": "Module",
+  "trail.change.moduleDeleted": "« {module} » supprimé",
+  "trail.change.moduleArchived": "« {module} » archivé",
+  "trail.change.moduleRestored": "« {module} » restauré"
 }

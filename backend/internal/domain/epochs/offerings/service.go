@@ -467,6 +467,9 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		if !exists {
 			return status.Error(codes.NotFound, "module")
 		}
+		if err := notArchived(ctx, tx, req.GetModuleId()); err != nil {
+			return err
+		}
 		if !isTeacher {
 			return status.Error(codes.InvalidArgument, "teacher")
 		}
@@ -509,6 +512,19 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		return nil, s.done("creating an offering", err)
 	}
 	return out, nil
+}
+
+// notArchived refuses a new or copied offering of an archived module (slice 2A.9, UJ-14.E14):
+// FAILED_PRECONDITION "module_archived". The module row is locked against a concurrent archiving.
+func notArchived(ctx context.Context, tx pgx.Tx, moduleID string) error {
+	var archived bool
+	if err := tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM modules WHERE module_id = $1::uuid FOR SHARE`, moduleID).Scan(&archived); err != nil {
+		return err
+	}
+	if archived {
+		return status.Error(codes.FailedPrecondition, "module_archived")
+	}
+	return nil
 }
 
 // lockFor reads an offering for a change by the caller: NOT_FOUND as for GetOffering,
@@ -770,6 +786,9 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 		if !src.offering.Editable {
 			return status.Error(codes.PermissionDenied, "not_teacher")
 		}
+		if err := notArchived(ctx, tx, src.offering.ModuleId); err != nil {
+			return err
+		}
 		id, ids, err := copyInto(ctx, tx, p, now, src.offering.Id, req.GetEpochId())
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.InvalidArgument, "epoch")
@@ -940,7 +959,7 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 		}
 		rows, err := tx.Query(ctx, `
 			SELECT o.offering_id::text FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-			WHERE o.epoch_id = $1::uuid AND o.status <> 'CANCELLED'
+			WHERE o.epoch_id = $1::uuid AND o.status <> 'CANCELLED' AND m.archived_at IS NULL
 			ORDER BY o.weekday NULLS LAST, o.first_window NULLS LAST, lower(m.title), o.offering_id`, source)
 		if err != nil {
 			return err

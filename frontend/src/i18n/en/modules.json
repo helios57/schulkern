@@ -231,5 +231,18 @@
   "rules.cycle.direct": "This is not possible: \"{module}\" itself requires \"{self}\". That would create a circle and nobody could begin. Remove this rule or change the rule of \"{module}\" first.",
   "rules.cycle.via": "This is not possible: \"{module}\" requires \"{self}\" via {via}. That would create a circle and nobody could begin. Remove this rule or change the rule of \"{module}\" first.",
   "rules.cycle.status": "Not saved: resolve the circle in the rules first.",
-  "form.offer": "Offer in an epoch"
+  "form.offer": "Offer in an epoch",
+  "form.remove": "Remove module",
+  "form.delete": "Delete module",
+  "form.delete.help": "This module was never offered. You can delete it for good; drafts and rules that name it go with it.",
+  "form.delete.confirmText": "“{title}” was never offered and will be deleted for good.",
+  "form.delete.confirm": "Delete for good",
+  "form.offered.line": "Already offered: archive instead of delete.",
+  "form.archive": "Archive",
+  "form.archive.help": "An archived module leaves the lists and can no longer be offered. All earlier offerings, completions and reports stay unchanged.",
+  "form.archived.line": "Archived: the module is no longer in the lists and cannot be offered.",
+  "form.restore": "Restore",
+  "filter.archived": "Archived",
+  "archived.chip": "Archived",
+  "archived.empty": "No archived module."
 }

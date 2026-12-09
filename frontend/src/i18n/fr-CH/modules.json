@@ -231,5 +231,18 @@
   "rules.cycle.direct": "Impossible : « {module} » exige lui-même « {self} ». Cela créerait un cercle et personne ne pourrait commencer. Supprime cette règle ou modifie d’abord la règle de « {module} ».",
   "rules.cycle.via": "Impossible : « {module} » exige « {self} » via {via}. Cela créerait un cercle et personne ne pourrait commencer. Supprime cette règle ou modifie d’abord la règle de « {module} ».",
   "rules.cycle.status": "Pas enregistré : résous d’abord le cercle dans les règles.",
-  "form.offer": "Proposer pour une époque"
+  "form.offer": "Proposer pour une époque",
+  "form.remove": "Retirer le module",
+  "form.delete": "Supprimer le module",
+  "form.delete.help": "Ce module n’a jamais été proposé. Tu peux le supprimer définitivement ; les brouillons et les règles qui le citent disparaissent avec lui.",
+  "form.delete.confirmText": "« {title} » n’a jamais été proposé et sera supprimé définitivement.",
+  "form.delete.confirm": "Supprimer définitivement",
+  "form.offered.line": "Déjà proposé : archiver au lieu de supprimer.",
+  "form.archive": "Archiver",
+  "form.archive.help": "Un module archivé disparaît des listes et ne peut plus être proposé. Les offres, validations et rapports existants restent inchangés.",
+  "form.archived.line": "Archivé : le module n’est plus dans les listes et ne peut pas être proposé.",
+  "form.restore": "Restaurer",
+  "filter.archived": "Archivés",
+  "archived.chip": "Archivé",
+  "archived.empty": "Aucun module archivé."
 }

@@ -144,6 +144,8 @@ export class ModuleEditPage {
   });
   protected readonly hasCycle = computed(() => this.cycles().some((c) => c !== null));
 
+  /** *Modul löschen*: the confirmation is shown (slice 2A.9). */
+  protected readonly confirmDelete = signal(false);
   protected readonly more = signal(false);
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
@@ -159,6 +161,7 @@ export class ModuleEditPage {
   protected readonly kindHelp = computed(() => KINDS.find((k) => k.kind === this.kind())?.help ?? KINDS[0].help);
   /** New, or the caller may change it (her own; the school admin every one). */
   protected readonly editable = computed(() => !this.id || !!this.module()?.editable);
+  protected readonly archived = computed(() => !!this.module()?.archived);
 
   protected readonly errors = computed(() => {
     const e: FormErrors = {};
@@ -263,6 +266,42 @@ export class ModuleEditPage {
   protected setKind(raw: string): void {
     this.kind.set(Number(raw) as ModuleKind);
     this.status.set(null);
+  }
+
+  /** *Modul löschen*, confirmed (UJ-14.S23): the module is gone and the page goes back to the list. */
+  protected async deleteModule(): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.failedSave.set(false);
+    try {
+      await this.api.deleteModule(this.key, this.id);
+      await this.router.navigate(['/modules']);
+    } catch (error) {
+      console.warn('deleting the module failed', error);
+      this.failedSave.set(true);
+      this.confirmDelete.set(false);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** *Archivieren* and *Wiederherstellen* (UJ-14.E14): the page shows the module's new state. */
+  protected async setArchived(archive: boolean): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.failedSave.set(false);
+    try {
+      const m = archive
+        ? await this.api.archiveModule(this.key, this.id)
+        : await this.api.restoreModule(this.key, this.id);
+      this.key = crypto.randomUUID();
+      if (m) this.module.set(m);
+    } catch (error) {
+      console.warn('archiving the module failed', error);
+      this.failedSave.set(true);
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected async save(): Promise<void> {

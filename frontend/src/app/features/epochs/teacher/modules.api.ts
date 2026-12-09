@@ -43,13 +43,18 @@ export class ModulesApi {
     });
   }
 
-  async mine(): Promise<Module[]> {
-    const answer = await firstValueFrom(this.transport.request(this.service, this.service.methods.listMyModules, {}));
+  /** The caller's modules in use, or with archived = true the archived ones (slice 2A.9). */
+  async mine(archived = false): Promise<Module[]> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.listMyModules, { archived }),
+    );
     return answer.modules;
   }
 
-  async all(): Promise<Module[]> {
-    const answer = await firstValueFrom(this.transport.request(this.service, this.service.methods.listAllModules, {}));
+  async all(archived = false): Promise<Module[]> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.listAllModules, { archived }),
+    );
     return answer.modules;
   }
 
@@ -90,6 +95,27 @@ export class ModulesApi {
   async update(idempotencyKey: string, moduleId: string, fields: ModuleFields): Promise<Module | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.updateModule, { idempotencyKey, moduleId, fields }),
+    );
+    return answer.module;
+  }
+
+  /** Deletes a module that was never offered (slice 2A.9). */
+  async deleteModule(idempotencyKey: string, moduleId: string): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.deleteModule, { idempotencyKey, moduleId }),
+    );
+  }
+
+  async archiveModule(idempotencyKey: string, moduleId: string): Promise<Module | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.archiveModule, { idempotencyKey, moduleId }),
+    );
+    return answer.module;
+  }
+
+  async restoreModule(idempotencyKey: string, moduleId: string): Promise<Module | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.restoreModule, { idempotencyKey, moduleId }),
     );
     return answer.module;
   }

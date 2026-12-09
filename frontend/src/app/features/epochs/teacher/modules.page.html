@@ -18,6 +18,19 @@
   </button>
 </div>
 
+<div class="sk-cluster">
+  <button
+    skButton
+    variant="soft"
+    type="button"
+    [attr.aria-pressed]="archived()"
+    (click)="toggleArchived()"
+    data-e2e="modules.filter.archived"
+  >
+    <sk-icon name="check" />{{ i18n.t('modules.filter.archived') }}
+  </button>
+</div>
+
 @if (failed()) {
   <div class="sk-error" role="alert">{{ i18n.t('modules.loadFailed') }}</div>
 }
@@ -31,7 +44,9 @@
   }
   @if (mine(); as mods) {
     @if (mods.length === 0) {
-      <div class="sk-empty sk-card" data-e2e="modules.mine.empty">{{ i18n.t('modules.mine.empty') }}</div>
+      <div class="sk-empty sk-card" data-e2e="modules.mine.empty">
+        {{ archived() ? i18n.t('modules.archived.empty') : i18n.t('modules.mine.empty') }}
+      </div>
     } @else {
       <section class="sk-md-cards" [attr.aria-label]="i18n.t('modules.mine')">
         @for (m of mods; track m.id) {
@@ -39,6 +54,11 @@
             <div class="sk-vstack sk-vstack--tight">
               <h2 class="sk-h3 sk-m0" data-e2e="modules.card.title">{{ m.title }}</h2>
               <div class="sk-sm sk-muted" data-e2e="modules.card.meta">{{ meta(m) }}</div>
+              @if (m.archived) {
+                <span skChip class="sk-self-start" data-e2e="modules.card.archived"
+                  ><sk-icon name="minus" />{{ i18n.t('modules.archived.chip') }}</span
+                >
+              }
               @if (m.rules.length > 0) {
                 <div class="sk-xs" data-e2e="modules.card.rules">
                   <span class="sk-muted" data-e2e="modules.card.rules.count">{{ rulesCount(m) }}:</span>
@@ -55,7 +75,7 @@
                 ><sk-icon name="edit" />{{ i18n.t('modules.edit') }}</a
               >
             </div>
-            @for (o of blocksOf(m); track o.id) {
+            @for (o of m.archived ? [] : blocksOf(m); track o.id) {
               <div class="sk-md-block" data-e2e="modules.card.offering">
                 <div class="sk-cluster">
                   <span class="sk-over sk-md-grow">{{ i18n.t('modules.offer.epochName', { n: o.epochNumber }) }}</span>
@@ -119,7 +139,7 @@
                 }
               </div>
             }
-            @if (!hasActive(m)) {
+            @if (!m.archived && !hasActive(m)) {
               @if (previousOf(m); as p) {
                 <div class="sk-md-block" data-e2e="modules.card.previous">
                   <span skChip class="sk-self-start" data-e2e="modules.card.state"
