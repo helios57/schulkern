@@ -169,6 +169,8 @@ export interface Offering {
    * then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
    */
   drawn: boolean;
+  /** A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only. */
+  lottery: boolean;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -646,6 +648,7 @@ function createBaseOffering(): Offering {
     waitlisted: 0,
     ruleCount: 0,
     drawn: false,
+    lottery: false,
   };
 }
 
@@ -728,6 +731,9 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.drawn !== false) {
       writer.uint32(200).bool(message.drawn);
+    }
+    if (message.lottery !== false) {
+      writer.uint32(208).bool(message.lottery);
     }
     return writer;
   },
@@ -945,6 +951,14 @@ export const Offering: MessageFns<Offering> = {
             message.drawn = reader.bool();
             continue;
           }
+          case 26: {
+            if (tag !== 208) {
+              break;
+            }
+
+            message.lottery = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1048,6 +1062,7 @@ export const Offering: MessageFns<Offering> = {
         ? globalThis.Number(object.rule_count)
         : 0,
       drawn: isSet(object.drawn) ? globalThis.Boolean(object.drawn) : false,
+      lottery: isSet(object.lottery) ? globalThis.Boolean(object.lottery) : false,
     };
   },
 
@@ -1128,6 +1143,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.drawn !== false) {
       obj.drawn = message.drawn;
     }
+    if (message.lottery !== false) {
+      obj.lottery = message.lottery;
+    }
     return obj;
   },
 
@@ -1165,6 +1183,7 @@ export const Offering: MessageFns<Offering> = {
     message.waitlisted = object.waitlisted ?? 0;
     message.ruleCount = object.ruleCount ?? 0;
     message.drawn = object.drawn ?? false;
+    message.lottery = object.lottery ?? false;
     return message;
   },
 };

@@ -25,7 +25,7 @@ service EnrolmentAdminService {
   rpc GetOfferingEnrolments(GetOfferingEnrolmentsRequest) returns (GetOfferingEnrolmentsResponse);
   // Puts a student who holds no active enrolment in the offering at the end of its waitlist
   // (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-  // maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+  // maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left) and "not_full" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
   // a student the offering does not exist for (a personal offering of another student).
   rpc AddToWaitlist(AddToWaitlistRequest) returns (AddToWaitlistResponse);
   // Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
@@ -128,6 +128,9 @@ message Participant {
   // The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
   // the coach plans her window again).
   string moved_to = 12;
+  // The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this
+  // offering, not by an acceptance or a staff entry afterwards, and not by the draw of another offering).
+  bool drawn = 13;
 }
 
 // A student the school admin can add: she holds no confirmed enrolment in the offering.

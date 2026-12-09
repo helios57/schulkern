@@ -224,8 +224,9 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		       coalesce(eb.first_name || ' ' || eb.last_name, ''), en.trial, en.draw_run_id IS NULL,
 		       coalesce((SELECT am.title || coalesce(' · ' || ao.group_label, '') FROM enrolments mv
 		                 JOIN module_offerings ao ON ao.offering_id = mv.offering_id JOIN modules am ON am.module_id = ao.module_id
-		                 WHERE mv.plan_id = en.plan_id AND mv.offering_id = en.alternative_offering_id AND mv.status = 'CONFIRMED'
-		                   AND mv.draw_run_id = en.draw_run_id), '')
+		                 WHERE mv.plan_id = en.plan_id AND mv.draw_run_id = en.draw_run_id AND mv.offering_id <> en.offering_id
+		                   AND mv.status = 'CONFIRMED' ORDER BY mv.created_at, mv.enrolment_id LIMIT 1), ''),
+		       en.draw_run_id IS NOT NULL AND en.draw_run_id = (SELECT d.draw_run_id FROM draw_runs d WHERE d.offering_id = en.offering_id)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
@@ -241,7 +242,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		var x epochsv1.Participant
 		var state string
 		var undrawn bool
-		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial, &undrawn, &x.MovedTo)
+		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial, &undrawn, &x.MovedTo, &x.Drawn)
 		x.Status = enrolmentStatuses[state]
 		// Added after the draw: by staff, or by a decision on a late enrolment (no draw run decided it).
 		x.AfterDraw = state == Waitlisted && undrawn
@@ -512,6 +513,17 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 		}
 		if !ran {
 			return status.Error(codes.FailedPrecondition, "not_drawn")
+		}
+		// A free place goes to the next accepted enrolment; only a full offering has a waitlist.
+		var max, taken int
+		if err := tx.QueryRow(ctx, `
+			SELECT coalesce(o.max_participants, 0),
+			       (SELECT count(*) FROM enrolments c WHERE c.offering_id = o.offering_id AND c.status = 'CONFIRMED' AND NOT c.trial)::integer
+			FROM module_offerings o WHERE o.offering_id = $1::uuid`, l.id).Scan(&max, &taken); err != nil {
+			return err
+		}
+		if taken < max {
+			return status.Error(codes.FailedPrecondition, "not_full")
 		}
 		enrolment, state, err := held(ctx, tx, planID, l.id)
 		if err != nil {

@@ -312,7 +312,9 @@ type Offering struct {
 	// The places of a limited offering are settled (office and teachers only): its draw has run, or its
 	// enrolment window has closed with no request left to draw (everyone fits, no draw run). Free places are
 	// then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
-	Drawn         bool `protobuf:"varint,25,opt,name=drawn,proto3" json:"drawn,omitempty"`
+	Drawn bool `protobuf:"varint,25,opt,name=drawn,proto3" json:"drawn,omitempty"`
+	// A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only.
+	Lottery       bool `protobuf:"varint,26,opt,name=lottery,proto3" json:"lottery,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -518,6 +520,13 @@ func (x *Offering) GetRuleCount() int32 {
 func (x *Offering) GetDrawn() bool {
 	if x != nil {
 		return x.Drawn
+	}
+	return false
+}
+
+func (x *Offering) GetLottery() bool {
+	if x != nil {
+		return x.Lottery
 	}
 	return false
 }
@@ -958,7 +967,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\x12\x1b\n" +
 	"\town_start\x18\x0e \x01(\tR\bownStart\x12\x17\n" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
-	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\"\x95\a\n" +
+	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\"\xaf\a\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -993,7 +1002,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"waitlisted\x12\x1d\n" +
 	"\n" +
 	"rule_count\x18\x18 \x01(\x05R\truleCount\x12\x14\n" +
-	"\x05drawn\x18\x19 \x01(\bR\x05drawn\"<\n" +
+	"\x05drawn\x18\x19 \x01(\bR\x05drawn\x12\x18\n" +
+	"\alottery\x18\x1a \x01(\bR\alottery\"<\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x81\x01\n" +

@@ -169,7 +169,7 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 					WHERE enrolment_id = $1::uuid`, q.enrolment, now); err != nil {
 					return err
 				}
-				if err := s.tellFamily(ctx, tx, b, now, q.student, outcomeConfirmed, o.title, ""); err != nil {
+				if err := s.tellFits(ctx, tx, b, now, q.student, o.id, o.title); err != nil {
 					return err
 				}
 			}
@@ -307,6 +307,29 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 // tellFamily writes the result of the draw to the student (when she has an account) and her guardians
 // (custody or academic view, not info-only), one notice each; the neutral email follows with the batch.
 func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, outcome, title, alt string) error {
+	people, err := s.family(ctx, tx, now, student)
+	if err != nil {
+		return err
+	}
+	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindDrawResult, SubjectKind: notify.SubjectStudent, SubjectID: student,
+		Params: notify.Params{Before: outcome, After: title, Message: alt}}, people...)
+	return err
+}
+
+// tellFits tells the family that a request was confirmed without a draw: the plain confirmation notice of a
+// decision (KindEnrolmentAccepted), not a draw result.
+func (s *Service) tellFits(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, title string) error {
+	people, err := s.family(ctx, tx, now, student)
+	if err != nil {
+		return err
+	}
+	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindEnrolmentAccepted, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering,
+		Params: notify.Params{Before: title}}, people...)
+	return err
+}
+
+// family is the student's account and her guardians with custody or academic view (not info-only).
+func (s *Service) family(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT u FROM (
 		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
@@ -314,15 +337,9 @@ func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, no
 		          WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
 		WHERE u IS NOT NULL ORDER BY u`, student, now.In(clock.Zurich).Format(time.DateOnly))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	people, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return err
-	}
-	_, err = b.Add(ctx, tx, notify.Notice{Kind: KindDrawResult, SubjectKind: notify.SubjectStudent, SubjectID: student,
-		Params: notify.Params{Before: outcome, After: title, Message: alt}}, people...)
-	return err
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // coachOf is the coach of the student (the class teacher when she has none), "" for none.

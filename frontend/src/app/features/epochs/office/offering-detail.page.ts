@@ -92,9 +92,10 @@ export class OfferingDetailPage {
     const r = this.roster();
     const o = this.offering();
     if (!r?.drawnOn || !o) return '';
-    const lost = r.waitlist.filter((q) => !q.afterDraw);
+    const lost = r.waitlist.filter((q) => q.drawn);
     const moved = lost.filter((q) => q.movedTo);
-    const parts = [this.i18n.t('epochs.od.drawStatus.confirmed', { n: o.enrolled })];
+    const won = r.participants.filter((p) => p.drawn).length;
+    const parts = [this.i18n.t('epochs.od.drawStatus.confirmed', { n: won })];
     if (moved.length) {
       const names = [...new Set(moved.map((q) => q.movedTo))].join(', ');
       parts.push(this.i18n.t('epochs.od.drawStatus.moved', { m: moved.length, names }));

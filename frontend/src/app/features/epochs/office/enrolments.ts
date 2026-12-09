@@ -21,9 +21,9 @@ export interface PlacesState {
 export function placesState(o: Offering): PlacesState {
   const max = o.fields?.maxParticipants ?? 0;
   const min = o.fields?.minParticipants ?? 0;
-  // Settled with a waitlist: the draw ran. A limited offering whose requests fit its places is settled at the
-  // close without a draw and reads as enough for all.
-  if (o.drawn && o.waitlisted > 0) {
+  // A draw run decided the places. A limited offering whose requests fit them is settled at the close without
+  // a draw and reads as enough for all.
+  if (o.drawn && o.lottery) {
     return {
       key: 'epochs.enrol.state.drawn',
       params: { n: o.enrolled, w: o.waitlisted },

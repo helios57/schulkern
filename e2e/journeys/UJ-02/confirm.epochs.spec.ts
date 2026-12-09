@@ -70,6 +70,10 @@ test.describe('UJ-02 the coach confirms the plan', () => {
     await w.nora.goto('/plan');
     await expect(w.nora.getByTestId('plan.confirmed.note')).toHaveText(`Lukas Meier: «${note}»`);
 
+    // Her mother's notification list carries the note too.
+    await w.mirjam!.goto('/notifications');
+    await expect(w.mirjam!.getByTestId('notifications.entry.what').first()).toContainText(note);
+
     // Both get the neutral email; the participant list of Holzwerkstatt II shows 11.
     await server.quiesce();
     expect((await notices(mail, seed.people.nora.email)).length).toBe(before.nora + 1);

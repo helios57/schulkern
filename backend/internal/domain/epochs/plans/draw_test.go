@@ -359,8 +359,8 @@ func TestDraw_fitsWithoutLottery(t *testing.T) {
 	if s.auditRows("DRAW_RUN") != 0 {
 		t.Fatal("an audit row for no draw")
 	}
-	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = ANY($2::uuid[])`, plans.KindDrawResult, people[:2]); n != 2 {
-		t.Fatalf("%d result notices", n)
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = ANY($2::uuid[])`, plans.KindEnrolmentAccepted, people[:2]); n != 2 || s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindDrawResult) != 0 {
+		t.Fatalf("%d confirmation notices", n)
 	}
 	// The places count as settled: the offering and the confirmed enrolments read as drawn, with no time of a draw.
 	page, err := plans.NewAdminService(s.svc).GetOfferingEnrolments(s.staff(authz.RoleSchoolAdmin), &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
@@ -369,6 +369,11 @@ func TestDraw_fitsWithoutLottery(t *testing.T) {
 	}
 	if got, err := s.svc.GetPlan(s.as(people[0]), &epochsv1.GetPlanRequest{}); err != nil || !got.Plan.Enrolments[0].Drawn || got.Plan.Enrolments[0].MovedByDraw {
 		t.Fatalf("the enrolment after the close: %v %v", got, err)
+	}
+	// Free places go to the next accepted enrolment: the office cannot waitlist a student next to them.
+	studentID := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, people[3])
+	if _, err := plans.NewAdminService(s.svc).AddToWaitlist(s.staff(authz.RoleSchoolAdmin), &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: offering, StudentId: studentID}); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "not_full") {
+		t.Fatalf("a waitlist entry next to free places: %v", err)
 	}
 	// After the close a pending enrolment that is accepted takes the free place at once; with none left
 	// the next one waitlists at the end.

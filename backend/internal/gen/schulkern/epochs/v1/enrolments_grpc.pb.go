@@ -47,7 +47,7 @@ type EnrolmentAdminServiceClient interface {
 	GetOfferingEnrolments(ctx context.Context, in *GetOfferingEnrolmentsRequest, opts ...grpc.CallOption) (*GetOfferingEnrolmentsResponse, error)
 	// Puts a student who holds no active enrolment in the offering at the end of its waitlist
 	// (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-	// maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+	// maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left) and "not_full" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
 	// a student the offering does not exist for (a personal offering of another student).
 	AddToWaitlist(ctx context.Context, in *AddToWaitlistRequest, opts ...grpc.CallOption) (*AddToWaitlistResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
@@ -139,7 +139,7 @@ type EnrolmentAdminServiceServer interface {
 	GetOfferingEnrolments(context.Context, *GetOfferingEnrolmentsRequest) (*GetOfferingEnrolmentsResponse, error)
 	// Puts a student who holds no active enrolment in the offering at the end of its waitlist
 	// (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-	// maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+	// maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left) and "not_full" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
 	// a student the offering does not exist for (a personal offering of another student).
 	AddToWaitlist(context.Context, *AddToWaitlistRequest) (*AddToWaitlistResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason

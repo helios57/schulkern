@@ -78,23 +78,30 @@ func FillCounts(ctx context.Context, db querier, now time.Time, list []*epochsv1
 	for _, c := range ruled {
 		rules[c.id] = c.n
 	}
-	rows, err = db.Query(ctx, `SELECT o.offering_id::text FROM module_offerings o
+	rows, err = db.Query(ctx, `SELECT o.offering_id::text, EXISTS (SELECT 1 FROM draw_runs lr WHERE lr.offering_id = o.offering_id) FROM module_offerings o
 		WHERE o.offering_id = ANY($1::uuid[]) AND o.max_participants > 0 AND `+SettledSQL("o.offering_id", "$2"), ids, now)
 	if err != nil {
 		return err
 	}
-	drawn, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	type settled struct {
+		id      string
+		lottery bool
+	}
+	drawn, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (x settled, err error) {
+		err = r.Scan(&x.id, &x.lottery)
+		return x, err
+	})
 	if err != nil {
 		return err
 	}
-	ran := map[string]bool{}
-	for _, id := range drawn {
-		ran[id] = true
+	ran, lottery := map[string]bool{}, map[string]bool{}
+	for _, x := range drawn {
+		ran[x.id], lottery[x.id] = true, x.lottery
 	}
 	for _, o := range list {
 		c := byOffering[o.Id]
 		o.Enrolled, o.Requested, o.Waitlisted = c.enrolled, c.requested, c.waitlisted
-		o.RuleCount, o.Drawn = rules[o.ModuleId], ran[o.Id]
+		o.RuleCount, o.Drawn, o.Lottery = rules[o.ModuleId], ran[o.Id], lottery[o.Id]
 	}
 	return nil
 }

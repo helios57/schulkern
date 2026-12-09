@@ -123,6 +123,11 @@ export interface Participant {
    * the coach plans her window again).
    */
   movedTo: string;
+  /**
+   * The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this
+   * offering, not by an acceptance or a staff entry afterwards, and not by the draw of another offering).
+   */
+  drawn: boolean;
 }
 
 /** A student the school admin can add: she holds no confirmed enrolment in the offering. */
@@ -1050,6 +1055,7 @@ function createBaseParticipant(): Participant {
     afterDraw: false,
     trial: false,
     movedTo: "",
+    drawn: false,
   };
 }
 
@@ -1090,6 +1096,9 @@ export const Participant: MessageFns<Participant> = {
     }
     if (message.movedTo !== "") {
       writer.uint32(98).string(message.movedTo);
+    }
+    if (message.drawn !== false) {
+      writer.uint32(104).bool(message.drawn);
     }
     return writer;
   },
@@ -1203,6 +1212,14 @@ export const Participant: MessageFns<Participant> = {
             message.movedTo = reader.string();
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.drawn = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1265,6 +1282,7 @@ export const Participant: MessageFns<Participant> = {
         : isSet(object.moved_to)
         ? globalThis.String(object.moved_to)
         : "",
+      drawn: isSet(object.drawn) ? globalThis.Boolean(object.drawn) : false,
     };
   },
 
@@ -1306,6 +1324,9 @@ export const Participant: MessageFns<Participant> = {
     if (message.movedTo !== "") {
       obj.movedTo = message.movedTo;
     }
+    if (message.drawn !== false) {
+      obj.drawn = message.drawn;
+    }
     return obj;
   },
 
@@ -1326,6 +1347,7 @@ export const Participant: MessageFns<Participant> = {
     message.afterDraw = object.afterDraw ?? false;
     message.trial = object.trial ?? false;
     message.movedTo = object.movedTo ?? "";
+    message.drawn = object.drawn ?? false;
     return message;
   },
 };
@@ -2105,7 +2127,7 @@ export const EnrolmentAdminServiceDefinition = {
     /**
      * Puts a student who holds no active enrolment in the offering at the end of its waitlist
      * (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-     * maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+     * maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left) and "not_full" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
      * a student the offering does not exist for (a personal offering of another student).
      */
     addToWaitlist: {

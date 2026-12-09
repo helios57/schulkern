@@ -106,6 +106,8 @@ message Offering {
   // enrolment window has closed with no request left to draw (everyone fits, no draw run). Free places are
   // then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
   bool drawn = 25;
+  // A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only.
+  bool lottery = 26;
 }
 
 // A teacher one can name as the second teacher of an offering.

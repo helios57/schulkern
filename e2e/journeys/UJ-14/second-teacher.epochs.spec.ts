@@ -2,14 +2,13 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { OfferingFields } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
-import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
+import { ModuleFields, ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
 import { OS8, enrolWithNote } from '../../fixtures/decide';
 import { signIn, simonEmail, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
-import { seed } from '../../fixtures/seed';
 import { setRules } from '../../fixtures/warnings';
 import { rawRpc } from '../../fixtures/rpc';
 
@@ -148,8 +147,36 @@ test.describe('UJ-14 a second teacher', () => {
         await firstValueFrom(rpc.transport.request(modules, modules.methods.getModule, { moduleId: holzId }))
       ).module!;
       expect(mod.editable).toBe(false);
+      // The module stays Lukas's: Simon may neither change it nor its rules.
+      expect(
+        await statusOf(
+          firstValueFrom(
+            rpc.transport.request(modules, modules.methods.updateModule, {
+              idempotencyKey: crypto.randomUUID(),
+              moduleId: holzId,
+              fields: ModuleFields.fromPartial({
+                title: mod.title,
+                subjectId: mod.subjectId,
+                kind: mod.kind,
+                workloadTenths: mod.workloadTenths,
+                description: mod.description,
+              }),
+            }),
+          ),
+        ),
+      ).toBe(GrpcStatus.PERMISSION_DENIED);
+      expect(
+        await statusOf(
+          firstValueFrom(
+            rpc.transport.request(modules, modules.methods.setModuleRules, {
+              idempotencyKey: crypto.randomUUID(),
+              moduleId: holzId,
+              rules: [],
+            }),
+          ),
+        ),
+      ).toBe(GrpcStatus.PERMISSION_DENIED);
     });
-    expect(seed.people.lukas.name).toBe('Lukas Meier');
   });
 });
 

@@ -250,14 +250,15 @@ func mayEdit(p session.Principal, owner string) bool {
 	return owner == p.UserID || p.Roles.Has(authz.RoleSchoolAdmin)
 }
 
-// ListMyModules returns the caller's own modules in use (archived = true: the archived ones).
+// ListMyModules returns the caller's own modules in use (archived = true: the archived ones): the modules she
+// owns and those with an offering she teaches that is not cancelled.
 func (s *Service) ListMyModules(ctx context.Context, req *epochsv1.ListMyModulesRequest) (*epochsv1.ListMyModulesResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
 	mods, err := list(ctx, s.pool, p, `WHERE (m.owner_user_id = $1::uuid OR EXISTS (SELECT 1 FROM module_offerings o JOIN module_offering_teachers t ON t.offering_id = o.offering_id
-		WHERE o.module_id = m.module_id AND t.user_id = $1::uuid)) AND (m.archived_at IS NOT NULL) = $2`, p.UserID, req.GetArchived())
+		WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND t.user_id = $1::uuid)) AND (m.archived_at IS NOT NULL) = $2`, p.UserID, req.GetArchived())
 	if err != nil {
 		return nil, s.done("listing the own modules", err)
 	}

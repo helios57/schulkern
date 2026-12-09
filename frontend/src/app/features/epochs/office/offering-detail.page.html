@@ -197,7 +197,7 @@
             <span class="sk-grow">
               <span data-e2e="offeringDetail.waitlist.name">{{ q.name }}</span>
               <span class="sk-xs sk-muted"> · {{ q.className }}</span>
-              @if (!q.afterDraw) {
+              @if (q.drawn) {
                 <span class="sk-chip sk-chip--accent" data-e2e="offeringDetail.waitlist.outcome">{{
                   q.movedTo
                     ? i18n.t('epochs.od.waitlist.moved', { title: q.movedTo })
@@ -296,19 +296,6 @@
           <div class="sk-sm sk-muted" data-e2e="offeringDetail.notFull">
             {{ o.drawn ? i18n.t('epochs.od.notFull', { n: o.enrolled, max: max() }) : i18n.t('epochs.od.notDrawn') }}
           </div>
-          @if (o.drawn) {
-            <div class="sk-actions">
-              <button
-                skButton
-                type="button"
-                [disabled]="who() === '' || busy() || picked()?.status === Status.ENROLMENT_STATUS_WAITLISTED"
-                (click)="addToWaitlist()"
-                data-e2e="offeringDetail.addWaitlist"
-              >
-                {{ i18n.t('epochs.od.addWaitlist') }}
-              </button>
-            </div>
-          }
         }
       }
       @if (note()) {

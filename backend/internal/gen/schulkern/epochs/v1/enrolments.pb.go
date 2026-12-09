@@ -518,7 +518,10 @@ type Participant struct {
 	Trial     bool `protobuf:"varint,11,opt,name=trial,proto3" json:"trial,omitempty"`
 	// The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
 	// the coach plans her window again).
-	MovedTo       string `protobuf:"bytes,12,opt,name=moved_to,json=movedTo,proto3" json:"moved_to,omitempty"`
+	MovedTo string `protobuf:"bytes,12,opt,name=moved_to,json=movedTo,proto3" json:"moved_to,omitempty"`
+	// The draw of this offering decided the enrolment (it is CONFIRMED or WAITLISTED by a draw run of this
+	// offering, not by an acceptance or a staff entry afterwards, and not by the draw of another offering).
+	Drawn         bool `protobuf:"varint,13,opt,name=drawn,proto3" json:"drawn,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -635,6 +638,13 @@ func (x *Participant) GetMovedTo() string {
 		return x.MovedTo
 	}
 	return ""
+}
+
+func (x *Participant) GetDrawn() bool {
+	if x != nil {
+		return x.Drawn
+	}
+	return false
 }
 
 // A student the school admin can add: she holds no confirmed enrolment in the offering.
@@ -1084,7 +1094,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"coach_name\x18\x04 \x01(\tR\tcoachName\"?\n" +
 	"\x1cGetOfferingEnrolmentsRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
-	"offeringId\"\xa7\x03\n" +
+	"offeringId\"\xbd\x03\n" +
 	"\vParticipant\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12\x1d\n" +
 	"\n" +
@@ -1102,7 +1112,8 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"after_draw\x18\n" +
 	" \x01(\bR\tafterDraw\x12\x14\n" +
 	"\x05trial\x18\v \x01(\bR\x05trial\x12\x19\n" +
-	"\bmoved_to\x18\f \x01(\tR\amovedTo\"\xc8\x01\n" +
+	"\bmoved_to\x18\f \x01(\tR\amovedTo\x12\x14\n" +
+	"\x05drawn\x18\r \x01(\bR\x05drawn\"\xc8\x01\n" +
 	"\tCandidate\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
