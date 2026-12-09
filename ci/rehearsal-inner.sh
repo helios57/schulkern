@@ -148,6 +148,9 @@ k wait --for=delete pod -l app.kubernetes.io/component=app --timeout=120s > /dev
 k exec postgres-0 -- psql -q -U postgres -d postgres -c 'DROP DATABASE schulkern WITH (FORCE)' -c 'CREATE DATABASE schulkern'
 # The operator's restore Job: bootstrap (the roles and the owner of the new database), then the
 # restore in the PostgreSQL image.
+# The generated ConfigMap's name carries a content hash.
+CONFIG_MAP=$(k get configmap -l app.kubernetes.io/part-of=schulkern -o name | sed 's|^configmap/||' | grep '^schulkern-config' | head -n 1)
+[ -n "$CONFIG_MAP" ] || die "the ConfigMap of the installation is missing"
 cat << EOF | k apply -f - > /dev/null
 apiVersion: batch/v1
 kind: Job
@@ -179,7 +182,7 @@ spec:
         - name: restore
           image: $POSTGRES_IMAGE
           command: [/work/schulkern, restore]
-          envFrom: [{configMapRef: {name: schulkern-config}}]
+          envFrom: [{configMapRef: {name: $CONFIG_MAP}}]
           env:
             - name: HOME
               value: /tmp

@@ -27,11 +27,8 @@
 # never belongs in overlays/production.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
-patches:
-  - target:
-      kind: ConfigMap
-      name: schulkern-config
-    patch: |-
-      - op: add
-        path: /data/SCHULKERN_DEMO
-        value: "1"
+configMapGenerator:
+  - name: schulkern-config
+    behavior: merge
+    literals:
+      - SCHULKERN_DEMO=1

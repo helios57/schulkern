@@ -21,10 +21,24 @@ labels:
   - pairs:
       app.kubernetes.io/part-of: schulkern
 resources:
-  - config.yaml
+  - volumes.yaml
   - postgres.yaml
   - app.yaml
   - ingress.yaml
   - network-policy.yaml
   - bootstrap-job.yaml
   - backup.yaml
+# The installation's environment without secrets (OPERATIONS-AND-DEPLOYMENT §2). The name gets a
+# content hash, so a changed value rolls every pod that reads it. The overlays set SCHULKERN_ENV,
+# SCHULKERN_BASE_URL and SCHULKERN_FEATURES with a generator of the same name and behavior: merge.
+configMapGenerator:
+  - name: schulkern-config
+    literals:
+      - SCHULKERN_ENV=production
+      - SCHULKERN_BASE_URL=https://host-from-the-hosting-project.invalid
+      - SCHULKERN_FEATURES=
+      - SCHULKERN_LISTEN_ADDR=:8080
+      - SCHULKERN_BLOB_DIR=/data/blobs
+      - SCHULKERN_BACKUP_DIR=/data/backups
+      # The pod's memory limit is 256 MiB (AGENTS.md §4: < 250 MB peak).
+      - GOMEMLIMIT=225MiB

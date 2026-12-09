@@ -18,6 +18,7 @@ import (
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -342,7 +343,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 }
 
 func (a *App) migrate(ctx context.Context, db *pgx.ConnConfig) error {
-	conn, err := pgx.ConnectConfig(ctx, db)
+	conn, err := a.connect(ctx, db)
 	if err != nil {
 		return fmt.Errorf("app: connecting to the database: %w", err)
 	}
@@ -355,6 +356,35 @@ func (a *App) migrate(ctx context.Context, db *pgx.ConnConfig) error {
 		a.log.Info("migrations applied", "count", applied)
 	}
 	return nil
+}
+
+// connectPatience bounds the first connect at start: a new pod may reach its database only after
+// the cluster's network policy has taken effect (OPERATIONS-AND-DEPLOYMENT §4).
+const connectPatience = 60 * time.Second
+
+// connect is pgx.ConnectConfig that retries, with a growing pause, while the database cannot be
+// reached (connection refused, timeout, starting up). A refusal by the server itself (bad password,
+// no such database) is final. The log line names no host and no credential.
+func (a *App) connect(ctx context.Context, db *pgx.ConnConfig) (*pgx.Conn, error) {
+	ctx, cancel := context.WithTimeout(ctx, connectPatience)
+	defer cancel()
+	pause := 500 * time.Millisecond
+	for {
+		conn, err := pgx.ConnectConfig(ctx, db)
+		if err == nil {
+			return conn, nil
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code != "57P03" {
+			return nil, err
+		}
+		a.log.Info("database not reachable yet, retrying", "in", pause.String())
+		if clock.Wait(ctx, pause) != nil {
+			// pgx repeats the DSN in some errors; the last one is not wrapped.
+			return nil, errors.New("the database stayed unreachable")
+		}
+		pause = min(pause*2, 5*time.Second)
+	}
 }
 
 // trackConn counts connections that carry a request; sockets are counted by wsgrpc.

@@ -525,3 +525,112 @@ func TestStart_defaultMailerIsTheConfiguredSMTP(t *testing.T) {
 		t.Fatalf("Shutdown: %v", err)
 	}
 }
+
+// logLines is a slog destination the test can read while the app writes.
+type logLines struct {
+	mu sync.Mutex
+	b  strings.Builder
+}
+
+func (l *logLines) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *logLines) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+// A pod can start before the network policy lets it reach PostgreSQL: the first connect retries
+// instead of ending the process.
+func TestStart_retriesTheFirstDatabaseConnect(t *testing.T) {
+	pool := testfx.NewPool(t)
+	real := pool.Config().ConnConfig
+
+	// A port nobody listens on yet; the database is reachable there only later.
+	hold, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxyAddr := hold.Addr().String()
+	if err := hold.Close(); err != nil {
+		t.Fatal(err)
+	}
+	host, portText, _ := net.SplitHostPort(proxyAddr)
+	var port uint16
+	if _, err := fmt.Sscan(portText, &port); err != nil {
+		t.Fatal(err)
+	}
+	db := real.Copy()
+	db.Host, db.Port = host, port
+	db.Fallbacks = nil
+	db.TLSConfig = nil
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	logs := &logLines{}
+	type result struct {
+		a   *App
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		a, err := Start(context.Background(), Config{Env: EnvDevelopment, ListenAddr: ln.Addr().String(), BlobDir: t.TempDir()}, Options{
+			Clock:    clocktest.NewFakeClock(time.Date(2026, 8, 17, 8, 0, 0, 0, clock.Zurich)),
+			Listener: ln,
+			DB:       db,
+			Log:      slog.New(slog.NewTextHandler(logs, nil)),
+		})
+		done <- result{a, err}
+	}()
+
+	testfx.Eventually(t, "the first connect has been refused and retried", func() bool {
+		return strings.Contains(logs.String(), "database not reachable yet, retrying")
+	})
+	select {
+	case r := <-done:
+		t.Fatalf("Start returned before the database was reachable: %v", r.err)
+	default:
+	}
+
+	// The database becomes reachable: a forwarder on the port that refused.
+	proxy, err := net.Listen("tcp", proxyAddr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = proxy.Close() })
+	target := net.JoinHostPort(real.Host, fmt.Sprint(real.Port))
+	go func() {
+		for {
+			c, err := proxy.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer c.Close()
+				u, err := net.Dial("tcp", target)
+				if err != nil {
+					return
+				}
+				defer u.Close()
+				go func() { _, _ = io.Copy(u, c); _ = u.Close() }()
+				_, _ = io.Copy(c, u)
+			}()
+		}
+	}()
+
+	r := <-done
+	if r.err != nil {
+		t.Fatalf("Start after the database came up: %v", r.err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := r.a.Shutdown(ctx); err != nil {
+		t.Fatalf("Shutdown: %v", err)
+	}
+}

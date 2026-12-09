@@ -17,16 +17,6 @@ images:
     newTag: rehearsal
 patches:
   - target:
-      kind: ConfigMap
-      name: schulkern-config
-    patch: |-
-      - op: replace
-        path: /data/SCHULKERN_ENV
-        value: development
-      - op: replace
-        path: /data/SCHULKERN_BASE_URL
-        value: https://schulkern.rehearsal.invalid
-  - target:
       kind: Service
       name: schulkern
     patch: |-
@@ -50,3 +40,9 @@ patches:
       - op: replace
         path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
         value: 1Gi
+configMapGenerator:
+  - name: schulkern-config
+    behavior: merge
+    literals:
+      - SCHULKERN_ENV=development
+      - SCHULKERN_BASE_URL=https://schulkern.rehearsal.invalid

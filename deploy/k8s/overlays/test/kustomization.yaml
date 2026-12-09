@@ -16,16 +16,6 @@ images:
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 patches:
   - target:
-      kind: ConfigMap
-      name: schulkern-config
-    patch: |-
-      - op: replace
-        path: /data/SCHULKERN_ENV
-        value: test
-      - op: replace
-        path: /data/SCHULKERN_BASE_URL
-        value: https://test-host-from-the-hosting-project.invalid
-  - target:
       kind: Ingress
       name: schulkern
     patch: |-
@@ -37,3 +27,9 @@ patches:
         value:
           - hosts: [test-host-from-the-hosting-project.invalid]
             secretName: schulkern-tls
+configMapGenerator:
+  - name: schulkern-config
+    behavior: merge
+    literals:
+      - SCHULKERN_ENV=test
+      - SCHULKERN_BASE_URL=https://test-host-from-the-hosting-project.invalid

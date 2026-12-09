@@ -1,19 +1,3 @@
-# The installation's environment without secrets (OPERATIONS-AND-DEPLOYMENT §2). The overlays set
-# SCHULKERN_ENV, SCHULKERN_BASE_URL and SCHULKERN_FEATURES.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: schulkern-config
-data:
-  SCHULKERN_ENV: production
-  SCHULKERN_BASE_URL: https://host-from-the-hosting-project.invalid
-  SCHULKERN_FEATURES: ""
-  SCHULKERN_LISTEN_ADDR: ":8080"
-  SCHULKERN_BLOB_DIR: /data/blobs
-  SCHULKERN_BACKUP_DIR: /data/backups
-  # The pod's memory limit is 256 MiB (AGENTS.md §4: < 250 MB peak).
-  GOMEMLIMIT: 225MiB
----
 # The blob store (content-addressed files) and the backup volume. ReadWriteOnce on local storage:
 # the backup and restore-test pods mount them next to the app on the same node. Wave 2, with the
 # app: on WaitForFirstConsumer storage (local-path) a claim stays Pending until a pod uses it, and in
