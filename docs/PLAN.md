@@ -6,7 +6,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestones 2D–2H follow, and the rest of milestone 1D waits until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestones 2D–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; open question 5). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Next slice** | 2D.1 ([§1a](#1a-lanes-and-merges)) |
@@ -22,6 +22,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 2. The Microsoft/Google OAuth client registrations for real providers on the test instance (1C.4 is built and tested against local `httptest` providers).
 3. Is the 13th salary in a partial year paid pro rata by months of employment? Default until the owner answers (`REQ-CUST-PAY-001`, [ADR-28](DECISIONS.md)): yes.
 4. Branch protection on GitHub against force pushes to `main` (the owner turns it on; until then AGENTS §9 and §10 forbid them, and a red step gate on `main` is fixed by restoring *Finished slices*).
+5. Slice 1D.4 (serial letters) before 2H? The surveys of 2H send their notices through the letters of 1D.4, and the rest of 1D waits (owner, 2026-12-09). Until the owner answers, phase 2 is built up to milestone 2G.
 
 **Answered:** owner decisions are dated facts in the ADRs ([DECISIONS.md](DECISIONS.md)) and in the requirement rows; the questions and answers as they came in are in [CHANGELOG.md](../CHANGELOG.md).
 
@@ -32,7 +33,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 3. **Just in time:** build or port a piece in the slice that first needs it, never earlier.
 4. **Gates from the first commit:** `ci/gates.sh` is the same locally and in CI ([AGENTS §10](../AGENTS.md)); `main` stays green.
 5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every milestone ends with a roll-out to the test instance and a check by the owner.
-6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first (Phase 2 right after milestone 1C and slice 1D.1; the rest of 1D postponed until the owner releases it, owner 2026-12-09), then finance and meals (Phase 3, owner 2026-12-08), then payroll (Phase 4, owner 2026-12-08); phases 3–10 depend only on the core and follow the owner's order (Status).
+6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first (Phase 2 right after milestone 1C and slice 1D.1; the rest of 1D, and 2H that needs 1D.4, wait until the owner releases them, owner 2026-12-09), then finance and meals (Phase 3, owner 2026-12-08), then payroll (Phase 4, owner 2026-12-08); phases 3–10 depend only on the core and follow the owner's order (Status).
 
 ## Phases
 
@@ -94,13 +95,13 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 Owner, 2026-12-09: **one slice builds at a time** («stelle auf sequentiell um»), in its own worktree `.worktrees/<slice>` on a short branch, rebased onto `main` and fast-forwarded ([AGENTS §10](../AGENTS.md), merge recipe). Lanes A and B below only group the slices by area.
 
 - **Order:** per milestone, lane A's slices in the order of the table, then lane B's; a slice already started is finished first; otherwise the next slice is the first one not yet built whose *Needs* (§5, §6) are all on `main`.
-- **Milestones:** when every slice of a milestone is built, the next milestone starts (1D is the exception, see its row); *Milestone* in Status lists the milestones with slices still open (`1D, 2C`). The milestone exit (security review, *Owner can test*) still closes each milestone.
+- **Milestones:** when every slice of a milestone is built, the next milestone starts (1D is the exception, see its row); *Milestone* in Status lists the milestones with slices still open (`1D, 2D`). The milestone exit (security review, *Owner can test*) still closes each milestone.
 - **Shared lists:** the authorization rules and matrix rows, the audit actions, the service wiring (`app.go`), the server texts (`i18n/catalog.go`), `app.css`, the shell navigation, `keys.ts` and the seed are lists every slice appends to; such a conflict is resolved by keeping both lines. Generated code, `e2e/fixtures/seed.json`, `e2e/steps.tsv` and the counts are regenerated, never merged by hand.
 - **New areas get their own files:** a new RPC group gets its own service in its own proto file (1D: `proto/schulkern/core/v1/{chores,passes,checks,letters}.proto`), its own package, frontend folder, dictionary, stylesheet and seed file; existing services are not moved (`buf breaking`).
 
 | Milestone | Lane A | Lane B |
 | :--- | :--- | :--- |
-| 1D | 1D.6 → 1D.4 → 1D.5 → 1D.11 (class list, serial letters) → 1D.13 → 1D.14 (sign-in addresses and linked accounts) | 1D.1 → 1D.2 → 1D.3 → 1D.7 → 1D.8 → 1D.12 (chores, passes, checks); 1D.1 is built before 2A, the other 1D slices of both lanes wait until the owner releases them (owner, 2026-12-09) |
+| 1D | 1D.6 → 1D.4 → 1D.5 → 1D.11 (class list, serial letters) → 1D.13 → 1D.14 (sign-in addresses and linked accounts) | 1D.1 → 1D.2 → 1D.3 → 1D.7 → 1D.8 → 1D.12 (chores, passes, checks); 1D.1 is built before 2A, the other 1D slices of both lanes, and with them 2H (it needs 1D.4), wait until the owner releases them (owner, 2026-12-09) |
 | 2A | 2A.1 → 2A.2 → 2A.7 → 2A.3 → 2A.9 → 2A.11 (epochs, modules, catalog) | 2A.4 → 2A.5 → 2A.6 → 2A.8 → 2A.12 → 2A.10 (offerings) |
 | 2B | 2B.1 → 2B.2 → 2B.3 → 2B.4 → 2B.5 → 2B.8 → 2B.9 (planner, search, enrol) | 2B.6 → 2B.7 (office overview, submit, guardians) |
 | 2C | 2C.1 → 2C.4 → 2C.5 → 2C.10 (coach, family week) | 2C.2 → 2C.3 → 2C.9 (decisions, on behalf) |
