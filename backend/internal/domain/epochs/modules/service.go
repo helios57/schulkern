@@ -29,6 +29,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -441,16 +442,16 @@ const offeringEvent = "schulkern.epochs.v1.OfferingChanged"
 func touchOfferings(ctx context.Context, tx pgx.Tx, now time.Time, moduleID string) error {
 	rows, err := tx.Query(ctx, `
 		UPDATE module_offerings SET row_version = row_version + 1
-		WHERE module_id = $1::uuid AND status = 'RELEASED' RETURNING offering_id::text, epoch_id::text, row_version`, moduleID)
+		WHERE module_id = $1::uuid AND status = 'RELEASED' RETURNING offering_id::text, epoch_id::text, row_version, coalesce(personal_for_student_id::text, '')`, moduleID)
 	if err != nil {
 		return err
 	}
 	type touched struct {
-		offering, epoch string
-		version         int64
+		offering, epoch, personal string
+		version                   int64
 	}
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (t touched, err error) {
-		return t, r.Scan(&t.offering, &t.epoch, &t.version)
+		return t, r.Scan(&t.offering, &t.epoch, &t.version, &t.personal)
 	})
 	if err != nil {
 		return err
@@ -458,7 +459,11 @@ func touchOfferings(ctx context.Context, tx pgx.Tx, now time.Time, moduleID stri
 	for _, t := range all {
 		// A message of three strings always marshals.
 		payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: t.offering, ModuleId: moduleID, EpochId: t.epoch})
-		if err := events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeSchool}, Type: offeringEvent,
+		scopes, err := catalog.OfferingScopes(ctx, tx, now, t.offering, false, t.personal)
+		if err != nil {
+			return err
+		}
+		if err := events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: offeringEvent,
 			EntityID: t.offering, RowVersion: t.version, Payload: payload}); err != nil {
 			return err
 		}

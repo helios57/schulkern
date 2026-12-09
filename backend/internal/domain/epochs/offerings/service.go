@@ -453,30 +453,9 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering) error {
 	// A message of three strings always marshals.
 	payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: o.Id, ModuleId: o.ModuleId, EpochId: o.Fields.EpochId})
-	scopes := []string{events.ScopeSchool}
-	draft := o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT
-	if draft || o.PersonalStudentId != "" {
-		rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, o.Id)
-		if err != nil {
-			return err
-		}
-		users, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		if !draft {
-			circle, err := CircleOf(ctx, tx, catalog.Day(now), o.PersonalStudentId)
-			if err != nil {
-				return err
-			}
-			users = append(users, circle...)
-		}
-		scopes = []string{events.ScopeOffice}
-		for _, u := range users {
-			if !slices.Contains(scopes, events.UserScope(u)) {
-				scopes = append(scopes, events.UserScope(u))
-			}
-		}
+	scopes, err := catalog.OfferingScopes(ctx, tx, now, o.Id, o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT, o.PersonalStudentId)
+	if err != nil {
+		return err
 	}
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: o.Id, RowVersion: o.RowVersion, Payload: payload})
 }
@@ -1159,24 +1138,9 @@ func Renderers() map[string]notify.Renderer {
 	}
 }
 
-// CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's (the class
-// teacher when she has none), for the notice and the live event of a personal offering. Only guardians
-// with custody or academic view and not info-only count (PROFILES §3, *Family*), by their link of today.
+// CircleOf lists the accounts of a student's circle (catalog.CircleOf).
 func CircleOf(ctx context.Context, db querier, today time.Time, studentID string) ([]string, error) {
-	rows, err := db.Query(ctx, `
-		SELECT DISTINCT u FROM (
-		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
-		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-		            WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
-		            AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
-		    UNION ALL SELECT (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
-		            JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid
-		            ORDER BY lower(se.active_period) DESC LIMIT 1)) x
-		WHERE u IS NOT NULL ORDER BY u`, studentID, today.Format(time.DateOnly))
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	return catalog.CircleOf(ctx, db, today, studentID)
 }
 
 // searchStudentsLimit is the most students the person picker lists.

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -383,6 +384,24 @@ func TestModules_touchOfferings(t *testing.T) {
 	}
 	check("after the rules", "3", "2")
 
+	// A personal offering is told to its circle only, never to the school.
+	student := s.id(`SELECT student_id::text FROM students ORDER BY student_id LIMIT 1`)
+	personal := s.id(`
+		INSERT INTO module_offerings (module_id, epoch_id, status, released_at, personal_for_student_id, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, 'RELEASED', '2026-10-06T10:00:00Z', $3::uuid, '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z')
+		RETURNING offering_id::text`, id, epoch, student)
+	fields.Description = "Neu."
+	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: fields}); err != nil {
+		t.Fatal(err)
+	}
+	var scopes []string
+	if err := s.pool.QueryRow(ctx, `SELECT scopes FROM domain_events WHERE type = 'schulkern.epochs.v1.OfferingChanged' AND entity_id = $1::uuid`, personal).Scan(&scopes); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(scopes, "school") || !slices.Contains(scopes, "office") || len(scopes) < 2 {
+		t.Errorf("scopes of a personal offering after a module edit: %v", scopes)
+	}
+
 	// An offering that cannot be touched refuses the edit and leaves the module as it was.
 	if _, err := s.pool.Exec(ctx, `
 		CREATE FUNCTION refuse_touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no touch'; END $$;
@@ -409,5 +428,5 @@ func TestModules_touchOfferings(t *testing.T) {
 	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: fields}); code(err) != codes.Internal {
 		t.Errorf("update with an event that cannot be written: %v", err)
 	}
-	check("after the refusals", "3", "2")
+	check("after the refusals", "4", "3")
 }

@@ -1,0 +1,67 @@
+package catalog
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/events"
+)
+
+// Querier reads in a transaction or the pool.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's (the class
+// teacher when she has none), for the notice and the live event of a personal offering. Only guardians
+// with custody or academic view and not info-only count (PROFILES §3, *Family*), by their link of today.
+func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT DISTINCT u FROM (
+		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
+		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+		            WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
+		            AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
+		    UNION ALL SELECT (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
+		            JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid
+		            ORDER BY lower(se.active_period) DESC LIMIT 1)) x
+		WHERE u IS NOT NULL ORDER BY u`, studentID, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// OfferingScopes names who gets the live event of an offering: everyone, except a draft, which reaches
+// only its teachers and the office, and a personal offering, which reaches its teachers, the office and,
+// once released, the circle of its student (UJ-14.E11). personalStudentID is empty for a normal offering.
+func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID string, draft bool, personalStudentID string) ([]string, error) {
+	if !draft && personalStudentID == "" {
+		return []string{events.ScopeSchool}, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, offeringID)
+	if err != nil {
+		return nil, err
+	}
+	users, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	if !draft {
+		circle, err := CircleOf(ctx, tx, Day(now), personalStudentID)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, circle...)
+	}
+	scopes := []string{events.ScopeOffice}
+	for _, u := range users {
+		if !slices.Contains(scopes, events.UserScope(u)) {
+			scopes = append(scopes, events.UserScope(u))
+		}
+	}
+	return scopes, nil
+}
