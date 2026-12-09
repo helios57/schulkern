@@ -49,8 +49,11 @@ func TestSetSubjectColour_setChangeRemoveAndRepeat(t *testing.T) {
 		t.Fatalf("seeded colour %d", got)
 	}
 	// Colours may repeat; Deutsch keeps none.
-	for id, colour := range map[string]int32{werken: 2, mathe: 8} {
-		if _, err := s.setColour(ctx, id, colour); err != nil {
+	for _, pick := range []struct {
+		id     string
+		colour int32
+	}{{werken, 2}, {mathe, 8}} {
+		if _, err := s.setColour(ctx, pick.id, pick.colour); err != nil {
 			t.Fatal(err)
 		}
 	}
