@@ -2,6 +2,7 @@ package seed_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -261,4 +262,45 @@ func checkOpenPlans(t *testing.T, pool *pgxpool.Pool, now time.Time) int {
 		}
 	}
 	return logins
+}
+
+// Every epoch is the running epoch and (from the second) the open-window epoch at some real reset
+// instant; each combination (running 1 + open 2 up to running 5 and no window) resets without an error and gives
+// the plans of the open epoch (REQ-TECH-QA-011).
+func TestReset_everyEpochCombination(t *testing.T) {
+	from, to, _ := seed.SchoolYear(seed.FixtureStart())
+	eps := seed.Epochs(from, to)
+	at := func(d time.Time, add int) time.Time {
+		return time.Date(d.Year(), d.Month(), d.Day()+add, 10, 0, 0, 0, clock.Zurich)
+	}
+	for _, e := range eps {
+		type combination struct {
+			now  time.Time
+			open bool
+		}
+		cases := map[string]combination{
+			"while it runs":       {at(e.First, 2), e.Number < len(eps)},
+			"the day it finished": {at(e.Last, 0), e.Number < len(eps)},
+		}
+		if e.Number > 1 { // the window of Epoch 1 lies in the school year before
+			cases["in the window"] = combination{at(e.EnrolFirst, 1), true}
+		}
+		for name, tc := range cases {
+			t.Run(fmt.Sprintf("epoch %d %s", e.Number, name), func(t *testing.T) {
+				pool := testfx.NewPool(t)
+				took := resetAt(t, pool, tc.now)
+				t.Logf("the reset took %s", took)
+				want := 0
+				if tc.open {
+					want = 1
+				}
+				if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE enrolment_window @> $1::timestamptz`, tc.now); n != want {
+					t.Fatalf("%d windows are open, want %d", n, want)
+				}
+				if tc.open {
+					checkOpenPlans(t, pool, tc.now)
+				}
+			})
+		}
+	}
 }
