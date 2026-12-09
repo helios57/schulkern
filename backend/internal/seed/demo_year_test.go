@@ -24,6 +24,11 @@ type yearCounts struct {
 
 func resetAt(t *testing.T, pool *pgxpool.Pool, now time.Time) time.Duration {
 	t.Helper()
+	return resetWith(t, pool, now, nil)
+}
+
+func resetWith(t *testing.T, pool *pgxpool.Pool, now time.Time, testers seed.Testers) time.Duration {
+	t.Helper()
 	ctx := context.Background()
 	blobs, err := blob.Open(t.TempDir())
 	if err != nil {
@@ -39,7 +44,7 @@ func resetAt(t *testing.T, pool *pgxpool.Pool, now time.Time) time.Duration {
 		t.Fatal(err)
 	}
 	start := time.Now() //nolint: measuring the reset, not business time
-	if err := seed.Reset(ctx, conn, blobs, now, nil, ""); err != nil {
+	if err := seed.Reset(ctx, conn, blobs, now, testers, ""); err != nil {
 		t.Fatal(err)
 	}
 	return time.Since(start)
@@ -171,8 +176,39 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				+ (SELECT count(*) FROM background_jobs WHERE position('epochs.' in encode(payload, 'escape')) > 0 AND kind = 'notify.notice_email')`); n != 0 {
 				t.Errorf("%d notices or emails of the seeded plans are left", n)
 			}
+			// No "enrolment open" job of the seed is left, and what the reset does not own survives it:
+			// an unrelated job, an enrolment-open job queued before, a notice of a kept account.
+			if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.enrolment_open'`); n != 0 {
+				t.Errorf("%d enrolment-open jobs queued by the seed are left", n)
+			}
+			ctx := context.Background()
+			before := tc.now.Add(-time.Hour)
+			for _, sql := range []string{
+				`INSERT INTO background_jobs (feature, kind, payload, idempotency_key, status, run_at, created_at)
+					VALUES ('core', 'test.unrelated', '\x01', 'keep-unrelated', 'QUEUED', $1::timestamptz + interval '30 days', $2)`,
+				`INSERT INTO background_jobs (feature, kind, payload, idempotency_key, status, run_at, created_at)
+					VALUES ('epochs', 'epochs.enrolment_open', '\x01', 'keep-open', 'QUEUED', $1::timestamptz + interval '30 days', $2)`,
+				`INSERT INTO notifications (user_id, created_at, category, kind, subject_kind, subject_id, payload)
+					SELECT user_id, $2, 'epochs', 'epochs.keep_me', 'ACCOUNT', user_id, '\x' FROM demo_personas WHERE persona = '` + seed.Nora.Persona + `' AND $1::timestamptz IS NOT NULL`,
+			} {
+				if _, err := pool.Exec(ctx, sql, tc.now, before); err != nil {
+					t.Fatal(err)
+				}
+			}
 			// A second reset gives the same.
-			resetAt(t, pool, tc.now)
+			resetWith(t, pool, tc.now, seed.Testers{seed.Nora.Persona: "tester@example.ch"}) // Nora is a tester: her notices stay
+			for what, sql := range map[string]string{
+				"the unrelated job":              `SELECT count(*) FROM background_jobs WHERE idempotency_key = 'keep-unrelated'`,
+				"the earlier enrolment-open job": `SELECT count(*) FROM background_jobs WHERE idempotency_key = 'keep-open'`,
+				"the earlier notice":             `SELECT count(*) FROM notifications WHERE kind = 'epochs.keep_me'`,
+			} {
+				if n := one[int](t, pool, sql); n != 1 {
+					t.Errorf("%s: %d left after the reset, want 1", what, n)
+				}
+			}
+			if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.enrolment_open'`); n != 1 {
+				t.Errorf("%d enrolment-open jobs after the second reset, want the one from before", n)
+			}
 			if second := countsOf(t, pool); !sameCounts(first, second) {
 				t.Errorf("the second reset gave %+v, the first %+v", second, first)
 			}

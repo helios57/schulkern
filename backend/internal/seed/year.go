@@ -92,6 +92,7 @@ type year struct {
 	admin    session.Principal
 	keys     []string
 	instants []time.Time
+	openJobs []string          // the enrolment-open jobs that existed before the seed wrote anything
 	modules  map[string]string // title → module ID
 	rooms    map[string]string // name → room ID
 	teachers map[string]string // last name → user ID
@@ -123,6 +124,9 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 		return err
 	}
 	if err := y.load(); err != nil {
+		return err
+	}
+	if err := y.tx.QueryRow(ctx, `SELECT coalesce(array_agg(job_id::text), '{}') FROM background_jobs WHERE kind = $1`, catalog.JobEnrolmentOpen).Scan(&y.openJobs); err != nil {
 		return err
 	}
 	eps, err := y.openWindow()
@@ -578,6 +582,12 @@ func (y *year) tidy() error {
 	// The neutral emails those notices would send (the reset tells nobody anything).
 	if _, err := y.tx.Exec(y.ctx, `DELETE FROM background_jobs WHERE feature = $1 AND kind = $2 AND status = 'QUEUED'
 		AND position('epochs.' in encode(payload, 'escape')) > 0 AND created_at = ANY($3::timestamptz[])`, jobs.FeatureCore, notify.JobNoticeEmail, y.instants); err != nil {
+		return err
+	}
+	// The "enrolment open" job the catalog queues for a window it saves: only the ones this seed
+	// queued (none existed before it), so the reset tells nobody. The draw job stays.
+	if _, err := y.tx.Exec(y.ctx, `DELETE FROM background_jobs WHERE kind = $1 AND status = 'QUEUED' AND NOT (job_id::text = ANY($2::text[]))`,
+		catalog.JobEnrolmentOpen, y.openJobs); err != nil {
 		return err
 	}
 	if _, err := y.tx.Exec(y.ctx, `DELETE FROM domain_events WHERE type LIKE 'schulkern.epochs.%' AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
