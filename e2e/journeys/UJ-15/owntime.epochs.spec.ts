@@ -108,6 +108,14 @@ test.describe('UJ-15 own time in the plan', () => {
     await option(cell(page, 4), 'Schulgarten').click();
     await expect(option(cell(page, 4), 'Schulgarten')).toHaveAttribute('aria-checked', 'true');
 
+    // A planner pick of Holzwerkstatt III (13:45-15:15) in W5 overlaps it: the sheet warns first, nothing is saved.
+    await option(cell(page, 5), 'Holzwerkstatt III').click();
+    await expect(page.getByTestId('plan.sheet.warning')).toHaveText([
+      'Zeitfenster schon belegt: Schulgarten (Do 13:30–14:30)',
+    ]);
+    await page.getByTestId('plan.sheet.cancel').click();
+    await expect(option(cell(page, 5), 'Holzwerkstatt III')).toHaveAttribute('aria-checked', 'false');
+
     // Holzwerkstatt III (13:45-15:15) overlaps it: the page warns by the real times before the tap.
     await page.goto(`/plan/offerings/${ids['Holzwerkstatt III']}`);
     await expect(page.getByTestId('info.title')).toHaveText('Holzwerkstatt III');

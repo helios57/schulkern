@@ -63,7 +63,7 @@ export class PlannerPage {
   protected readonly error = signal(false);
   protected readonly busy = signal(false);
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
-  protected readonly sheet = signal<{ offering: Offering; lines: string[] } | undefined>(undefined);
+  protected readonly sheet = signal<{ offering: Offering; lines: string[]; replace: string } | undefined>(undefined);
   /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
   protected readonly removed = signal<{ id: string; title: string } | undefined>(undefined);
   /** The weekday the phone shows: today's, else Monday. */
@@ -260,22 +260,30 @@ export class PlannerPage {
     const own = cell.held.find((h) => h.offering.id === o.id);
     if (own) return this.drop([own]);
     if (cell.held.length > 1) {
-      this.sheet.set({
-        offering: o,
-        lines: [
-          `${this.i18n.t('plan.search.clash')} ${cell.held
-            .map((h) =>
-              this.i18n.t('plan.clash.item', {
-                title: offeringTitle(h.offering),
-                day: this.i18n.t(DAYS[(h.offering.fields?.weekday ?? 1) - 1]),
-                start: h.offering.startsAt,
-                end: h.offering.endsAt,
-              }),
-            )
-            .join(', ')}`,
-        ],
-      });
+      this.sheet.set({ offering: o, lines: [this.clashLine(cell.held)], replace: '' });
       return;
+    }
+    // An own time can overlap choices of other windows the swap does not free: warn before the tap (UJ-15.E20).
+    if (isOwnTime(o)) {
+      const swapped = new Set(cell.held.map((h) => h.offering.id));
+      const clashing = new Map<string, Cell['held'][number]>();
+      for (const c of this.model()?.cells(o.fields?.weekday ?? 0) ?? [])
+        for (const h of c.held)
+          if (
+            h.offering.id !== o.id &&
+            !swapped.has(h.offering.id) &&
+            h.offering.startsAt < o.endsAt &&
+            o.startsAt < h.offering.endsAt
+          )
+            clashing.set(h.offering.id, h);
+      if (clashing.size > 0) {
+        this.sheet.set({
+          offering: o,
+          lines: [this.clashLine([...clashing.values()])],
+          replace: cell.enrolment?.id ?? '',
+        });
+        return;
+      }
     }
     await this.change(async () => {
       const answer = await this.api.enrol(crypto.randomUUID(), o.id, cell.enrolment?.id ?? '');
@@ -284,12 +292,25 @@ export class PlannerPage {
     });
   }
 
+  /** "Zeitfenster schon belegt: Schulgarten (Do 13:30–14:30), …": the choices a pick would clash with. */
+  private clashLine(held: Cell['held']): string {
+    const items = held.map((h) =>
+      this.i18n.t('plan.clash.item', {
+        title: offeringTitle(h.offering),
+        day: this.i18n.t(DAYS[(h.offering.fields?.weekday ?? 1) - 1]),
+        start: h.offering.startsAt,
+        end: h.offering.endsAt,
+      }),
+    );
+    return `${this.i18n.t('plan.search.clash')} ${items.join(', ')}`;
+  }
+
   /** *Trotzdem einschreiben* in the sheet. */
   protected async confirm(note: string): Promise<void> {
     const pending = this.sheet();
     if (!pending || this.busy()) return;
     await this.change(async () => {
-      const answer = await this.api.enrol(crypto.randomUUID(), pending.offering.id, '', note);
+      const answer = await this.api.enrol(crypto.randomUUID(), pending.offering.id, pending.replace, note);
       this.removed.set(undefined);
       return answer.plan;
     });
