@@ -58,8 +58,8 @@ type EnrolmentAdminServiceClient interface {
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
 	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
 	// or academic view (never an info-only one); for every coach with submitted plans one notice that plans
-	// wait for confirmation. Confirmed plans, students without an account and guardians' addresses already
-	// refused are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
+	// wait for confirmation. Confirmed plans and students without an account (and without a guardian with one)
+	// are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
 	// be reminded; NOT_FOUND for an unknown epoch.
 	SendPlanReminder(ctx context.Context, in *SendPlanReminderRequest, opts ...grpc.CallOption) (*SendPlanReminderResponse, error)
 }
@@ -150,8 +150,8 @@ type EnrolmentAdminServiceServer interface {
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
 	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
 	// or academic view (never an info-only one); for every coach with submitted plans one notice that plans
-	// wait for confirmation. Confirmed plans, students without an account and guardians' addresses already
-	// refused are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
+	// wait for confirmation. Confirmed plans and students without an account (and without a guardian with one)
+	// are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
 	// be reminded; NOT_FOUND for an unknown epoch.
 	SendPlanReminder(context.Context, *SendPlanReminderRequest) (*SendPlanReminderResponse, error)
 	mustEmbedUnimplementedEnrolmentAdminServiceServer()
