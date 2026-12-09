@@ -92,7 +92,7 @@ func (s *site) enrol(ctx context.Context, offering, replace string) (*epochsv1.E
 	return s.svc.Enrol(ctx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, ReplaceEnrolmentId: replace})
 }
 
-// @UJ-15.S1 @UJ-15.S3 @UJ-15.S4 @UJ-14.E22
+// UJ-15.S1 UJ-15.S3 UJ-15.S4 UJ-14.E22
 func TestPlanner(t *testing.T) {
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
@@ -253,7 +253,7 @@ func TestPlanner(t *testing.T) {
 	}
 }
 
-// @UJ-15.S24
+// UJ-15.S24
 func TestEnrolmentOpen(t *testing.T) {
 	s := newSite(t)
 	epochID := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
