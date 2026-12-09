@@ -75,7 +75,7 @@
 
 ### `UJ-14.S16` — Cancel an Own Offering Without Enrolments
 1. **Action:** `UP-04` cancels the released *Holzwerkstatt I · G2*, which nobody has chosen yet (screens: `Modules`, `Catalog`).
-2. **Expected:** `CANCELLED` (*Abgesagt*); it leaves the planner and search list of students live and stays in the catalog as *Abgesagt*. Nobody is enrolled, so no family is told; the second teacher Simon Hunziker gets a notice. One audit row.
+2. **Expected:** `CANCELLED` (*Abgesagt*); a student who opens it directly sees it as cancelled, and it stays in the catalog as *Abgesagt*. Nobody is enrolled, so no family is told; the second teacher Simon Hunziker gets a notice. One audit row.
 
 ### `UJ-14.S17` — The School Admin Creates and Releases for a Teacher
 1. **Action:** `UP-09` clicks *Angebot erstellen* in the catalog, picks the module *Töpfern* of Ruth Ammann, Epoch 2, Tue W4, no maximum, minimum `6`, and releases it; then she corrects a typing error in the description of *Töpfern* in the module form (screens: `Catalog`, `OfferingEdit`, `ModuleEdit`).
@@ -138,3 +138,4 @@
 | `UJ-14.E20` | Simon Hunziker, who does not teach *Holzwerkstatt II*, calls `SaveWeekProgramme` for it through the raw RPC (screens: `OfferingEdit`). | `PERMISSION_DENIED`; the programme is unchanged and nobody is notified. |
 | `UJ-14.E21` | `UP-04` creates the module *Lernatelier* with the subject *ohne Fach*, kind *Lernzeit* and a description (screens: `ModuleEdit`, `Modules`). | Saved; the code is `MOD-001` (the prefix of a module without a subject, [DATA-MODEL §4](../architecture/DATA-MODEL.md)), shown read-only; *Meine Module* lists it under *ohne Fach*. |
 | `UJ-14.E22` | `UP-03` calls `Enrol` for the draft offering of `UJ-14.S6` (raw RPC). | `NOT_FOUND`; no enrolment is saved; drafts are visible only to their teachers, the office and the school admin. |
+| `UJ-14.E23` | Nora has the planner and the search list open when `UP-04` cancels the released *Holzwerkstatt I · G2* (`UJ-14.S16`) (screens: `Planner`, `Browse`). | Within 2 s, without a reload, *Holzwerkstatt I · G2* is gone from the planner and the search list in Nora's second browser context; it is not offered for any enrolment. |

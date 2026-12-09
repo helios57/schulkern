@@ -87,7 +87,7 @@ screen:UJ-13.S11:Demo:transferred_bytes	165866	bytes	15 requests
 screen:UJ-13.S11:Demo:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 96 ms, script 19 ms
 screen:UJ-13.S11:Home:transferred_bytes	269117	bytes	39 requests
 screen:UJ-13.S11:Home:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 96 ms, script 46 ms
-screen:UJ-13.S12:Demo:transferred_bytes	157499	bytes	12 requests
+screen:UJ-13.S12:Demo:transferred_bytes	161870	bytes	13 requests
 screen:UJ-13.S12:Demo:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 0 ms, script 11 ms
 screen:UJ-13.S12:People:transferred_bytes	271539	bytes	36 requests
 screen:UJ-13.S12:People:load_ms	33	ms	DOMContentLoaded 33 ms, first contentful paint 88 ms, script 63 ms
