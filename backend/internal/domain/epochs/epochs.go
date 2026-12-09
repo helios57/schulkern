@@ -42,6 +42,10 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 			}
+			// The rooms, subjects and time windows its offerings and modules use are kept (slice 2A.8).
+			if r.Usages != nil {
+				r.Usages.Add(offerings.Usage{})
+			}
 			return nil
 		},
 	}

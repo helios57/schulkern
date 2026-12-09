@@ -53,8 +53,10 @@ service CatalogService {
   // FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
   // teacher of it already teaches a released offering of the epoch at the same time, the soft rule
   // TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
-  // the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
-  // "override_reason" for more than 500 characters.
+  // the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
+  // (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
+  // one reason covers both. Saving a draft is never held back. INVALID_ARGUMENT "override_reason" for
+  // more than 500 characters.
   rpc ReleaseOffering(ReleaseOfferingRequest) returns (ReleaseOfferingResponse);
   // Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
   // teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
@@ -63,8 +65,9 @@ service CatalogService {
   // Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
   // teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
   // draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-  // UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
-  // enrolments becomes a request to the school admin, UJ-14.E4.)
+  // UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
+  // milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
+  // school admin, UJ-14.E4.)
   rpc CancelOffering(CancelOfferingRequest) returns (CancelOfferingResponse);
 
   // The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
@@ -153,17 +156,20 @@ message UpdateOfferingResponse {
 message ReleaseOfferingRequest {
   string idempotency_key = 1;
   string offering_id = 2;
-  // The teacher's reason to release over TEACHER_BUSY; empty without one.
+  // The teacher's reason to release over TEACHER_BUSY or ROOM_BUSY; empty without one.
   string override_reason = 3;
 }
 
 message ReleaseOfferingResponse {
   // The offering as it is now: still a draft when a warning held the release back.
   Offering offering = 1;
-  // Soft rules that held the release back ("TEACHER_BUSY"); empty when it was released.
+  // Soft rules that held the release back ("TEACHER_BUSY", "ROOM_BUSY"); empty when it was released.
   repeated string warnings = 2;
   // With TEACHER_BUSY: the offerings taught at the same time.
   repeated BusyOffering busy = 3;
+  // With ROOM_BUSY (slice 2A.8, UJ-02.E7): the released offerings of the epoch in the same room at the
+  // same time; the room is the offering's room_name.
+  repeated BusyOffering room_busy = 4;
 }
 
 message CopyOfferingRequest {

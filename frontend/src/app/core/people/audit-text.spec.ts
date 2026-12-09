@@ -77,6 +77,14 @@ describe('the texts of the audit trail', () => {
     const invited = entry({ action: 'INVITATION_SENT', override: false, field: 'status', after: 'INVITED' });
     expect(text.change(invited)).toBe('people.trail.change.invited');
     expect(text.action(invited)).toBe('people.trail.action.INVITATION_SENT');
+    const cancelled = entry({
+      action: 'OFFERING_CANCELLED',
+      override: false,
+      before: 'RELEASED',
+      after: 'Holzwerkstatt I',
+    });
+    expect(text.change(cancelled)).toBe('people.trail.change.offeringCancelled{"module":"Holzwerkstatt I"}');
+    expect(text.action(cancelled)).toBe('people.trail.action.OFFERING_CANCELLED');
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 

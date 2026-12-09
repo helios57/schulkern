@@ -10,8 +10,10 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // registrar keeps what a feature registers, as a gRPC server would.
@@ -28,11 +30,17 @@ func TestFeature_enabledAndDisabled(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := registrar{}
-	if err := on.Start(feature.Deps{Notices: notify.NewRegistry()}, got, nil); err != nil {
+	usages := &settings.Usages{}
+	if err := on.Start(feature.Deps{Notices: notify.NewRegistry(), Usages: usages}, got, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := got[name]; !ok || on.Unimplemented("/"+name+"/ListEpochs") {
 		t.Fatalf("enabled: %v", got)
+	}
+	// Enabled, it counts what its modules use in the settings (slice 2A.8): the fixture's modules.
+	uses, err := usages.Count(context.Background(), testfx.NewPool(t))
+	if err != nil || len(uses.Subjects) == 0 {
+		t.Fatalf("the uses of the settings: %v %v", uses, err)
 	}
 
 	off, err := feature.New([]feature.Feature{epochs.Feature()}, nil)

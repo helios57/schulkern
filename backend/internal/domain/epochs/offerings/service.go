@@ -9,7 +9,9 @@
 // offering tell nobody (PROFILES §3, "live only"): each writes the live event OfferingChanged, to the
 // teachers and the office for a draft, to everyone once released. A teacher added to or removed from
 // an offering, and the other teachers of a cancelled one, get a notice. A release while a teacher of
-// it already teaches then is the soft rule TEACHER_BUSY (UJ-14.E2). The feature's CatalogService
+// it already teaches then is the soft rule TEACHER_BUSY (UJ-14.E2), a release into a room another
+// released offering has then the soft rule ROOM_BUSY (slice 2A.8, UJ-02.E7); a cancel is audited
+// (UJ-14.S16). The feature's CatalogService
 // joins these methods with those of package catalog.
 package offerings
 
@@ -61,6 +63,10 @@ const (
 // WarningTeacherBusy is the soft rule of a release while a teacher of the offering already teaches a
 // released offering of the epoch at the same time (PROTO-CONTRACTS §4).
 const WarningTeacherBusy = "TEACHER_BUSY"
+
+// WarningRoomBusy is the soft rule of a release while another released offering of the epoch is in
+// the same room at the same time (slice 2A.8, UJ-02.E7; REQ-CUST-ACAD-017).
+const WarningRoomBusy = "ROOM_BUSY"
 
 // The kinds of notices of an offering (PROFILES §3, "Changes and who is informed"): subject the
 // account told, related the offering, after the module's title (the list names who did it).
@@ -578,13 +584,24 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 		if err != nil {
 			return err
 		}
-		if len(busy) > 0 && reason == "" {
-			out.Offering, out.Warnings, out.Busy = r.offering, []string{WarningTeacherBusy}, busy
+		booked, err := roomBusyAt(ctx, tx, r.offering)
+		if err != nil {
+			return err
+		}
+		warned := len(busy) > 0 || len(booked) > 0
+		if warned && reason == "" {
+			out.Offering, out.Busy, out.RoomBusy = r.offering, busy, booked
+			if len(busy) > 0 {
+				out.Warnings = append(out.Warnings, WarningTeacherBusy)
+			}
+			if len(booked) > 0 {
+				out.Warnings = append(out.Warnings, WarningRoomBusy)
+			}
 			return errHeld
 		}
-		// Released over the rule: the reason, who gave it and when; else none.
+		// Released over the rules: the reason, who gave it and when; else none.
 		var overrideReason, by, at any
-		if len(busy) > 0 {
+		if warned {
 			overrideReason, by, at = reason, p.UserID, now
 		}
 		if _, err := tx.Exec(ctx, `
@@ -593,7 +610,7 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 			WHERE offering_id = $1::uuid`, r.offering.Id, Released, now, overrideReason, by, at); err != nil {
 			return err
 		}
-		if len(busy) > 0 {
+		if warned {
 			if err := audit.Append(ctx, tx, now, audit.Entry{
 				ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OfferingReleased, SubjectKind: audit.KindSchool,
 				SubjectID: audit.SchoolID, RelatedID: r.offering.Id, Field: "offering",
@@ -635,6 +652,32 @@ func busyAt(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering) ([]*epochsv1.B
 		  AND EXISTS (SELECT 1 FROM module_offering_teachers a JOIN module_offering_teachers b ON a.user_id = b.user_id
 		              WHERE a.offering_id = x.offering_id AND b.offering_id = $1::uuid)
 		ORDER BY fw.starts_at, lower(m.title)`, o.Id, f.EpochId, f.Weekday, f.FirstWindow, f.LastWindow)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*epochsv1.BusyOffering, error) {
+		var b epochsv1.BusyOffering
+		return &b, row.Scan(&b.ModuleTitle, &b.Weekday, &b.StartsAt, &b.EndsAt)
+	})
+}
+
+// roomBusyAt lists the released offerings of the epoch in o's room at an overlapping time window of
+// the same weekday (ROOM_BUSY), with the windows both take. An offering without a room or without a
+// fixed time books no room.
+func roomBusyAt(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering) ([]*epochsv1.BusyOffering, error) {
+	f := o.Fields
+	if f.NoFixedTime || f.RoomId == "" {
+		return nil, nil
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT m.title, x.weekday, to_char(fw.starts_at, 'HH24:MI'), to_char(lw.ends_at, 'HH24:MI')
+		FROM module_offerings x
+		JOIN modules m ON m.module_id = x.module_id
+		JOIN time_windows fw ON fw.weekday = x.weekday AND fw.position = greatest(x.first_window, $4)
+		JOIN time_windows lw ON lw.weekday = x.weekday AND lw.position = least(x.last_window, $5)
+		WHERE x.offering_id <> $1::uuid AND x.epoch_id = $2::uuid AND x.status = 'RELEASED' AND x.weekday = $3
+		  AND x.first_window <= $5 AND x.last_window >= $4 AND x.room_id = $6::uuid
+		ORDER BY fw.starts_at, lower(m.title)`, o.Id, f.EpochId, f.Weekday, f.FirstWindow, f.LastWindow, f.RoomId)
 	if err != nil {
 		return nil, err
 	}
@@ -947,6 +990,13 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 			if err := notice(ctx, tx, p, now, KindOfferingCancelled, r.offering.Id, t); err != nil {
 				return err
 			}
+		}
+		// One audit row (UJ-14.S16): who cancelled which offering.
+		if err := audit.Append(ctx, tx, now, audit.Entry{
+			ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OfferingCancelled, SubjectKind: audit.KindSchool,
+			SubjectID: audit.SchoolID, RelatedID: r.offering.Id, Field: "offering", Before: Released, After: r.offering.ModuleTitle,
+		}); err != nil {
+			return err
 		}
 		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
 			return err

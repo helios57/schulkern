@@ -6,6 +6,8 @@ export interface NameDraft {
   id: string;
   name: string;
   inUse: boolean;
+  /** How many offerings (a room) or modules (a subject) use it (slice 2A.8). */
+  uses?: number;
 }
 
 /** A subject as the form edits it; `touched` once the prefix was typed (no more proposals then). */

@@ -54,14 +54,16 @@ type SettingsServiceClient interface {
 	// moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
 	// "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
 	// letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
-	// site_duplicate, site_in_use; room_name, subject_name, site_name and site_unknown without a name.
+	// site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
+	// room_name, subject_name, site_name and site_unknown without a name.
 	SaveSchoolSettings(ctx context.Context, in *SaveSchoolSettingsRequest, opts ...grpc.CallOption) (*SaveSchoolSettingsResponse, error)
 	// Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is
 	// removed; each day is sorted by start and numbered. One audit row; live like the other settings;
 	// nobody gets a notice while no window is in use (PROFILES §3, "unused time windows").
 	// INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
 	// that ends before it begins or overlaps another of its day, or a fixed block without a label.
-	// ABORTED "stale" as for SaveSchoolSettings.
+	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
+	// remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(ctx context.Context, in *SaveTimeWindowsRequest, opts ...grpc.CallOption) (*SaveTimeWindowsResponse, error)
 }
 
@@ -128,14 +130,16 @@ type SettingsServiceServer interface {
 	// moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
 	// "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
 	// letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
-	// site_duplicate, site_in_use; room_name, subject_name, site_name and site_unknown without a name.
+	// site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
+	// room_name, subject_name, site_name and site_unknown without a name.
 	SaveSchoolSettings(context.Context, *SaveSchoolSettingsRequest) (*SaveSchoolSettingsResponse, error)
 	// Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is
 	// removed; each day is sorted by start and numbered. One audit row; live like the other settings;
 	// nobody gets a notice while no window is in use (PROFILES §3, "unused time windows").
 	// INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
 	// that ends before it begins or overlaps another of its day, or a fixed block without a label.
-	// ABORTED "stale" as for SaveSchoolSettings.
+	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
+	// remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(context.Context, *SaveTimeWindowsRequest) (*SaveTimeWindowsResponse, error)
 	mustEmbedUnimplementedSettingsServiceServer()
 }

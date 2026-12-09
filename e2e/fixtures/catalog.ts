@@ -37,7 +37,8 @@ export interface PlannedOffering {
 
 /**
  * Writes the offerings into an epoch (by number) as the school admin, for the module's author, and
- * releases or cancels them as planned. Returns their IDs in order.
+ * releases or cancels them as planned, each in the next room of the settings, so no two released
+ * offerings share a room at one time (ROOM_BUSY, UJ-02.E7). Returns their IDs in order.
  */
 export async function writeOfferings(rpc: RawRpc, epochNumber: number, planned: readonly PlannedOffering[]) {
   const modules = (
@@ -69,7 +70,7 @@ export async function writeOfferings(rpc: RawRpc, epochNumber: number, planned: 
           groupLabel: p.group ?? '',
           minParticipants: p.min ?? 0,
           maxParticipants: p.max ?? 0,
-          roomId: settings.rooms[0]?.id ?? '',
+          roomId: settings.rooms[ids.length % settings.rooms.length]?.id ?? '',
         }),
       }),
     );

@@ -662,5 +662,7 @@
   "trail.change.recovered": "Sessions and second factor revoked, recovery link sent",
   "audit.recovered": "Account of {name} recovered by operations",
   "trail.action.OFFERING_RELEASED": "Offering",
-  "trail.change.offeringReleased": "“{module}” released despite an overlap"
+  "trail.change.offeringReleased": "“{module}” released despite an overlap",
+  "trail.action.OFFERING_CANCELLED": "Offering",
+  "trail.change.offeringCancelled": "“{module}” cancelled"
 }

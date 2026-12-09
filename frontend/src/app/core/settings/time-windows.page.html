@@ -78,30 +78,35 @@
               </div>
               <div class="sk-tw-state">
                 <span>
-                  <span class="sk-xs sk-muted" data-e2e="tw.row.use">{{
-                    i18n.t(
-                      r.w.inUse ? 'settings.tw.used' : r.n === null ? 'settings.tw.fixedUse' : 'settings.tw.unused'
-                    )
-                  }}</span>
+                  <span class="sk-xs sk-muted" data-e2e="tw.row.use">{{ useText(r.w, r.n) }}</span>
                   @if (!r.w.id) {
                     <span skChip tone="accent" data-e2e="tw.row.new"
                       ><sk-icon name="plus" />{{ i18n.t('settings.tw.new') }}</span
                     >
                   }
                 </span>
-                @if (!r.w.inUse) {
-                  <button
-                    skButton
-                    variant="ghost"
-                    class="sk-btn--icon"
-                    [attr.aria-label]="i18n.t('settings.tw.remove', { what: rowLabel(r.n, r.w) })"
-                    (click)="remove(r.w.key)"
-                    data-e2e="tw.row.remove"
-                  >
-                    <sk-icon name="trash" />
-                  </button>
-                }
+                <button
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--icon"
+                  [attr.aria-label]="i18n.t('settings.tw.remove', { what: rowLabel(r.n, r.w) })"
+                  (click)="remove(r.w.key)"
+                  data-e2e="tw.row.remove"
+                >
+                  <sk-icon name="trash" />
+                </button>
               </div>
+              @if (blocked() === r.w.key) {
+                <div class="sk-st-blocked sk-sm" role="status" data-e2e="tw.row.blocked">
+                  <span
+                    ><span class="sk-strong" data-e2e="tw.row.blocked.text">{{ blockedText(r.w, r.n) }}</span>
+                    {{ i18n.t('settings.tw.blocked.why') }}</span
+                  >
+                  <a routerLink="/modules/catalog" [queryParams]="{ day: day() }" data-e2e="tw.row.blocked.link">{{
+                    i18n.t('settings.list.toOfferings')
+                  }}</a>
+                </div>
+              }
               @if (r.problem; as p) {
                 <div class="sk-error" role="alert" data-e2e="tw.row.error">
                   <sk-icon name="alert" />{{ problemText(p) }}

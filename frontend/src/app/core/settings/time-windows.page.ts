@@ -38,7 +38,9 @@ export const MAX_LABEL = 40;
  * windows with start and end, new ones marked *Neu*; a fixed block (Coaching) has a label instead of a
  * number and takes no offerings. A day can be copied onto others. The week preview follows every edit.
  * *Speichern* saves the whole grid at once, *Änderungen verwerfen* restores the saved one; a day with
- * a row to correct saves nothing. Windows in use (Phase 2) cannot be removed.
+ * a row to correct saves nothing. Slice 2A.8 (UJ-17.E13): each window says how many offerings take it;
+ * one in use is not removed, its bin says why and leads to the offerings of that day; its start and
+ * end stay editable.
  */
 @Component({
   selector: 'sk-time-windows-page',
@@ -66,6 +68,8 @@ export class TimeWindowsPage {
   protected readonly saveNote = signal('');
   protected readonly saveError = signal('');
   protected readonly saving = signal(false);
+  /** The window in use whose bin was clicked: it stays, and the row says why (slice 2A.8, UJ-17.E13). */
+  protected readonly blocked = signal<number | null>(null);
   private key = crypto.randomUUID();
   private openedVersion = 0n;
 
@@ -148,6 +152,7 @@ export class TimeWindowsPage {
 
   protected pick(day: number): void {
     this.day.set(day);
+    this.blocked.set(null);
     this.copyTo.set(new Set());
     this.copyNote.set('');
   }
@@ -157,6 +162,7 @@ export class TimeWindowsPage {
     this.draft.update((g) => ({ ...g, [day]: change(g[day] ?? []) }));
     this.copyNote.set('');
     this.saveNote.set('');
+    this.blocked.set(null);
   }
 
   protected set(key: number, patch: Partial<WindowDraft>): void {
@@ -167,8 +173,29 @@ export class TimeWindowsPage {
     this.edit((list) => [...list, appended(list, fixed)]);
   }
 
+  /** The bin: an unused window goes at once; one in use stays (integrity) and its row says why. */
   protected remove(key: number): void {
-    this.edit((list) => list.filter((w) => w.key !== key || w.inUse));
+    if ((this.draft()[this.day()] ?? []).some((w) => w.key === key && w.inUse)) {
+      this.blocked.set(key);
+      return;
+    }
+    this.edit((list) => list.filter((w) => w.key !== key));
+  }
+
+  /** "3 Angebote", "1 Angebot", "Noch nicht genutzt" or the fixed block's line. */
+  protected useText(w: WindowDraft, n: number | null): string {
+    const uses = w.uses ?? 0;
+    if (w.inUse) return uses === 1 ? this.i18n.t('settings.tw.usedOne') : this.i18n.t('settings.tw.used', { n: uses });
+    return this.i18n.t(n === null ? 'settings.tw.fixedUse' : 'settings.tw.unused');
+  }
+
+  /** "Zeitfenster 4 wird von 3 Angeboten genutzt." */
+  protected blockedText(w: WindowDraft, n: number | null): string {
+    const uses = w.uses ?? 0;
+    const what = this.rowLabel(n, w);
+    return uses === 1
+      ? this.i18n.t('settings.tw.blockedOne', { what })
+      : this.i18n.t('settings.tw.blocked', { what, n: uses });
   }
 
   protected toggleCopy(day: number): void {

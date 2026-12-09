@@ -409,8 +409,10 @@ type Room struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Its site; empty while the school has no site. A new room belongs to the first site.
 	SiteId string `protobuf:"bytes,3,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
-	// An offering uses it (Phase 2): it can be renamed, not removed.
-	InUse         bool `protobuf:"varint,4,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	// An offering uses it: it can be renamed, not removed.
+	InUse bool `protobuf:"varint,4,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	// The number of offerings in it (slice 2A.8; 0 while the feature epochs is off).
+	Uses          int32 `protobuf:"varint,5,opt,name=uses,proto3" json:"uses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -473,6 +475,13 @@ func (x *Room) GetInUse() bool {
 	return false
 }
 
+func (x *Room) GetUses() int32 {
+	if x != nil {
+		return x.Uses
+	}
+	return 0
+}
+
 // A subject with the three-letter prefix of its module codes (WER-002).
 type Subject struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -481,8 +490,10 @@ type Subject struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Three letters A–Z; fixed once saved.
 	Prefix string `protobuf:"bytes,3,opt,name=prefix,proto3" json:"prefix,omitempty"`
-	// A module uses it (Phase 2): it can be renamed, not removed.
-	InUse         bool `protobuf:"varint,4,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	// A module uses it: it can be renamed, not removed.
+	InUse bool `protobuf:"varint,4,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	// The number of modules of it (slice 2A.8; 0 while the feature epochs is off).
+	Uses          int32 `protobuf:"varint,5,opt,name=uses,proto3" json:"uses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -545,6 +556,13 @@ func (x *Subject) GetInUse() bool {
 	return false
 }
 
+func (x *Subject) GetUses() int32 {
+	if x != nil {
+		return x.Uses
+	}
+	return 0
+}
+
 // A window of the weekly grid.
 type TimeWindow struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -560,8 +578,10 @@ type TimeWindow struct {
 	Kind     TimeWindowKind `protobuf:"varint,6,opt,name=kind,proto3,enum=schulkern.core.v1.TimeWindowKind" json:"kind,omitempty"`
 	// A fixed block's label; empty for a module window.
 	Label string `protobuf:"bytes,7,opt,name=label,proto3" json:"label,omitempty"`
-	// An offering uses it (Phase 2).
-	InUse         bool `protobuf:"varint,8,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	// An offering takes it: its start and end may change, it keeps its weekday, position and kind.
+	InUse bool `protobuf:"varint,8,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	// The number of offerings that take it (slice 2A.8; 0 while the feature epochs is off).
+	Uses          int32 `protobuf:"varint,9,opt,name=uses,proto3" json:"uses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -650,6 +670,13 @@ func (x *TimeWindow) GetInUse() bool {
 		return x.InUse
 	}
 	return false
+}
+
+func (x *TimeWindow) GetUses() int32 {
+	if x != nil {
+		return x.Uses
+	}
+	return 0
 }
 
 type SchoolSettings struct {
@@ -1575,17 +1602,19 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\x04Site\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x15\n" +
-	"\x06in_use\x18\x03 \x01(\bR\x05inUse\"Z\n" +
+	"\x06in_use\x18\x03 \x01(\bR\x05inUse\"n\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
 	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12\x15\n" +
-	"\x06in_use\x18\x04 \x01(\bR\x05inUse\"\\\n" +
+	"\x06in_use\x18\x04 \x01(\bR\x05inUse\x12\x12\n" +
+	"\x04uses\x18\x05 \x01(\x05R\x04uses\"p\n" +
 	"\aSubject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
 	"\x06prefix\x18\x03 \x01(\tR\x06prefix\x12\x15\n" +
-	"\x06in_use\x18\x04 \x01(\bR\x05inUse\"\xec\x01\n" +
+	"\x06in_use\x18\x04 \x01(\bR\x05inUse\x12\x12\n" +
+	"\x04uses\x18\x05 \x01(\x05R\x04uses\"\x80\x02\n" +
 	"\n" +
 	"TimeWindow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
@@ -1595,7 +1624,8 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\aends_at\x18\x05 \x01(\tR\x06endsAt\x125\n" +
 	"\x04kind\x18\x06 \x01(\x0e2!.schulkern.core.v1.TimeWindowKindR\x04kind\x12\x14\n" +
 	"\x05label\x18\a \x01(\tR\x05label\x12\x15\n" +
-	"\x06in_use\x18\b \x01(\bR\x05inUse\"\x80\x04\n" +
+	"\x06in_use\x18\b \x01(\bR\x05inUse\x12\x12\n" +
+	"\x04uses\x18\t \x01(\x05R\x04uses\"\x80\x04\n" +
 	"\x0eSchoolSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolIdentityR\x06school\x12=\n" +
 	"\bcalendar\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolCalendarR\bcalendar\x12:\n" +

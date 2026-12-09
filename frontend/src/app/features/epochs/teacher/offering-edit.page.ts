@@ -110,6 +110,10 @@ export class OfferingEditPage {
   protected readonly more = signal(false);
   /** The offerings a teacher of it already teaches then: the release held back (TEACHER_BUSY). */
   protected readonly busy = signal<readonly BusyOffering[]>([]);
+  /** The released offerings in the same room then: the release held back (ROOM_BUSY, slice 2A.8). */
+  protected readonly roomBusy = signal<readonly BusyOffering[]>([]);
+  /** The room the warning ROOM_BUSY names, as the server answered it. */
+  private readonly busyRoom = signal('');
   protected readonly reason = signal('');
   protected readonly triedReason = signal(false);
   /** *Angebot absagen*: the confirmation is shown. */
@@ -149,15 +153,22 @@ export class OfferingEditPage {
     if (this.group().trim()) parts.push(this.group().trim());
     return parts.join(' · ');
   });
-  /** The texts of the warning TEACHER_BUSY: "Du unterrichtest am Di 13:30–14:30 bereits «Holzwerkstatt II»." */
-  protected readonly busyTexts = computed(() =>
-    this.busy().map((b) =>
+  /**
+   * The texts of the warnings that held the release back: TEACHER_BUSY ("Du unterrichtest am Di
+   * 13:30–14:30 bereits «Holzwerkstatt II».") and ROOM_BUSY ("Der Raum «Zimmer 5» ist dann durch
+   * «Robotik-Labor» belegt.").
+   */
+  protected readonly busyTexts = computed(() => [
+    ...this.busy().map((b) =>
       this.i18n.t('modules.offer.busy', {
         slot: `${this.i18n.t(DAYS[b.weekday - 1])} ${b.startsAt}–${b.endsAt}`,
         title: b.moduleTitle,
       }),
     ),
-  );
+    ...this.roomBusy().map((b) =>
+      this.i18n.t('modules.offer.roomBusy', { room: this.busyRoom(), title: b.moduleTitle }),
+    ),
+  ]);
   protected readonly overLine = computed(() => {
     const m = this.module();
     return m ? `${m.title} · ${meta(this.i18n, m)}` : '';
@@ -374,7 +385,14 @@ export class OfferingEditPage {
   protected changed(): void {
     this.status.set(null);
     this.busy.set([]);
+    this.roomBusy.set([]);
     this.triedReason.set(false);
+  }
+
+  /** Another room: a held-back warning no longer applies (UJ-02.E7). */
+  protected setRoom(id: string): void {
+    this.roomId.set(id);
+    this.changed();
   }
 
   protected pick(c: Cell): void {
@@ -445,11 +463,11 @@ export class OfferingEditPage {
   }
 
   /**
-   * Saves and releases. A warning (TEACHER_BUSY) holds the release back and names the offerings; the
-   * next click needs a reason and releases with it (UJ-14.E2).
+   * Saves and releases. A warning (TEACHER_BUSY, ROOM_BUSY) holds the release back and names the
+   * offerings; the next click needs a reason and releases with it (UJ-14.E2, UJ-02.E7).
    */
   protected async release(): Promise<void> {
-    const warned = this.busy().length > 0;
+    const warned = this.busyTexts().length > 0;
     if (warned && !this.reason().trim()) {
       this.triedReason.set(true);
       return;
@@ -461,11 +479,14 @@ export class OfferingEditPage {
       this.key = crypto.randomUUID();
       if (answer.warnings.length > 0) {
         this.busy.set(answer.busy);
+        this.roomBusy.set(answer.roomBusy);
+        this.busyRoom.set(answer.offering?.roomName ?? '');
         return;
       }
       if (answer.offering) {
         this.take(answer.offering);
         this.busy.set([]);
+        this.roomBusy.set([]);
         this.reason.set('');
         this.showReleased.set(true);
       }

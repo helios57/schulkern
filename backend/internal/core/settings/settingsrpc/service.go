@@ -56,11 +56,20 @@ type Service struct {
 	// domain is the public demo's mail domain ("" elsewhere): the privacy notice must be on it, so a
 	// demo visitor cannot put a foreign link on the demo's login page.
 	domain notify.MailDomain
+	// usages count what uses the rooms, subjects and time windows (the enabled features, ADR-24).
+	usages *settings.Usages
 }
 
 // NewService returns the service. domain is SCHULKERN_DEMO_MAIL_DOMAIN ("" allows every https address).
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
 	return &Service{pool: pool, clock: c, log: log, domain: domain}
+}
+
+// WithUsages counts the uses of the lists with u (slice 2A.8): an entry in use cannot be removed.
+// The enabled features fill u before the installation serves.
+func (s *Service) WithUsages(u *settings.Usages) *Service {
+	s.usages = u
+	return s
 }
 
 // today is the date of the school in Zurich on the injected clock.
@@ -82,6 +91,9 @@ func (s *Service) GetSchoolSettings(ctx context.Context, _ *corev1.GetSchoolSett
 	a, err := settings.Read(ctx, s.pool, s.today())
 	if errors.Is(err, settings.ErrNotInitialised) {
 		return nil, status.Error(codes.FailedPrecondition, "not initialised")
+	}
+	if err == nil {
+		err = s.usages.Fill(ctx, s.pool, &a)
 	}
 	if err != nil {
 		return nil, s.internal("reading")
@@ -139,7 +151,11 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 	out := &corev1.SaveTimeWindowsResponse{}
 	err := s.commit(ctx, p, req.GetIdempotencyKey(), "SaveTimeWindows", req.GetExpectedVersion(),
 		func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			before, after, err := settings.SaveWindows(ctx, tx, windows)
+			uses, err := s.usages.Count(ctx, tx)
+			if err != nil {
+				return nil, err
+			}
+			before, after, err := settings.SaveWindows(ctx, tx, windows, uses)
 			if err != nil {
 				return nil, err
 			}
@@ -195,6 +211,9 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 			return err
 		}
 		after, err := settings.Read(ctx, tx, today)
+		if err == nil {
+			err = s.usages.Fill(ctx, tx, &after)
+		}
 		if err != nil {
 			return err
 		}
@@ -313,7 +332,11 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) 
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			return settings.SaveRooms(ctx, tx, rooms)
+			uses, err := s.usages.Count(ctx, tx)
+			if err != nil {
+				return nil, err
+			}
+			return settings.SaveRooms(ctx, tx, rooms, uses)
 		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Subjects:
 		subjects := make([]settings.Subject, 0, len(sec.Subjects.GetSubjects()))
@@ -327,7 +350,11 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) 
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			return settings.SaveSubjects(ctx, tx, subjects)
+			uses, err := s.usages.Count(ctx, tx)
+			if err != nil {
+				return nil, err
+			}
+			return settings.SaveSubjects(ctx, tx, subjects, uses)
 		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Sites:
 		sites := make([]settings.Site, 0, len(sec.Sites.GetSites()))
@@ -449,10 +476,10 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		out.Sites = append(out.Sites, &corev1.Site{Id: x.ID, Name: x.Name, InUse: x.InUse})
 	}
 	for _, x := range a.Rooms {
-		out.Rooms = append(out.Rooms, &corev1.Room{Id: x.ID, Name: x.Name, SiteId: x.SiteID, InUse: x.InUse})
+		out.Rooms = append(out.Rooms, &corev1.Room{Id: x.ID, Name: x.Name, SiteId: x.SiteID, InUse: x.InUse, Uses: int32(x.Uses)})
 	}
 	for _, x := range a.Subjects {
-		out.Subjects = append(out.Subjects, &corev1.Subject{Id: x.ID, Name: x.Name, Prefix: x.Prefix, InUse: x.InUse})
+		out.Subjects = append(out.Subjects, &corev1.Subject{Id: x.ID, Name: x.Name, Prefix: x.Prefix, InUse: x.InUse, Uses: int32(x.Uses)})
 	}
 	for _, w := range a.Windows {
 		kind := corev1.TimeWindowKind_TIME_WINDOW_KIND_MODULE
@@ -460,7 +487,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 			kind = corev1.TimeWindowKind_TIME_WINDOW_KIND_FIXED
 		}
 		out.TimeWindows = append(out.TimeWindows, &corev1.TimeWindow{
-			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse,
+			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse, Uses: int32(w.Uses),
 		})
 	}
 	for _, b := range a.Bands {

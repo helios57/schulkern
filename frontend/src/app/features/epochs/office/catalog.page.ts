@@ -19,6 +19,7 @@ import {
   NO_FILTER,
   PAGE,
   enrolledText,
+  dayOf,
   filterOfferings,
   filtered,
   hintLook,
@@ -73,7 +74,11 @@ export class CatalogPage {
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
 
-  protected readonly filter = signal<CatalogFilter>(NO_FILTER);
+  /** ?day=1 … 5 opens the catalog on one weekday (*Zu den Angeboten* of a time window, slice 2A.8). */
+  protected readonly filter = signal<CatalogFilter>({
+    ...NO_FILTER,
+    day: dayOf(this.route.snapshot.queryParamMap.get('day')),
+  });
   protected readonly limit = signal(PAGE);
 
   protected readonly epoch = computed(() => this.epochs().find((e) => e.id === this.epochId()));

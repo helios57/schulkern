@@ -662,5 +662,7 @@
   "trail.change.recovered": "Sessioni e secondo fattore revocati, link di ripristino inviato",
   "audit.recovered": "Account di {name} ripristinato dall’esercizio",
   "trail.action.OFFERING_RELEASED": "Offerta",
-  "trail.change.offeringReleased": "«{module}» pubblicata nonostante una sovrapposizione"
+  "trail.change.offeringReleased": "«{module}» pubblicata nonostante una sovrapposizione",
+  "trail.action.OFFERING_CANCELLED": "Offerta",
+  "trail.change.offeringCancelled": "«{module}» annullata"
 }

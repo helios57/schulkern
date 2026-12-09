@@ -153,6 +153,27 @@
   min-height: 44px;
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+/* A room, subject or time window in use whose bin was clicked (slice 2A.8): it stays, and the row
+   says how many use it, with the way to them (boards SettingsSchool, TimeWindows). */
+.sk-st-blocked {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-st-blocked a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
 }
 
 .sk-st-prefix input {

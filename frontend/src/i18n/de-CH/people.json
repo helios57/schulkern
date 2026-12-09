@@ -662,5 +662,7 @@
   "trail.change.recovered": "Sitzungen und zweiter Faktor widerrufen, Wiederherstellungslink gesendet",
   "audit.recovered": "Konto von {name} durch den Betrieb wiederhergestellt",
   "trail.action.OFFERING_RELEASED": "Angebot",
-  "trail.change.offeringReleased": "«{module}» trotz Überschneidung freigegeben"
+  "trail.change.offeringReleased": "«{module}» trotz Überschneidung freigegeben",
+  "trail.action.OFFERING_CANCELLED": "Angebot",
+  "trail.change.offeringCancelled": "«{module}» abgesagt"
 }

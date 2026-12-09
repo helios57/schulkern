@@ -240,7 +240,7 @@
     </fieldset>
 
     <sk-field [label]="i18n.t('modules.offer.room')">
-      <select skInput (change)="roomId.set(value($event)); status.set(null)" data-e2e="offeringEdit.room">
+      <select skInput (change)="setRoom(value($event))" data-e2e="offeringEdit.room">
         @for (r of rooms(); track r.id) {
           <option [value]="r.id" [selected]="roomId() === r.id">{{ r.name }}</option>
         }
@@ -385,7 +385,9 @@
           @for (text of busyTexts(); track text) {
             <span data-e2e="offeringEdit.warn.text">{{ text }}</span>
           }
-          <span class="sk-sm">{{ i18n.t('modules.offer.warn.help') }}</span>
+          <span class="sk-sm">{{
+            i18n.t(roomBusy().length > 0 ? 'modules.offer.warn.helpRoom' : 'modules.offer.warn.help')
+          }}</span>
           <sk-field
             [label]="i18n.t('modules.offer.reason')"
             [error]="triedReason() && !reason().trim() ? i18n.t('modules.offer.reason.error') : undefined"

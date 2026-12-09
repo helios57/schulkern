@@ -268,8 +268,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
 	peopleService.OnInvitationPreview(sessions.InvitationPreview)
 	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
-	// The school settings (slice 1B.1).
-	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain))
+	// The school settings (slice 1B.1); the enabled features count what uses the lists (slice 2A.8).
+	usages := &settings.Usages{}
+	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages))
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; nothing changes an entry.
 	corev1.RegisterGovernanceServiceServer(a.rpc, auditrpc.NewService(a.pool, a.log))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.
@@ -293,7 +294,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices}, a.rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages}, a.rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes

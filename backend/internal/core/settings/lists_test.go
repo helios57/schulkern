@@ -58,7 +58,10 @@ func TestRooms_writeAndRefuse(t *testing.T) {
 	saved := read(t, pool).Rooms
 	keep := []settings.Room{{ID: saved[0].ID, Name: "Aula gross"}, {Name: "Atelier"}}
 	var changes []settings.Change
-	if err := in(t, pool, func(tx pgx.Tx) (err error) { changes, err = settings.SaveRooms(ctx, tx, keep); return err }); err != nil {
+	if err := in(t, pool, func(tx pgx.Tx) (err error) {
+		changes, err = settings.SaveRooms(ctx, tx, keep, settings.Uses{})
+		return err
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if len(changes) != len(saved)+1 || changes[len(changes)-1] != (settings.Change{Field: "room", After: "Atelier"}) {
@@ -72,13 +75,13 @@ func TestRooms_writeAndRefuse(t *testing.T) {
 		"room_duplicate:ATELIER": {{Name: "Atelier"}, {Name: "ATELIER"}},
 		"rooms":                  make([]settings.Room, 201),
 	} {
-		err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, rooms); return err })
+		err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, rooms, settings.Uses{}); return err })
 		if !invalidAs(err, field) {
 			t.Fatalf("%s: %v", field, err)
 		}
 	}
 	err := in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveRooms(ctx, tx, []settings.Room{{ID: "00000000-0000-4000-8000-000000000001", Name: "X"}})
+		_, err := settings.SaveRooms(ctx, tx, []settings.Room{{ID: "00000000-0000-4000-8000-000000000001", Name: "X"}}, settings.Uses{})
 		return err
 	})
 	if !errors.Is(err, settings.ErrStale) {
@@ -94,7 +97,10 @@ func TestSubjects_writeAndRefuse(t *testing.T) {
 	list[0].Name = "Deutsch und Literatur"
 	list = append(list, settings.Subject{Name: "Robotik", Prefix: "rob"})
 	var changes []settings.Change
-	if err := in(t, pool, func(tx pgx.Tx) (err error) { changes, err = settings.SaveSubjects(ctx, tx, list); return err }); err != nil {
+	if err := in(t, pool, func(tx pgx.Tx) (err error) {
+		changes, err = settings.SaveSubjects(ctx, tx, list, settings.Uses{})
+		return err
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if len(changes) != 2 || changes[0].Before != "Deutsch (DEU)" || changes[0].After != "Deutsch und Literatur (DEU)" || changes[1].After != "Robotik (ROB)" {
@@ -107,7 +113,7 @@ func TestSubjects_writeAndRefuse(t *testing.T) {
 		"subject_prefix_duplicate:MUS": {{Name: "Musik", Prefix: "MUS"}, {Name: "Musical", Prefix: "mus"}},
 		"subjects":                     make([]settings.Subject, 201),
 	} {
-		err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, subjects); return err })
+		err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, subjects, settings.Uses{}); return err })
 		if !invalidAs(err, field) {
 			t.Fatalf("%s: %v", field, err)
 		}
@@ -116,18 +122,18 @@ func TestSubjects_writeAndRefuse(t *testing.T) {
 	// The prefix of a removed subject is taken by the table's unique key in the same save.
 	reuse := append([]settings.Subject{}, all[1:]...)
 	reuse = append(reuse, settings.Subject{Name: "Neu", Prefix: all[0].Prefix})
-	if err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, reuse); return err }); err != nil {
+	if err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, reuse, settings.Uses{}); return err }); err != nil {
 		t.Fatalf("reuse after removal: %v", err)
 	}
 	// A new name another subject has in the table (a swap) is refused at the name.
 	cur := read(t, pool).Subjects
 	swap := []settings.Subject{{ID: cur[0].ID, Name: cur[1].Name, Prefix: cur[0].Prefix}, {ID: cur[1].ID, Name: cur[0].Name, Prefix: cur[1].Prefix}}
-	err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, swap); return err })
+	err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, swap, settings.Uses{}); return err })
 	if !invalidAs(err, "subject_duplicate:"+cur[1].Name) {
 		t.Fatalf("swap: %v", err)
 	}
 	err = in(t, pool, func(tx pgx.Tx) error {
-		_, err := settings.SaveSubjects(ctx, tx, []settings.Subject{{ID: "00000000-0000-4000-8000-000000000001", Name: "X", Prefix: "XXX"}})
+		_, err := settings.SaveSubjects(ctx, tx, []settings.Subject{{ID: "00000000-0000-4000-8000-000000000001", Name: "X", Prefix: "XXX"}}, settings.Uses{})
 		return err
 	})
 	if !errors.Is(err, settings.ErrStale) {
@@ -157,7 +163,7 @@ func TestSites_placeMoveAndRemove(t *testing.T) {
 	// A room added later belongs to the first site.
 	rooms := append([]settings.Room{}, a.Rooms...)
 	rooms = append(rooms, settings.Room{Name: "Neu"})
-	if err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, rooms); return err }); err != nil {
+	if err := in(t, pool, func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, rooms, settings.Uses{}); return err }); err != nil {
 		t.Fatal(err)
 	}
 	for _, r := range read(t, pool).Rooms {
@@ -222,7 +228,7 @@ func TestWindows_cleanAndSave(t *testing.T) {
 	}
 	var before, after []settings.TimeWindow
 	if err := in(t, pool, func(tx pgx.Tx) (err error) {
-		before, after, err = settings.SaveWindows(ctx, tx, []settings.TimeWindow{mod(1, "08:00", "09:00")})
+		before, after, err = settings.SaveWindows(ctx, tx, []settings.TimeWindow{mod(1, "08:00", "09:00")}, settings.Uses{})
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -282,18 +288,21 @@ func TestLists_databaseErrors(t *testing.T) {
 		table, op string
 		run       func(pgx.Tx) error
 	}{
-		{"rooms", "DELETE", func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, nil); return err }},
+		{"rooms", "DELETE", func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, nil, settings.Uses{}); return err }},
 		{"rooms", "INSERT", func(tx pgx.Tx) error {
-			_, err := settings.SaveRooms(ctx, tx, append(saved.Rooms, settings.Room{Name: "X"}))
+			_, err := settings.SaveRooms(ctx, tx, append(saved.Rooms, settings.Room{Name: "X"}), settings.Uses{})
 			return err
 		}},
-		{"rooms", "UPDATE", func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, renamedRoom); return err }},
-		{"subjects", "DELETE", func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, nil); return err }},
+		{"rooms", "UPDATE", func(tx pgx.Tx) error { _, err := settings.SaveRooms(ctx, tx, renamedRoom, settings.Uses{}); return err }},
+		{"subjects", "DELETE", func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, nil, settings.Uses{}); return err }},
 		{"subjects", "INSERT", func(tx pgx.Tx) error {
-			_, err := settings.SaveSubjects(ctx, tx, append(saved.Subjects, settings.Subject{Name: "X", Prefix: "XXX"}))
+			_, err := settings.SaveSubjects(ctx, tx, append(saved.Subjects, settings.Subject{Name: "X", Prefix: "XXX"}), settings.Uses{})
 			return err
 		}},
-		{"subjects", "UPDATE", func(tx pgx.Tx) error { _, err := settings.SaveSubjects(ctx, tx, renamedSubject); return err }},
+		{"subjects", "UPDATE", func(tx pgx.Tx) error {
+			_, err := settings.SaveSubjects(ctx, tx, renamedSubject, settings.Uses{})
+			return err
+		}},
 		{"sites", "INSERT", func(tx pgx.Tx) error {
 			_, err := settings.SaveSites(ctx, tx, append(sites, settings.Site{Name: "West"}), nil, nil)
 			return err
@@ -307,12 +316,12 @@ func TestLists_databaseErrors(t *testing.T) {
 			_, err := settings.SaveSites(ctx, tx, sites, []settings.Assignment{{ID: basis, SiteID: sites[1].ID}}, nil)
 			return err
 		}},
-		{"time_windows", "DELETE", func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, nil); return err }},
+		{"time_windows", "DELETE", func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, nil, settings.Uses{}); return err }},
 		{"time_windows", "INSERT", func(tx pgx.Tx) error {
-			_, _, err := settings.SaveWindows(ctx, tx, append(saved.Windows, mod))
+			_, _, err := settings.SaveWindows(ctx, tx, append(saved.Windows, mod), settings.Uses{})
 			return err
 		}},
-		{"time_windows", "UPDATE", func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, moved); return err }},
+		{"time_windows", "UPDATE", func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, moved, settings.Uses{}); return err }},
 	} {
 		undo := plant(t, pool, c.table, c.op)
 		err := in(t, pool, c.run)
@@ -348,7 +357,10 @@ func TestWindows_nestedWindowOverlaps(t *testing.T) {
 		t.Fatalf("nested: %v", err)
 	}
 	pool := testfx.NewPool(t)
-	if err := in(t, pool, func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(context.Background(), tx, nested); return err }); !invalidAs(err, "time_windows:2") {
+	if err := in(t, pool, func(tx pgx.Tx) error {
+		_, _, err := settings.SaveWindows(context.Background(), tx, nested, settings.Uses{})
+		return err
+	}); !invalidAs(err, "time_windows:2") {
 		t.Fatalf("saved nested: %v", err)
 	}
 }

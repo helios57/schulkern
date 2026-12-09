@@ -3,6 +3,7 @@ import { Offering, OfferingFields, OfferingStatus } from '../../../../gen/schulk
 import type { I18n } from '../../../core/i18n/i18n';
 import {
   NO_FILTER,
+  dayOf,
   enrolledText,
   filterOfferings,
   filtered,
@@ -32,6 +33,12 @@ const offering = (patch: Partial<Offering>, fields: Partial<OfferingFields> = {}
   });
 
 describe('the office catalog', () => {
+  it('opens on the weekday of ?day= (Zu den Angeboten of a time window) and on every day otherwise', () => {
+    expect(dayOf('1')).toBe(1);
+    expect(dayOf('5')).toBe(5);
+    for (const other of [null, '', '0', '6', '2.5', 'none', 'x']) expect(dayOf(other)).toBe('all');
+  });
+
   const toepfern = offering({}, { minParticipants: 6 });
   const lesen = offering(
     { moduleTitle: 'Lesetagebuch', subjectName: 'Deutsch', moduleKind: ModuleKind.MODULE_KIND_TASKS },

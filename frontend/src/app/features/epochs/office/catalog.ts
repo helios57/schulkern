@@ -20,6 +20,12 @@ export interface CatalogFilter {
 
 export const NO_FILTER: CatalogFilter = { day: 'all', subject: '', kind: '' };
 
+/** The weekday filter of a ?day= parameter: 1 … 5, anything else is every day. */
+export function dayOf(param: string | null): DayFilter {
+  const n = Number(param);
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? (n as DayFilter) : 'all';
+}
+
 export function filtered(f: CatalogFilter): boolean {
   return f.day !== 'all' || f.subject !== '' || f.kind !== '';
 }

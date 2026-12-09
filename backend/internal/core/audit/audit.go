@@ -111,9 +111,16 @@ const (
 
 	// The actions of slice 2A.6.
 
-	// OfferingReleased: an offering released over the soft rule TEACHER_BUSY with the teacher's reason
-	// (subject the school, related the offering, field "offering", after the module's title; override).
+	// OfferingReleased: an offering released over the soft rule TEACHER_BUSY or ROOM_BUSY with the
+	// teacher's reason (subject the school, related the offering, field "offering", after the module's
+	// title; override).
 	OfferingReleased Action = "OFFERING_RELEASED"
+
+	// The actions of slice 2A.8.
+
+	// OfferingCancelled: an offering cancelled (subject the school, related the offering, field
+	// "offering", before RELEASED, after the module's title).
+	OfferingCancelled Action = "OFFERING_CANCELLED"
 )
 
 // Entry is one row to append.

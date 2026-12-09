@@ -662,5 +662,7 @@
   "trail.change.recovered": "Sessions et deuxième facteur révoqués, lien de récupération envoyé",
   "audit.recovered": "Compte de {name} récupéré par l’exploitation",
   "trail.action.OFFERING_RELEASED": "Offre",
-  "trail.change.offeringReleased": "« {module} » publiée malgré un chevauchement"
+  "trail.change.offeringReleased": "« {module} » publiée malgré un chevauchement",
+  "trail.action.OFFERING_CANCELLED": "Offre",
+  "trail.change.offeringCancelled": "« {module} » annulée"
 }

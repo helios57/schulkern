@@ -81,8 +81,10 @@ type CatalogServiceClient interface {
 	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
 	// teacher of it already teaches a released offering of the epoch at the same time, the soft rule
 	// TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
-	// the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
-	// "override_reason" for more than 500 characters.
+	// the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
+	// (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
+	// one reason covers both. Saving a draft is never held back. INVALID_ARGUMENT "override_reason" for
+	// more than 500 characters.
 	ReleaseOffering(ctx context.Context, in *ReleaseOfferingRequest, opts ...grpc.CallOption) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
 	// teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
@@ -91,8 +93,9 @@ type CatalogServiceClient interface {
 	// Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
 	// teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
 	// draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-	// UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
-	// enrolments becomes a request to the school admin, UJ-14.E4.)
+	// UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
+	// milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
+	// school admin, UJ-14.E4.)
 	CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error)
 	// The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
 	// year with their number of offerings, and every offering of the chosen epoch the caller may see (a
@@ -269,8 +272,10 @@ type CatalogServiceServer interface {
 	// FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
 	// teacher of it already teaches a released offering of the epoch at the same time, the soft rule
 	// TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
-	// the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
-	// "override_reason" for more than 500 characters.
+	// the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
+	// (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
+	// one reason covers both. Saving a draft is never held back. INVALID_ARGUMENT "override_reason" for
+	// more than 500 characters.
 	ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
 	// teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
@@ -279,8 +284,9 @@ type CatalogServiceServer interface {
 	// Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
 	// teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
 	// draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-	// UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
-	// enrolments becomes a request to the school admin, UJ-14.E4.)
+	// UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
+	// milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
+	// school admin, UJ-14.E4.)
 	CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error)
 	// The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
 	// year with their number of offerings, and every offering of the chosen epoch the caller may see (a

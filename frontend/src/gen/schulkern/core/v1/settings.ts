@@ -115,8 +115,10 @@ export interface Room {
   name: string;
   /** Its site; empty while the school has no site. A new room belongs to the first site. */
   siteId: string;
-  /** An offering uses it (Phase 2): it can be renamed, not removed. */
+  /** An offering uses it: it can be renamed, not removed. */
   inUse: boolean;
+  /** The number of offerings in it (slice 2A.8; 0 while the feature epochs is off). */
+  uses: number;
 }
 
 /** A subject with the three-letter prefix of its module codes (WER-002). */
@@ -126,8 +128,10 @@ export interface Subject {
   name: string;
   /** Three letters A–Z; fixed once saved. */
   prefix: string;
-  /** A module uses it (Phase 2): it can be renamed, not removed. */
+  /** A module uses it: it can be renamed, not removed. */
   inUse: boolean;
+  /** The number of modules of it (slice 2A.8; 0 while the feature epochs is off). */
+  uses: number;
 }
 
 /** A window of the weekly grid. */
@@ -144,8 +148,10 @@ export interface TimeWindow {
   kind: TimeWindowKind;
   /** A fixed block's label; empty for a module window. */
   label: string;
-  /** An offering uses it (Phase 2). */
+  /** An offering takes it: its start and end may change, it keeps its weekday, position and kind. */
   inUse: boolean;
+  /** The number of offerings that take it (slice 2A.8; 0 while the feature epochs is off). */
+  uses: number;
 }
 
 export interface SchoolSettings {
@@ -834,7 +840,7 @@ export const Site: MessageFns<Site> = {
 };
 
 function createBaseRoom(): Room {
-  return { id: "", name: "", siteId: "", inUse: false };
+  return { id: "", name: "", siteId: "", inUse: false, uses: 0 };
 }
 
 export const Room: MessageFns<Room> = {
@@ -850,6 +856,9 @@ export const Room: MessageFns<Room> = {
     }
     if (message.inUse !== false) {
       writer.uint32(32).bool(message.inUse);
+    }
+    if (message.uses !== 0) {
+      writer.uint32(40).int32(message.uses);
     }
     return writer;
   },
@@ -899,6 +908,14 @@ export const Room: MessageFns<Room> = {
             message.inUse = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.uses = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -925,6 +942,7 @@ export const Room: MessageFns<Room> = {
         : isSet(object.in_use)
         ? globalThis.Boolean(object.in_use)
         : false,
+      uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
     };
   },
 
@@ -942,6 +960,9 @@ export const Room: MessageFns<Room> = {
     if (message.inUse !== false) {
       obj.inUse = message.inUse;
     }
+    if (message.uses !== 0) {
+      obj.uses = Math.round(message.uses);
+    }
     return obj;
   },
 
@@ -954,12 +975,13 @@ export const Room: MessageFns<Room> = {
     message.name = object.name ?? "";
     message.siteId = object.siteId ?? "";
     message.inUse = object.inUse ?? false;
+    message.uses = object.uses ?? 0;
     return message;
   },
 };
 
 function createBaseSubject(): Subject {
-  return { id: "", name: "", prefix: "", inUse: false };
+  return { id: "", name: "", prefix: "", inUse: false, uses: 0 };
 }
 
 export const Subject: MessageFns<Subject> = {
@@ -975,6 +997,9 @@ export const Subject: MessageFns<Subject> = {
     }
     if (message.inUse !== false) {
       writer.uint32(32).bool(message.inUse);
+    }
+    if (message.uses !== 0) {
+      writer.uint32(40).int32(message.uses);
     }
     return writer;
   },
@@ -1024,6 +1049,14 @@ export const Subject: MessageFns<Subject> = {
             message.inUse = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.uses = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1046,6 +1079,7 @@ export const Subject: MessageFns<Subject> = {
         : isSet(object.in_use)
         ? globalThis.Boolean(object.in_use)
         : false,
+      uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
     };
   },
 
@@ -1063,6 +1097,9 @@ export const Subject: MessageFns<Subject> = {
     if (message.inUse !== false) {
       obj.inUse = message.inUse;
     }
+    if (message.uses !== 0) {
+      obj.uses = Math.round(message.uses);
+    }
     return obj;
   },
 
@@ -1075,12 +1112,13 @@ export const Subject: MessageFns<Subject> = {
     message.name = object.name ?? "";
     message.prefix = object.prefix ?? "";
     message.inUse = object.inUse ?? false;
+    message.uses = object.uses ?? 0;
     return message;
   },
 };
 
 function createBaseTimeWindow(): TimeWindow {
-  return { id: "", weekday: 0, position: 0, startsAt: "", endsAt: "", kind: 0, label: "", inUse: false };
+  return { id: "", weekday: 0, position: 0, startsAt: "", endsAt: "", kind: 0, label: "", inUse: false, uses: 0 };
 }
 
 export const TimeWindow: MessageFns<TimeWindow> = {
@@ -1108,6 +1146,9 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     }
     if (message.inUse !== false) {
       writer.uint32(64).bool(message.inUse);
+    }
+    if (message.uses !== 0) {
+      writer.uint32(72).int32(message.uses);
     }
     return writer;
   },
@@ -1189,6 +1230,14 @@ export const TimeWindow: MessageFns<TimeWindow> = {
             message.inUse = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.uses = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1223,6 +1272,7 @@ export const TimeWindow: MessageFns<TimeWindow> = {
         : isSet(object.in_use)
         ? globalThis.Boolean(object.in_use)
         : false,
+      uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
     };
   },
 
@@ -1252,6 +1302,9 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     if (message.inUse !== false) {
       obj.inUse = message.inUse;
     }
+    if (message.uses !== 0) {
+      obj.uses = Math.round(message.uses);
+    }
     return obj;
   },
 
@@ -1268,6 +1321,7 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     message.kind = object.kind ?? 0;
     message.label = object.label ?? "";
     message.inUse = object.inUse ?? false;
+    message.uses = object.uses ?? 0;
     return message;
   },
 };
@@ -2776,7 +2830,8 @@ export const SettingsServiceDefinition = {
      * moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT
      * "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
      * letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
-     * site_duplicate, site_in_use; room_name, subject_name, site_name and site_unknown without a name.
+     * site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
+     * room_name, subject_name, site_name and site_unknown without a name.
      */
     saveSchoolSettings: {
       name: "SaveSchoolSettings",
@@ -2792,7 +2847,8 @@ export const SettingsServiceDefinition = {
      * nobody gets a notice while no window is in use (PROFILES §3, "unused time windows").
      * INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
      * that ends before it begins or overlaps another of its day, or a fixed block without a label.
-     * ABORTED "stale" as for SaveSchoolSettings.
+     * INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
+     * remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
      */
     saveTimeWindows: {
       name: "SaveTimeWindows",

@@ -29,6 +29,8 @@ export interface WindowDraft {
   fixed: boolean;
   label: string;
   inUse: boolean;
+  /** How many offerings take it (slice 2A.8). */
+  uses?: number;
 }
 
 /** The grid as the form edits it: the windows of each weekday in the order shown. */
@@ -61,6 +63,7 @@ export function draftOf(windows: readonly TimeWindow[]): GridDraft {
       fixed: w.kind === TimeWindowKind.TIME_WINDOW_KIND_FIXED,
       label: w.label,
       inUse: w.inUse,
+      uses: w.uses,
     });
   }
   return grid;
@@ -141,6 +144,7 @@ export function copied(grid: GridDraft, from: number, to: readonly number[]): Gr
       key: newKey(),
       id: old[i]?.id ?? '',
       inUse: old[i]?.inUse ?? false,
+      uses: old[i]?.uses ?? 0,
     }));
     for (const w of old.slice(source.length)) if (w.inUse) next.push(w);
     out[day] = next;
@@ -171,6 +175,7 @@ export function windowsOf(grid: GridDraft): TimeWindow[] {
       kind: w.fixed ? TimeWindowKind.TIME_WINDOW_KIND_FIXED : TimeWindowKind.TIME_WINDOW_KIND_MODULE,
       label: w.fixed ? w.label.trim() : '',
       inUse: false,
+      uses: 0,
     })),
   );
 }

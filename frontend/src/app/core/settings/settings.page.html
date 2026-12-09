@@ -453,22 +453,31 @@
                   </sk-field>
                   <span class="sk-st-use">
                     @if (r.inUse) {
-                      <span class="sk-xs sk-muted">{{ i18n.t('settings.list.inUse') }}</span>
-                    } @else {
-                      <button
-                        skButton
-                        variant="ghost"
-                        class="sk-btn--icon"
-                        [attr.aria-label]="
-                          i18n.t('settings.list.remove', { name: entryLabel(r.name, 'settings.rooms.new') })
-                        "
-                        (click)="removeRoom(r.key)"
-                        data-e2e="settings.room.remove"
-                      >
-                        <sk-icon name="trash" />
-                      </button>
+                      <span class="sk-xs sk-muted" data-e2e="settings.room.inUse">{{
+                        i18n.t('settings.list.inUse')
+                      }}</span>
                     }
+                    <button
+                      skButton
+                      variant="ghost"
+                      class="sk-btn--icon"
+                      [attr.aria-label]="
+                        i18n.t('settings.list.remove', { name: entryLabel(r.name, 'settings.rooms.new') })
+                      "
+                      (click)="removeRoom(r.key)"
+                      data-e2e="settings.room.remove"
+                    >
+                      <sk-icon name="trash" />
+                    </button>
                   </span>
+                  @if (blocked()?.list === 'rooms' && blocked()?.key === r.key) {
+                    <div class="sk-st-blocked sk-sm" role="status" data-e2e="settings.room.blocked">
+                      <span class="sk-strong" data-e2e="settings.room.blocked.text">{{ roomBlockedText(r) }}</span>
+                      <a routerLink="/modules/catalog" data-e2e="settings.room.blocked.link">{{
+                        i18n.t('settings.list.toOfferings')
+                      }}</a>
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -567,22 +576,36 @@
                   </sk-field>
                   <span class="sk-st-use">
                     @if (x.inUse) {
-                      <span class="sk-xs sk-muted">{{ i18n.t('settings.list.inUse') }}</span>
-                    } @else {
-                      <button
-                        skButton
-                        variant="ghost"
-                        class="sk-btn--icon"
-                        [attr.aria-label]="
-                          i18n.t('settings.list.remove', { name: entryLabel(x.name, 'settings.subjects.new') })
-                        "
-                        (click)="removeSubject(x.key)"
-                        data-e2e="settings.subject.remove"
-                      >
-                        <sk-icon name="trash" />
-                      </button>
+                      <span class="sk-xs sk-muted" data-e2e="settings.subject.inUse">{{
+                        i18n.t('settings.list.inUse')
+                      }}</span>
                     }
+                    <button
+                      skButton
+                      variant="ghost"
+                      class="sk-btn--icon"
+                      [attr.aria-label]="
+                        i18n.t('settings.list.remove', { name: entryLabel(x.name, 'settings.subjects.new') })
+                      "
+                      (click)="removeSubject(x.key)"
+                      data-e2e="settings.subject.remove"
+                    >
+                      <sk-icon name="trash" />
+                    </button>
                   </span>
+                  @if (blocked()?.list === 'subjects' && blocked()?.key === x.key) {
+                    <div class="sk-st-blocked sk-sm" role="status" data-e2e="settings.subject.blocked">
+                      <span class="sk-strong" data-e2e="settings.subject.blocked.text">{{
+                        subjectBlockedText(x)
+                      }}</span>
+                      <a
+                        routerLink="/modules"
+                        [queryParams]="{ view: 'all' }"
+                        data-e2e="settings.subject.blocked.link"
+                        >{{ i18n.t('settings.list.toModules') }}</a
+                      >
+                    </div>
+                  }
                 </li>
               }
             </ul>

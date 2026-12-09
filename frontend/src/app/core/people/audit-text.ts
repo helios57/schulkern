@@ -70,6 +70,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
+  OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -329,6 +330,8 @@ export class AuditText {
         return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
       case 'OFFERING_RELEASED':
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
+      case 'OFFERING_CANCELLED':
+        return this.i18n.t('people.trail.change.offeringCancelled', { module: entry.after });
     }
     return entry.action;
   }

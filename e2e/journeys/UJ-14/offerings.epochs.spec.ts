@@ -127,7 +127,9 @@ test.describe('UJ-14 offerings', () => {
           expectedVersion: opened.settings!.version,
           section: {
             $case: 'rooms',
-            rooms: { rooms: [...opened.settings!.rooms, { id: '', name: 'Atelier', siteId: '', inUse: false }] },
+            rooms: {
+              rooms: [...opened.settings!.rooms, { id: '', name: 'Atelier', siteId: '', inUse: false, uses: 0 }],
+            },
           },
         }),
       );
@@ -802,6 +804,103 @@ test.describe('UJ-14 offerings', () => {
       const got = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId }));
       expect(got.offering!.status).toBe(OfferingStatus.OFFERING_STATUS_RELEASED);
       expect(got.offering!.teacherNames).toEqual(['Ruth Ammann']);
+    });
+  });
+
+  test('cancelling the released Holzwerkstatt I · G2 without enrolments: Abgesagt, Simon told, no family, one audit row @UJ-14.S16', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await onTheJourneysDay(server);
+    await openModules(page);
+    // The precondition: Holzwerkstatt I · G2 released for Epoch 2 on Thu W4–W5 with Simon Hunziker as
+    // the second teacher; nobody has chosen it.
+    const simon = seed.roster.staff.find((x) => x.name === 'Simon Hunziker')!;
+    const offeringId = await withRpc(page, server, async (own) => {
+      const world = await lukasWorld(own);
+      const mine = await firstValueFrom(own.transport.request(catalog, catalog.methods.listMyOfferings, {}));
+      return offerAndRelease(own, world.module('Holzwerkstatt I').id, {
+        epochId: world.epoch(2),
+        weekday: 4,
+        firstWindow: 4,
+        lastWindow: 5,
+        roomId: world.werkraum,
+        maxParticipants: 12,
+        groupLabel: 'G2',
+        secondTeacherId: mine.teachers.find((t) => t.name === simon.name)!.userId,
+      });
+    });
+    await server.quiesce();
+    const before = await mail.recipients();
+
+    // Lukas cancels it from Meine Module.
+    await page.reload();
+    const holz = card(page, 'Holzwerkstatt I');
+    await expect(holz.getByTestId('modules.card.state')).toHaveText('Freigegeben');
+    await holz.getByTestId('modules.card.change').click();
+    await page.getByTestId('offeringEdit.reopen').click();
+    await page.getByTestId('offeringEdit.cancelOffering.open').click();
+    await page.getByTestId('offeringEdit.cancelOffering.confirm').click();
+    await expect(page).toHaveURL('/modules');
+    const block = holz.getByTestId('modules.card.offering');
+    await expect(block.getByTestId('modules.card.state')).toHaveText('Abgesagt');
+    await expect(block.getByTestId('modules.card.time')).toHaveText('G2 · Do 13:30–15:45');
+    await expect(block.getByTestId('modules.card.change')).toHaveCount(0);
+    await shot('UJ-14.S16', 'Modules');
+
+    // The office's catalog keeps it as Abgesagt.
+    const office = await newPage();
+    await useSession(office, 'karin');
+    await office.getByTestId('shell.nav.modules').click();
+    const row = office
+      .getByTestId('catalog.row')
+      .filter({ has: office.getByTestId('catalog.row.title').getByText('Holzwerkstatt I · G2', { exact: true }) });
+    await expect(row.getByTestId('catalog.row.state')).toHaveText('Abgesagt');
+    await shot('UJ-14.S16', 'Catalog', office);
+
+    // Nobody is enrolled, so no family is told: the one email is Simon's notice.
+    await server.quiesce();
+    const added = [...(await mail.recipients())];
+    for (const to of before) added.splice(added.indexOf(to), 1);
+    expect(added).toEqual([mail.address(simon.email)]);
+
+    // One audit row: Lukas cancelled Holzwerkstatt I.
+    await withRpc(office, server, async (admin) => {
+      const trail = await firstValueFrom(
+        admin.transport.request(GovernanceServiceDefinition, GovernanceServiceDefinition.methods.listAuditEntries, {
+          from: undefined,
+          to: undefined,
+          actorUserId: '',
+          actions: ['OFFERING_CANCELLED'],
+          overridesOnly: false,
+          pageToken: '',
+          limit: 0,
+        }),
+      );
+      expect(trail.entries).toHaveLength(1);
+      expect(trail.entries[0]).toMatchObject({
+        actorName: seed.people.lukas.name,
+        after: 'Holzwerkstatt I',
+        override: false,
+      });
+    });
+
+    // Simon's notice; a student finds the offering cancelled.
+    const other = await newPage();
+    await signIn(other, server, mail, simon.email);
+    await other.goto('/notifications');
+    await expect(
+      other.getByTestId('notifications.entry.what').getByText('Das Angebot «Holzwerkstatt I» ist abgesagt.'),
+    ).toHaveCount(1);
+    const student = seed.roster.students.find((x) => x.status === 'ACTIVE' && x.grade >= 9)!;
+    const home = await newPage();
+    await signIn(home, server, mail, student.email);
+    await withRpc(home, server, async (rpc) => {
+      const got = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId }));
+      expect(got.offering!.status).toBe(OfferingStatus.OFFERING_STATUS_CANCELLED);
     });
   });
 });

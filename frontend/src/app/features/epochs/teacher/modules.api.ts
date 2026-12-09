@@ -10,6 +10,7 @@ import {
 import { Module, ModuleFields, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EventStream } from '../../../core/rpc/events';
+import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The type of the live event of an offering (scope: its teachers and the office, or school once released). */
 export const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
@@ -17,8 +18,9 @@ export const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 /**
  * The module catalog (ModuleService, slice 2A.2) and the own offerings (CatalogService, slice 2A.4) for
  * the pages Modules, ModuleEdit and OfferingEdit, and the school's settings that every signed-in person
- * reads (subjects, rooms, time windows). `changes` moves with every OfferingChanged event and every
- * reload the stream asks for, so a page that shows offerings loads them again ("live").
+ * reads (subjects, rooms, time windows). `changes` moves with every OfferingChanged event, every change
+ * of the school settings (a renamed room or subject, slice 2A.8) and every reload the stream asks for,
+ * so a page that shows offerings loads them again ("live").
  */
 @Injectable()
 export class ModulesApi {
@@ -32,9 +34,11 @@ export class ModulesApi {
   constructor() {
     const events = inject(EventStream, { optional: true });
     const live = events?.of(OFFERING_EVENT).subscribe(() => this.changes.update((n) => n + 1));
+    const settings = events?.of(SETTINGS_CHANGED).subscribe(() => this.changes.update((n) => n + 1));
     const snapshots = events?.snapshots.subscribe(() => this.changes.update((n) => n + 1));
     inject(DestroyRef).onDestroy(() => {
       live?.unsubscribe();
+      settings?.unsubscribe();
       snapshots?.unsubscribe();
     });
   }

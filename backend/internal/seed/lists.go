@@ -54,13 +54,13 @@ func writeLists(ctx context.Context, tx pgx.Tx) error {
 	for _, name := range Rooms {
 		rooms = append(rooms, settings.Room{Name: name})
 	}
-	if _, err := settings.SaveRooms(ctx, tx, rooms); err != nil {
+	if _, err := settings.SaveRooms(ctx, tx, rooms, settings.Uses{}); err != nil {
 		return fmt.Errorf("rooms: %w", err)
 	}
-	if _, err := settings.SaveSubjects(ctx, tx, Subjects); err != nil {
+	if _, err := settings.SaveSubjects(ctx, tx, Subjects, settings.Uses{}); err != nil {
 		return fmt.Errorf("subjects: %w", err)
 	}
-	if _, _, err := settings.SaveWindows(ctx, tx, Windows()); err != nil {
+	if _, _, err := settings.SaveWindows(ctx, tx, Windows(), settings.Uses{}); err != nil {
 		return fmt.Errorf("time windows: %w", err)
 	}
 	return nil

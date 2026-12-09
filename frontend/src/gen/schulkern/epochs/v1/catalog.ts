@@ -157,7 +157,7 @@ export interface UpdateOfferingResponse {
 export interface ReleaseOfferingRequest {
   idempotencyKey: string;
   offeringId: string;
-  /** The teacher's reason to release over TEACHER_BUSY; empty without one. */
+  /** The teacher's reason to release over TEACHER_BUSY or ROOM_BUSY; empty without one. */
   overrideReason: string;
 }
 
@@ -166,10 +166,15 @@ export interface ReleaseOfferingResponse {
   offering:
     | Offering
     | undefined;
-  /** Soft rules that held the release back ("TEACHER_BUSY"); empty when it was released. */
+  /** Soft rules that held the release back ("TEACHER_BUSY", "ROOM_BUSY"); empty when it was released. */
   warnings: string[];
   /** With TEACHER_BUSY: the offerings taught at the same time. */
   busy: BusyOffering[];
+  /**
+   * With ROOM_BUSY (slice 2A.8, UJ-02.E7): the released offerings of the epoch in the same room at the
+   * same time; the room is the offering's room_name.
+   */
+  roomBusy: BusyOffering[];
 }
 
 export interface CopyOfferingRequest {
@@ -1427,7 +1432,7 @@ export const ReleaseOfferingRequest: MessageFns<ReleaseOfferingRequest> = {
 };
 
 function createBaseReleaseOfferingResponse(): ReleaseOfferingResponse {
-  return { offering: undefined, warnings: [], busy: [] };
+  return { offering: undefined, warnings: [], busy: [], roomBusy: [] };
 }
 
 export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
@@ -1440,6 +1445,9 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
     }
     for (const v of message.busy) {
       BusyOffering.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.roomBusy) {
+      BusyOffering.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1481,6 +1489,14 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
             message.busy.push(BusyOffering.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.roomBusy.push(BusyOffering.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1498,6 +1514,11 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
       offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
       busy: globalThis.Array.isArray(object?.busy) ? object.busy.map((e: any) => BusyOffering.fromJSON(e)) : [],
+      roomBusy: globalThis.Array.isArray(object?.roomBusy)
+        ? object.roomBusy.map((e: any) => BusyOffering.fromJSON(e))
+        : globalThis.Array.isArray(object?.room_busy)
+        ? object.room_busy.map((e: any) => BusyOffering.fromJSON(e))
+        : [],
     };
   },
 
@@ -1512,6 +1533,9 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
     if (message.busy?.length) {
       obj.busy = message.busy.map((e) => BusyOffering.toJSON(e));
     }
+    if (message.roomBusy?.length) {
+      obj.roomBusy = message.roomBusy.map((e) => BusyOffering.toJSON(e));
+    }
     return obj;
   },
 
@@ -1525,6 +1549,7 @@ export const ReleaseOfferingResponse: MessageFns<ReleaseOfferingResponse> = {
       : undefined;
     message.warnings = object.warnings?.map((e) => e) || [];
     message.busy = object.busy?.map((e) => BusyOffering.fromPartial(e)) || [];
+    message.roomBusy = object.roomBusy?.map((e) => BusyOffering.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2935,8 +2960,10 @@ export const CatalogServiceDefinition = {
      * FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
      * teacher of it already teaches a released offering of the epoch at the same time, the soft rule
      * TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
-     * the offerings; with one it is released, marked as an override and audited. INVALID_ARGUMENT
-     * "override_reason" for more than 500 characters.
+     * the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
+     * (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
+     * one reason covers both. Saving a draft is never held back. INVALID_ARGUMENT "override_reason" for
+     * more than 500 characters.
      */
     releaseOffering: {
       name: "ReleaseOffering",
@@ -2963,8 +2990,9 @@ export const CatalogServiceDefinition = {
      * Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
      * teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
      * draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-     * UpdateOffering. (Enrolments arrive with milestone 2B; then a teacher's cancel of an offering with
-     * enrolments becomes a request to the school admin, UJ-14.E4.)
+     * UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
+     * milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
+     * school admin, UJ-14.E4.)
      */
     cancelOffering: {
       name: "CancelOffering",

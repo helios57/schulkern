@@ -25,6 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
 // Feature is one switchable part, as the composition root (internal/app) lists it.
@@ -46,6 +47,9 @@ type Deps struct {
 	// Notices is the notification list's registry of renderers: an enabled feature registers the
 	// kinds of its notices there ("<feature>.<kind>"); nil where no list is served.
 	Notices *notify.Registry
+	// Usages count what uses the rooms, subjects and time windows of the settings: an enabled feature
+	// whose data names them adds its settings.Usage there; nil where the settings are not served.
+	Usages *settings.Usages
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

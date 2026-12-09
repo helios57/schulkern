@@ -680,7 +680,7 @@ func TestOfferings_plantedFailures(t *testing.T) {
 		{"module_offering_teachers", "INSERT", "NOT NEW.lead", map[string]func() error{"added": update(alone, ruthID), "created": create(ruthID)}},
 		{"module_offering_teachers", "INSERT", "", map[string]func() error{"copy": copyIt}},
 		{"domain_events", "INSERT", "", map[string]func() error{"create": create(""), "update": update(alone, ""), "release": release, "copy": copyIt, "cancel": cancel}},
-		{"admin_audit_log", "INSERT", "", map[string]func() error{"release": release}},
+		{"admin_audit_log", "INSERT", "", map[string]func() error{"release": release, "cancel": cancel}},
 		{"module_offerings", "UPDATE", "", map[string]func() error{"update": update(alone, ""), "release": release, "cancel": cancel}},
 		{"module_offerings", "INSERT", "", map[string]func() error{"create": create(""), "copy": copyIt}},
 		{"processed_commands", "INSERT", "", map[string]func() error{"create": create("")}},

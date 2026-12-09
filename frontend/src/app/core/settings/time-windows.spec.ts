@@ -27,6 +27,7 @@ const tw = (weekday: number, position: number, startsAt: string, endsAt: string,
   kind: label ? TimeWindowKind.TIME_WINDOW_KIND_FIXED : TimeWindowKind.TIME_WINDOW_KIND_MODULE,
   label,
   inUse: false,
+  uses: 0,
 });
 
 const row = (start: string, end: string, extra: Partial<WindowDraft> = {}): WindowDraft => ({

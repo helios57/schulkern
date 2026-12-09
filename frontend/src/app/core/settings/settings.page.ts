@@ -115,6 +115,8 @@ export class SettingsPage {
 
   /** The card being edited; null while every card is read. */
   protected readonly editing = signal<Section | null>(null);
+  /** The row in use whose bin was clicked: it stays, and the row says why (slice 2A.8). */
+  protected readonly blocked = signal<{ list: 'rooms' | 'subjects'; key: number } | null>(null);
   /** The card saved last and when ("08:00"). */
   protected readonly saved = signal<{ section: Section; time: string } | null>(null);
   protected readonly saving = signal(false);
@@ -292,7 +294,7 @@ export class SettingsPage {
     } else if (section === 'bands') {
       this.bands.set(bandDrafts(s.workloadBands, this.i18n.locale()));
     } else if (section === 'rooms') {
-      this.rooms.set(s.rooms.map((r) => ({ key: listKey(), id: r.id, name: r.name, inUse: r.inUse })));
+      this.rooms.set(s.rooms.map((r) => ({ key: listKey(), id: r.id, name: r.name, inUse: r.inUse, uses: r.uses })));
     } else if (section === 'subjects') {
       this.subjects.set(
         s.subjects.map((x) => ({
@@ -302,6 +304,7 @@ export class SettingsPage {
           prefix: x.prefix,
           touched: true,
           inUse: x.inUse,
+          uses: x.uses,
         })),
       );
     } else {
@@ -309,6 +312,7 @@ export class SettingsPage {
       this.classSites.set(Object.fromEntries(this.classes().map((c) => [c.id, c.siteId])));
       this.roomSites.set(Object.fromEntries(s.rooms.map((r) => [r.id, r.siteId])));
     }
+    this.blocked.set(null);
     this.editing.set(section);
   }
 
@@ -321,8 +325,17 @@ export class SettingsPage {
     this.rooms.update((rows) => [...rows, { key: listKey(), id: '', name: '', inUse: false }]);
   }
 
+  /**
+   * The bin of a room: an unused one goes at once; one that offerings use stays (integrity) and the
+   * row says how many use it, with the way to them (UJ-17.E28).
+   */
   protected removeRoom(key: number): void {
-    this.rooms.update((rows) => rows.filter((r) => r.key !== key || r.inUse));
+    if (this.rooms().some((r) => r.key === key && r.inUse)) {
+      this.blocked.set({ list: 'rooms', key });
+      return;
+    }
+    this.blocked.set(null);
+    this.rooms.update((rows) => rows.filter((r) => r.key !== key));
   }
 
   protected setSubject(key: number, patch: { name?: string; prefix?: string }): void {
@@ -344,8 +357,37 @@ export class SettingsPage {
     ]);
   }
 
+  /** The bin of a subject: as for a room, kept while modules use it (UJ-17.E28). */
   protected removeSubject(key: number): void {
-    this.subjects.update((rows) => rows.filter((r) => r.key !== key || r.inUse));
+    if (this.subjects().some((r) => r.key === key && r.inUse)) {
+      this.blocked.set({ list: 'subjects', key });
+      return;
+    }
+    this.blocked.set(null);
+    this.subjects.update((rows) => rows.filter((r) => r.key !== key));
+  }
+
+  /** The message at a room in use whose bin was clicked: "Werkraum wird von 3 Angeboten genutzt." */
+  protected roomBlockedText(row: NameDraft): string {
+    return this.blockedText('rooms', row);
+  }
+
+  /** The message at a subject in use whose bin was clicked: "Werken wird von 4 Modulen genutzt." */
+  protected subjectBlockedText(row: NameDraft): string {
+    return this.blockedText('subjects', row);
+  }
+
+  private blockedText(list: 'rooms' | 'subjects', row: NameDraft): string {
+    const n = row.uses ?? 0;
+    const key: I18nKey =
+      list === 'rooms'
+        ? n === 1
+          ? 'settings.rooms.inUseOne'
+          : 'settings.rooms.inUseMany'
+        : n === 1
+          ? 'settings.subjects.inUseOne'
+          : 'settings.subjects.inUseMany';
+    return this.i18n.t(key, { name: row.name.trim() || row.name, n });
   }
 
   protected setSite(key: number, name: string): void {
@@ -437,7 +479,7 @@ export class SettingsPage {
     }
     if (section === 'rooms') {
       if (Object.keys(this.roomErrors()).length > 0) return Promise.resolve();
-      const rooms = this.rooms().map((r) => ({ id: r.id, name: r.name.trim(), siteId: '', inUse: false }));
+      const rooms = this.rooms().map((r) => ({ id: r.id, name: r.name.trim(), siteId: '', inUse: false, uses: 0 }));
       return this.send(section, {
         idempotencyKey: this.key,
         expectedVersion: this.openedVersion,
@@ -452,6 +494,7 @@ export class SettingsPage {
         name: x.name.trim(),
         prefix: x.prefix.trim().toUpperCase(),
         inUse: false,
+        uses: 0,
       }));
       return this.send(section, {
         idempotencyKey: this.key,
@@ -547,6 +590,8 @@ const ROW_ERRORS: Readonly<Record<string, { key: I18nKey; list: 'rooms' | 'subje
   subject_prefix_fixed: { key: 'settings.subjects.prefixFixed', list: 'subjects', prefix: true },
   site_duplicate: { key: 'settings.sites.duplicate', list: 'sites' },
   site_in_use: { key: 'settings.sites.inUse', list: 'sites' },
+  room_in_use: { key: 'settings.rooms.inUse', list: 'rooms' },
+  subject_in_use: { key: 'settings.subjects.inUse', list: 'subjects' },
 };
 
 /** What the form says to a refusal of the server, by the field it names (INVALID_ARGUMENT). */

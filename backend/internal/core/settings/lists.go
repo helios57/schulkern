@@ -27,16 +27,20 @@ type Site struct {
 	InUse    bool
 }
 
-// Room is a room; SiteID is its site ("" while the school has no site).
+// Room is a room; SiteID is its site ("" while the school has no site). Uses is the number of
+// offerings in it (Usages.Fill); InUse is Uses > 0.
 type Room struct {
 	ID, Name, SiteID string
 	InUse            bool
+	Uses             int
 }
 
-// Subject is a subject with the three-letter prefix of its module codes.
+// Subject is a subject with the three-letter prefix of its module codes. Uses is the number of
+// modules of it (Usages.Fill); InUse is Uses > 0.
 type Subject struct {
 	ID, Name, Prefix string
 	InUse            bool
+	Uses             int
 }
 
 // WindowKind is what a time window is for.
@@ -58,7 +62,9 @@ type TimeWindow struct {
 	Start, End string
 	Kind       WindowKind
 	Label      string
-	InUse      bool
+	// Uses is the number of offerings that take the window (Usages.Fill); InUse is Uses > 0.
+	InUse bool
+	Uses  int
 }
 
 // Assignment puts a class or a room on a site.
@@ -115,12 +121,12 @@ func readLists(ctx context.Context, db Querier, a *All) (err error) {
 		return err
 	}
 	if a.Rooms, err = collect[Room](ctx, db, "rooms", `
-		SELECT room_id::text, name, coalesce(coalesce(site_id, `+defaultSite+`)::text, ''), false
+		SELECT room_id::text, name, coalesce(coalesce(site_id, `+defaultSite+`)::text, ''), false, 0
 		FROM rooms ORDER BY name COLLATE "und-x-icu", room_id`); err != nil {
 		return err
 	}
 	if a.Subjects, err = collect[Subject](ctx, db, "subjects", `
-		SELECT subject_id::text, name, prefix, false FROM subjects ORDER BY name COLLATE "und-x-icu", subject_id`); err != nil {
+		SELECT subject_id::text, name, prefix, false, 0 FROM subjects ORDER BY name COLLATE "und-x-icu", subject_id`); err != nil {
 		return err
 	}
 	a.Windows, err = readWindows(ctx, db)
@@ -130,7 +136,7 @@ func readLists(ctx context.Context, db Querier, a *All) (err error) {
 func readWindows(ctx context.Context, db Querier) ([]TimeWindow, error) {
 	return collect[TimeWindow](ctx, db, "time windows", `
 		SELECT time_window_id::text, weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind,
-		       coalesce(label, ''), false
+		       coalesce(label, ''), false, 0
 		FROM time_windows ORDER BY weekday, position`)
 }
 
@@ -173,9 +179,9 @@ func named(ctx context.Context, tx Querier, what, sql string) (map[string]string
 }
 
 // SaveRooms replaces the rooms (CleanRooms first). A new room belongs to the first site. A room in use
-// cannot be removed (INVALID_ARGUMENT "room_in_use:<name>"); an ID that is not saved (any more) means
-// the form is stale.
-func SaveRooms(ctx context.Context, tx Querier, rooms []Room) ([]Change, error) {
+// (uses.Rooms) cannot be removed (INVALID_ARGUMENT "room_in_use:<name>"); an ID that is not saved
+// (any more) means the form is stale.
+func SaveRooms(ctx context.Context, tx Querier, rooms []Room, uses Uses) ([]Change, error) {
 	rooms, err := CleanRooms(rooms)
 	if err != nil {
 		return nil, err
@@ -199,7 +205,9 @@ func SaveRooms(ctx context.Context, tx Querier, rooms []Room) ([]Change, error) 
 		if keep[id] {
 			continue
 		}
-		// Offerings (Phase 2) will reference rooms; until then no room is in use.
+		if uses.Rooms[id] > 0 {
+			return nil, invalid("room_in_use:" + saved[id])
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM rooms WHERE room_id = $1::uuid`, id); err != nil {
 			return nil, fmt.Errorf("settings: removing a room: %w", err)
 		}
@@ -294,13 +302,14 @@ func CleanSubjects(subjects []Subject) ([]Subject, error) {
 
 // SaveSubjects replaces the subjects (CleanSubjects first). A saved subject keeps its prefix
 // (INVALID_ARGUMENT "subject_prefix_fixed:<name>" for another one). Only an unused subject can be
-// removed, so its prefix is in no module code and a new subject may take it.
-func SaveSubjects(ctx context.Context, tx Querier, subjects []Subject) ([]Change, error) {
+// removed (INVALID_ARGUMENT "subject_in_use:<name>" for one in uses.Subjects), so its prefix is in no
+// module code and a new subject may take it.
+func SaveSubjects(ctx context.Context, tx Querier, subjects []Subject, uses Uses) ([]Change, error) {
 	subjects, err := CleanSubjects(subjects)
 	if err != nil {
 		return nil, err
 	}
-	list, err := collect[Subject](ctx, tx, "subjects", `SELECT subject_id::text, name, prefix, false FROM subjects`)
+	list, err := collect[Subject](ctx, tx, "subjects", `SELECT subject_id::text, name, prefix, false, 0 FROM subjects`)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +340,9 @@ func SaveSubjects(ctx context.Context, tx Querier, subjects []Subject) ([]Change
 		if keep[id] {
 			continue
 		}
-		// Modules (Phase 2) will reference subjects; until then no subject is in use.
+		if uses.Subjects[id] > 0 {
+			return nil, invalid("subject_in_use:" + saved[id].Name)
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM subjects WHERE subject_id = $1::uuid`, id); err != nil {
 			return nil, fmt.Errorf("settings: removing a subject: %w", err)
 		}
@@ -601,8 +612,10 @@ func GridJSON(ws []TimeWindow) string {
 }
 
 // SaveWindows replaces the weekly grid (CleanWindows first). An ID that is not saved (any more) means
-// the form is stale. It returns the grid before and after.
-func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow) (before, after []TimeWindow, err error) {
+// the form is stale. A window in use (uses.Windows) keeps its weekday, position and kind: removing,
+// renumbering or fixing it is refused (windowInUse); its start and end may change. It returns the grid before
+// and after.
+func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow, uses Uses) (before, after []TimeWindow, err error) {
 	windows, err = CleanWindows(windows)
 	if err != nil {
 		return nil, nil, err
@@ -614,21 +627,24 @@ func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow) (before,
 	for _, w := range before {
 		saved[w.ID] = true
 	}
-	keep := map[string]bool{}
+	keep := map[string]TimeWindow{}
 	for _, w := range windows {
 		if w.ID == "" {
 			continue
 		}
-		if !saved[w.ID] || keep[w.ID] {
+		if _, dup := keep[w.ID]; !saved[w.ID] || dup {
 			return nil, nil, ErrStale
 		}
-		keep[w.ID] = true
+		keep[w.ID] = w
 	}
 	for _, w := range before {
-		if keep[w.ID] {
+		now, kept := keep[w.ID]
+		if uses.Windows[w.ID] > 0 && (!kept || now.Weekday != w.Weekday || now.Position != w.Position || now.Kind != w.Kind) {
+			return nil, nil, windowInUse(w)
+		}
+		if kept {
 			continue
 		}
-		// Offerings (Phase 2) will use windows; until then none is in use.
 		if _, err := tx.Exec(ctx, `DELETE FROM time_windows WHERE time_window_id = $1::uuid`, w.ID); err != nil {
 			return nil, nil, fmt.Errorf("settings: removing a time window: %w", err)
 		}
