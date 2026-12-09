@@ -3,7 +3,8 @@
 // released offering of an epoch by time window, the plan holds the student's enrolments, Enrol picks one
 // offering for a window (swapping the choice it replaces), Withdraw removes an enrolment inside the
 // enrolment window, SearchOfferings is the search list (slice 2B.2; UJ-15.S5, S6, S7, S8, E8,
-// UJ-14.S7, E23): every released offering that matches the text and the filters. Warnings, decisions, places and the draw, the trial and submitting join with their
+// UJ-14.S7, E23): every released offering that matches the text and the filters, GetOfferingInfo is
+// the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo). Warnings, decisions, places and the draw, the trial and submitting join with their
 // slices.
 syntax = "proto3";
 
@@ -39,6 +40,10 @@ service PlanService {
   // are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
   // marked with the modules that hold it.
   rpc SearchOfferings(SearchOfferingsRequest) returns (SearchOfferingsResponse);
+  // The offering page (board OfferingInfo): the module's texts, the topic, the week programme (only
+  // weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.
+  // NOT_FOUND for an offering the student may not see (a draft, a cancelled one).
+  rpc GetOfferingInfo(GetOfferingInfoRequest) returns (GetOfferingInfoResponse);
 }
 
 // A time window of the school's week.
@@ -190,4 +195,36 @@ message SearchOfferingsResponse {
   // The names of the subjects of the released offerings, for the Fach filter.
   repeated string subjects = 4;
   Plan plan = 5;
+}
+
+message GetOfferingInfoRequest {
+  // Empty for the caller's own.
+  string student_id = 1;
+  string offering_id = 2;
+}
+
+// A rule of the module and whether the student meets it (a hint only: no rule blocks an enrolment).
+message RuleCheck {
+  ModuleRule rule = 1;
+  bool met = 2;
+}
+
+message GetOfferingInfoResponse {
+  Epoch epoch = 1;
+  // The released offering with its fields, teachers, subject, colour and the confirmed and requested
+  // students; room_name is filled.
+  Offering offering = 2;
+  // The module's texts; the three optional ones are empty when the teacher wrote nothing.
+  string description = 3;
+  string completion_criteria = 4;
+  repeated string learning_goals = 5;
+  string additional_info = 6;
+  // The weeks of the week programme that have a text, in order; current marks the week of today.
+  repeated ProgrammeWeek weeks = 7;
+  repeated RuleCheck rules = 8;
+  // The student's active enrolment in this offering; unset without one.
+  Enrolment enrolment = 9;
+  // The choices of the plan that hold a window of this offering (the offering itself aside).
+  repeated Clash clash_with = 10;
+  Plan plan = 11;
 }

@@ -27,6 +27,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -418,6 +419,9 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 			f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo); err != nil {
 			return err
 		}
+		if err := touchOfferings(ctx, tx, now, req.GetModuleId()); err != nil {
+			return err
+		}
 		out.Module, err = one(ctx, tx, p, req.GetModuleId())
 		return err
 	})
@@ -425,4 +429,39 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 		return nil, s.done("changing a module", err)
 	}
 	return out, nil
+}
+
+// offeringEvent is the live event of an offering (offerings.EventType; the package cannot be imported
+// here).
+const offeringEvent = "schulkern.epochs.v1.OfferingChanged"
+
+// touchOfferings tells the screens that show a released offering of the module that its texts or rules
+// changed: the offering page of a student shows them (slice 2B.3; UJ-14.S2, S20). It tells nobody, only
+// the live event (IDs) goes out.
+func touchOfferings(ctx context.Context, tx pgx.Tx, now time.Time, moduleID string) error {
+	rows, err := tx.Query(ctx, `
+		UPDATE module_offerings SET row_version = row_version + 1
+		WHERE module_id = $1::uuid AND status = 'RELEASED' RETURNING offering_id::text, epoch_id::text, row_version`, moduleID)
+	if err != nil {
+		return err
+	}
+	type touched struct {
+		offering, epoch string
+		version         int64
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (t touched, err error) {
+		return t, r.Scan(&t.offering, &t.epoch, &t.version)
+	})
+	if err != nil {
+		return err
+	}
+	for _, t := range all {
+		// A message of three strings always marshals.
+		payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: t.offering, ModuleId: moduleID, EpochId: t.epoch})
+		if err := events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeSchool}, Type: offeringEvent,
+			EntityID: t.offering, RowVersion: t.version, Payload: payload}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -1,0 +1,140 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../fixtures';
+import { useSession } from '../../fixtures/login';
+import { JOURNEY_DAY, noraWithHerPlan, participants, planOf, plannerWorld } from '../../fixtures/planner';
+import { rawRpc } from '../../fixtures/rpc';
+
+// UJ-15.S11, S25: a student removes an enrolment while the window is open and brings it back with
+// Rückgängig (slice 2B.3, feature epochs, boards Browse and Planner). Nora (UP-03) holds the plan of
+// UJ-02's fixture table, 13 picks and 19 WS; the day is the journey's, 2026-10-06. Her own changes while the
+// window is open tell nobody: no email.
+
+/** The cell of a weekday (1 Monday) and a window in the planner. */
+const cell = (page: Page, weekday: number, position: number) =>
+  page.locator(`[data-e2e="plan.cell"][data-day="${weekday}"][data-window="${position}"]`);
+
+/** The card of an offering of the search list by its exact title. */
+const card = (page: Page, title: string) =>
+  page
+    .getByTestId('browse.card')
+    .filter({ has: page.getByTestId('browse.card.title').getByText(title, { exact: true }) });
+
+/** Writes the world, lets Nora hold her plan and opens her search list with the free-windows filter off. */
+async function openSearch(fx: {
+  page: Page;
+  server: Parameters<typeof noraWithHerPlan>[2];
+  mail: Parameters<typeof noraWithHerPlan>[3];
+  newPage: () => Promise<Page>;
+}) {
+  const { page, server, mail, newPage } = fx;
+  await server.clock.set(JOURNEY_DAY);
+  await server.quiesce();
+  const office = await newPage();
+  await useSession(office, 'karin');
+  const admin = await rawRpc(office.request, server.url);
+  const world = await plannerWorld(admin).finally(() => admin.close());
+  await noraWithHerPlan(office, page, server, mail, world);
+  await page.getByTestId('shell.nav.plan').click();
+  await page.getByTestId('plan.nav.search').click();
+  await page.getByTestId('browse.chip.free').click();
+  await expect(page.getByTestId('browse.count')).toHaveText('17 Module');
+  return world;
+}
+
+test.describe('UJ-15 remove and undo', () => {
+  test('Entfernen on Theater in the search list: Thu W4-W5 are free, the meter drops by 2 WS, the teacher has one participant fewer, no email @UJ-15.S11', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const world = await openSearch({ page, server, mail, newPage });
+    await server.quiesce();
+    const before = await mail.recipients();
+    const theater = card(page, 'Theater');
+    await expect(theater.getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
+    await expect(page.getByTestId('browse.ws')).toHaveText('19');
+    expect(await participants(page, server, world.offerings['theater']!)).toBe(1);
+
+    await theater.getByTestId('browse.card.remove').click();
+    // Removed at once, without a request: the card offers Einschreiben again, the meter drops by 2 WS.
+    await expect(theater.getByTestId('browse.card.state')).toHaveCount(0);
+    await expect(theater.getByTestId('browse.card.act')).toHaveText('Einschreiben');
+    await expect(page.getByTestId('browse.ws')).toHaveText('17');
+    expect(await participants(page, server, world.offerings['theater']!)).toBe(0);
+    await shot('UJ-15.S11', 'Browse');
+
+    // In the planner Thu W4 and W5 are free.
+    await page.getByTestId('browse.nav.week').click();
+    await expect(page.getByTestId('plan.grid')).toBeVisible();
+    const day = page.getByTestId('plan.day').nth(3);
+    if (await day.isVisible()) await day.click();
+    for (const window of [4, 5]) {
+      await expect(cell(page, 4, window).getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');
+    }
+    await expect(page.getByTestId('plan.ws')).toHaveText('17');
+    await shot('UJ-15.S11', 'Planner');
+
+    // No notice and no email: her own changes while the window is open tell nobody.
+    await server.quiesce();
+    expect(await mail.recipients()).toEqual(before);
+  });
+
+  test('Rückgängig after Entfernen brings Geschichte: Entdeckungen back as it was, in the search list and after a tap in the planner @UJ-15.S25', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const world = await openSearch({ page, server, mail, newPage });
+    await server.quiesce();
+    const before = await mail.recipients();
+    const geschichte = world.offerings['geschichte']!;
+    const was = (await planOf(page, server)).byOffering.get(geschichte)!;
+    expect(was.status).toBe(3);
+
+    await card(page, 'Geschichte: Entdeckungen').getByTestId('browse.card.remove').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Geschichte: Entdeckungen entfernt');
+    await expect(page.getByTestId('plan.undo.act')).toHaveText('Rückgängig');
+    await expect(page.getByTestId('browse.ws')).toHaveText('17,5');
+    const gone = await planOf(page, server);
+    expect(gone.byOffering.has(geschichte)).toBe(false);
+    expect(gone.totalTenths).toBe(175);
+    expect(await participants(page, server, geschichte)).toBe(0);
+    await shot('UJ-15.S25', 'Browse');
+
+    // Rückgängig: the enrolment is back as it was, CONFIRMED in the same window; meter and count are back.
+    await page.getByTestId('plan.undo.act').click();
+    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(page.getByTestId('browse.ws')).toHaveText('19');
+    await expect(card(page, 'Geschichte: Entdeckungen').getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
+    const back = await planOf(page, server);
+    expect(back.byOffering.get(geschichte)).toEqual(was);
+    expect(back.totalTenths).toBe(190);
+    expect(await participants(page, server, geschichte)).toBe(1);
+
+    // The planner offers the same after a choice is tapped away (UJ-15.S4).
+    await page.getByTestId('browse.nav.week').click();
+    await expect(page.getByTestId('plan.grid')).toBeVisible();
+    const day = page.getByTestId('plan.day').nth(0);
+    if (await day.isVisible()) await day.click();
+    const w2 = cell(page, 1, 2);
+    await w2.getByTestId('plan.option').filter({ hasText: 'Geschichte: Entdeckungen' }).click();
+    await expect(w2.getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Geschichte: Entdeckungen entfernt');
+    await shot('UJ-15.S25', 'Planner');
+    await page.getByTestId('plan.undo.act').click();
+    await expect(w2.getByTestId('plan.option').filter({ hasText: 'Geschichte: Entdeckungen' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(page.getByTestId('plan.ws')).toHaveText('19');
+    expect((await planOf(page, server)).byOffering.get(geschichte)).toEqual(was);
+
+    // No email is sent.
+    await server.quiesce();
+    expect(await mail.recipients()).toEqual(before);
+  });
+});

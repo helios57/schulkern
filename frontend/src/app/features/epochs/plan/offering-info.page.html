@@ -1,0 +1,205 @@
+<header class="sk-pagehead">
+  <div class="sk-oi-head">
+    <a
+      routerLink="/plan/search"
+      [queryParams]="api.lastSearch"
+      class="sk-btn sk-btn--ghost sk-btn--flush"
+      data-e2e="info.back"
+      ><sk-icon name="back" />{{ i18n.t('plan.info.back') }}</a
+    >
+    @if (info()) {
+      <div class="sk-over" data-e2e="info.over">{{ over() }}</div>
+    }
+    <h1 class="sk-h1" lang="de" data-e2e="info.title">{{ title() }}</h1>
+    @if (offering()?.fields?.topic; as topic) {
+      <div class="sk-strong" data-e2e="info.topic">{{ i18n.t('plan.search.topic') }} {{ topic }}</div>
+    }
+    @if (info()) {
+      <div class="sk-sm sk-oi-line" data-e2e="info.line">
+        <sk-icon [name]="clash() ? 'alert' : 'check'" />
+        <span
+          ><span class="sk-strong sk-num">{{ when() }}</span> {{ line() }}</span
+        >
+      </div>
+      <div class="sk-br-chips">
+        <span class="sk-subj sk-xs" [attr.data-colour]="offering()?.subjectColour || null" data-e2e="info.subject">{{
+          offering()?.subjectName || i18n.t('modules.noSubject')
+        }}</span>
+        <span class="sk-chip" data-e2e="info.kind">{{ kind() }}</span>
+        <span class="sk-chip sk-chip--primary sk-num" data-e2e="info.ws">{{ ws() }}</span>
+        @if (ownTime()) {
+          <span class="sk-chip" data-e2e="info.own"><sk-icon name="clock" />{{ i18n.t('plan.search.ownTime') }}</span>
+        }
+        @if (state(); as s) {
+          <span skChip [tone]="s.tone" data-e2e="info.state"><sk-icon [name]="s.icon" />{{ i18n.t(s.key) }}</span>
+        }
+      </div>
+    }
+  </div>
+</header>
+
+@if (notStudent()) {
+  <p class="sk-notice-line" role="status" data-e2e="info.notStudent">
+    <sk-icon name="alert" /><span>{{ i18n.t('plan.notStudent') }}</span>
+  </p>
+}
+@if (notFound()) {
+  <p class="sk-notice-line" role="status" data-e2e="info.notFound">
+    <sk-icon name="alert" /><span>{{ i18n.t('plan.info.notFound') }}</span>
+  </p>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="info.failed"><sk-icon name="alert" />{{ i18n.t('plan.failed') }}</p>
+}
+@if (error()) {
+  <p class="sk-error" role="alert" data-e2e="info.error"><sk-icon name="alert" />{{ i18n.t('plan.error') }}</p>
+}
+
+@if (info(); as i) {
+  <div class="sk-oi-layout">
+    <div class="sk-oi-main">
+      <section class="sk-card sk-vstack" aria-labelledby="oi-about" data-e2e="info.about">
+        <h2 class="sk-h3" id="oi-about">{{ i18n.t('plan.info.about') }}</h2>
+        <p class="sk-m0" data-e2e="info.desc">{{ i.description }}</p>
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('plan.info.kv.subject') }}</dt>
+          <dd>{{ offering()?.subjectName || i18n.t('modules.noSubject') }}</dd>
+          <dt>{{ i18n.t('plan.info.kv.kind') }}</dt>
+          <dd>
+            <span class="sk-strong">{{ kind() }}.</span> {{ kindHelp() }}
+          </dd>
+          <dt>{{ i18n.t('plan.info.kv.ws') }}</dt>
+          <dd class="sk-num" data-e2e="info.kv.ws">{{ wsLine() }}</dd>
+          <dt>{{ i18n.t('plan.info.kv.window') }}</dt>
+          <dd class="sk-num" data-e2e="info.kv.window">{{ when() }}</dd>
+          <dt>{{ i18n.t('plan.info.kv.room') }}</dt>
+          <dd data-e2e="info.kv.room">{{ room() }}</dd>
+          <dt>{{ i18n.t('plan.info.kv.teacher') }}</dt>
+          <dd data-e2e="info.kv.teacher">{{ offering()?.teacherNames?.join(', ') }}</dd>
+        </dl>
+        @if (i.completionCriteria) {
+          <div data-e2e="info.criteria">
+            <h3 class="sk-over sk-m0">{{ i18n.t('plan.info.criteria') }}</h3>
+            <p class="sk-sm sk-m0">{{ i.completionCriteria }}</p>
+          </div>
+        }
+        @if (goals().length > 0) {
+          <div data-e2e="info.goals">
+            <h3 class="sk-over sk-m0">{{ i18n.t('plan.info.goals') }}</h3>
+            <ol class="sk-sm sk-oi-goals">
+              @for (g of goals(); track $index) {
+                <li data-e2e="info.goal">{{ g }}</li>
+              }
+            </ol>
+          </div>
+        }
+        @if (i.additionalInfo) {
+          <div data-e2e="info.extra">
+            <h3 class="sk-over sk-m0">{{ i18n.t('plan.info.extra') }}</h3>
+            <p class="sk-sm sk-m0">{{ i.additionalInfo }}</p>
+          </div>
+        }
+      </section>
+
+      @if (weeks().length > 0) {
+        <section class="sk-card sk-vstack" aria-labelledby="oi-weeks" data-e2e="info.weeks">
+          <h2 class="sk-h3" id="oi-weeks">{{ i18n.t('modules.weeks.title') }}</h2>
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('plan.info.weeks.help') }}</p>
+          @for (w of weeks(); track w.position) {
+            <article class="sk-oi-week" [attr.aria-label]="w.title" [attr.data-e2e]="`info.week.${w.position}`">
+              <div class="sk-oi-weekhead">
+                <strong class="sk-num" [attr.data-e2e]="`info.week.${w.position}.title`">{{ w.title }}</strong>
+                @if (w.current) {
+                  <span class="sk-chip sk-chip--primary" [attr.data-e2e]="`info.week.${w.position}.current`">{{
+                    i18n.t('plan.info.weeks.current')
+                  }}</span>
+                }
+                @if (w.closing) {
+                  <span class="sk-xs sk-muted" [attr.data-e2e]="`info.week.${w.position}.closing`">{{
+                    i18n.t('modules.weeks.closing')
+                  }}</span>
+                }
+              </div>
+              <dl class="sk-sm sk-oi-weekrows">
+                @for (r of w.rows; track r.label) {
+                  <dt class="sk-muted">{{ i18n.t(r.label) }}</dt>
+                  <dd class="sk-m0">{{ r.text }}</dd>
+                }
+              </dl>
+            </article>
+          }
+        </section>
+      }
+
+      <section class="sk-card sk-vstack" aria-labelledby="oi-rules" data-e2e="info.rules">
+        <h2 class="sk-h3" id="oi-rules">{{ i18n.t('plan.info.rules') }}</h2>
+        @if (rules().length > 0) {
+          <ul class="sk-oi-rules">
+            @for (r of rules(); track $index) {
+              <li data-e2e="info.rule">
+                @if (r.met) {
+                  <span skChip tone="ok" data-e2e="info.rule.met"
+                    ><sk-icon name="check" />{{ i18n.t('plan.info.rule.met') }}</span
+                  >
+                } @else {
+                  <span skChip tone="warn" data-e2e="info.rule.unmet"
+                    ><sk-icon name="alert" />{{ i18n.t('plan.info.rule.unmet') }}</span
+                  >
+                }
+                <span class="sk-strong" data-e2e="info.rule.text">{{ r.text }}</span>
+              </li>
+            }
+          </ul>
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('plan.info.rules.hint') }}</p>
+        } @else {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="info.rules.none">{{ i18n.t('plan.info.rules.none') }}</p>
+        }
+      </section>
+    </div>
+
+    <aside class="sk-oi-side">
+      <section class="sk-card sk-vstack" aria-labelledby="oi-places" data-e2e="info.places">
+        <h2 class="sk-h3" id="oi-places">{{ i18n.t('plan.info.places') }}</h2>
+        <div class="sk-num sk-oi-big" data-e2e="info.places.big">{{ places().big }}</div>
+        @if (places().max > 0) {
+          <div class="sk-meter" [class.sk-meter--warn]="places().over">
+            <span [style.width.%]="places().percent"></span>
+          </div>
+        }
+      </section>
+
+      <div class="sk-oi-act">
+        @if (status()) {
+          <div class="sk-sm" role="status" data-e2e="info.status">{{ status() }}</div>
+        }
+        @if (action()) {
+          <button
+            type="button"
+            class="sk-btn sk-btn--primary sk-btn--block"
+            [disabled]="busy()"
+            (click)="enrol()"
+            data-e2e="info.act"
+          >
+            {{ actionLabel() }}
+          </button>
+        }
+        @if (i.enrolment) {
+          <div class="sk-actions">
+            <a routerLink="/plan" class="sk-btn sk-btn--primary" data-e2e="info.toPlan">{{
+              i18n.t('plan.info.toPlan')
+            }}</a>
+            @if (canPick()) {
+              <button type="button" class="sk-btn" [disabled]="busy()" (click)="remove()" data-e2e="info.remove">
+                {{ i18n.t('plan.info.remove') }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </aside>
+  </div>
+
+  @if (removed()) {
+    <sk-undo-toast [title]="removed()" [busy]="busy()" (undone)="undo()" />
+  }
+}

@@ -202,6 +202,9 @@ func (s *Service) SetModuleRules(ctx context.Context, req *epochsv1.SetModuleRul
 		if err := SetRules(ctx, tx, now, req.GetModuleId(), req.GetRules()); err != nil {
 			return err
 		}
+		if err := touchOfferings(ctx, tx, now, req.GetModuleId()); err != nil {
+			return err
+		}
 		out.Module, err = one(ctx, tx, p, req.GetModuleId())
 		return err
 	})

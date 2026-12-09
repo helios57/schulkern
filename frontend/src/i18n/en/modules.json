@@ -179,6 +179,8 @@
   "form.goal": "Learning goal {n}",
   "form.goal.error": "At most 200 characters.",
   "form.goal.remove": "Remove learning goal {n}",
+  "form.goal.up": "Learning goal {n} up",
+  "form.goal.down": "Learning goal {n} down",
   "form.goal.add": "Add a learning goal",
   "form.goals.full": "At most 15 learning goals.",
   "form.goals.help": "Short sentences from the students' point of view, at most 200 characters. The order holds on the module page and on the completion sheet.",

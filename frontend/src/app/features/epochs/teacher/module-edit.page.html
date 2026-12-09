@@ -253,6 +253,30 @@
                     variant="ghost"
                     class="sk-btn--icon"
                     type="button"
+                    [disabled]="$first"
+                    [attr.aria-label]="i18n.t('modules.form.goal.up', { n: $index + 1 })"
+                    (click)="moveGoal($index, -1)"
+                    data-e2e="moduleEdit.goal.up"
+                  >
+                    <sk-icon name="up" />
+                  </button>
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--icon"
+                    type="button"
+                    [disabled]="$last"
+                    [attr.aria-label]="i18n.t('modules.form.goal.down', { n: $index + 1 })"
+                    (click)="moveGoal($index, 1)"
+                    data-e2e="moduleEdit.goal.down"
+                  >
+                    <sk-icon name="down" />
+                  </button>
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--icon"
+                    type="button"
                     [attr.aria-label]="i18n.t('modules.form.goal.remove', { n: $index + 1 })"
                     (click)="removeGoal($index)"
                     data-e2e="moduleEdit.goal.remove"

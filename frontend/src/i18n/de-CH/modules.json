@@ -179,6 +179,8 @@
   "form.goal": "Lernziel {n}",
   "form.goal.error": "Höchstens 200 Zeichen.",
   "form.goal.remove": "Lernziel {n} entfernen",
+  "form.goal.up": "Lernziel {n} nach oben",
+  "form.goal.down": "Lernziel {n} nach unten",
   "form.goal.add": "Lernziel hinzufügen",
   "form.goals.full": "Höchstens 15 Lernziele.",
   "form.goals.help": "Kurze Sätze aus Sicht der Lernenden, höchstens 200 Zeichen. Die Reihenfolge gilt auf der Modulseite und auf dem Abschlussblatt.",

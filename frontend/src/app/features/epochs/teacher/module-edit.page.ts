@@ -258,6 +258,14 @@ export class ModuleEditPage {
     if (this.goals().length < MAX_GOALS) this.goals.update((list) => [...list, '']);
   }
 
+  /** Moves a learning goal one place up (-1) or down (1): the goals are read in this order. */
+  protected moveGoal(i: number, by: -1 | 1): void {
+    const j = i + by;
+    if (j < 0 || j >= this.goals().length) return;
+    this.goals.update((list) => list.map((g, k) => (k === i ? list[j]! : k === j ? list[i]! : g)));
+    this.status.set(null);
+  }
+
   protected removeGoal(i: number): void {
     this.goals.update((list) => list.filter((_, j) => j !== i));
     this.status.set(null);

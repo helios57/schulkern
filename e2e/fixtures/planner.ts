@@ -307,3 +307,41 @@ export async function eightRequests(
     await enrolAll(page, server, [world.offerings['handarbeit']!]);
   }
 }
+
+/** The confirmed students of an offering as the grid of Nora's planner counts them (the teacher's participant count). */
+export async function participants(page: Page, server: Server, offeringId: string): Promise<number> {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    const grid = await firstValueFrom(
+      rpc.transport.request(plans, plans.methods.getWeekGrid, { studentId: '', epochId: '' }),
+    );
+    return grid.offerings.find((o) => o.id === offeringId)!.enrolled;
+  } finally {
+    rpc.close();
+  }
+}
+
+/** The enrolments of the plan of the person of the page, by offering ID, and the total in tenths of a WS. */
+export async function planOf(
+  page: Page,
+  server: Server,
+): Promise<{ byOffering: Map<string, { id: string; status: number }>; totalTenths: number }> {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    const { plan } = await firstValueFrom(
+      rpc.transport.request(plans, plans.methods.getPlan, { studentId: '', epochId: '' }),
+    );
+    return {
+      byOffering: new Map(plan!.enrolments.map((e) => [e.offeringId, { id: e.id, status: e.status }])),
+      totalTenths: plan!.totalTenths,
+    };
+  } finally {
+    rpc.close();
+  }
+}
+
+/** Opens the offering page of the person of the page. */
+export async function openOffering(page: Page, offeringId: string): Promise<void> {
+  await page.goto(`/plan/offerings/${offeringId}`);
+  await expect(page.getByTestId('info.title')).toBeVisible();
+}

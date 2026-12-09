@@ -3,6 +3,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   EnrolResponse,
+  GetOfferingInfoResponse,
   GetPlanResponse,
   GetWeekGridResponse,
   PlanServiceDefinition,
@@ -68,6 +69,12 @@ export class PlanApi {
         onlyWithPlaces: false,
         ...request,
       }),
+    );
+  }
+
+  offeringInfo(offeringId: string): Promise<GetOfferingInfoResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getOfferingInfo, { studentId: '', offeringId }),
     );
   }
 

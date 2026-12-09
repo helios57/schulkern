@@ -1,0 +1,128 @@
+package plans
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// GetOfferingInfo is the offering page of a student (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21,
+// S24): the released offering with the module's texts, the week programme, the rules evaluated for her
+// and her own enrolment. A draft and a cancelled offering do not exist for her (NOT_FOUND).
+func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOfferingInfoRequest) (*epochsv1.GetOfferingInfoResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetOfferingId()) {
+		return nil, status.Error(codes.InvalidArgument, "offering_id")
+	}
+	student, err := studentOf(ctx, s.pool, p, req.GetStudentId())
+	if err != nil {
+		return nil, s.done("finding the student", err)
+	}
+	var epochID, moduleID, room string
+	out := &epochsv1.GetOfferingInfoResponse{}
+	err = s.pool.QueryRow(ctx, `
+		SELECT o.epoch_id::text, o.module_id::text, m.description, m.completion_criteria, m.learning_goals, m.additional_info,
+		       coalesce((SELECT r.name FROM rooms r WHERE r.room_id = o.room_id), '')
+		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'`, req.GetOfferingId()).
+		Scan(&epochID, &moduleID, &out.Description, &out.CompletionCriteria, &out.LearningGoals, &out.AdditionalInfo, &room)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, status.Error(codes.NotFound, "offering")
+	}
+	if err != nil {
+		return nil, s.done("reading the offering", err)
+	}
+	now := s.clock.Now()
+	e, err := epochOf(ctx, s.pool, now, epochID)
+	if err != nil {
+		return nil, s.done("finding the epoch", err)
+	}
+	out.Epoch = catalog.EpochProto(e, now)
+	all, err := releasedOfferings(ctx, s.pool, epochID)
+	if err != nil {
+		return nil, s.done("reading the offering", err)
+	}
+	byID := map[string]*epochsv1.Offering{}
+	for _, o := range all {
+		byID[o.Id] = o
+	}
+	if out.Offering = byID[req.GetOfferingId()]; out.Offering == nil {
+		return nil, status.Error(codes.NotFound, "offering")
+	}
+	out.Offering.RoomName = room
+	weeks, err := offerings.Programme(ctx, s.pool, req.GetOfferingId(), epochID, catalog.Day(now))
+	if err != nil {
+		return nil, s.done("reading the week programme", err)
+	}
+	for _, w := range weeks {
+		if t := w.Texts; t.Topic != "" || t.Input != "" || t.Tasks != "" || t.HandIn != "" || t.TimeNeeded != "" {
+			out.Weeks = append(out.Weeks, w)
+		}
+	}
+	if out.Plan, err = planOf(ctx, s.pool, student, epochID); err != nil {
+		return nil, s.done("reading the plan", err)
+	}
+	for _, en := range out.Plan.Enrolments {
+		if en.OfferingId == req.GetOfferingId() {
+			out.Enrolment = en
+			continue
+		}
+		if o := byID[en.OfferingId]; o != nil && overlap(o, out.Offering) {
+			out.ClashWith = append(out.ClashWith, &epochsv1.Clash{EnrolmentId: en.Id, Title: title(o)})
+		}
+	}
+	if out.Rules, err = s.rulesFor(ctx, student, moduleID, e, catalog.Day(now)); err != nil {
+		return nil, s.done("evaluating the rules", err)
+	}
+	return out, nil
+}
+
+// rulesFor lists the rules of the module and whether the student meets each. A grade range is judged
+// by her grade today; a prerequisite is met by a confirmed enrolment in the module in an earlier epoch;
+// *Nur nach Absprache* is never met by itself. No rule blocks an enrolment.
+func (s *Service) rulesFor(ctx context.Context, studentID, moduleID string, e catalog.Epoch, today time.Time) ([]*epochsv1.RuleCheck, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT r.kind, coalesce(r.grade_from, 0)::integer, coalesce(r.grade_to, 0)::integer,
+		       coalesce(r.requires_module_id::text, ''), coalesce(q.title, ''), coalesce(q.code, ''),
+		       CASE r.kind
+		         WHEN 'GRADE_RANGE' THEN coalesce((SELECT se.grade BETWEEN r.grade_from AND r.grade_to FROM student_enrollments se
+		                                           WHERE se.student_id = $1::uuid AND se.active_period @> $3::date LIMIT 1), false)
+		         WHEN 'PREREQUISITE' THEN EXISTS (
+		              SELECT 1 FROM enrolments en
+		              JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		              JOIN module_offerings mo ON mo.offering_id = en.offering_id
+		              JOIN epochs pe ON pe.epoch_id = mo.epoch_id
+		              WHERE pl.student_id = $1::uuid AND mo.module_id = r.requires_module_id AND en.status = 'CONFIRMED'
+		                AND upper(pe.active_period) <= lower((SELECT active_period FROM epochs WHERE epoch_id = $2::uuid)))
+		         ELSE false END
+		FROM module_rules r LEFT JOIN modules q ON q.module_id = r.requires_module_id
+		WHERE r.module_id = $4::uuid
+		ORDER BY CASE r.kind WHEN 'GRADE_RANGE' THEN 0 WHEN 'PREREQUISITE' THEN 1 ELSE 2 END, lower(q.title), q.code`,
+		studentID, e.ID, today.Format(time.DateOnly), moduleID)
+	if err != nil {
+		return nil, err
+	}
+	kinds := map[string]epochsv1.RuleKind{
+		"GRADE_RANGE": epochsv1.RuleKind_RULE_KIND_GRADE_RANGE, "PREREQUISITE": epochsv1.RuleKind_RULE_KIND_PREREQUISITE,
+		"AGREEMENT": epochsv1.RuleKind_RULE_KIND_AGREEMENT,
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.RuleCheck, error) {
+		var kind string
+		c := &epochsv1.RuleCheck{Rule: &epochsv1.ModuleRule{}}
+		m := c.Rule
+		err := r.Scan(&kind, &m.GradeFrom, &m.GradeTo, &m.RequiredModuleId, &m.RequiredModuleTitle, &m.RequiredModuleCode, &c.Met)
+		m.Kind = kinds[kind]
+		return c, err
+	})
+}

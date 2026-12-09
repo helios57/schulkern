@@ -26,6 +26,7 @@ import {
   toRequest,
 } from './search';
 import { tenths } from './plan';
+import { UndoToast } from './undo-toast';
 
 type Drop = 'subject' | 'day' | 'kind';
 
@@ -66,7 +67,7 @@ interface Card {
  */
 @Component({
   selector: 'sk-browse-page',
-  imports: [Chip, Icon, RouterLink],
+  imports: [Chip, Icon, RouterLink, UndoToast],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +85,8 @@ export class BrowsePage {
   protected readonly notStudent = signal(false);
   protected readonly error = signal(false);
   protected readonly busy = signal(false);
+  /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
+  protected readonly removed = signal<{ id: string; title: string } | undefined>(undefined);
   /** The filter whose options are open. */
   protected readonly open = signal<Drop | ''>('');
   /** The text as typed; the address follows with every keystroke. */
@@ -305,12 +308,28 @@ export class BrowsePage {
 
   protected async act(c: Card): Promise<void> {
     if (this.busy()) return;
-    await this.change(() => this.api.enrol(crypto.randomUUID(), c.hit.offering!.id, c.replaces));
+    await this.change(async () => {
+      await this.api.enrol(crypto.randomUUID(), c.hit.offering!.id, c.replaces);
+      this.removed.set(undefined);
+    });
   }
 
   protected async remove(c: Card): Promise<void> {
     if (this.busy() || !this.canPick()) return;
-    await this.change(() => this.api.withdraw(crypto.randomUUID(), c.enrolmentId));
+    await this.change(async () => {
+      await this.api.withdraw(crypto.randomUUID(), c.enrolmentId);
+      this.removed.set({ id: c.hit.offering!.id, title: c.title });
+    });
+  }
+
+  /** *Rückgängig*: picks the removed offering again. */
+  protected async undo(): Promise<void> {
+    const gone = this.removed();
+    if (!gone || this.busy() || !this.canPick()) return;
+    await this.change(async () => {
+      await this.api.enrol(crypto.randomUUID(), gone.id, '');
+      this.removed.set(undefined);
+    });
   }
 
   private async change(call: () => Promise<unknown>): Promise<void> {

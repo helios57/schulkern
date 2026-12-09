@@ -103,42 +103,54 @@
         } @else {
           <div role="radiogroup" class="sk-pl-group" [attr.aria-label]="cellLabel(x.weekday, x.cell)">
             @for (o of options(x.cell); track o.offering.id) {
-              <button
-                type="button"
-                role="radio"
-                class="sk-row sk-pl-option"
-                [attr.aria-checked]="o.on"
-                [attr.aria-disabled]="canPick() ? null : 'true'"
-                (click)="pick(x.cell, o.offering)"
-                data-e2e="plan.option"
-                [attr.data-offering]="o.offering.id"
-              >
-                <span class="sk-pl-dot" aria-hidden="true"></span>
-                <span class="sk-pl-text">
-                  <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.option.title">{{ o.title }}</span>
-                  @if (o.topic) {
-                    <span class="sk-xs">{{ o.topic }}</span>
-                  }
-                  <span class="sk-xs sk-muted" data-e2e="plan.option.meta">{{ o.meta }}</span>
-                  @if (o.offering.subjectName) {
-                    <span
-                      class="sk-subj sk-xs sk-pl-subject"
-                      [attr.data-colour]="o.offering.subjectColour || null"
-                      data-e2e="plan.option.subject"
-                      >{{ o.offering.subjectName }}</span
-                    >
-                  }
-                  @if (o.chip; as chip) {
-                    <span skChip [tone]="chip.tone" class="sk-pl-chip" data-e2e="plan.option.chip"
-                      ><sk-icon name="clock" />{{ i18n.t(chip.key) }}</span
-                    >
-                  }
-                  @if (o.limit) {
-                    <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.limit">{{ o.limit }}</span>
-                  }
-                </span>
-              </button>
+              <div class="sk-pl-optrow">
+                <button
+                  type="button"
+                  role="radio"
+                  class="sk-row sk-pl-option"
+                  [attr.aria-checked]="o.on"
+                  [attr.aria-disabled]="canPick() ? null : 'true'"
+                  (click)="pick(x.cell, o.offering)"
+                  data-e2e="plan.option"
+                  [attr.data-offering]="o.offering.id"
+                >
+                  <span class="sk-pl-dot" aria-hidden="true"></span>
+                  <span class="sk-pl-text">
+                    <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.option.title">{{ o.title }}</span>
+                    @if (o.topic) {
+                      <span class="sk-xs">{{ o.topic }}</span>
+                    }
+                    <span class="sk-xs sk-muted" data-e2e="plan.option.meta">{{ o.meta }}</span>
+                    @if (o.offering.subjectName) {
+                      <span
+                        class="sk-subj sk-xs sk-pl-subject"
+                        [attr.data-colour]="o.offering.subjectColour || null"
+                        data-e2e="plan.option.subject"
+                        >{{ o.offering.subjectName }}</span
+                      >
+                    }
+                    @if (o.chip; as chip) {
+                      <span skChip [tone]="chip.tone" class="sk-pl-chip" data-e2e="plan.option.chip"
+                        ><sk-icon name="clock" />{{ i18n.t(chip.key) }}</span
+                      >
+                    }
+                    @if (o.limit) {
+                      <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.limit">{{ o.limit }}</span>
+                    }
+                  </span>
+                </button>
+                @if (o.info) {
+                  <a
+                    [routerLink]="['/plan/offerings', o.offering.id]"
+                    class="sk-btn sk-btn--ghost sk-btn--icon sk-pl-info"
+                    [attr.aria-label]="i18n.t('plan.info.link', { title: o.title })"
+                    data-e2e="plan.option.info"
+                    ><sk-icon name="info"
+                  /></a>
+                }
+              </div>
             }
+
             @if (!x.cell.covered) {
               <button
                 type="button"
@@ -160,4 +172,8 @@
       </div>
     }
   </section>
+
+  @if (removed(); as r) {
+    <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />
+  }
 }

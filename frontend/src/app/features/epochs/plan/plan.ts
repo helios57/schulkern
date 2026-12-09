@@ -114,3 +114,8 @@ export function weekdayOf(year: number, month: number, day: number): number {
   const d = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return d >= 1 && d <= 5 ? d : 0;
 }
+
+/** The module title with its group: "Geografie: Alpen · G2". */
+export function offeringTitle(o: Offering): string {
+  return o.fields?.groupLabel ? `${o.moduleTitle} · ${o.fields.groupLabel}` : o.moduleTitle;
+}

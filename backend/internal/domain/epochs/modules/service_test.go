@@ -308,3 +308,34 @@ func TestModules_texts(t *testing.T) {
 		t.Errorf("a new module with texts: %v %v", created, err)
 	}
 }
+
+// UJ-14.S2 UJ-14.S20: a change of a module's texts or rules writes the live event of each of its
+// released offerings (the offering page of a student shows them), and none for a draft.
+func TestModules_liveEvent(t *testing.T) {
+	s := newSite(t)
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt II'`))
+	id := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt II'`)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	for _, status := range []string{"RELEASED", "DRAFT"} {
+		if _, err := s.pool.Exec(context.Background(), `
+			INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, CASE WHEN $3 = 'DRAFT' THEN NULL ELSE now() END, now(), now())`, id, epoch, status); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events := func() string {
+		return s.id(`SELECT count(*)::text FROM domain_events WHERE type = 'schulkern.epochs.v1.OfferingChanged'`)
+	}
+	before := events()
+	if _, err := s.svc.UpdateModule(lukas, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: id, Fields: &epochsv1.ModuleFields{
+		Title: "Holzwerkstatt II", SubjectId: s.subject("Werken"), Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED, WorkloadTenths: 30, Description: "Neu."}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SetModuleRules(lukas, &epochsv1.SetModuleRulesRequest{IdempotencyKey: key(), ModuleId: id,
+		Rules: []*epochsv1.ModuleRule{{Kind: epochsv1.RuleKind_RULE_KIND_AGREEMENT}}}); err != nil {
+		t.Fatal(err)
+	}
+	if after := events(); s.id(`SELECT ($1::int + 2)::text`, before) != after {
+		t.Fatalf("events %s -> %s, want two more (one released offering, two changes)", before, after)
+	}
+}

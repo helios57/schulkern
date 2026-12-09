@@ -38,6 +38,9 @@ const ICONS = {
   error: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM9 9l6 6M15 9l-6 6',
   send: 'M4 12l16-8-6 16-3-7z',
   calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
+  up: 'M12 19V5M6 11l6-6 6 6',
+  down: 'M12 5v14M6 13l6 6 6-6',
+  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5M12 8v.5',
 } as const;
 
 export type IconName = keyof typeof ICONS;

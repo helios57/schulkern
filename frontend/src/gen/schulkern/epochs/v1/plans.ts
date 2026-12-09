@@ -7,8 +7,8 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Epoch } from "./catalog";
-import { ModuleKind, moduleKindFromJSON, moduleKindToJSON } from "./modules";
-import { Offering } from "./offerings";
+import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
+import { Offering, ProgrammeWeek } from "./offerings";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -20,7 +20,8 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * released offering of an epoch by time window, the plan holds the student's enrolments, Enrol picks one
  * offering for a window (swapping the choice it replaces), Withdraw removes an enrolment inside the
  * enrolment window, SearchOfferings is the search list (slice 2B.2; UJ-15.S5, S6, S7, S8, E8,
- * UJ-14.S7, E23): every released offering that matches the text and the filters. Warnings, decisions, places and the draw, the trial and submitting join with their
+ * UJ-14.S7, E23): every released offering that matches the text and the filters, GetOfferingInfo is
+ * the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo). Warnings, decisions, places and the draw, the trial and submitting join with their
  * slices.
  */
 
@@ -269,6 +270,46 @@ export interface SearchOfferingsResponse {
   total: number;
   /** The names of the subjects of the released offerings, for the Fach filter. */
   subjects: string[];
+  plan: Plan | undefined;
+}
+
+export interface GetOfferingInfoRequest {
+  /** Empty for the caller's own. */
+  studentId: string;
+  offeringId: string;
+}
+
+/** A rule of the module and whether the student meets it (a hint only: no rule blocks an enrolment). */
+export interface RuleCheck {
+  rule: ModuleRule | undefined;
+  met: boolean;
+}
+
+export interface GetOfferingInfoResponse {
+  epoch:
+    | Epoch
+    | undefined;
+  /**
+   * The released offering with its fields, teachers, subject, colour and the confirmed and requested
+   * students; room_name is filled.
+   */
+  offering:
+    | Offering
+    | undefined;
+  /** The module's texts; the three optional ones are empty when the teacher wrote nothing. */
+  description: string;
+  completionCriteria: string;
+  learningGoals: string[];
+  additionalInfo: string;
+  /** The weeks of the week programme that have a text, in order; current marks the week of today. */
+  weeks: ProgrammeWeek[];
+  rules: RuleCheck[];
+  /** The student's active enrolment in this offering; unset without one. */
+  enrolment:
+    | Enrolment
+    | undefined;
+  /** The choices of the plan that hold a window of this offering (the offering itself aside). */
+  clashWith: Clash[];
   plan: Plan | undefined;
 }
 
@@ -2078,6 +2119,447 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
   },
 };
 
+function createBaseGetOfferingInfoRequest(): GetOfferingInfoRequest {
+  return { studentId: "", offeringId: "" };
+}
+
+export const GetOfferingInfoRequest: MessageFns<GetOfferingInfoRequest> = {
+  encode(message: GetOfferingInfoRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetOfferingInfoRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetOfferingInfoRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetOfferingInfoRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetOfferingInfoRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetOfferingInfoRequest>): GetOfferingInfoRequest {
+    return GetOfferingInfoRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetOfferingInfoRequest>): GetOfferingInfoRequest {
+    const message = createBaseGetOfferingInfoRequest();
+    message.studentId = object.studentId ?? "";
+    message.offeringId = object.offeringId ?? "";
+    return message;
+  },
+};
+
+function createBaseRuleCheck(): RuleCheck {
+  return { rule: undefined, met: false };
+}
+
+export const RuleCheck: MessageFns<RuleCheck> = {
+  encode(message: RuleCheck, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rule !== undefined) {
+      ModuleRule.encode(message.rule, writer.uint32(10).fork()).join();
+    }
+    if (message.met !== false) {
+      writer.uint32(16).bool(message.met);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RuleCheck {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRuleCheck();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rule = ModuleRule.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.met = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RuleCheck {
+    return {
+      rule: isSet(object.rule) ? ModuleRule.fromJSON(object.rule) : undefined,
+      met: isSet(object.met) ? globalThis.Boolean(object.met) : false,
+    };
+  },
+
+  toJSON(message: RuleCheck): unknown {
+    const obj: any = {};
+    if (message.rule !== undefined) {
+      obj.rule = ModuleRule.toJSON(message.rule);
+    }
+    if (message.met !== false) {
+      obj.met = message.met;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RuleCheck>): RuleCheck {
+    return RuleCheck.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RuleCheck>): RuleCheck {
+    const message = createBaseRuleCheck();
+    message.rule = (object.rule !== undefined && object.rule !== null)
+      ? ModuleRule.fromPartial(object.rule)
+      : undefined;
+    message.met = object.met ?? false;
+    return message;
+  },
+};
+
+function createBaseGetOfferingInfoResponse(): GetOfferingInfoResponse {
+  return {
+    epoch: undefined,
+    offering: undefined,
+    description: "",
+    completionCriteria: "",
+    learningGoals: [],
+    additionalInfo: "",
+    weeks: [],
+    rules: [],
+    enrolment: undefined,
+    clashWith: [],
+    plan: undefined,
+  };
+}
+
+export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
+  encode(message: GetOfferingInfoResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epoch !== undefined) {
+      Epoch.encode(message.epoch, writer.uint32(10).fork()).join();
+    }
+    if (message.offering !== undefined) {
+      Offering.encode(message.offering, writer.uint32(18).fork()).join();
+    }
+    if (message.description !== "") {
+      writer.uint32(26).string(message.description);
+    }
+    if (message.completionCriteria !== "") {
+      writer.uint32(34).string(message.completionCriteria);
+    }
+    for (const v of message.learningGoals) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.additionalInfo !== "") {
+      writer.uint32(50).string(message.additionalInfo);
+    }
+    for (const v of message.weeks) {
+      ProgrammeWeek.encode(v!, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.rules) {
+      RuleCheck.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.enrolment !== undefined) {
+      Enrolment.encode(message.enrolment, writer.uint32(74).fork()).join();
+    }
+    for (const v of message.clashWith) {
+      Clash.encode(v!, writer.uint32(82).fork()).join();
+    }
+    if (message.plan !== undefined) {
+      Plan.encode(message.plan, writer.uint32(90).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetOfferingInfoResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetOfferingInfoResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.epoch = Epoch.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offering = Offering.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.description = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.completionCriteria = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.learningGoals.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.additionalInfo = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.weeks.push(ProgrammeWeek.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.rules.push(RuleCheck.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.enrolment = Enrolment.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.clashWith.push(Clash.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.plan = Plan.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetOfferingInfoResponse {
+    return {
+      epoch: isSet(object.epoch) ? Epoch.fromJSON(object.epoch) : undefined,
+      offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
+      description: isSet(object.description) ? globalThis.String(object.description) : "",
+      completionCriteria: isSet(object.completionCriteria)
+        ? globalThis.String(object.completionCriteria)
+        : isSet(object.completion_criteria)
+        ? globalThis.String(object.completion_criteria)
+        : "",
+      learningGoals: globalThis.Array.isArray(object?.learningGoals)
+        ? object.learningGoals.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.learning_goals)
+        ? object.learning_goals.map((e: any) => globalThis.String(e))
+        : [],
+      additionalInfo: isSet(object.additionalInfo)
+        ? globalThis.String(object.additionalInfo)
+        : isSet(object.additional_info)
+        ? globalThis.String(object.additional_info)
+        : "",
+      weeks: globalThis.Array.isArray(object?.weeks) ? object.weeks.map((e: any) => ProgrammeWeek.fromJSON(e)) : [],
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => RuleCheck.fromJSON(e)) : [],
+      enrolment: isSet(object.enrolment) ? Enrolment.fromJSON(object.enrolment) : undefined,
+      clashWith: globalThis.Array.isArray(object?.clashWith)
+        ? object.clashWith.map((e: any) => Clash.fromJSON(e))
+        : globalThis.Array.isArray(object?.clash_with)
+        ? object.clash_with.map((e: any) => Clash.fromJSON(e))
+        : [],
+      plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+    };
+  },
+
+  toJSON(message: GetOfferingInfoResponse): unknown {
+    const obj: any = {};
+    if (message.epoch !== undefined) {
+      obj.epoch = Epoch.toJSON(message.epoch);
+    }
+    if (message.offering !== undefined) {
+      obj.offering = Offering.toJSON(message.offering);
+    }
+    if (message.description !== "") {
+      obj.description = message.description;
+    }
+    if (message.completionCriteria !== "") {
+      obj.completionCriteria = message.completionCriteria;
+    }
+    if (message.learningGoals?.length) {
+      obj.learningGoals = message.learningGoals;
+    }
+    if (message.additionalInfo !== "") {
+      obj.additionalInfo = message.additionalInfo;
+    }
+    if (message.weeks?.length) {
+      obj.weeks = message.weeks.map((e) => ProgrammeWeek.toJSON(e));
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => RuleCheck.toJSON(e));
+    }
+    if (message.enrolment !== undefined) {
+      obj.enrolment = Enrolment.toJSON(message.enrolment);
+    }
+    if (message.clashWith?.length) {
+      obj.clashWith = message.clashWith.map((e) => Clash.toJSON(e));
+    }
+    if (message.plan !== undefined) {
+      obj.plan = Plan.toJSON(message.plan);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetOfferingInfoResponse>): GetOfferingInfoResponse {
+    return GetOfferingInfoResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetOfferingInfoResponse>): GetOfferingInfoResponse {
+    const message = createBaseGetOfferingInfoResponse();
+    message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
+    message.offering = (object.offering !== undefined && object.offering !== null)
+      ? Offering.fromPartial(object.offering)
+      : undefined;
+    message.description = object.description ?? "";
+    message.completionCriteria = object.completionCriteria ?? "";
+    message.learningGoals = object.learningGoals?.map((e) => e) || [];
+    message.additionalInfo = object.additionalInfo ?? "";
+    message.weeks = object.weeks?.map((e) => ProgrammeWeek.fromPartial(e)) || [];
+    message.rules = object.rules?.map((e) => RuleCheck.fromPartial(e)) || [];
+    message.enrolment = (object.enrolment !== undefined && object.enrolment !== null)
+      ? Enrolment.fromPartial(object.enrolment)
+      : undefined;
+    message.clashWith = object.clashWith?.map((e) => Clash.fromPartial(e)) || [];
+    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    return message;
+  },
+};
+
 /**
  * The epoch plan of a student and the enrolments in it. Authorization row: "Epoch plan: build and
  * submit" (PROFILES §3): a student plans her own epoch; the other roles of the row follow with their
@@ -2148,6 +2630,19 @@ export const PlanServiceDefinition = {
       requestType: SearchOfferingsRequest as typeof SearchOfferingsRequest,
       requestStream: false,
       responseType: SearchOfferingsResponse as typeof SearchOfferingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The offering page (board OfferingInfo): the module's texts, the topic, the week programme (only
+     * weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.
+     * NOT_FOUND for an offering the student may not see (a draft, a cancelled one).
+     */
+    getOfferingInfo: {
+      name: "GetOfferingInfo",
+      requestType: GetOfferingInfoRequest as typeof GetOfferingInfoRequest,
+      requestStream: false,
+      responseType: GetOfferingInfoResponse as typeof GetOfferingInfoResponse,
       responseStream: false,
       options: {},
     },

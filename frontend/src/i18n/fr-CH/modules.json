@@ -179,6 +179,8 @@
   "form.goal": "Objectif {n}",
   "form.goal.error": "200 caractères au maximum.",
   "form.goal.remove": "Retirer l'objectif {n}",
+  "form.goal.up": "Objectif d'apprentissage {n} vers le haut",
+  "form.goal.down": "Objectif d'apprentissage {n} vers le bas",
   "form.goal.add": "Ajouter un objectif",
   "form.goals.full": "15 objectifs au maximum.",
   "form.goals.help": "Des phrases courtes du point de vue des élèves, 200 caractères au maximum. L'ordre vaut sur la page du module et sur la feuille de validation.",

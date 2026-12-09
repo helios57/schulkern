@@ -223,6 +223,12 @@
   gap: 6px;
 }
 
+.sk-br-link {
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
 .sk-br-title {
   font-size: var(--sk-fs-lg);
   min-width: 0;
@@ -255,4 +261,143 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px 8px;
+}
+
+/* The offering page (slice 2B.3, board OfferingInfo): details left, places and the action right from 900 px. */
+.sk-oi-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sk-oi-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.sk-oi-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.sk-oi-main,
+.sk-oi-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-oi-goals {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sk-oi-week {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-oi-weekhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.sk-oi-weekrows {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 12px;
+}
+
+.sk-oi-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-oi-rules li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.sk-oi-big {
+  font-size: var(--sk-fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sk-oi-act {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .sk-oi-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+/* The toast after a removal: pinned to the bottom of the page, centred. */
+.sk-pl-undo {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+}
+
+.sk-pl-undo-toast {
+  padding: 2px 6px 2px 14px;
+}
+
+.sk-pl-undo-act {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The way to the offering page: the link beside a choice of the planner. */
+.sk-pl-optrow {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.sk-pl-optrow > .sk-pl-option {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.sk-pl-info {
+  flex: none;
+  width: 36px;
+  min-height: 44px;
+  height: auto;
 }

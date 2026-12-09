@@ -88,6 +88,15 @@ func programme(ctx context.Context, db querier, offeringID, epochID string, toda
 	return out, nil
 }
 
+// Programme is the week programme of an offering as of a Zurich calendar day, for the offering page of
+// a student (slice 2B.3): every school week of the epoch with its texts, empty ones too.
+func Programme(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, offeringID, epochID string, today time.Time) ([]*epochsv1.ProgrammeWeek, error) {
+	return programme(ctx, db, offeringID, epochID, today)
+}
+
 // GetWeekProgramme returns the week programme of an offering the caller may see.
 func (s *Service) GetWeekProgramme(ctx context.Context, req *epochsv1.GetWeekProgrammeRequest) (*epochsv1.GetWeekProgrammeResponse, error) {
 	p, err := principal(ctx)

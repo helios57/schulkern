@@ -124,7 +124,11 @@
       <ul class="sk-br-list">
         @for (c of cards(); track c.hit.offering!.id) {
           <li class="sk-card sk-br-card" data-e2e="browse.card" [attr.data-offering]="c.hit.offering!.id">
-            <div class="sk-br-info">
+            <a
+              class="sk-br-info sk-br-link"
+              [routerLink]="['/plan/offerings', c.hit.offering!.id]"
+              data-e2e="browse.card.info"
+            >
               <h2 class="sk-h3 sk-br-title" lang="de" data-e2e="browse.card.title">{{ c.title }}</h2>
               @if (c.topic) {
                 <span class="sk-sm" data-e2e="browse.card.topic"
@@ -151,7 +155,7 @@
                 <span data-e2e="browse.card.teacher">{{ c.teacher }}</span></span
               >
               <span class="sk-sm sk-muted sk-num" data-e2e="browse.card.places">{{ c.places }}</span>
-            </div>
+            </a>
 
             @if (c.clash) {
               <div class="sk-xs sk-br-clash" data-e2e="browse.card.clash">
@@ -207,4 +211,8 @@
       </div>
     }
   </section>
+}
+
+@if (removed(); as r) {
+  <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />
 }
