@@ -271,5 +271,7 @@
   "offer.personal.none": "For everyone",
   "offer.personal.clear": "Offer to everyone",
   "offer.personal.for": "Only for {name}",
-  "offer.preRelease": "The offering becomes visible when released; students can enrol once the window opens."
+  "offer.preRelease": "The offering becomes visible when released; students can enrol once the window opens.",
+  "offer.waiting.one": "1 is waiting for a decision",
+  "offer.waiting.many": "{n} are waiting for a decision"
 }

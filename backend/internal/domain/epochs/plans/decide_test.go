@@ -128,6 +128,11 @@ func TestDecideEnrolment_acceptAndReject(t *testing.T) {
 	if w.notices(w.studentUser, plans.KindEnrolmentRejected) != 1 || w.notices(w.coach, plans.KindEnrolmentRejected) != 0 {
 		t.Fatal("the rejection notices")
 	}
+	// One audit row for the decision (REQ-CUST-GOV-015), not one per tap: who, the offering and the comment.
+	if w.auditRows("ENROLMENT_REJECTED") != 1 || w.auditRows("ENROLMENT_ACCEPTED") != 0 ||
+		w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'ENROLMENT_REJECTED' AND after_value = 'Töpfern' AND reason = 'nächstes Jahr' AND actor_user_id = $1::uuid`, w.coach) != 1 {
+		t.Fatal("the audit row of the rejection")
+	}
 	plan, err := w.svc.GetPlan(w.as(w.studentUser), &epochsv1.GetPlanRequest{})
 	if err != nil || len(plan.Plan.Enrolments) != 0 || len(plan.Plan.Rejected) != 1 || plan.Plan.Rejected[0].DecisionComment != "nächstes Jahr" {
 		t.Fatalf("the plan: %v %v", plan, err)
@@ -159,6 +164,9 @@ func TestDecideEnrolment_places(t *testing.T) {
 	}
 	if w.notices(people[0], plans.KindEnrolmentAccepted) != 1 {
 		t.Fatal("the acceptance notice")
+	}
+	if w.auditRows("ENROLMENT_ACCEPTED") != 1 {
+		t.Fatal("the audit row of the acceptance")
 	}
 
 	// After the draw a free place is taken, a full offering waitlists at the end (UJ-16.E3).

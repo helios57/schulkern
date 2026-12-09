@@ -271,5 +271,7 @@
   "offer.personal.none": "Pour tous",
   "offer.personal.clear": "Offrir à tous",
   "offer.personal.for": "Seulement pour {name}",
-  "offer.preRelease": "L'offre devient visible à la publication ; on peut s'y inscrire dès l'ouverture de la période."
+  "offer.preRelease": "L'offre devient visible à la publication ; on peut s'y inscrire dès l'ouverture de la période.",
+  "offer.waiting.one": "1 attend une décision",
+  "offer.waiting.many": "{n} attendent une décision"
 }

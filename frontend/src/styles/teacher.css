@@ -62,6 +62,17 @@
   grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
 }
 
+/* A phone: the name has a line of its own, the class, the coach and the chip share the next ones, so a chip never pushes the page sideways. */
+@media (max-width: 719px) {
+  .sk-tk-row--people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sk-tk-row--people > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .sk-tk-row-title {
   grid-column: 1 / -1;
 }

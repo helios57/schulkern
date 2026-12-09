@@ -271,5 +271,7 @@
   "offer.personal.none": "Für alle",
   "offer.personal.clear": "Für alle anbieten",
   "offer.personal.for": "Nur für {name}",
-  "offer.preRelease": "Sichtbar wird das Angebot mit der Freigabe; einschreiben kann man sich, sobald das Fenster öffnet."
+  "offer.preRelease": "Sichtbar wird das Angebot mit der Freigabe; einschreiben kann man sich, sobald das Fenster öffnet.",
+  "offer.waiting.one": "1 wartet auf Entscheid",
+  "offer.waiting.many": "{n} warten auf Entscheid"
 }

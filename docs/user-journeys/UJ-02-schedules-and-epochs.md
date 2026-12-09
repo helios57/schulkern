@@ -100,8 +100,8 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 2. **Expected:** `WITHDRAWN` shows live for both; the request leaves `UP-09`'s queue; the schedule is unchanged.
 
 ### `UJ-02.S15` — A Limited Offering with Enough Places Needs No Lottery
-1. **Action:** *Holzwerkstatt II* has 11 requests for 12 places when the window closes (`clock.Clock`) (screens: `Enrolments`, `TeacherModule`).
-2. **Expected:** All 11 are `CONFIRMED` at window close (*Reicht für alle*), without a lottery order; `UP-04`'s participant list shows *"11 von 12"*. The twelfth place stays free and goes to the next accepted enrolment (`UJ-02.E6`).
+1. **Action:** *Holzwerkstatt II* has 11 requests for 12 places; the overview reads *Reicht für alle* (*11 / 12*) before the window closes (`clock.Clock`) (screens: `Enrolments`, `TeacherModule`).
+2. **Expected:** All 11 are `CONFIRMED` at window close and nobody is on the waitlist (the overview reads *"11 Plätze vergeben · 0 auf der Warteliste"*); `UP-04`'s participant list shows *"11 von 12"*. The twelfth place stays free and goes to the next accepted enrolment (`UJ-02.E6`).
 
 ### `UJ-02.S16` — Waitlisted Students Move to Their Alternative; Everyone Learns the Result
 1. **Action:** The 3 students waitlisted in `UJ-02.S9` each named the alternative *Töpfern* (no maximum). Olivia Nyffeler, one of them, and Valentin Sigrist, one of the 8 confirmed, have their planner open (screens: `Planner`, `Notifications`, `OfferingDetail`).

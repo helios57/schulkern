@@ -11,6 +11,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
 import { ModulesApi } from './modules.api';
+import { TeacherApi } from './teacher.api';
 import { ruleCount, rulesLine } from './rules';
 import { droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
 
@@ -26,7 +27,8 @@ const NO_SUBJECT = '-';
  * cancelled one, and *Aus Epoche n übernehmen* or *Mit anderer Zeit anbieten* from the latest
  * earlier epoch, UJ-14.S10), and *Alle Module der Schule* to look
  * up, searched by title or code and filtered by subject and kind. Only the author (and the school
- * admin) has the edit action.
+ * admin) has the edit action. A released offering shows its requests against its places and how many
+ * enrolments wait for the caller's decision, live (slice 2C.10, UJ-14.S19), and leads to its participants.
  */
 @Component({
   selector: 'sk-modules-page',
@@ -38,6 +40,7 @@ const NO_SUBJECT = '-';
 export class ModulesPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
+  private readonly teacher = inject(TeacherApi);
   private readonly router = inject(Router);
 
   protected readonly kinds = KINDS;
@@ -97,6 +100,10 @@ export class ModulesPage {
   protected readonly summaryText = (o: Offering) => summaryText(this.i18n, o);
   protected readonly draft = OfferingStatus.OFFERING_STATUS_DRAFT;
   protected readonly cancelled = OfferingStatus.OFFERING_STATUS_CANCELLED;
+
+  /** The released offerings' requests and the enrolments waiting for a decision, by offering (UJ-14.S19). */
+  private readonly counts = signal<ReadonlyMap<string, { places: string; waiting: string }>>(new Map());
+  protected readonly countsOf = (o: Offering) => this.counts().get(o.id);
 
   /** The line after a copy or a release on a card (slice 2A.6). */
   protected readonly toast = signal('');
@@ -185,6 +192,39 @@ export class ModulesPage {
       void this.loadOfferings();
       if (changed > 0) untracked(() => void this.reloadSchool());
     });
+    // The requests and the waiting enrolments of the next epoch's offerings, again with every plan event.
+    effect(() => {
+      this.teacher.changes();
+      const epoch = this.next()?.id;
+      if (epoch) untracked(() => void this.loadCounts(epoch));
+    });
+  }
+
+  private async loadCounts(epochId: string): Promise<void> {
+    try {
+      const week = await this.teacher.week(epochId);
+      const counts = new Map<string, { places: string; waiting: string }>();
+      for (const o of week.offerings) {
+        const max = o.fields?.maxParticipants ?? 0;
+        const n = o.enrolled + o.requested;
+        const waiting = week.pending.filter((p) => p.offeringId === o.id).length;
+        counts.set(o.id, {
+          places:
+            max === 0
+              ? this.i18n.t('plan.search.places.none', { n: o.enrolled })
+              : n > max
+                ? this.i18n.t('plan.search.places.over', { n, max })
+                : this.i18n.t('plan.search.places.some', { n, max }),
+          waiting:
+            waiting === 0
+              ? ''
+              : this.i18n.t(waiting === 1 ? 'modules.offer.waiting.one' : 'modules.offer.waiting.many', { n: waiting }),
+        });
+      }
+      this.counts.set(counts);
+    } catch (error) {
+      console.warn('the requests did not load', error);
+    }
   }
 
   private async loadOfferings(): Promise<void> {

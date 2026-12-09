@@ -209,6 +209,10 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.removedOnBehalf', { offering: entry.before });
       case 'SUBMITTED_ON_BEHALF':
         return this.i18n.t('people.trail.change.submittedOnBehalf', { epoch: entry.after });
+      case 'ENROLMENT_ACCEPTED':
+        return this.i18n.t('people.trail.change.enrolmentAccepted', { offering: entry.after });
+      case 'ENROLMENT_REJECTED':
+        return this.i18n.t('people.trail.change.enrolmentRejected', { offering: entry.after });
       case 'PLAN_CONFIRMED_OVERRIDE':
         return this.i18n.t('people.trail.change.planConfirmedOverride', {
           total: this.text.decimal(entry.before),

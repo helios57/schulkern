@@ -156,6 +156,15 @@ const (
 	RemovedOnBehalf Action = "REMOVED_ON_BEHALF"
 	// SubmittedOnBehalf: staff submitted a student's plan (field "epoch", after the epoch's number, "2").
 	SubmittedOnBehalf Action = "SUBMITTED_ON_BEHALF"
+
+	// The actions of slice 2C.2 (subject the student, related the offering, field "offering", after the
+	// offering's title, reason the decider's comment).
+
+	// EnrolmentAccepted: the offering's teacher, the coach or the school admin accepted a pending enrolment
+	// (confirmed, requested for the draw or put on the waitlist).
+	EnrolmentAccepted Action = "ENROLMENT_ACCEPTED"
+	// EnrolmentRejected: a pending enrolment was rejected (the comment is required).
+	EnrolmentRejected Action = "ENROLMENT_REJECTED"
 )
 
 // Entry is one row to append.

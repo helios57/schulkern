@@ -68,15 +68,17 @@
                   <span data-e2e="modules.card.rules.text">{{ rulesText(m) }}</span>
                 </div>
               }
-              <a
-                skButton
-                variant="ghost"
-                class="sk-btn--flush sk-self-start"
-                [routerLink]="['/modules', m.id]"
-                [attr.aria-label]="i18n.t('modules.editLabel', { title: m.title })"
-                data-e2e="modules.card.edit"
-                ><sk-icon name="edit" />{{ i18n.t('modules.edit') }}</a
-              >
+              @if (m.editable) {
+                <a
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--flush sk-self-start"
+                  [routerLink]="['/modules', m.id]"
+                  [attr.aria-label]="i18n.t('modules.editLabel', { title: m.title })"
+                  data-e2e="modules.card.edit"
+                  ><sk-icon name="edit" />{{ i18n.t('modules.edit') }}</a
+                >
+              }
             </div>
             @for (o of m.archived ? [] : blocksOf(m); track o.id) {
               <div class="sk-md-block" data-e2e="modules.card.offering">
@@ -112,9 +114,29 @@
                 <div class="sk-xs sk-muted sk-num" data-e2e="modules.card.place">
                   {{ roomText(o) }} · {{ seatsText(o) }}
                 </div>
+                @if (o.status !== draft && o.status !== cancelled && countsOf(o); as c) {
+                  <div class="sk-cluster">
+                    <span class="sk-xs sk-num" data-e2e="modules.card.requested">{{ c.places }}</span>
+                    @if (c.waiting) {
+                      <span skChip tone="warn" data-e2e="modules.card.waiting"
+                        ><sk-icon name="clock" />{{ c.waiting }}</span
+                      >
+                    }
+                  </div>
+                }
                 @if (o.status !== cancelled) {
                   <div class="sk-md-actions">
-                    @if (o.status === draft) {
+                    @if (o.status !== draft) {
+                      <a
+                        skButton
+                        variant="soft"
+                        class="sk-btn--block"
+                        [routerLink]="['/modules/offering', o.id]"
+                        data-e2e="modules.card.people"
+                        ><sk-icon name="people" />{{ i18n.t('epochs.tm.participants') }}</a
+                      >
+                    }
+                    @if (o.status === draft && o.editable) {
                       <button
                         skButton
                         variant="soft"
@@ -127,22 +149,24 @@
                         <sk-icon name="check" />{{ i18n.t('modules.offer.release') }}
                       </button>
                     }
-                    <a
-                      skButton
-                      variant="ghost"
-                      class="sk-btn--block"
-                      [routerLink]="['/modules', m.id, 'offer']"
-                      [queryParams]="{ offering: o.id }"
-                      data-e2e="modules.card.change"
-                      >{{
-                        o.status === draft ? i18n.t('modules.offer.changeDraft') : i18n.t('modules.offer.reopen')
-                      }}</a
-                    >
+                    @if (o.editable) {
+                      <a
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--block"
+                        [routerLink]="['/modules', m.id, 'offer']"
+                        [queryParams]="{ offering: o.id }"
+                        data-e2e="modules.card.change"
+                        >{{
+                          o.status === draft ? i18n.t('modules.offer.changeDraft') : i18n.t('modules.offer.reopen')
+                        }}</a
+                      >
+                    }
                   </div>
                 }
               </div>
             }
-            @if (!m.archived && hasActive(m) && next(); as e) {
+            @if (m.editable && !m.archived && hasActive(m) && next(); as e) {
               <div class="sk-md-actions">
                 <a
                   skButton
@@ -155,7 +179,7 @@
                 >
               </div>
             }
-            @if (!m.archived && !hasActive(m)) {
+            @if (m.editable && !m.archived && !hasActive(m)) {
               @if (previousOf(m); as p) {
                 <div class="sk-md-block" data-e2e="modules.card.previous">
                   <span skChip class="sk-self-start" data-e2e="modules.card.state"

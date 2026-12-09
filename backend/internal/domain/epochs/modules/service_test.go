@@ -116,6 +116,24 @@ func TestModules(t *testing.T) {
 	if editable != 5 {
 		t.Errorf("Lukas may edit %d modules, want his 5", editable)
 	}
+	// A second teacher of an offering has the module in her list (UJ-14.S12), without the right to edit it.
+	simonID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Naturlehre: Wasser'`)
+	holz := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	s.exec(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+		SELECT $1::uuid, epoch_id, 'RELEASED', '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z' FROM epochs ORDER BY epoch_id LIMIT 1`, holz)
+	s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id)
+		SELECT offering_id, $2::uuid FROM module_offerings WHERE module_id = $1::uuid LIMIT 1`, holz, simonID)
+	theirs := must(s.svc.ListMyModules(simon, &epochsv1.ListMyModulesRequest{})).Modules
+	found := false
+	for _, m := range theirs {
+		if m.Id == holz {
+			found = !m.Editable
+		}
+	}
+	if !found {
+		t.Errorf("the second teacher's list lacks the module or may edit it: %v", theirs)
+	}
+	s.exec(`DELETE FROM module_offerings WHERE module_id = $1::uuid`, holz)
 	if got, _ := s.svc.ListMyModules(andrea, &epochsv1.ListMyModulesRequest{}); len(got.GetModules()) != 0 {
 		t.Errorf("the secretary has own modules: %v", got)
 	}

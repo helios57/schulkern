@@ -130,6 +130,12 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'SUBMITTED_ON_BEHALF', after: '2' }))).toBe(
       'people.trail.change.submittedOnBehalf{"epoch":"2"}',
     );
+    expect(text.change(entry({ action: 'ENROLMENT_ACCEPTED', after: 'Chor' }))).toBe(
+      'people.trail.change.enrolmentAccepted{"offering":"Chor"}',
+    );
+    expect(text.change(entry({ action: 'ENROLMENT_REJECTED', after: 'Chor' }))).toBe(
+      'people.trail.change.enrolmentRejected{"offering":"Chor"}',
+    );
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 

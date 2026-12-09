@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -352,6 +353,14 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		var title string
 		if err := tx.QueryRow(ctx, `SELECT m.title || coalesce(' · ' || o.group_label, '') FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 			WHERE o.offering_id = $1::uuid`, offeringID).Scan(&title); err != nil {
+			return err
+		}
+		action := audit.EnrolmentAccepted
+		if next == Rejected {
+			action = audit.EnrolmentRejected
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: action,
+			SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offeringID, Field: "offering", After: title, Reason: comment}); err != nil {
 			return err
 		}
 		if err := s.tellDecision(ctx, tx, p, now, student, offeringID, next, title, comment); err != nil {
