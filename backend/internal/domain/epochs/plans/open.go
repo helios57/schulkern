@@ -39,6 +39,8 @@ func RegisterTopic() {
 	notify.RegisterTopic(KindPlanConfirmed, i18n.NoticeTopicPlan)
 	notify.RegisterTopic(KindPlanReturned, i18n.NoticeTopicPlan)
 	notify.RegisterTopic(KindPlanBand, i18n.NoticeTopicPlan)
+	notify.RegisterTopic(KindPlanReminder, i18n.NoticeTopicPlanReminder)
+	notify.RegisterTopic(KindPlansWaiting, i18n.NoticeTopicPlanReminder)
 }
 
 // OpenJob is the handler of catalog.JobEnrolmentOpen: when the enrolment window of an epoch has

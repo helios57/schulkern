@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { PlanReminder, StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
@@ -10,7 +10,7 @@ import { Icon } from '../../../ui/icon';
 import { ModulesApi } from '../teacher/modules.api';
 import { slotText } from '../teacher/offering-labels';
 import { EnrolmentsApi } from './enrolments.api';
-import { percent, placesState } from './enrolments';
+import { percent, placesState, reminderText } from './enrolments';
 import { STATE_LOOK, rangeText } from './epochs';
 
 /**
@@ -45,6 +45,20 @@ export class EnrolmentsPage {
   protected readonly submitted = signal(0);
   protected readonly without = signal<readonly StudentWithoutPlan[]>([]);
   protected readonly overbooked = signal(0);
+  protected readonly drafts = signal(0);
+  /** The newest reminder of the epoch (UJ-02.S5) and the state of the button. */
+  protected readonly reminder = signal<PlanReminder | undefined>(undefined);
+  protected readonly reminding = signal(false);
+  protected readonly remindFailed = signal(false);
+  /** A key per intent: a repeated click or a retry after a lost answer sends once. */
+  private remindKey = crypto.randomUUID();
+  /** Students a reminder reaches (no plan or a draft) and coaches with submitted plans. */
+  protected readonly toRemind = computed(() => this.without().length + this.drafts());
+  protected readonly canRemind = computed(() => this.toRemind() + this.submitted() > 0);
+  protected readonly reminderLine = computed(() => {
+    const r = this.reminder();
+    return r ? reminderText(this.i18n, r) : this.i18n.t('epochs.enrol.remind.note');
+  });
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
 
@@ -66,12 +80,31 @@ export class EnrolmentsPage {
       this.submitted.set(answer.plansSubmitted);
       this.without.set(answer.withoutPlan);
       this.overbooked.set(answer.overbooked);
+      this.drafts.set(answer.plansDraft);
+      this.reminder.set(answer.reminder);
       this.failed.set(false);
     } catch (error) {
       console.warn('the enrolments did not load', error);
       this.failed.set(true);
     } finally {
       this.loaded.set(true);
+    }
+  }
+
+  /** *Erinnerung an … ohne Plan*: sends the neutral reminder once; the overview notes when. */
+  protected async remind(): Promise<void> {
+    const epoch = this.epoch();
+    if (!epoch || this.reminding()) return;
+    this.reminding.set(true);
+    this.remindFailed.set(false);
+    try {
+      this.reminder.set(await this.api.remind(this.remindKey, epoch.id));
+      this.remindKey = crypto.randomUUID();
+    } catch (error) {
+      console.warn('the reminder was not sent', error);
+      this.remindFailed.set(true);
+    } finally {
+      this.reminding.set(false);
     }
   }
 

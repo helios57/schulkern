@@ -56,6 +56,15 @@ type Service struct {
 	preview Preview
 	// keys seal and open the students' AHV numbers (SCHULKERN_FIELD_KEYS; WithFieldKeys).
 	keys *crypto.Keys
+	// hooks are what the enabled features add to the dashboard and the person page (WithHooks).
+	hooks *Hooks
+}
+
+// WithHooks sets what the enabled features add (the plan standing of the dashboard and the person page,
+// the follow-up of a coach move); the registry is filled while the installation starts.
+func (s *Service) WithHooks(h *Hooks) *Service {
+	s.hooks = h
+	return s
 }
 
 // OnFactsChanged sets what runs after a change of roles, a lock or a guardian's link or rights
@@ -131,6 +140,9 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 		return nil, s.internal("the dashboard")
 	}
 	out := &corev1.GetDashboardResponse{InvitationsOpen: int32(a.InvitationsOpen), NotInvited: int32(a.NotInvited), Undeliverable: int32(a.Undeliverable)}
+	if out.Enrolment, err = s.hooks.enrolment(ctx, s.pool, s.clock.Now()); err != nil {
+		return nil, s.internal("the enrolment card")
+	}
 	if !authz.Allow(subject(p), authz.ActionAuditRead) {
 		return out, nil
 	}
@@ -214,7 +226,13 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			})
 		}
 	}
-	return &corev1.GetPersonResponse{Person: out}, nil
+	resp := &corev1.GetPersonResponse{Person: out}
+	if p.Kind == KindStudent {
+		if resp.Plan, err = s.hooks.plan(ctx, s.pool, s.clock.Now(), p.ID); err != nil {
+			return nil, s.internal("the plan standing")
+		}
+	}
+	return resp, nil
 }
 
 // ListClasses returns the classes of the current year and the teachers.

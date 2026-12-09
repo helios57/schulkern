@@ -48,6 +48,35 @@ export interface GetEnrolmentOverviewResponse {
    * limited offerings listed.
    */
   overbooked: number;
+  /** The newest reminder of the epoch (UJ-02.S5); unset until one went out. */
+  reminder:
+    | PlanReminder
+    | undefined;
+  /** The plans that hold enrolments and are still a draft: with without_plan the students a reminder reaches. */
+  plansDraft: number;
+}
+
+/** A reminder of the plans that are missing: when it went out and how many it reached. */
+export interface PlanReminder {
+  /** The day and "HH:MM" in Europe/Zurich. */
+  sentOn: LocalDate | undefined;
+  sentAt: string;
+  sentByName: string;
+  /** Students without a plan or with a draft, told through their own account and their guardians. */
+  students: number;
+  /** Coaches told that submitted plans wait. */
+  coaches: number;
+}
+
+export interface SendPlanReminderRequest {
+  /** A UUID per click: a repeated click or a retry sends once. */
+  idempotencyKey: string;
+  /** Empty: the epoch the overview lists first. */
+  epochId: string;
+}
+
+export interface SendPlanReminderResponse {
+  reminder: PlanReminder | undefined;
 }
 
 /** A student without a plan, with class and coach. */
@@ -218,6 +247,8 @@ function createBaseGetEnrolmentOverviewResponse(): GetEnrolmentOverviewResponse 
     plansSubmitted: 0,
     withoutPlan: [],
     overbooked: 0,
+    reminder: undefined,
+    plansDraft: 0,
   };
 }
 
@@ -243,6 +274,12 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     }
     if (message.overbooked !== 0) {
       writer.uint32(56).int32(message.overbooked);
+    }
+    if (message.reminder !== undefined) {
+      PlanReminder.encode(message.reminder, writer.uint32(66).fork()).join();
+    }
+    if (message.plansDraft !== 0) {
+      writer.uint32(72).int32(message.plansDraft);
     }
     return writer;
   },
@@ -316,6 +353,22 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
             message.overbooked = reader.int32();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.reminder = PlanReminder.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.plansDraft = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -355,6 +408,12 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
         ? object.without_plan.map((e: any) => StudentWithoutPlan.fromJSON(e))
         : [],
       overbooked: isSet(object.overbooked) ? globalThis.Number(object.overbooked) : 0,
+      reminder: isSet(object.reminder) ? PlanReminder.fromJSON(object.reminder) : undefined,
+      plansDraft: isSet(object.plansDraft)
+        ? globalThis.Number(object.plansDraft)
+        : isSet(object.plans_draft)
+        ? globalThis.Number(object.plans_draft)
+        : 0,
     };
   },
 
@@ -381,6 +440,12 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     if (message.overbooked !== 0) {
       obj.overbooked = Math.round(message.overbooked);
     }
+    if (message.reminder !== undefined) {
+      obj.reminder = PlanReminder.toJSON(message.reminder);
+    }
+    if (message.plansDraft !== 0) {
+      obj.plansDraft = Math.round(message.plansDraft);
+    }
     return obj;
   },
 
@@ -396,6 +461,319 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     message.plansSubmitted = object.plansSubmitted ?? 0;
     message.withoutPlan = object.withoutPlan?.map((e) => StudentWithoutPlan.fromPartial(e)) || [];
     message.overbooked = object.overbooked ?? 0;
+    message.reminder = (object.reminder !== undefined && object.reminder !== null)
+      ? PlanReminder.fromPartial(object.reminder)
+      : undefined;
+    message.plansDraft = object.plansDraft ?? 0;
+    return message;
+  },
+};
+
+function createBasePlanReminder(): PlanReminder {
+  return { sentOn: undefined, sentAt: "", sentByName: "", students: 0, coaches: 0 };
+}
+
+export const PlanReminder: MessageFns<PlanReminder> = {
+  encode(message: PlanReminder, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sentOn !== undefined) {
+      LocalDate.encode(message.sentOn, writer.uint32(10).fork()).join();
+    }
+    if (message.sentAt !== "") {
+      writer.uint32(18).string(message.sentAt);
+    }
+    if (message.sentByName !== "") {
+      writer.uint32(26).string(message.sentByName);
+    }
+    if (message.students !== 0) {
+      writer.uint32(32).int32(message.students);
+    }
+    if (message.coaches !== 0) {
+      writer.uint32(40).int32(message.coaches);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PlanReminder {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePlanReminder();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.sentOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.sentAt = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.sentByName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.students = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.coaches = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PlanReminder {
+    return {
+      sentOn: isSet(object.sentOn)
+        ? LocalDate.fromJSON(object.sentOn)
+        : isSet(object.sent_on)
+        ? LocalDate.fromJSON(object.sent_on)
+        : undefined,
+      sentAt: isSet(object.sentAt)
+        ? globalThis.String(object.sentAt)
+        : isSet(object.sent_at)
+        ? globalThis.String(object.sent_at)
+        : "",
+      sentByName: isSet(object.sentByName)
+        ? globalThis.String(object.sentByName)
+        : isSet(object.sent_by_name)
+        ? globalThis.String(object.sent_by_name)
+        : "",
+      students: isSet(object.students) ? globalThis.Number(object.students) : 0,
+      coaches: isSet(object.coaches) ? globalThis.Number(object.coaches) : 0,
+    };
+  },
+
+  toJSON(message: PlanReminder): unknown {
+    const obj: any = {};
+    if (message.sentOn !== undefined) {
+      obj.sentOn = LocalDate.toJSON(message.sentOn);
+    }
+    if (message.sentAt !== "") {
+      obj.sentAt = message.sentAt;
+    }
+    if (message.sentByName !== "") {
+      obj.sentByName = message.sentByName;
+    }
+    if (message.students !== 0) {
+      obj.students = Math.round(message.students);
+    }
+    if (message.coaches !== 0) {
+      obj.coaches = Math.round(message.coaches);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PlanReminder>): PlanReminder {
+    return PlanReminder.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PlanReminder>): PlanReminder {
+    const message = createBasePlanReminder();
+    message.sentOn = (object.sentOn !== undefined && object.sentOn !== null)
+      ? LocalDate.fromPartial(object.sentOn)
+      : undefined;
+    message.sentAt = object.sentAt ?? "";
+    message.sentByName = object.sentByName ?? "";
+    message.students = object.students ?? 0;
+    message.coaches = object.coaches ?? 0;
+    return message;
+  },
+};
+
+function createBaseSendPlanReminderRequest(): SendPlanReminderRequest {
+  return { idempotencyKey: "", epochId: "" };
+}
+
+export const SendPlanReminderRequest: MessageFns<SendPlanReminderRequest> = {
+  encode(message: SendPlanReminderRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendPlanReminderRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendPlanReminderRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendPlanReminderRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SendPlanReminderRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SendPlanReminderRequest>): SendPlanReminderRequest {
+    return SendPlanReminderRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SendPlanReminderRequest>): SendPlanReminderRequest {
+    const message = createBaseSendPlanReminderRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseSendPlanReminderResponse(): SendPlanReminderResponse {
+  return { reminder: undefined };
+}
+
+export const SendPlanReminderResponse: MessageFns<SendPlanReminderResponse> = {
+  encode(message: SendPlanReminderResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reminder !== undefined) {
+      PlanReminder.encode(message.reminder, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendPlanReminderResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendPlanReminderResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reminder = PlanReminder.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendPlanReminderResponse {
+    return { reminder: isSet(object.reminder) ? PlanReminder.fromJSON(object.reminder) : undefined };
+  },
+
+  toJSON(message: SendPlanReminderResponse): unknown {
+    const obj: any = {};
+    if (message.reminder !== undefined) {
+      obj.reminder = PlanReminder.toJSON(message.reminder);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SendPlanReminderResponse>): SendPlanReminderResponse {
+    return SendPlanReminderResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SendPlanReminderResponse>): SendPlanReminderResponse {
+    const message = createBaseSendPlanReminderResponse();
+    message.reminder = (object.reminder !== undefined && object.reminder !== null)
+      ? PlanReminder.fromPartial(object.reminder)
+      : undefined;
     return message;
   },
 };
@@ -1672,6 +2050,22 @@ export const EnrolmentAdminServiceDefinition = {
       requestType: EnrolOverMaximumRequest as typeof EnrolOverMaximumRequest,
       requestStream: false,
       responseType: EnrolOverMaximumResponse as typeof EnrolOverMaximumResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
+     * missing or a draft gets one neutral notice and email, her own account and her guardians with custody
+     * or academic view (never an info-only one); for every coach with submitted plans one notice that plans
+     * wait for confirmation. Confirmed plans, students without an account and guardians' addresses already
+     * refused are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
+     * be reminded; NOT_FOUND for an unknown epoch.
+     */
+    sendPlanReminder: {
+      name: "SendPlanReminder",
+      requestType: SendPlanReminderRequest as typeof SendPlanReminderRequest,
+      requestStream: false,
+      responseType: SendPlanReminderResponse as typeof SendPlanReminderResponse,
       responseStream: false,
       options: {},
     },

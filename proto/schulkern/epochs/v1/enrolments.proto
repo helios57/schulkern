@@ -33,6 +33,13 @@ service EnrolmentAdminService {
   // FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
   // a confirmed enrolment. A waitlisted student leaves the waitlist.
   rpc EnrolOverMaximum(EnrolOverMaximumRequest) returns (EnrolOverMaximumResponse);
+  // The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
+  // missing or a draft gets one neutral notice and email, her own account and her guardians with custody
+  // or academic view (never an info-only one); for every coach with submitted plans one notice that plans
+  // wait for confirmation. Confirmed plans, students without an account and guardians' addresses already
+  // refused are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
+  // be reminded; NOT_FOUND for an unknown epoch.
+  rpc SendPlanReminder(SendPlanReminderRequest) returns (SendPlanReminderResponse);
 }
 
 message GetEnrolmentOverviewRequest {
@@ -54,6 +61,33 @@ message GetEnrolmentOverviewResponse {
   // The limited offerings that ask for the draw (more requests than places, not drawn yet), of the
   // limited offerings listed.
   int32 overbooked = 7;
+  // The newest reminder of the epoch (UJ-02.S5); unset until one went out.
+  PlanReminder reminder = 8;
+  // The plans that hold enrolments and are still a draft: with without_plan the students a reminder reaches.
+  int32 plans_draft = 9;
+}
+
+// A reminder of the plans that are missing: when it went out and how many it reached.
+message PlanReminder {
+  // The day and "HH:MM" in Europe/Zurich.
+  schulkern.common.v1.LocalDate sent_on = 1;
+  string sent_at = 2;
+  string sent_by_name = 3;
+  // Students without a plan or with a draft, told through their own account and their guardians.
+  int32 students = 4;
+  // Coaches told that submitted plans wait.
+  int32 coaches = 5;
+}
+
+message SendPlanReminderRequest {
+  // A UUID per click: a repeated click or a retry sends once.
+  string idempotency_key = 1;
+  // Empty: the epoch the overview lists first.
+  string epoch_id = 2;
+}
+
+message SendPlanReminderResponse {
+  PlanReminder reminder = 1;
 }
 
 // A student without a plan, with class and coach.

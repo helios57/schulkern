@@ -194,6 +194,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      schoolAdmin,
+	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder":      schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings":           schoolAdmin,
 }
 

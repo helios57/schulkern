@@ -70,6 +70,12 @@ const (
 	NoticeEnrolmentAccepted      Key = "notice.enrolment_accepted"
 	NoticeEnrolmentWaitlisted    Key = "notice.enrolment_waitlisted"
 	NoticeEnrolmentRejected      Key = "notice.enrolment_rejected"
+	// The admin's reminder of a missing or draft plan, told to the student and her guardians, and to a coach
+	// that submitted plans wait for (slice 2C.5; UJ-02.S5): {student}, {epoch}; {n}.
+	NoticeTopicPlanReminder Key = "notice.topic.plan_reminder"
+	NoticePlanReminderOwn   Key = "notice.plan_reminder_own"
+	NoticePlanReminder      Key = "notice.plan_reminder"
+	NoticePlansWaiting      Key = "notice.plans_waiting"
 )
 
 func init() {
@@ -125,6 +131,10 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmed:          "Plan bestätigt: {student}, Epoche {epoch}.",
 		NoticePlanReturned:           "Plan zurückgegeben: {student}, Epoche {epoch}. «{note}»",
 		NoticePlanBand:               "Ziel von {student}: {before} → {after} WS.",
+		NoticeTopicPlanReminder:      "Erinnerung zum Epochenplan",
+		NoticePlanReminderOwn:        "Dein Plan für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reiche ihn ein, damit der Coach ihn bestätigen kann.",
+		NoticePlanReminder:           "Der Plan von {student} für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reicht ihn ein, damit der Coach ihn bestätigen kann.",
+		NoticePlansWaiting:           "Pläne für Epoche {epoch} warten auf deine Bestätigung: {n}.",
 		NoticeTopicEnrolmentDecision: "Einschreibung",
 		NoticeEnrolmentAccepted:      "Einschreibung angenommen: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:    "Einschreibung angenommen, {student} ist auf der Warteliste von «{module}».{note}",
@@ -173,6 +183,10 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmed:          "Plan confirmé : {student}, époque {epoch}.",
 		NoticePlanReturned:           "Plan renvoyé : {student}, époque {epoch}. « {note} »",
 		NoticePlanBand:               "Objectif de {student} : {before} → {after} HS.",
+		NoticeTopicPlanReminder:      "Rappel du plan d'époque",
+		NoticePlanReminderOwn:        "Ton plan pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
+		NoticePlanReminder:           "Le plan de {student} pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
+		NoticePlansWaiting:           "Des plans pour l'époque {epoch} attendent ta confirmation : {n}.",
 		NoticeTopicEnrolmentDecision: "Inscription",
 		NoticeEnrolmentAccepted:      "Inscription acceptée : {student} dans « {module} ».{note}",
 		NoticeEnrolmentWaitlisted:    "Inscription acceptée, {student} est sur la liste d'attente de « {module} ».{note}",
@@ -221,6 +235,10 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmed:          "Piano confermato: {student}, epoca {epoch}.",
 		NoticePlanReturned:           "Piano restituito: {student}, epoca {epoch}. «{note}»",
 		NoticePlanBand:               "Obiettivo di {student}: {before} → {after} OS.",
+		NoticeTopicPlanReminder:      "Promemoria del piano dell'epoca",
+		NoticePlanReminderOwn:        "Il tuo piano per l'epoca {epoch} manca ancora o è solo una bozza. Invialo perché il coach possa confermarlo.",
+		NoticePlanReminder:           "Il piano di {student} per l'epoca {epoch} manca ancora o è solo una bozza. Inviatelo perché il coach possa confermarlo.",
+		NoticePlansWaiting:           "Dei piani per l'epoca {epoch} attendono la tua conferma: {n}.",
 		NoticeTopicEnrolmentDecision: "Iscrizione",
 		NoticeEnrolmentAccepted:      "Iscrizione accettata: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:    "Iscrizione accettata, {student} è in lista d'attesa per «{module}».{note}",
@@ -269,6 +287,10 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanConfirmed:          "Plan confirmed: {student}, epoch {epoch}.",
 		NoticePlanReturned:           "Plan returned: {student}, epoch {epoch}. “{note}”",
 		NoticePlanBand:               "Target of {student}: {before} → {after} WS.",
+		NoticeTopicPlanReminder:      "Epoch plan reminder",
+		NoticePlanReminderOwn:        "Your plan for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
+		NoticePlanReminder:           "The plan of {student} for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
+		NoticePlansWaiting:           "Plans for epoch {epoch} are waiting for your confirmation: {n}.",
 		NoticeTopicEnrolmentDecision: "Enrolment",
 		NoticeEnrolmentAccepted:      "Enrolment accepted: {student} in “{module}”.{note}",
 		NoticeEnrolmentWaitlisted:    "Enrolment accepted, {student} is on the waitlist of “{module}”.{note}",

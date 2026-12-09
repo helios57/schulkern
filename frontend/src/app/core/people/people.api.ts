@@ -9,6 +9,7 @@ import {
   ExportClassListResponse,
   GetDashboardResponse,
   GetInvitationsResponse,
+  GetPersonResponse,
   InvitePeopleResponse,
   LinkGuardianRequest,
   ListClassesResponse,
@@ -60,8 +61,12 @@ export class PeopleApi {
   }
 
   async person(id: string): Promise<Person | undefined> {
-    const answer = await firstValueFrom(this.transport.request(this.service, this.service.methods.getPerson, { id }));
-    return answer.person;
+    return (await this.personAndPlan(id)).person;
+  }
+
+  /** A person with, for a student of a school with the epochs feature, her plan of the current epoch. */
+  personAndPlan(id: string): Promise<GetPersonResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.getPerson, { id }));
   }
 
   classes(): Promise<ListClassesResponse> {

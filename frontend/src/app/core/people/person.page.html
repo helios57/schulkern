@@ -211,6 +211,24 @@
                 p.coachIsClassTeacher ? i18n.t('people.person.coachIsClassTeacher', { name: p.coachName }) : p.coachName
               }}
             </dd>
+            @if (plan(); as plan) {
+              <dt>{{ i18n.t('people.person.plan.target') }}</dt>
+              <dd data-e2e="people.person.plan.target">
+                {{ i18n.t('people.person.plan.targetValue', { band: band() }) }}
+              </dd>
+              <dt>{{ i18n.t('people.person.plan.title') }}</dt>
+              <dd>
+                <a
+                  class="sk-pd-link"
+                  [routerLink]="['/plan']"
+                  [queryParams]="{ student: p.id }"
+                  data-e2e="people.person.plan.open"
+                  >{{ i18n.t('people.person.plan.open') }}</a
+                >
+                ·
+                <span data-e2e="people.person.plan.state">{{ i18n.t(planState(), { epoch: plan.epochNumber }) }}</span>
+              </dd>
+            }
           }
           <dt>{{ i18n.t('people.field.email') }}</dt>
           <dd class="sk-wrap-anywhere">

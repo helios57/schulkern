@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SyncRun } from '../../../gen/schulkern/core/v1/adapters';
-import { AuditEntry, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
+import { AuditEntry, EnrolmentStanding, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
-import { I18n } from '../i18n/i18n';
+import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { AuditText, drawn } from './audit-text';
+import { dayTime, phases, range, share, unconfirmed } from './enrolment-card';
 import { Text, zurichDay } from './labels';
 import { PeopleApi } from './people.api';
 import { RosterApi, problemKey } from './roster.api';
@@ -72,6 +73,36 @@ export class DashboardPage {
         key: d.notInvited === 1 ? 'people.dashboard.notInvited.one' : 'people.dashboard.notInvited.other',
         params: { n: d.notInvited },
       } satisfies Text,
+    };
+  });
+
+  /** The epoch card of a school with the epochs feature (UJ-17.S26); nothing without it. */
+  protected readonly epoch = computed(() => {
+    const e = this.data()?.enrolment;
+    if (!e) return null;
+    const locale = this.i18n.locale();
+    return {
+      over: this.i18n.t('people.dashboard.epoch.over', { n: e.epochNumber, range: range(e.firstDay, e.lastDay) }),
+      title: this.i18n.t(PHASE_TITLES[e.phase] ?? PHASE_TITLES[0]),
+      until: e.phase === 1 ? this.i18n.t('people.dashboard.epoch.until', { when: closing(e, locale) }) : '',
+      phases: phases(e, locale).map((p) => ({ ...p, name: this.i18n.t(p.name) })),
+      confirmed: this.i18n.t('people.dashboard.epoch.confirmed', { n: e.confirmed, of: e.students }),
+      percent: share(e),
+      phaseLabel: this.i18n.t('people.dashboard.epoch.phases', { n: e.epochNumber }),
+    };
+  });
+  /** The row about the plans that are not confirmed: while the window is open and until the epoch starts. */
+  protected readonly plans = computed(() => {
+    const e = this.data()?.enrolment;
+    if (!e || (e.phase !== 1 && e.phase !== 2) || unconfirmed(e) === 0) return null;
+    const locale = this.i18n.locale();
+    const parts = [this.i18n.t('people.dashboard.plans.submitted', { n: e.submitted })];
+    if (e.draft > 0) parts.push(this.i18n.t('people.dashboard.plans.draft', { n: e.draft }));
+    parts.push(this.i18n.t('people.dashboard.plans.without', { n: e.withoutPlan }));
+    const when = closing(e, locale);
+    return {
+      title: this.i18n.t('people.dashboard.plans.title', { n: unconfirmed(e) }),
+      hint: `${parts.join(', ')} · ${this.i18n.t(e.phase === 1 ? 'people.dashboard.plans.closes' : 'people.dashboard.plans.closed', { when })}`,
     };
   });
 
@@ -198,4 +229,18 @@ export class DashboardPage {
   protected when(entry: AuditEntry): string {
     return this.text.when(entry);
   }
+}
+
+/** The card's heading by phase (0: the window is still to come). */
+const PHASE_TITLES: readonly I18nKey[] = [
+  'people.dashboard.epoch.title.0',
+  'people.dashboard.epoch.title.1',
+  'people.dashboard.epoch.title.2',
+  'people.dashboard.epoch.title.3',
+  'people.dashboard.epoch.title.4',
+];
+
+/** "Fr, 09.10., 18:00": when the enrolment window of the card's epoch closes. */
+function closing(e: EnrolmentStanding, locale: string): string {
+  return dayTime(e.enrolmentLastDay, e.enrolmentClosesAt, locale);
 }

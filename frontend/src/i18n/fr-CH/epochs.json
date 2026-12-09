@@ -287,5 +287,10 @@
   "od.wait.role.coach": "Coach",
   "od.wait.role.teacher": "Enseignant",
   "decide.since": "En attente depuis le {date}",
-  "decide.entered": "inscrit par {name} · attend une décision"
+  "decide.entered": "inscrit par {name} · attend une décision",
+  "enrol.remind": "Rappel à {n} sans plan",
+  "enrol.remind.note": "Rien n’est attribué automatiquement. Qui n’a pas de plan confirmé à la fermeture de la fenêtre figure sur la liste de son coach. Le rappel va aux élèves et à leurs parents (portail et courriel neutre) ; pour les plans soumis, le coach apprend qu’ils attendent.",
+  "enrol.remind.failed": "Le rappel n’a pas pu être envoyé.",
+  "enrol.reminded": "Rappel neutre envoyé à {n} élèves, {date}, {time}.",
+  "enrol.reminded.coaches": "Coachs avec des plans soumis informés : {c}."
 }

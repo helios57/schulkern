@@ -28,6 +28,19 @@
               </a>
             </li>
           }
+          @if (plans(); as row) {
+            <li>
+              <a class="sk-row sk-db-row" routerLink="/modules/enrolments" data-e2e="people.dashboard.plans">
+                <sk-icon name="clock" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.dashboard.plans.title">{{ row.title }}</span>
+                  <span class="sk-xs sk-muted sk-block" data-e2e="people.dashboard.plans.hint">{{ row.hint }}</span>
+                </span>
+                <span class="sk-live" role="img" [attr.aria-label]="i18n.t('people.live')"></span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
           @if (invitations(); as row) {
             <li>
               <a
@@ -75,7 +88,7 @@
               </a>
             </li>
           }
-          @if (!invitations() && !importIssue() && undeliverable() === 0) {
+          @if (!plans() && !invitations() && !importIssue() && undeliverable() === 0) {
             <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
           }
         </ul>
@@ -100,6 +113,54 @@
       </div>
     </section>
   </div>
+  @if (epoch(); as e) {
+    <aside class="sk-db-side" data-e2e="people.dashboard.epoch">
+      <section class="sk-card sk-vstack" aria-labelledby="db-epoch">
+        <div class="sk-vstack sk-vstack--tight">
+          <div class="sk-over" data-e2e="people.dashboard.epoch.over">{{ e.over }}</div>
+          <h2 class="sk-h2 sk-m0" id="db-epoch" data-e2e="people.dashboard.epoch.title">{{ e.title }}</h2>
+          @if (e.until) {
+            <div>
+              <span skChip tone="primary" data-e2e="people.dashboard.epoch.until"
+                ><sk-icon name="clock" />{{ e.until }}</span
+              >
+            </div>
+          }
+        </div>
+        <ol class="sk-db-phases" [attr.aria-label]="e.phaseLabel">
+          @for (phase of e.phases; track phase.n) {
+            <li [attr.aria-current]="phase.now ? 'step' : null" data-e2e="people.dashboard.epoch.phase">
+              <span class="sk-rank" [class.sk-rank--soft]="!phase.now" aria-hidden="true">{{ phase.n }}</span>
+              <span class="sk-grow sk-min0">
+                <span class="sk-sm sk-strong sk-block"
+                  ><span data-e2e="people.dashboard.epoch.phase.name">{{ phase.name }}</span>
+                  @if (phase.now) {
+                    <span skChip tone="primary" data-e2e="people.dashboard.epoch.phase.now">{{
+                      i18n.t('people.dashboard.epoch.now')
+                    }}</span>
+                  }
+                </span>
+                <span class="sk-xs sk-muted sk-num sk-block" data-e2e="people.dashboard.epoch.phase.dates">{{
+                  phase.dates
+                }}</span>
+              </span>
+            </li>
+          }
+        </ol>
+        <div class="sk-vstack sk-vstack--tight">
+          <div class="sk-od-head">
+            <span class="sk-sm sk-strong sk-num sk-grow" data-e2e="people.dashboard.epoch.confirmed">{{
+              e.confirmed
+            }}</span>
+            <span class="sk-live-label sk-xs sk-muted"><span class="sk-live"></span>{{ i18n.t('people.live') }}</span>
+          </div>
+          <div class="sk-meter" role="img" [attr.aria-label]="e.confirmed">
+            <span [style.width.%]="e.percent"></span>
+          </div>
+        </div>
+      </section>
+    </aside>
+  }
 </div>
 
 @if (data()?.auditVisible) {

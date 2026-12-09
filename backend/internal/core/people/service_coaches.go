@@ -82,6 +82,10 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 				return err
 			}
 		}
+		// The plans of the moved students follow their new coach (a feature that keeps them).
+		if err := s.hooks.coachChanged(ctx, tx, now, m.Moved, m.Coaches); err != nil {
+			return err
+		}
 		move = m
 		out.Moved = int32(len(m.Moved))
 		return nil

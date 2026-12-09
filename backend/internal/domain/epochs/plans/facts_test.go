@@ -1,0 +1,175 @@
+package plans_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// What the feature tells the people pages of core (slice 2C.5): the enrolment card, a student's plan and
+// the follow-up of a coach move.
+
+// UJ-17.S26 UJ-17.S52
+func TestFacts(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	facts := plans.Facts{}
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	mirjam := s.as(s.user("mirjam@example.ch"))
+	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
+	enrolled := s.count(`SELECT count(DISTINCT student_id)::integer FROM student_enrollments WHERE active_period @> $1::date`, s.clock.Now().Format(time.DateOnly))
+
+	// The window is open and nobody holds a plan.
+	card, err := facts.Enrolment(ctx, s.pool, s.clock.Now())
+	if err != nil || card == nil || card.EpochNumber != 2 || card.Phase != 1 || int(card.Students) != enrolled || int(card.WithoutPlan) != enrolled ||
+		card.Confirmed != 0 || card.Submitted != 0 || card.Draft != 0 || card.EnrolmentClosesAt == "" || card.FirstDay == nil || card.ClosingLastDay == nil {
+		t.Fatalf("the card: %v %v", card, err)
+	}
+	standing, err := facts.Plan(ctx, s.pool, s.clock.Now(), nora)
+	if err != nil || standing == nil || standing.State != corev1.PlanStandingState_PLAN_STANDING_STATE_UNSPECIFIED || standing.TargetMinTenths == 0 || standing.EpochNumber != 2 {
+		t.Fatalf("no plan yet: %v %v", standing, err)
+	}
+
+	// A pick is a draft, a submitted plan is submitted, a confirmed one confirmed.
+	if _, err := s.svc.Enrol(mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: math}); err != nil {
+		t.Fatal(err)
+	}
+	next := func(want corev1.PlanStandingState, draft, submitted, confirmed int32) {
+		t.Helper()
+		card, err := facts.Enrolment(ctx, s.pool, s.clock.Now())
+		if err != nil || card.Draft != draft || card.Submitted != submitted || card.Confirmed != confirmed || int(card.WithoutPlan) != enrolled-1 {
+			t.Fatalf("the card: %v %v", card, err)
+		}
+		if got, err := facts.Plan(ctx, s.pool, s.clock.Now(), leo); err != nil || got.State != want || got.TargetMaxTenths < got.TargetMinTenths {
+			t.Fatalf("the plan: %v %v", got, err)
+		}
+	}
+	next(corev1.PlanStandingState_PLAN_STANDING_STATE_DRAFT, 1, 0, 0)
+	if _, err := s.svc.SubmitPlan(mirjam, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: leo}); err != nil {
+		t.Fatal(err)
+	}
+	next(corev1.PlanStandingState_PLAN_STANDING_STATE_SUBMITTED, 0, 1, 0)
+	s.exec(`UPDATE epoch_plans SET state = 'CONFIRMED' WHERE student_id = $1::uuid`, leo)
+	next(corev1.PlanStandingState_PLAN_STANDING_STATE_CONFIRMED, 0, 0, 1)
+
+	// The window closed, the epoch runs, its closing week: the other phases of the card.
+	e, err := catalog.Get(ctx, s.pool, s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e4, err := catalog.Get(ctx, s.pool, s.id(`SELECT epoch_id::text FROM epochs WHERE number = 5`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, closes := e.Window()
+	for name, c := range map[string]struct {
+		at    time.Time
+		epoch int32
+		phase int32
+	}{
+		"closed": {closes.Add(time.Hour), 2, 2}, "running": {e.First.AddDate(0, 0, 1).Add(12 * time.Hour), 2, 3},
+		"window of the next epoch": {e.ClosingFirst.Add(12 * time.Hour), 3, 1}, "closing week": {e4.ClosingFirst.Add(12 * time.Hour), 5, 4},
+	} {
+		at := time.Date(c.at.Year(), c.at.Month(), c.at.Day(), c.at.Hour(), 0, 0, 0, clock.Zurich)
+		if card, err := facts.Enrolment(ctx, s.pool, at); err != nil || card == nil || card.EpochNumber != c.epoch || card.Phase != c.phase {
+			t.Errorf("%s: %v, %v", name, card, err)
+		}
+	}
+	s.exec(`DELETE FROM module_offerings`)
+	s.exec(`DELETE FROM epochs`)
+	if card, err := facts.Enrolment(ctx, s.pool, s.clock.Now()); err != nil || card != nil {
+		t.Fatalf("without epochs: %v %v", card, err)
+	}
+	if got, err := facts.Plan(ctx, s.pool, s.clock.Now(), leo); err != nil || got != nil {
+		t.Fatalf("without epochs: %v %v", got, err)
+	}
+}
+
+// UJ-17.S53
+func TestFacts_coachChanged(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	old := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, leo)
+	other := s.id(`SELECT user_id::text FROM users WHERE roles & 1 <> 0 AND user_id <> $1::uuid ORDER BY user_id LIMIT 1`, old)
+	events := func() int {
+		return s.count(`SELECT count(*)::integer FROM domain_events WHERE type = $1 AND entity_id = $2`, plans.PlanEventType, leo)
+	}
+	before := events()
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		return plans.Facts{}.CoachChanged(ctx, tx, s.clock.Now(), []string{leo}, []string{old, other})
+	}); err != nil || events() != before+1 {
+		t.Fatalf("the lists reload: %v", err)
+	}
+	if err := (plans.Facts{}).CoachChanged(ctx, noExec{}, s.clock.Now(), []string{leo}, nil); err == nil {
+		t.Fatal("outside a transaction")
+	}
+}
+
+// noExec is a reader that cannot write an event.
+type noExec struct{}
+
+func (noExec) Query(context.Context, string, ...any) (pgx.Rows, error) { return nil, nil }
+func (noExec) QueryRow(context.Context, string, ...any) pgx.Row        { return nil }
+
+// UJ-02.S5: between the close of the window and the first day the plan is still the epoch being enrolled
+// in, so the coaches see who has none; once the epoch runs, the next one is the default.
+func TestEpochOfPlanAfterClose(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.students(1)[0])
+	e2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	e3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	epoch, closes := s.closes()
+	e, err := catalog.Get(context.Background(), s.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct {
+		at   time.Time
+		want string
+	}{"closed": {closes.Add(time.Hour), e2}, "its first day": {e.First.Add(8 * time.Hour), e2}, "running": {e.First.AddDate(0, 0, 1).Add(8 * time.Hour), e3}} {
+		s.clock.Set(c.at)
+		if got, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); err != nil || got.Plan.EpochId != c.want {
+			t.Errorf("%s: %v %v", name, got, err)
+		}
+	}
+}
+
+// A failing read or write is an error, never a card or a silent skip.
+func TestFacts_failures(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	// Which table a card or a plan cannot do without.
+	for table, fails := range map[string]struct{ card, plan bool }{
+		"epoch_plans": {true, true}, "enrolments": {true, false}, "student_enrollments": {true, false}, "school_settings": {false, true},
+	} {
+		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
+			t.Fatal(err)
+		}
+		_, errCard := plans.Facts{}.Enrolment(ctx, s.pool, s.clock.Now())
+		_, errPlan := plans.Facts{}.Plan(ctx, s.pool, s.clock.Now(), leo)
+		if (errCard != nil) != fails.card || (errPlan != nil) != fails.plan {
+			t.Errorf("without %s: card %v, plan %v", table, errCard, errPlan)
+		}
+		if _, err := s.pool.Exec(ctx, `ALTER TABLE gone_`+table+` RENAME TO `+table); err != nil {
+			t.Fatal(err)
+		}
+	}
+	undo := s.plant("domain_events", "INSERT")
+	defer undo()
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		return plans.Facts{}.CoachChanged(ctx, tx, s.clock.Now(), []string{leo}, nil)
+	}); err == nil {
+		t.Fatal("a failing event")
+	}
+}

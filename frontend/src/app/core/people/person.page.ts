@@ -9,6 +9,8 @@ import {
   GuardianFlags,
   Person,
   PersonKind,
+  PlanStanding,
+  PlanStandingState,
   PersonStatus,
   Phone,
   StudentStatistics,
@@ -89,6 +91,32 @@ export class PersonPage {
   });
 
   protected readonly person = signal<Person | null>(null);
+  /** The student's plan of the current epoch: only a school with the epochs feature tells it (UJ-17.S52). */
+  protected readonly plan = signal<PlanStanding | null>(null);
+  protected readonly planState = computed(() => {
+    switch (this.plan()?.state) {
+      case PlanStandingState.PLAN_STANDING_STATE_DRAFT:
+        return 'people.person.plan.draft';
+      case PlanStandingState.PLAN_STANDING_STATE_SUBMITTED:
+        return 'people.person.plan.submitted';
+      case PlanStandingState.PLAN_STANDING_STATE_CONFIRMED:
+        return 'people.person.plan.confirmed';
+      default:
+        return 'people.person.plan.none';
+    }
+  });
+  /** The target band as the reader writes it: "22–24" (tenths of a WS), "28" for a fixed value. */
+  protected readonly band = computed(() => {
+    const plan = this.plan();
+    if (!plan || plan.targetMinTenths === 0) return '';
+    const text = (tenths: number) => {
+      const s = tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
+      return this.i18n.locale() === 'en' ? s : s.replace('.', ',');
+    };
+    return plan.targetMinTenths === plan.targetMaxTenths
+      ? text(plan.targetMinTenths)
+      : `${text(plan.targetMinTenths)}–${text(plan.targetMaxTenths)}`;
+  });
   protected readonly missing = signal(false);
   protected readonly status = STATUS;
 
@@ -152,11 +180,12 @@ export class PersonPage {
       const id = this.id();
       const call = ++latest;
       untracked(() =>
-        this.api.person(id).then(
-          (person) => {
+        this.api.personAndPlan(id).then(
+          (answer) => {
             if (call !== latest) return;
-            this.person.set(person ?? null);
-            this.missing.set(!person);
+            this.person.set(answer.person ?? null);
+            this.plan.set(answer.plan ?? null);
+            this.missing.set(!answer.person);
           },
           (error: unknown) => {
             console.warn('the person did not load', error);

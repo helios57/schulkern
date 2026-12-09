@@ -1,4 +1,4 @@
-import { Candidate } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { Candidate, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -56,4 +56,18 @@ export function candidateText(i18n: I18n, c: Candidate): string {
   if (c.status === EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED) return i18n.t('epochs.od.who.waitlisted', params);
   if (c.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING) return i18n.t('epochs.od.who.pending', params);
   return i18n.t('epochs.od.who.plain', params);
+}
+
+/** "Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02. 1 Coach …": the line under the plans. */
+export function reminderText(i18n: I18n, r: PlanReminder): string {
+  const d = r.sentOn;
+  const two = (n: number) => String(n).padStart(2, '0');
+  const params = {
+    n: r.students,
+    date: d ? `${two(d.day)}.${two(d.month)}.${d.year}` : '',
+    time: r.sentAt,
+    c: r.coaches,
+  };
+  const first = i18n.t('epochs.enrol.reminded', params);
+  return r.coaches > 0 ? `${first} ${i18n.t('epochs.enrol.reminded.coaches', params)}` : first;
 }

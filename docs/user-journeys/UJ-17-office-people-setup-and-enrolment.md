@@ -117,8 +117,8 @@
 ## Scenarios: Epochs, Places and Exports (core + `epochs`)
 
 ### `UJ-17.S26` — The Dashboard During the Enrolment Window
-1. **Action:** `UP-09` opens *Übersicht*; coach `UP-04` confirms one submitted plan (screens: `Dashboard`, `Enrolments`).
-2. **Expected:** *"8 ohne bestätigten Epochenplan"* (*5 eingereicht, 3 ohne Plan*) with the closing time, and the open requests with the oldest one and its owner. The epoch card shows the four phases with dates (*Einschreibung* now, *Ziehung*, *Epoche läuft*, *Abschlusswoche*) and *"47 von 55 Plänen bestätigt"*. Live: 8 → 7 and 47 → 48.
+1. **Action:** On `2026-10-06` with the Epoch 2 window closing Fri `2026-10-09`, 18:00, and Nora Keller's and Jonas Flury's plans submitted, `UP-09` opens *Übersicht*; coach `UP-04` confirms Nora's plan (screens: `Dashboard`, `Enrolments`).
+2. **Expected:** *"55 ohne bestätigten Epochenplan"* (*2 eingereicht, 53 ohne Plan*) with the closing time (*Fenster schliesst Fr, 09.10., 18:00*); the row leads to *Einschreibungen*. The epoch card shows the four phases with dates (*Einschreibung* now, *Ziehung*, *Epoche läuft*, *Abschlusswoche*) and *"0 von 55 Plänen bestätigt"*. Live: 55 → 54 and 0 → 1.
 
 ### `UJ-17.S27` — Changing a Time Window That Is in Use
 1. **Action:** `UP-09` moves Monday's fourth window to `13:45–14:45` and the fifth to `15:00–16:00`, enters the reason *"Längere Mittagspause am Montag"* and clicks *Trotzdem ändern* (screens: `TimeWindows`, `MyWeek`).
@@ -194,7 +194,7 @@
 
 ### `UJ-17.S45` — Requests: The School Admin Approves
 1. **Action:** Coach `UP-04` asked to enrol Lara Wenger in the full *Robotik-Labor · G1* (owner: its teacher Simon Hunziker, who also has the request in *Teilnehmende*, `UJ-16.S24`). `UP-09` opens *Anfragen*, selects the request, enters the reason *"Simon Hunziker ist einverstanden"* and clicks *Annehmen* (screens: `Dashboard`, `Requests`, `TeacherModule`).
-2. **Expected:** The office list shows every open request with who asks, for whom, what, the warnings and the owner; the detail adds the effect (*"Robotik-Labor 9 statt 8 Teilnehmende"*). Approved: the stored command runs with the reason (Lara `CONFIRMED`, *Override*), the request moves to *Entschieden* (result, decider, time, reason) and leaves Simon Hunziker's list live, `UP-04` sees the outcome live and gets a notice with the decision and the reason; Lara, her guardians and Simon Hunziker get the notice of an enrolment made by staff; one audit row.
+2. **Expected:** The dashboard row *"2 offene Anfragen"* leads here and names the oldest request and its owner (*"die älteste wartet bei Coach Lukas Meier"*), live. The office list shows every open request with who asks, for whom, what, the warnings and the owner; the detail adds the effect (*"Robotik-Labor 9 statt 8 Teilnehmende"*). A request for the plan of a student whose coach changed since is on the new coach's list. Approved: the stored command runs with the reason (Lara `CONFIRMED`, *Override*), the request moves to *Entschieden* (result, decider, time, reason) and leaves Simon Hunziker's list live, `UP-04` sees the outcome live and gets a notice with the decision and the reason; Lara, her guardians and Simon Hunziker get the notice of an enrolment made by staff; one audit row.
 
 ### `UJ-17.S46` — Requests: The School Admin Declines
 1. **Action:** Reto asked to remove Mael's *Werken* after the window (owner: Mael's coach `UP-04`, who has the request in Mael's plan). `UP-09` enters *"Werken läuft schon, bitte mit dem Coach besprechen"* and clicks *Zurückweisen* (screens: `Requests`, `MyWeek`, `CoachPlans`).
@@ -245,11 +245,11 @@
 2. **Expected:** The header reads *Klassenliste · Spiel-Schule · 06.10.2026*. The classes follow the school's order (*Basisstufe*, *3./4. Klasse*, *5./6. Klasse*, *OS 7/8*, *OS 8/9*); each class has a heading with its name, its class teacher and its count (*"10 Schülerinnen und Schüler"*, 9, 9, 14, 13), and rows with name, birth date, grade and the column *Coach*. After the last class the subtotals per level derived from the grade (not from the class) read *Kindergarten 4* (grade 2), *Primarschule 24* (grades 3–8: the 6 children of *Basisstufe* in grades 3 and 4, 9 and 9) and *Orientierungsschule 27* (grades 9–11: 14 and 13), and the last line *Total 55*. A class heading never stands alone at the foot of a page; no row is split; nothing overflows (PNG check). Nobody else has the list (`UJ-17.E7`).
 ### `UJ-17.S52` — A Student's Person Page with `epochs`
 1. **Action:** With `epochs` on, `UP-09` opens Nora Keller's person page (screens: `PersonDetail`, `Planner`).
-2. **Expected:** Besides the core data the page shows her target band (*22–24 WS*, from her current epoch plan), the state of that plan and the link *Epochenplan öffnen*, which opens her plan with the office's on-behalf actions. Without `epochs` none of the three is shown.
+2. **Expected:** Besides the core data the page shows her target band (*"22–24 Wochenstunden"*, from her current epoch plan), the state of that plan (*"Epoche 2: eingereicht"*, live: *"Epoche 2: Entwurf"* once her coach sends it back) and the link *Epochenplan öffnen*, which opens her plan with the office's on-behalf actions (*"Plan von Nora Keller, bearbeitet durch Karin Tobler"*). Without `epochs` none of the three is shown (asserted in `UJ-17.S4`, project `core-only`).
 
 ### `UJ-17.S53` — A Coach Change Moves the Plans Along
-1. **Action:** With `epochs` on, `UP-04` and Petra Lang have their coach list open while `UP-09` moves Lara Wenger and Tim Aebi to Petra Lang (`UJ-17.S18`) (screens: `Classes`, `CoachPlans`).
-2. **Expected:** Live, both students leave `UP-04`'s coach list and appear on Petra Lang's with their plans, open decisions and requests; `UP-04`'s next request for their plans gets `PERMISSION_DENIED`.
+1. **Action:** With `epochs` on, Lara Wenger has submitted her plan and Tim Aebi's enrolment in *Werken* waits for a decision. `UP-04` and Petra Lang have their coach list open while `UP-09` moves Lara and Tim to Petra Lang (`UJ-17.S18`) (screens: `Classes`, `CoachPlans`).
+2. **Expected:** Live, both students leave `UP-04`'s coach list (10 → 8 coachees) and appear on Petra Lang's: Lara with her submitted plan, Tim with *1 Entscheid offen*, which Petra Lang sees in his plan; `UP-04`'s next request for their plans gets `PERMISSION_DENIED`, one for his coachee Elin Bucher does not. Requests (`UJ-17.S45`) follow the new coach the same way.
 
 ### `UJ-17.S54` — Rights Reduced to Information Only: Planner Actions Go Live
 1. **Action:** With `epochs` on and the day `2026-10-06`, Nicole Kaufmann has the Epoch 2 week of Ben (a child without a login) open, with *Chor* on Wednesday in window 2 and the action *Zum Wochenplaner*; a raw `Enrol` for Ben succeeds. `UP-09` changes her rights to *Nur Information* (`UJ-17.S8`) (screens: `PersonEdit`, `MyWeek`).

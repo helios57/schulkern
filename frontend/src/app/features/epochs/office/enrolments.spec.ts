@@ -1,8 +1,8 @@
-import { Candidate } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { Candidate, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
-import { candidateText, percent, placesState, rulesText } from './enrolments';
+import { candidateText, percent, placesState, reminderText, rulesText } from './enrolments';
 
 const i18n = {
   t: (key: string, params?: Record<string, string | number>) =>
@@ -41,5 +41,14 @@ describe('the enrolment overview', () => {
     );
     expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_PENDING))).toContain('epochs.od.who.pending');
     expect(candidateText(i18n, c(EnrolmentStatus.ENROLMENT_STATUS_UNSPECIFIED))).toContain('epochs.od.who.plain');
+  });
+
+  it('notes when a reminder went out and how many coaches were told', () => {
+    const sent = { sentOn: { year: 2026, month: 10, day: 6 }, sentAt: '14:02', students: 53, coaches: 0 };
+    expect(reminderText(i18n, PlanReminder.fromPartial(sent))).toBe('epochs.enrol.reminded(53,06.10.2026,14:02,0)');
+    expect(reminderText(i18n, PlanReminder.fromPartial({ ...sent, coaches: 1 }))).toBe(
+      'epochs.enrol.reminded(53,06.10.2026,14:02,1) epochs.enrol.reminded.coaches(53,06.10.2026,14:02,1)',
+    );
+    expect(reminderText(i18n, PlanReminder.fromPartial({ students: 1 }))).toContain('epochs.enrol.reminded(1,,,0)');
   });
 });

@@ -122,6 +122,9 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 				out.Overbooked++
 			}
 		}
+		if out.Reminder, err = lastReminder(ctx, tx, id); err != nil {
+			return err
+		}
 		return planTiles(ctx, tx, catalog.Day(now), id, out)
 	})
 	if err != nil {
@@ -166,6 +169,8 @@ func planTiles(ctx context.Context, tx pgx.Tx, today time.Time, epochID string, 
 			out.PlansSubmitted++
 		case active == 0:
 			out.WithoutPlan = append(out.WithoutPlan, &w)
+		default:
+			out.PlansDraft++
 		}
 	}
 	return rows.Err()

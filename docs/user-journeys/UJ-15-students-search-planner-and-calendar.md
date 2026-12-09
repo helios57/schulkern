@@ -134,7 +134,7 @@
 
 ### `UJ-15.S30` — Changing a Confirmed Plan Inside the Window
 1. **Action:** On `2026-10-08`, with the window still open, `UP-03`'s plan is already `CONFIRMED` by `UP-04`. She picks *Schulgarten* (Thu W4) instead of *Theater* (screens: `Planner`, `CoachPlans`).
-2. **Expected:** Before the tap the planner says *"Dein Plan ist bestätigt. Mit einer Änderung geht er zurück an deinen Coach."* The change is saved at once and the plan returns to `DRAFT` (*Entwurf*); `UP-04`'s list shows it live and he gets a notice with the change. She submits again and he confirms again. A change by her coach or the office (`UJ-16.S5`, `UJ-17.S36`) and an accepted pending enrolment leave a confirmed plan `CONFIRMED`.
+2. **Expected:** Before the tap the planner says *"Der Coach hat den Plan bestätigt. Bei einer Änderung wird er wieder ein Entwurf, und der Coach wird informiert."* The change is saved at once and the plan returns to `DRAFT` (*Entwurf*); `UP-04`'s list shows it live and he gets a notice with the change. She submits again and he confirms again. A change by her coach or the office (`UJ-16.S5`, `UJ-17.S36`) and an accepted pending enrolment leave a confirmed plan `CONFIRMED`.
 
 ### `UJ-15.S31` — The Week Plan as a PDF
 1. **Action:** On Tue `2026-12-08 09:00` (`clock.Clock`) `UP-03` clicks *Wochenplan als PDF* in *Meine Woche*; her coach `UP-04` clicks the same action in Nora's plan under *Coachees* and `UP-01` in Nora's *Meine Woche*; on `2026-12-19` `UP-03` downloads it again (screens: `MyWeek`, `CoachPlans`).

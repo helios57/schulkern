@@ -25,6 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
@@ -50,6 +51,9 @@ type Deps struct {
 	// Usages count what uses the rooms, subjects and time windows of the settings: an enabled feature
 	// whose data names them adds its settings.Usage there; nil where the settings are not served.
 	Usages *settings.Usages
+	// People are the hooks of the people pages (the dashboard, the person page, a coach move): an enabled
+	// feature that plans a student's epoch adds its PlanFacts there; nil where the people are not served.
+	People *people.Hooks
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

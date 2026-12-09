@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -423,8 +422,7 @@ func (s *Service) tellDecision(ctx context.Context, tx pgx.Tx, p session.Princip
 			scopes = append(scopes, sc)
 		}
 	}
-	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
-	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
+	return planChanged(ctx, tx, now, scopes, student)
 }
 
 // DecisionRenderers are the texts of the three notices of a decision in the notification list: about a

@@ -287,5 +287,10 @@
   "od.wait.role.coach": "Coach",
   "od.wait.role.teacher": "Docente",
   "decide.since": "In attesa dal {date}",
-  "decide.entered": "iscritto da {name} · attende una decisione"
+  "decide.entered": "iscritto da {name} · attende una decisione",
+  "enrol.remind": "Promemoria a {n} senza piano",
+  "enrol.remind.note": "Nulla viene assegnato automaticamente. Chi alla chiusura della finestra non ha un piano confermato compare nell’elenco del suo coach. Il promemoria va agli allievi e ai genitori (portale ed e-mail neutra); per i piani inviati il coach viene a sapere che sono in attesa.",
+  "enrol.remind.failed": "Impossibile inviare il promemoria.",
+  "enrol.reminded": "Promemoria neutro inviato a {n} allievi, {date}, {time}.",
+  "enrol.reminded.coaches": "Coach con piani inviati informati: {c}."
 }

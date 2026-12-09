@@ -287,5 +287,10 @@
   "od.wait.role.coach": "Coach",
   "od.wait.role.teacher": "Lehrperson",
   "decide.since": "Wartet seit {date}",
-  "decide.entered": "eingetragen von {name} · wartet auf Entscheid"
+  "decide.entered": "eingetragen von {name} · wartet auf Entscheid",
+  "enrol.remind": "Erinnerung an {n} ohne Plan",
+  "enrol.remind.note": "Nichts wird automatisch zugeteilt. Wer bei Fensterschluss keinen bestätigten Plan hat, erscheint auf der Liste des Coachs. Die Erinnerung geht an die Lernenden und ihre Eltern (Portal und neutrale E-Mail); für eingereichte Pläne erfährt der Coach, dass sie warten.",
+  "enrol.remind.failed": "Die Erinnerung konnte nicht gesendet werden.",
+  "enrol.reminded": "Neutrale Erinnerung an {n} Lernende gesendet, {date}, {time}.",
+  "enrol.reminded.coaches": "Coaches mit eingereichten Plänen informiert: {c}."
 }

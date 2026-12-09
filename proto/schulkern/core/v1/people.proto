@@ -245,6 +245,49 @@ message GetDashboardResponse {
   bool audit_visible = 4;
   // Invited people whose address the mail server refused (slice 1A.7, UJ-17.S16).
   int32 undeliverable = 5;
+  // The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year
+  // (ADR-24: the feature fills it through a core interface).
+  EnrolmentStanding enrolment = 6;
+}
+
+// The state of the epoch the enrolment card shows (slice 2C.5; UJ-17.S26).
+message EnrolmentStanding {
+  int32 epoch_number = 1;
+  schulkern.common.v1.LocalDate first_day = 2;
+  schulkern.common.v1.LocalDate last_day = 3;
+  schulkern.common.v1.LocalDate enrolment_first_day = 4;
+  schulkern.common.v1.LocalDate enrolment_last_day = 5;
+  // "HH:MM" in Europe/Zurich.
+  string enrolment_closes_at = 6;
+  schulkern.common.v1.LocalDate closing_first_day = 7;
+  schulkern.common.v1.LocalDate closing_last_day = 8;
+  // The phase now: 1 enrolment, 2 draw, 3 epoch running, 4 closing week; 0 before the window opens or after the epoch.
+  int32 phase = 9;
+  // The students enrolled today, and how many hold a confirmed plan, a submitted plan, and no plan (none saved or without an active enrolment).
+  int32 students = 10;
+  int32 confirmed = 11;
+  int32 submitted = 12;
+  int32 without_plan = 13;
+  // Plans that hold enrolments and are still a draft.
+  int32 draft = 14;
+}
+
+// A student's plan for the person page: the target band and the state of the plan of the current
+// epoch, with the epoch's number (UJ-17.S52).
+message PlanStanding {
+  int32 epoch_number = 1;
+  // The state of the plan; NONE before one exists.
+  PlanStandingState state = 2;
+  // The target band in tenths of a WS (min = max for a fixed value); 0 without a plan.
+  int32 target_min_tenths = 3;
+  int32 target_max_tenths = 4;
+}
+
+enum PlanStandingState {
+  PLAN_STANDING_STATE_UNSPECIFIED = 0;
+  PLAN_STANDING_STATE_DRAFT = 1;
+  PLAN_STANDING_STATE_SUBMITTED = 2;
+  PLAN_STANDING_STATE_CONFIRMED = 3;
 }
 
 // An entry of the administrative audit trail with the names as they are now.
@@ -331,6 +374,8 @@ message GetPersonRequest {
 
 message GetPersonResponse {
   Person person = 1;
+  // A student's plan of the epoch (feature epochs, for staff who may open the plan); unset otherwise.
+  PlanStanding plan = 2;
 }
 
 // A person's page.

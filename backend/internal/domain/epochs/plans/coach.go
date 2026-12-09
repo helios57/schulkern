@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -398,8 +397,7 @@ func (c *CoachService) tell(ctx context.Context, tx pgx.Tx, p session.Principal,
 	for _, u := range circle {
 		scopes = append(scopes, events.UserScope(u))
 	}
-	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
-	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
+	return planChanged(ctx, tx, now, scopes, student)
 }
 
 // tenthsText is a value in tenths of a WS as a plain number: "145" is "14.5", "160" is "16".

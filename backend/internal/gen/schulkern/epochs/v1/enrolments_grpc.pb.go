@@ -27,6 +27,7 @@ const (
 	EnrolmentAdminService_GetOfferingEnrolments_FullMethodName = "/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments"
 	EnrolmentAdminService_AddToWaitlist_FullMethodName         = "/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist"
 	EnrolmentAdminService_EnrolOverMaximum_FullMethodName      = "/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum"
+	EnrolmentAdminService_SendPlanReminder_FullMethodName      = "/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder"
 )
 
 // EnrolmentAdminServiceClient is the client API for EnrolmentAdminService service.
@@ -54,6 +55,13 @@ type EnrolmentAdminServiceClient interface {
 	// FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
 	// a confirmed enrolment. A waitlisted student leaves the waitlist.
 	EnrolOverMaximum(ctx context.Context, in *EnrolOverMaximumRequest, opts ...grpc.CallOption) (*EnrolOverMaximumResponse, error)
+	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
+	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
+	// or academic view (never an info-only one); for every coach with submitted plans one notice that plans
+	// wait for confirmation. Confirmed plans, students without an account and guardians' addresses already
+	// refused are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
+	// be reminded; NOT_FOUND for an unknown epoch.
+	SendPlanReminder(ctx context.Context, in *SendPlanReminderRequest, opts ...grpc.CallOption) (*SendPlanReminderResponse, error)
 }
 
 type enrolmentAdminServiceClient struct {
@@ -104,6 +112,16 @@ func (c *enrolmentAdminServiceClient) EnrolOverMaximum(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *enrolmentAdminServiceClient) SendPlanReminder(ctx context.Context, in *SendPlanReminderRequest, opts ...grpc.CallOption) (*SendPlanReminderResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SendPlanReminderResponse)
+	err := c.cc.Invoke(ctx, EnrolmentAdminService_SendPlanReminder_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EnrolmentAdminServiceServer is the server API for EnrolmentAdminService service.
 // All implementations must embed UnimplementedEnrolmentAdminServiceServer
 // for forward compatibility.
@@ -129,6 +147,13 @@ type EnrolmentAdminServiceServer interface {
 	// FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
 	// a confirmed enrolment. A waitlisted student leaves the waitlist.
 	EnrolOverMaximum(context.Context, *EnrolOverMaximumRequest) (*EnrolOverMaximumResponse, error)
+	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
+	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
+	// or academic view (never an info-only one); for every coach with submitted plans one notice that plans
+	// wait for confirmation. Confirmed plans, students without an account and guardians' addresses already
+	// refused are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
+	// be reminded; NOT_FOUND for an unknown epoch.
+	SendPlanReminder(context.Context, *SendPlanReminderRequest) (*SendPlanReminderResponse, error)
 	mustEmbedUnimplementedEnrolmentAdminServiceServer()
 }
 
@@ -150,6 +175,9 @@ func (UnimplementedEnrolmentAdminServiceServer) AddToWaitlist(context.Context, *
 }
 func (UnimplementedEnrolmentAdminServiceServer) EnrolOverMaximum(context.Context, *EnrolOverMaximumRequest) (*EnrolOverMaximumResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EnrolOverMaximum not implemented")
+}
+func (UnimplementedEnrolmentAdminServiceServer) SendPlanReminder(context.Context, *SendPlanReminderRequest) (*SendPlanReminderResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendPlanReminder not implemented")
 }
 func (UnimplementedEnrolmentAdminServiceServer) mustEmbedUnimplementedEnrolmentAdminServiceServer() {}
 func (UnimplementedEnrolmentAdminServiceServer) testEmbeddedByValue()                               {}
@@ -244,6 +272,24 @@ func _EnrolmentAdminService_EnrolOverMaximum_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EnrolmentAdminService_SendPlanReminder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendPlanReminderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EnrolmentAdminServiceServer).SendPlanReminder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EnrolmentAdminService_SendPlanReminder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EnrolmentAdminServiceServer).SendPlanReminder(ctx, req.(*SendPlanReminderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // EnrolmentAdminService_ServiceDesc is the grpc.ServiceDesc for EnrolmentAdminService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +312,10 @@ var EnrolmentAdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "EnrolOverMaximum",
 			Handler:    _EnrolmentAdminService_EnrolOverMaximum_Handler,
+		},
+		{
+			MethodName: "SendPlanReminder",
+			Handler:    _EnrolmentAdminService_SendPlanReminder_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

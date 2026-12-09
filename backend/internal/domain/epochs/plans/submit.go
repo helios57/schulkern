@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -118,6 +117,12 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 // touched tells everyone who sees the offerings that their places changed (each once). A change by staff
 // on the student's behalf leaves the state of the plan as it is (PROFILES §3).
 func (s *Service) touched(ctx context.Context, tx pgx.Tx, now time.Time, offerings ...string) error {
+	if len(offerings) > 0 {
+		// The office's counts of plans (the dashboard, the person page) follow every pick.
+		if err := officeFollows(ctx, tx, now, offerings[0]); err != nil {
+			return err
+		}
+	}
 	slices.Sort(offerings)
 	for _, id := range slices.Compact(offerings) {
 		if err := touch(ctx, tx, now, id); err != nil {
@@ -157,8 +162,7 @@ func (s *Service) tellCoach(ctx context.Context, tx pgx.Tx, p session.Principal,
 	for _, u := range circle {
 		scopes = append(scopes, events.UserScope(u))
 	}
-	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
-	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
+	return planChanged(ctx, tx, now, scopes, student)
 }
 
 // touch tells everyone who sees the offering that its places changed.

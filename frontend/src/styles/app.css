@@ -556,6 +556,34 @@ sk-icon {
   color: var(--sk-primary-text);
 }
 
+.sk-db-side {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-db-phases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-db-phases > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sk-pd-link {
+  color: var(--sk-primary-text);
+  font-weight: 650;
+}
+
 .sk-db-quick {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

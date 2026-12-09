@@ -86,7 +86,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 **Features & adapters ([ADR-24](docs/DECISIONS.md))**
 - A feature imports only core, and its tables reference only core tables. Disabled = `UNIMPLEMENTED`, no routes, jobs or handlers; data is kept.
-- Synchronous needs: Go interfaces declared in core, implemented by the owning feature, with a default when it is off (`Presence`, `FeePreview`, `CalendarSource`, `Lifecycle`, `CompletionComments`).
+- Synchronous needs: Go interfaces declared in core, implemented by the owning feature, with a default when it is off (`Presence`, `FeePreview`, `CalendarSource`, `Lifecycle`, `CompletionComments`, `PlanFacts`: the enrolment card of the dashboard, a student's plan on her person page and the follow-up of a coach move).
 - Cross-feature effects: core declares the fact; enabled features register `func(ctx, tx, ev)` handlers that run in the source transaction. Slow external effects are `background_jobs` enqueued in that transaction. The relay only fans out to clients.
 - Maintenance hooks (period truncation, retention, DSAR, key rotation) of every feature always run, even when it is disabled.
 - Core owns notifications (the notification list, email, preferences, push subscriptions), iCal, `rooms`, `billable_lines`, `override_requests` and `field_overrides`.

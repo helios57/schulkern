@@ -5,14 +5,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // Enrolling on a student's behalf (slice 2C.3; REQ-CUST-ACAD-008, REQ-CUST-ACAD-009, REQ-CUST-GOV-015;
@@ -155,6 +153,5 @@ func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal
 			scopes = append(scopes, sc)
 		}
 	}
-	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
-	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
+	return planChanged(ctx, tx, now, scopes, student)
 }

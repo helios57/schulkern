@@ -69,11 +69,18 @@ func Feature() feature.Feature {
 				for kind, renderer := range plans.PlanRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
+				for kind, renderer := range plans.ReminderRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
 			}
 			// The rooms, subjects and time windows its offerings and modules use are kept (slice 2A.8).
 			if r.Usages != nil {
 				r.Usages.Add(offerings.Usage{})
 				r.Usages.AddEffects(offerings.Effects{})
+			}
+			// The dashboard, the person page and a coach move of the people pages (slice 2C.5).
+			if r.People != nil {
+				r.People.AddPlans(plans.Facts{})
 			}
 			return nil
 		},

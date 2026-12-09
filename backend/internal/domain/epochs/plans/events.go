@@ -1,0 +1,30 @@
+package plans
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// planChanged sends the live event of a plan (PlanChanged: the student's ID only) to the scopes, and tells
+// the office's people pages, whose counts of plans moved (the dashboard and the person page, slice 2C.5).
+func planChanged(ctx context.Context, tx pgx.Tx, now time.Time, scopes []string, student string) error {
+	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
+	if err := events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload}); err != nil {
+		return err
+	}
+	return officeFollows(ctx, tx, now, student)
+}
+
+// officeFollows tells the office's open people pages that the plans changed (scope office, no content).
+func officeFollows(ctx context.Context, tx pgx.Tx, now time.Time, entity string) error {
+	payload, _ := proto.Marshal(&corev1.PeopleChanged{})
+	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeOffice}, Type: people.EventType, EntityID: entity, RowVersion: 1, Payload: payload})
+}

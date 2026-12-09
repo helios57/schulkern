@@ -178,6 +178,51 @@ export function personStatusToJSON(object: PersonStatus): string {
   }
 }
 
+export enum PlanStandingState {
+  PLAN_STANDING_STATE_UNSPECIFIED = 0,
+  PLAN_STANDING_STATE_DRAFT = 1,
+  PLAN_STANDING_STATE_SUBMITTED = 2,
+  PLAN_STANDING_STATE_CONFIRMED = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function planStandingStateFromJSON(object: any): PlanStandingState {
+  switch (object) {
+    case 0:
+    case "PLAN_STANDING_STATE_UNSPECIFIED":
+      return PlanStandingState.PLAN_STANDING_STATE_UNSPECIFIED;
+    case 1:
+    case "PLAN_STANDING_STATE_DRAFT":
+      return PlanStandingState.PLAN_STANDING_STATE_DRAFT;
+    case 2:
+    case "PLAN_STANDING_STATE_SUBMITTED":
+      return PlanStandingState.PLAN_STANDING_STATE_SUBMITTED;
+    case 3:
+    case "PLAN_STANDING_STATE_CONFIRMED":
+      return PlanStandingState.PLAN_STANDING_STATE_CONFIRMED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return PlanStandingState.UNRECOGNIZED;
+  }
+}
+
+export function planStandingStateToJSON(object: PlanStandingState): string {
+  switch (object) {
+    case PlanStandingState.PLAN_STANDING_STATE_UNSPECIFIED:
+      return "PLAN_STANDING_STATE_UNSPECIFIED";
+    case PlanStandingState.PLAN_STANDING_STATE_DRAFT:
+      return "PLAN_STANDING_STATE_DRAFT";
+    case PlanStandingState.PLAN_STANDING_STATE_SUBMITTED:
+      return "PLAN_STANDING_STATE_SUBMITTED";
+    case PlanStandingState.PLAN_STANDING_STATE_CONFIRMED:
+      return "PLAN_STANDING_STATE_CONFIRMED";
+    case PlanStandingState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** The groups of the invitations page. */
 export enum InvitationGroup {
   INVITATION_GROUP_UNSPECIFIED = 0,
@@ -346,6 +391,50 @@ export interface GetDashboardResponse {
   auditVisible: boolean;
   /** Invited people whose address the mail server refused (slice 1A.7, UJ-17.S16). */
   undeliverable: number;
+  /**
+   * The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year
+   * (ADR-24: the feature fills it through a core interface).
+   */
+  enrolment: EnrolmentStanding | undefined;
+}
+
+/** The state of the epoch the enrolment card shows (slice 2C.5; UJ-17.S26). */
+export interface EnrolmentStanding {
+  epochNumber: number;
+  firstDay: LocalDate | undefined;
+  lastDay: LocalDate | undefined;
+  enrolmentFirstDay: LocalDate | undefined;
+  enrolmentLastDay:
+    | LocalDate
+    | undefined;
+  /** "HH:MM" in Europe/Zurich. */
+  enrolmentClosesAt: string;
+  closingFirstDay: LocalDate | undefined;
+  closingLastDay:
+    | LocalDate
+    | undefined;
+  /** The phase now: 1 enrolment, 2 draw, 3 epoch running, 4 closing week; 0 before the window opens or after the epoch. */
+  phase: number;
+  /** The students enrolled today, and how many hold a confirmed plan, a submitted plan, and no plan (none saved or without an active enrolment). */
+  students: number;
+  confirmed: number;
+  submitted: number;
+  withoutPlan: number;
+  /** Plans that hold enrolments and are still a draft. */
+  draft: number;
+}
+
+/**
+ * A student's plan for the person page: the target band and the state of the plan of the current
+ * epoch, with the epoch's number (UJ-17.S52).
+ */
+export interface PlanStanding {
+  epochNumber: number;
+  /** The state of the plan; NONE before one exists. */
+  state: PlanStandingState;
+  /** The target band in tenths of a WS (min = max for a fixed value); 0 without a plan. */
+  targetMinTenths: number;
+  targetMaxTenths: number;
 }
 
 /** An entry of the administrative audit trail with the names as they are now. */
@@ -435,7 +524,11 @@ export interface GetPersonRequest {
 }
 
 export interface GetPersonResponse {
-  person: Person | undefined;
+  person:
+    | Person
+    | undefined;
+  /** A student's plan of the epoch (feature epochs, for staff who may open the plan); unset otherwise. */
+  plan: PlanStanding | undefined;
 }
 
 /** A person's page. */
@@ -2206,7 +2299,14 @@ export const GetDashboardRequest: MessageFns<GetDashboardRequest> = {
 };
 
 function createBaseGetDashboardResponse(): GetDashboardResponse {
-  return { invitationsOpen: 0, notInvited: 0, recentAudit: [], auditVisible: false, undeliverable: 0 };
+  return {
+    invitationsOpen: 0,
+    notInvited: 0,
+    recentAudit: [],
+    auditVisible: false,
+    undeliverable: 0,
+    enrolment: undefined,
+  };
 }
 
 export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
@@ -2225,6 +2325,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     }
     if (message.undeliverable !== 0) {
       writer.uint32(40).int32(message.undeliverable);
+    }
+    if (message.enrolment !== undefined) {
+      EnrolmentStanding.encode(message.enrolment, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -2282,6 +2385,14 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
             message.undeliverable = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.enrolment = EnrolmentStanding.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2317,6 +2428,7 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
         ? globalThis.Boolean(object.audit_visible)
         : false,
       undeliverable: isSet(object.undeliverable) ? globalThis.Number(object.undeliverable) : 0,
+      enrolment: isSet(object.enrolment) ? EnrolmentStanding.fromJSON(object.enrolment) : undefined,
     };
   },
 
@@ -2337,6 +2449,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     if (message.undeliverable !== 0) {
       obj.undeliverable = Math.round(message.undeliverable);
     }
+    if (message.enrolment !== undefined) {
+      obj.enrolment = EnrolmentStanding.toJSON(message.enrolment);
+    }
     return obj;
   },
 
@@ -2350,6 +2465,478 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     message.recentAudit = object.recentAudit?.map((e) => AuditEntry.fromPartial(e)) || [];
     message.auditVisible = object.auditVisible ?? false;
     message.undeliverable = object.undeliverable ?? 0;
+    message.enrolment = (object.enrolment !== undefined && object.enrolment !== null)
+      ? EnrolmentStanding.fromPartial(object.enrolment)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseEnrolmentStanding(): EnrolmentStanding {
+  return {
+    epochNumber: 0,
+    firstDay: undefined,
+    lastDay: undefined,
+    enrolmentFirstDay: undefined,
+    enrolmentLastDay: undefined,
+    enrolmentClosesAt: "",
+    closingFirstDay: undefined,
+    closingLastDay: undefined,
+    phase: 0,
+    students: 0,
+    confirmed: 0,
+    submitted: 0,
+    withoutPlan: 0,
+    draft: 0,
+  };
+}
+
+export const EnrolmentStanding: MessageFns<EnrolmentStanding> = {
+  encode(message: EnrolmentStanding, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochNumber !== 0) {
+      writer.uint32(8).int32(message.epochNumber);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(18).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(26).fork()).join();
+    }
+    if (message.enrolmentFirstDay !== undefined) {
+      LocalDate.encode(message.enrolmentFirstDay, writer.uint32(34).fork()).join();
+    }
+    if (message.enrolmentLastDay !== undefined) {
+      LocalDate.encode(message.enrolmentLastDay, writer.uint32(42).fork()).join();
+    }
+    if (message.enrolmentClosesAt !== "") {
+      writer.uint32(50).string(message.enrolmentClosesAt);
+    }
+    if (message.closingFirstDay !== undefined) {
+      LocalDate.encode(message.closingFirstDay, writer.uint32(58).fork()).join();
+    }
+    if (message.closingLastDay !== undefined) {
+      LocalDate.encode(message.closingLastDay, writer.uint32(66).fork()).join();
+    }
+    if (message.phase !== 0) {
+      writer.uint32(72).int32(message.phase);
+    }
+    if (message.students !== 0) {
+      writer.uint32(80).int32(message.students);
+    }
+    if (message.confirmed !== 0) {
+      writer.uint32(88).int32(message.confirmed);
+    }
+    if (message.submitted !== 0) {
+      writer.uint32(96).int32(message.submitted);
+    }
+    if (message.withoutPlan !== 0) {
+      writer.uint32(104).int32(message.withoutPlan);
+    }
+    if (message.draft !== 0) {
+      writer.uint32(112).int32(message.draft);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EnrolmentStanding {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEnrolmentStanding();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.enrolmentFirstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.enrolmentLastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.enrolmentClosesAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.closingFirstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.closingLastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.phase = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.students = reader.int32();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.confirmed = reader.int32();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.submitted = reader.int32();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.withoutPlan = reader.int32();
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.draft = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EnrolmentStanding {
+    return {
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      enrolmentFirstDay: isSet(object.enrolmentFirstDay)
+        ? LocalDate.fromJSON(object.enrolmentFirstDay)
+        : isSet(object.enrolment_first_day)
+        ? LocalDate.fromJSON(object.enrolment_first_day)
+        : undefined,
+      enrolmentLastDay: isSet(object.enrolmentLastDay)
+        ? LocalDate.fromJSON(object.enrolmentLastDay)
+        : isSet(object.enrolment_last_day)
+        ? LocalDate.fromJSON(object.enrolment_last_day)
+        : undefined,
+      enrolmentClosesAt: isSet(object.enrolmentClosesAt)
+        ? globalThis.String(object.enrolmentClosesAt)
+        : isSet(object.enrolment_closes_at)
+        ? globalThis.String(object.enrolment_closes_at)
+        : "",
+      closingFirstDay: isSet(object.closingFirstDay)
+        ? LocalDate.fromJSON(object.closingFirstDay)
+        : isSet(object.closing_first_day)
+        ? LocalDate.fromJSON(object.closing_first_day)
+        : undefined,
+      closingLastDay: isSet(object.closingLastDay)
+        ? LocalDate.fromJSON(object.closingLastDay)
+        : isSet(object.closing_last_day)
+        ? LocalDate.fromJSON(object.closing_last_day)
+        : undefined,
+      phase: isSet(object.phase) ? globalThis.Number(object.phase) : 0,
+      students: isSet(object.students) ? globalThis.Number(object.students) : 0,
+      confirmed: isSet(object.confirmed) ? globalThis.Number(object.confirmed) : 0,
+      submitted: isSet(object.submitted) ? globalThis.Number(object.submitted) : 0,
+      withoutPlan: isSet(object.withoutPlan)
+        ? globalThis.Number(object.withoutPlan)
+        : isSet(object.without_plan)
+        ? globalThis.Number(object.without_plan)
+        : 0,
+      draft: isSet(object.draft) ? globalThis.Number(object.draft) : 0,
+    };
+  },
+
+  toJSON(message: EnrolmentStanding): unknown {
+    const obj: any = {};
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.enrolmentFirstDay !== undefined) {
+      obj.enrolmentFirstDay = LocalDate.toJSON(message.enrolmentFirstDay);
+    }
+    if (message.enrolmentLastDay !== undefined) {
+      obj.enrolmentLastDay = LocalDate.toJSON(message.enrolmentLastDay);
+    }
+    if (message.enrolmentClosesAt !== "") {
+      obj.enrolmentClosesAt = message.enrolmentClosesAt;
+    }
+    if (message.closingFirstDay !== undefined) {
+      obj.closingFirstDay = LocalDate.toJSON(message.closingFirstDay);
+    }
+    if (message.closingLastDay !== undefined) {
+      obj.closingLastDay = LocalDate.toJSON(message.closingLastDay);
+    }
+    if (message.phase !== 0) {
+      obj.phase = Math.round(message.phase);
+    }
+    if (message.students !== 0) {
+      obj.students = Math.round(message.students);
+    }
+    if (message.confirmed !== 0) {
+      obj.confirmed = Math.round(message.confirmed);
+    }
+    if (message.submitted !== 0) {
+      obj.submitted = Math.round(message.submitted);
+    }
+    if (message.withoutPlan !== 0) {
+      obj.withoutPlan = Math.round(message.withoutPlan);
+    }
+    if (message.draft !== 0) {
+      obj.draft = Math.round(message.draft);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EnrolmentStanding>): EnrolmentStanding {
+    return EnrolmentStanding.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EnrolmentStanding>): EnrolmentStanding {
+    const message = createBaseEnrolmentStanding();
+    message.epochNumber = object.epochNumber ?? 0;
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.enrolmentFirstDay = (object.enrolmentFirstDay !== undefined && object.enrolmentFirstDay !== null)
+      ? LocalDate.fromPartial(object.enrolmentFirstDay)
+      : undefined;
+    message.enrolmentLastDay = (object.enrolmentLastDay !== undefined && object.enrolmentLastDay !== null)
+      ? LocalDate.fromPartial(object.enrolmentLastDay)
+      : undefined;
+    message.enrolmentClosesAt = object.enrolmentClosesAt ?? "";
+    message.closingFirstDay = (object.closingFirstDay !== undefined && object.closingFirstDay !== null)
+      ? LocalDate.fromPartial(object.closingFirstDay)
+      : undefined;
+    message.closingLastDay = (object.closingLastDay !== undefined && object.closingLastDay !== null)
+      ? LocalDate.fromPartial(object.closingLastDay)
+      : undefined;
+    message.phase = object.phase ?? 0;
+    message.students = object.students ?? 0;
+    message.confirmed = object.confirmed ?? 0;
+    message.submitted = object.submitted ?? 0;
+    message.withoutPlan = object.withoutPlan ?? 0;
+    message.draft = object.draft ?? 0;
+    return message;
+  },
+};
+
+function createBasePlanStanding(): PlanStanding {
+  return { epochNumber: 0, state: 0, targetMinTenths: 0, targetMaxTenths: 0 };
+}
+
+export const PlanStanding: MessageFns<PlanStanding> = {
+  encode(message: PlanStanding, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochNumber !== 0) {
+      writer.uint32(8).int32(message.epochNumber);
+    }
+    if (message.state !== 0) {
+      writer.uint32(16).int32(message.state);
+    }
+    if (message.targetMinTenths !== 0) {
+      writer.uint32(24).int32(message.targetMinTenths);
+    }
+    if (message.targetMaxTenths !== 0) {
+      writer.uint32(32).int32(message.targetMaxTenths);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PlanStanding {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePlanStanding();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.targetMinTenths = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.targetMaxTenths = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PlanStanding {
+    return {
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      state: isSet(object.state) ? planStandingStateFromJSON(object.state) : 0,
+      targetMinTenths: isSet(object.targetMinTenths)
+        ? globalThis.Number(object.targetMinTenths)
+        : isSet(object.target_min_tenths)
+        ? globalThis.Number(object.target_min_tenths)
+        : 0,
+      targetMaxTenths: isSet(object.targetMaxTenths)
+        ? globalThis.Number(object.targetMaxTenths)
+        : isSet(object.target_max_tenths)
+        ? globalThis.Number(object.target_max_tenths)
+        : 0,
+    };
+  },
+
+  toJSON(message: PlanStanding): unknown {
+    const obj: any = {};
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.state !== 0) {
+      obj.state = planStandingStateToJSON(message.state);
+    }
+    if (message.targetMinTenths !== 0) {
+      obj.targetMinTenths = Math.round(message.targetMinTenths);
+    }
+    if (message.targetMaxTenths !== 0) {
+      obj.targetMaxTenths = Math.round(message.targetMaxTenths);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PlanStanding>): PlanStanding {
+    return PlanStanding.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PlanStanding>): PlanStanding {
+    const message = createBasePlanStanding();
+    message.epochNumber = object.epochNumber ?? 0;
+    message.state = object.state ?? 0;
+    message.targetMinTenths = object.targetMinTenths ?? 0;
+    message.targetMaxTenths = object.targetMaxTenths ?? 0;
     return message;
   },
 };
@@ -3495,13 +4082,16 @@ export const GetPersonRequest: MessageFns<GetPersonRequest> = {
 };
 
 function createBaseGetPersonResponse(): GetPersonResponse {
-  return { person: undefined };
+  return { person: undefined, plan: undefined };
 }
 
 export const GetPersonResponse: MessageFns<GetPersonResponse> = {
   encode(message: GetPersonResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.person !== undefined) {
       Person.encode(message.person, writer.uint32(10).fork()).join();
+    }
+    if (message.plan !== undefined) {
+      PlanStanding.encode(message.plan, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -3527,6 +4117,14 @@ export const GetPersonResponse: MessageFns<GetPersonResponse> = {
             message.person = Person.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.plan = PlanStanding.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3540,13 +4138,19 @@ export const GetPersonResponse: MessageFns<GetPersonResponse> = {
   },
 
   fromJSON(object: any): GetPersonResponse {
-    return { person: isSet(object.person) ? Person.fromJSON(object.person) : undefined };
+    return {
+      person: isSet(object.person) ? Person.fromJSON(object.person) : undefined,
+      plan: isSet(object.plan) ? PlanStanding.fromJSON(object.plan) : undefined,
+    };
   },
 
   toJSON(message: GetPersonResponse): unknown {
     const obj: any = {};
     if (message.person !== undefined) {
       obj.person = Person.toJSON(message.person);
+    }
+    if (message.plan !== undefined) {
+      obj.plan = PlanStanding.toJSON(message.plan);
     }
     return obj;
   },
@@ -3558,6 +4162,9 @@ export const GetPersonResponse: MessageFns<GetPersonResponse> = {
     const message = createBaseGetPersonResponse();
     message.person = (object.person !== undefined && object.person !== null)
       ? Person.fromPartial(object.person)
+      : undefined;
+    message.plan = (object.plan !== undefined && object.plan !== null)
+      ? PlanStanding.fromPartial(object.plan)
       : undefined;
     return message;
   },

@@ -249,6 +249,9 @@ test.describe('UJ-17 the office: people and dashboard', () => {
       `${nora.class} · Klassenlehrperson ${nora.classTeacher}`,
     );
     await expect(page.getByTestId('people.person.coach')).toHaveText(nora.coach);
+    // Without the feature epochs (this project) the page shows no target band, plan state or plan link (UJ-17.S52).
+    for (const id of ['target', 'state', 'open'])
+      await expect(page.getByTestId(`people.person.plan.${id}`)).toHaveCount(0);
     await expect(page.getByTestId('people.person.email')).toHaveText(nora.email);
     await expect(page.getByTestId('people.person.language')).toHaveText('Deutsch');
     await expect(page.getByTestId('people.person.externalId')).toHaveText(nora.externalId);

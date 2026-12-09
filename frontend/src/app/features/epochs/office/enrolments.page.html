@@ -24,6 +24,19 @@
       </div>
     }
   </div>
+  @if (loaded() && epoch()) {
+    <div class="sk-actions">
+      <button
+        type="button"
+        class="sk-btn"
+        [disabled]="reminding() || !canRemind()"
+        (click)="remind()"
+        data-e2e="enrolments.remind"
+      >
+        {{ i18n.t('epochs.enrol.remind', { n: toRemind() }) }}
+      </button>
+    </div>
+  }
 </header>
 
 @if (failed()) {
@@ -66,6 +79,11 @@
     >
       <span [style.width.%]="percentOf(confirmed(), students())"></span>
     </div>
+    @if (remindFailed()) {
+      <p class="sk-error" role="alert" data-e2e="enrolments.remind.failed">
+        <sk-icon name="alert" />{{ i18n.t('epochs.enrol.remind.failed') }}
+      </p>
+    }
     @if (without().length > 0) {
       <div class="sk-sm" data-e2e="enrolments.without">
         <span class="sk-strong">{{ i18n.t('epochs.enrol.without') }}</span>
@@ -79,6 +97,8 @@
       </div>
     }
   </section>
+
+  <p class="sk-xs sk-muted" role="status" data-e2e="enrolments.remind.status">{{ reminderLine() }}</p>
 
   <section class="sk-vstack" aria-labelledby="en-limited-title">
     <h2 class="sk-h3" id="en-limited-title">{{ i18n.t('epochs.enrol.limited') }}</h2>

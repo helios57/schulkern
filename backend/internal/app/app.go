@@ -256,13 +256,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The people (slices 1A.1–1A.3): a lock or a role change ends the person's sessions and closes
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
 	// person's live streams (AuthzFactsChanged).
+	peopleHooks := &people.Hooks{}
 	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, func(ids []string) {
 		for _, id := range ids {
 			httpapi.CloseSession(a.rpc, id)
 		}
 	}).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
-	}).WithFieldKeys(cfg.FieldKeys)
+	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks)
 	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
 	sessions.OnInvitationAccepted(people.InvitationAccepted)
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
@@ -294,7 +295,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages}, a.rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks}, a.rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes
