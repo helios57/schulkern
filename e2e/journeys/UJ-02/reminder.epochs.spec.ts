@@ -64,6 +64,8 @@ test.describe('UJ-02 who has no confirmed plan at window close', () => {
     await expect(w.office.getByTestId('enrolments.remind.status')).toHaveText(
       `Neutrale Erinnerung an ${without - 1} Lernende gesendet, 09.10.2026, 18:00. Coaches mit eingereichten Plänen informiert: 1.`,
     );
+    // Sent: the button stays off while the figures are the same.
+    await expect(w.office.getByTestId('enrolments.remind')).toBeDisabled();
     await shot('UJ-02.S5', 'Enrolments', w.office);
     await server.quiesce();
 
