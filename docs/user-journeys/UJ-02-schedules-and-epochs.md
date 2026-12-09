@@ -80,8 +80,8 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 2. **Expected:** The draw runs as a job at window close. *Robotik-Labor* confirms the first 8 in the order `sha256(seed ‖ offering_id ‖ student_id)`; the other 3 are `WAITLISTED` in that order. The overview reads *"8 Plätze vergeben · 3 auf der Warteliste"*; the offering page shows the time of the draw; one audit row (*Ziehung*, offering, counts). There is no action to start, preview or repeat a draw.
 
 ### `UJ-02.S10` — The Coach Confirms the Plan; *My Week*
-1. **Action:** After the draw `UP-04` opens Nora's submitted plan, writes a note to her and clicks *Plan bestätigen* (screens: `CoachPlans`, `MyWeek`).
-2. **Expected:** Nora's plan is `CONFIRMED` (*Bestätigt von Lukas Meier*); she sees the note. *Meine Woche* shows her timetable by time window live for Nora and `UP-01`, *Holzwerkstatt II* spanning Tue W4–W5; both get the neutral email *Plan bestätigt*. `UP-04`'s participant list for *Holzwerkstatt II* shows 11.
+1. **Action:** After the draw `UP-04` opens Nora's submitted plan and clicks *Plan bestätigen* (screens: `CoachPlans`, `MyWeek`).
+2. **Expected:** Nora's plan is `CONFIRMED` (*Bestätigt von Lukas Meier*). *Meine Woche* shows her timetable by time window live for Nora and `UP-01`, *Holzwerkstatt II* spanning Tue W4–W5; both get the neutral email *Plan bestätigt*. `UP-04`'s participant list for *Holzwerkstatt II* shows 11.
 
 ### `UJ-02.S11` — Epoch Report as PDF for the Student and the Guardian
 1. **Action:** `UP-03` clicks *Als PDF exportieren* on her Epoch 2 report; `UP-01` (language `fr-CH`) opens Nora's report with the child switcher and does the same (screens: `Reports`, `ReportPdf`).

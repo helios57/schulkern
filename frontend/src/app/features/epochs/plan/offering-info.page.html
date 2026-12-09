@@ -283,7 +283,7 @@
             >
             @if (canRemove()) {
               <button type="button" class="sk-btn" [disabled]="busy()" (click)="remove()" data-e2e="info.remove">
-                {{ i18n.t('plan.info.remove') }}
+                {{ i18n.t(waiting() ? 'plan.info.remove.pending' : 'plan.info.remove') }}
               </button>
             }
           </div>

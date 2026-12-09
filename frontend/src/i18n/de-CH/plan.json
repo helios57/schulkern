@@ -112,6 +112,7 @@
   "info.done.in": "Eingeschrieben. {title} steht in deinem Wochenplan.",
   "info.toPlan": "Zum Wochenplan",
   "info.remove": "Aus dem Plan entfernen",
+  "info.remove.pending": "Einschreibung zurückziehen",
   "info.link": "Details zu {title}",
   "warn.rule": "Regel nicht erfüllt: {rule}",
   "warn.agreement": "Nur nach Absprache: Die Lehrperson oder dein Coach entscheidet.",

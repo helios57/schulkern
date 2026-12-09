@@ -112,6 +112,7 @@
   "info.done.in": "Inscrit. {title} figure dans ton plan de la semaine.",
   "info.toPlan": "Vers le plan de la semaine",
   "info.remove": "Retirer du plan",
+  "info.remove.pending": "Retirer l'inscription",
   "info.link": "Détails de {title}",
   "warn.rule": "Règle non remplie : {rule}",
   "warn.agreement": "Seulement sur accord : l'enseignant ou ton coach décide.",

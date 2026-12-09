@@ -112,6 +112,7 @@
   "info.done.in": "Iscritto. {title} è nel tuo piano settimanale.",
   "info.toPlan": "Al piano settimanale",
   "info.remove": "Rimuovi dal piano",
+  "info.remove.pending": "Ritira l'iscrizione",
   "info.link": "Dettagli di {title}",
   "warn.rule": "Regola non soddisfatta: {rule}",
   "warn.agreement": "Solo previo accordo: decide l'insegnante o il tuo coach.",

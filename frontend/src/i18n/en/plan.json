@@ -112,6 +112,7 @@
   "info.done.in": "Enrolled. {title} is in your weekly plan.",
   "info.toPlan": "To the weekly plan",
   "info.remove": "Remove from the plan",
+  "info.remove.pending": "Withdraw the enrolment",
   "info.link": "Details of {title}",
   "warn.rule": "Rule not met: {rule}",
   "warn.agreement": "Only by agreement: the teacher or your coach decides.",

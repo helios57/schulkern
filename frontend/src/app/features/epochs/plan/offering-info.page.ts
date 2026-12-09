@@ -164,6 +164,10 @@ export class OfferingInfoPage {
   protected readonly canRemove = computed(
     () => this.windowOpen() || this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,
   );
+  /** The enrolment waits for a decision: its button reads *Einschreibung zurückziehen* (board OfferingInfo). */
+  protected readonly waiting = computed(
+    () => this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,
+  );
   protected readonly trial = computed(() => this.info()?.enrolment?.trial ?? false);
   protected readonly state = computed(() => {
     const t = trialChip(this.info()?.enrolment);
