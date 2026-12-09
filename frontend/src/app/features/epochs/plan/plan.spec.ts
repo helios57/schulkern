@@ -1,0 +1,122 @@
+import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { EnrolmentStatus, GetWeekGridResponse, Plan } from '../../../../gen/schulkern/epochs/v1/plans';
+import { PlanModel, tenths, weekdayOf } from './plan';
+
+const window = (weekday: number, position: number, fixed = false) => ({
+  weekday,
+  position,
+  startsAt: '08:30',
+  endsAt: '09:30',
+  fixed,
+  label: fixed ? 'Coaching' : '',
+});
+
+const offering = (id: string, weekday: number, first: number, last: number, kind = ModuleKind.MODULE_KIND_GUIDED) =>
+  Offering.fromPartial({
+    id,
+    moduleTitle: id,
+    moduleKind: kind,
+    fields: { weekday, firstWindow: first, lastWindow: last },
+  });
+
+const enrolment = (id: string, offeringId: string, status = EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED) => ({
+  id,
+  offeringId,
+  status,
+  warnings: [],
+});
+
+/** Tuesday: W1, W2, a fixed block as W3, W4 and W5; Monday W1 and W2. */
+const grid = GetWeekGridResponse.fromPartial({
+  windows: [window(1, 1), window(1, 2), window(2, 1), window(2, 2), window(2, 3, true), window(2, 4), window(2, 5)],
+  offerings: [
+    offering('math', 2, 1, 1),
+    offering('geo', 2, 2, 2),
+    offering('lern', 2, 2, 2, ModuleKind.MODULE_KIND_STUDY_TIME),
+    offering('holz', 2, 4, 5),
+    offering('mon', 1, 1, 1),
+  ],
+});
+
+const plan = (enrolments: ReturnType<typeof enrolment>[], total = 0) =>
+  Plan.fromPartial({ targetMinTenths: 220, targetMaxTenths: 240, totalTenths: total, enrolments });
+
+describe('the planner model', () => {
+  it('lists the windows of a day with their options and the fixed block', () => {
+    const cells = new PlanModel(grid, plan([])).cells(2);
+    expect(cells.map((c) => c.window.position)).toEqual([1, 2, 3, 4, 5]);
+    expect(cells[1].options.map((o) => o.id)).toEqual(['geo', 'lern']);
+    expect(cells[2].window.fixed).toBe(true);
+    expect(cells[2].options).toEqual([]);
+    expect(cells.every((c) => !c.chosen)).toBe(true);
+  });
+
+  it('shows a choice in its window and an offering over two windows covering the second', () => {
+    const cells = new PlanModel(grid, plan([enrolment('e1', 'geo'), enrolment('e2', 'holz')])).cells(2);
+    expect(cells[1].chosen?.id).toBe('geo');
+    expect(cells[1].enrolment?.id).toBe('e1');
+    expect(cells[1].covered).toBe(false);
+    expect(cells[3].chosen?.id).toBe('holz');
+    expect(cells[3].covered).toBe(false);
+    expect(cells[4].chosen?.id).toBe('holz');
+    expect(cells[4].covered).toBe(true);
+    expect(cells[4].options).toEqual([]);
+  });
+
+  it('counts the windows of a day that hold a choice, a covered one too, without the fixed block', () => {
+    const m = new PlanModel(grid, plan([enrolment('e1', 'geo'), enrolment('e2', 'holz')]));
+    expect(m.progress(2)).toBe('3/4');
+    expect(m.progress(1)).toBe('0/2');
+    expect(new PlanModel(grid, plan([enrolment('e1', 'mon')])).progress(1)).toBe('1/2');
+  });
+
+  it('leaves a removed enrolment and an offering the grid lacks out', () => {
+    const m = new PlanModel(
+      grid,
+      plan([enrolment('e1', 'geo', EnrolmentStatus.ENROLMENT_STATUS_CANCELLED), enrolment('e2', 'gone')]),
+    );
+    expect(m.progress(2)).toBe('0/4');
+    expect(m.modules).toBe(0);
+  });
+
+  it('counts modules without Lernzeit, the places asked for and what is missing to the band', () => {
+    const m = new PlanModel(
+      grid,
+      plan(
+        [
+          enrolment('e1', 'geo'),
+          enrolment('e2', 'lern'),
+          enrolment('e3', 'holz', EnrolmentStatus.ENROLMENT_STATUS_REQUESTED),
+        ],
+        190,
+      ),
+    );
+    expect(m.modules).toBe(2);
+    expect(m.requested).toBe(1);
+    expect(m.missingTenths).toBe(30);
+    expect(m.percent).toBe(79);
+    expect(new PlanModel(grid, plan([], 250)).missingTenths).toBe(0);
+    expect(new PlanModel(grid, plan([], 250)).percent).toBe(100);
+  });
+
+  it('has an empty meter without a band', () => {
+    expect(new PlanModel(grid, Plan.fromPartial({})).percent).toBe(0);
+  });
+});
+
+describe('the figures', () => {
+  it('writes WS with a decimal comma, a point in English', () => {
+    expect(tenths(190, ',')).toBe('19');
+    expect(tenths(195, ',')).toBe('19,5');
+    expect(tenths(195, '.')).toBe('19.5');
+    expect(tenths(0, ',')).toBe('0');
+  });
+
+  it('finds the weekday of a day, 0 for a weekend', () => {
+    expect(weekdayOf(2026, 10, 9)).toBe(5);
+    expect(weekdayOf(2026, 9, 28)).toBe(1);
+    expect(weekdayOf(2026, 10, 10)).toBe(0);
+    expect(weekdayOf(2026, 10, 11)).toBe(0);
+  });
+});

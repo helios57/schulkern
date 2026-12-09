@@ -10,6 +10,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -30,14 +31,20 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{
 				catalog.NewService(r.Pool, r.Clock, r.Log), offerings.NewService(r.Pool, r.Clock, r.Log),
 			})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
+			planner := plans.NewService(r.Pool, r.Clock, r.Log)
+			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
+			// The notice that an enrolment window opened, queued when an epoch is saved (slice 2B.1).
+			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
+			plans.RegisterTopic()
 			// The notices of an offering in the notification list (slice 2A.6).
 			if r.Notices != nil {
+				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
 				for kind, renderer := range offerings.Renderers() {
 					r.Notices.Register(kind, renderer)
 				}

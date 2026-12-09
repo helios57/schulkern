@@ -6,6 +6,7 @@ import type auth from '../../../i18n/de-CH/auth.json';
 import type epochs from '../../../i18n/de-CH/epochs.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
 import type modules from '../../../i18n/de-CH/modules.json';
+import type plan from '../../../i18n/de-CH/plan.json';
 import type people from '../../../i18n/de-CH/people.json';
 import type settings from '../../../i18n/de-CH/settings.json';
 import type shell from '../../../i18n/de-CH/shell.json';
@@ -17,6 +18,7 @@ interface Dictionaries {
   feedback: typeof feedback;
   modules: typeof modules;
   people: typeof people;
+  plan: typeof plan;
   settings: typeof settings;
   shell: typeof shell;
 }

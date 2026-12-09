@@ -321,3 +321,7 @@ func isUUID(s string) bool {
 	_, err := uuid.Parse(s)
 	return err == nil
 }
+
+// RegisterTopic sets the topic of the neutral email of a feature's notice kind (otherwise the email
+// names "Änderung"). An enabled feature calls it at start, before the server serves.
+func RegisterTopic(kind string, key i18n.Key) { topics[kind] = key }

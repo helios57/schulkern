@@ -156,6 +156,7 @@
   "offer.second.help": "Il docente viene informato.",
   "offer.second.none": "Nessuno, insegno da solo",
   "offer.group": "Gruppo (facoltativo)",
+  "offer.group.another": "Offri un altro gruppo ({group})",
   "offer.group.help": "Per esempio G1, se il modulo è proposto in più gruppi.",
   "offer.warn.title": "Da verificare",
   "offer.warn.help": "Scegliere un'altra fascia oraria. Se va bene così: pubblicare con una motivazione. Salvare come bozza è sempre possibile.",

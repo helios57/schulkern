@@ -156,6 +156,7 @@
   "offer.second.help": "Die Lehrperson wird informiert.",
   "offer.second.none": "Keine, ich unterrichte allein",
   "offer.group": "Gruppe (freiwillig)",
+  "offer.group.another": "Weitere Gruppe anbieten ({group})",
   "offer.group.help": "Zum Beispiel G1, wenn das Modul in mehreren Gruppen angeboten wird.",
   "offer.warn.title": "Bitte prüfen",
   "offer.warn.help": "Ein anderes Zeitfenster wählen. Stimmt es so: mit einer Begründung freigeben. Als Entwurf speichern geht immer.",

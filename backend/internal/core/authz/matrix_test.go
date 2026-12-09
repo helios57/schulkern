@@ -166,6 +166,11 @@ var matrix = map[string]map[string]bool{
 	// catalog (R teacher, R secretary, ✓ school admin); copying an epoch's offerings, the school admin
 	// alone (the row of the epochs of the year).
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": moduleReaders,
+	// The week planner (slice 2B.1): guardians and students; the service decides whose plan.
+	"/schulkern.epochs.v1.PlanService/GetWeekGrid":           planBuilders,
+	"/schulkern.epochs.v1.PlanService/GetPlan":               planBuilders,
+	"/schulkern.epochs.v1.PlanService/Enrol":                 planBuilders,
+	"/schulkern.epochs.v1.PlanService/Withdraw":              planBuilders,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": schoolAdmin,
 }
 
@@ -290,4 +295,11 @@ func TestMatrix_everyRPCTimesEveryPersona(t *testing.T) {
 			}
 		}
 	}
+}
+
+// planBuilders is the row "Epoch plan: build and submit" for the planner's RPCs: UP-01 (guardian) and
+// UP-03 (student); the staff on behalf follow with their slices.
+var planBuilders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }

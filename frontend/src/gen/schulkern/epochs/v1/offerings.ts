@@ -142,6 +142,8 @@ export interface Offering {
   /** Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B. */
   enrolled: number;
   requested: number;
+  /** The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it). */
+  subjectColour: number;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -592,6 +594,7 @@ function createBaseOffering(): Offering {
     moduleKind: 0,
     enrolled: 0,
     requested: 0,
+    subjectColour: 0,
   };
 }
 
@@ -656,6 +659,9 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.requested !== 0) {
       writer.uint32(152).int32(message.requested);
+    }
+    if (message.subjectColour !== 0) {
+      writer.uint32(160).int32(message.subjectColour);
     }
     return writer;
   },
@@ -825,6 +831,14 @@ export const Offering: MessageFns<Offering> = {
             message.requested = reader.int32();
             continue;
           }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.subjectColour = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -906,6 +920,11 @@ export const Offering: MessageFns<Offering> = {
         : 0,
       enrolled: isSet(object.enrolled) ? globalThis.Number(object.enrolled) : 0,
       requested: isSet(object.requested) ? globalThis.Number(object.requested) : 0,
+      subjectColour: isSet(object.subjectColour)
+        ? globalThis.Number(object.subjectColour)
+        : isSet(object.subject_colour)
+        ? globalThis.Number(object.subject_colour)
+        : 0,
     };
   },
 
@@ -968,6 +987,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.requested !== 0) {
       obj.requested = Math.round(message.requested);
     }
+    if (message.subjectColour !== 0) {
+      obj.subjectColour = Math.round(message.subjectColour);
+    }
     return obj;
   },
 
@@ -999,6 +1021,7 @@ export const Offering: MessageFns<Offering> = {
     message.moduleKind = object.moduleKind ?? 0;
     message.enrolled = object.enrolled ?? 0;
     message.requested = object.requested ?? 0;
+    message.subjectColour = object.subjectColour ?? 0;
     return message;
   },
 };

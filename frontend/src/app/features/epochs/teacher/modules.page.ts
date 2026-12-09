@@ -113,6 +113,11 @@ export class ModulesPage {
       .sort((a, b) => (a.fields?.groupLabel ?? '').localeCompare(b.fields?.groupLabel ?? '', 'de'));
   }
 
+  /** The label of the next parallel group of the module in the next epoch: G2 after one offering (UJ-14.S11). */
+  protected nextGroup(m: Module): string {
+    return `G${this.blocksOf(m).filter((o) => o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED).length + 1}`;
+  }
+
   /** The module has a draft or a released offering in the next epoch. */
   protected hasActive(m: Module): boolean {
     return this.blocksOf(m).some((o) => o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED);

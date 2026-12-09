@@ -173,6 +173,9 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		if err != nil {
 			return err
 		}
+		if err := ScheduleOpen(ctx, tx, now, after.ID, after.Dates); err != nil {
+			return err
+		}
 		was, is := "", auditJSON(after)
 		if req.GetId() != "" {
 			was = auditJSON(before)

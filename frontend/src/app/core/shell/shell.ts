@@ -136,6 +136,10 @@ export class Shell {
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** The epochs feature is on: the school admin's and the teacher's menus have *Module* (slices 2A.1, 2A.2). */
   protected readonly modules = computed(() => this.session.features().includes('epochs'));
+  /** A student's or a guardian's view has *Module*: the week planner (slice 2B.1). */
+  protected readonly planner = computed(
+    () => this.session.view() === Role.ROLE_STUDENT_OS || this.session.view() === Role.ROLE_GUARDIAN,
+  );
   /** A teacher's view has *Module* while epochs is on: her own modules and the catalog (slice 2A.2). */
   protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */

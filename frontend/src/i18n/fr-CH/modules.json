@@ -156,6 +156,7 @@
   "offer.second.help": "L'enseignant·e est informé·e.",
   "offer.second.none": "Aucun·e, j'enseigne seul·e",
   "offer.group": "Groupe (facultatif)",
+  "offer.group.another": "Offrir un autre groupe ({group})",
   "offer.group.help": "Par exemple G1, si le module est proposé en plusieurs groupes.",
   "offer.warn.title": "À vérifier",
   "offer.warn.help": "Choisir un autre créneau. Si c'est correct : publier avec une justification. L'enregistrement comme brouillon est toujours possible.",

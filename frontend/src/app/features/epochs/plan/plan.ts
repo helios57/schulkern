@@ -1,0 +1,116 @@
+import {
+  GridWindow,
+  Enrolment,
+  EnrolmentStatus,
+  GetWeekGridResponse,
+  Plan,
+} from '../../../../gen/schulkern/epochs/v1/plans';
+import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+
+/** One time window of the planner's grid: what can be picked in it and what is. */
+export interface Cell {
+  window: GridWindow;
+  /** The offerings that start in this window (a two-window offering is listed in its first). */
+  options: readonly Offering[];
+  /** The offering the plan holds here, also when it starts in an earlier window. */
+  chosen: Offering | undefined;
+  enrolment: Enrolment | undefined;
+  /** The choice started in an earlier window and covers this one. */
+  covered: boolean;
+}
+
+/** The weekdays 1 (Monday) to 5 (Friday). */
+export const WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
+
+/**
+ * The planner's model (slice 2B.1, board Planner): the week grid and the plan of a student, and what
+ * the screen derives from them: the cells per weekday, how many windows of a day are chosen and the
+ * figures of the meter. The pages hold it in a signal and replace it with the answer of each call.
+ */
+export class PlanModel {
+  private readonly byId = new Map<string, Offering>();
+
+  constructor(
+    readonly grid: GetWeekGridResponse,
+    readonly plan: Plan,
+  ) {
+    for (const o of grid.offerings) this.byId.set(o.id, o);
+  }
+
+  /** The windows of a weekday, fixed blocks included, with their options and choice. */
+  cells(weekday: number): Cell[] {
+    const active = this.plan.enrolments
+      .filter((e) => e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED)
+      .flatMap((e) => {
+        const offering = this.byId.get(e.offeringId);
+        return offering ? [{ enrolment: e, offering }] : [];
+      });
+    return this.grid.windows
+      .filter((w) => w.weekday === weekday)
+      .map((window) => {
+        const hit = active.find(
+          (a) =>
+            a.offering.fields?.weekday === weekday &&
+            (a.offering.fields?.firstWindow ?? 0) <= window.position &&
+            window.position <= (a.offering.fields?.lastWindow ?? 0),
+        );
+        return {
+          window,
+          options: this.grid.offerings.filter(
+            (o) => o.fields?.weekday === weekday && o.fields.firstWindow === window.position,
+          ),
+          chosen: hit?.offering,
+          enrolment: hit?.enrolment,
+          covered: !!hit && (hit.offering.fields?.firstWindow ?? 0) < window.position,
+        };
+      });
+  }
+
+  /** "4/5": the windows of the day that hold a choice, of all its module windows. */
+  progress(weekday: number): string {
+    const cells = this.cells(weekday).filter((c) => !c.window.fixed);
+    return `${cells.filter((c) => c.chosen).length}/${cells.length}`;
+  }
+
+  /** The modules of the plan that count: not *Lernzeit*. */
+  get modules(): number {
+    return this.plan.enrolments.filter((e) => {
+      const kind = this.byId.get(e.offeringId)?.moduleKind;
+      return (
+        kind !== undefined &&
+        kind !== ModuleKind.MODULE_KIND_STUDY_TIME &&
+        e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED
+      );
+    }).length;
+  }
+
+  /** Places asked for in limited offerings, which wait for the draw. */
+  get requested(): number {
+    return this.plan.enrolments.filter((e) => e.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED).length;
+  }
+
+  /** The WS still missing to the lowest value of the band, in tenths; 0 once it is reached. */
+  get missingTenths(): number {
+    return Math.max(0, this.plan.targetMinTenths - this.plan.totalTenths);
+  }
+
+  /** The meter's fill, 0–100: the total against the top of the band. */
+  get percent(): number {
+    return this.plan.targetMaxTenths > 0
+      ? Math.min(100, Math.round((100 * this.plan.totalTenths) / this.plan.targetMaxTenths))
+      : 0;
+  }
+}
+
+/** Tenths of a WS as written: "19", "19,5" ("19.5" in English). */
+export function tenths(value: number, decimal: string): string {
+  const text = String(value / 10);
+  return decimal === '.' ? text : text.replace('.', decimal);
+}
+
+/** The weekday index 1 (Monday) … 5 of a calendar day, 0 for a weekend. */
+export function weekdayOf(year: number, month: number, day: number): number {
+  const d = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return d >= 1 && d <= 5 ? d : 0;
+}

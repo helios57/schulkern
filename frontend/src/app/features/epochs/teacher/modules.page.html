@@ -142,6 +142,19 @@
                 }
               </div>
             }
+            @if (!m.archived && hasActive(m) && next(); as e) {
+              <div class="sk-md-actions">
+                <a
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--block"
+                  [routerLink]="['/modules', m.id, 'offer']"
+                  [queryParams]="{ epoch: e.id, group: nextGroup(m) }"
+                  data-e2e="modules.card.group"
+                  >{{ i18n.t('modules.offer.group.another', { group: nextGroup(m) }) }}</a
+                >
+              </div>
+            }
             @if (!m.archived && !hasActive(m)) {
               @if (previousOf(m); as p) {
                 <div class="sk-md-block" data-e2e="modules.card.previous">

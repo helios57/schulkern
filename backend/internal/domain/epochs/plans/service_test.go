@@ -1,0 +1,486 @@
+package plans_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"testing"
+	"time"
+	"uuid"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protowire"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// The week planner of slice 2B.1 against a clone of the fixtures (UJ-15.S1, S3, S4, UJ-14.E22): a
+// student picks one offering per time window, swaps and removes her choice inside the window.
+
+type site struct {
+	t     *testing.T
+	pool  *pgxpool.Pool
+	clock *clocktest.FakeClock
+	svc   *plans.Service
+	off   *offerings.Service
+}
+
+func newSite(t *testing.T) *site {
+	t.Helper()
+	pool := testfx.NewPool(t)
+	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	return &site{t: t, pool: pool, clock: clk, svc: plans.NewService(pool, clk, log), off: offerings.NewService(pool, clk, log)}
+}
+
+func (s *site) id(sql string, args ...any) string {
+	s.t.Helper()
+	var id string
+	if err := s.pool.QueryRow(context.Background(), sql, args...).Scan(&id); err != nil {
+		s.t.Fatalf("%s: %v", sql, err)
+	}
+	return id
+}
+
+func (s *site) as(userID string) context.Context {
+	s.t.Helper()
+	var roles int32
+	if err := s.pool.QueryRow(context.Background(), `SELECT roles FROM users WHERE user_id = $1::uuid`, userID).Scan(&roles); err != nil {
+		s.t.Fatal(err)
+	}
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: userID, SessionID: "s", Roles: authz.Role(roles)})
+}
+
+func key() string { return uuid.New().String() }
+
+func code(err error) codes.Code { return status.Code(err) }
+
+// offer creates and releases an offering of a module of the catalog as the school admin; max 0 is none.
+func (s *site) offer(module string, weekday, first, last, max int, release bool) string {
+	s.t.Helper()
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	teacher := s.id(`SELECT owner_user_id::text FROM modules WHERE title = $1`, module)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), TeacherId: teacher,
+		ModuleId: s.id(`SELECT module_id::text FROM modules WHERE title = $1`, module),
+		Fields:   &epochsv1.OfferingFields{EpochId: epoch, Weekday: int32(weekday), FirstWindow: int32(first), LastWindow: int32(last), MaxParticipants: int32(max)}})
+	if err != nil {
+		s.t.Fatalf("offering %s: %v", module, err)
+	}
+	if release {
+		if _, err := s.off.ReleaseOffering(admin, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id, OverrideReason: "test"}); err != nil {
+			s.t.Fatalf("release %s: %v", module, err)
+		}
+	}
+	return made.Offering.Id
+}
+
+func (s *site) enrol(ctx context.Context, offering, replace string) (*epochsv1.EnrolResponse, error) {
+	return s.svc.Enrol(ctx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: offering, ReplaceEnrolmentId: replace})
+}
+
+// @UJ-15.S1 @UJ-15.S3 @UJ-15.S4 @UJ-14.E22
+func TestPlanner(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	guardian := s.as(s.id(`SELECT user_id::text FROM guardians ORDER BY user_id LIMIT 1`))
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	theater := s.offer("Theater", 1, 4, 5, 0, true)
+	history := s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)
+	limited := s.offer("Töpfern", 1, 4, 4, 6, true)
+	draft := s.offer("Zeichnen", 2, 3, 3, 0, false)
+
+	// The grid: the released offerings only, the windows of the school, Epoch 2 (its window is open).
+	grid, err := s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{})
+	if err != nil || grid.Epoch.Number != 2 || grid.Epoch.State != epochsv1.EpochState_EPOCH_STATE_ENROLMENT_OPEN ||
+		len(grid.Offerings) != 4 || len(grid.Windows) < 10 {
+		t.Fatalf("the grid: %v %v", grid, err)
+	}
+	for _, o := range grid.Offerings {
+		if o.Id == draft || o.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
+			t.Errorf("the grid holds %v", o)
+		}
+	}
+	plan, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{})
+	if err != nil || plan.Plan.Id != "" || plan.Plan.TargetMinTenths != 160 || plan.Plan.TargetMaxTenths != 180 || len(plan.Plan.Enrolments) != 0 {
+		t.Fatalf("no plan yet: %v %v", plan, err)
+	}
+
+	// A pick is CONFIRMED at once without a maximum and counts in the meter.
+	first, err := s.enrol(nora, math, "")
+	if err != nil || first.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || first.Plan.TotalTenths != 15 ||
+		first.Plan.Id == "" {
+		t.Fatalf("math: %v %v", first, err)
+	}
+	// The same offering again changes nothing.
+	if again, err := s.enrol(nora, math, ""); err != nil || again.Enrolment.Id != first.Enrolment.Id {
+		t.Fatalf("math again: %v %v", again, err)
+	}
+	// A window another enrolment holds, without naming it, is refused (warnings follow in slice 2B.4).
+	if _, err := s.enrol(nora, theater, ""); code(err) != codes.FailedPrecondition {
+		t.Fatalf("theater into a held window: %v", err)
+	}
+	// UJ-15.S3: Theater (Mon W4-W5) replaces Math; a pick that stood alone in W5 goes too.
+	swapped, err := s.enrol(nora, theater, first.Enrolment.Id)
+	if err != nil || len(swapped.Plan.Enrolments) != 1 || swapped.Plan.Enrolments[0].OfferingId != theater || swapped.Plan.TotalTenths != 20 {
+		t.Fatalf("theater replaces math: %v %v", swapped, err)
+	}
+	// A replaced enrolment of another plan or an unknown one is NOT_FOUND.
+	if _, err := s.enrol(nora, history, uuid.New().String()); code(err) != codes.NotFound {
+		t.Fatalf("an unknown enrolment: %v", err)
+	}
+	// Limited offerings are REQUESTED and count; the window it takes is freed by replacing Theater.
+	asked, err := s.enrol(nora, limited, swapped.Enrolment.Id)
+	if err != nil || asked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED || asked.Plan.TotalTenths != 10 {
+		t.Fatalf("limited: %v %v", asked, err)
+	}
+	hist, err := s.enrol(nora, history, "")
+	if err != nil || hist.Plan.TotalTenths != 25 || len(hist.Plan.Enrolments) != 2 {
+		t.Fatalf("history: %v %v", hist, err)
+	}
+	grid, _ = s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{})
+	for _, o := range grid.Offerings {
+		if (o.Id == limited && (o.Requested != 1 || o.Enrolled != 0)) || (o.Id == history && o.Enrolled != 1) {
+			t.Errorf("the counts: %v", o)
+		}
+	}
+	// A single pick standing alone in the second window goes with the long offering that covers it.
+	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.enrol(nora, s.offer("Naturlehre: Wasser", 1, 5, 5, 0, true), ""); err != nil {
+		t.Fatal(err)
+	}
+	if long, err := s.enrol(nora, theater, ""); err != nil || len(long.Plan.Enrolments) != 2 {
+		t.Fatalf("theater covers W5: %v %v", long, err)
+	}
+
+	// UJ-15.S4: removing frees the window and the WS; a second removal finds nothing.
+	removed, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: hist.Enrolment.Id})
+	if err != nil || len(removed.Plan.Enrolments) != 1 || removed.Plan.TotalTenths != 20 {
+		t.Fatalf("withdraw: %v %v", removed, err)
+	}
+	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: hist.Enrolment.Id}); code(err) != codes.NotFound {
+		t.Fatalf("withdraw twice: %v", err)
+	}
+	// The same offering can be picked again: the cancelled row is used again.
+	if back, err := s.enrol(nora, history, ""); err != nil || back.Enrolment.Id != hist.Enrolment.Id {
+		t.Fatalf("history again: %v %v", back, err)
+	}
+	// A retry with the same key answers the same.
+	retry := &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: s.offer("Englisch A2", 3, 1, 1, 0, true)}
+	one, err1 := s.svc.Enrol(nora, retry)
+	two, err2 := s.svc.Enrol(nora, retry)
+	if err1 != nil || err2 != nil || one.Enrolment.Id != two.Enrolment.Id {
+		t.Fatalf("a retry: %v %v", err1, err2)
+	}
+	if _, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: "x", OfferingId: math}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a bad key: %v", err)
+	}
+
+	// UJ-14.E22: a draft does not exist for the student; nothing is saved.
+	var before int
+	_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM enrolments`).Scan(&before)
+	if _, err := s.enrol(nora, draft, ""); code(err) != codes.NotFound {
+		t.Fatalf("the draft: %v", err)
+	}
+	var after int
+	_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM enrolments`).Scan(&after)
+	if before != after {
+		t.Fatalf("a draft was enrolled: %d -> %d", before, after)
+	}
+	for name, err := range map[string]error{
+		"bad offering id": func() error { _, e := s.enrol(nora, "x", ""); return e }(),
+		"bad replace id":  func() error { _, e := s.enrol(nora, math, "x"); return e }(),
+		"bad enrolment": func() error {
+			_, e := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: "x"})
+			return e
+		}(),
+		"bad student": func() error { _, e := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{StudentId: "x"}); return e }(),
+		"bad epoch":   func() error { _, e := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{EpochId: "x"}); return e }(),
+	} {
+		if code(err) != codes.InvalidArgument {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{EpochId: uuid.New().String()}); code(err) != codes.NotFound {
+		t.Errorf("an unknown epoch: %v", err)
+	}
+	// Someone without a student record, or another student's ID, has no plan here.
+	if _, err := s.svc.GetPlan(guardian, &epochsv1.GetPlanRequest{}); code(err) != codes.PermissionDenied {
+		t.Errorf("a guardian: %v", err)
+	}
+	if _, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{StudentId: uuid.New().String()}); code(err) != codes.PermissionDenied {
+		t.Errorf("another student: %v", err)
+	}
+	if _, err := s.svc.GetWeekGrid(context.Background(), &epochsv1.GetWeekGridRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
+	}
+
+	// Outside the enrolment window nothing is picked or removed.
+	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
+	if _, err := s.enrol(nora, s.offer("Französisch B1", 2, 1, 1, 0, true), ""); code(err) != codes.FailedPrecondition {
+		t.Errorf("after the window: %v", err)
+	}
+	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: hist.Enrolment.Id}); code(err) != codes.FailedPrecondition {
+		t.Errorf("withdraw after the window: %v", err)
+	}
+	s.clock.Set(time.Date(2026, 9, 27, 23, 0, 0, 0, clock.Zurich))
+	grid, err = s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{})
+	if err != nil || grid.Epoch.Number != 2 || grid.Epoch.State != epochsv1.EpochState_EPOCH_STATE_PLANNED {
+		t.Fatalf("before the window: %v %v", grid, err)
+	}
+	if _, err := s.enrol(nora, hist.Enrolment.OfferingId, ""); code(err) != codes.FailedPrecondition {
+		t.Errorf("before the window: %v", err)
+	}
+	// With the window ended and no later one, the last epoch of the year is the one to plan.
+	s.clock.Set(time.Date(2027, 6, 20, 9, 0, 0, 0, clock.Zurich))
+	if grid, err = s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{}); err != nil || grid.Epoch.Number != 5 {
+		t.Fatalf("the last epoch: %v %v", grid, err)
+	}
+}
+
+// @UJ-15.S24
+func TestEnrolmentOpen(t *testing.T) {
+	s := newSite(t)
+	epochID := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	var d catalog.Dates
+	{
+		year, _, _ := catalog.YearOf(context.Background(), s.pool, catalog.Day(s.clock.Now()))
+		list, _ := catalog.List(context.Background(), s.pool, year.ID)
+		d = list[1].Dates
+	}
+	count := func() (n int) {
+		_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindEnrolmentOpen).Scan(&n)
+		return n
+	}
+	jobCount := func() (n int) {
+		_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED' AND idempotency_key LIKE $2`, catalog.JobEnrolmentOpen, catalog.JobEnrolmentOpen+":"+epochID+":%").Scan(&n)
+		return n
+	}
+	run := func(opens time.Time) {
+		payload := jobPayload(t, s, epochID, opens)
+		if err := s.svc.OpenJob(context.Background(), jobs.Job{Payload: payload}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	opens, _ := d.Window()
+	// A window that has opened needs no job; one in the future is queued once.
+	s.clock.Set(opens.Add(time.Hour))
+	if err := catalog.ScheduleOpen(context.Background(), s.pool, s.clock.Now(), epochID, d); err != nil || jobCount() != 0 {
+		t.Fatalf("an open window: %v %d", err, jobCount())
+	}
+	s.clock.Set(opens.Add(-8 * 24 * time.Hour))
+	for range 2 {
+		if err := catalog.ScheduleOpen(context.Background(), s.pool, s.clock.Now(), epochID, d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if jobCount() != 1 {
+		t.Fatalf("one job per epoch and opening: %d", jobCount())
+	}
+	// For a window that was moved since, the job tells nobody.
+	run(opens.Add(-24 * time.Hour))
+	if count() != 0 {
+		t.Fatalf("told too early: %d", count())
+	}
+	s.clock.Set(opens)
+	run(opens)
+	n := count()
+	if n == 0 {
+		t.Fatal("nobody was told")
+	}
+	var student, guardian int
+	_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications n JOIN students s ON s.user_id = n.user_id WHERE n.kind = $1`, plans.KindEnrolmentOpen).Scan(&student)
+	_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications n JOIN guardians g ON g.user_id = n.user_id WHERE n.kind = $1`, plans.KindEnrolmentOpen).Scan(&guardian)
+	if student == 0 || guardian == 0 {
+		t.Fatalf("students %d, guardians %d", student, guardian)
+	}
+	// Once the window has closed it tells nobody, and a payload that cannot be read ends the job.
+	s.clock.Set(opens.Add(30 * 24 * time.Hour))
+	run(opens)
+	if err := s.svc.OpenJob(context.Background(), jobs.Job{Payload: []byte{0xff}}); err != nil {
+		t.Fatal(err)
+	}
+	if count() != n {
+		t.Fatalf("told after the window: %d", count())
+	}
+}
+
+// jobPayload is the payload catalog.ScheduleOpen writes for the epoch and the opening instant.
+func jobPayload(t *testing.T, _ *site, epochID string, opens time.Time) []byte {
+	t.Helper()
+	b := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
+	b = protowire.AppendVarint(protowire.AppendTag(b, 2, protowire.VarintType), uint64(opens.Unix()))
+	// An unknown field is skipped.
+	b = protowire.AppendVarint(protowire.AppendTag(b, 9, protowire.VarintType), 1)
+	if gotID, gotOpens, ok := catalog.OpenPayload(b); !ok || gotID != epochID || !gotOpens.Equal(opens) {
+		t.Fatalf("the payload: %q %v %v", gotID, gotOpens, ok)
+	}
+	return b
+}
+
+// plant makes every op on table fail until the returned func runs.
+func (s *site) plant(table, op string) func() {
+	s.t.Helper()
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `CREATE OR REPLACE FUNCTION planted_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'planted'; END $$`); err != nil {
+		s.t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `CREATE TRIGGER planted BEFORE `+op+` ON `+table+` FOR EACH ROW EXECUTE FUNCTION planted_failure()`); err != nil {
+		s.t.Fatal(err)
+	}
+	return func() {
+		if _, err := s.pool.Exec(ctx, `DROP TRIGGER planted ON `+table); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+}
+
+// A write that fails in the middle of a change is INTERNAL, and the whole change is rolled back; a
+// database that is gone answers INTERNAL on every call.
+func TestPlanner_failures(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	history := s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)
+	first, err := s.enrol(nora, math, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ table, op string }{{"epoch_plans", "INSERT OR UPDATE"}, {"enrolments", "INSERT"}, {"enrolments", "UPDATE"}} {
+		undo := s.plant(c.table, c.op)
+		if _, err := s.enrol(nora, history, first.Enrolment.Id); code(err) != codes.Internal {
+			t.Errorf("enrol with %s %s failing: %v", c.table, c.op, err)
+		}
+		if c.table == "enrolments" && c.op == "UPDATE" {
+			if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: first.Enrolment.Id}); code(err) != codes.Internal {
+				t.Errorf("withdraw with the update failing: %v", err)
+			}
+		}
+		undo()
+	}
+	if got, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); err != nil || len(got.Plan.Enrolments) != 1 || got.Plan.Enrolments[0].OfferingId != math {
+		t.Fatalf("nothing changed: %v %v", got, err)
+	}
+
+	s.pool.Close()
+	ctx := context.Background()
+	if _, err := s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{}); code(err) != codes.Internal {
+		t.Errorf("grid: %v", err)
+	}
+	if _, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); code(err) != codes.Internal {
+		t.Errorf("plan: %v", err)
+	}
+	if _, err := s.enrol(nora, math, ""); code(err) != codes.Internal {
+		t.Errorf("enrol: %v", err)
+	}
+	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: first.Enrolment.Id}); code(err) != codes.Internal {
+		t.Errorf("withdraw: %v", err)
+	}
+	if err := s.svc.OpenJob(ctx, jobs.Job{Payload: jobPayload(t, s, uuid.New().String(), time.Unix(1_800_000_000, 0))}); err == nil {
+		t.Error("the open job with the database gone")
+	}
+}
+
+// The notice of an opened window names the epoch and the closing time, links to the planner and carries
+// the topic of its email.
+func TestRenderer(t *testing.T) {
+	got := plans.Renderer().Render(i18n.DeCH, notify.View{Kind: plans.KindEnrolmentOpen, Params: notify.Params{Before: "2", After: "09.10.2026, 18:00"}})
+	if got.Topic != "Einschreibung offen" || got.Link != "/plan" || got.What != "Die Einschreibung für Epoche 2 ist offen bis 09.10.2026, 18:00." {
+		t.Errorf("%+v", got)
+	}
+	plans.RegisterTopic()
+}
+
+// Every call needs a session, and a student other than the caller's own is refused.
+func TestPlanner_noSession(t *testing.T) {
+	s := newSite(t)
+	none := context.Background()
+	calls := map[string]error{
+		"grid":  func() error { _, e := s.svc.GetWeekGrid(none, &epochsv1.GetWeekGridRequest{}); return e }(),
+		"plan":  func() error { _, e := s.svc.GetPlan(none, &epochsv1.GetPlanRequest{}); return e }(),
+		"enrol": func() error { _, e := s.enrol(none, uuid.New().String(), ""); return e }(),
+		"withdraw": func() error {
+			_, e := s.svc.Withdraw(none, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: uuid.New().String()})
+			return e
+		}(),
+	}
+	for name, err := range calls {
+		if code(err) != codes.Unauthenticated {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	guardian := s.as(s.id(`SELECT user_id::text FROM guardians ORDER BY user_id LIMIT 1`))
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	other := uuid.New().String()
+	if _, err := s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{StudentId: other}); code(err) != codes.PermissionDenied {
+		t.Errorf("grid for another student: %v", err)
+	}
+	if _, err := s.svc.GetWeekGrid(guardian, &epochsv1.GetWeekGridRequest{}); code(err) != codes.PermissionDenied {
+		t.Errorf("grid for a guardian: %v", err)
+	}
+	if _, err := s.svc.Enrol(guardian, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: other}); code(err) != codes.PermissionDenied {
+		t.Errorf("enrol as a guardian: %v", err)
+	}
+	if _, err := s.svc.Withdraw(guardian, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: other}); code(err) != codes.PermissionDenied {
+		t.Errorf("withdraw as a guardian: %v", err)
+	}
+	// A year that does not exist has no epoch to plan.
+	s.clock.Set(time.Date(2040, 1, 1, 9, 0, 0, 0, clock.Zurich))
+	if _, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); code(err) != codes.NotFound {
+		t.Errorf("no year: %v", err)
+	}
+}
+
+// A table that cannot be read answers INTERNAL, whichever of the planner's reads meets it first.
+func TestPlanner_unreadableTables(t *testing.T) {
+	for _, table := range []string{"time_windows", "module_offerings", "epoch_plans", "enrolments", "students", "epochs", "processed_commands"} {
+		t.Run(table, func(t *testing.T) {
+			s := newSite(t)
+			nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+			math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+			history := s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)
+			first, err := s.enrol(nora, math, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := context.Background()
+			if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
+				t.Fatal(err)
+			}
+			failed := 0
+			for _, err := range []error{
+				func() error { _, e := s.svc.GetWeekGrid(nora, &epochsv1.GetWeekGridRequest{}); return e }(),
+				func() error { _, e := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); return e }(),
+				func() error { _, e := s.enrol(nora, history, ""); return e }(),
+				func() error { _, e := s.enrol(nora, history, first.Enrolment.Id); return e }(),
+				func() error {
+					_, e := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: first.Enrolment.Id})
+					return e
+				}(),
+			} {
+				if code(err) == codes.Internal {
+					failed++
+				}
+			}
+			if failed == 0 {
+				t.Errorf("no call failed without %s", table)
+			}
+		})
+	}
+}

@@ -14,6 +14,8 @@
 @import './subject-colours.css';
 /* The epochs of the year (slice 2A.1, feature epochs): board Epochs. */
 @import './epochs.css';
+/* The week planner (slice 2B.1, feature epochs): board Planner. */
+@import './plan.css';
 /* The module catalog (slice 2A.2, feature epochs): boards Modules and ModuleEdit. */
 @import './modules.css';
 html,

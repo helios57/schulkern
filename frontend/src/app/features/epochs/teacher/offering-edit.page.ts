@@ -125,6 +125,8 @@ export class OfferingEditPage {
   /** The further fields (slice 2A.6). */
   protected readonly topic = signal('');
   protected readonly group = signal('');
+  /** The offerings of the module that become G1 when this second group is saved. */
+  private relabel: Offering[] = [];
   protected readonly pass = signal('');
   /** Weekly hours in tenths; 0 until the module is loaded. */
   protected readonly workload = signal(0);
@@ -376,6 +378,18 @@ export class OfferingEditPage {
         }
         const asked = this.route.queryParamMap.get('epoch');
         this.epochId.set(mine.epochs.find((e) => e.id === asked)?.id ?? nextEpoch(mine.epochs)?.id ?? '');
+        // *Weitere Gruppe anbieten*: the next group's label, and the offering of the module without one becomes G1.
+        const group = this.route.queryParamMap.get('group');
+        if (group && module) {
+          this.group.set(group);
+          this.relabel = mine.offerings.filter(
+            (o) =>
+              o.moduleId === module.id &&
+              o.fields?.epochId === this.epochId() &&
+              o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED &&
+              !o.fields?.groupLabel,
+          );
+        }
       }
     } catch (error) {
       console.warn('the offering form did not load', error);
@@ -519,6 +533,12 @@ export class OfferingEditPage {
       : await this.api.createOffering(this.key, this.module()?.id ?? '', this.fields(), this.teacherId());
     this.key = crypto.randomUUID();
     if (!saved) return null;
+    // The first group of a module that gets a second one is G1 from now on (UJ-14.S11).
+    for (const first of this.relabel) {
+      if (first.fields)
+        await this.api.updateOffering(crypto.randomUUID(), first.id, { ...first.fields, groupLabel: 'G1' });
+    }
+    this.relabel = [];
     this.take(saved);
     if (!current) {
       await this.loadWeeks(saved.id);

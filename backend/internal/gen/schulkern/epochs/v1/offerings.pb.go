@@ -285,8 +285,10 @@ type Offering struct {
 	SubjectName string     `protobuf:"bytes,16,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
 	ModuleKind  ModuleKind `protobuf:"varint,17,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
 	// Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B.
-	Enrolled      int32 `protobuf:"varint,18,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
-	Requested     int32 `protobuf:"varint,19,opt,name=requested,proto3" json:"requested,omitempty"`
+	Enrolled  int32 `protobuf:"varint,18,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
+	Requested int32 `protobuf:"varint,19,opt,name=requested,proto3" json:"requested,omitempty"`
+	// The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it).
+	SubjectColour int32 `protobuf:"varint,20,opt,name=subject_colour,json=subjectColour,proto3" json:"subject_colour,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -450,6 +452,13 @@ func (x *Offering) GetEnrolled() int32 {
 func (x *Offering) GetRequested() int32 {
 	if x != nil {
 		return x.Requested
+	}
+	return 0
+}
+
+func (x *Offering) GetSubjectColour() int32 {
+	if x != nil {
+		return x.SubjectColour
 	}
 	return 0
 }
@@ -889,7 +898,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\x0fworkload_tenths\x18\f \x01(\x05R\x0eworkloadTenths\x12*\n" +
 	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\x12\x1b\n" +
 	"\town_start\x18\x0e \x01(\tR\bownStart\x12\x17\n" +
-	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\"\xb5\x05\n" +
+	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\"\xdc\x05\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -915,7 +924,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\vmodule_kind\x18\x11 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\n" +
 	"moduleKind\x12\x1a\n" +
 	"\benrolled\x18\x12 \x01(\x05R\benrolled\x12\x1c\n" +
-	"\trequested\x18\x13 \x01(\x05R\trequested\"<\n" +
+	"\trequested\x18\x13 \x01(\x05R\trequested\x12%\n" +
+	"\x0esubject_colour\x18\x14 \x01(\x05R\rsubjectColour\"<\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x81\x01\n" +

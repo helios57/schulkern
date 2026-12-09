@@ -85,6 +85,11 @@
         <sk-icon name="calendar" />{{ i18n.t('shell.nav.modules') }}
       </a>
     }
+    @if (planner() && modules()) {
+      <a routerLink="/plan" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.plan">
+        <sk-icon name="calendar" />{{ i18n.t('shell.nav.modules') }}
+      </a>
+    }
     @if (admin()) {
       <a routerLink="/settings" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.settings">
         <sk-icon name="settings" /><span class="sk-only-desk">{{ i18n.t('shell.nav.settings') }}</span

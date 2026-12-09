@@ -87,6 +87,8 @@ message Offering {
   // Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B.
   int32 enrolled = 18;
   int32 requested = 19;
+  // The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it).
+  int32 subject_colour = 20;
 }
 
 // A teacher one can name as the second teacher of an offering.

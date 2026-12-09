@@ -1,0 +1,153 @@
+/* The week planner (slice 2B.1, feature epochs; board Planner): what the board expresses with inline
+   styles. Semantic tokens only, no colour literals. */
+
+/* The meter card: figures on the left, the draft chip on the right. */
+.sk-pl-stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 6px 16px 10px;
+  box-shadow: var(--sk-shadow-1);
+}
+
+.sk-pl-stand-main {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-pl-ws {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.sk-pl-ws-num {
+  font-size: var(--sk-fs-xl);
+  font-weight: 700;
+}
+
+.sk-pl-ws-label {
+  flex: 1 1 auto;
+}
+
+.sk-pl-target {
+  white-space: nowrap;
+}
+
+.sk-pl-intro {
+  margin: 0;
+}
+
+.sk-pl-days {
+  display: flex;
+}
+
+.sk-pl-days > button {
+  padding: 0 4px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* One column on a phone (the chosen weekday); the five weekdays side by side from 900 px. */
+.sk-pl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 8px;
+  align-items: start;
+}
+
+.sk-pl-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sk-pl-head {
+  text-align: center;
+  font-size: var(--sk-fs-sm);
+  font-weight: 650;
+}
+
+.sk-pl-time {
+  font-weight: 650;
+}
+
+.sk-pl-slot {
+  min-height: 44px;
+}
+
+.sk-pl-light {
+  font-weight: 500;
+}
+
+.sk-pl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-pl-option {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.sk-pl-option[aria-disabled='true'] {
+  cursor: default;
+}
+
+.sk-pl-dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--sk-border-strong);
+}
+
+.sk-pl-option[aria-checked='true'] .sk-pl-dot {
+  border-color: var(--sk-primary);
+  background: radial-gradient(circle, var(--sk-primary) 0 45%, transparent 50%);
+}
+
+.sk-pl-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.sk-pl-title {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+}
+
+.sk-pl-subject,
+.sk-pl-chip {
+  margin-top: 2px;
+  white-space: normal;
+}
+
+@media (min-width: 900px) {
+  .sk-pl-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .sk-pl-cell,
+  .sk-pl-cell.sk-only-wide {
+    display: flex;
+    grid-column: var(--c);
+    grid-row: var(--r);
+  }
+}

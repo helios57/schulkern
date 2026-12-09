@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
@@ -31,7 +32,7 @@ func TestFeature_enabledAndDisabled(t *testing.T) {
 	}
 	got := registrar{}
 	usages := &settings.Usages{}
-	if err := on.Start(feature.Deps{Notices: notify.NewRegistry(), Usages: usages}, got, nil); err != nil {
+	if err := on.Start(feature.Deps{Notices: notify.NewRegistry(), Usages: usages}, got, jobs.NewRunner(nil, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := got[name]; !ok || on.Unimplemented("/"+name+"/ListEpochs") {
@@ -49,7 +50,7 @@ func TestFeature_enabledAndDisabled(t *testing.T) {
 	}
 	var stub *grpc.ServiceDesc
 	capture := capturing(func(sd *grpc.ServiceDesc) { stub = sd })
-	if err := off.Start(feature.Deps{}, capture, nil); err != nil {
+	if err := off.Start(feature.Deps{}, capture, jobs.NewRunner(nil, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 	if !off.Unimplemented("/" + name + "/SaveEpoch") {
@@ -75,7 +76,7 @@ func TestFeature_moduleService(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := registrar{}
-	if err := on.Start(feature.Deps{}, got, nil); err != nil {
+	if err := on.Start(feature.Deps{}, got, jobs.NewRunner(nil, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := got[name]; !ok || on.Unimplemented("/"+name+"/CreateModule") {

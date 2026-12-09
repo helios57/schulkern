@@ -1,0 +1,140 @@
+// The messages of PlanService (PROTO-CONTRACTS §3, epochs.v1): the week planner of a student (slice
+// 2B.1; REQ-CUST-ACAD-008; UJ-15.S1, S3, S4, S24, UJ-14.S11, E22; DATA-MODEL §4). The grid lists every
+// released offering of an epoch by time window, the plan holds the student's enrolments, Enrol picks one
+// offering for a window (swapping the choice it replaces), Withdraw removes an enrolment inside the
+// enrolment window. Warnings, decisions, places and the draw, the trial and submitting join with their
+// slices.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/offerings.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The epoch plan of a student and the enrolments in it. Authorization row: "Epoch plan: build and
+// submit" (PROFILES §3): a student plans her own epoch; the other roles of the row follow with their
+// slices.
+service PlanService {
+  // The time windows of the school and the released offerings of an epoch the student may see. An
+  // empty epoch_id takes the epoch to plan: the first whose enrolment window has not ended, else the
+  // last.
+  rpc GetWeekGrid(GetWeekGridRequest) returns (GetWeekGridResponse);
+  // The student's plan for an epoch with its enrolments, the band and the total in WS; without a
+  // saved plan the answer is a draft with the band a new plan would get.
+  rpc GetPlan(GetPlanRequest) returns (GetPlanResponse);
+  // Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same
+  // step; a second window the offering takes is cleared of the choice that stood alone in it.
+  // NOT_FOUND for an offering the student may not see (a draft); FAILED_PRECONDITION
+  // "window_not_open" / "window_closed" outside the enrolment window and "slot_taken" for a window
+  // another enrolment holds.
+  rpc Enrol(EnrolRequest) returns (EnrolResponse);
+  // Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
+  rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
+}
+
+// A time window of the school's week.
+message GridWindow {
+  // 1 Monday … 5 Friday.
+  int32 weekday = 1;
+  // 1, 2, … within the weekday.
+  int32 position = 2;
+  // "HH:MM".
+  string starts_at = 3;
+  string ends_at = 4;
+  // A fixed block (*Coaching*) takes no offering; its label.
+  bool fixed = 5;
+  string label = 6;
+}
+
+message GetWeekGridRequest {
+  // Empty for the caller's own.
+  string student_id = 1;
+  // Empty for the epoch to plan.
+  string epoch_id = 2;
+}
+
+message GetWeekGridResponse {
+  string student_id = 1;
+  Epoch epoch = 2;
+  repeated GridWindow windows = 3;
+  // The released offerings, by weekday and window; enrolled and requested count the confirmed and the
+  // requested students.
+  repeated Offering offerings = 4;
+}
+
+enum PlanState {
+  PLAN_STATE_UNSPECIFIED = 0;
+  PLAN_STATE_DRAFT = 1;
+  PLAN_STATE_SUBMITTED = 2;
+  PLAN_STATE_CONFIRMED = 3;
+}
+
+enum EnrolmentStatus {
+  ENROLMENT_STATUS_UNSPECIFIED = 0;
+  // With a warning, waiting for a decision.
+  ENROLMENT_STATUS_PENDING = 1;
+  // A place asked for in a limited offering, until the draw.
+  ENROLMENT_STATUS_REQUESTED = 2;
+  ENROLMENT_STATUS_CONFIRMED = 3;
+  ENROLMENT_STATUS_WAITLISTED = 4;
+  ENROLMENT_STATUS_REJECTED = 5;
+  ENROLMENT_STATUS_CANCELLED = 6;
+}
+
+// An active enrolment of the plan (a cancelled one is not listed).
+message Enrolment {
+  string id = 1;
+  string offering_id = 2;
+  EnrolmentStatus status = 3;
+  repeated string warnings = 4;
+}
+
+message Plan {
+  // Empty while no enrolment was ever saved.
+  string id = 1;
+  string student_id = 2;
+  string epoch_id = 3;
+  PlanState state = 4;
+  // The target band in tenths of a WS (22–24 WS is 220 and 240).
+  int32 target_min_tenths = 5;
+  int32 target_max_tenths = 6;
+  // The sum of the weekly hours of the confirmed and requested enrolments, in tenths.
+  int32 total_tenths = 7;
+  repeated Enrolment enrolments = 8;
+}
+
+message GetPlanRequest {
+  string student_id = 1;
+  string epoch_id = 2;
+}
+
+message GetPlanResponse {
+  Plan plan = 1;
+}
+
+message EnrolRequest {
+  // A UUID per tap: a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // Empty for the caller's own.
+  string student_id = 2;
+  string offering_id = 3;
+  // The enrolment this pick replaces; empty for none.
+  string replace_enrolment_id = 4;
+}
+
+message EnrolResponse {
+  Enrolment enrolment = 1;
+  Plan plan = 2;
+}
+
+message WithdrawRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string enrolment_id = 3;
+}
+
+message WithdrawResponse {
+  Plan plan = 1;
+}

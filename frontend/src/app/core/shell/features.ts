@@ -12,12 +12,17 @@ export interface FeatureEntry {
 /**
  * The features the frontend knows (ADR-24), each with its lazy route tree, by path. A feature is
  * reachable only when WhoAmI lists it (SCHULKERN_FEATURES on the server): otherwise its routes do not
- * match and its code is never downloaded. The epochs feature lives under /modules (*Module*).
+ * match and its code is never downloaded. The epochs feature lives under /modules (*Module*) for the staff and under /plan for students and guardians.
  */
 export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
   modules: {
     feature: 'epochs',
     loadChildren: () => import('../../features/epochs/epochs.routes').then((m) => m.epochsRoutes),
+  },
+  // The student's plan of the epochs feature (slice 2B.1): the week planner.
+  plan: {
+    feature: 'epochs',
+    loadChildren: () => import('../../features/epochs/plan/plan.routes').then((m) => m.planRoutes),
   },
 };
 

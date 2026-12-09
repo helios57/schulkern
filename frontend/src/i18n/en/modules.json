@@ -156,6 +156,7 @@
   "offer.second.help": "The teacher is informed.",
   "offer.second.none": "None, I teach alone",
   "offer.group": "Group (optional)",
+  "offer.group.another": "Offer another group ({group})",
   "offer.group.help": "For example G1, when the module is offered in several groups.",
   "offer.warn.title": "Please check",
   "offer.warn.help": "Pick another time window. If it is right: release it with a reason. Saving as a draft always works.",

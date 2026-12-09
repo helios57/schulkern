@@ -1,0 +1,254 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { kindName } from '../teacher/labels';
+import { DAYS, date } from '../teacher/offering-labels';
+import { Cell, PlanModel, WEEKDAYS, tenths, weekdayOf } from './plan';
+import { PlanApi } from './plan.api';
+
+/** The long names of the weekdays 1–5. */
+const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
+
+/** A choice of a cell as the card shows it. */
+interface Option {
+  offering: Offering;
+  title: string;
+  meta: string;
+  limit: string;
+  topic: string;
+  on: boolean;
+  chip: { key: I18nKey; tone: 'accent' | 'warn' } | undefined;
+}
+
+/**
+ * The week planner (board Planner, slice 2B.1; UJ-15.S1, S3, S4, S24, UJ-14.S11): one radio group per
+ * time window with every released offering that starts in it and *Frei lassen* as the last choice, one
+ * choice per window. Choosing another offering swaps the choice in one step, choosing the chosen one
+ * again or *Frei lassen* removes it. An offering over two windows covers the second. Below 900 px one
+ * weekday shows at a time, picked with the day tabs. Outside the enrolment window the planner only
+ * shows the offerings and says when choosing opens.
+ */
+@Component({
+  selector: 'sk-planner-page',
+  imports: [Chip, Icon],
+  templateUrl: './planner.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PlannerPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(PlanApi);
+  private readonly session = inject(SessionStore);
+
+  protected readonly days = WEEKDAYS;
+  protected readonly model = signal<PlanModel | undefined>(undefined);
+  protected readonly failed = signal(false);
+  protected readonly notStudent = signal(false);
+  protected readonly error = signal(false);
+  protected readonly busy = signal(false);
+  /** The weekday the phone shows: today's, else Monday. */
+  protected readonly day = signal(this.today());
+
+  protected readonly epoch = computed(() => this.model()?.grid.epoch);
+  /** Choosing is possible: the enrolment window of the epoch is open. */
+  protected readonly canPick = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  /** The window has not opened yet. */
+  protected readonly pre = computed(() => {
+    const e = this.epoch();
+    return !!e && e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed;
+  });
+  private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
+
+  /** "Epoche 2 · 26.10.–18.12.2026". */
+  protected readonly over = computed(() => {
+    const e = this.epoch();
+    return e
+      ? this.i18n.t('plan.over.epoch', {
+          n: e.number,
+          from: date(e.dates?.firstDay, false),
+          to: date(e.dates?.lastDay, true),
+        })
+      : '';
+  });
+  /** "Abschlusswoche 14.–18.12." */
+  protected readonly closing = computed(() => {
+    const d = this.epoch()?.dates;
+    if (!d?.closingFirstDay || !d.closingLastDay) return '';
+    const from = date(d.closingFirstDay, false);
+    const to = date(d.closingLastDay, false);
+    // 14.12.–18.12. is written 14.–18.12. within one month.
+    const short = d.closingFirstDay.month === d.closingLastDay.month ? `${from.slice(0, 3)}–${to}` : `${from}–${to}`;
+    return this.i18n.t('plan.over.closing', { range: short });
+  });
+  /** "Einschreiben bis Fr, 09.10., 18:00", "Einschreiben ab Mo, 28.09.", or that it is closed. */
+  protected readonly window = computed(() => {
+    const e = this.epoch();
+    const d = e?.dates;
+    if (!e || !d) return '';
+    if (this.canPick())
+      return this.i18n.t('plan.over.until', this.when(d.enrolmentLastDay, d.enrolmentClosesAt, false));
+    if (this.pre()) return this.i18n.t('plan.over.from', this.when(d.enrolmentFirstDay, '', true));
+    return this.i18n.t('plan.over.closed');
+  });
+
+  protected readonly standRight = computed(() => {
+    const m = this.model();
+    if (!m) return '';
+    return this.i18n.t('plan.target', {
+      min: tenths(m.plan.targetMinTenths, this.decimal()),
+      max: tenths(m.plan.targetMaxTenths, this.decimal()),
+      n: m.modules,
+    });
+  });
+  protected readonly ws = computed(() => tenths(this.model()?.plan.totalTenths ?? 0, this.decimal()));
+  protected readonly hint = computed(() => {
+    const m = this.model();
+    if (!m) return '';
+    const parts = [
+      m.missingTenths > 0
+        ? this.i18n.t('plan.hint.missing', { n: tenths(m.missingTenths, this.decimal()) })
+        : this.i18n.t('plan.hint.reached'),
+    ];
+    if (m.requested > 0)
+      parts.push(
+        this.i18n.t(m.requested === 1 ? 'plan.hint.requested.one' : 'plan.hint.requested.many', { n: m.requested }),
+      );
+    return parts.join(' ');
+  });
+
+  constructor() {
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  private today(): number {
+    const d = this.session.me()?.today;
+    return (d && weekdayOf(d.year, d.month, d.day)) || 1;
+  }
+
+  private when(
+    d: { year: number; month: number; day: number } | undefined,
+    time: string,
+    withYear: boolean,
+  ): Record<string, string> {
+    const wd = d ? weekdayOf(d.year, d.month, d.day) : 0;
+    return { day: wd ? this.i18n.t(DAYS[wd - 1]) : '', date: date(d, withYear), time };
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const grid = await this.api.grid();
+      const plan = (await this.api.plan(grid.epoch?.id ?? '')).plan;
+      if (plan) this.model.set(new PlanModel(grid, plan));
+      this.failed.set(false);
+    } catch (e) {
+      if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) this.notStudent.set(true);
+      else this.failed.set(true);
+    }
+  }
+
+  protected selectDay(weekday: number): void {
+    this.day.set(weekday);
+  }
+
+  protected tabLabel(weekday: number): string {
+    return this.i18n.t(DAYS[weekday - 1]);
+  }
+
+  protected dayNames(weekday: number): string {
+    return this.i18n.t(LONG_DAYS[weekday - 1]);
+  }
+
+  /** The cells of every weekday by row: the grid places them with --c and --r. */
+  protected readonly cells = computed(() => {
+    const m = this.model();
+    if (!m) return [];
+    return WEEKDAYS.flatMap((weekday) => m.cells(weekday).map((cell) => ({ weekday, cell })));
+  });
+
+  /** The name of a window's radio group: "Dienstag 11:00". */
+  protected cellLabel(weekday: number, cell: Cell): string {
+    return `${this.dayNames(weekday)} ${cell.window.startsAt}`;
+  }
+
+  protected options(cell: Cell): Option[] {
+    return cell.options.map((o) => this.option(o, cell));
+  }
+
+  private option(o: Offering, cell: Cell): Option {
+    const f = o.fields;
+    const long = (f?.lastWindow ?? 0) > (f?.firstWindow ?? 0);
+    const study = o.moduleKind === ModuleKind.MODULE_KIND_STUDY_TIME;
+    const lead = [
+      ...(long ? [this.i18n.t('plan.until', { time: o.endsAt })] : []),
+      ...(study || o.workloadTenths === 0
+        ? []
+        : [this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) })]),
+    ];
+    const kind = study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind);
+    const on = cell.chosen?.id === o.id;
+    const status = cell.enrolment?.status;
+    return {
+      offering: o,
+      title: f?.groupLabel ? `${o.moduleTitle} · ${f.groupLabel}` : o.moduleTitle,
+      meta: [...lead, kind].join(' · '),
+      limit:
+        (f?.maxParticipants ?? 0) > 0
+          ? this.i18n.t('plan.limit', { max: f?.maxParticipants ?? 0, n: o.requested })
+          : '',
+      topic: f?.topic ? this.i18n.t('plan.topic', { topic: f.topic }) : '',
+      on,
+      chip: on
+        ? status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED
+          ? { key: 'plan.asked', tone: 'accent' }
+          : status === EnrolmentStatus.ENROLMENT_STATUS_PENDING
+            ? { key: 'plan.waiting', tone: 'warn' }
+            : undefined
+        : undefined,
+    };
+  }
+
+  /** Picks the offering for the cell, or removes it when it is the chosen one. */
+  protected async pick(cell: Cell, o: Offering): Promise<void> {
+    if (!this.canPick() || this.busy()) return;
+    if (cell.chosen?.id === o.id) return this.free(cell);
+    await this.change(async () => {
+      const answer = await this.api.enrol(crypto.randomUUID(), o.id, cell.enrolment?.id ?? '');
+      return answer.plan;
+    });
+  }
+
+  /** *Frei lassen*: removes the choice of the cell. */
+  protected async free(cell: Cell): Promise<void> {
+    if (!this.canPick() || this.busy() || !cell.enrolment) return;
+    const id = cell.enrolment.id;
+    await this.change(async () => (await this.api.withdraw(crypto.randomUUID(), id)).plan);
+  }
+
+  private async change(
+    call: () => Promise<import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined>,
+  ): Promise<void> {
+    const m = this.model();
+    if (!m) return;
+    this.busy.set(true);
+    try {
+      const plan = await call();
+      if (plan) this.model.set(new PlanModel(m.grid, plan));
+      this.error.set(false);
+    } catch {
+      this.error.set(true);
+      await this.load();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

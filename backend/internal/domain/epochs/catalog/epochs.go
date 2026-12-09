@@ -16,8 +16,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
 )
 
 // DB is what the package needs from a pool or a transaction.
@@ -308,4 +310,54 @@ func overrideAt(o Override) *time.Time {
 		return nil
 	}
 	return &o.At
+}
+
+// JobEnrolmentOpen is the job that tells students and guardians the enrolment window of an epoch has
+// opened (slice 2B.1, UJ-15.S24). Its payload is the epoch ID (field 1) and the opening instant in
+// Unix seconds (field 2), so a job for a window that was moved since is recognised and skipped.
+const JobEnrolmentOpen = "epochs.enrolment_open"
+
+// ScheduleOpen queues the job for the opening of the epoch's enrolment window, due at that instant,
+// once per epoch and instant. A window that has opened already needs none.
+func ScheduleOpen(ctx context.Context, db jobs.DB, now time.Time, epochID string, d Dates) error {
+	opens, _ := d.Window()
+	if !opens.After(now) {
+		return nil
+	}
+	payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
+	payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(opens.Unix()))
+	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: JobEnrolmentOpen, Payload: payload, RunAt: opens,
+		IdempotencyKey: JobEnrolmentOpen + ":" + epochID + ":" + strconv.FormatInt(opens.Unix(), 10)})
+}
+
+// OpenPayload reads the payload of JobEnrolmentOpen.
+func OpenPayload(b []byte) (epochID string, opens time.Time, ok bool) {
+	for len(b) > 0 {
+		number, kind, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return "", time.Time{}, false
+		}
+		b = b[n:]
+		switch {
+		case number == 1 && kind == protowire.BytesType:
+			v, n := protowire.ConsumeString(b)
+			if n < 0 {
+				return "", time.Time{}, false
+			}
+			epochID, b = v, b[n:]
+		case number == 2 && kind == protowire.VarintType:
+			v, n := protowire.ConsumeVarint(b)
+			if n < 0 {
+				return "", time.Time{}, false
+			}
+			opens, b = time.Unix(int64(v), 0), b[n:]
+		default:
+			n := protowire.ConsumeFieldValue(number, kind, b)
+			if n < 0 {
+				return "", time.Time{}, false
+			}
+			b = b[n:]
+		}
+	}
+	return epochID, opens, epochID != "" && !opens.IsZero()
 }
