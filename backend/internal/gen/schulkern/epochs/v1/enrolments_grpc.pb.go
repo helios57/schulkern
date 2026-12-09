@@ -38,8 +38,8 @@ const (
 // ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
 // The draw is a job; no RPC starts, previews or repeats it.
 type EnrolmentAdminServiceClient interface {
-	// The limited released offerings of an epoch with their requests, places, waitlist and whether the
-	// draw ran (board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
+	// The limited released offerings of an epoch with their requests, places, waitlist and whether their
+	// places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetEnrolmentOverview(ctx context.Context, in *GetEnrolmentOverviewRequest, opts ...grpc.CallOption) (*GetEnrolmentOverviewResponse, error)
 	// One offering with its participants, its waitlist in lottery order and, for the school admin, the
 	// students she can add (board OfferingDetail). NOT_FOUND for a draft or personal offering the caller
@@ -47,7 +47,7 @@ type EnrolmentAdminServiceClient interface {
 	GetOfferingEnrolments(ctx context.Context, in *GetOfferingEnrolmentsRequest, opts ...grpc.CallOption) (*GetOfferingEnrolmentsResponse, error)
 	// Puts a student who holds no active enrolment in the offering at the end of its waitlist
 	// (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-	// maximum and "not_drawn" before its draw; ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+	// maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
 	// a student the offering does not exist for (a personal offering of another student).
 	AddToWaitlist(ctx context.Context, in *AddToWaitlistRequest, opts ...grpc.CallOption) (*AddToWaitlistResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
@@ -130,8 +130,8 @@ func (c *enrolmentAdminServiceClient) SendPlanReminder(ctx context.Context, in *
 // ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
 // The draw is a job; no RPC starts, previews or repeats it.
 type EnrolmentAdminServiceServer interface {
-	// The limited released offerings of an epoch with their requests, places, waitlist and whether the
-	// draw ran (board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
+	// The limited released offerings of an epoch with their requests, places, waitlist and whether their
+	// places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetEnrolmentOverview(context.Context, *GetEnrolmentOverviewRequest) (*GetEnrolmentOverviewResponse, error)
 	// One offering with its participants, its waitlist in lottery order and, for the school admin, the
 	// students she can add (board OfferingDetail). NOT_FOUND for a draft or personal offering the caller
@@ -139,7 +139,7 @@ type EnrolmentAdminServiceServer interface {
 	GetOfferingEnrolments(context.Context, *GetOfferingEnrolmentsRequest) (*GetOfferingEnrolmentsResponse, error)
 	// Puts a student who holds no active enrolment in the offering at the end of its waitlist
 	// (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-	// maximum and "not_drawn" before its draw; ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+	// maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
 	// a student the offering does not exist for (a personal offering of another student).
 	AddToWaitlist(context.Context, *AddToWaitlistRequest) (*AddToWaitlistResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason

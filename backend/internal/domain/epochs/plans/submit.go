@@ -81,7 +81,7 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 		if err != nil {
 			return err
 		}
-		if out.Plan, err = planOf(ctx, tx, student, e.ID); err != nil {
+		if out.Plan, err = planOf(ctx, tx, now, student, e.ID); err != nil {
 			return err
 		}
 		return nil

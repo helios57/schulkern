@@ -136,7 +136,7 @@ export interface Candidate {
 }
 
 export interface GetOfferingEnrolmentsResponse {
-  /** With enrolled, requested, waitlisted, rule_count and drawn. */
+  /** With enrolled, requested, waitlisted, rule_count and drawn (the places are settled). */
   offering:
     | Offering
     | undefined;
@@ -146,7 +146,7 @@ export interface GetOfferingEnrolmentsResponse {
   waitlist: Participant[];
   /** Enrolments waiting for a decision (without trials). */
   pending: number;
-  /** The day and "HH:MM" of the draw; unset until it ran. */
+  /** The day and "HH:MM" of the draw; unset until a draw ran (an offering settled without a draw has none). */
   drawnOn: LocalDate | undefined;
   drawnAt: string;
   /**
@@ -2078,8 +2078,8 @@ export const EnrolmentAdminServiceDefinition = {
   fullName: "schulkern.epochs.v1.EnrolmentAdminService",
   methods: {
     /**
-     * The limited released offerings of an epoch with their requests, places, waitlist and whether the
-     * draw ran (board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
+     * The limited released offerings of an epoch with their requests, places, waitlist and whether their
+     * places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
      */
     getEnrolmentOverview: {
       name: "GetEnrolmentOverview",
@@ -2105,7 +2105,7 @@ export const EnrolmentAdminServiceDefinition = {
     /**
      * Puts a student who holds no active enrolment in the offering at the end of its waitlist
      * (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-     * maximum and "not_drawn" before its draw; ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
+     * maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
      * a student the offering does not exist for (a personal offering of another student).
      */
     addToWaitlist: {

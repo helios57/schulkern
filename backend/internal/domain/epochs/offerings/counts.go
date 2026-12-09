@@ -2,6 +2,8 @@ package offerings
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -9,11 +11,23 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
+// SettledSQL is the SQL condition (a boolean expression) that the places of the offering named by the SQL
+// expression offering are settled at the instant now (a parameter such as "$2"): its draw has run (a
+// draw_runs row), or its epoch's enrolment window has closed and no request is left to draw. A limited
+// offering whose requests fit its places is confirmed at the close without a draw run (ADR-27); from then on
+// free places are taken directly.
+func SettledSQL(offering, now string) string {
+	return fmt.Sprintf(`(EXISTS (SELECT 1 FROM draw_runs sd WHERE sd.offering_id = %[1]s)
+		OR (EXISTS (SELECT 1 FROM module_offerings so JOIN epochs se ON se.epoch_id = so.epoch_id
+		            WHERE so.offering_id = %[1]s AND upper(se.enrolment_window) <= %[2]s)
+		    AND NOT EXISTS (SELECT 1 FROM enrolments sr WHERE sr.offering_id = %[1]s AND sr.status = 'REQUESTED')))`, offering, now)
+}
+
 // FillCounts sets enrolled, requested, waitlisted, rule_count and drawn on the offerings for the
 // office's and the teachers' views (slice 2B.6; UJ-17.S68, UJ-02.S9): the confirmed students without
-// trials, the requests waiting for the draw, the waitlist, the rules of the module and whether the draw
-// ran. The families never get them.
-func FillCounts(ctx context.Context, db querier, list []*epochsv1.Offering) error {
+// trials, the requests waiting for the draw, the waitlist, the rules of the module and whether the places are
+// settled (drawn: see SettledSQL; the time of the draw comes from the run row only). The families never get them.
+func FillCounts(ctx context.Context, db querier, now time.Time, list []*epochsv1.Offering) error {
 	if len(list) == 0 {
 		return nil
 	}
@@ -64,7 +78,8 @@ func FillCounts(ctx context.Context, db querier, list []*epochsv1.Offering) erro
 	for _, c := range ruled {
 		rules[c.id] = c.n
 	}
-	rows, err = db.Query(ctx, `SELECT offering_id::text FROM draw_runs WHERE offering_id = ANY($1::uuid[])`, ids)
+	rows, err = db.Query(ctx, `SELECT o.offering_id::text FROM module_offerings o
+		WHERE o.offering_id = ANY($1::uuid[]) AND o.max_participants > 0 AND `+SettledSQL("o.offering_id", "$2"), ids, now)
 	if err != nil {
 		return err
 	}
@@ -86,7 +101,7 @@ func FillCounts(ctx context.Context, db querier, list []*epochsv1.Offering) erro
 
 // Limited lists the released offerings of an epoch with a maximum, as the caller sees them, with the
 // counts (the office's enrolment overview).
-func Limited(ctx context.Context, db querier, p session.Principal, epochID string) ([]*epochsv1.Offering, error) {
+func Limited(ctx context.Context, db querier, now time.Time, p session.Principal, epochID string) ([]*epochsv1.Offering, error) {
 	rows, err := list(ctx, db, p, `WHERE o.epoch_id = $2::uuid AND o.status = 'RELEASED' AND o.max_participants > 0
 		ORDER BY o.weekday NULLS LAST, o.first_window NULLS LAST, lower(m.title), o.group_label NULLS FIRST, m.code, o.offering_id`, epochID)
 	if err != nil {
@@ -98,15 +113,15 @@ func Limited(ctx context.Context, db querier, p session.Principal, epochID strin
 			out = append(out, r.offering)
 		}
 	}
-	return out, FillCounts(ctx, db, out)
+	return out, FillCounts(ctx, db, now, out)
 }
 
 // Get reads one offering as the caller sees it, with the counts: NOT_FOUND for none, a draft or a
 // personal offering she may not see.
-func Get(ctx context.Context, db querier, p session.Principal, id string) (*epochsv1.Offering, error) {
+func Get(ctx context.Context, db querier, now time.Time, p session.Principal, id string) (*epochsv1.Offering, error) {
 	r, err := one(ctx, db, p, id)
 	if err != nil {
 		return nil, err
 	}
-	return r.offering, FillCounts(ctx, db, []*epochsv1.Offering{r.offering})
+	return r.offering, FillCounts(ctx, db, now, []*epochsv1.Offering{r.offering})
 }

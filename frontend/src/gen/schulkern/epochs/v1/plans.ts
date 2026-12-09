@@ -195,7 +195,11 @@ export interface Enrolment {
   studentNote: string;
   /** The alternative of a REQUESTED or WAITLISTED enrolment (slice 2B.5); empty for none. */
   alternativeOfferingId: string;
-  /** The draw decided this enrolment in its own offering (CONFIRMED or WAITLISTED). */
+  /**
+   * The places of this enrolment's limited offering are settled and no other offering's draw decided it: the
+   * draw decided it in its own offering, or the window closed with everyone fitting. Set also for an enrolment
+   * added after the draw.
+   */
   drawn: boolean;
   /**
    * The draw enrolled the student in this offering because she was waitlisted in the one she named it

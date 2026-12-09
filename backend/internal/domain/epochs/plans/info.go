@@ -71,7 +71,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 			out.Weeks = append(out.Weeks, w)
 		}
 	}
-	if out.Plan, err = planOf(ctx, s.pool, student, epochID); err != nil {
+	if out.Plan, err = planOf(ctx, s.pool, s.clock.Now(), student, epochID); err != nil {
 		return nil, s.done("reading the plan", err)
 	}
 	for _, en := range out.Plan.Enrolments {

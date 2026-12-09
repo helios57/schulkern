@@ -390,7 +390,9 @@ type Enrolment struct {
 	StudentNote string `protobuf:"bytes,5,opt,name=student_note,json=studentNote,proto3" json:"student_note,omitempty"`
 	// The alternative of a REQUESTED or WAITLISTED enrolment (slice 2B.5); empty for none.
 	AlternativeOfferingId string `protobuf:"bytes,6,opt,name=alternative_offering_id,json=alternativeOfferingId,proto3" json:"alternative_offering_id,omitempty"`
-	// The draw decided this enrolment in its own offering (CONFIRMED or WAITLISTED).
+	// The places of this enrolment's limited offering are settled and no other offering's draw decided it: the
+	// draw decided it in its own offering, or the window closed with everyone fitting. Set also for an enrolment
+	// added after the draw.
 	Drawn bool `protobuf:"varint,7,opt,name=drawn,proto3" json:"drawn,omitempty"`
 	// The draw enrolled the student in this offering because she was waitlisted in the one she named it
 	// the alternative of (UJ-02.S16).

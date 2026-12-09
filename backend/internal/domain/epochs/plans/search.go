@@ -29,7 +29,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	if err != nil {
 		return nil, s.done("listing the offerings", err)
 	}
-	if out.Plan, err = planOf(ctx, s.pool, student, e.ID); err != nil {
+	if out.Plan, err = planOf(ctx, s.pool, s.clock.Now(), student, e.ID); err != nil {
 		return nil, s.done("reading the plan", err)
 	}
 	out.Total = int32(len(all))

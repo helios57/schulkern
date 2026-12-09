@@ -159,10 +159,15 @@ export interface Offering {
   personalStudentName: string;
   /**
    * The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
-   * overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the draw ran.
+   * overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
    */
   waitlisted: number;
   ruleCount: number;
+  /**
+   * The places of a limited offering are settled (office and teachers only): its draw has run, or its
+   * enrolment window has closed with no request left to draw (everyone fits, no draw run). Free places are
+   * then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
+   */
   drawn: boolean;
 }
 

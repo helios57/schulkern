@@ -1,6 +1,6 @@
 import { expect, test } from '../../fixtures';
 import { askedForRobotik, loginStudents, windowCloses } from '../../fixtures/enrol-admin';
-import { useSession } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, plannerWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { moveWindow } from '../../fixtures/warnings';
@@ -56,6 +56,7 @@ test.describe('UJ-02 enough places', () => {
   test('11 requests for 12 places: all confirmed at window close, Reicht für alle, 11 von 12 on the list @UJ-02.S15', async ({
     page,
     server,
+    mail,
     newPage,
     shot,
   }) => {
@@ -105,6 +106,24 @@ test.describe('UJ-02 enough places', () => {
     await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(11);
     await expect(page.getByTestId('offeringDetail.waitlistEmpty')).toHaveText('Die Warteliste ist leer.');
     await expect(page.getByTestId('offeringDetail.drawn')).toHaveCount(0);
+    // The places are settled without a draw: the office may still put a student on the waitlist.
+    await expect(page.getByTestId('offeringDetail.notFull')).toHaveText('Es sind noch Plätze frei (11 / 12).');
+    await expect(page.getByTestId('offeringDetail.addWaitlist')).toBeVisible();
+
+    // A student's planner reads Bestätigt for her place.
+    const student = loginStudents()[0]!;
+    const own = await newPage();
+    await signIn(own, server, mail, student.email);
+    await own.goto('/plan');
+    const day = own.getByTestId('plan.day').nth(1);
+    if (await day.isVisible()) await day.click();
+    await expect(
+      own
+        .locator('[data-e2e="plan.cell"][data-day="2"][data-window="4"]')
+        .getByTestId('plan.option')
+        .filter({ hasText: 'Holzwerkstatt II' })
+        .getByTestId('plan.option.chip'),
+    ).toHaveText('Bestätigt');
 
     // No draw happened, so there is no audit row for it.
     await page.goto('/audit');

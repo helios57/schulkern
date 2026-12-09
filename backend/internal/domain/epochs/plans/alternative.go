@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -70,12 +71,7 @@ func checkAlternative(ctx context.Context, db querier, studentID, offeringID, al
 // without a draw run, ADR-27). Free places are then taken directly.
 func decided(ctx context.Context, db querier, offeringID string, now time.Time) (bool, error) {
 	var ran bool
-	err := db.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid)
-		    OR (upper(e.enrolment_window) <= $2
-		        AND NOT EXISTS (SELECT 1 FROM enrolments r WHERE r.offering_id = o.offering_id AND r.status = 'REQUESTED'))
-		FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid`,
-		offeringID, now).Scan(&ran)
+	err := db.QueryRow(ctx, `SELECT `+offerings.SettledSQL("$1::uuid", "$2"), offeringID, now).Scan(&ran)
 	return ran, err
 }
 
@@ -161,7 +157,7 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 		if err := s.changed(ctx, tx, p, now, planID, student); err != nil {
 			return err
 		}
-		out.Plan, err = planOf(ctx, tx, student, epochID)
+		out.Plan, err = planOf(ctx, tx, now, student, epochID)
 		return err
 	})
 	if err != nil {

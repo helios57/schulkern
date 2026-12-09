@@ -28,6 +28,11 @@ describe('the enrolment overview', () => {
   it('names the state of a limited offering', () => {
     const drawn = placesState(limited({ drawn: true, enrolled: 8, waitlisted: 3 }));
     expect(drawn).toMatchObject({ key: 'epochs.enrol.state.drawn', params: { n: 8, w: 3 }, count: 8, max: 8 });
+    // Settled without a draw (everyone fitted): enough for all, not a draw result.
+    expect(placesState(limited({ drawn: true, enrolled: 5 }))).toMatchObject({
+      key: 'epochs.enrol.state.enough',
+      count: 5,
+    });
     expect(placesState(limited({ requested: 11 }))).toMatchObject({ key: 'epochs.catalog.hint.draw', count: 11 });
     expect(placesState(limited({ enrolled: 1, requested: 1 }, 6))).toMatchObject({
       key: 'epochs.catalog.hint.low',

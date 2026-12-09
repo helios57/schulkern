@@ -306,10 +306,13 @@ type Offering struct {
 	PersonalStudentId   string `protobuf:"bytes,21,opt,name=personal_student_id,json=personalStudentId,proto3" json:"personal_student_id,omitempty"`
 	PersonalStudentName string `protobuf:"bytes,22,opt,name=personal_student_name,json=personalStudentName,proto3" json:"personal_student_name,omitempty"`
 	// The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
-	// overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the draw ran.
-	Waitlisted    int32 `protobuf:"varint,23,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
-	RuleCount     int32 `protobuf:"varint,24,opt,name=rule_count,json=ruleCount,proto3" json:"rule_count,omitempty"`
-	Drawn         bool  `protobuf:"varint,25,opt,name=drawn,proto3" json:"drawn,omitempty"`
+	// overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
+	Waitlisted int32 `protobuf:"varint,23,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
+	RuleCount  int32 `protobuf:"varint,24,opt,name=rule_count,json=ruleCount,proto3" json:"rule_count,omitempty"`
+	// The places of a limited offering are settled (office and teachers only): its draw has run, or its
+	// enrolment window has closed with no request left to draw (everyone fits, no draw run). Free places are
+	// then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
+	Drawn         bool `protobuf:"varint,25,opt,name=drawn,proto3" json:"drawn,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

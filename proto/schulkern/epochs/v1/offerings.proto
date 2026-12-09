@@ -99,9 +99,12 @@ message Offering {
   string personal_student_id = 21;
   string personal_student_name = 22;
   // The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
-  // overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the draw ran.
+  // overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
   int32 waitlisted = 23;
   int32 rule_count = 24;
+  // The places of a limited offering are settled (office and teachers only): its draw has run, or its
+  // enrolment window has closed with no request left to draw (everyone fits, no draw run). Free places are
+  // then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
   bool drawn = 25;
 }
 

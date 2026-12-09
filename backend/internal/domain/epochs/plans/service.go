@@ -30,6 +30,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -359,7 +360,7 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	plan, err := planOf(ctx, s.pool, student, e.ID)
+	plan, err := planOf(ctx, s.pool, s.clock.Now(), student, e.ID)
 	if err != nil {
 		return nil, s.done("reading the plan", err)
 	}
@@ -397,7 +398,7 @@ func decidesFor(ctx context.Context, db interface {
 func planOf(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, studentID, epochID string) (*epochsv1.Plan, error) {
+}, now time.Time, studentID, epochID string) (*epochsv1.Plan, error) {
 	plan := &epochsv1.Plan{StudentId: studentID, EpochId: epochID, State: epochsv1.PlanState_PLAN_STATE_DRAFT}
 	var state string
 	var submitted *time.Time
@@ -425,7 +426,8 @@ func planOf(ctx context.Context, db interface {
 	}
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
-		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id, dr.offering_id <> en.offering_id,
+		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id
+		       OR (en.draw_run_id IS NULL AND o.max_participants > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`), dr.offering_id <> en.offering_id,
 		       en.trial,
 		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
 		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
@@ -434,7 +436,7 @@ func planOf(ctx context.Context, db interface {
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
-		ORDER BY en.created_at, en.enrolment_id`, plan.Id)
+		ORDER BY en.created_at, en.enrolment_id`, plan.Id, now)
 	if err != nil {
 		return nil, err
 	}
@@ -698,7 +700,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 				revived = true
 			case m.offeringID == req.GetOfferingId():
 				// Picked already: the same answer again.
-				if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
+				if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
 					return err
 				}
 				for _, en := range out.Plan.Enrolments {
@@ -862,7 +864,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 				return err
 			}
 		}
-		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
+		if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
 			return err
 		}
 		for _, en := range out.Plan.Enrolments {
@@ -947,7 +949,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		} else if err := s.changed(ctx, tx, p, now, planID, student, offeringID); err != nil {
 			return err
 		}
-		out.Plan, err = planOf(ctx, tx, student, epochID)
+		out.Plan, err = planOf(ctx, tx, now, student, epochID)
 		return err
 	})
 	if err != nil {

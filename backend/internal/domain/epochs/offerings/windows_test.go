@@ -235,7 +235,7 @@ func TestOfferings_countsAndUsesFail(t *testing.T) {
 	s := newSite(t)
 	list := []*epochsv1.Offering{{Id: "00000000-0000-0000-0000-000000000001", ModuleId: "00000000-0000-0000-0000-000000000002"}}
 	for pass := 0; pass < 3; pass++ {
-		if err := offerings.FillCounts(t.Context(), &failing{Querier: s.pool, pass: pass}, list); err == nil {
+		if err := offerings.FillCounts(t.Context(), &failing{Querier: s.pool, pass: pass}, testNow, list); err == nil {
 			t.Errorf("counts after %d reads", pass)
 		}
 	}

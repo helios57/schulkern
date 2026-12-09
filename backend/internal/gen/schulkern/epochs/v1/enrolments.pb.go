@@ -717,7 +717,7 @@ func (x *Candidate) GetWaitlistPosition() int32 {
 
 type GetOfferingEnrolmentsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// With enrolled, requested, waitlisted, rule_count and drawn.
+	// With enrolled, requested, waitlisted, rule_count and drawn (the places are settled).
 	Offering *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	// Confirmed students (a trial one marked), by name.
 	Participants []*Participant `protobuf:"bytes,2,rep,name=participants,proto3" json:"participants,omitempty"`
@@ -725,7 +725,7 @@ type GetOfferingEnrolmentsResponse struct {
 	Waitlist []*Participant `protobuf:"bytes,3,rep,name=waitlist,proto3" json:"waitlist,omitempty"`
 	// Enrolments waiting for a decision (without trials).
 	Pending int32 `protobuf:"varint,4,opt,name=pending,proto3" json:"pending,omitempty"`
-	// The day and "HH:MM" of the draw; unset until it ran.
+	// The day and "HH:MM" of the draw; unset until a draw ran (an offering settled without a draw has none).
 	DrawnOn *v1.LocalDate `protobuf:"bytes,5,opt,name=drawn_on,json=drawnOn,proto3" json:"drawn_on,omitempty"`
 	DrawnAt string        `protobuf:"bytes,6,opt,name=drawn_at,json=drawnAt,proto3" json:"drawn_at,omitempty"`
 	// The caller may add students (the school admin): the picker's students, by name. A personal

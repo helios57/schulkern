@@ -362,6 +362,14 @@ func TestDraw_fitsWithoutLottery(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = ANY($2::uuid[])`, plans.KindDrawResult, people[:2]); n != 2 {
 		t.Fatalf("%d result notices", n)
 	}
+	// The places count as settled: the offering and the confirmed enrolments read as drawn, with no time of a draw.
+	page, err := plans.NewAdminService(s.svc).GetOfferingEnrolments(s.staff(authz.RoleSchoolAdmin), &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering})
+	if err != nil || !page.Offering.Drawn || page.DrawnOn != nil || page.DrawnAt != "" {
+		t.Fatalf("the offering after the close: %v %v", page, err)
+	}
+	if got, err := s.svc.GetPlan(s.as(people[0]), &epochsv1.GetPlanRequest{}); err != nil || !got.Plan.Enrolments[0].Drawn || got.Plan.Enrolments[0].MovedByDraw {
+		t.Fatalf("the enrolment after the close: %v %v", got, err)
+	}
 	// After the close a pending enrolment that is accepted takes the free place at once; with none left
 	// the next one waitlists at the end.
 	for i, want := range []string{"CONFIRMED", "WAITLISTED"} {

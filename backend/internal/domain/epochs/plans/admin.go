@@ -114,7 +114,7 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 			catalog.Day(now).Format(time.DateOnly)).Scan(&out.StudentCount); err != nil {
 			return err
 		}
-		if out.Offerings, err = offerings.Limited(ctx, tx, p, id); err != nil {
+		if out.Offerings, err = offerings.Limited(ctx, tx, now, p, id); err != nil {
 			return err
 		}
 		for _, o := range out.Offerings {
@@ -212,7 +212,7 @@ func (a *AdminService) GetOfferingEnrolments(ctx context.Context, req *epochsv1.
 // additions last), the number waiting for a decision, the draw's time and, for the school admin, the
 // students she can add.
 func (a *AdminService) roster(ctx context.Context, db querier, p session.Principal, now time.Time, offeringID string) (*epochsv1.GetOfferingEnrolmentsResponse, error) {
-	o, err := offerings.Get(ctx, db, p, offeringID)
+	o, err := offerings.Get(ctx, db, now, p, offeringID)
 	if err != nil {
 		return nil, err
 	}
