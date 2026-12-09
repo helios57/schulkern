@@ -166,6 +166,11 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.drawRun', drawn(entry.after));
       case 'ENROLLED_OVER_MAXIMUM':
         return this.i18n.t('people.trail.change.enrolledOverMaximum', { offering: entry.after });
+      case 'PLAN_CONFIRMED_OVERRIDE':
+        return this.i18n.t('people.trail.change.planConfirmedOverride', {
+          total: this.text.decimal(entry.before),
+          min: this.text.decimal(entry.after),
+        });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =

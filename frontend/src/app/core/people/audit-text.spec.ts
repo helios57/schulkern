@@ -115,6 +115,9 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'ENROLLED_OVER_MAXIMUM', after: 'Robotik-Labor · G1 (9 / 8)' }))).toBe(
       'people.trail.change.enrolledOverMaximum{"offering":"Robotik-Labor · G1 (9 / 8)"}',
     );
+    expect(text.change(entry({ action: 'PLAN_CONFIRMED_OVERRIDE', before: '14.5', after: '16' }))).toBe(
+      'people.trail.change.planConfirmedOverride{"total":"14,5","min":"16"}',
+    );
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 

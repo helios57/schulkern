@@ -141,6 +141,11 @@ const (
 	// (subject the student, related the offering, field "offering", after the offering's title and the
 	// count, "Robotik-Labor · G1 (9 / 8)"; override).
 	EnrolledOverMaximum Action = "ENROLLED_OVER_MAXIMUM"
+
+	// PlanConfirmedOverride: the coach confirmed a plan below the school's minimum with a reason (slice 2C.1;
+	// subject the student, related the plan, field "WORKLOAD_LOW", before the plan's total in WS, after the
+	// minimum, "14.5" and "16"; override).
+	PlanConfirmedOverride Action = "PLAN_CONFIRMED_OVERRIDE"
 )
 
 // Entry is one row to append.

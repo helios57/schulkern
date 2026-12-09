@@ -675,5 +675,7 @@
   "trail.action.DRAW_RUN": "Ziehung",
   "trail.action.ENROLLED_OVER_MAXIMUM": "Über das Maximum eingeschrieben",
   "trail.change.drawRun": "Ziehung «{offering}»: {confirmed} Plätze vergeben, {waitlisted} auf der Warteliste ({requests} Anfragen)",
-  "trail.change.enrolledOverMaximum": "Über das Maximum eingeschrieben: {offering}"
+  "trail.change.enrolledOverMaximum": "Über das Maximum eingeschrieben: {offering}",
+  "trail.action.PLAN_CONFIRMED_OVERRIDE": "Plan trotz zu wenig Wochenstunden bestätigt",
+  "trail.change.planConfirmedOverride": "Plan bestätigt mit {total} WS, Minimum {min} WS"
 }

@@ -16,6 +16,7 @@
   "hint.reached": "Objectif atteint.",
   "hint.requested.one": "{n} place demandée.",
   "hint.requested.many": "{n} places demandées.",
+  "hint.pending": "{n} HS attendent une décision et ne comptent pas encore.",
   "state.saved": "Brouillon · enregistré",
   "pre": "Époque {n} · {when}. Tu peux déjà regarder les offres ; le choix est possible dès lors.",
   "closed": "L'inscription est fermée. Tu vois les offres ; tu ne peux plus modifier le plan seul.",
@@ -161,5 +162,8 @@
   "confirmed.text": "Le coach a confirmé le plan. En cas de modification, il redevient un brouillon et le coach est informé.",
   "child.label": "Enfant",
   "readonly.login": "Tu vois le plan de {name}. Seuls {name} et le coach peuvent le modifier.",
-  "readonly.info": "Tu vois le plan de {name}. Avec un accès réservé à l'information, tu ne peux pas le modifier."
+  "readonly.info": "Tu vois le plan de {name}. Avec un accès réservé à l'information, tu ne peux pas le modifier.",
+  "returned.chip": "Renvoyé",
+  "returned.text": "{coach} a renvoyé le plan : « {note} »",
+  "returned.text.nocoach": "Ton plan a été renvoyé : « {note} »"
 }

@@ -135,6 +135,13 @@ export class PlanModel {
     return this.plan.enrolments.filter((e) => e.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED).length;
   }
 
+  /** The WS of the enrolments that wait for a decision, in tenths; a trial never counts (slice 2C.1, UJ-15.S12). */
+  get pendingTenths(): number {
+    return this.plan.enrolments
+      .filter((e) => e.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING && !e.trial)
+      .reduce((sum, e) => sum + (this.byId.get(e.offeringId)?.workloadTenths ?? 0), 0);
+  }
+
   /** The WS still missing to the lowest value of the band, in tenths; 0 once it is reached. */
   get missingTenths(): number {
     return Math.max(0, this.plan.targetMinTenths - this.plan.totalTenths);

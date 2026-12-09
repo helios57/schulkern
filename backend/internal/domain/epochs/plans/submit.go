@@ -30,7 +30,7 @@ const (
 	KindPlanReopened  = "epochs.plan_reopened"
 )
 
-// PlanEventType is the type of the live event of a submitted or reopened plan (scope: the office).
+// PlanEventType is the type of the live event of a submitted or reopened plan (scope: the office and the coach).
 const PlanEventType = "schulkern.epochs.v1.PlanChanged"
 
 // SubmitPlan sends a draft plan to the coach.
@@ -68,7 +68,8 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 			return status.Error(codes.FailedPrecondition, "empty_plan")
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE epoch_plans SET state = 'SUBMITTED', submitted_at = $2, updated_at = $2, row_version = row_version + 1
+			UPDATE epoch_plans SET state = 'SUBMITTED', submitted_at = $2, coach_note = NULL, returned_by = NULL, returned_at = NULL,
+			    updated_at = $2, row_version = row_version + 1
 			WHERE plan_id = $1::uuid`, planID, now); err != nil {
 			return err
 		}
@@ -98,7 +99,8 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 	var number int
 	err := tx.QueryRow(ctx, `
 		WITH reopened AS (
-		    UPDATE epoch_plans SET state = 'DRAFT', submitted_at = NULL, updated_at = $2, row_version = row_version + 1
+		    UPDATE epoch_plans SET state = 'DRAFT', submitted_at = NULL, confirmed_by = NULL, confirmed_at = NULL, override_reason = NULL,
+		        override_by = NULL, override_at = NULL, updated_at = $2, row_version = row_version + 1
 		    WHERE plan_id = $1::uuid AND state <> 'DRAFT' RETURNING epoch_id)
 		SELECT e.number FROM reopened r JOIN epochs e ON e.epoch_id = r.epoch_id`, planID, now).Scan(&number)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -127,8 +129,12 @@ func (s *Service) tellCoach(ctx context.Context, tx pgx.Tx, p session.Principal,
 	if err := b.Close(ctx, tx); err != nil {
 		return err
 	}
+	scopes := []string{events.ScopeOffice}
+	if coach != "" {
+		scopes = append(scopes, events.UserScope(coach))
+	}
 	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
-	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeOffice}, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
 }
 
 // touch tells everyone who sees the offering that its places changed.

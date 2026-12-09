@@ -12,7 +12,7 @@
 // Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
 // change by the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach;
 // a guardian acts for a child without a login and only reads the plan of a child who has one.
-// Decisions join with their slices.
+// The coach confirms, returns and tunes plans in CoachService (slice 2C.1). Decisions join with their slices.
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -156,6 +156,11 @@ message Plan {
   // The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED.
   schulkern.common.v1.LocalDate submitted_on = 9;
   string submitted_at = 10;
+  // The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise.
+  string coach_note = 11;
+  bool returned = 12;
+  // Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4).
+  bool override = 13;
 }
 
 message GetPlanRequest {

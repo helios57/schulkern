@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { Coachee, GetCoacheePlanResponse } from '../../../../gen/schulkern/epochs/v1/coach';
+import { GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { PlanModel } from '../plan/plan';
+import { bandLabel, bandText, counts, freeWindows, initials, rowState, standing } from './coach';
+
+const coachee = (extra: Partial<Coachee>): Coachee => ({
+  studentId: 's',
+  name: 'Nora Keller',
+  className: 'OS 7/8',
+  state: PlanState.PLAN_STATE_DRAFT,
+  hasPlan: true,
+  totalTenths: 190,
+  targetMinTenths: 220,
+  targetMaxTenths: 240,
+  belowMinimum: false,
+  returned: false,
+  openDecisions: 0,
+  override: false,
+  ...extra,
+});
+
+const detail = (total: number, min: number, minimum: number): GetCoacheePlanResponse => ({
+  studentId: 's',
+  name: 'Nora Keller',
+  className: '',
+  firstName: 'Nora',
+  grid: undefined,
+  plan: { totalTenths: total, targetMinTenths: min, targetMaxTenths: min + 20 } as Plan,
+  minimumTenths: minimum,
+  bands: [],
+  band: 0,
+  hasPlan: true,
+});
+
+describe('the coach list (UJ-16.S2)', () => {
+  it('reads the state of a row and counts the header', () => {
+    const list = [
+      coachee({ state: PlanState.PLAN_STATE_CONFIRMED }),
+      coachee({ state: PlanState.PLAN_STATE_SUBMITTED }),
+      coachee({ state: PlanState.PLAN_STATE_SUBMITTED }),
+      coachee({ hasPlan: false }),
+      coachee({ returned: true }),
+      coachee({}),
+    ];
+    expect(list.map(rowState)).toEqual(['ok', 'sub', 'sub', 'none', 'back', 'draft']);
+    expect(counts(list)).toEqual({ ok: 1, sub: 2, none: 1 });
+  });
+
+  it('writes bands and initials', () => {
+    expect(bandText(220, 240, ',')).toBe('22–24');
+    expect(bandText(280, 280, ',')).toBe('28');
+    expect(bandText(165, 175, '.')).toBe('16.5–17.5');
+    expect(bandLabel({ index: 2, minTenths: 220, maxTenths: 240 }, ',')).toBe('22–24');
+    expect(initials('Nora Keller')).toBe('NK');
+    expect(initials('  ')).toBe('');
+  });
+});
+
+describe('the standing of a plan (UJ-16.S4, E4)', () => {
+  it('is below the school minimum, below the target or within it', () => {
+    expect(standing(detail(145, 160, 160))).toEqual({ kind: 'low', missing: 15 });
+    expect(standing(detail(190, 220, 160))).toEqual({ kind: 'under', missing: 30 });
+    expect(standing(detail(190, 160, 160))).toEqual({ kind: 'in' });
+  });
+
+  it('lists the module windows no choice holds', () => {
+    const grid = {
+      windows: [
+        { weekday: 1, position: 1, startsAt: '08:30', endsAt: '09:30', fixed: false, label: '' },
+        { weekday: 1, position: 2, startsAt: '09:45', endsAt: '10:45', fixed: false, label: '' },
+        { weekday: 1, position: 3, startsAt: '11:00', endsAt: '11:45', fixed: true, label: 'Coaching' },
+      ],
+      offerings: [],
+    } as unknown as GetWeekGridResponse;
+    const model = new PlanModel(grid, { enrolments: [] } as unknown as Plan);
+    expect(freeWindows(model, (d) => `T${d}`)).toEqual(['T1 08:30', 'T1 09:45']);
+  });
+});

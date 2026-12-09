@@ -46,6 +46,12 @@ const (
 	NoticeTopicPlan     Key = "notice.topic.plan"
 	NoticePlanSubmitted Key = "notice.plan_submitted"
 	NoticePlanReopened  Key = "notice.plan_reopened"
+	// The coach confirmed or returned a plan, or changed its target band (slice 2C.1; UJ-16.S3, S4, E4),
+	// told to the student and her guardians (and the coach when the school admin did it): {student},
+	// {epoch}, for a returned plan {note}, for a band {before} and {after}.
+	NoticePlanConfirmed Key = "notice.plan_confirmed"
+	NoticePlanReturned  Key = "notice.plan_returned"
+	NoticePlanBand      Key = "notice.plan_band"
 )
 
 func init() {
@@ -88,6 +94,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlan:           "Epochenplan",
 		NoticePlanSubmitted:       "{student} hat den Plan für Epoche {epoch} eingereicht.",
 		NoticePlanReopened:        "Der Plan von {student} für Epoche {epoch} ist wieder ein Entwurf, weil er geändert wurde.",
+		NoticePlanConfirmed:       "Plan bestätigt: {student}, Epoche {epoch}.",
+		NoticePlanReturned:        "Plan zurückgegeben: {student}, Epoche {epoch}. «{note}»",
+		NoticePlanBand:            "Ziel von {student}: {before} → {after} WS.",
 	},
 	FrCH: {
 		NoticeTopicOfferings:      "Modules",
@@ -119,6 +128,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlan:           "Plan d'époque",
 		NoticePlanSubmitted:       "{student} a soumis le plan pour l'époque {epoch}.",
 		NoticePlanReopened:        "Le plan de {student} pour l'époque {epoch} est de nouveau un brouillon, car il a été modifié.",
+		NoticePlanConfirmed:       "Plan confirmé : {student}, époque {epoch}.",
+		NoticePlanReturned:        "Plan renvoyé : {student}, époque {epoch}. « {note} »",
+		NoticePlanBand:            "Objectif de {student} : {before} → {after} HS.",
 	},
 	ItCH: {
 		NoticeTopicOfferings:      "Moduli",
@@ -150,6 +162,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlan:           "Piano dell'epoca",
 		NoticePlanSubmitted:       "{student} ha inviato il piano per l'epoca {epoch}.",
 		NoticePlanReopened:        "Il piano di {student} per l'epoca {epoch} è di nuovo una bozza, perché è stato modificato.",
+		NoticePlanConfirmed:       "Piano confermato: {student}, epoca {epoch}.",
+		NoticePlanReturned:        "Piano restituito: {student}, epoca {epoch}. «{note}»",
+		NoticePlanBand:            "Obiettivo di {student}: {before} → {after} OS.",
 	},
 	En: {
 		NoticeTopicOfferings:      "Modules",
@@ -181,5 +196,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlan:           "Epoch plan",
 		NoticePlanSubmitted:       "{student} submitted the plan for epoch {epoch}.",
 		NoticePlanReopened:        "The plan of {student} for epoch {epoch} is a draft again because it was changed.",
+		NoticePlanConfirmed:       "Plan confirmed: {student}, epoch {epoch}.",
+		NoticePlanReturned:        "Plan returned: {student}, epoch {epoch}. “{note}”",
+		NoticePlanBand:            "Target of {student}: {before} → {after} WS.",
 	},
 }

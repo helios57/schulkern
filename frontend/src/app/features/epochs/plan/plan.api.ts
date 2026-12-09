@@ -20,6 +20,8 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
+/** The live event of a plan the coach confirmed, returned or gave a new band (scope: the student's circle; slice 2C.1). */
+const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 
 /**
  * The PlanService (slice 2B.1): the week grid, the plan and the picks of a student. `changes` moves
@@ -47,10 +49,12 @@ export class PlanApi {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
     const live = events?.of(OFFERING_EVENT).subscribe(bump);
+    const plans = events?.of(PLAN_EVENT).subscribe(bump);
     const settings = events?.of(SETTINGS_CHANGED).subscribe(bump);
     const snapshots = events?.snapshots.subscribe(bump);
     inject(DestroyRef).onDestroy(() => {
       live?.unsubscribe();
+      plans?.unsubscribe();
       settings?.unsubscribe();
       snapshots?.unsubscribe();
     });

@@ -675,5 +675,7 @@
   "trail.action.DRAW_RUN": "Draw",
   "trail.action.ENROLLED_OVER_MAXIMUM": "Enrolled over the maximum",
   "trail.change.drawRun": "Draw “{offering}”: {confirmed} places given, {waitlisted} on the waitlist ({requests} requests)",
-  "trail.change.enrolledOverMaximum": "Enrolled over the maximum: {offering}"
+  "trail.change.enrolledOverMaximum": "Enrolled over the maximum: {offering}",
+  "trail.action.PLAN_CONFIRMED_OVERRIDE": "Plan confirmed despite too few weekly hours",
+  "trail.change.planConfirmedOverride": "Plan confirmed with {total} WS, minimum {min} WS"
 }

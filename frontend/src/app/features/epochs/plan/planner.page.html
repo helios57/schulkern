@@ -75,6 +75,12 @@
         {{ i18n.t('plan.confirmed.text') }}
       </div>
     } @else {
+      @if (m.plan.returned) {
+        <div class="sk-sm sk-pl-submitted" role="status" data-e2e="plan.returned">
+          <span skChip data-e2e="plan.returned.chip"><sk-icon name="back" />{{ i18n.t('plan.returned.chip') }}</span>
+          <span data-e2e="plan.returned.text">{{ returnedText() }}</span>
+        </div>
+      }
       <div class="sk-actions">
         <span class="sk-chip" data-e2e="plan.state"><sk-icon name="edit" />{{ i18n.t('plan.state.saved') }}</span>
         @if (canSubmit()) {

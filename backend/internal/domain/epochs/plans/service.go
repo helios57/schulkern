@@ -201,22 +201,29 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 		return nil, s.done("finding the epoch", err)
 	}
 	out := &epochsv1.GetWeekGridResponse{StudentId: student, Epoch: catalog.EpochProto(e, now)}
-	rows, err := s.pool.Query(ctx, `
-		SELECT weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind = 'FIXED', coalesce(label, '')
-		FROM time_windows ORDER BY weekday, position`)
-	if err != nil {
-		return nil, s.done("listing the windows", err)
-	}
-	if out.Windows, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.GridWindow, error) {
-		var w epochsv1.GridWindow
-		return &w, r.Scan(&w.Weekday, &w.Position, &w.StartsAt, &w.EndsAt, &w.Fixed, &w.Label)
-	}); err != nil {
+	if out.Windows, err = windowsOf(ctx, s.pool); err != nil {
 		return nil, s.done("listing the windows", err)
 	}
 	if out.Offerings, err = releasedOfferings(ctx, s.pool, e.ID, student); err != nil {
 		return nil, s.done("listing the offerings", err)
 	}
 	return out, nil
+}
+
+// windowsOf lists the time windows of the school, by weekday and position.
+func windowsOf(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}) ([]*epochsv1.GridWindow, error) {
+	rows, err := db.Query(ctx, `
+		SELECT weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind = 'FIXED', coalesce(label, '')
+		FROM time_windows ORDER BY weekday, position`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.GridWindow, error) {
+		var w epochsv1.GridWindow
+		return &w, r.Scan(&w.Weekday, &w.Position, &w.StartsAt, &w.EndsAt, &w.Fixed, &w.Label)
+	})
 }
 
 // releasedOfferings lists the released offerings of an epoch by weekday and window with their teachers,
@@ -300,9 +307,9 @@ func planOf(ctx context.Context, db interface {
 	var state string
 	var submitted *time.Time
 	err := db.QueryRow(ctx, `
-		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, submitted_at
+		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL
 		FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, studentID, epochID).
-		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted)
+		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		lo, hi, err := newBand(ctx, db, studentID)

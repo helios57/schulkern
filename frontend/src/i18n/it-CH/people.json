@@ -675,5 +675,7 @@
   "trail.action.DRAW_RUN": "Sorteggio",
   "trail.action.ENROLLED_OVER_MAXIMUM": "Iscritto oltre il massimo",
   "trail.change.drawRun": "Sorteggio «{offering}»: {confirmed} posti assegnati, {waitlisted} in lista d'attesa ({requests} richieste)",
-  "trail.change.enrolledOverMaximum": "Iscritto oltre il massimo: {offering}"
+  "trail.change.enrolledOverMaximum": "Iscritto oltre il massimo: {offering}",
+  "trail.action.PLAN_CONFIRMED_OVERRIDE": "Piano confermato nonostante poche ore",
+  "trail.change.planConfirmedOverride": "Piano confermato con {total} OS, minimo {min} OS"
 }

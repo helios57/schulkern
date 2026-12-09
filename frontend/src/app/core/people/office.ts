@@ -32,3 +32,13 @@ export const auditOnly: CanMatchFn = async () => {
   if (session.me() === null) await session.start();
   return auditView(session.view());
 };
+
+/**
+ * A match guard for the teacher's pages (/coachees, slice 2C.1): the chosen view is the teacher's.
+ * Everyone else's address matches nothing and ends on the start page. On a deep link it asks WhoAmI itself.
+ */
+export const teacherOnly: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return session.view() === Role.ROLE_TEACHER;
+};

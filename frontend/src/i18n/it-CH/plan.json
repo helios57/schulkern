@@ -16,6 +16,7 @@
   "hint.reached": "Obiettivo raggiunto.",
   "hint.requested.one": "{n} posto richiesto.",
   "hint.requested.many": "{n} posti richiesti.",
+  "hint.pending": "{n} OS attendono una decisione e non contano ancora.",
   "state.saved": "Bozza · salvata",
   "pre": "Epoca {n} · {when}. Puoi già guardare le offerte; la scelta è possibile da allora.",
   "closed": "L'iscrizione è chiusa. Vedi le offerte; non puoi più modificare il piano da solo.",
@@ -161,5 +162,8 @@
   "confirmed.text": "Il coach ha confermato il piano. Se lo modifichi, torna a essere una bozza e il coach viene informato.",
   "child.label": "Figlio",
   "readonly.login": "Vedi il piano di {name}. Possono modificarlo solo {name} e il coach.",
-  "readonly.info": "Vedi il piano di {name}. Con un accesso solo informativo non puoi modificarlo."
+  "readonly.info": "Vedi il piano di {name}. Con un accesso solo informativo non puoi modificarlo.",
+  "returned.chip": "Restituito",
+  "returned.text": "{coach} ha restituito il piano: «{note}»",
+  "returned.text.nocoach": "Il tuo piano è stato restituito: «{note}»"
 }

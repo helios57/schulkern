@@ -1,0 +1,368 @@
+<header class="sk-pagehead">
+  <div>
+    @if (over()) {
+      <div class="sk-over" data-e2e="coach.over">{{ over() }}</div>
+    }
+    <h1 class="sk-h1">{{ i18n.t('epochs.coach.title') }}</h1>
+    @if (list()) {
+      <div class="sk-cluster" data-e2e="coach.counts">
+        <span skChip tone="ok" data-e2e="coach.count.ok"
+          ><sk-icon name="check" />{{ i18n.t('epochs.coach.count.ok', { n: counts().ok }) }}</span
+        >
+        <span skChip tone="primary" data-e2e="coach.count.sub"
+          ><sk-icon name="send" />{{ i18n.t('epochs.coach.count.sub', { n: counts().sub }) }}</span
+        >
+        <span skChip tone="warn" data-e2e="coach.count.none"
+          ><sk-icon name="alert" />{{ i18n.t('epochs.coach.count.none', { n: counts().none }) }}</span
+        >
+        <span skChip data-e2e="coach.live"
+          ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('epochs.coach.live') }}</span
+        >
+      </div>
+    }
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="coach.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.coach.failed') }}
+  </p>
+}
+
+@if (list()) {
+  <div class="sk-split">
+    <div [class.sk-from-desk]="selected()" class="sk-co-list">
+      <section [attr.aria-label]="i18n.t('epochs.coach.list')">
+        @if (coachees().length === 0) {
+          <p class="sk-sm sk-muted" data-e2e="coach.empty">{{ i18n.t('epochs.coach.empty.list') }}</p>
+        }
+        <ul class="sk-co-rows">
+          @for (c of coachees(); track c.studentId) {
+            <li>
+              <button
+                type="button"
+                class="sk-row sk-co-row"
+                [attr.aria-pressed]="c.studentId === selected()"
+                (click)="pick(c)"
+                data-e2e="coach.row"
+                [attr.data-student]="c.studentId"
+              >
+                <span class="sk-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
+                <span class="sk-co-main">
+                  <span class="sk-co-head">
+                    <span class="sk-strong sk-co-name" data-e2e="coach.row.name">{{ c.name }}</span>
+                    @if (c.hasPlan) {
+                      <span class="sk-xs sk-muted sk-num" data-e2e="coach.row.ws">{{ rowWs(c) }}</span>
+                    }
+                  </span>
+                  @if (c.hasPlan) {
+                    <span class="sk-meter" [class.sk-meter--warn]="c.belowMinimum"
+                      ><span [style.width.%]="rowPercent(c)"></span
+                    ></span>
+                  }
+                  <span class="sk-co-chips">
+                    @switch (rowState(c)) {
+                      @case ('ok') {
+                        <span skChip tone="ok" data-e2e="coach.row.state"
+                          ><sk-icon name="check" />{{ i18n.t('epochs.coach.state.ok') }}</span
+                        >
+                      }
+                      @case ('sub') {
+                        <span skChip tone="primary" data-e2e="coach.row.state"
+                          ><sk-icon name="send" />{{ i18n.t('epochs.coach.state.sub') }}</span
+                        >
+                      }
+                      @case ('none') {
+                        <span skChip tone="warn" data-e2e="coach.row.state"
+                          ><sk-icon name="alert" />{{ i18n.t('epochs.coach.state.none') }}</span
+                        >
+                      }
+                      @case ('back') {
+                        <span skChip data-e2e="coach.row.state"
+                          ><sk-icon name="back" />{{ i18n.t('epochs.coach.state.back') }}</span
+                        >
+                      }
+                      @default {
+                        <span skChip data-e2e="coach.row.state"
+                          ><sk-icon name="edit" />{{ i18n.t('epochs.coach.state.draft') }}</span
+                        >
+                      }
+                    }
+                    @if (c.belowMinimum) {
+                      <span skChip tone="warn" data-e2e="coach.row.low"
+                        ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.low') }}</span
+                      >
+                    }
+                    @if (c.override) {
+                      <span skChip tone="warn" data-e2e="coach.row.override"
+                        ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
+                      >
+                    }
+                    @if (c.openDecisions > 0) {
+                      <span skChip tone="accent" data-e2e="coach.row.decisions"
+                        ><sk-icon name="clock" />{{ decisions(c) }}</span
+                      >
+                    }
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div [class.sk-from-desk]="!selected()" class="sk-co-detail">
+      <div class="sk-below-desk sk-co-back">
+        <button type="button" class="sk-btn sk-btn--ghost" (click)="back()" data-e2e="coach.back">
+          <sk-icon name="back" />{{ i18n.t('epochs.coach.back') }}
+        </button>
+      </div>
+      @if (error()) {
+        <p class="sk-error" role="alert" data-e2e="coach.error">
+          <sk-icon name="alert" />{{ i18n.t('epochs.coach.error') }}
+        </p>
+      }
+      @if (!selected()) {
+        <p class="sk-sm sk-muted" data-e2e="coach.pick">{{ i18n.t('epochs.coach.pick') }}</p>
+      }
+      @if (detail(); as d) {
+        <section
+          class="sk-sheet sk-co-sheet"
+          [attr.aria-label]="i18n.t('epochs.coach.detail', { name: d.name })"
+          data-e2e="coach.detail"
+        >
+          <div class="sk-co-top">
+            <span class="sk-avatar" aria-hidden="true">{{ initials(d.name) }}</span>
+            <div class="sk-co-who">
+              <h2 class="sk-h2" data-e2e="coach.detail.name">{{ d.name }}</h2>
+              <div class="sk-sm sk-muted">{{ d.className }}</div>
+              <div class="sk-cluster">
+                @if (inState().confirmed) {
+                  <span skChip tone="ok" data-e2e="coach.detail.state"
+                    ><sk-icon name="check" />{{ i18n.t('epochs.coach.state.ok') }}</span
+                  >
+                } @else if (inState().submitted) {
+                  <span skChip tone="primary" data-e2e="coach.detail.state"
+                    ><sk-icon name="send" />{{ i18n.t('epochs.coach.state.sub') }}</span
+                  >
+                } @else if (!d.hasPlan) {
+                  <span skChip tone="warn" data-e2e="coach.detail.state"
+                    ><sk-icon name="alert" />{{ i18n.t('epochs.coach.state.none') }}</span
+                  >
+                } @else if (d.plan?.returned) {
+                  <span skChip data-e2e="coach.detail.state"
+                    ><sk-icon name="back" />{{ i18n.t('epochs.coach.state.back') }}</span
+                  >
+                } @else {
+                  <span skChip data-e2e="coach.detail.state"
+                    ><sk-icon name="edit" />{{ i18n.t('epochs.coach.state.draft') }}</span
+                  >
+                }
+                @if (d.plan?.override) {
+                  <span skChip tone="warn" data-e2e="coach.detail.override"
+                    ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
+                  >
+                }
+                @if (model(); as m) {
+                  <span skChip class="sk-num" data-e2e="coach.detail.ws">{{
+                    i18n.t('epochs.coach.ws', { ws: ws(), n: m.modules })
+                  }}</span>
+                }
+              </div>
+            </div>
+            <div class="sk-co-band">
+              <div class="sk-label" id="coach-band">{{ i18n.t('epochs.coach.band.label') }}</div>
+              <div class="sk-seg" role="group" aria-labelledby="coach-band" data-e2e="coach.bands">
+                @for (b of bands(); track b.index) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="b.on"
+                    [disabled]="busy()"
+                    (click)="setBand(b.index)"
+                    data-e2e="coach.band"
+                  >
+                    {{ b.label }}
+                  </button>
+                }
+              </div>
+            </div>
+            <div class="sk-xs sk-muted sk-co-bandnote">
+              {{ i18n.t('epochs.coach.band.note', { name: firstName() }) }}
+            </div>
+          </div>
+
+          @if (d.hasPlan) {
+            <div [class]="inBand() ? 'sk-notice-line' : 'sk-banner'" role="status" data-e2e="coach.hint">
+              <sk-icon [name]="inBand() ? 'check' : 'alert'" />
+              <div class="sk-co-hint">
+                <span data-e2e="coach.hint.text">{{ hint() }}</span>
+                @if (freeList()) {
+                  <span class="sk-xs sk-muted" data-e2e="coach.hint.free">{{
+                    i18n.t('epochs.coach.hint.free', { list: freeList() })
+                  }}</span>
+                }
+              </div>
+            </div>
+          }
+
+          @if (model(); as m) {
+            @if (d.hasPlan) {
+              <section class="sk-pl-grid" [attr.aria-label]="i18n.t('epochs.coach.week')" data-e2e="coach.grid">
+                @for (day of days; track day) {
+                  <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">
+                    {{ dayName(day) }}
+                  </div>
+                  @for (cell of m.cells(day); track cell.window.position) {
+                    <div
+                      class="sk-pl-cell"
+                      [style.--c]="day"
+                      [style.--r]="cell.window.position + 1"
+                      data-e2e="coach.cell"
+                      [attr.data-day]="day"
+                      [attr.data-window]="cell.window.position"
+                    >
+                      <div class="sk-xs sk-muted sk-num sk-pl-time">
+                        <span class="sk-until-wide">{{ dayName(day) }} </span>{{ cell.window.startsAt }}–{{
+                          cell.window.endsAt
+                        }}
+                      </div>
+                      @if (cell.window.fixed) {
+                        <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="coach.cell.fixed">
+                          {{ cell.window.label }}
+                        </div>
+                      } @else if (cell.held.length === 0) {
+                        <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="coach.cell.free">
+                          {{ i18n.t('epochs.coach.cell.free') }}
+                        </div>
+                      } @else {
+                        @for (h of cell.held; track h.enrolment.id) {
+                          <div
+                            class="sk-slot sk-pl-slot"
+                            [class.sk-slot--pending]="
+                              h.enrolment.status === en.ENROLMENT_STATUS_PENDING ||
+                              h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED
+                            "
+                            data-e2e="coach.cell.slot"
+                          >
+                            <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ title(h.offering) }}</span>
+                            @if (h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED) {
+                              <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                i18n.t('epochs.coach.cell.requested')
+                              }}</span>
+                            } @else if (h.enrolment.status === en.ENROLMENT_STATUS_PENDING) {
+                              <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                i18n.t('epochs.coach.cell.waiting')
+                              }}</span>
+                            } @else if (h.enrolment.status === en.ENROLMENT_STATUS_WAITLISTED) {
+                              <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                i18n.t('epochs.coach.cell.waitlisted')
+                              }}</span>
+                            }
+                            @if (h.enrolment.trial) {
+                              <span class="sk-xs" data-e2e="coach.cell.trial">{{
+                                i18n.t('epochs.coach.cell.trial')
+                              }}</span>
+                            }
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                }
+              </section>
+              @if (m.noFixedTime.length > 0) {
+                <p class="sk-xs sk-muted" data-e2e="coach.nofixed">
+                  {{ i18n.t('epochs.coach.nofixed', { list: nofixed(m) }) }}
+                </p>
+              }
+            } @else {
+              <div class="sk-empty sk-co-empty" data-e2e="coach.empty.plan">
+                <div class="sk-strong">{{ i18n.t('epochs.coach.empty.title', { name: firstName() }) }}</div>
+                <div>{{ i18n.t('epochs.coach.empty.text') }}</div>
+              </div>
+            }
+          }
+
+          @if (d.hasPlan) {
+            @if (canConfirm() && low()) {
+              <div class="sk-field">
+                <label class="sk-label" for="coach-reason">{{ i18n.t('epochs.coach.reason.label') }}</label>
+                <input
+                  class="sk-input"
+                  id="coach-reason"
+                  type="text"
+                  autocomplete="off"
+                  [attr.aria-invalid]="reasonMissing()"
+                  [value]="reason()"
+                  (input)="setReason($event)"
+                  data-e2e="coach.reason"
+                />
+                @if (reasonMissing()) {
+                  <div class="sk-error" data-e2e="coach.reason.error">
+                    <sk-icon name="alert" />{{ i18n.t('epochs.coach.reason.error') }}
+                  </div>
+                }
+                <div class="sk-help">{{ i18n.t('epochs.coach.reason.help') }}</div>
+              </div>
+            }
+            @if (canReturn()) {
+              <div class="sk-field">
+                <label class="sk-label" for="coach-note">{{
+                  i18n.t('epochs.coach.note.label', { name: firstName() })
+                }}</label>
+                <textarea
+                  class="sk-input sk-co-note"
+                  id="coach-note"
+                  rows="1"
+                  [attr.aria-invalid]="noteMissing()"
+                  [value]="note()"
+                  (input)="setNote($event)"
+                  data-e2e="coach.note"
+                ></textarea>
+                @if (noteMissing()) {
+                  <div class="sk-error" data-e2e="coach.note.error">
+                    <sk-icon name="alert" />{{ i18n.t('epochs.coach.send.note') }}
+                  </div>
+                }
+              </div>
+              <div class="sk-notice-line" role="note" data-e2e="coach.tell">
+                <sk-icon name="bell" /><span>{{ i18n.t('epochs.coach.tell', { name: firstName() }) }}</span>
+              </div>
+            }
+          }
+          <div class="sk-co-actions">
+            <div class="sk-actions">
+              <a routerLink="/plan" class="sk-btn sk-btn--ghost sk-btn--flush" data-e2e="coach.enrol">{{
+                i18n.t('epochs.coach.enrol', { name: firstName() })
+              }}</a>
+            </div>
+            <div class="sk-pin-bottom sk-co-pin" data-e2e="coach.actions">
+              <div class="sk-sm" role="status" data-e2e="coach.status">{{ status() }}</div>
+              @if (d.hasPlan && (canConfirm() || canReturn())) {
+                <div class="sk-actions">
+                  @if (canReturn()) {
+                    <button type="button" class="sk-btn" [disabled]="busy()" (click)="sendBack()" data-e2e="coach.send">
+                      {{ i18n.t('epochs.coach.send', { name: firstName() }) }}
+                    </button>
+                  }
+                  @if (canConfirm()) {
+                    <button
+                      type="button"
+                      class="sk-btn sk-btn--primary"
+                      [disabled]="busy()"
+                      (click)="confirm()"
+                      data-e2e="coach.confirm"
+                    >
+                      {{ i18n.t(low() ? 'epochs.coach.confirm.low' : 'epochs.coach.confirm') }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+}

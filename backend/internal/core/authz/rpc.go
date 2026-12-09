@@ -129,6 +129,13 @@ var rpcRules = map[string]Action{
 	// Submitting a plan (slice 2B.7): the same row; the service decides whose plan (the own one, or a
 	// child without a login for a guardian with custody or academic view).
 	"/schulkern.epochs.v1.PlanService/SubmitPlan": ActionPlanBuild,
+	// The coach's plans (slice 2C.1): the row "Confirm an epoch plan, send it back, set the target band"; the
+	// service decides whose coachee.
+	"/schulkern.epochs.v1.CoachService/ListCoachees":   ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/GetCoacheePlan": ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/ConfirmPlan":    ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/ReturnPlan":     ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/SetTargetBand":  ActionCoachPlans,
 	// The office's enrolments (slice 2B.6): the overview R secretary and ✓ school admin; adding to a waitlist
 	// and enrolling over the maximum the school admin alone (PROFILES §3).
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionEnrolmentsRead,

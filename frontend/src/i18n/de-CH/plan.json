@@ -16,6 +16,7 @@
   "hint.reached": "Ziel erreicht.",
   "hint.requested.one": "{n} Platz angefragt.",
   "hint.requested.many": "{n} Plätze angefragt.",
+  "hint.pending": "{n} WS warten auf Entscheid und zählen noch nicht.",
   "state.saved": "Entwurf · gespeichert",
   "pre": "Epoche {n} · {when}. Du kannst die Angebote schon anschauen; wählen geht ab dann.",
   "closed": "Die Einschreibung ist geschlossen. Du siehst die Angebote; ändern kannst du den Plan jetzt nicht mehr allein.",
@@ -161,5 +162,8 @@
   "confirmed.text": "Der Coach hat den Plan bestätigt. Bei einer Änderung wird er wieder ein Entwurf, und der Coach wird informiert.",
   "child.label": "Kind",
   "readonly.login": "Du siehst den Plan von {name}. Ändern können ihn nur {name} selbst und der Coach.",
-  "readonly.info": "Du siehst den Plan von {name}. Mit einem Zugang nur zur Information kannst du ihn nicht ändern."
+  "readonly.info": "Du siehst den Plan von {name}. Mit einem Zugang nur zur Information kannst du ihn nicht ändern.",
+  "returned.chip": "Zurückgegeben",
+  "returned.text": "{coach} hat den Plan zurückgegeben: «{note}»",
+  "returned.text.nocoach": "Dein Plan wurde zurückgegeben: «{note}»"
 }

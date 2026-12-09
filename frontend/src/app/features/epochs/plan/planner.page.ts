@@ -99,6 +99,15 @@ export class PlannerPage {
     const params = { date: date(p.submittedOn, true), time: p.submittedAt, coach: this.coach() };
     return this.i18n.t(this.coach() ? 'plan.submitted.text' : 'plan.submitted.text.nocoach', params);
   });
+  /** "Lukas Meier hat den Plan zurückgegeben: «…»": the coach's note on a plan sent back (slice 2C.1). */
+  protected readonly returnedText = computed(() => {
+    const p = this.model()?.plan;
+    if (!p?.returned) return '';
+    return this.i18n.t(this.coach() ? 'plan.returned.text' : 'plan.returned.text.nocoach', {
+      coach: this.coach(),
+      note: p.coachNote,
+    });
+  });
   /** The window has not opened yet. */
   protected readonly pre = computed(() => {
     const e = this.epoch();
@@ -160,6 +169,8 @@ export class PlannerPage {
       parts.push(
         this.i18n.t(m.requested === 1 ? 'plan.hint.requested.one' : 'plan.hint.requested.many', { n: m.requested }),
       );
+    if (m.pendingTenths > 0)
+      parts.push(this.i18n.t('plan.hint.pending', { n: tenths(m.pendingTenths, this.decimal()) }));
     return parts.join(' ');
   });
 

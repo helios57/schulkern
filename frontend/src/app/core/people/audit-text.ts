@@ -77,6 +77,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   MODULE_RESTORED: 'people.trail.action.MODULE_RESTORED',
   DRAW_RUN: 'people.trail.action.DRAW_RUN',
   ENROLLED_OVER_MAXIMUM: 'people.trail.action.ENROLLED_OVER_MAXIMUM',
+  PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -159,6 +160,11 @@ export class AuditText {
 
   private get locale(): string {
     return this.i18n.locale?.() ?? 'de-CH';
+  }
+
+  /** "14.5" as the reader writes it: "14,5" ("14.5" in English). */
+  decimal(value: string): string {
+    return this.locale === 'en' ? value : value.replace('.', ',');
   }
 
   /**
@@ -383,6 +389,11 @@ export class AuditText {
         return this.i18n.t('people.trail.change.drawRun', drawn(entry.after));
       case 'ENROLLED_OVER_MAXIMUM':
         return this.i18n.t('people.trail.change.enrolledOverMaximum', { offering: entry.after });
+      case 'PLAN_CONFIRMED_OVERRIDE':
+        return this.i18n.t('people.trail.change.planConfirmedOverride', {
+          total: this.decimal(entry.before),
+          min: this.decimal(entry.after),
+        });
     }
     return entry.action;
   }

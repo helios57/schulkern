@@ -1,0 +1,111 @@
+/* The coach's plans (slice 2C.1, feature epochs; board CoachPlans): what the board expresses with inline
+   styles. Semantic tokens only, no colour literals. The week grid is the planner's (plan.css). */
+
+.sk-co-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-co-row {
+  align-items: flex-start;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.sk-co-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sk-co-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.sk-co-name {
+  flex: 1 1 auto;
+}
+
+.sk-co-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.sk-co-list,
+.sk-co-detail {
+  min-width: 0;
+}
+
+.sk-co-back {
+  margin-bottom: 8px;
+}
+
+.sk-co-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(12px, 4cqw, 20px);
+}
+
+.sk-co-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-co-who {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-co-band {
+  min-width: 0;
+}
+
+.sk-co-bandnote {
+  flex: 1 1 100%;
+}
+
+.sk-co-hint {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-co-note {
+  min-height: 44px;
+}
+
+.sk-co-empty {
+  border: 1px dashed var(--sk-border-strong);
+  border-radius: var(--sk-r);
+}
+
+.sk-co-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-co-pin {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

@@ -234,6 +234,11 @@ const ActionOfferingsRead Action = "epochs.offerings.read"
 // Coaches, the office and the school admin on behalf follow with their slices.
 const ActionPlanBuild Action = "epochs.plan.build"
 
+// ActionCoachPlans is the coach's work on her coachees' plans (CoachService, slice 2C.1): the PROFILES §3 row
+// "Confirm an epoch plan, send it back, set the target band", ◐ own coachees for a teacher, ✓ school admin.
+// The service checks that the student is the caller's coachee.
+const ActionCoachPlans Action = "epochs.coach.plans"
+
 // ActionEnrolmentsRead is the office's enrolment overview and an offering's participants and waitlist
 // (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview; reminder", R secretary,
 // ✓ school admin.
@@ -271,6 +276,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
+	case ActionCoachPlans:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionEnrolmentsRead:

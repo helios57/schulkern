@@ -1,0 +1,134 @@
+// The messages of CoachService (PROTO-CONTRACTS §3, epochs.v1): the coach's view of her coachees' epoch
+// plans (slice 2C.1; REQ-CUST-ACAD-008, REQ-CUST-GOV-021; UJ-16.S2, S3, S4, E4, UJ-17.S23, UJ-15.S12;
+// DATA-MODEL §4, "Plan states", "Workload"). The coach lists her coachees with the state of the plan and
+// the workload against the band, reads one plan as a week, confirms it (a plan below the school's minimum
+// only with a reason: the override of ADR-23), sends it back with a note and sets the target band.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/plans.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
+// coachees (the students whose coach the caller is), ✓ school admin. Anyone else, and a teacher for a
+// student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
+service CoachService {
+  // The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
+  // empty epoch_id takes the epoch to plan (as PlanService).
+  rpc ListCoachees(ListCoacheesRequest) returns (ListCoacheesResponse);
+  // One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
+  rpc GetCoacheePlan(GetCoacheePlanRequest) returns (GetCoacheePlanResponse);
+  // Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
+  // WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
+  // confirmed with the Override chip and one audit row. The student and her guardians are told.
+  // FAILED_PRECONDITION "not_submitted" for a plan in another state.
+  rpc ConfirmPlan(ConfirmPlanRequest) returns (ConfirmPlanResponse);
+  // Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The
+  // note is required (INVALID_ARGUMENT "note", at most 500 characters). The student and her guardians
+  // are told. FAILED_PRECONDITION "not_submitted" for a draft.
+  rpc ReturnPlan(ReturnPlanRequest) returns (ReturnPlanResponse);
+  // Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
+  // for another value. The student and her guardians are told (old to new).
+  rpc SetTargetBand(SetTargetBandRequest) returns (SetTargetBandResponse);
+}
+
+// One of the school's workload bands, in tenths of a WS (22–24 WS is 220 and 240).
+message Band {
+  // 1–3.
+  int32 index = 1;
+  int32 min_tenths = 2;
+  int32 max_tenths = 3;
+}
+
+// A coachee in the list.
+message Coachee {
+  string student_id = 1;
+  string name = 2;
+  string class_name = 3;
+  // The state of the plan; DRAFT also when there is none (see has_plan).
+  PlanState state = 4;
+  // The plan holds an active enrolment. "Ohne Plan" otherwise.
+  bool has_plan = 5;
+  int32 total_tenths = 6;
+  int32 target_min_tenths = 7;
+  int32 target_max_tenths = 8;
+  // The total is below the school's minimum (the lowest band value).
+  bool below_minimum = 9;
+  // A draft the coach sent back and the student has not submitted again.
+  bool returned = 10;
+  // Enrolments of the plan waiting for a decision.
+  int32 open_decisions = 11;
+  // The plan was confirmed with the override.
+  bool override = 12;
+}
+
+message ListCoacheesRequest {
+  string epoch_id = 1;
+}
+
+message ListCoacheesResponse {
+  Epoch epoch = 1;
+  // The school's minimum in tenths of a WS (the lowest band value).
+  int32 minimum_tenths = 2;
+  repeated Band bands = 3;
+  repeated Coachee coachees = 4;
+}
+
+message GetCoacheePlanRequest {
+  string student_id = 1;
+  string epoch_id = 2;
+}
+
+message GetCoacheePlanResponse {
+  string student_id = 1;
+  string name = 2;
+  string class_name = 3;
+  // The student's own week: the time windows and the released offerings she may see.
+  GetWeekGridResponse grid = 4;
+  Plan plan = 5;
+  int32 minimum_tenths = 6;
+  repeated Band bands = 7;
+  // The band the plan holds (1–3), 0 when its values match none of the school's bands.
+  int32 band = 8;
+  // The plan holds an active enrolment.
+  bool has_plan = 9;
+  // The first name of the student, for the notice line.
+  string first_name = 10;
+}
+
+message ConfirmPlanRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string epoch_id = 3;
+  // The reason for confirming a plan below the school's minimum, at most 500 characters.
+  string override_reason = 4;
+}
+
+message ConfirmPlanResponse {
+  Plan plan = 1;
+}
+
+message ReturnPlanRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string epoch_id = 3;
+  string note = 4;
+}
+
+message ReturnPlanResponse {
+  Plan plan = 1;
+}
+
+message SetTargetBandRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  string epoch_id = 3;
+  int32 band = 4;
+}
+
+message SetTargetBandResponse {
+  Plan plan = 1;
+}

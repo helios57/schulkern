@@ -177,6 +177,12 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/SetAlternative":  planBuilders,
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":    planBuilders,
 	"/schulkern.epochs.v1.PlanService/SubmitPlan":      planBuilders,
+	// The coach's plans (slice 2C.1): UP-04 (own coachees, the service decides) and UP-09.
+	"/schulkern.epochs.v1.CoachService/ListCoachees":   moduleWriters,
+	"/schulkern.epochs.v1.CoachService/GetCoacheePlan": moduleWriters,
+	"/schulkern.epochs.v1.CoachService/ConfirmPlan":    moduleWriters,
+	"/schulkern.epochs.v1.CoachService/ReturnPlan":     moduleWriters,
+	"/schulkern.epochs.v1.CoachService/SetTargetBand":  moduleWriters,
 	// The office's enrolments (slice 2B.6): R secretary and ✓ school admin read; the school admin alone changes.
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  office,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,

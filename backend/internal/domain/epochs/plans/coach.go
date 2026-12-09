@@ -1,0 +1,457 @@
+package plans
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// CoachService (slice 2C.1; REQ-CUST-ACAD-008, REQ-CUST-GOV-021; UJ-16.S2, S3, S4, E4; DATA-MODEL §4,
+// "Plan states", "Workload"; PROFILES §3, "Confirm an epoch plan, send it back, set the target band"): the
+// coach lists her coachees with the state of the plan and the workload against the band, reads one plan,
+// confirms it (below the school's minimum only with a reason: the override of ADR-23), sends it back with
+// a note and sets the target band. Her coachees are the students whose coach she is (the class teacher
+// when a student has none); the school admin may act for any student. Everyone else, and a teacher for
+// another teacher's student, is PERMISSION_DENIED. The student, her guardians with custody or academic
+// view and, when the school admin acted, the coach are told in the same transaction.
+
+// The notices of the coach's decisions (subject the student, Params.Before the epoch's number).
+const (
+	KindPlanConfirmed = "epochs.plan_confirmed"
+	KindPlanReturned  = "epochs.plan_returned"
+	// KindPlanBand: before and after are the band as "min-max" in tenths of a WS ("220-240").
+	KindPlanBand = "epochs.plan_band"
+)
+
+// WarnWorkloadLow is the soft rule of a plan below the school's minimum.
+const WarnWorkloadLow = "WORKLOAD_LOW"
+
+// CoachService implements CoachService.
+type CoachService struct {
+	epochsv1.UnimplementedCoachServiceServer
+	s *Service
+}
+
+// NewCoachService returns the service; it shares the planner's database, clock and command store.
+func NewCoachService(s *Service) *CoachService { return &CoachService{s: s} }
+
+// bandsOf reads the school's three bands and the minimum (the lowest value), in tenths of a WS.
+func bandsOf(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}) ([]*epochsv1.Band, int32, error) {
+	var v []int32
+	if err := db.QueryRow(ctx, `SELECT array(SELECT (b * 10)::integer FROM unnest(workload_bands) b) FROM school_settings LIMIT 1`).Scan(&v); err != nil {
+		return nil, 0, err
+	}
+	if len(v) != 6 {
+		return nil, 0, errors.New("plans: the workload bands are not three")
+	}
+	bands := make([]*epochsv1.Band, 3)
+	for i := range bands {
+		bands[i] = &epochsv1.Band{Index: int32(i + 1), MinTenths: v[2*i], MaxTenths: v[2*i+1]}
+	}
+	return bands, bands[0].MinTenths, nil
+}
+
+// coachee checks that the caller may act for the student: her coachee, or the caller is the school
+// admin. It returns the student's name and class.
+func (c *CoachService) coachee(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, p session.Principal, now time.Time, student string) (name, class string, err error) {
+	if !isUUID(student) {
+		return "", "", status.Error(codes.InvalidArgument, "student_id")
+	}
+	var coach *string
+	err = db.QueryRow(ctx, `
+		SELECT st.first_name || ' ' || st.last_name, c.name, coalesce(se.coach_user_id, c.class_teacher_user_id)::text
+		FROM students st JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
+		JOIN classes c ON c.class_id = se.class_id WHERE st.student_id = $1::uuid`,
+		student, catalog.Day(now).Format(time.DateOnly)).Scan(&name, &class, &coach)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", status.Error(codes.PermissionDenied, "coachee")
+	}
+	if err != nil {
+		return "", "", err
+	}
+	if !p.Roles.Has(authz.RoleSchoolAdmin) && (coach == nil || *coach != p.UserID) {
+		return "", "", status.Error(codes.PermissionDenied, "coachee")
+	}
+	return name, class, nil
+}
+
+// ListCoachees lists the caller's coachees with the state of their plan for an epoch.
+func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoacheesRequest) (*epochsv1.ListCoacheesResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	now := c.s.clock.Now()
+	e, err := epochOf(ctx, c.s.pool, now, req.GetEpochId())
+	if err != nil {
+		return nil, c.s.done("finding the epoch", err)
+	}
+	out := &epochsv1.ListCoacheesResponse{Epoch: catalog.EpochProto(e, now)}
+	if out.Bands, out.MinimumTenths, err = bandsOf(ctx, c.s.pool); err != nil {
+		return nil, c.s.done("reading the bands", err)
+	}
+	rows, err := c.s.pool.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name, coalesce(pl.state, 'DRAFT'),
+		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status <> 'CANCELLED'), 0)::integer,
+		       coalesce((SELECT sum((o.workload_ws * 10)::integer) FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
+		                 WHERE en.plan_id = pl.plan_id AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial), 0)::integer,
+		       pl.target_min_ws * 10, pl.target_max_ws * 10, coalesce(pl.returned_at IS NOT NULL AND pl.state = 'DRAFT', false),
+		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status = 'PENDING'), 0)::integer,
+		       coalesce(pl.override_reason IS NOT NULL, false)
+		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
+		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
+		WHERE se.active_period @> $3::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
+		ORDER BY st.last_name, st.first_name, st.student_id`, p.UserID, e.ID, catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return nil, c.s.done("listing the coachees", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var x epochsv1.Coachee
+		var state string
+		var active int
+		var lo, hi *int32
+		if err := rows.Scan(&x.StudentId, &x.Name, &x.ClassName, &state, &active, &x.TotalTenths, &lo, &hi, &x.Returned,
+			&x.OpenDecisions, &x.Override); err != nil {
+			return nil, c.s.done("listing the coachees", err)
+		}
+		x.State, x.HasPlan = planStates[state], active > 0
+		if lo != nil {
+			x.TargetMinTenths, x.TargetMaxTenths = *lo, *hi
+		} else {
+			a, b, err := newBand(ctx, c.s.pool, x.StudentId)
+			if err != nil {
+				return nil, c.s.done("reading the band", err)
+			}
+			x.TargetMinTenths, x.TargetMaxTenths = int32(a), int32(b)
+		}
+		x.BelowMinimum = x.HasPlan && x.TotalTenths < out.MinimumTenths
+		out.Coachees = append(out.Coachees, &x)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, c.s.done("listing the coachees", err)
+	}
+	return out, nil
+}
+
+// GetCoacheePlan reads one coachee's plan as a week.
+func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoacheePlanRequest) (*epochsv1.GetCoacheePlanResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	now := c.s.clock.Now()
+	name, class, err := c.coachee(ctx, c.s.pool, p, now, req.GetStudentId())
+	if err != nil {
+		return nil, c.s.done("finding the coachee", err)
+	}
+	e, err := epochOf(ctx, c.s.pool, now, req.GetEpochId())
+	if err != nil {
+		return nil, c.s.done("finding the epoch", err)
+	}
+	out := &epochsv1.GetCoacheePlanResponse{StudentId: req.GetStudentId(), Name: name, ClassName: class,
+		FirstName: strings.SplitN(name, " ", 2)[0],
+		Grid:      &epochsv1.GetWeekGridResponse{StudentId: req.GetStudentId(), Epoch: catalog.EpochProto(e, now)}}
+	if out.Grid.Windows, err = windowsOf(ctx, c.s.pool); err != nil {
+		return nil, c.s.done("listing the windows", err)
+	}
+	if out.Grid.Offerings, err = releasedOfferings(ctx, c.s.pool, e.ID, req.GetStudentId()); err != nil {
+		return nil, c.s.done("listing the offerings", err)
+	}
+	if out.Plan, err = planOf(ctx, c.s.pool, req.GetStudentId(), e.ID); err != nil {
+		return nil, c.s.done("reading the plan", err)
+	}
+	if out.Bands, out.MinimumTenths, err = bandsOf(ctx, c.s.pool); err != nil {
+		return nil, c.s.done("reading the bands", err)
+	}
+	out.Band = bandIndex(out.Bands, out.Plan)
+	out.HasPlan = len(out.Plan.Enrolments) > 0
+	return out, nil
+}
+
+// bandIndex is the number (1–3) of the school's band the plan holds, 0 for none.
+func bandIndex(bands []*epochsv1.Band, plan *epochsv1.Plan) int32 {
+	for _, b := range bands {
+		if b.MinTenths == plan.TargetMinTenths && b.MaxTenths == plan.TargetMaxTenths {
+			return b.Index
+		}
+	}
+	return 0
+}
+
+// lockedPlan locks the plan of the student for the epoch: its ID, state and the number of the epoch.
+func lockedPlan(ctx context.Context, tx pgx.Tx, student, epoch string) (id, state string, err error) {
+	err = tx.QueryRow(ctx, `SELECT plan_id::text, state FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid FOR UPDATE`,
+		student, epoch).Scan(&id, &state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", status.Error(codes.FailedPrecondition, "not_submitted")
+	}
+	return id, state, err
+}
+
+// ConfirmPlan confirms a submitted plan.
+func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPlanRequest) (*epochsv1.ConfirmPlanResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	reason := strings.TrimSpace(req.GetOverrideReason())
+	if utf8.RuneCountInString(reason) > MaxReason {
+		return nil, status.Error(codes.InvalidArgument, "override_reason")
+	}
+	out := &epochsv1.ConfirmPlanResponse{}
+	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ConfirmPlan", out, func(tx pgx.Tx, now time.Time) error {
+		if _, _, err := c.coachee(ctx, tx, p, now, req.GetStudentId()); err != nil {
+			return err
+		}
+		e, err := epochOf(ctx, tx, now, req.GetEpochId())
+		if err != nil {
+			return err
+		}
+		planID, state, err := lockedPlan(ctx, tx, req.GetStudentId(), e.ID)
+		if err != nil {
+			return err
+		}
+		if state != "SUBMITTED" {
+			return status.Error(codes.FailedPrecondition, "not_submitted")
+		}
+		plan, err := planOf(ctx, tx, req.GetStudentId(), e.ID)
+		if err != nil {
+			return err
+		}
+		_, minimum, err := bandsOf(ctx, tx)
+		if err != nil {
+			return err
+		}
+		low := plan.TotalTenths < minimum
+		if low && reason == "" {
+			return status.Error(codes.FailedPrecondition, "workload_low")
+		}
+		if low {
+			_, err = tx.Exec(ctx, `
+				UPDATE epoch_plans SET state = 'CONFIRMED', confirmed_by = $2::uuid, confirmed_at = $3, coach_note = NULL, returned_by = NULL,
+				       returned_at = NULL, override_reason = $4, override_by = $2::uuid, override_at = $3, updated_at = $3, row_version = row_version + 1
+				WHERE plan_id = $1::uuid`, planID, p.UserID, now, reason)
+		} else {
+			_, err = tx.Exec(ctx, `
+				UPDATE epoch_plans SET state = 'CONFIRMED', confirmed_by = $2::uuid, confirmed_at = $3, coach_note = NULL, returned_by = NULL,
+				       returned_at = NULL, override_reason = NULL, override_by = NULL, override_at = NULL, updated_at = $3, row_version = row_version + 1
+				WHERE plan_id = $1::uuid`, planID, p.UserID, now)
+		}
+		if err != nil {
+			return err
+		}
+		if low {
+			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.PlanConfirmedOverride,
+				SubjectKind: audit.KindStudent, SubjectID: req.GetStudentId(), RelatedID: planID, Field: WarnWorkloadLow,
+				Before: tenthsText(plan.TotalTenths), After: tenthsText(minimum), Reason: reason, Override: true}); err != nil {
+				return err
+			}
+		}
+		if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanConfirmed, Params: notify.Params{Before: strconv.Itoa(e.Number)}}); err != nil {
+			return err
+		}
+		out.Plan, err = planOf(ctx, tx, req.GetStudentId(), e.ID)
+		return err
+	})
+	if err != nil {
+		return nil, c.s.done("confirming a plan", err)
+	}
+	return out, nil
+}
+
+// ReturnPlan sends a submitted or confirmed plan back with a note.
+func (c *CoachService) ReturnPlan(ctx context.Context, req *epochsv1.ReturnPlanRequest) (*epochsv1.ReturnPlanResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	note := strings.TrimSpace(req.GetNote())
+	if note == "" || utf8.RuneCountInString(note) > MaxReason {
+		return nil, status.Error(codes.InvalidArgument, "note")
+	}
+	out := &epochsv1.ReturnPlanResponse{}
+	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ReturnPlan", out, func(tx pgx.Tx, now time.Time) error {
+		if _, _, err := c.coachee(ctx, tx, p, now, req.GetStudentId()); err != nil {
+			return err
+		}
+		e, err := epochOf(ctx, tx, now, req.GetEpochId())
+		if err != nil {
+			return err
+		}
+		planID, state, err := lockedPlan(ctx, tx, req.GetStudentId(), e.ID)
+		if err != nil {
+			return err
+		}
+		if state == "DRAFT" {
+			return status.Error(codes.FailedPrecondition, "not_submitted")
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE epoch_plans SET state = 'DRAFT', submitted_at = NULL, confirmed_by = NULL, confirmed_at = NULL, override_reason = NULL,
+			       override_by = NULL, override_at = NULL, coach_note = $2, returned_by = $3::uuid, returned_at = $4, updated_at = $4,
+			       row_version = row_version + 1
+			WHERE plan_id = $1::uuid`, planID, note, p.UserID, now); err != nil {
+			return err
+		}
+		if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanReturned,
+			Params: notify.Params{Before: strconv.Itoa(e.Number), Message: note}}); err != nil {
+			return err
+		}
+		out.Plan, err = planOf(ctx, tx, req.GetStudentId(), e.ID)
+		return err
+	})
+	if err != nil {
+		return nil, c.s.done("returning a plan", err)
+	}
+	return out, nil
+}
+
+// SetTargetBand sets the target band of a plan to one of the school's bands.
+func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTargetBandRequest) (*epochsv1.SetTargetBandResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.GetBand() < 1 || req.GetBand() > 3 {
+		return nil, status.Error(codes.InvalidArgument, "band")
+	}
+	out := &epochsv1.SetTargetBandResponse{}
+	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "SetTargetBand", out, func(tx pgx.Tx, now time.Time) error {
+		if _, _, err := c.coachee(ctx, tx, p, now, req.GetStudentId()); err != nil {
+			return err
+		}
+		e, err := epochOf(ctx, tx, now, req.GetEpochId())
+		if err != nil {
+			return err
+		}
+		bands, _, err := bandsOf(ctx, tx)
+		if err != nil {
+			return err
+		}
+		planID, err := planFor(ctx, tx, now, req.GetStudentId(), e.ID)
+		if err != nil {
+			return err
+		}
+		before, err := planOf(ctx, tx, req.GetStudentId(), e.ID)
+		if err != nil {
+			return err
+		}
+		to := bands[req.GetBand()-1]
+		if before.TargetMinTenths != to.MinTenths || before.TargetMaxTenths != to.MaxTenths {
+			if _, err := tx.Exec(ctx, `
+				UPDATE epoch_plans SET target_min_ws = $2::numeric / 10, target_max_ws = $3::numeric / 10, updated_at = $4, row_version = row_version + 1
+				WHERE plan_id = $1::uuid`, planID, to.MinTenths, to.MaxTenths, now); err != nil {
+				return err
+			}
+			if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanBand, Params: notify.Params{
+				Before: fmt.Sprintf("%d-%d", before.TargetMinTenths, before.TargetMaxTenths), After: fmt.Sprintf("%d-%d", to.MinTenths, to.MaxTenths)}}); err != nil {
+				return err
+			}
+		}
+		out.Plan, err = planOf(ctx, tx, req.GetStudentId(), e.ID)
+		return err
+	})
+	if err != nil {
+		return nil, c.s.done("setting the target band", err)
+	}
+	return out, nil
+}
+
+// tell writes the notice to the student's circle (herself, her guardians with custody or academic view,
+// her coach; never the actor) and sends the live event to them and the office.
+func (c *CoachService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string, n notify.Notice) error {
+	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return err
+	}
+	n.SubjectKind, n.SubjectID = notify.SubjectStudent, student
+	b := notify.NewBatch(p.UserID, now)
+	if _, err := b.Add(ctx, tx, n, circle...); err != nil {
+		return err
+	}
+	if err := b.Close(ctx, tx); err != nil {
+		return err
+	}
+	scopes := []string{events.ScopeOffice}
+	for _, u := range circle {
+		scopes = append(scopes, events.UserScope(u))
+	}
+	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
+}
+
+// tenthsText is a value in tenths of a WS as a plain number: "145" is "14.5", "160" is "16".
+func tenthsText(v int32) string {
+	if v%10 == 0 {
+		return strconv.Itoa(int(v / 10))
+	}
+	return fmt.Sprintf("%d.%d", v/10, v%10)
+}
+
+// bandText is a stored band ("220-240") as the reader writes it: "22–24", "28" for a fixed value.
+func bandText(l i18n.Locale, stored string) string {
+	lo, hi, ok := strings.Cut(stored, "-")
+	a, errA := strconv.Atoi(lo)
+	b, errB := strconv.Atoi(hi)
+	if !ok || errA != nil || errB != nil {
+		return stored
+	}
+	text := func(v int) string {
+		s := tenthsText(int32(v))
+		if l != "en" {
+			s = strings.Replace(s, ".", ",", 1)
+		}
+		return s
+	}
+	if a == b {
+		return text(a)
+	}
+	return text(a) + "–" + text(b)
+}
+
+// CoachRenderers are the texts of the coach's three notices in the notification list: about a student,
+// listed only while the reader may see her. A family reads the child's first name.
+func CoachRenderers() map[string]notify.Renderer {
+	text := func(key i18n.Key) notify.Renderer {
+		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlan, nil), Link: "/"}
+			if v.Student == nil {
+				return t
+			}
+			name := v.Student.Name()
+			if v.Student.Sight.Own || v.Student.Sight.Guardian {
+				name = v.Student.FirstName
+			}
+			t.What = i18n.T(l, key, map[string]string{"student": name, "epoch": v.Params.Before, "note": v.Params.Message,
+				"before": bandText(l, v.Params.Before), "after": bandText(l, v.Params.After)})
+			return t
+		}}
+	}
+	return map[string]notify.Renderer{
+		KindPlanConfirmed: text(i18n.NoticePlanConfirmed),
+		KindPlanReturned:  text(i18n.NoticePlanReturned),
+		KindPlanBand:      text(i18n.NoticePlanBand),
+	}
+}

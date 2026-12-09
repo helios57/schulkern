@@ -30,7 +30,7 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
  * change by the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach;
  * a guardian acts for a child without a login and only reads the plan of a child who has one.
- * Decisions join with their slices.
+ * The coach confirms, returns and tunes plans in CoachService (slice 2C.1). Decisions join with their slices.
  */
 
 export enum PlanState {
@@ -219,6 +219,11 @@ export interface Plan {
   /** The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED. */
   submittedOn: LocalDate | undefined;
   submittedAt: string;
+  /** The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise. */
+  coachNote: string;
+  returned: boolean;
+  /** Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4). */
+  override: boolean;
 }
 
 export interface GetPlanRequest {
@@ -1085,6 +1090,9 @@ function createBasePlan(): Plan {
     enrolments: [],
     submittedOn: undefined,
     submittedAt: "",
+    coachNote: "",
+    returned: false,
+    override: false,
   };
 }
 
@@ -1119,6 +1127,15 @@ export const Plan: MessageFns<Plan> = {
     }
     if (message.submittedAt !== "") {
       writer.uint32(82).string(message.submittedAt);
+    }
+    if (message.coachNote !== "") {
+      writer.uint32(90).string(message.coachNote);
+    }
+    if (message.returned !== false) {
+      writer.uint32(96).bool(message.returned);
+    }
+    if (message.override !== false) {
+      writer.uint32(104).bool(message.override);
     }
     return writer;
   },
@@ -1216,6 +1233,30 @@ export const Plan: MessageFns<Plan> = {
             message.submittedAt = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.coachNote = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.returned = reader.bool();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.override = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1270,6 +1311,13 @@ export const Plan: MessageFns<Plan> = {
         : isSet(object.submitted_at)
         ? globalThis.String(object.submitted_at)
         : "",
+      coachNote: isSet(object.coachNote)
+        ? globalThis.String(object.coachNote)
+        : isSet(object.coach_note)
+        ? globalThis.String(object.coach_note)
+        : "",
+      returned: isSet(object.returned) ? globalThis.Boolean(object.returned) : false,
+      override: isSet(object.override) ? globalThis.Boolean(object.override) : false,
     };
   },
 
@@ -1305,6 +1353,15 @@ export const Plan: MessageFns<Plan> = {
     if (message.submittedAt !== "") {
       obj.submittedAt = message.submittedAt;
     }
+    if (message.coachNote !== "") {
+      obj.coachNote = message.coachNote;
+    }
+    if (message.returned !== false) {
+      obj.returned = message.returned;
+    }
+    if (message.override !== false) {
+      obj.override = message.override;
+    }
     return obj;
   },
 
@@ -1325,6 +1382,9 @@ export const Plan: MessageFns<Plan> = {
       ? LocalDate.fromPartial(object.submittedOn)
       : undefined;
     message.submittedAt = object.submittedAt ?? "";
+    message.coachNote = object.coachNote ?? "";
+    message.returned = object.returned ?? false;
+    message.override = object.override ?? false;
     return message;
   },
 };

@@ -310,7 +310,9 @@ func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, no
 }
 
 // coachOf is the coach of the student (the class teacher when she has none), "" for none.
-func coachOf(ctx context.Context, tx pgx.Tx, student string) (string, error) {
+func coachOf(ctx context.Context, tx interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, student string) (string, error) {
 	var coach *string
 	err := tx.QueryRow(ctx, `
 		SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se

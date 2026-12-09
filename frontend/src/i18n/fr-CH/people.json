@@ -675,5 +675,7 @@
   "trail.action.DRAW_RUN": "Tirage",
   "trail.action.ENROLLED_OVER_MAXIMUM": "Inscrit au-delà du maximum",
   "trail.change.drawRun": "Tirage « {offering} » : {confirmed} places attribuées, {waitlisted} sur la liste d'attente ({requests} demandes)",
-  "trail.change.enrolledOverMaximum": "Inscrit au-delà du maximum : {offering}"
+  "trail.change.enrolledOverMaximum": "Inscrit au-delà du maximum : {offering}",
+  "trail.action.PLAN_CONFIRMED_OVERRIDE": "Plan confirmé malgré trop peu d'heures",
+  "trail.change.planConfirmedOverride": "Plan confirmé avec {total} HS, minimum {min} HS"
 }

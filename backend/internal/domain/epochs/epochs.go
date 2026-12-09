@@ -31,7 +31,7 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{
 				catalog.NewService(r.Pool, r.Clock, r.Log), offerings.NewService(r.Pool, r.Clock, r.Log),
@@ -40,6 +40,7 @@ func Feature() feature.Feature {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
 			r.Service(&epochsv1.EnrolmentAdminService_ServiceDesc, plans.NewAdminService(planner))
+			r.Service(&epochsv1.CoachService_ServiceDesc, plans.NewCoachService(planner))
 			// The notice that an enrolment window opened, queued when an epoch is saved (slice 2B.1).
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
 			// The draw at the close of the window (slice 2B.5).
@@ -52,6 +53,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.DrawRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range plans.CoachRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.PlanRenderers() {

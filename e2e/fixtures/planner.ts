@@ -52,6 +52,9 @@ const NORAS: readonly Plan[] = [
 ];
 
 /** The further offerings the planner steps look at: Tue W3 and Mon W4–W5 (UJ-15 precondition 2). */
+/** The keys of Nora's 13 picks, in the order of UJ-02's fixture table. */
+export const NORA_PICKS: readonly string[] = NORAS.map((o) => o.key);
+
 const OTHERS: readonly Plan[] = [
   { key: 'geo2', module: 'Geografie: Alpen', teacher: 'Petra Lang', weekday: 2, first: 3, last: 3, group: 'G2' },
   { key: 'handarbeit', module: 'Handarbeit', teacher: 'Ruth Ammann', weekday: 2, first: 3, last: 3, max: 10 },

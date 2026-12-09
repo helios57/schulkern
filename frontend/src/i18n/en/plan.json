@@ -16,6 +16,7 @@
   "hint.reached": "Target reached.",
   "hint.requested.one": "{n} place requested.",
   "hint.requested.many": "{n} places requested.",
+  "hint.pending": "{n} WS wait for a decision and do not count yet.",
   "state.saved": "Draft · saved",
   "pre": "Epoch {n} · {when}. You can look at the offerings already; choosing starts then.",
   "closed": "Enrolment is closed. You see the offerings; you can no longer change the plan on your own.",
@@ -161,5 +162,8 @@
   "confirmed.text": "The coach has confirmed the plan. If you change it, it becomes a draft again and the coach is told.",
   "child.label": "Child",
   "readonly.login": "You see the plan of {name}. Only {name} and the coach can change it.",
-  "readonly.info": "You see the plan of {name}. With an information-only link you cannot change it."
+  "readonly.info": "You see the plan of {name}. With an information-only link you cannot change it.",
+  "returned.chip": "Returned",
+  "returned.text": "{coach} sent the plan back: “{note}”",
+  "returned.text.nocoach": "Your plan was sent back: “{note}”"
 }
