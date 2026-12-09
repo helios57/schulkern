@@ -23,11 +23,11 @@
 
 ### `UJ-14.S3` — Rule: Grade Range
 1. **Action:** `UP-04` adds the rule *Klassenstufe von–bis* `8`–`9` to *Werkstatt: Velo flicken* (screens: `ModuleEdit`).
-2. **Expected:** The preview reads *«Ab OS 8»*; the module shows *1 Regel*. A second grade rule replaces the first. For an OS 7 student the offering later shows *Regel nicht erfüllt*, for Nora (OS 8) *Regel erfüllt*.
+2. **Expected:** The preview reads *«Ab OS 8»*; the module shows *1 Regel*. A second grade rule replaces the first.
 
 ### `UJ-14.S4` — Rule: Module Attended Before
 1. **Action:** `UP-04` adds the rule *Modul schon besucht* → *Holzwerkstatt II* to *Holzwerkstatt III* (screens: `ModuleEdit`).
-2. **Expected:** The rule reads *«Holzwerkstatt II besucht»*. It counts an enrolment in an earlier epoch; the completion is shown, not required. Several modules can be required, one rule each.
+2. **Expected:** The rule reads *«Holzwerkstatt II besucht»*. Several modules can be required, one rule each.
 
 ### `UJ-14.S5` — Rule: Only by Agreement
 1. **Action:** `UP-04` adds *Nur nach Absprache* to *Holzwerkstatt III* and later removes it with its remove button (X) (screens: `ModuleEdit`).
@@ -139,3 +139,5 @@
 | `UJ-14.E21` | `UP-04` creates the module *Lernatelier* with the subject *ohne Fach*, kind *Lernzeit* and a description (screens: `ModuleEdit`, `Modules`). | Saved; the code is `MOD-001` (the prefix of a module without a subject, [DATA-MODEL §4](../architecture/DATA-MODEL.md)), shown read-only; *Meine Module* lists it under *ohne Fach*. |
 | `UJ-14.E22` | `UP-03` calls `Enrol` for the draft offering of `UJ-14.S6` (raw RPC). | `NOT_FOUND`; no enrolment is saved; drafts are visible only to their teachers, the office and the school admin. |
 | `UJ-14.E23` | Nora has the planner and the search list open when `UP-04` cancels the released *Holzwerkstatt I · G2* (`UJ-14.S16`) (screens: `Planner`, `Browse`). | Within 2 s, without a reload, *Holzwerkstatt I · G2* is gone from the planner and the search list in Nora's second browser context; it is not offered for any enrolment. |
+| `UJ-14.E24` | With the grade rule of `UJ-14.S3` (*Ab OS 8*) on the released *Werkstatt: Velo flicken*, an OS 7 student and Nora (OS 8) open it in the search list (screens: `Browse`). | The OS 7 student sees *Regel nicht erfüllt* with the text *«Ab OS 8»* and the warning before the tap; Nora sees *Regel erfüllt*. Neither rule blocks. |
+| `UJ-14.E25` | With the rule of `UJ-14.S4` on *Holzwerkstatt III*, a student who was enrolled in *Holzwerkstatt II* in Epoch 1 without a recorded completion opens *Holzwerkstatt III* in the search list (screens: `Browse`). | The card shows *Regel erfüllt*: an enrolment in an earlier epoch counts; the completion is shown next to the rule, not required. |
