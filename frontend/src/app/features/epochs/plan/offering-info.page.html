@@ -281,7 +281,7 @@
               data-e2e="info.toPlan"
               >{{ i18n.t('plan.info.toPlan') }}</a
             >
-            @if (canPick()) {
+            @if (canRemove()) {
               <button type="button" class="sk-btn" [disabled]="busy()" (click)="remove()" data-e2e="info.remove">
                 {{ i18n.t('plan.info.remove') }}
               </button>

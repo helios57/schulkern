@@ -29,6 +29,8 @@ message MyChild {
   string coach_name = 6;
   // The caller's link is information only (PROFILES §3, "Info-only guardian").
   bool info_only = 7;
+  // The child has an account of her own: the guardian then reads only (PROFILES §3, "Epoch plan").
+  bool has_login = 8;
 }
 
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a

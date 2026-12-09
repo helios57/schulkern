@@ -39,7 +39,7 @@ func TestFeature_enabledAndDisabled(t *testing.T) {
 		t.Fatalf("enabled: %v", got)
 	}
 	// Enabled, it counts what its modules use in the settings (slice 2A.8): the fixture's modules.
-	uses, err := usages.Count(context.Background(), testfx.NewPool(t))
+	uses, err := usages.Count(context.Background(), testfx.NewPool(t), testfx.FixtureStart())
 	if err != nil || len(uses.Subjects) == 0 {
 		t.Fatalf("the uses of the settings: %v %v", uses, err)
 	}

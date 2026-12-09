@@ -42,3 +42,13 @@ export const teacherOnly: CanMatchFn = async () => {
   if (session.me() === null) await session.start();
   return session.view() === Role.ROLE_TEACHER;
 };
+
+/**
+ * A match guard for the family's start page (slice 2C.4): the chosen view is a student's or a guardian's.
+ * On a deep link it asks WhoAmI itself.
+ */
+export const familyOnly: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return session.view() === Role.ROLE_STUDENT_OS || session.view() === Role.ROLE_GUARDIAN;
+};

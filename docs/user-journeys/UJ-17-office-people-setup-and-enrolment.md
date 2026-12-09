@@ -252,8 +252,8 @@
 2. **Expected:** Live, both students leave `UP-04`'s coach list and appear on Petra Lang's with their plans, open decisions and requests; `UP-04`'s next request for their plans gets `PERMISSION_DENIED`.
 
 ### `UJ-17.S54` — Rights Reduced to Information Only: Planner Actions Go Live
-1. **Action:** With `epochs` on, Stefan Bucher has Elin's week open while `UP-09` changes his rights to *Nur Information* (`UJ-17.S8`) (screens: `PersonEdit`, `MyWeek`).
-2. **Expected:** Live, he sees Elin's week read-only: the planner actions, *Abschlüsse* and *Auswertung* are gone, and a raw `Enrol` for Elin answers `PERMISSION_DENIED`.
+1. **Action:** With `epochs` on and the day `2026-10-06`, Nicole Kaufmann has the Epoch 2 week of Ben (a child without a login) open, with *Chor* on Wednesday in window 2 and the action *Zum Wochenplaner*; a raw `Enrol` for Ben succeeds. `UP-09` changes her rights to *Nur Information* (`UJ-17.S8`) (screens: `PersonEdit`, `MyWeek`).
+2. **Expected:** Live, she sees Ben's week read-only with the note *Du siehst den Plan von Ben. Mit einem Zugang nur zur Information kannst du ihn nicht ändern.*: the tabs and the planner actions are gone, *Chor* stays, and a raw `Enrol` for Ben answers `PERMISSION_DENIED`.
 
 ### `UJ-17.S55` — Changing the Enrolment Window of an Epoch with Released Offerings
 1. **Action:** `UP-09` changes the Epoch 3 enrolment window to start on `2026-10-05` instead of `2026-11-30` and saves; then sets it back. She then changes the window of Epoch 5, which has no released offering (screens: `Epochs`, `Browse`).

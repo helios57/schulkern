@@ -178,5 +178,18 @@
   "bands.form.help": "Per un valore fisso inserire lo stesso numero in «Da» e «A». Il valore più basso è il minimo.",
   "bands.help": "Il coach sceglie per ogni allievo una fascia come obiettivo. Se un piano è sotto il minimo appare un avviso; il coach può comunque confermarlo con una motivazione.",
   "subjects.colour": "Colore per {name}",
-  "subjects.colour.failed": "Il colore non è stato salvato. Riprova."
+  "subjects.colour.failed": "Il colore non è stato salvato. Riprova.",
+  "tw.changed": "Modificato",
+  "tw.inuse.one": "1 fascia oraria in uso cambia.",
+  "tw.inuse.many": "{n} fasce orarie in uso cambiano.",
+  "tw.inuse.lead": "I piani settimanali e i calendari mostrano poi i nuovi orari. Modificare è comunque possibile, con un motivo.",
+  "tw.inuse.change": "{day}, fascia {n}: {old} → {new}",
+  "tw.inuse.uses": "{uses} con {n} iscrizioni",
+  "tw.inuse.usesOne": "{uses} con 1 iscrizione",
+  "tw.inuse.told": "Gli insegnanti delle offerte interessate e tutti gli iscritti, con genitori e coach, vengono informati.",
+  "tw.reason": "Motivo",
+  "tw.reason.error": "Indica un motivo.",
+  "tw.reason.help": "Il motivo figura nel registro.",
+  "tw.override": "Modifica comunque",
+  "tw.savedWhy": "Salvato alle {time}. Il motivo figura nel registro."
 }

@@ -75,3 +75,56 @@
   width: auto;
   min-width: 10em;
 }
+
+/* A module in the week in the colour of its subject (slice 2C.4, board MyWeek); the title is written in it. */
+.sk-slot[data-colour] {
+  color: var(--sk-text);
+}
+
+.sk-slot[data-colour='1'] {
+  background: var(--sk-subject-1);
+}
+
+.sk-slot[data-colour='2'] {
+  background: var(--sk-subject-2);
+}
+
+.sk-slot[data-colour='3'] {
+  background: var(--sk-subject-3);
+}
+
+.sk-slot[data-colour='4'] {
+  background: var(--sk-subject-4);
+}
+
+.sk-slot[data-colour='5'] {
+  background: var(--sk-subject-5);
+}
+
+.sk-slot[data-colour='6'] {
+  background: var(--sk-subject-6);
+}
+
+.sk-slot[data-colour='7'] {
+  background: var(--sk-subject-7);
+}
+
+.sk-slot[data-colour='8'] {
+  background: var(--sk-subject-8);
+}
+
+.sk-slot[data-colour='9'] {
+  background: var(--sk-subject-9);
+}
+
+.sk-slot[data-colour='10'] {
+  background: var(--sk-subject-10);
+}
+
+.sk-slot[data-colour='11'] {
+  background: var(--sk-subject-11);
+}
+
+.sk-slot[data-colour='12'] {
+  background: var(--sk-subject-12);
+}

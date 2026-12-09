@@ -2,7 +2,9 @@ package settings_test
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -19,7 +21,7 @@ type byName struct {
 	broken        bool
 }
 
-func (u byName) ListUses(ctx context.Context, db settings.Querier) (settings.Uses, error) {
+func (u byName) ListUses(ctx context.Context, db settings.Querier, _ time.Time) (settings.Uses, error) {
 	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}}
 	sql := `SELECT (SELECT room_id::text FROM rooms WHERE name = $1), (SELECT subject_id::text FROM subjects WHERE name = $2),
 	               (SELECT time_window_id::text FROM time_windows WHERE weekday = 1 AND position = 4)`
@@ -41,7 +43,7 @@ func TestUsages_countAndFill(t *testing.T) {
 	// Nothing registered (and nil): nothing is used.
 	var none *settings.Usages
 	a := read(t, pool)
-	if err := none.Fill(ctx, pool, &a); err != nil || a.Rooms[0].InUse || a.Rooms[0].Uses != 0 {
+	if err := none.Fill(ctx, pool, &a, time.Time{}); err != nil || a.Rooms[0].InUse || a.Rooms[0].Uses != 0 {
 		t.Fatalf("nil usages: %v %+v", err, a.Rooms[0])
 	}
 
@@ -49,7 +51,7 @@ func TestUsages_countAndFill(t *testing.T) {
 	u := &settings.Usages{}
 	u.Add(byName{room: "Werkraum", subject: "Werken", n: 2})
 	u.Add(byName{room: "Werkraum", subject: "Technik", n: 1})
-	if err := u.Fill(ctx, pool, &a); err != nil {
+	if err := u.Fill(ctx, pool, &a, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	uses := map[string]int{}
@@ -73,7 +75,7 @@ func TestUsages_countAndFill(t *testing.T) {
 
 	// A feature that cannot count: the error, nothing filled.
 	u.Add(byName{broken: true})
-	if err := u.Fill(ctx, pool, &a); err == nil {
+	if err := u.Fill(ctx, pool, &a, time.Time{}); err == nil {
 		t.Error("a broken usage counted")
 	}
 }
@@ -83,7 +85,7 @@ func TestLists_inUseAreKept(t *testing.T) {
 	pool := testfx.NewPool(t)
 	u := &settings.Usages{}
 	u.Add(byName{room: "Werkraum", subject: "Werken", n: 3})
-	uses, err := u.Count(ctx, pool)
+	uses, err := u.Count(ctx, pool, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,5 +158,67 @@ func TestLists_inUseAreKept(t *testing.T) {
 	})
 	if err := in(t, pool, func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, later, uses); return err }); err != nil {
 		t.Errorf("a later start and the unused fifth window removed: %v", err)
+	}
+}
+
+// effects is a feature's WindowEffects: it counts n offerings for each change and records who was told.
+type effects struct {
+	n      int
+	broken error
+	told   int
+}
+
+func (e *effects) Impact(_ context.Context, _ settings.Querier, changes []settings.WindowChange, _ time.Time) ([]settings.WindowImpact, error) {
+	if e.broken != nil {
+		return nil, e.broken
+	}
+	out := make([]settings.WindowImpact, len(changes))
+	for i := range changes {
+		out[i].Offerings, out[i].Enrolments = e.n, 2*e.n
+	}
+	return out, nil
+}
+
+func (e *effects) Changed(_ context.Context, _ settings.Querier, changes []settings.WindowChange, _, _ string, _ time.Time) error {
+	e.told += len(changes)
+	return e.broken
+}
+
+// A window in use whose start or end differs is a change (UJ-17.S27); the features' effects add up.
+func TestUsages_windowChanges(t *testing.T) {
+	before := []settings.TimeWindow{{ID: "a", Weekday: 1, Position: 4, Start: "13:30", End: "14:30"}, {ID: "b", Weekday: 1, Position: 5, Start: "14:45", End: "15:45"}}
+	after := []settings.TimeWindow{{ID: "a", Weekday: 1, Position: 4, Start: "13:45", End: "14:30"}, {ID: "b", Weekday: 1, Position: 5, Start: "15:00", End: "15:45"}}
+	// A window used only by cancelled offerings or offerings of ended epochs concerns nobody: no warning.
+	if got := settings.WindowChanges(before, after, settings.Uses{Windows: map[string]int{"a": 2, "b": 1}, WindowOpen: map[string]int{}}); len(got) != 0 {
+		t.Fatalf("closed uses only: %v", got)
+	}
+	got := settings.WindowChanges(before, after, settings.Uses{Windows: map[string]int{"a": 2, "b": 1}, WindowOpen: map[string]int{"a": 1}})
+	if len(got) != 1 || got[0].OldStart != "13:30" || got[0].Start != "13:45" || got[0].Position != 4 {
+		t.Fatalf("changes: %v", got)
+	}
+	var none *settings.Usages
+	if out, err := none.Impact(context.Background(), nil, got, time.Time{}); err != nil || len(out) != 1 || out[0].Offerings != 0 {
+		t.Fatalf("no features: %v %v", out, err)
+	}
+	if err := none.Changed(context.Background(), nil, got, "", "", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	one, two := &effects{n: 1}, &effects{n: 2}
+	u := &settings.Usages{}
+	u.AddEffects(one)
+	u.AddEffects(two)
+	out, err := u.Impact(context.Background(), nil, got, time.Time{})
+	if err != nil || out[0].Offerings != 3 || out[0].Enrolments != 6 {
+		t.Fatalf("two features: %v %v", out, err)
+	}
+	if err := u.Changed(context.Background(), nil, got, "", "r", time.Time{}); err != nil || one.told != 1 || two.told != 1 {
+		t.Fatalf("told: %v", err)
+	}
+	two.broken = errors.New("down")
+	if _, err := u.Impact(context.Background(), nil, got, time.Time{}); err == nil {
+		t.Error("a failing feature")
+	}
+	if err := u.Changed(context.Background(), nil, got, "", "r", time.Time{}); err == nil {
+		t.Error("a failing feature tells")
 	}
 }

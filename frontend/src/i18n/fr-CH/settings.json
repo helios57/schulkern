@@ -178,5 +178,18 @@
   "bands.form.help": "Pour une valeur fixe, saisir le même nombre dans « De » et « À ». La valeur la plus basse est le minimum.",
   "bands.help": "Le coach choisit une fourchette comme objectif pour chaque élève. Si un plan est sous le minimum, un avis apparaît ; le coach peut quand même le confirmer avec un motif.",
   "subjects.colour": "Couleur pour {name}",
-  "subjects.colour.failed": "La couleur n’a pas été enregistrée. Réessaie."
+  "subjects.colour.failed": "La couleur n’a pas été enregistrée. Réessaie.",
+  "tw.changed": "Modifié",
+  "tw.inuse.one": "1 plage horaire utilisée change.",
+  "tw.inuse.many": "{n} plages horaires utilisées changent.",
+  "tw.inuse.lead": "Les plans de la semaine et les calendriers affichent ensuite les nouveaux horaires. Modifier reste possible, avec un motif.",
+  "tw.inuse.change": "{day}, plage {n} : {old} → {new}",
+  "tw.inuse.uses": "{uses} avec {n} inscriptions",
+  "tw.inuse.usesOne": "{uses} avec 1 inscription",
+  "tw.inuse.told": "Les enseignants des offres concernées et toutes les personnes inscrites, avec leurs parents et leurs coachs, sont informés.",
+  "tw.reason": "Motif",
+  "tw.reason.error": "Veuillez indiquer un motif.",
+  "tw.reason.help": "Le motif figure dans le journal.",
+  "tw.override": "Modifier quand même",
+  "tw.savedWhy": "Enregistré à {time}. Le motif figure dans le journal."
 }

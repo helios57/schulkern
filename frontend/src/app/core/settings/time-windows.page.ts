@@ -18,6 +18,7 @@ import {
   DAY_LONG,
   DAY_SHORT,
   appended,
+  changedWindows,
   copied,
   dayRange,
   draftOf,
@@ -70,11 +71,31 @@ export class TimeWindowsPage {
   protected readonly saving = signal(false);
   /** The window in use whose bin was clicked: it stays, and the row says why (slice 2A.8, UJ-17.E13). */
   protected readonly blocked = signal<number | null>(null);
+  /** The reason for a new time of a windows in use, and whether *Trotzdem ändern* was clicked without one (slice 2C.4). */
+  protected readonly reason = signal('');
+  protected readonly reasonMissing = signal(false);
   private key = crypto.randomUUID();
   private openedVersion = 0n;
 
   protected readonly dirty = computed(() => signature(this.draft()) !== signature(this.base()));
   protected readonly total = computed(() => total(this.draft()));
+  /** The windows in use whose time the draft changes: the banner lists them (UJ-17.S27). */
+  protected readonly inUse = computed(() => changedWindows(this.base(), this.draft()));
+  protected readonly changedKeys = computed(() => new Set(this.inUse().map((c) => c.key)));
+  protected readonly inUseTitle = computed(() =>
+    this.inUse().length === 1
+      ? this.i18n.t('settings.tw.inuse.one')
+      : this.i18n.t('settings.tw.inuse.many', { n: this.inUse().length }),
+  );
+  protected readonly inUseRows = computed(() =>
+    this.inUse().map((c) => ({
+      change: this.i18n.t('settings.tw.inuse.change', { day: this.dayLong(c.day), n: c.n, old: c.old, new: c.now }),
+      uses: this.i18n.t(c.enrolments === 1 ? 'settings.tw.inuse.usesOne' : 'settings.tw.inuse.uses', {
+        uses: this.i18n.t(c.uses === 1 ? 'settings.tw.usedOne' : 'settings.tw.used', { n: c.uses }),
+        n: c.enrolments,
+      }),
+    })),
+  );
   protected readonly rows = computed(() => {
     const list = this.draft()[this.day()] ?? [];
     const nums = numbers(list);
@@ -132,6 +153,8 @@ export class TimeWindowsPage {
     this.draft.set(grid);
     this.openedVersion = s.version;
     this.key = crypto.randomUUID();
+    this.reason.set('');
+    this.reasonMissing.set(false);
   }
 
   private summary(day: number): string {
@@ -248,6 +271,8 @@ export class TimeWindowsPage {
     this.copyTo.set(new Set());
     this.copyNote.set('');
     this.saveError.set('');
+    this.reason.set('');
+    this.reasonMissing.set(false);
     this.saveNote.set(this.i18n.t('settings.tw.discarded'));
   }
 
@@ -259,6 +284,11 @@ export class TimeWindowsPage {
       this.saveError.set(this.i18n.t('settings.tw.error.days', { days: bad.map((d) => this.dayShort(d)).join(', ') }));
       return;
     }
+    const why = this.inUse().length > 0 ? this.reason().trim() : '';
+    if (this.inUse().length > 0 && !why) {
+      this.reasonMissing.set(true);
+      return;
+    }
     if (this.saving()) return;
     this.saving.set(true);
     try {
@@ -266,11 +296,18 @@ export class TimeWindowsPage {
         idempotencyKey: this.key,
         expectedVersion: this.openedVersion,
         timeWindows: windowsOf(this.draft()),
+        overrideReason: why,
       });
+      if (answer.warnings.length > 0) {
+        // Another admin made a window in use meanwhile: the saved grid is shown again.
+        await this.api.load().catch(() => undefined);
+        this.reset();
+        this.saveError.set(this.i18n.t('settings.error.stale'));
+        return;
+      }
+      const time = answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '';
       this.reset();
-      this.saveNote.set(
-        this.i18n.t('settings.tw.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
-      );
+      this.saveNote.set(this.i18n.t(why ? 'settings.tw.savedWhy' : 'settings.tw.saved', { time }));
     } catch (error) {
       console.warn('saving the time windows failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {

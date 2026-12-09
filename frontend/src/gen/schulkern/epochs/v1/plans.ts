@@ -178,6 +178,11 @@ export interface GetWeekGridResponse {
    * requested students.
    */
   offerings: Offering[];
+  /**
+   * The epochs of the school year that holds today, by number (slice 2C.4; board MyWeek): *Meine Woche*
+   * takes the running one and offers the others to look at.
+   */
+  epochs: Epoch[];
 }
 
 /** An active enrolment of the plan (a cancelled one is not listed). */
@@ -812,7 +817,7 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
 };
 
 function createBaseGetWeekGridResponse(): GetWeekGridResponse {
-  return { studentId: "", epoch: undefined, windows: [], offerings: [] };
+  return { studentId: "", epoch: undefined, windows: [], offerings: [], epochs: [] };
 }
 
 export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
@@ -828,6 +833,9 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     }
     for (const v of message.offerings) {
       Offering.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.epochs) {
+      Epoch.encode(v!, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -877,6 +885,14 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
             message.offerings.push(Offering.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.epochs.push(Epoch.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -901,6 +917,7 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => Offering.fromJSON(e))
         : [],
+      epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => Epoch.fromJSON(e)) : [],
     };
   },
 
@@ -918,6 +935,9 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => Offering.toJSON(e));
     }
+    if (message.epochs?.length) {
+      obj.epochs = message.epochs.map((e) => Epoch.toJSON(e));
+    }
     return obj;
   },
 
@@ -930,6 +950,7 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
     message.windows = object.windows?.map((e) => GridWindow.fromPartial(e)) || [];
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
+    message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
     return message;
   },
 };

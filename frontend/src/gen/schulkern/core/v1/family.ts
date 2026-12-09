@@ -33,6 +33,8 @@ export interface MyChild {
   coachName: string;
   /** The caller's link is information only (PROFILES §3, "Info-only guardian"). */
   infoOnly: boolean;
+  /** The child has an account of her own: the guardian then reads only (PROFILES §3, "Epoch plan"). */
+  hasLogin: boolean;
 }
 
 /**
@@ -172,6 +174,7 @@ function createBaseMyChild(): MyChild {
     classTeacherName: "",
     coachName: "",
     infoOnly: false,
+    hasLogin: false,
   };
 }
 
@@ -197,6 +200,9 @@ export const MyChild: MessageFns<MyChild> = {
     }
     if (message.infoOnly !== false) {
       writer.uint32(56).bool(message.infoOnly);
+    }
+    if (message.hasLogin !== false) {
+      writer.uint32(64).bool(message.hasLogin);
     }
     return writer;
   },
@@ -270,6 +276,14 @@ export const MyChild: MessageFns<MyChild> = {
             message.infoOnly = reader.bool();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.hasLogin = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -319,6 +333,11 @@ export const MyChild: MessageFns<MyChild> = {
         : isSet(object.info_only)
         ? globalThis.Boolean(object.info_only)
         : false,
+      hasLogin: isSet(object.hasLogin)
+        ? globalThis.Boolean(object.hasLogin)
+        : isSet(object.has_login)
+        ? globalThis.Boolean(object.has_login)
+        : false,
     };
   },
 
@@ -345,6 +364,9 @@ export const MyChild: MessageFns<MyChild> = {
     if (message.infoOnly !== false) {
       obj.infoOnly = message.infoOnly;
     }
+    if (message.hasLogin !== false) {
+      obj.hasLogin = message.hasLogin;
+    }
     return obj;
   },
 
@@ -360,6 +382,7 @@ export const MyChild: MessageFns<MyChild> = {
     message.classTeacherName = object.classTeacherName ?? "";
     message.coachName = object.coachName ?? "";
     message.infoOnly = object.infoOnly ?? false;
+    message.hasLogin = object.hasLogin ?? false;
     return message;
   },
 };

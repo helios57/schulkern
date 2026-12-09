@@ -178,5 +178,18 @@
   "bands.form.help": "Für einen festen Wert bei «Von» und «Bis» dieselbe Zahl eingeben. Der tiefste Wert ist das Minimum.",
   "bands.help": "Der Coach wählt für jede Schülerin und jeden Schüler ein Band als Ziel. Liegt ein Plan unter dem Minimum, erscheint ein Hinweis; der Coach kann ihn mit Begründung trotzdem bestätigen.",
   "subjects.colour": "Farbe für {name}",
-  "subjects.colour.failed": "Die Farbe wurde nicht gespeichert. Bitte versuche es noch einmal."
+  "subjects.colour.failed": "Die Farbe wurde nicht gespeichert. Bitte versuche es noch einmal.",
+  "tw.changed": "Geändert",
+  "tw.inuse.one": "1 genutztes Zeitfenster ändert sich.",
+  "tw.inuse.many": "{n} genutzte Zeitfenster ändern sich.",
+  "tw.inuse.lead": "Wochenpläne und Kalender zeigen danach die neuen Zeiten. Ändern geht trotzdem, mit Begründung.",
+  "tw.inuse.change": "{day}, Zeitfenster {n}: {old} → {new}",
+  "tw.inuse.uses": "{uses} mit {n} Einschreibungen",
+  "tw.inuse.usesOne": "{uses} mit 1 Einschreibung",
+  "tw.inuse.told": "Die Lehrpersonen der betroffenen Angebote und alle dort Eingeschriebenen mit Eltern und Coaches werden informiert.",
+  "tw.reason": "Begründung",
+  "tw.reason.error": "Bitte eine Begründung angeben.",
+  "tw.reason.help": "Die Begründung steht im Protokoll.",
+  "tw.override": "Trotzdem ändern",
+  "tw.savedWhy": "Gespeichert um {time}. Die Begründung steht im Protokoll."
 }

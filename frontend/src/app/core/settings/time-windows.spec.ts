@@ -4,6 +4,7 @@ import {
   GridDraft,
   WindowDraft,
   appended,
+  changedWindows,
   copied,
   dayRange,
   draftOf,
@@ -28,6 +29,8 @@ const tw = (weekday: number, position: number, startsAt: string, endsAt: string,
   label,
   inUse: false,
   uses: 0,
+  openUses: 0,
+  enrolments: 0,
 });
 
 const row = (start: string, end: string, extra: Partial<WindowDraft> = {}): WindowDraft => ({
@@ -180,5 +183,40 @@ describe('the lists of the settings', () => {
       2: 'settings.subjects.prefixTaken',
       3: 'settings.subjects.prefixFormat',
     });
+  });
+});
+
+describe('changedWindows', () => {
+  const used = (w: TimeWindow, uses: number, enrolments: number): TimeWindow => ({
+    ...w,
+    inUse: true,
+    uses,
+    openUses: uses,
+    enrolments,
+  });
+  const base = draftOf([
+    used(tw(1, 1, '08:30', '09:30'), 3, 36),
+    tw(1, 2, '09:45', '10:45'),
+    used(tw(1, 3, '11:00', '11:45', 'Coaching'), 2, 5),
+  ]);
+
+  it('lists a window in use whose time differs, with what takes it', () => {
+    const draft = { ...base, 1: base[1]!.map((w) => (w.start === '08:30' ? { ...w, start: '08:45' } : w)) };
+    expect(changedWindows(base, draft)).toEqual([
+      { key: draft[1]![0]!.key, day: 1, n: 1, old: '08:30–09:30', now: '08:45–09:30', uses: 3, enrolments: 36 },
+    ]);
+  });
+
+  it('ignores an unused window, an unchanged one and a new row', () => {
+    const draft = {
+      ...base,
+      1: [...base[1]!.map((w) => (w.start === '09:45' ? { ...w, start: '10:00' } : w)), appended(base[1]!, false)],
+    };
+    expect(changedWindows(base, draft)).toEqual([]);
+  });
+
+  it('shows an unreadable time as a question mark', () => {
+    const draft = { ...base, 1: base[1]!.map((w) => (w.start === '08:30' ? { ...w, end: '' } : w)) };
+    expect(changedWindows(base, draft)[0]?.now).toBe('08:30–?');
   });
 });

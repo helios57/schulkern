@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -85,15 +87,16 @@ func (s *Service) internal(what string) error {
 
 // GetSchoolSettings returns the settings as they are now.
 func (s *Service) GetSchoolSettings(ctx context.Context, _ *corev1.GetSchoolSettingsRequest) (*corev1.GetSchoolSettingsResponse, error) {
-	if _, ok := session.PrincipalFrom(ctx); !ok {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
 	a, err := settings.Read(ctx, s.pool, s.today())
 	if errors.Is(err, settings.ErrNotInitialised) {
 		return nil, status.Error(codes.FailedPrecondition, "not initialised")
 	}
-	if err == nil {
-		err = s.usages.Fill(ctx, s.pool, &a)
+	if err == nil && p.Roles.Has(authz.RoleSchoolAdmin) { // what uses an entry is for those who manage the lists
+		err = s.usages.Fill(ctx, s.pool, &a, s.clock.Now())
 	}
 	if err != nil {
 		return nil, s.internal("reading")
@@ -148,10 +151,14 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 	if _, err := settings.CleanWindows(windows); err != nil {
 		return nil, invalidArgument(err)
 	}
+	reason := strings.TrimSpace(req.GetOverrideReason())
+	if utf8.RuneCountInString(reason) > maxReason {
+		return nil, status.Error(codes.InvalidArgument, "override_reason")
+	}
 	out := &corev1.SaveTimeWindowsResponse{}
 	err := s.commit(ctx, p, req.GetIdempotencyKey(), "SaveTimeWindows", req.GetExpectedVersion(),
-		func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			uses, err := s.usages.Count(ctx, tx)
+		func(ctx context.Context, tx pgx.Tx, now, _ time.Time) ([]settings.Change, error) {
+			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
 			if err != nil {
 				return nil, err
 			}
@@ -159,17 +166,56 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 			if err != nil {
 				return nil, err
 			}
-			if was, is := settings.GridJSON(before), settings.GridJSON(after); was != is {
-				return []settings.Change{{Field: SectionTimeWindows, Before: was, After: is}}, nil
+			was, is := settings.GridJSON(before), settings.GridJSON(after)
+			if was == is {
+				return nil, nil
 			}
-			return nil, nil
+			change := settings.Change{Field: SectionTimeWindows, Before: was, After: is}
+			// A new start or end of a window in use is a warning: without a reason nothing is written.
+			if moved := settings.WindowChanges(before, after, uses); len(moved) > 0 {
+				if reason == "" {
+					impacts, err := s.usages.Impact(ctx, tx, moved, now)
+					if err != nil {
+						return nil, err
+					}
+					return nil, &windowWarning{impacts}
+				}
+				if err := s.usages.Changed(ctx, tx, moved, p.UserID, reason, now); err != nil {
+					return nil, err
+				}
+				change.Reason, change.Override = reason, true
+			}
+			return []settings.Change{change}, nil
 		}, out,
 		func(a *corev1.SchoolSettings, at *timestamppb.Timestamp) { out.Settings, out.SavedAt = a, at })
+	var warn *windowWarning
+	if errors.As(err, &warn) {
+		out = &corev1.SaveTimeWindowsResponse{Warnings: []string{WarningTimeWindowInUse}}
+		for _, i := range warn.impacts {
+			out.InUse = append(out.InUse, &corev1.TimeWindowImpact{
+				Weekday: int32(i.Weekday), Position: int32(i.Position), OldStartsAt: i.OldStart, OldEndsAt: i.OldEnd,
+				StartsAt: i.Start, EndsAt: i.End, Offerings: int32(i.Offerings), Enrolments: int32(i.Enrolments),
+			})
+		}
+		return out, nil
+	}
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
+
+// WarningTimeWindowInUse is the warning of a save that gives a window in use another start or end
+// (slice 2C.4; UJ-17.S27): the response lists the windows, nothing is written.
+const WarningTimeWindowInUse = "TIME_WINDOW_IN_USE"
+
+// maxReason is the longest reason of an override (characters).
+const maxReason = 500
+
+// windowWarning carries the warning out of the transaction, which it rolls back.
+type windowWarning struct{ impacts []settings.WindowImpact }
+
+func (*windowWarning) Error() string { return "settingsrpc: a window in use changes" }
 
 // SetSubjectColour gives a subject a colour of the palette once per idempotency key: one audit row and
 // live when the colour changed.
@@ -237,7 +283,7 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 		}
 		after, err := settings.Read(ctx, tx, today)
 		if err == nil {
-			err = s.usages.Fill(ctx, tx, &after)
+			err = s.usages.Fill(ctx, tx, &after, s.clock.Now())
 		}
 		if err != nil {
 			return err
@@ -249,12 +295,28 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 			for _, c := range changes {
 				if err := audit.Append(ctx, tx, now, audit.Entry{
 					ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
-					SubjectID: audit.SchoolID, Field: c.Field, Before: c.Before, After: c.After,
+					SubjectID: audit.SchoolID, Field: c.Field, Before: c.Before, After: c.After, Reason: c.Reason, Override: c.Override,
 				}); err != nil {
 					return err
 				}
 			}
-			payload, err := proto.Marshal(&corev1.SchoolSettingsChanged{Settings: Proto(after)})
+			// The event reaches the whole school: the usage counts are for the school admin only
+			// (GetSchoolSettings), so they leave it out.
+			shared := after
+			shared.Windows = append([]settings.TimeWindow(nil), after.Windows...)
+			for i := range shared.Windows {
+				w := &shared.Windows[i]
+				w.InUse, w.Uses, w.OpenUses, w.Enrolments = false, 0, 0, 0
+			}
+			shared.Rooms = append(shared.Rooms[:0:0], after.Rooms...)
+			for i := range shared.Rooms {
+				shared.Rooms[i].InUse, shared.Rooms[i].Uses = false, 0
+			}
+			shared.Subjects = append(shared.Subjects[:0:0], after.Subjects...)
+			for i := range shared.Subjects {
+				shared.Subjects[i].InUse, shared.Subjects[i].Uses = false, 0
+			}
+			payload, err := proto.Marshal(&corev1.SchoolSettingsChanged{Settings: Proto(shared)})
 			if err != nil {
 				return err
 			}
@@ -274,9 +336,12 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 			VALUES ($1::uuid, $2::uuid, $3, $4, $5)`, key, p.UserID, method, response, now)
 		return err
 	})
+	var warn *windowWarning
 	switch {
 	case err == nil:
 		return nil
+	case errors.As(err, &warn):
+		return warn
 	case errors.Is(err, settings.ErrInvalid):
 		return invalidArgument(err)
 	case errors.Is(err, settings.ErrStale):
@@ -357,7 +422,7 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) 
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			uses, err := s.usages.Count(ctx, tx)
+			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
 			if err != nil {
 				return nil, err
 			}
@@ -375,7 +440,7 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) 
 			return nil, invalidArgument(err)
 		}
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			uses, err := s.usages.Count(ctx, tx)
+			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
 			if err != nil {
 				return nil, err
 			}
@@ -512,7 +577,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 			kind = corev1.TimeWindowKind_TIME_WINDOW_KIND_FIXED
 		}
 		out.TimeWindows = append(out.TimeWindows, &corev1.TimeWindow{
-			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse, Uses: int32(w.Uses),
+			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse, Uses: int32(w.Uses), OpenUses: int32(w.OpenUses), Enrolments: int32(w.Enrolments),
 		})
 	}
 	for _, b := range a.Bands {

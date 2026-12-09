@@ -47,10 +47,14 @@ func Feature() feature.Feature {
 			// The draw at the close of the window (slice 2B.5).
 			r.Job(catalog.JobDraw, planner.DrawJob)
 			plans.RegisterTopic()
+			offerings.RegisterTopics()
 			// The notices of an offering in the notification list (slice 2A.6).
 			if r.Notices != nil {
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
 				for kind, renderer := range offerings.Renderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range offerings.WindowRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.DrawRenderers() {
@@ -69,6 +73,7 @@ func Feature() feature.Feature {
 			// The rooms, subjects and time windows its offerings and modules use are kept (slice 2A.8).
 			if r.Usages != nil {
 				r.Usages.Add(offerings.Usage{})
+				r.Usages.AddEffects(offerings.Effects{})
 			}
 			return nil
 		},

@@ -111,6 +111,9 @@ message GetWeekGridResponse {
   // The released offerings, by weekday and window; enrolled and requested count the confirmed and the
   // requested students.
   repeated Offering offerings = 4;
+  // The epochs of the school year that holds today, by number (slice 2C.4; board MyWeek): *Meine Woche*
+  // takes the running one and offers the others to look at.
+  repeated Epoch epochs = 5;
 }
 
 enum PlanState {

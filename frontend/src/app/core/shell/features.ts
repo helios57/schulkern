@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, LoadChildren, Routes } from '@angular/router';
-import { teacherOnly } from '../people/office';
+import { familyOnly, teacherOnly } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 
 /** A feature's lazy route tree under a path of the signed-in shell. */
@@ -54,7 +54,7 @@ export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = 
 }
 
 /**
- * The start page of a feature for a view: a teacher's *Meine Woche* of the epochs feature (slice 2C.2). It
+ * The start page of a feature for a view: a teacher's and a student's or guardian's *Meine Woche* of the epochs feature (slices 2C.2, 2C.4). It
  * comes before the core start page, which everyone else (and a teacher without the feature) keeps.
  */
 export function startRoutes(): Routes {
@@ -64,6 +64,12 @@ export function startRoutes(): Routes {
       pathMatch: 'full',
       canMatch: [featureOn('epochs'), teacherOnly],
       loadChildren: () => import('../../features/epochs/teacher/start.routes').then((m) => m.teacherStartRoutes),
+    },
+    {
+      path: '',
+      pathMatch: 'full',
+      canMatch: [featureOn('epochs'), familyOnly],
+      loadChildren: () => import('../../features/epochs/plan/week.routes').then((m) => m.weekStartRoutes),
     },
   ];
 }

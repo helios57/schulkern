@@ -64,9 +64,13 @@ type TimeWindow struct {
 	Start, End string
 	Kind       WindowKind
 	Label      string
-	// Uses is the number of offerings that take the window (Usages.Fill); InUse is Uses > 0.
+	// Uses is the number of offerings that take the window, every one (Usages.Fill); InUse is Uses > 0.
 	InUse bool
 	Uses  int
+	// OpenUses is the number of offerings a change of the window's time concerns (not cancelled, epoch not
+	// over; the banner of UJ-17.S27), Enrolments the students enrolled in them (slice 2C.4). Uses is the
+	// integrity count and also includes cancelled offerings and ended epochs.
+	OpenUses, Enrolments int
 }
 
 // Assignment puts a class or a room on a site.
@@ -76,6 +80,9 @@ type Assignment struct{ ID, SiteID string }
 // entry, After for a removed one.
 type Change struct {
 	Field, Before, After string
+	// Reason and Override are audited with the change: an override of a warning (slice 2C.4).
+	Reason   string
+	Override bool
 }
 
 // Limits of the lists.
@@ -138,7 +145,7 @@ func readLists(ctx context.Context, db Querier, a *All) (err error) {
 func readWindows(ctx context.Context, db Querier) ([]TimeWindow, error) {
 	return collect[TimeWindow](ctx, db, "time windows", `
 		SELECT time_window_id::text, weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind,
-		       coalesce(label, ''), false, 0
+		       coalesce(label, ''), false, 0, 0, 0
 		FROM time_windows ORDER BY weekday, position`)
 }
 

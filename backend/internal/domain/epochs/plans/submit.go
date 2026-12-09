@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -30,7 +31,7 @@ const (
 	KindPlanReopened  = "epochs.plan_reopened"
 )
 
-// PlanEventType is the type of the live event of a submitted or reopened plan (scope: the office and the coach).
+// PlanEventType is the type of the live event of a submitted or reopened plan (scope: the office, the coach and the student's circle).
 const PlanEventType = "schulkern.epochs.v1.PlanChanged"
 
 // SubmitPlan sends a draft plan to the coach.
@@ -143,9 +144,18 @@ func (s *Service) tellCoach(ctx context.Context, tx pgx.Tx, p session.Principal,
 	if err := b.Close(ctx, tx); err != nil {
 		return err
 	}
+	// The student's circle sees the state of her plan live in *Meine Woche* (slice 2C.4; UJ-15.S15): her own
+	// account, her guardians with custody or academic view (not information only) and her coach.
+	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return err
+	}
+	if coach != "" && !slices.Contains(circle, coach) {
+		circle = append(circle, coach)
+	}
 	scopes := []string{events.ScopeOffice}
-	if coach != "" {
-		scopes = append(scopes, events.UserScope(coach))
+	for _, u := range circle {
+		scopes = append(scopes, events.UserScope(u))
 	}
 	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})

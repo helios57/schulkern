@@ -72,7 +72,21 @@ export class OfferingInfoPage {
 
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly offering = computed(() => this.info()?.offering);
-  protected readonly canPick = computed(() => this.info()?.epoch?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  /** The enrolment window of the epoch is open: a place can be asked for and an alternative named. */
+  protected readonly windowOpen = computed(() => this.info()?.epoch?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  /**
+   * A pick is possible from the opening of the window until the epoch is over; after the window closed it carries
+   * the warning *Einschreibefenster geschlossen* and waits for a decision (slice 2C.4; UJ-02.E6).
+   */
+  protected readonly canPick = computed(() => {
+    const e = this.info()?.epoch;
+    return (
+      !!e &&
+      (e.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN ||
+        e.state === EpochState.EPOCH_STATE_RUNNING ||
+        (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
+    );
+  });
   protected readonly title = computed(() => {
     const o = this.offering();
     return o ? (o.fields?.groupLabel ? `${o.moduleTitle} · ${o.fields.groupLabel}` : o.moduleTitle) : '';
@@ -146,6 +160,10 @@ export class OfferingInfoPage {
   protected readonly canTrial = computed(
     () => this.canPick() && !this.api.behalf() && !!this.info() && !this.info()?.enrolment && !this.info()?.rejected,
   );
+  /** Taking the enrolment back: inside the window, and for one that waits for a decision at any time. */
+  protected readonly canRemove = computed(
+    () => this.windowOpen() || this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,
+  );
   protected readonly trial = computed(() => this.info()?.enrolment?.trial ?? false);
   protected readonly state = computed(() => {
     const t = trialChip(this.info()?.enrolment);
@@ -205,7 +223,7 @@ export class OfferingInfoPage {
     const i = this.info();
     const st = i?.enrolment?.status;
     return (
-      this.canPick() &&
+      this.windowOpen() &&
       !this.api.behalf() &&
       this.alternatives().length > 0 &&
       (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)

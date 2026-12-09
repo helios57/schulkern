@@ -152,8 +152,18 @@ export interface TimeWindow {
   label: string;
   /** An offering takes it: its start and end may change, it keeps its weekday, position and kind. */
   inUse: boolean;
-  /** The number of offerings that take it (slice 2A.8; 0 while the feature epochs is off). */
+  /**
+   * The number of offerings that take it, every one, also a cancelled one or one of an ended epoch: the
+   * integrity count that keeps the window from being removed (slice 2A.8; 0 while the feature epochs is off).
+   */
   uses: number;
+  /**
+   * The students enrolled in the offerings a change of its time concerns (slice 2C.4; UJ-17.S27): what the
+   * banner of a changed time says.
+   */
+  enrolments: number;
+  /** The offerings a change of its time concerns: not cancelled, in an epoch that is not over (slice 2C.4). */
+  openUses: number;
 }
 
 export interface SchoolSettings {
@@ -275,16 +285,46 @@ export interface SaveTimeWindowsRequest {
   expectedVersion: bigint;
   /** The whole grid. */
   timeWindows: TimeWindow[];
+  /**
+   * Why a window that offerings use gets another start or end (slice 2C.4; UJ-17.S27). Without it a save
+   * that changes such a window writes nothing and answers the warning TIME_WINDOW_IN_USE; with it the
+   * grid is saved, the reason is audited (badged as an override) and the families concerned are told.
+   */
+  overrideReason: string;
+}
+
+/** A window in use whose start or end changes, with what takes it (slice 2C.4; UJ-17.S27). */
+export interface TimeWindowImpact {
+  weekday: number;
+  position: number;
+  oldStartsAt: string;
+  oldEndsAt: string;
+  startsAt: string;
+  endsAt: string;
+  /** The offerings (not cancelled) that take the window and the students enrolled in them. */
+  offerings: number;
+  enrolments: number;
 }
 
 export interface SaveTimeWindowsResponse {
+  /** Unset when the save wrote nothing because of a warning. */
   settings: SchoolSettings | undefined;
-  savedAt: Date | undefined;
+  savedAt:
+    | Date
+    | undefined;
+  /**
+   * TIME_WINDOW_IN_USE: a window that offerings use changes its start or end and no override_reason was
+   * sent; nothing was saved. in_use lists those windows.
+   */
+  warnings: string[];
+  inUse: TimeWindowImpact[];
 }
 
 /**
  * The event of a change (type "schulkern.core.v1.SchoolSettingsChanged", scope school, row_version
- * the version): the settings after it. They are no secret to anyone signed in.
+ * the version): the settings after it. The usage fields (`in_use`, `uses`, `open_uses` and `enrolments` on
+ * windows; `in_use` and `uses` on rooms and subjects) are filled only for the school admin by
+ * GetSchoolSettings and are always empty here.
  */
 export interface SchoolSettingsChanged {
   settings: SchoolSettings | undefined;
@@ -1150,7 +1190,19 @@ export const Subject: MessageFns<Subject> = {
 };
 
 function createBaseTimeWindow(): TimeWindow {
-  return { id: "", weekday: 0, position: 0, startsAt: "", endsAt: "", kind: 0, label: "", inUse: false, uses: 0 };
+  return {
+    id: "",
+    weekday: 0,
+    position: 0,
+    startsAt: "",
+    endsAt: "",
+    kind: 0,
+    label: "",
+    inUse: false,
+    uses: 0,
+    enrolments: 0,
+    openUses: 0,
+  };
 }
 
 export const TimeWindow: MessageFns<TimeWindow> = {
@@ -1181,6 +1233,12 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     }
     if (message.uses !== 0) {
       writer.uint32(72).int32(message.uses);
+    }
+    if (message.enrolments !== 0) {
+      writer.uint32(80).int32(message.enrolments);
+    }
+    if (message.openUses !== 0) {
+      writer.uint32(88).int32(message.openUses);
     }
     return writer;
   },
@@ -1270,6 +1328,22 @@ export const TimeWindow: MessageFns<TimeWindow> = {
             message.uses = reader.int32();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.enrolments = reader.int32();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.openUses = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1305,6 +1379,12 @@ export const TimeWindow: MessageFns<TimeWindow> = {
         ? globalThis.Boolean(object.in_use)
         : false,
       uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
+      enrolments: isSet(object.enrolments) ? globalThis.Number(object.enrolments) : 0,
+      openUses: isSet(object.openUses)
+        ? globalThis.Number(object.openUses)
+        : isSet(object.open_uses)
+        ? globalThis.Number(object.open_uses)
+        : 0,
     };
   },
 
@@ -1337,6 +1417,12 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     if (message.uses !== 0) {
       obj.uses = Math.round(message.uses);
     }
+    if (message.enrolments !== 0) {
+      obj.enrolments = Math.round(message.enrolments);
+    }
+    if (message.openUses !== 0) {
+      obj.openUses = Math.round(message.openUses);
+    }
     return obj;
   },
 
@@ -1354,6 +1440,8 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     message.label = object.label ?? "";
     message.inUse = object.inUse ?? false;
     message.uses = object.uses ?? 0;
+    message.enrolments = object.enrolments ?? 0;
+    message.openUses = object.openUses ?? 0;
     return message;
   },
 };
@@ -2775,7 +2863,7 @@ export const SetSubjectColourResponse: MessageFns<SetSubjectColourResponse> = {
 };
 
 function createBaseSaveTimeWindowsRequest(): SaveTimeWindowsRequest {
-  return { idempotencyKey: "", expectedVersion: 0n, timeWindows: [] };
+  return { idempotencyKey: "", expectedVersion: 0n, timeWindows: [], overrideReason: "" };
 }
 
 export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
@@ -2791,6 +2879,9 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
     }
     for (const v of message.timeWindows) {
       TimeWindow.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(34).string(message.overrideReason);
     }
     return writer;
   },
@@ -2832,6 +2923,14 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
             message.timeWindows.push(TimeWindow.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2861,6 +2960,11 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
         : globalThis.Array.isArray(object?.time_windows)
         ? object.time_windows.map((e: any) => TimeWindow.fromJSON(e))
         : [],
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
     };
   },
 
@@ -2875,6 +2979,9 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
     if (message.timeWindows?.length) {
       obj.timeWindows = message.timeWindows.map((e) => TimeWindow.toJSON(e));
     }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
     return obj;
   },
 
@@ -2888,12 +2995,219 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
       ? BigInt(object.expectedVersion)
       : 0n;
     message.timeWindows = object.timeWindows?.map((e) => TimeWindow.fromPartial(e)) || [];
+    message.overrideReason = object.overrideReason ?? "";
+    return message;
+  },
+};
+
+function createBaseTimeWindowImpact(): TimeWindowImpact {
+  return {
+    weekday: 0,
+    position: 0,
+    oldStartsAt: "",
+    oldEndsAt: "",
+    startsAt: "",
+    endsAt: "",
+    offerings: 0,
+    enrolments: 0,
+  };
+}
+
+export const TimeWindowImpact: MessageFns<TimeWindowImpact> = {
+  encode(message: TimeWindowImpact, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.weekday !== 0) {
+      writer.uint32(8).int32(message.weekday);
+    }
+    if (message.position !== 0) {
+      writer.uint32(16).int32(message.position);
+    }
+    if (message.oldStartsAt !== "") {
+      writer.uint32(26).string(message.oldStartsAt);
+    }
+    if (message.oldEndsAt !== "") {
+      writer.uint32(34).string(message.oldEndsAt);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(42).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(50).string(message.endsAt);
+    }
+    if (message.offerings !== 0) {
+      writer.uint32(56).int32(message.offerings);
+    }
+    if (message.enrolments !== 0) {
+      writer.uint32(64).int32(message.enrolments);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TimeWindowImpact {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTimeWindowImpact();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.oldStartsAt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.oldEndsAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.offerings = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.enrolments = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TimeWindowImpact {
+    return {
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      oldStartsAt: isSet(object.oldStartsAt)
+        ? globalThis.String(object.oldStartsAt)
+        : isSet(object.old_starts_at)
+        ? globalThis.String(object.old_starts_at)
+        : "",
+      oldEndsAt: isSet(object.oldEndsAt)
+        ? globalThis.String(object.oldEndsAt)
+        : isSet(object.old_ends_at)
+        ? globalThis.String(object.old_ends_at)
+        : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+      offerings: isSet(object.offerings) ? globalThis.Number(object.offerings) : 0,
+      enrolments: isSet(object.enrolments) ? globalThis.Number(object.enrolments) : 0,
+    };
+  },
+
+  toJSON(message: TimeWindowImpact): unknown {
+    const obj: any = {};
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.oldStartsAt !== "") {
+      obj.oldStartsAt = message.oldStartsAt;
+    }
+    if (message.oldEndsAt !== "") {
+      obj.oldEndsAt = message.oldEndsAt;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    if (message.offerings !== 0) {
+      obj.offerings = Math.round(message.offerings);
+    }
+    if (message.enrolments !== 0) {
+      obj.enrolments = Math.round(message.enrolments);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TimeWindowImpact>): TimeWindowImpact {
+    return TimeWindowImpact.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TimeWindowImpact>): TimeWindowImpact {
+    const message = createBaseTimeWindowImpact();
+    message.weekday = object.weekday ?? 0;
+    message.position = object.position ?? 0;
+    message.oldStartsAt = object.oldStartsAt ?? "";
+    message.oldEndsAt = object.oldEndsAt ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
+    message.offerings = object.offerings ?? 0;
+    message.enrolments = object.enrolments ?? 0;
     return message;
   },
 };
 
 function createBaseSaveTimeWindowsResponse(): SaveTimeWindowsResponse {
-  return { settings: undefined, savedAt: undefined };
+  return { settings: undefined, savedAt: undefined, warnings: [], inUse: [] };
 }
 
 export const SaveTimeWindowsResponse: MessageFns<SaveTimeWindowsResponse> = {
@@ -2903,6 +3217,12 @@ export const SaveTimeWindowsResponse: MessageFns<SaveTimeWindowsResponse> = {
     }
     if (message.savedAt !== undefined) {
       Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(26).string(v!);
+    }
+    for (const v of message.inUse) {
+      TimeWindowImpact.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -2936,6 +3256,22 @@ export const SaveTimeWindowsResponse: MessageFns<SaveTimeWindowsResponse> = {
             message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.inUse.push(TimeWindowImpact.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2956,6 +3292,12 @@ export const SaveTimeWindowsResponse: MessageFns<SaveTimeWindowsResponse> = {
         : isSet(object.saved_at)
         ? fromJsonTimestamp(object.saved_at)
         : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      inUse: globalThis.Array.isArray(object?.inUse)
+        ? object.inUse.map((e: any) => TimeWindowImpact.fromJSON(e))
+        : globalThis.Array.isArray(object?.in_use)
+        ? object.in_use.map((e: any) => TimeWindowImpact.fromJSON(e))
+        : [],
     };
   },
 
@@ -2966,6 +3308,12 @@ export const SaveTimeWindowsResponse: MessageFns<SaveTimeWindowsResponse> = {
     }
     if (message.savedAt !== undefined) {
       obj.savedAt = message.savedAt.toISOString();
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.inUse?.length) {
+      obj.inUse = message.inUse.map((e) => TimeWindowImpact.toJSON(e));
     }
     return obj;
   },
@@ -2979,6 +3327,8 @@ export const SaveTimeWindowsResponse: MessageFns<SaveTimeWindowsResponse> = {
       ? SchoolSettings.fromPartial(object.settings)
       : undefined;
     message.savedAt = object.savedAt ?? undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.inUse = object.inUse?.map((e) => TimeWindowImpact.fromPartial(e)) || [];
     return message;
   },
 };
@@ -3105,7 +3455,8 @@ export const SettingsServiceDefinition = {
      * INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
      * that ends before it begins or overlaps another of its day, or a fixed block without a label.
      * INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
-     * remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
+     * remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
+     * warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
      */
     saveTimeWindows: {
       name: "SaveTimeWindows",

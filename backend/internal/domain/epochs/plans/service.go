@@ -271,6 +271,14 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	if out.Windows, err = windowsOf(ctx, s.pool); err != nil {
 		return nil, s.done("listing the windows", err)
 	}
+	// The epochs of the school year, for the switcher of *Meine Woche* (the epoch was found, so there are some).
+	year, err := yearEpochs(ctx, s.pool, now)
+	if err != nil {
+		return nil, s.done("listing the epochs", err)
+	}
+	for _, y := range year {
+		out.Epochs = append(out.Epochs, catalog.EpochProto(y, now))
+	}
 	if out.Offerings, err = releasedOfferings(ctx, s.pool, e.ID, student); err != nil {
 		return nil, s.done("listing the offerings", err)
 	}
@@ -311,10 +319,12 @@ func releasedOfferings(ctx context.Context, db interface {
 		       o.row_version,
 		       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
-		                 WHERE t.offering_id = o.offering_id), '{}')
+		                 WHERE t.offering_id = o.offering_id), '{}'),
+		       coalesce(r.name, '')
 		FROM module_offerings o
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN subjects s ON s.subject_id = m.subject_id
+		LEFT JOIN rooms r ON r.room_id = o.room_id
 		JOIN epochs e ON e.epoch_id = o.epoch_id
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
@@ -330,7 +340,7 @@ func releasedOfferings(ctx context.Context, db interface {
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
 			&o.StartsAt, &o.EndsAt, &f.OwnStart, &f.OwnEnd, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &f.Topic,
-			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames); err != nil {
+			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.RoomName); err != nil {
 			return nil, err
 		}
 		o.ModuleKind = modules.KindOf(kind)

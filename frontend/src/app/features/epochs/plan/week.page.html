@@ -1,0 +1,167 @@
+@if (api.children().length > 0) {
+  <div class="sk-seg sk-wk-kids" role="group" [attr.aria-label]="i18n.t('plan.child.label')" data-e2e="week.children">
+    @for (c of api.children(); track c.studentId) {
+      <button
+        type="button"
+        [attr.aria-pressed]="c.studentId === api.child()"
+        (click)="selectChild(c.studentId)"
+        data-e2e="week.child"
+      >
+        {{ c.firstName }}
+      </button>
+    }
+  </div>
+}
+
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="week.over">{{ over() }}</div>
+    <h1 class="sk-h1" data-e2e="week.title">{{ title() }}</h1>
+    @if (model()) {
+      <div class="sk-cluster">
+        <span skChip [tone]="stateChip().tone" data-e2e="week.state"
+          ><sk-icon [name]="stateChip().icon" />{{ stateChip().text }}</span
+        >
+        <span skChip class="sk-num" data-e2e="week.summary">{{ summary() }}</span>
+        <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('plan.week.live') }}</span>
+      </div>
+    }
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="week.failed"><sk-icon name="alert" />{{ i18n.t('plan.failed') }}</p>
+}
+
+@if (model(); as m) {
+  @if (choices().length > 1) {
+    <div class="sk-seg sk-wk-kids" role="group" [attr.aria-label]="i18n.t('plan.week.epochs')" data-e2e="week.epochs">
+      @for (e of choices(); track e.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="e.id === epoch()?.id"
+          (click)="pickEpoch(e.id)"
+          [attr.data-e2e]="`week.epoch.${e.number}`"
+        >
+          {{ i18n.t('plan.week.epoch', { n: e.number }) }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (full()) {
+    <nav class="sk-seg sk-wk-tabs" [attr.aria-label]="i18n.t('plan.week.tabs')" data-e2e="week.tabs">
+      <a href="/" aria-current="page" data-e2e="week.tab.week">{{ i18n.t('plan.week.tab.week') }}</a>
+    </nav>
+  } @else {
+    <div class="sk-notice-line" role="status" data-e2e="week.readonly">
+      <sk-icon name="info" /><span>{{ i18n.t('plan.readonly.info', { name: child()?.firstName ?? '' }) }}</span>
+    </div>
+  }
+
+  @if (runningToday()) {
+    <section class="sk-card sk-vstack" aria-labelledby="mw-today" data-e2e="week.next">
+      <div>
+        <div class="sk-over" data-e2e="week.today">{{ today() }}</div>
+        <h2 class="sk-h3" id="mw-today">{{ i18n.t('plan.week.next') }}</h2>
+      </div>
+      @if (next().length > 0) {
+        <ol class="sk-wk-next">
+          @for (n of next(); track n.o.id) {
+            <li data-e2e="week.next.item">
+              <span class="sk-sm sk-muted sk-num sk-wk-next-time" data-e2e="week.next.time">{{ n.time }}</span>
+              <span class="sk-min0">
+                <span class="sk-strong sk-block" lang="de" data-e2e="week.next.title">{{ n.title }}</span>
+                <span class="sk-sm sk-muted" data-e2e="week.next.meta">{{ n.meta }}</span>
+              </span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="week.next.none">{{ nothingToday() }}</p>
+      }
+    </section>
+  }
+
+  @if (open().length > 0) {
+    <section class="sk-card sk-vstack" aria-labelledby="mw-open" data-e2e="week.open">
+      <h2 class="sk-h3" id="mw-open">{{ i18n.t('plan.week.open') }}</h2>
+      <ul class="sk-list">
+        @for (item of open(); track item.id) {
+          <li data-e2e="week.open.item">
+            <span class="sk-list-main">
+              <span class="sk-list-title" lang="de" data-e2e="week.open.title">{{ item.title }}</span>
+              <span class="sk-list-meta" data-e2e="week.open.meta">{{ item.meta }}</span>
+            </span>
+            <span skChip tone="accent" data-e2e="week.open.chip"><sk-icon name="clock" />{{ item.chip }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="sk-vstack" [attr.aria-label]="i18n.t('plan.week')" data-e2e="week.grid">
+    <div class="sk-pl-grid">
+      @for (day of days; track day) {
+        <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>
+        @for (c of cells(day); track c.cell.window.position) {
+          <div
+            class="sk-pl-cell sk-wk-cell"
+            [style.--c]="day"
+            [style.--r]="c.cell.window.position + 1"
+            [style.--s]="c.span"
+            data-e2e="week.cell"
+            [attr.data-day]="day"
+            [attr.data-window]="c.cell.window.position"
+          >
+            <div class="sk-xs sk-muted sk-num sk-pl-time" data-e2e="week.cell.time">
+              <span class="sk-until-wide">{{ dayName(day) }} </span>{{ c.cell.window.startsAt }}–{{
+                c.cell.window.endsAt
+              }}
+            </div>
+            @if (c.cell.window.fixed) {
+              <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="week.cell.fixed">{{ c.cell.window.label }}</div>
+            } @else if (c.cell.chosen; as o) {
+              <div
+                class="sk-slot sk-pl-slot"
+                [class.sk-slot--pending]="!!c.state && c.state !== 'trial'"
+                [attr.data-colour]="o.subjectColour || null"
+                data-e2e="week.cell.slot"
+              >
+                <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
+                <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
+                <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
+                @if (c.state) {
+                  <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(c.state) }}</span>
+                }
+              </div>
+            } @else {
+              <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="week.cell.free">
+                {{ i18n.t('plan.week.free') }}
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+    @if (noFixed().length > 0) {
+      <p class="sk-xs sk-muted sk-m0" data-e2e="week.nofixed">
+        {{ i18n.t('plan.week.nofixed') }}
+        @for (n of noFixed(); track n.id) {
+          <span lang="de">{{ n.title }}</span>
+        }
+      </p>
+    }
+    @if (closing()) {
+      <div class="sk-row sk-row--info" data-e2e="week.closing">
+        <sk-icon name="calendar" /><span class="sk-grow sk-min0">{{ closing() }}</span>
+      </div>
+    }
+    @if (canPlan()) {
+      <div class="sk-actions sk-pl-actions" data-e2e="week.actions">
+        <a skButton routerLink="/plan" data-e2e="week.act.plan">{{ i18n.t('plan.week.act.plan') }}</a>
+        <a skButton routerLink="/plan/search" data-e2e="week.act.search">{{ i18n.t('plan.nav.search') }}</a>
+      </div>
+    }
+  </section>
+}

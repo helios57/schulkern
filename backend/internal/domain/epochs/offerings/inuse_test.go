@@ -132,6 +132,7 @@ func (s *site) settingsService() *settingsrpc.Service {
 	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
 	usages := &settings.Usages{}
 	usages.Add(offerings.Usage{})
+	usages.AddEffects(offerings.Effects{})
 	return settingsrpc.NewService(s.pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)), notify.MailDomain("")).WithUsages(usages)
 }
 
@@ -198,6 +199,9 @@ func TestOfferings_listsInUse(t *testing.T) {
 	for _, w := range a.TimeWindows {
 		if w.Weekday == 1 {
 			monday[w.Position] = w.Uses
+			if w.Position == 4 && w.OpenUses != 2 {
+				t.Errorf("the offerings a change concerns (not cancelled): %d", w.OpenUses)
+			}
 			if w.InUse != (w.Uses > 0) {
 				t.Errorf("window %v", w)
 			}
@@ -258,6 +262,8 @@ func TestOfferings_listsInUse(t *testing.T) {
 
 	// The weekly grid: a used window is neither removed nor renumbered; its time may change; an
 	// unused window after it goes.
+	var last *corev1.SaveTimeWindowsResponse
+	reason := ""
 	grid := func(keep func(w *corev1.TimeWindow) bool, change func(w *corev1.TimeWindow)) error {
 		cur, err := svc.GetSchoolSettings(karin, &corev1.GetSchoolSettingsRequest{})
 		if err != nil {
@@ -273,7 +279,7 @@ func TestOfferings_listsInUse(t *testing.T) {
 				list = append(list, w)
 			}
 		}
-		_, err = svc.SaveTimeWindows(karin, &corev1.SaveTimeWindowsRequest{IdempotencyKey: key(), ExpectedVersion: cur.Settings.Version, TimeWindows: list})
+		last, err = svc.SaveTimeWindows(karin, &corev1.SaveTimeWindowsRequest{IdempotencyKey: key(), ExpectedVersion: cur.Settings.Version, TimeWindows: list, OverrideReason: reason})
 		return err
 	}
 	all := func(*corev1.TimeWindow) bool { return true }
@@ -293,13 +299,31 @@ func TestOfferings_listsInUse(t *testing.T) {
 	}); code(err) != codes.InvalidArgument || message(err) != "time_window_in_use:1.4" {
 		t.Errorf("fixing Monday's fourth window: %v", err)
 	}
-	if err := grid(all, func(w *corev1.TimeWindow) {
+	move := func(w *corev1.TimeWindow) {
 		if w.Weekday == 1 && w.Position == 4 {
 			w.StartsAt, w.EndsAt = "13:45", "14:30"
 		}
-	}); err != nil {
-		t.Errorf("moving Monday's fourth window in time: %v", err)
 	}
+	// A new time of a window in use is a warning: without a reason nothing is written and nobody is told.
+	notices := s.count(`SELECT count(*) FROM notifications`)
+	if err := grid(all, move); err != nil || len(last.Warnings) != 1 || last.Warnings[0] != settingsrpc.WarningTimeWindowInUse ||
+		len(last.InUse) != 1 || last.InUse[0].Offerings != 2 || last.InUse[0].StartsAt != "13:45" || last.InUse[0].OldStartsAt != "13:30" || last.Settings != nil {
+		t.Errorf("moving Monday's fourth window in time without a reason: %v %v", last, err)
+	}
+	if n := s.count(`SELECT count(*) FROM time_windows WHERE weekday = 1 AND position = 4 AND starts_at = '13:45'`); n != 0 {
+		t.Error("the warning wrote the new time")
+	}
+	if s.count(`SELECT count(*) FROM notifications`) != notices {
+		t.Error("the warning told someone")
+	}
+	reason = "Längere Mittagspause"
+	if err := grid(all, move); err != nil || len(last.Warnings) != 0 || last.Settings == nil {
+		t.Errorf("moving Monday's fourth window in time with a reason: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'time_windows' AND reason = $1 AND override`, reason); n != 1 {
+		t.Errorf("%d audit rows with the reason", n)
+	}
+	reason = ""
 	if err := grid(func(w *corev1.TimeWindow) bool { return w.Weekday != 2 || w.Position != 5 }, nil); err != nil {
 		t.Errorf("removing Tuesday's unused fifth window: %v", err)
 	}

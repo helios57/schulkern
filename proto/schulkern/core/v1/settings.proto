@@ -41,7 +41,8 @@ service SettingsService {
   // INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
   // that ends before it begins or overlaps another of its day, or a fixed block without a label.
   // INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
-  // remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
+  // remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
+  // warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
   rpc SaveTimeWindows(SaveTimeWindowsRequest) returns (SaveTimeWindowsResponse);
   // Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
   // UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
@@ -148,8 +149,14 @@ message TimeWindow {
   string label = 7;
   // An offering takes it: its start and end may change, it keeps its weekday, position and kind.
   bool in_use = 8;
-  // The number of offerings that take it (slice 2A.8; 0 while the feature epochs is off).
+  // The number of offerings that take it, every one, also a cancelled one or one of an ended epoch: the
+  // integrity count that keeps the window from being removed (slice 2A.8; 0 while the feature epochs is off).
   int32 uses = 9;
+  // The students enrolled in the offerings a change of its time concerns (slice 2C.4; UJ-17.S27): what the
+  // banner of a changed time says.
+  int32 enrolments = 10;
+  // The offerings a change of its time concerns: not cancelled, in an epoch that is not over (slice 2C.4).
+  int32 open_uses = 11;
 }
 
 message SchoolSettings {
@@ -257,15 +264,39 @@ message SaveTimeWindowsRequest {
   int64 expected_version = 2;
   // The whole grid.
   repeated TimeWindow time_windows = 3;
+  // Why a window that offerings use gets another start or end (slice 2C.4; UJ-17.S27). Without it a save
+  // that changes such a window writes nothing and answers the warning TIME_WINDOW_IN_USE; with it the
+  // grid is saved, the reason is audited (badged as an override) and the families concerned are told.
+  string override_reason = 4;
+}
+
+// A window in use whose start or end changes, with what takes it (slice 2C.4; UJ-17.S27).
+message TimeWindowImpact {
+  int32 weekday = 1;
+  int32 position = 2;
+  string old_starts_at = 3;
+  string old_ends_at = 4;
+  string starts_at = 5;
+  string ends_at = 6;
+  // The offerings (not cancelled) that take the window and the students enrolled in them.
+  int32 offerings = 7;
+  int32 enrolments = 8;
 }
 
 message SaveTimeWindowsResponse {
+  // Unset when the save wrote nothing because of a warning.
   SchoolSettings settings = 1;
   google.protobuf.Timestamp saved_at = 2;
+  // TIME_WINDOW_IN_USE: a window that offerings use changes its start or end and no override_reason was
+  // sent; nothing was saved. in_use lists those windows.
+  repeated string warnings = 3;
+  repeated TimeWindowImpact in_use = 4;
 }
 
 // The event of a change (type "schulkern.core.v1.SchoolSettingsChanged", scope school, row_version
-// the version): the settings after it. They are no secret to anyone signed in.
+// the version): the settings after it. The usage fields (`in_use`, `uses`, `open_uses` and `enrolments` on
+// windows; `in_use` and `uses` on rooms and subjects) are filled only for the school admin by
+// GetSchoolSettings and are always empty here.
 message SchoolSettingsChanged {
   SchoolSettings settings = 1;
 }

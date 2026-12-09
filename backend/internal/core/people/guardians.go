@@ -172,13 +172,14 @@ type MyChild struct {
 	ClassTeacherName string
 	CoachName        string
 	InfoOnly         bool
+	HasLogin         bool
 }
 
 // MyChildren returns the children the account is a guardian of today, sorted by first name.
 func MyChildren(ctx context.Context, db Querier, today time.Time, userID string) ([]MyChild, error) {
 	rows, err := db.Query(ctx, `
 		SELECT s.student_id::text, s.first_name, s.last_name, coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
-		       coalesce(co.first_name || ' ' || co.last_name, ''), sg.info_only
+		       coalesce(co.first_name || ' ' || co.last_name, ''), sg.info_only, s.user_id IS NOT NULL
 		FROM guardians g
 		JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $2::date
 		JOIN students s ON s.student_id = sg.student_id

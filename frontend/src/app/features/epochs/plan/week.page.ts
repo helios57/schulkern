@@ -1,0 +1,211 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { longDate } from '../../../core/format/local-date';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { Button } from '../../../ui/button';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { date, slotText } from '../teacher/offering-labels';
+import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
+import { PlanApi } from './plan.api';
+import { WEEK_STATE_KEY, WeekState, dayModules, defaultEpoch, openEpochs, openItems, runsOn, weekCells } from './week';
+
+const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
+
+/**
+ * *Meine Woche* (board MyWeek, slice 2C.4; UJ-01.S13, UJ-02.E6, UJ-15.S15, UJ-17.S27, S54, E38): the
+ * timetable of a student, or of the child a guardian looks at, by time window: modules in the colour of
+ * their subject, fixed blocks, free windows and what still waits for a decision, a place or the draw.
+ * *Als Nächstes* lists today's modules; below 900 px the grid is a list by day. An information-only
+ * guardian reads only: the planner actions and the tabs *Abschlüsse* and *Auswertung* are gone. Live.
+ */
+@Component({
+  selector: 'sk-my-week-page',
+  imports: [Button, Chip, Icon, RouterLink],
+  templateUrl: './week.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MyWeekPage {
+  protected readonly i18n = inject(I18n);
+  protected readonly api = inject(PlanApi);
+  private readonly session = inject(SessionStore);
+
+  protected readonly days = WEEKDAYS;
+  protected readonly model = signal<PlanModel | undefined>(undefined);
+  protected readonly epochs = signal<readonly Epoch[]>([]);
+  protected readonly failed = signal(false);
+  protected readonly coach = signal('');
+  /** The epoch on the screen: the one the person picked, else the running one. */
+  private readonly picked = signal('');
+  private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
+
+  protected readonly epoch = computed(() => this.model()?.grid.epoch);
+  protected readonly choices = computed(() => openEpochs(this.epochs()));
+  /** The child a guardian looks at, with the link she has to her. */
+  protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
+  /** A guardian who may only read (*Nur Information*) sees no planner actions and no tabs (UJ-17.S54). */
+  protected readonly full = computed(() => !this.child()?.infoOnly);
+  /** The planner changes a child's plan only for a guardian with full rights and a child without a login. */
+  protected readonly canPlan = computed(() => this.full() && !this.child()?.hasLogin);
+  protected readonly title = computed(() =>
+    this.child()
+      ? this.i18n.t('plan.week.title.child', { first: this.child()!.firstName })
+      : this.i18n.t('plan.week.title'),
+  );
+  protected readonly over = computed(() => {
+    const e = this.epoch();
+    return e
+      ? this.i18n.t('plan.over.epoch', {
+          n: e.number,
+          from: date(e.dates?.firstDay, false),
+          to: date(e.dates?.lastDay, true),
+        })
+      : '';
+  });
+  /** "Abschlusswoche 14.–18.12." */
+  protected readonly closing = computed(() => {
+    const d = this.epoch()?.dates;
+    if (!d?.closingFirstDay || !d.closingLastDay) return '';
+    const from = date(d.closingFirstDay, false);
+    const to = date(d.closingLastDay, false);
+    const short = d.closingFirstDay.month === d.closingLastDay.month ? `${from.slice(0, 3)}–${to}` : `${from}–${to}`;
+    return this.i18n.t('plan.over.closing', { range: short });
+  });
+  protected readonly stateChip = computed(() => {
+    const p = this.model()?.plan;
+    if (p?.state === PlanState.PLAN_STATE_CONFIRMED)
+      return {
+        tone: 'ok' as const,
+        icon: 'check' as const,
+        text: this.i18n.t('plan.week.confirmed', { coach: this.coach() }),
+      };
+    if (p?.state === PlanState.PLAN_STATE_SUBMITTED)
+      return { tone: 'accent' as const, icon: 'clock' as const, text: this.i18n.t('plan.week.submitted') };
+    return { tone: 'primary' as const, icon: 'edit' as const, text: this.i18n.t('plan.week.draft') };
+  });
+  protected readonly summary = computed(() => {
+    const m = this.model();
+    if (!m) return '';
+    return this.i18n.t(m.modules === 1 ? 'plan.week.summary.one' : 'plan.week.summary.many', {
+      n: m.modules,
+      ws: tenths(m.plan.totalTenths, this.decimal()),
+    });
+  });
+  protected readonly today = computed(() => {
+    const d = this.session.me()?.today;
+    return d ? longDate(d, this.i18n.locale()) : '';
+  });
+  /** Today's confirmed modules, only for the epoch that runs today (*Als Nächstes*). */
+  protected readonly next = computed(() => {
+    const m = this.model();
+    const d = this.session.me()?.today;
+    const wd = d ? weekdayOf(d.year, d.month, d.day) : 0;
+    if (!m || !wd || !runsOn(m.grid.epoch, d)) return [];
+    return dayModules(m, wd).map((o) => ({ o, title: offeringTitle(o), time: o.startsAt, meta: this.meta(o, true) }));
+  });
+  protected readonly runningToday = computed(() => runsOn(this.epoch(), this.session.me()?.today));
+  protected readonly nothingToday = computed(() =>
+    this.child()
+      ? this.i18n.t('plan.week.today.none.child', { first: this.child()!.firstName })
+      : this.i18n.t('plan.week.today.none'),
+  );
+  protected readonly open = computed(() => {
+    const m = this.model();
+    return m
+      ? openItems(m).map(({ offering, enrolment, state }) => ({
+          id: enrolment.id,
+          state,
+          title: offeringTitle(offering),
+          meta: [
+            slotText(this.i18n, offering),
+            ...(state === 'waitlisted' && enrolment.waitlistPosition > 0
+              ? [this.i18n.t('plan.week.position', { n: enrolment.waitlistPosition })]
+              : []),
+          ].join(' · '),
+          chip: this.i18n.t(state === 'pending' ? 'plan.waiting' : WEEK_STATE_KEY[state]),
+        }))
+      : [];
+  });
+  protected readonly noFixed = computed(() =>
+    (this.model()?.noFixedTime ?? []).map((x) => ({ id: x.offering.id, title: offeringTitle(x.offering) })),
+  );
+
+  constructor() {
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  private async load(): Promise<void> {
+    try {
+      let grid = await this.api.grid(this.picked() || this.model()?.grid.epoch?.id || '');
+      this.epochs.set(grid.epochs);
+      // The first look opens on the running epoch.
+      if (!this.picked() && !this.model()) {
+        const start = defaultEpoch(grid.epochs);
+        if (start && start.id !== grid.epoch?.id) grid = await this.api.grid(start.id);
+      }
+      const answer = await this.api.plan(grid.epoch?.id ?? '');
+      this.coach.set(answer.coachName);
+      if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
+      this.failed.set(false);
+    } catch (e) {
+      console.warn('my week did not load', e);
+      this.failed.set(true);
+    }
+  }
+
+  protected pickEpoch(id: string): void {
+    if (id === this.epoch()?.id) return;
+    this.picked.set(id);
+    this.model.set(undefined);
+    void this.load();
+  }
+
+  protected selectChild(studentId: string): void {
+    if (studentId === this.api.child()) return;
+    this.api.child.set(studentId);
+    this.picked.set('');
+    this.model.set(undefined);
+    void this.load();
+  }
+
+  protected cells(day: number) {
+    const m = this.model();
+    return m ? weekCells(m, day) : [];
+  }
+
+  protected dayName(day: number): string {
+    return this.i18n.t(LONG_DAYS[day - 1]);
+  }
+
+  protected title0(o: Offering): string {
+    return offeringTitle(o);
+  }
+
+  protected stateText(state: WeekState): string {
+    return state ? this.i18n.t(WEEK_STATE_KEY[state]) : '';
+  }
+
+  /** "Thema: Vogelhaus · Werkraum · Lukas Meier", with "bis 15:45" in front for *Als Nächstes*. */
+  protected meta(o: Offering, until = false): string {
+    return [
+      ...(until && o.endsAt ? [this.i18n.t('plan.until', { time: o.endsAt })] : []),
+      ...(o.fields?.topic ? [this.i18n.t('plan.topic', { topic: o.fields.topic })] : []),
+      o.roomName,
+      o.teacherNames.join(', '),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  protected wsText(o: Offering): string {
+    return o.workloadTenths > 0 ? this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) }) : '';
+  }
+}

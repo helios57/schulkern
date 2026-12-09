@@ -178,5 +178,18 @@
   "bands.form.help": "For a fixed value enter the same number in “From” and “To”. The lowest value is the minimum.",
   "bands.help": "The coach picks one band as the target for each student. A plan below the minimum shows a hint; the coach can still confirm it with a reason.",
   "subjects.colour": "Colour for {name}",
-  "subjects.colour.failed": "The colour was not saved. Please try again."
+  "subjects.colour.failed": "The colour was not saved. Please try again.",
+  "tw.changed": "Changed",
+  "tw.inuse.one": "1 time window in use is changing.",
+  "tw.inuse.many": "{n} time windows in use are changing.",
+  "tw.inuse.lead": "Week plans and calendars then show the new times. Changing is still possible, with a reason.",
+  "tw.inuse.change": "{day}, window {n}: {old} → {new}",
+  "tw.inuse.uses": "{uses} with {n} enrolments",
+  "tw.inuse.usesOne": "{uses} with 1 enrolment",
+  "tw.inuse.told": "The teachers of the offerings concerned and everyone enrolled there, with their parents and coaches, are told.",
+  "tw.reason": "Reason",
+  "tw.reason.error": "Please give a reason.",
+  "tw.reason.help": "The reason is kept in the audit trail.",
+  "tw.override": "Change anyway",
+  "tw.savedWhy": "Saved at {time}. The reason is kept in the audit trail."
 }

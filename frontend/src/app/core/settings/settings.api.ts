@@ -30,7 +30,12 @@ export class SettingsApi {
     const events = inject(EventStream);
     const live = events.of(SETTINGS_CHANGED).subscribe((event) => {
       const changed = SchoolSettingsChanged.decode(event.payload).settings;
-      if (changed) this.take(changed);
+      // The event carries no usage counts (they are the school admin's only): a page that holds them
+      // asks again instead of dropping them.
+      const held = this.settings();
+      const counts = !!held && [...held.timeWindows, ...held.rooms, ...held.subjects].some((x) => x.uses > 0);
+      if (changed && counts) void this.load().catch(() => undefined);
+      else if (changed) this.take(changed);
     });
     const snapshots = events.snapshots.subscribe(() => void this.load().catch(() => undefined));
     inject(DestroyRef).onDestroy(() => {

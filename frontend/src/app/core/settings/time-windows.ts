@@ -31,6 +31,10 @@ export interface WindowDraft {
   inUse: boolean;
   /** How many offerings take it (slice 2A.8). */
   uses?: number;
+  /** The students enrolled in those offerings (slice 2C.4). */
+  enrolments?: number;
+  /** The offerings a change of its time concerns: not cancelled, epoch not over (slice 2C.4). */
+  openUses?: number;
 }
 
 /** The grid as the form edits it: the windows of each weekday in the order shown. */
@@ -64,6 +68,8 @@ export function draftOf(windows: readonly TimeWindow[]): GridDraft {
       label: w.label,
       inUse: w.inUse,
       uses: w.uses,
+      enrolments: w.enrolments,
+      openUses: w.openUses,
     });
   }
   return grid;
@@ -145,6 +151,7 @@ export function copied(grid: GridDraft, from: number, to: readonly number[]): Gr
       id: old[i]?.id ?? '',
       inUse: old[i]?.inUse ?? false,
       uses: old[i]?.uses ?? 0,
+      openUses: old[i]?.openUses ?? 0,
     }));
     for (const w of old.slice(source.length)) if (w.inUse) next.push(w);
     out[day] = next;
@@ -176,6 +183,8 @@ export function windowsOf(grid: GridDraft): TimeWindow[] {
       label: w.fixed ? w.label.trim() : '',
       inUse: false,
       uses: 0,
+      openUses: 0,
+      enrolments: 0,
     })),
   );
 }
@@ -211,4 +220,39 @@ export function gridSummary(
     groups.set(text, [...(groups.get(text) ?? []), d]);
   }
   return [...groups.entries()].map(([text, days]) => `${days.map(day).join(', ')}: ${text}`).join(' · ');
+}
+
+/** A window in use whose start or end the draft changes (slice 2C.4; UJ-17.S27). */
+export interface ChangedWindow {
+  key: number;
+  day: number;
+  /** The number of the window within its day, as the saved grid counts it. */
+  n: number;
+  old: string;
+  now: string;
+  uses: number;
+  enrolments: number;
+}
+
+/** The windows in use of the saved grid (`base`) whose start or end differ in the draft, in the order of the week. */
+export function changedWindows(base: GridDraft, draft: GridDraft): ChangedWindow[] {
+  const out: ChangedWindow[] = [];
+  for (const day of WEEKDAYS) {
+    const list = base[day] ?? [];
+    const nums = numbers(list);
+    list.forEach((saved, i) => {
+      const w = (draft[day] ?? []).find((d) => d.id === saved.id);
+      if (!w || !(saved.openUses ?? 0) || (w.start === saved.start && w.end === saved.end)) return;
+      out.push({
+        key: w.key,
+        day,
+        n: nums[i] ?? 0,
+        old: `${saved.start}–${saved.end}`,
+        now: `${w.start || '?'}–${w.end || '?'}`,
+        uses: saved.openUses ?? 0,
+        enrolments: saved.enrolments ?? 0,
+      });
+    });
+  }
+  return out;
 }

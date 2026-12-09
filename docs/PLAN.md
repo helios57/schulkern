@@ -6,13 +6,13 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and slices 2C.1, 2C.2 and 2C.3 of milestone 2C are built, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and slices 2C.1, 2C.2, 2C.3 and 2C.4 of milestone 2C are built, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2C |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Next slice** | 2C.4 ([§1a](#1a-lanes-and-merges)) |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3 |
-| **Steps green** | 217 of 408 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `3238732` (`main`, slice 2C.2), gates green locally |
+| **Next slice** | 2C.5 ([§1a](#1a-lanes-and-merges)) |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4 |
+| **Steps green** | 223 of 408 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Last green commit** | `892c2ee` (`main`, UJ-15.S26 waits for the settled count), gates green locally and in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -322,7 +322,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2C.1** Coachees' plans | The coach confirms, returns and tunes plans | `UJ-16.S2`, `S3`, `S4`, `E4`, `UJ-17.S23`, `UJ-15.S12` | `CoachService`: list, `ConfirmPlan` (`WORKLOAD_LOW` with reason), `ReturnPlan` (`coach_note`), target band | `/coachees` (`CoachPlans`: list, detail view with pinned *Plan bestätigen*) | — | 2B.7, 2A.3 |
 | **2C.2** Decide pending enrolments | The teacher or coach accepts or rejects, live | `UJ-16.S1`, `S7`, `S8`, `E1` (`go`), `E2`, `E3` | `DecideEnrolment` (comment required on reject; full offering → `WAITLISTED`), `TeacherService` (week, to-do counts, participants); `0117_epochs_decisions` | `/start` for teachers (`TeacherWeek`), decision card in `CoachPlans`, `TeacherModule` | Matrix: only the offering's teacher, the coach, the office | 2B.4, 2B.5, 2C.1 |
-| **2C.4** My week | Families see the confirmed timetable | `UJ-17.S54`, `S27`, `UJ-01.S13`, `UJ-02.E6`, `UJ-17.S41`, `UJ-15.S15`, `UJ-17.E38` | Week projection (states, fixed blocks), live rights change for info-only; `TIME_WINDOW_IN_USE` warning on `SaveTimeWindows` when an in-use window's time changes (reason, audit row, notices per PROFILES §3) | `/start` for students and guardians (`MyWeek`: *Als Nächstes*, day list on phones, tabs *Woche · Abschlüsse · Auswertung*) | — | 2C.1, 2C.2, 2A.8 |
+| **2C.4** My week | Families see the confirmed timetable | `UJ-17.S54`, `S27`, `UJ-01.S13`, `UJ-02.E6`, `UJ-15.S15`, `UJ-17.E38` | Week projection (states, fixed blocks), live rights change for info-only; `TIME_WINDOW_IN_USE` warning on `SaveTimeWindows` when an in-use window's time changes (reason, audit row, notices per PROFILES §3) | `/start` for students and guardians (`MyWeek`: *Als Nächstes*, day list on phones, tabs *Woche · Abschlüsse · Auswertung*) | — | 2C.1, 2C.2, 2A.8 |
 | **2C.3** On behalf | Staff enrol for a student, marked and audited | `UJ-16.S6`, `S25`, `UJ-17.S35`, `S36`, `E27`, `UJ-02.S2` | `Enrol` on behalf (`entered_by`), decider's own entry accepted in the same call, secretary's stays `PENDING` | Acting-for state of `Planner`; office decision in `OfferingDetail` | — | 2C.2, 1B.3 |
 | **2C.5** Who is missing | The office and coaches see who has no confirmed plan; reminders go out | `UJ-02.S5`, `UJ-17.S26`, `S52`, `S53`, `UJ-15.S30`, `S14` | `SendPlanReminder` (draft or no plan → family; submitted → coach), dashboard figures, person page with `epochs`, plans follow a coach change | `Dashboard` enrolment state, `PersonDetail` with band and plan link | — | 2C.1 |
 | **2C.9** Decisions seen by the teacher | Steps of 2A.6, 2B.1, 2B.4, 2B.5 and 2B.8 that also assert a decision of 2C.2 or the teacher's `TeacherModule` | `UJ-15.S28`, `UJ-02.S15`, `E4`, `UJ-15.E1`, `S2`, `UJ-14.S12` | — (tests only; the code is built in the slices under *Needs*) | — | — | 2C.2, 2B.8 |
@@ -338,7 +338,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.2** Change a released offering | A teacher or the admin changes an offering with enrolments; all are told | `UJ-14.E12`, `E13`, `UJ-17.S47`, `S55` | `UpdateOffering` in any state with notices (old → new, message), clash warnings in plans, maximum below confirmed (`CAPACITY` with reason), window change of an epoch | Effect line in `OfferingEdit`, `Epochs`; clash state in `Planner`, `CoachPlans` | Go test: three groups notified once each | 2C.2, 1B.3 |
 | **2D.3** Cancel and move | Offerings are cancelled and students moved, with notices | `UJ-17.S40`, `E18`, `S37` | `CancelOffering` with enrolments (`OFFERING_CANCELLED`, `EPOCH_STARTED` warning), `MoveEnrolment` (`MOVED`) | Cancel and move panels in `OfferingDetail`, `Enrolments` | — | 2B.6, 2C.2, 2C.4 |
 | **2D.4** Requests to the rule owner | Removal after the window and places over the maximum are decided by their owner | `UJ-15.E2`, `UJ-16.S24`, `UJ-17.S45`, `S46`, `E21`, `UJ-14.E4` | `core/override`: `override_requests`, replay with `override_reason`; owners: coach (removal), offering's teacher (capacity), admin (all); `0121_override_requests` | *Anfragen* panels in `CoachPlans`, `TeacherModule`; `/requests` (`Requests`) | Matrix rows for `OverrideService` | 2C.2, 2C.4, 2D.3 |
-| **2D.5** Several students at once | The school admin enrols several students in one offering in one step | `UJ-17.S57`, `E29`, `S66`, `E37` | `EnrolStudents` (also *Ganze Klasse hinzufügen*: one class picked, single students unticked; one transaction: per-student warnings, enrolled students skipped, one `override_reason` for the run, accepted on behalf, one audit row per enrolment, one notice per teacher per run) | Add panel with a multi-select person picker in `OfferingDetail`; *Ganze Klasse hinzufügen* in `OfferingDetail` (to be drawn in this slice) | Matrix rows: school admin only | 2C.3, 2D.4 |
+| **2D.5** Several students at once | The school admin enrols several students in one offering in one step | `UJ-17.S57`, `E29`, `S66`, `E37`, `S41` (the promotion after an approved removal) | `EnrolStudents` (also *Ganze Klasse hinzufügen*: one class picked, single students unticked; one transaction: per-student warnings, enrolled students skipped, one `override_reason` for the run, accepted on behalf, one audit row per enrolment, one notice per teacher per run) | Add panel with a multi-select person picker in `OfferingDetail`; *Ganze Klasse hinzufügen* in `OfferingDetail` (to be drawn in this slice) | Matrix rows: school admin only | 2C.3, 2D.4 |
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student and decide it as coach.
 
@@ -465,7 +465,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2B.9 | UJ-15.E20, UJ-15.E22 |
 | 2C.1 | UJ-16.S2, UJ-16.S3, UJ-16.S4, UJ-16.E4, UJ-17.S23, UJ-15.S12 |
 | 2C.2 | UJ-16.S1, UJ-16.S7, UJ-16.S8, UJ-16.E1, UJ-16.E2, UJ-16.E3 |
-| 2C.4 | UJ-17.S54, UJ-17.S27, UJ-01.S13, UJ-02.E6, UJ-17.S41, UJ-15.S15, UJ-17.E38 |
+| 2C.4 | UJ-17.S54, UJ-17.S27, UJ-01.S13, UJ-02.E6, UJ-15.S15, UJ-17.E38 |
 | 2C.3 | UJ-16.S6, UJ-16.S25, UJ-17.S35, UJ-17.S36, UJ-17.E27, UJ-02.S2 |
 | 2C.5 | UJ-02.S5, UJ-17.S26, UJ-17.S52, UJ-17.S53, UJ-15.S30, UJ-15.S14 |
 | 2C.9 | UJ-15.S28, UJ-02.S15, UJ-02.E4, UJ-15.E1, UJ-15.S2, UJ-14.S12 |
@@ -474,7 +474,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2D.2 | UJ-14.E12, UJ-14.E13, UJ-17.S47, UJ-17.S55 |
 | 2D.3 | UJ-17.S40, UJ-17.E18, UJ-17.S37 |
 | 2D.4 | UJ-15.E2, UJ-16.S24, UJ-17.S45, UJ-17.S46, UJ-17.E21, UJ-14.E4 |
-| 2D.5 | UJ-17.S57, UJ-17.E29, UJ-17.S66, UJ-17.E37 |
+| 2D.5 | UJ-17.S57, UJ-17.E29, UJ-17.S66, UJ-17.E37, UJ-17.S41 |
 | 2E.1 | UJ-16.S9, UJ-16.S10, UJ-17.S42, UJ-17.E19, UJ-13.S3, UJ-17.S34 |
 | 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-16.S14, UJ-11.S11, UJ-17.E39 |
 | 2E.3 | UJ-11.S10, UJ-11.E10, UJ-13.S10, UJ-13.E2 |

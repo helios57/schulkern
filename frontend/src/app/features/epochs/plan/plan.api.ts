@@ -17,6 +17,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
+import { CHILDREN_EVENT } from '../../../core/shell/my-children';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
@@ -57,7 +58,13 @@ export class PlanApi {
     const plans = events?.of(PLAN_EVENT).subscribe(bump);
     const settings = events?.of(SETTINGS_CHANGED).subscribe(bump);
     const snapshots = events?.snapshots.subscribe(bump);
+    // A guardian's rights or links changed (UJ-17.S54): the children are read again and the pages load again.
+    const kids = events?.of(CHILDREN_EVENT).subscribe(() => {
+      this.childrenLoaded = false;
+      void this.ensureChildren().then(bump);
+    });
     inject(DestroyRef).onDestroy(() => {
+      kids?.unsubscribe();
       live?.unsubscribe();
       plans?.unsubscribe();
       settings?.unsubscribe();
@@ -85,7 +92,9 @@ export class PlanApi {
         this.transport.request(FamilyServiceDefinition, FamilyServiceDefinition.methods.listMyChildren, {}),
       );
       this.children.set(answer.children);
-      if (answer.children.length > 0 && !this.child()) this.child.set(answer.children[0].studentId);
+      // The child on the screen stays unless the link is gone.
+      if (!answer.children.some((c) => c.studentId === this.child()))
+        this.child.set(answer.children[0]?.studentId ?? '');
       this.childrenLoaded = true;
     } catch (error) {
       console.warn('the children did not load', error);

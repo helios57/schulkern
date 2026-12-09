@@ -467,3 +467,39 @@
 .sk-pl-actions .sk-btn {
   flex: 1 1 auto;
 }
+
+/* *Meine Woche* (slice 2C.4, board MyWeek). */
+.sk-wk-kids {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.sk-wk-tabs {
+  align-self: flex-start;
+}
+
+.sk-wk-next {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-wk-next > li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.sk-wk-next-time {
+  flex: none;
+  width: 44px;
+}
+
+@media (min-width: 900px) {
+  .sk-wk-cell {
+    grid-row: var(--r) / span var(--s, 1);
+  }
+}

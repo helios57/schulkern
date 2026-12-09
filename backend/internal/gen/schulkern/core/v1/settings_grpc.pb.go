@@ -64,7 +64,8 @@ type SettingsServiceClient interface {
 	// INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
 	// that ends before it begins or overlaps another of its day, or a fixed block without a label.
 	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
-	// remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
+	// remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
+	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(ctx context.Context, in *SaveTimeWindowsRequest, opts ...grpc.CallOption) (*SaveTimeWindowsResponse, error)
 	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
 	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
@@ -156,7 +157,8 @@ type SettingsServiceServer interface {
 	// INVALID_ARGUMENT "time_windows:<weekdays>" names the days to correct ("time_windows:1,2"): a window
 	// that ends before it begins or overlaps another of its day, or a fixed block without a label.
 	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
-	// remove, renumber or turn into a fixed block (slice 2A.8). ABORTED "stale" as for SaveSchoolSettings.
+	// remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
+	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(context.Context, *SaveTimeWindowsRequest) (*SaveTimeWindowsResponse, error)
 	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
 	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One

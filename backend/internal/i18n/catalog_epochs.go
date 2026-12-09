@@ -15,6 +15,10 @@ const (
 	NoticeOfferingsCreated Key = "notice.offerings_created"
 	NoticeOfferingCopied   Key = "notice.offering_copied"
 	NoticeOfferingsCopied  Key = "notice.offerings_copied"
+	// A time window that offerings use got another start or end (slice 2C.4; UJ-17.S27): {changes} lists
+	// each window with its old and new times.
+	NoticeTopicPlanChanged Key = "notice.topic.plan_changed"
+	NoticeWindowChanged    Key = "notice.window_changed"
 	// The enrolment window of an epoch opens (slice 2B.1; UJ-15.S24): the topic of the neutral email and
 	// the notice, which takes {epoch} and {until}.
 	NoticeTopicEnrolmentOpen Key = "notice.topic.enrolment_open"
@@ -88,6 +92,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:       "{n} Angebote für dich erstellt.",
 		NoticeOfferingCopied:         "1 Angebot aus Epoche {epoch} für dich kopiert.",
 		NoticeOfferingsCopied:        "{n} Angebote aus Epoche {epoch} für dich kopiert.",
+		NoticeTopicPlanChanged:       "Plan geändert",
+		NoticeWindowChanged:          "Zeiten geändert: {changes}",
 		NoticeTopicEnrolmentOpen:     "Einschreibung offen",
 		NoticeEnrolmentOpen:          "Die Einschreibung für Epoche {epoch} ist offen bis {until}.",
 		NoticeTopicDraw:              "Ergebnis der Ziehung",
@@ -134,6 +140,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:       "{n} offres créées pour toi.",
 		NoticeOfferingCopied:         "1 offre copiée pour toi depuis l'époque {epoch}.",
 		NoticeOfferingsCopied:        "{n} offres copiées pour toi depuis l'époque {epoch}.",
+		NoticeTopicPlanChanged:       "Plan modifié",
+		NoticeWindowChanged:          "Horaires modifiés : {changes}",
 		NoticeTopicEnrolmentOpen:     "Inscription ouverte",
 		NoticeEnrolmentOpen:          "L'inscription pour l'époque {epoch} est ouverte jusqu'au {until}.",
 		NoticeTopicDraw:              "Résultat du tirage",
@@ -180,6 +188,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:       "{n} offerte create per te.",
 		NoticeOfferingCopied:         "1 offerta copiata per te dall'epoca {epoch}.",
 		NoticeOfferingsCopied:        "{n} offerte copiate per te dall'epoca {epoch}.",
+		NoticeTopicPlanChanged:       "Piano modificato",
+		NoticeWindowChanged:          "Orari modificati: {changes}",
 		NoticeTopicEnrolmentOpen:     "Iscrizione aperta",
 		NoticeEnrolmentOpen:          "L'iscrizione all'epoca {epoch} è aperta fino al {until}.",
 		NoticeTopicDraw:              "Risultato del sorteggio",
@@ -226,6 +236,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:       "{n} offerings created for you.",
 		NoticeOfferingCopied:         "1 offering copied for you from epoch {epoch}.",
 		NoticeOfferingsCopied:        "{n} offerings copied for you from epoch {epoch}.",
+		NoticeTopicPlanChanged:       "Plan changed",
+		NoticeWindowChanged:          "Times changed: {changes}",
 		NoticeTopicEnrolmentOpen:     "Enrolment open",
 		NoticeEnrolmentOpen:          "The enrolment for epoch {epoch} is open until {until}.",
 		NoticeTopicDraw:              "Draw result",

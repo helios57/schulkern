@@ -79,6 +79,11 @@
               <div class="sk-tw-state">
                 <span>
                   <span class="sk-xs sk-muted" data-e2e="tw.row.use">{{ useText(r.w, r.n) }}</span>
+                  @if (changedKeys().has(r.w.key)) {
+                    <span skChip tone="warn" data-e2e="tw.row.changed"
+                      ><sk-icon name="alert" />{{ i18n.t('settings.tw.changed') }}</span
+                    >
+                  }
                   @if (!r.w.id) {
                     <span skChip tone="accent" data-e2e="tw.row.new"
                       ><sk-icon name="plus" />{{ i18n.t('settings.tw.new') }}</span
@@ -160,7 +165,52 @@
       </section>
 
       <section class="sk-vstack" [attr.aria-label]="i18n.t('settings.save')" data-e2e="tw.saveBar">
-        @if (dirty()) {
+        @if (inUse().length > 0) {
+          <div class="sk-banner" role="group" [attr.aria-label]="inUseTitle()" data-e2e="tw.inuse">
+            <sk-icon name="alert" />
+            <div class="sk-tw-banner">
+              <div>
+                <span class="sk-strong" data-e2e="tw.inuse.title">{{ inUseTitle() }}</span>
+                {{ i18n.t('settings.tw.inuse.lead') }}
+              </div>
+              <ul class="sk-tw-banner-list">
+                @for (c of inUseRows(); track c.change) {
+                  <li data-e2e="tw.inuse.row">
+                    <span class="sk-strong sk-num" data-e2e="tw.inuse.change">{{ c.change }}</span><br /><span
+                      data-e2e="tw.inuse.uses"
+                      >{{ c.uses }}</span
+                    >
+                  </li>
+                }
+              </ul>
+              <sk-field [label]="i18n.t('settings.tw.reason')" [help]="i18n.t('settings.tw.reason.help')">
+                <input
+                  skInput
+                  type="text"
+                  autocomplete="off"
+                  [value]="reason()"
+                  [attr.aria-invalid]="reasonMissing()"
+                  (input)="reason.set(value($event)); reasonMissing.set(false)"
+                  data-e2e="tw.reason"
+                />
+              </sk-field>
+              @if (reasonMissing()) {
+                <div class="sk-error" role="alert" data-e2e="tw.reason.error">
+                  <sk-icon name="alert" />{{ i18n.t('settings.tw.reason.error') }}
+                </div>
+              }
+              <div class="sk-notice-line" role="note">
+                <sk-icon name="bell" /><span data-e2e="tw.inuse.told">{{ i18n.t('settings.tw.inuse.told') }}</span>
+              </div>
+              <div class="sk-actions">
+                <button skButton (click)="discard()" data-e2e="tw.discard">{{ i18n.t('settings.tw.discard') }}</button>
+                <button skButton variant="primary" [disabled]="saving()" (click)="save()" data-e2e="tw.override">
+                  {{ i18n.t('settings.tw.override') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        } @else if (dirty()) {
           <div class="sk-actions">
             <button skButton (click)="discard()" data-e2e="tw.discard">{{ i18n.t('settings.tw.discard') }}</button>
             <button skButton variant="primary" [disabled]="saving()" (click)="save()" data-e2e="tw.save">
