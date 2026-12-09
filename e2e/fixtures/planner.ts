@@ -61,7 +61,7 @@ const OTHERS: readonly Plan[] = [
 
 /** Modules the seed's catalog lacks: title, subject ("" for none), kind, weekly hours in tenths. */
 const NEW_MODULES: readonly [string, string, ModuleKind, number][] = [
-  ['Chor', '', ModuleKind.MODULE_KIND_GUIDED, 10],
+  ['Chor', 'Musik', ModuleKind.MODULE_KIND_GUIDED, 10],
   ['Klassenrat', '', ModuleKind.MODULE_KIND_GUIDED, 10],
   ['Handarbeit', '', ModuleKind.MODULE_KIND_GUIDED, 10],
   ['Lernzeit', '', ModuleKind.MODULE_KIND_STUDY_TIME, 0],
@@ -102,8 +102,35 @@ export async function plannerWorld(admin: RawRpc): Promise<PlannerWorld> {
       }),
     );
   }
-  const subjects = (await read()).subjects;
-  for (const [title, subject, kind, workloadTenths] of NEW_MODULES) {
+  // The subject Musik of the module Chor (UJ-15.S5: "musik" finds Chor by its subject).
+  const opened = await read();
+  await firstValueFrom(
+    admin.transport.request(settings, settings.methods.saveSchoolSettings, {
+      idempotencyKey: crypto.randomUUID(),
+      expectedVersion: opened.version,
+      section: {
+        $case: 'subjects',
+        subjects: {
+          subjects: [...opened.subjects, { id: '', name: 'Musik', prefix: 'MUS', inUse: false, uses: 0, colour: 0 }],
+        },
+      },
+    }),
+  );
+  return addOfferings(admin, NEW_MODULES, [...NORAS, ...OTHERS]);
+}
+
+/**
+ * Writes modules the catalog lacks and the offerings of Epoch 2 for them and for the modules it has,
+ * each released, as the school admin.
+ */
+async function addOfferings(
+  admin: RawRpc,
+  newModules: readonly [string, string, ModuleKind, number][],
+  plan: readonly Plan[],
+): Promise<PlannerWorld> {
+  const subjects = (await firstValueFrom(admin.transport.request(settings, settings.methods.getSchoolSettings, {})))
+    .settings!.subjects;
+  for (const [title, subject, kind, workloadTenths] of newModules) {
     await firstValueFrom(
       admin.transport.request(modules, modules.methods.createModule, {
         idempotencyKey: crypto.randomUUID(),
@@ -127,7 +154,7 @@ export async function plannerWorld(admin: RawRpc): Promise<PlannerWorld> {
   const mine = await firstValueFrom(admin.transport.request(catalog, catalog.methods.listMyOfferings, {}));
   const epoch = mine.epochs.find((e) => e.number === 2)!.id;
   const offerings: Record<string, string> = {};
-  for (const o of [...NORAS, ...OTHERS]) {
+  for (const o of plan) {
     const created = await firstValueFrom(
       admin.transport.request(catalog, catalog.methods.createOffering, {
         idempotencyKey: crypto.randomUUID(),
@@ -135,6 +162,7 @@ export async function plannerWorld(admin: RawRpc): Promise<PlannerWorld> {
         teacherId: mine.teachers.find((t) => t.name === o.teacher)!.userId,
         fields: OfferingFields.fromPartial({
           epochId: epoch,
+          noFixedTime: o.weekday === 0,
           weekday: o.weekday,
           firstWindow: o.first,
           lastWindow: o.last,
@@ -153,6 +181,47 @@ export async function plannerWorld(admin: RawRpc): Promise<PlannerWorld> {
     offerings[o.key] = created.offering!.id;
   }
   return { epoch, offerings };
+}
+
+/** The further modules and offerings of UJ-15's precondition 2 that the search list looks at. */
+const SEARCH_MODULES: readonly [string, string, ModuleKind, number][] = [
+  ['Kochen', '', ModuleKind.MODULE_KIND_GUIDED, 10],
+  ['Bewegung und Entspannung', 'Sport', ModuleKind.MODULE_KIND_GUIDED, 10],
+  ['Mathematik: Gleichungen', 'Mathematik', ModuleKind.MODULE_KIND_GUIDED_TASKS, 15],
+  ['Robotik-Labor', 'Technik', ModuleKind.MODULE_KIND_GUIDED, 10],
+  ['Lesetagebuch', 'Deutsch', ModuleKind.MODULE_KIND_TASKS, 10],
+  ['Lesecafé', '', ModuleKind.MODULE_KIND_GUIDED, 10],
+];
+
+const SEARCH_OFFERINGS: readonly Plan[] = [
+  { key: 'kochen', module: 'Kochen', teacher: 'Ruth Ammann', weekday: 1, first: 2, last: 2, max: 8 },
+  { key: 'bewegung', module: 'Bewegung und Entspannung', teacher: 'Daniel Ryser', weekday: 1, first: 5, last: 5 },
+  { key: 'gleichungen', module: 'Mathematik: Gleichungen', teacher: 'Petra Lang', weekday: 1, first: 5, last: 5 },
+  { key: 'robotik', module: 'Robotik-Labor', teacher: 'Simon Hunziker', weekday: 2, first: 4, last: 4, max: 8 },
+  { key: 'lesetagebuch', module: 'Lesetagebuch', teacher: 'Petra Lang', weekday: 0, first: 0, last: 0 },
+  { key: 'lesecafe', module: 'Lesecafé', teacher: 'Ruth Ammann', weekday: 5, first: 2, last: 2 },
+];
+
+/** The world of the planner and the further offerings the search list looks at (UJ-15.S5–S8). */
+export async function searchWorld(admin: RawRpc): Promise<PlannerWorld> {
+  const world = await plannerWorld(admin);
+  const more = await addOfferings(admin, SEARCH_MODULES, SEARCH_OFFERINGS);
+  return { epoch: world.epoch, offerings: { ...world.offerings, ...more.offerings } };
+}
+
+/** Eleven students ask for a place in Robotik-Labor (max. 8), the first five also in Kochen (UJ-15.S8). */
+export async function requestPlaces(
+  newPage: () => Promise<Page>,
+  server: Server,
+  mail: Mail,
+  world: PlannerWorld,
+): Promise<void> {
+  const others = seed.roster.students.filter((s) => s.email && !s.persona && s.status === 'ACTIVE').slice(0, 11);
+  for (const [i, student] of others.entries()) {
+    const page = await newPage();
+    await signIn(page, server, mail, student.email);
+    await enrolAll(page, server, [world.offerings['robotik']!, ...(i < 5 ? [world.offerings['kochen']!] : [])]);
+  }
 }
 
 /** Picks the offerings for the person of the page, one after the other. */

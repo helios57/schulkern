@@ -166,7 +166,18 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	}); err != nil {
 		return nil, s.done("listing the windows", err)
 	}
-	rows, err = s.pool.Query(ctx, `
+	if out.Offerings, err = releasedOfferings(ctx, s.pool, e.ID); err != nil {
+		return nil, s.done("listing the offerings", err)
+	}
+	return out, nil
+}
+
+// releasedOfferings lists the released offerings of an epoch by weekday and window with their teachers,
+// subject and colour and the confirmed and requested students (the offerings every student may see).
+func releasedOfferings(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, epochID string) ([]*epochsv1.Offering, error) {
+	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, o.module_id::text, m.title, m.code, e.number,
 		       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
 		       coalesce(to_char(o.starts_at, 'HH24:MI'), to_char(fw.starts_at, 'HH24:MI'), ''),
@@ -176,7 +187,10 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 		       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(s.name, ''), coalesce(s.colour, 0), m.kind,
 		       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED')::integer,
 		       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'REQUESTED')::integer,
-		       o.row_version
+		       o.row_version,
+		       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
+		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
+		                 WHERE t.offering_id = o.offering_id), '{}')
 		FROM module_offerings o
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN subjects s ON s.subject_id = m.subject_id
@@ -184,26 +198,23 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
 		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED'
-		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, e.ID)
+		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, epochID)
 	if err != nil {
-		return nil, s.done("listing the offerings", err)
+		return nil, err
 	}
-	if out.Offerings, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Offering, error) {
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Offering, error) {
 		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}, Status: epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED}
 		f := o.Fields
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
 			&o.StartsAt, &o.EndsAt, &f.OwnStart, &f.OwnEnd, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &f.Topic,
-			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion); err != nil {
+			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames); err != nil {
 			return nil, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
-		f.EpochId, f.WorkloadTenths, f.NoFixedTime = e.ID, o.WorkloadTenths, f.Weekday == 0
+		f.EpochId, f.WorkloadTenths, f.NoFixedTime = epochID, o.WorkloadTenths, f.Weekday == 0
 		return o, nil
-	}); err != nil {
-		return nil, s.done("listing the offerings", err)
-	}
-	return out, nil
+	})
 }
 
 // GetPlan returns the student's plan of an epoch.

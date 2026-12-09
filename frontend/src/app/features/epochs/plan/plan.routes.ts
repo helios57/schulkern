@@ -6,8 +6,10 @@ import { planDictionary } from './plan.i18n';
 import { PlanApi } from './plan.api';
 
 /**
- * The student's plan under /plan (slice 2B.1, feature epochs): the week planner (board Planner). The
- * search list and the offering page join at /plan/search and /plan/offerings/:id with their slices.
+ * The student's plan under /plan (feature epochs): the week planner (slice 2B.1, board Planner) and the
+ * search list at /plan/search (slice 2B.2, board Browse); the offering page joins at /plan/offerings/:id
+ * with its slice. Both pages share one PlanApi, which keeps the filters of the search list while the
+ * student is in the planner.
  */
 export const planRoutes: Routes = [
   {
@@ -17,6 +19,9 @@ export const planRoutes: Routes = [
       texts: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
     },
-    loadComponent: () => import('./planner.page').then((m) => m.PlannerPage),
+    children: [
+      { path: '', loadComponent: () => import('./planner.page').then((m) => m.PlannerPage) },
+      { path: 'search', loadComponent: () => import('./browse.page').then((m) => m.BrowsePage) },
+    ],
   },
 ];

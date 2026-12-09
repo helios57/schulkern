@@ -1,0 +1,209 @@
+<header class="sk-pagehead">
+  <div>
+    @if (epoch()) {
+      <div class="sk-over sk-only-desk" data-e2e="browse.over">{{ over() }}</div>
+    }
+    <h1 class="sk-h1 sk-vh-phone">{{ i18n.t('plan.search.title') }}</h1>
+  </div>
+  <nav class="sk-seg" [attr.aria-label]="i18n.t('plan.nav.label')">
+    <a routerLink="/plan" data-e2e="browse.nav.week">{{ i18n.t('plan.nav.week') }}</a>
+    <a routerLink="/plan/search" aria-current="page" data-e2e="browse.nav.search">{{ i18n.t('plan.nav.search') }}</a>
+  </nav>
+</header>
+
+@if (notStudent()) {
+  <p class="sk-notice-line" role="status" data-e2e="browse.notStudent">
+    <sk-icon name="alert" /><span>{{ i18n.t('plan.notStudent') }}</span>
+  </p>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="browse.failed"><sk-icon name="alert" />{{ i18n.t('plan.failed') }}</p>
+}
+@if (error()) {
+  <p class="sk-error" role="alert" data-e2e="browse.error"><sk-icon name="alert" />{{ i18n.t('plan.error') }}</p>
+}
+
+@if (answer()) {
+  <section class="sk-card sk-pin-top sk-pl-stand" [attr.aria-label]="i18n.t('plan.stand')" data-e2e="browse.stand">
+    <div class="sk-pl-stand-main">
+      <div class="sk-pl-ws">
+        <span class="sk-num sk-pl-ws-num" data-e2e="browse.ws">{{ ws() }}</span>
+        <span class="sk-sm sk-strong sk-pl-ws-label"
+          ><span class="sk-only-phone">{{ i18n.t('plan.ws.short') }}</span
+          ><span class="sk-only-desk">{{ i18n.t('plan.ws.long') }}</span></span
+        >
+        <span class="sk-sm sk-muted sk-num sk-pl-target">{{ target() }}</span>
+      </div>
+      <div class="sk-meter"><span [style.width.%]="percent()"></span></div>
+      <div class="sk-xs sk-muted sk-only-desk" role="status">{{ hint() }}</div>
+    </div>
+  </section>
+
+  <section class="sk-br-filters" [attr.aria-label]="i18n.t('plan.search.filters')">
+    <div class="sk-field sk-br-q">
+      <label class="sk-label sk-vh-phone" for="br-q">{{ i18n.t('plan.search.q') }}</label>
+      <input
+        class="sk-input"
+        id="br-q"
+        type="search"
+        autocomplete="off"
+        enterkeyhint="search"
+        [placeholder]="i18n.t('plan.search.q.placeholder')"
+        [value]="text()"
+        (input)="typed($event)"
+        data-e2e="browse.q"
+      />
+    </div>
+    <div role="group" class="sk-chiprow" [attr.aria-label]="i18n.t('plan.search.filters')">
+      @for (d of drops(); track d.drop) {
+        <button
+          type="button"
+          class="sk-btn sk-br-pill"
+          [attr.aria-expanded]="open() === d.drop"
+          [attr.aria-pressed]="d.value ? 'true' : null"
+          (click)="toggleDrop(d.drop)"
+          [attr.data-e2e]="`browse.chip.${d.drop}`"
+        >
+          {{ d.value ? `${d.name}: ${d.value}` : d.name }}<sk-icon name="chevron" />
+        </button>
+      }
+      <button
+        type="button"
+        class="sk-btn sk-br-pill"
+        [attr.aria-pressed]="filters().free"
+        (click)="toggle('free')"
+        data-e2e="browse.chip.free"
+      >
+        @if (filters().free) {
+          <sk-icon name="check" />
+        }
+        {{ i18n.t('plan.search.f.free') }}
+      </button>
+      <button
+        type="button"
+        class="sk-btn sk-br-pill"
+        [attr.aria-pressed]="filters().places"
+        (click)="toggle('places')"
+        data-e2e="browse.chip.places"
+      >
+        @if (filters().places) {
+          <sk-icon name="check" />
+        }
+        {{ i18n.t('plan.search.f.places') }}
+      </button>
+    </div>
+    @if (open()) {
+      <div role="group" class="sk-br-panel" [attr.aria-label]="panelLabel()" data-e2e="browse.panel">
+        @for (p of picks(); track p.value) {
+          <button
+            type="button"
+            class="sk-btn sk-br-pill"
+            [attr.aria-pressed]="p.on"
+            (click)="pick(p.value)"
+            data-e2e="browse.panel.option"
+          >
+            {{ p.label }}
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="sk-br-results" [attr.aria-label]="i18n.t('plan.search.results')">
+    <div class="sk-br-countrow">
+      <p class="sk-over sk-m0" role="status" data-e2e="browse.count">{{ count() }}</p>
+      @if (canShowAll()) {
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" (click)="showAll()" data-e2e="browse.showAll">
+          {{ i18n.t('plan.search.showAll') }}
+        </button>
+      }
+    </div>
+
+    @if (cards().length > 0) {
+      <ul class="sk-br-list">
+        @for (c of cards(); track c.hit.offering!.id) {
+          <li class="sk-card sk-br-card" data-e2e="browse.card" [attr.data-offering]="c.hit.offering!.id">
+            <div class="sk-br-info">
+              <h2 class="sk-h3 sk-br-title" lang="de" data-e2e="browse.card.title">{{ c.title }}</h2>
+              @if (c.topic) {
+                <span class="sk-sm" data-e2e="browse.card.topic"
+                  >{{ i18n.t('plan.search.topic') }} <span class="sk-strong">{{ c.topic }}</span></span
+                >
+              }
+              <span class="sk-br-chips">
+                <span
+                  class="sk-subj sk-xs"
+                  [attr.data-colour]="c.hit.offering!.subjectColour || null"
+                  data-e2e="browse.card.subject"
+                  >{{ c.hit.offering!.subjectName || i18n.t('modules.noSubject') }}</span
+                >
+                <span class="sk-chip" data-e2e="browse.card.kind">{{ c.kind }}</span>
+                <span class="sk-chip sk-chip--primary sk-num" data-e2e="browse.card.ws">{{ c.ws }}</span>
+                @if (c.ownTime) {
+                  <span class="sk-chip" data-e2e="browse.card.own"
+                    ><sk-icon name="clock" />{{ i18n.t('plan.search.ownTime') }}</span
+                  >
+                }
+              </span>
+              <span class="sk-sm sk-num"
+                ><span class="sk-strong" data-e2e="browse.card.when">{{ c.when }}</span> ·
+                <span data-e2e="browse.card.teacher">{{ c.teacher }}</span></span
+              >
+              <span class="sk-sm sk-muted sk-num" data-e2e="browse.card.places">{{ c.places }}</span>
+            </div>
+
+            @if (c.clash) {
+              <div class="sk-xs sk-br-clash" data-e2e="browse.card.clash">
+                <sk-icon name="alert" /><span
+                  ><span class="sk-strong">{{ i18n.t('plan.search.clash') }}</span> {{ c.clash }}</span
+                >
+              </div>
+            }
+
+            <div class="sk-br-act">
+              @if (c.act) {
+                <button
+                  type="button"
+                  class="sk-btn sk-btn--block sk-btn--soft"
+                  [disabled]="busy()"
+                  (click)="act(c)"
+                  data-e2e="browse.card.act"
+                >
+                  <sk-icon name="plus" />{{ c.act }}
+                </button>
+              }
+              @if (c.enrolled; as state) {
+                <div class="sk-br-state">
+                  <span skChip [tone]="state.tone" data-e2e="browse.card.state"
+                    ><sk-icon [name]="state.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(state.key) }}</span
+                  >
+                  @if (canPick()) {
+                    <button
+                      type="button"
+                      class="sk-btn sk-btn--ghost"
+                      [attr.aria-label]="i18n.t('plan.search.remove.label', { title: c.title })"
+                      [disabled]="busy()"
+                      (click)="remove(c)"
+                      data-e2e="browse.card.remove"
+                    >
+                      {{ i18n.t('plan.search.remove') }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="sk-empty sk-card" data-e2e="browse.empty">
+        <sk-icon name="search" />
+        <div class="sk-strong">{{ i18n.t('plan.search.empty') }}</div>
+        <div>{{ i18n.t('plan.search.empty.hint') }}</div>
+        <button type="button" class="sk-btn" (click)="reset()" data-e2e="browse.reset">
+          {{ i18n.t('plan.search.reset') }}
+        </button>
+      </div>
+    }
+  </section>
+}

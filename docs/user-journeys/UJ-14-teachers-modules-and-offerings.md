@@ -39,7 +39,7 @@
 
 ### `UJ-14.S7` — Release: Live for Students
 1. **Action:** `UP-04` clicks *Freigeben* on the draft (screens: `Modules`, `Planner`, `Browse`).
-2. **Expected:** `RELEASED` (*Freigegeben*); the toast says students can enrol; a release sends no notice. Before the release, neither her planner nor her search list shows it; live, the offering appears in `UP-03`'s planner at Mon W5 and in her search list with *Platz anfragen* (*max. 8*). Her request shows in *Meine Module* as *"1 von 8 Plätzen angefragt"*.
+2. **Expected:** `RELEASED` (*Freigegeben*); the toast says students can enrol; a release sends no notice. Before the release, neither her planner nor her search list shows it; live, the offering appears in `UP-03`'s planner at Mon W5 and in her search list with *Platz anfragen* (*max. 8*).
 
 ### `UJ-14.S8` — An Offering over Two Time Windows
 1. **Action:** `UP-04` offers *Holzwerkstatt III* for Epoch 3 with *2 Zeitfenster* starting Thu `13:30` (screens: `OfferingEdit`).

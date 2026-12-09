@@ -2,13 +2,15 @@
 // 2B.1; REQ-CUST-ACAD-008; UJ-15.S1, S3, S4, S24, UJ-14.S11, E22; DATA-MODEL §4). The grid lists every
 // released offering of an epoch by time window, the plan holds the student's enrolments, Enrol picks one
 // offering for a window (swapping the choice it replaces), Withdraw removes an enrolment inside the
-// enrolment window. Warnings, decisions, places and the draw, the trial and submitting join with their
+// enrolment window, SearchOfferings is the search list (slice 2B.2; UJ-15.S5, S6, S7, S8, E8,
+// UJ-14.S7, E23): every released offering that matches the text and the filters. Warnings, decisions, places and the draw, the trial and submitting join with their
 // slices.
 syntax = "proto3";
 
 package schulkern.epochs.v1;
 
 import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/offerings.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
@@ -32,6 +34,11 @@ service PlanService {
   rpc Enrol(EnrolRequest) returns (EnrolResponse);
   // Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
   rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
+  // The search list (board Browse): every released offering of the epoch that matches the text and the
+  // filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
+  // are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
+  // marked with the modules that hold it.
+  rpc SearchOfferings(SearchOfferingsRequest) returns (SearchOfferingsResponse);
 }
 
 // A time window of the school's week.
@@ -137,4 +144,50 @@ message WithdrawRequest {
 
 message WithdrawResponse {
   Plan plan = 1;
+}
+
+message SearchOfferingsRequest {
+  // Empty for the caller's own.
+  string student_id = 1;
+  // Empty for the epoch to plan.
+  string epoch_id = 2;
+  // Text in the module title, the topic, the subject or a teacher's name; case does not matter.
+  string query = 3;
+  // The name of a subject; empty for all.
+  string subject = 4;
+  // 1 Monday … 5 Friday; 0 for all days.
+  int32 weekday = 5;
+  // Only the offerings without a fixed time (*Ohne feste Zeit*); with weekday set, no match.
+  bool no_fixed_time = 6;
+  // MODULE_KIND_UNSPECIFIED for all kinds.
+  ModuleKind kind = 7;
+  // *Nur freie Zeitfenster*: only offerings whose windows the plan does not hold, and those without a
+  // fixed time.
+  bool only_free_windows = 8;
+  // *Noch Plätze frei*: not the offerings whose confirmed and requested students reach the maximum.
+  bool only_with_places = 9;
+}
+
+// A choice of the plan that holds a window of an offering.
+message Clash {
+  string enrolment_id = 1;
+  // The module title with its group: "Holzwerkstatt I · G2".
+  string title = 2;
+}
+
+// An offering of the search list with the choices of the plan that hold one of its windows (the
+// offering itself aside).
+message SearchHit {
+  Offering offering = 1;
+  repeated Clash clash_with = 2;
+}
+
+message SearchOfferingsResponse {
+  Epoch epoch = 1;
+  repeated SearchHit hits = 2;
+  // The released offerings of the epoch, without the filters.
+  int32 total = 3;
+  // The names of the subjects of the released offerings, for the Fach filter.
+  repeated string subjects = 4;
+  Plan plan = 5;
 }

@@ -6,6 +6,8 @@ import {
   GetPlanResponse,
   GetWeekGridResponse,
   PlanServiceDefinition,
+  SearchOfferingsRequest,
+  SearchOfferingsResponse,
   WithdrawResponse,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { EventStream } from '../../../core/rpc/events';
@@ -24,6 +26,8 @@ export class PlanApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = PlanServiceDefinition;
   readonly changes = signal(0);
+  /** The query of the last search list, so the way back from the planner keeps the filters. */
+  lastSearch: Record<string, string> = {};
 
   constructor() {
     const events = inject(EventStream, { optional: true });
@@ -47,6 +51,23 @@ export class PlanApi {
   plan(epochId: string): Promise<GetPlanResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getPlan, { studentId: '', epochId }),
+    );
+  }
+
+  search(request: Partial<SearchOfferingsRequest>): Promise<SearchOfferingsResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.searchOfferings, {
+        studentId: '',
+        epochId: '',
+        query: '',
+        subject: '',
+        weekday: 0,
+        noFixedTime: false,
+        kind: 0,
+        onlyFreeWindows: false,
+        onlyWithPlaces: false,
+        ...request,
+      }),
     );
   }
 

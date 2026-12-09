@@ -76,7 +76,7 @@ func (s *site) offer(module string, weekday, first, last, max int, release bool)
 	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
 	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), TeacherId: teacher,
 		ModuleId: s.id(`SELECT module_id::text FROM modules WHERE title = $1`, module),
-		Fields:   &epochsv1.OfferingFields{EpochId: epoch, Weekday: int32(weekday), FirstWindow: int32(first), LastWindow: int32(last), MaxParticipants: int32(max)}})
+		Fields:   &epochsv1.OfferingFields{EpochId: epoch, NoFixedTime: weekday == 0, Weekday: int32(weekday), FirstWindow: int32(first), LastWindow: int32(last), MaxParticipants: int32(max)}})
 	if err != nil {
 		s.t.Fatalf("offering %s: %v", module, err)
 	}
@@ -482,5 +482,97 @@ func TestPlanner_unreadableTables(t *testing.T) {
 				t.Errorf("no call failed without %s", table)
 			}
 		})
+	}
+}
+
+// The search list of slice 2B.2 (UJ-15.S5, S6, S7, S8, E8): text, filters and the clashes of the plan.
+func TestSearchOfferings(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	theater := s.offer("Theater", 1, 4, 5, 0, true)
+	wood := s.offer("Holzwerkstatt II", 2, 4, 5, 2, true)
+	s.offer("Zeichnen", 0, 0, 0, 0, true)
+	s.offer("Töpfern", 3, 1, 1, 0, false) // a draft
+	if _, err := s.enrol(nora, math, ""); err != nil {
+		t.Fatal(err)
+	}
+	search := func(req *epochsv1.SearchOfferingsRequest) *epochsv1.SearchOfferingsResponse {
+		t.Helper()
+		got, err := s.svc.SearchOfferings(nora, req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	titles := func(got *epochsv1.SearchOfferingsResponse) (out []string) {
+		for _, h := range got.Hits {
+			out = append(out, h.Offering.ModuleTitle)
+		}
+		return out
+	}
+	all := search(&epochsv1.SearchOfferingsRequest{})
+	if len(all.Hits) != 4 || all.Total != 4 || all.Plan.TotalTenths != 15 || len(all.Subjects) != 4 {
+		t.Fatalf("all: %v", titles(all))
+	}
+	for _, h := range all.Hits {
+		switch h.Offering.Id {
+		case theater:
+			if len(h.ClashWith) != 1 || h.ClashWith[0].Title != "Mathematik: Prozentrechnen" || h.ClashWith[0].EnrolmentId == "" {
+				t.Errorf("theater clashes with %v", h.ClashWith)
+			}
+		default:
+			if len(h.ClashWith) != 0 {
+				t.Errorf("%s clashes with %v", h.Offering.ModuleTitle, h.ClashWith)
+			}
+		}
+	}
+	// Text: title, subject and teacher, any case; 100 % is no wildcard.
+	for query, want := range map[string]int{"holz": 1, "THEATER": 1, "werken": 1, "meier": 2, "zzz": 0, "%": 0, " holz ": 1} {
+		if got := search(&epochsv1.SearchOfferingsRequest{Query: query}); len(got.Hits) != want {
+			t.Errorf("%q: %v", query, titles(got))
+		}
+	}
+	if got := search(&epochsv1.SearchOfferingsRequest{Subject: "Werken"}); len(got.Hits) != 1 || got.Hits[0].Offering.Id != wood {
+		t.Errorf("subject: %v", titles(got))
+	}
+	if got := search(&epochsv1.SearchOfferingsRequest{Weekday: 1}); len(got.Hits) != 2 {
+		t.Errorf("weekday: %v", titles(got))
+	}
+	if got := search(&epochsv1.SearchOfferingsRequest{NoFixedTime: true}); len(got.Hits) != 1 || got.Hits[0].Offering.ModuleTitle != "Zeichnen" {
+		t.Errorf("no fixed time: %v", titles(got))
+	}
+	if got := search(&epochsv1.SearchOfferingsRequest{Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS}); len(got.Hits) != 1 {
+		t.Errorf("kind: %v", titles(got))
+	}
+	// Free windows: not the plan's own offering, nor the one that clashes; the one without a time stays.
+	if got := search(&epochsv1.SearchOfferingsRequest{OnlyFreeWindows: true}); len(got.Hits) != 2 {
+		t.Errorf("free windows: %v", titles(got))
+	}
+	// Places: the offering with two requested students is full.
+	rows, err := s.pool.Query(context.Background(), `SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id OFFSET 1 LIMIT 2`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		_ = rows.Scan(&id)
+		ids = append(ids, id)
+	}
+	rows.Close()
+	for _, id := range ids {
+		if _, err := s.enrol(s.as(id), wood, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := search(&epochsv1.SearchOfferingsRequest{OnlyWithPlaces: true}); len(got.Hits) != 3 {
+		t.Errorf("places: %v", titles(got))
+	}
+	if _, err := s.svc.SearchOfferings(nora, &epochsv1.SearchOfferingsRequest{EpochId: "x"}); code(err) != codes.InvalidArgument {
+		t.Errorf("a bad epoch: %v", err)
+	}
+	if _, err := s.svc.SearchOfferings(context.Background(), &epochsv1.SearchOfferingsRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("no session: %v", err)
 	}
 }

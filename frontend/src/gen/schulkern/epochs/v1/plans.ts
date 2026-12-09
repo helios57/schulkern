@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Epoch } from "./catalog";
+import { ModuleKind, moduleKindFromJSON, moduleKindToJSON } from "./modules";
 import { Offering } from "./offerings";
 
 export const protobufPackage = "schulkern.epochs.v1";
@@ -18,7 +19,8 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * 2B.1; REQ-CUST-ACAD-008; UJ-15.S1, S3, S4, S24, UJ-14.S11, E22; DATA-MODEL §4). The grid lists every
  * released offering of an epoch by time window, the plan holds the student's enrolments, Enrol picks one
  * offering for a window (swapping the choice it replaces), Withdraw removes an enrolment inside the
- * enrolment window. Warnings, decisions, places and the draw, the trial and submitting join with their
+ * enrolment window, SearchOfferings is the search list (slice 2B.2; UJ-15.S5, S6, S7, S8, E8,
+ * UJ-14.S7, E23): every released offering that matches the text and the filters. Warnings, decisions, places and the draw, the trial and submitting join with their
  * slices.
  */
 
@@ -217,6 +219,56 @@ export interface WithdrawRequest {
 }
 
 export interface WithdrawResponse {
+  plan: Plan | undefined;
+}
+
+export interface SearchOfferingsRequest {
+  /** Empty for the caller's own. */
+  studentId: string;
+  /** Empty for the epoch to plan. */
+  epochId: string;
+  /** Text in the module title, the topic, the subject or a teacher's name; case does not matter. */
+  query: string;
+  /** The name of a subject; empty for all. */
+  subject: string;
+  /** 1 Monday … 5 Friday; 0 for all days. */
+  weekday: number;
+  /** Only the offerings without a fixed time (*Ohne feste Zeit*); with weekday set, no match. */
+  noFixedTime: boolean;
+  /** MODULE_KIND_UNSPECIFIED for all kinds. */
+  kind: ModuleKind;
+  /**
+   * Nur freie Zeitfenster*: only offerings whose windows the plan does not hold, and those without a
+   * fixed time.
+   */
+  onlyFreeWindows: boolean;
+  /** Noch Plätze frei*: not the offerings whose confirmed and requested students reach the maximum. */
+  onlyWithPlaces: boolean;
+}
+
+/** A choice of the plan that holds a window of an offering. */
+export interface Clash {
+  enrolmentId: string;
+  /** The module title with its group: "Holzwerkstatt I · G2". */
+  title: string;
+}
+
+/**
+ * An offering of the search list with the choices of the plan that hold one of its windows (the
+ * offering itself aside).
+ */
+export interface SearchHit {
+  offering: Offering | undefined;
+  clashWith: Clash[];
+}
+
+export interface SearchOfferingsResponse {
+  epoch: Epoch | undefined;
+  hits: SearchHit[];
+  /** The released offerings of the epoch, without the filters. */
+  total: number;
+  /** The names of the subjects of the released offerings, for the Fach filter. */
+  subjects: string[];
   plan: Plan | undefined;
 }
 
@@ -1486,6 +1538,546 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
   },
 };
 
+function createBaseSearchOfferingsRequest(): SearchOfferingsRequest {
+  return {
+    studentId: "",
+    epochId: "",
+    query: "",
+    subject: "",
+    weekday: 0,
+    noFixedTime: false,
+    kind: 0,
+    onlyFreeWindows: false,
+    onlyWithPlaces: false,
+  };
+}
+
+export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
+  encode(message: SearchOfferingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    if (message.query !== "") {
+      writer.uint32(26).string(message.query);
+    }
+    if (message.subject !== "") {
+      writer.uint32(34).string(message.subject);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(40).int32(message.weekday);
+    }
+    if (message.noFixedTime !== false) {
+      writer.uint32(48).bool(message.noFixedTime);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(56).int32(message.kind);
+    }
+    if (message.onlyFreeWindows !== false) {
+      writer.uint32(64).bool(message.onlyFreeWindows);
+    }
+    if (message.onlyWithPlaces !== false) {
+      writer.uint32(72).bool(message.onlyWithPlaces);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SearchOfferingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSearchOfferingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.query = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.subject = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.noFixedTime = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.onlyFreeWindows = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.onlyWithPlaces = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SearchOfferingsRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      query: isSet(object.query) ? globalThis.String(object.query) : "",
+      subject: isSet(object.subject) ? globalThis.String(object.subject) : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      noFixedTime: isSet(object.noFixedTime)
+        ? globalThis.Boolean(object.noFixedTime)
+        : isSet(object.no_fixed_time)
+        ? globalThis.Boolean(object.no_fixed_time)
+        : false,
+      kind: isSet(object.kind) ? moduleKindFromJSON(object.kind) : 0,
+      onlyFreeWindows: isSet(object.onlyFreeWindows)
+        ? globalThis.Boolean(object.onlyFreeWindows)
+        : isSet(object.only_free_windows)
+        ? globalThis.Boolean(object.only_free_windows)
+        : false,
+      onlyWithPlaces: isSet(object.onlyWithPlaces)
+        ? globalThis.Boolean(object.onlyWithPlaces)
+        : isSet(object.only_with_places)
+        ? globalThis.Boolean(object.only_with_places)
+        : false,
+    };
+  },
+
+  toJSON(message: SearchOfferingsRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.query !== "") {
+      obj.query = message.query;
+    }
+    if (message.subject !== "") {
+      obj.subject = message.subject;
+    }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.noFixedTime !== false) {
+      obj.noFixedTime = message.noFixedTime;
+    }
+    if (message.kind !== 0) {
+      obj.kind = moduleKindToJSON(message.kind);
+    }
+    if (message.onlyFreeWindows !== false) {
+      obj.onlyFreeWindows = message.onlyFreeWindows;
+    }
+    if (message.onlyWithPlaces !== false) {
+      obj.onlyWithPlaces = message.onlyWithPlaces;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SearchOfferingsRequest>): SearchOfferingsRequest {
+    return SearchOfferingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SearchOfferingsRequest>): SearchOfferingsRequest {
+    const message = createBaseSearchOfferingsRequest();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    message.query = object.query ?? "";
+    message.subject = object.subject ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.noFixedTime = object.noFixedTime ?? false;
+    message.kind = object.kind ?? 0;
+    message.onlyFreeWindows = object.onlyFreeWindows ?? false;
+    message.onlyWithPlaces = object.onlyWithPlaces ?? false;
+    return message;
+  },
+};
+
+function createBaseClash(): Clash {
+  return { enrolmentId: "", title: "" };
+}
+
+export const Clash: MessageFns<Clash> = {
+  encode(message: Clash, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolmentId !== "") {
+      writer.uint32(10).string(message.enrolmentId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Clash {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseClash();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Clash {
+    return {
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+    };
+  },
+
+  toJSON(message: Clash): unknown {
+    const obj: any = {};
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Clash>): Clash {
+    return Clash.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Clash>): Clash {
+    const message = createBaseClash();
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.title = object.title ?? "";
+    return message;
+  },
+};
+
+function createBaseSearchHit(): SearchHit {
+  return { offering: undefined, clashWith: [] };
+}
+
+export const SearchHit: MessageFns<SearchHit> = {
+  encode(message: SearchHit, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offering !== undefined) {
+      Offering.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.clashWith) {
+      Clash.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SearchHit {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSearchHit();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offering = Offering.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.clashWith.push(Clash.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SearchHit {
+    return {
+      offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
+      clashWith: globalThis.Array.isArray(object?.clashWith)
+        ? object.clashWith.map((e: any) => Clash.fromJSON(e))
+        : globalThis.Array.isArray(object?.clash_with)
+        ? object.clash_with.map((e: any) => Clash.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: SearchHit): unknown {
+    const obj: any = {};
+    if (message.offering !== undefined) {
+      obj.offering = Offering.toJSON(message.offering);
+    }
+    if (message.clashWith?.length) {
+      obj.clashWith = message.clashWith.map((e) => Clash.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SearchHit>): SearchHit {
+    return SearchHit.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SearchHit>): SearchHit {
+    const message = createBaseSearchHit();
+    message.offering = (object.offering !== undefined && object.offering !== null)
+      ? Offering.fromPartial(object.offering)
+      : undefined;
+    message.clashWith = object.clashWith?.map((e) => Clash.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSearchOfferingsResponse(): SearchOfferingsResponse {
+  return { epoch: undefined, hits: [], total: 0, subjects: [], plan: undefined };
+}
+
+export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
+  encode(message: SearchOfferingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epoch !== undefined) {
+      Epoch.encode(message.epoch, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.hits) {
+      SearchHit.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.total !== 0) {
+      writer.uint32(24).int32(message.total);
+    }
+    for (const v of message.subjects) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.plan !== undefined) {
+      Plan.encode(message.plan, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SearchOfferingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSearchOfferingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.epoch = Epoch.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.hits.push(SearchHit.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.total = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.subjects.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.plan = Plan.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SearchOfferingsResponse {
+    return {
+      epoch: isSet(object.epoch) ? Epoch.fromJSON(object.epoch) : undefined,
+      hits: globalThis.Array.isArray(object?.hits) ? object.hits.map((e: any) => SearchHit.fromJSON(e)) : [],
+      total: isSet(object.total) ? globalThis.Number(object.total) : 0,
+      subjects: globalThis.Array.isArray(object?.subjects) ? object.subjects.map((e: any) => globalThis.String(e)) : [],
+      plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+    };
+  },
+
+  toJSON(message: SearchOfferingsResponse): unknown {
+    const obj: any = {};
+    if (message.epoch !== undefined) {
+      obj.epoch = Epoch.toJSON(message.epoch);
+    }
+    if (message.hits?.length) {
+      obj.hits = message.hits.map((e) => SearchHit.toJSON(e));
+    }
+    if (message.total !== 0) {
+      obj.total = Math.round(message.total);
+    }
+    if (message.subjects?.length) {
+      obj.subjects = message.subjects;
+    }
+    if (message.plan !== undefined) {
+      obj.plan = Plan.toJSON(message.plan);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SearchOfferingsResponse>): SearchOfferingsResponse {
+    return SearchOfferingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SearchOfferingsResponse>): SearchOfferingsResponse {
+    const message = createBaseSearchOfferingsResponse();
+    message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
+    message.hits = object.hits?.map((e) => SearchHit.fromPartial(e)) || [];
+    message.total = object.total ?? 0;
+    message.subjects = object.subjects?.map((e) => e) || [];
+    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    return message;
+  },
+};
+
 /**
  * The epoch plan of a student and the enrolments in it. Authorization row: "Epoch plan: build and
  * submit" (PROFILES §3): a student plans her own epoch; the other roles of the row follow with their
@@ -1542,6 +2134,20 @@ export const PlanServiceDefinition = {
       requestType: WithdrawRequest as typeof WithdrawRequest,
       requestStream: false,
       responseType: WithdrawResponse as typeof WithdrawResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The search list (board Browse): every released offering of the epoch that matches the text and the
+     * filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
+     * are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
+     * marked with the modules that hold it.
+     */
+    searchOfferings: {
+      name: "SearchOfferings",
+      requestType: SearchOfferingsRequest as typeof SearchOfferingsRequest,
+      requestStream: false,
+      responseType: SearchOfferingsResponse as typeof SearchOfferingsResponse,
       responseStream: false,
       options: {},
     },

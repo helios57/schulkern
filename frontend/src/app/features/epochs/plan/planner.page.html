@@ -11,6 +11,12 @@
     }
     <h1 class="sk-h1">{{ i18n.t('plan.title') }}</h1>
   </div>
+  <nav class="sk-seg" [attr.aria-label]="i18n.t('plan.nav.label')">
+    <a routerLink="/plan" aria-current="page" data-e2e="plan.nav.week">{{ i18n.t('plan.nav.week') }}</a>
+    <a routerLink="/plan/search" [queryParams]="api.lastSearch" data-e2e="plan.nav.search">{{
+      i18n.t('plan.nav.search')
+    }}</a>
+  </nav>
 </header>
 
 @if (notStudent()) {

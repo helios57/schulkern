@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
@@ -37,14 +38,14 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [Chip, Icon],
+  imports: [Chip, Icon, RouterLink],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlannerPage {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(PlanApi);
+  protected readonly api = inject(PlanApi);
   private readonly session = inject(SessionStore);
 
   protected readonly days = WEEKDAYS;

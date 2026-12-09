@@ -171,6 +171,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/GetPlan":               planBuilders,
 	"/schulkern.epochs.v1.PlanService/Enrol":                 planBuilders,
 	"/schulkern.epochs.v1.PlanService/Withdraw":              planBuilders,
+	"/schulkern.epochs.v1.PlanService/SearchOfferings":       planBuilders,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": schoolAdmin,
 }
 

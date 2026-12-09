@@ -116,10 +116,11 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": ActionModulesRead,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
 	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan.
-	"/schulkern.epochs.v1.PlanService/GetWeekGrid": ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/GetPlan":     ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/Enrol":       ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/Withdraw":    ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/GetPlan":         ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/Enrol":           ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/Withdraw":        ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/SearchOfferings": ActionPlanBuild,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.
