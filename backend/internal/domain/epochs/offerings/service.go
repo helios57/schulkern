@@ -160,7 +160,8 @@ const selectOfferings = `
 	       -- an end is over; the coach is the one of her latest enrolment)
 	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period))
+	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
+	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)
 	         OR (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id) FROM student_enrollments se
 	             JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = ps.student_id
 	             ORDER BY lower(se.active_period) DESC LIMIT 1) = $1::uuid)
@@ -464,7 +465,7 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering
 			return err
 		}
 		if !draft {
-			circle, err := CircleOf(ctx, tx, o.PersonalStudentId)
+			circle, err := CircleOf(ctx, tx, catalog.Day(now), o.PersonalStudentId)
 			if err != nil {
 				return err
 			}
@@ -725,7 +726,7 @@ func tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 	if o.PersonalStudentId == "" {
 		return nil
 	}
-	circle, err := CircleOf(ctx, tx, o.PersonalStudentId)
+	circle, err := CircleOf(ctx, tx, catalog.Day(now), o.PersonalStudentId)
 	if err != nil {
 		return err
 	}
@@ -1159,18 +1160,19 @@ func Renderers() map[string]notify.Renderer {
 }
 
 // CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's (the class
-// teacher when she has none), for the notice and the live event of a personal offering. Links and
-// enrolments that have an end are over.
-func CircleOf(ctx context.Context, db querier, studentID string) ([]string, error) {
+// teacher when she has none), for the notice and the live event of a personal offering. Only guardians
+// with custody or academic view and not info-only count (PROFILES §3, *Family*), by their link of today.
+func CircleOf(ctx context.Context, db querier, today time.Time, studentID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT u FROM (
 		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-		            WHERE sg.student_id = $1::uuid AND upper_inf(sg.valid_period)
+		            WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
+		            AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
 		    UNION ALL SELECT (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
 		            JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid
 		            ORDER BY lower(se.active_period) DESC LIMIT 1)) x
-		WHERE u IS NOT NULL ORDER BY u`, studentID)
+		WHERE u IS NOT NULL ORDER BY u`, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}

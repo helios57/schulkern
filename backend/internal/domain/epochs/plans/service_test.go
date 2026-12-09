@@ -633,6 +633,32 @@ func TestEnrol_warningsWait(t *testing.T) {
 	}
 }
 
+// After the window closes a pick never removes a confirmed enrolment: neither by naming it nor by the
+// takeover of a second window; the overlap is the warning CLASH and the coach decides.
+func TestEnrol_noDirectRemovalAfterClose(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	wide := s.offer("Zeichnen", 1, 3, 4, 0, true)
+	other := s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)
+	first, err := s.enrol(nora, math, "")
+	if err != nil || first.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
+		t.Fatalf("math: %v %v", first, err)
+	}
+	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
+	if _, err := s.enrol(nora, other, first.Enrolment.Id); code(err) != codes.FailedPrecondition {
+		t.Fatalf("a replace after the close: %v", err)
+	}
+	late, err := s.enrol(nora, wide, "")
+	if err != nil || late.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING ||
+		!slices.Contains(late.Enrolment.Warnings, plans.WarnClash) {
+		t.Fatalf("an overlap after the close: %v %v", late, err)
+	}
+	if st := s.id(`SELECT status FROM enrolments WHERE enrolment_id = $1::uuid`, first.Enrolment.Id); st != "CONFIRMED" {
+		t.Errorf("the confirmed enrolment stays: %s", st)
+	}
+}
+
 // A personal offering exists only for its student (slice 2B.4; UJ-14.S13, E11): a teacher who is not
 // involved and another student get NOT_FOUND; the circle is told when it is released.
 func TestPersonalOffering(t *testing.T) {

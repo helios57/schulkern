@@ -475,6 +475,11 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 				}
 				return nil
 			case m.id == req.GetReplaceEnrolmentId():
+				// After the window the coach decides about a removal (PROFILES §3); only a pending
+				// enrolment holds no place and goes at any time.
+				if closed && m.status != Pending {
+					return status.Error(codes.FailedPrecondition, "window_closed")
+				}
 				remove[m.id], replaced = true, true
 			}
 		}
@@ -488,7 +493,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			if remove[m.id] || !m.takes(me) {
 				continue
 			}
-			if me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
+			if !closed && me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
 				remove[m.id] = true
 				continue
 			}
