@@ -179,6 +179,7 @@ test.describe('UJ-14 own time', () => {
         own.transport.request(modules, modules.methods.createModule, {
           idempotencyKey: crypto.randomUUID(),
           fields: {
+            code: '',
             title: 'Werkstatt: Velo flicken',
             subjectId: settings.subjects.find((x) => x.name === 'Technik')!.id,
             kind: ModuleKind.MODULE_KIND_GUIDED,
