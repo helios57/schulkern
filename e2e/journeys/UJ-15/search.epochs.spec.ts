@@ -276,10 +276,12 @@ test.describe('UJ-15 search list', () => {
     await choose(page, 'day', 'Di');
     await page.getByTestId('browse.chip.free').click();
     await expect(page.getByTestId('browse.chip.free')).toHaveAttribute('aria-pressed', 'false');
-    const count = await page.getByTestId('browse.count').innerText();
     const cards = page.getByTestId('browse.card');
-    const n = await cards.count();
-    expect(n).toBeGreaterThan(3);
+    // The list has settled on the last filter (text «a», Tuesday, free time windows off): 7 of the 23 modules.
+    const count = '7 von 23 Modulen';
+    const n = 7;
+    await expect(page.getByTestId('browse.count')).toHaveText(count);
+    await expect(cards).toHaveCount(n);
     const last = cards.nth(n - 1);
     const title = await last.getByTestId('browse.card.title').innerText();
     await last.scrollIntoViewIfNeeded();
