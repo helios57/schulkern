@@ -191,19 +191,27 @@ func TestEnrolOnBehalf_failures(t *testing.T) {
 	}
 }
 
-// Staff act only for a student enrolled today: the office, like a coach, is refused once her enrolment ended.
-func TestActOnBehalf_requiresAnActiveEnrolment(t *testing.T) {
+// Staff read the plan of every student but change it only for one whose enrolment is active today or starts
+// later: a student who left can be read (reports), not planned for; one admitted for next year can be planned for.
+func TestActOnBehalf_activeOrFutureEnrolment(t *testing.T) {
 	w := decideSite(t, 0)
 	free := w.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	if _, err := w.behalf(w.admin, free, "", false); err != nil {
 		t.Fatalf("an enrolled student: %v", err)
 	}
-	w.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`,
-		w.student, w.clock.Now().AddDate(0, 0, -1).Format(time.DateOnly))
-	for _, who := range []string{w.admin, w.coach} {
-		if _, err := w.svc.GetPlan(w.as(who), &epochsv1.GetPlanRequest{StudentId: w.student}); code(err) != codes.PermissionDenied {
-			t.Errorf("the plan of a student who left, as %s: %v", who, err)
-		}
+	day := w.clock.Now()
+	// The enrolment starts tomorrow: planning ahead is allowed.
+	w.exec(`UPDATE student_enrollments SET active_period = daterange($2::date, NULL) WHERE student_id = $1::uuid`, w.student, day.AddDate(0, 0, 1).Format(time.DateOnly))
+	other := w.offer("Theater", 2, 1, 1, 0, true)
+	if _, err := w.behalf(w.admin, other, "", false); err != nil {
+		t.Fatalf("a student admitted for later: %v", err)
+	}
+	// The enrolment ended yesterday: reads stay, writes are refused.
+	w.exec(`UPDATE student_enrollments SET active_period = daterange($2::date, $3::date) WHERE student_id = $1::uuid`,
+		w.student, day.AddDate(-1, 0, 0).Format(time.DateOnly), day.AddDate(0, 0, -1).Format(time.DateOnly))
+	got, err := w.svc.GetPlan(w.as(w.admin), &epochsv1.GetPlanRequest{StudentId: w.student})
+	if err != nil || got.CanAct || !got.OnBehalf || len(got.Plan.Enrolments) == 0 {
+		t.Fatalf("the plan of a student who left is read: %v %v", got, err)
 	}
 	if _, err := w.behalf(w.admin, free, "", false); code(err) != codes.PermissionDenied {
 		t.Fatalf("enrolling a student who left: %v", err)

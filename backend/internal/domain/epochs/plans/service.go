@@ -149,12 +149,14 @@ func studentFor(ctx context.Context, db interface {
 		}
 	}
 	// A guardian who may only read, or whose child has a login, still has the rights she has as staff.
-	ok, err := actsForStudent(ctx, db, now, p, requested)
+	ok, err := actsForStudent(ctx, db, now, p, requested, false)
 	if err != nil {
 		return "", false, false, err
 	}
 	if ok {
-		return requested, true, true, nil
+		// Staff read the plan of every student; changing it on her behalf has its own rule.
+		write, err := actsForStudent(ctx, db, now, p, requested, true)
+		return requested, write, true, err
 	}
 	if !guardian {
 		return "", false, false, status.Error(codes.PermissionDenied, "student")
@@ -162,19 +164,23 @@ func studentFor(ctx context.Context, db interface {
 	return requested, false, false, nil
 }
 
-// actsForStudent tells whether staff may act on the student's behalf: the secretary and the school admin
-// for every student enrolled today, a teacher for her coachees (PROFILES §3, "Epoch plan: build and submit").
+// actsForStudent tells whether staff may read the student's plan (write false) or change it on her behalf
+// (write true): the secretary and the school admin read every student's plan, also of one who left (reports
+// need it), and change it for a student whose enrolment is active today or starts later, never one that
+// ended; a teacher does both for her coachees (PROFILES §3, "Epoch plan: build and submit").
 func actsForStudent(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, student string) (bool, error) {
+}, now time.Time, p session.Principal, student string, write bool) (bool, error) {
 	var exists bool
 	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid)`, student).Scan(&exists); err != nil || !exists {
 		return false, err
 	}
 	if p.Roles&authz.Office != 0 {
-		// Only for a student enrolled today, as for the coach's list (CoachService.coachee).
+		if !write {
+			return true, nil
+		}
 		var enrolled bool
-		err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
+		err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period && daterange($2::date, NULL))`,
 			student, catalog.Day(now).Format(time.DateOnly)).Scan(&enrolled)
 		return enrolled, err
 	}
