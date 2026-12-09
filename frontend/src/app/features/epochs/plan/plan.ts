@@ -34,6 +34,16 @@ export function trialChip(
     : { key: 'plan.trial', tone: 'ok' };
 }
 
+/** An offering with its own start and end time instead of windows (slice 2A.12). */
+export function isOwnTime(o: Offering): boolean {
+  return !!o.fields?.ownStart;
+}
+
+/** Real times overlap when each starts before the other ends; touching ends do not (DATA-MODEL §4). */
+function overlaps(o: Offering, w: GridWindow): boolean {
+  return o.startsAt < w.endsAt && w.startsAt < o.endsAt;
+}
+
 /** The weekdays 1 (Monday) to 5 (Friday). */
 export const WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
 
@@ -63,11 +73,13 @@ export class PlanModel {
     return this.grid.windows
       .filter((w) => w.weekday === weekday)
       .map((window) => {
-        const here = active.filter(
-          (a) =>
-            a.offering.fields?.weekday === weekday &&
-            (a.offering.fields?.firstWindow ?? 0) <= window.position &&
-            window.position <= (a.offering.fields?.lastWindow ?? 0),
+        // An own time sits in every window of its weekday that its real times overlap (ADR-27).
+        const here = active.filter((a) =>
+          isOwnTime(a.offering)
+            ? a.offering.fields?.weekday === weekday && !window.fixed && overlaps(a.offering, window)
+            : a.offering.fields?.weekday === weekday &&
+              (a.offering.fields?.firstWindow ?? 0) <= window.position &&
+              window.position <= (a.offering.fields?.lastWindow ?? 0),
         );
         // A waitlisted place is no choice of the window while another enrolment holds it.
         const placed = here.filter((a) => a.enrolment.status !== EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED);
@@ -75,14 +87,18 @@ export class PlanModel {
         const waiting = placed.length > 0 ? here.filter((a) => !placed.includes(a)) : [];
         return {
           window,
-          options: this.grid.offerings.filter(
-            (o) => o.fields?.weekday === weekday && o.fields.firstWindow === window.position,
+          options: this.grid.offerings.filter((o) =>
+            isOwnTime(o)
+              ? o.fields?.weekday === weekday && !window.fixed && overlaps(o, window)
+              : o.fields?.weekday === weekday && o.fields.firstWindow === window.position,
           ),
           chosen: held[0]?.offering,
           enrolment: held[0]?.enrolment,
           held,
           waiting,
-          covered: held.length > 0 && held.every((h) => (h.offering.fields?.firstWindow ?? 0) < window.position),
+          covered:
+            held.length > 0 &&
+            held.every((h) => !isOwnTime(h.offering) && (h.offering.fields?.firstWindow ?? 0) < window.position),
         };
       });
   }

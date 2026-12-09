@@ -69,6 +69,8 @@
   "search.places.some": "{n} of {max} places requested",
   "search.places.over": "{n} requests for {max} places",
   "search.clash": "Time window already taken:",
+  "clash.item": "{title} ({day} {start}–{end})",
+  "own": "{start}–{end} · own time",
   "search.act.enrol": "Enrol",
   "search.act.ask": "Request a place",
   "search.act.replace": "Enrol instead of “{title}”",

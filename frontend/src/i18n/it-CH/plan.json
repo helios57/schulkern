@@ -69,6 +69,8 @@
   "search.places.some": "{n} posti richiesti su {max}",
   "search.places.over": "{n} richieste per {max} posti",
   "search.clash": "Fascia oraria già occupata:",
+  "clash.item": "{title} ({day} {start}–{end})",
+  "own": "{start}–{end} · orario proprio",
   "search.act.enrol": "Iscriviti",
   "search.act.ask": "Richiedi un posto",
   "search.act.replace": "Iscriviti al posto di «{title}»",

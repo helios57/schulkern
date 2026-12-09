@@ -61,7 +61,7 @@ test.describe('UJ-15 pending enrolments in the planner', () => {
     // The pick waits in the sheet with the warning; it replaces neither choice.
     await option(page, 'Töpfern').click();
     await expect(page.getByTestId('plan.sheet.warning')).toHaveText([
-      'Zeitfenster schon belegt: Holzwerkstatt II, Robotik-Labor',
+      'Zeitfenster schon belegt: Holzwerkstatt II (Di 13:30–15:45), Robotik-Labor (Di 13:30–14:30)',
     ]);
     await page.getByTestId('plan.sheet.note').fill('Ich möchte es zusätzlich ausprobieren.');
     await page.getByTestId('plan.sheet.confirm').click();

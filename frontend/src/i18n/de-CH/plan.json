@@ -69,6 +69,8 @@
   "search.places.some": "{n} von {max} Plätzen angefragt",
   "search.places.over": "{n} Anfragen für {max} Plätze",
   "search.clash": "Zeitfenster schon belegt:",
+  "clash.item": "{title} ({day} {start}–{end})",
+  "own": "{start}–{end} · eigene Zeit",
   "search.act.enrol": "Einschreiben",
   "search.act.ask": "Platz anfragen",
   "search.act.replace": "Statt «{title}» einschreiben",

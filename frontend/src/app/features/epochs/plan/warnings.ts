@@ -1,6 +1,7 @@
 import { Clash, RuleCheck } from '../../../../gen/schulkern/epochs/v1/plans';
 import { RuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import type { I18n } from '../../../core/i18n/i18n';
+import { DAYS } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 
 /**
@@ -30,7 +31,7 @@ export function warningLines(
         lines.push(i18n.t('plan.warn.agreement'));
         break;
       case 'CLASH':
-        lines.push(`${i18n.t('plan.search.clash')} ${clashes.map((c) => c.title).join(', ')}`);
+        lines.push(`${i18n.t('plan.search.clash')} ${clashList(i18n, clashes)}`);
         break;
       case 'WINDOW_CLOSED':
         lines.push(i18n.t('plan.warn.closed'));
@@ -38,4 +39,13 @@ export function warningLines(
     }
   }
   return lines;
+}
+
+/** "Schulgarten (Do 13:30–14:30), Theater (Do 13:30–15:45)": the clashing choices with their real times. */
+export function clashList(i18n: I18n, clashes: readonly Clash[]): string {
+  return clashes
+    .map((c) =>
+      i18n.t('plan.clash.item', { title: c.title, day: i18n.t(DAYS[c.weekday - 1]), start: c.startsAt, end: c.endsAt }),
+    )
+    .join(', ');
 }

@@ -26,7 +26,7 @@ describe('the warnings of a pick', () => {
       check(RuleKind.RULE_KIND_PREREQUISITE, true),
       check(RuleKind.RULE_KIND_AGREEMENT, false),
     ];
-    const clash = Clash.fromPartial({ title: 'Theater' });
+    const clash = Clash.fromPartial({ title: 'Theater', weekday: 4, startsAt: '13:30', endsAt: '15:45' });
     const lines = warningLines(
       i18n,
       ['RULE_GRADE', 'RULE_PREREQUISITE', 'RULE_AGREEMENT', 'CLASH', 'WINDOW_CLOSED'],
@@ -36,7 +36,9 @@ describe('the warnings of a pick', () => {
     expect(lines).toHaveLength(4);
     expect(lines[0]).toContain('plan.warn.rule');
     expect(lines[1]).toBe('plan.warn.agreement');
-    expect(lines[2]).toBe('plan.search.clash Theater');
+    expect(lines[2]).toBe(
+      'plan.search.clash plan.clash.item{"title":"Theater","day":"modules.day.4","start":"13:30","end":"15:45"}',
+    );
     expect(lines[3]).toBe('plan.warn.closed');
     expect(warningLines(i18n, [], rules, [])).toEqual([]);
   });

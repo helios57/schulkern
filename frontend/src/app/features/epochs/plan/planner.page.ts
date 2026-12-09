@@ -12,7 +12,7 @@ import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, date } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
-import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, trialChip, weekdayOf } from './plan';
+import { Cell, PlanModel, WEEKDAYS, isOwnTime, offeringTitle, tenths, trialChip, weekdayOf } from './plan';
 import { PlanApi } from './plan.api';
 import { UndoToast } from './undo-toast';
 
@@ -203,6 +203,7 @@ export class PlannerPage {
     const long = (f?.lastWindow ?? 0) > (f?.firstWindow ?? 0);
     const study = o.moduleKind === ModuleKind.MODULE_KIND_STUDY_TIME;
     const lead = [
+      ...(isOwnTime(o) ? [this.i18n.t('plan.own', { start: o.startsAt, end: o.endsAt })] : []),
       ...(long ? [this.i18n.t('plan.until', { time: o.endsAt })] : []),
       ...(study || o.workloadTenths === 0
         ? []
@@ -261,7 +262,18 @@ export class PlannerPage {
     if (cell.held.length > 1) {
       this.sheet.set({
         offering: o,
-        lines: [`${this.i18n.t('plan.search.clash')} ${cell.held.map((h) => offeringTitle(h.offering)).join(', ')}`],
+        lines: [
+          `${this.i18n.t('plan.search.clash')} ${cell.held
+            .map((h) =>
+              this.i18n.t('plan.clash.item', {
+                title: offeringTitle(h.offering),
+                day: this.i18n.t(DAYS[(h.offering.fields?.weekday ?? 1) - 1]),
+                start: h.offering.startsAt,
+                end: h.offering.endsAt,
+              }),
+            )
+            .join(', ')}`,
+        ],
       });
       return;
     }

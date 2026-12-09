@@ -231,7 +231,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Eigene Zeit belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -286,6 +286,7 @@ class Component extends DCLogic {
       'Einschreiben': { o: 'toepf', warn: '' },
       'Regel nicht erfüllt': { o: 'holz', warn: 'rule' },
       'Zeitfenster belegt': { o: 'robo', warn: 'clash' },
+      'Eigene Zeit belegt': { o: 'eigen', warn: 'clashOwn' },
       'Fenster geschlossen': { o: 'holz', warn: 'closed' },
       'Zurückgewiesen': { o: 'robo', warn: 'clash', rejected: true },
       'Schnuppern': { o: 'hand', warn: '', trial: true },
@@ -322,6 +323,7 @@ class Component extends DCLogic {
     const warnings = {
       rule: ['Eine Regel ist nicht erfüllt.', 'Holzwerkstatt I hast du noch nicht besucht.'],
       clash: ['Zeitfenster schon belegt.', 'Am Dienstag um 13:30 steht Holzwerkstatt II in deinem Plan.'],
+      clashOwn: ['Zeitfenster schon belegt:', 'Schulgarten (Do 13:30–14:30).'],
       closed: ['Einschreibefenster geschlossen.', 'Die Einschreibung lief bis Fr, 09.10., 18:00.']
     };
     const w = warnings[warn] || ['', ''];
@@ -357,8 +359,8 @@ class Component extends DCLogic {
       meterPct: o.max ? Math.min(100, Math.round(100 * count / o.max)) + '%' : '0%',
       showAltSide: !!o.max && !warn && !isTrial && !phone, showAltPin: !!o.max && !warn && !isTrial && phone && !done,
       alt: st.alt, setAlt: (e) => this.setState({ alt: e.target.value }),
-      planWhen: o.win.split(' (')[0], planLine: warn === 'clash' ? 'ist in deinem Plan belegt durch Holzwerkstatt II.' : (done || isTrial ? 'steht in deinem Plan.' : 'ist in deinem Plan frei.'),
-      planIcon: warn === 'clash' ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
+      planWhen: o.win.split(' (')[0], planLine: warn === 'clashOwn' ? 'ist in deinem Plan belegt durch Schulgarten.' : warn === 'clash' ? 'ist in deinem Plan belegt durch Holzwerkstatt II.' : (done || isTrial ? 'steht in deinem Plan.' : 'ist in deinem Plan frei.'),
+      planIcon: warn.startsWith('clash') ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
       alts: Object.keys(altLabels).map((id) => ({ id: id, label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],
       note: st.note, setNote: (e) => this.setState({ note: e.target.value }),

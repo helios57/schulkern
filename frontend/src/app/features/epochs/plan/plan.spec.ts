@@ -163,3 +163,43 @@ describe('the figures', () => {
     expect(cell.waiting.map((h) => h.offering.id)).toEqual(['math']);
   });
 });
+
+describe('an offering with its own time', () => {
+  // Thursday W4 13:30-14:30 and W5 14:45-15:45; the own times of the journey UJ-15.E20 and E22.
+  const win = (position: number, startsAt: string, endsAt: string) => ({
+    weekday: 4,
+    position,
+    startsAt,
+    endsAt,
+    fixed: false,
+    label: '',
+  });
+  const own = (id: string, startsAt: string, endsAt: string) =>
+    Offering.fromPartial({
+      id,
+      moduleTitle: id,
+      startsAt,
+      endsAt,
+      fields: { weekday: 4, ownStart: startsAt, ownEnd: endsAt },
+    });
+  const thursday = GetWeekGridResponse.fromPartial({
+    windows: [win(4, '13:30', '14:30'), win(5, '14:45', '15:45')],
+    offerings: [own('holz', '13:45', '15:15'), own('zeichnen', '14:30', '15:00'), own('lauf', '16:00', '16:45')],
+  });
+
+  it('is offered and held in every window its real times overlap, and in none that it only touches', () => {
+    const model = new PlanModel(thursday, plan([enrolment('e1', 'holz'), enrolment('e2', 'zeichnen')]));
+    const [w4, w5] = model.cells(4);
+    expect(w4.options.map((o) => o.id)).toEqual(['holz']);
+    expect(w5.options.map((o) => o.id)).toEqual(['holz', 'zeichnen']);
+    expect(w4.held.map((h) => h.offering.id)).toEqual(['holz']);
+    expect(w5.held.map((h) => h.offering.id)).toEqual(['holz', 'zeichnen']);
+    expect(w4.covered || w5.covered).toBe(false);
+  });
+
+  it('is in no window when it begins after the last one', () => {
+    const cells = new PlanModel(thursday, plan([enrolment('e3', 'lauf')])).cells(4);
+    expect(cells.flatMap((c) => c.options.map((o) => o.id))).not.toContain('lauf');
+    expect(cells.every((c) => c.held.length === 0)).toBe(true);
+  });
+});

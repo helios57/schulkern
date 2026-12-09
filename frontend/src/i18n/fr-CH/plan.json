@@ -69,6 +69,8 @@
   "search.places.some": "{n} places demandées sur {max}",
   "search.places.over": "{n} demandes pour {max} places",
   "search.clash": "Plage déjà occupée :",
+  "clash.item": "{title} ({day} {start}–{end})",
+  "own": "{start}–{end} · horaire propre",
   "search.act.enrol": "S’inscrire",
   "search.act.ask": "Demander une place",
   "search.act.replace": "S’inscrire à la place de « {title} »",

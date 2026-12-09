@@ -218,7 +218,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Angebot verschoben","Plan zurückgegeben","Coach plant für Nora","Elternteil (nur lesen)","Vor dem Einschreibefenster","Plan bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Angebot verschoben","Eigene Zeit belegt","Plan zurückgegeben","Coach plant für Nora","Elternteil (nur lesen)","Vor dem Einschreibefenster","Plan bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2240}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -231,7 +231,7 @@ class Component extends DCLogic {
         Do1: 'nt1', Do2: 'geom', Do4: 'theater',
         Fr1: 'recht', Fr2: 'rat'
       },
-      trial: { hand: true }, undo: null
+      trial: { hand: true }, pend: {}, undo: null
     };
   }
   renderVals() {
@@ -276,7 +276,11 @@ class Component extends DCLogic {
     byId.holz.topic = 'Vogelhaus';
     // Tweak «stand»: the teacher moved Holzwerkstatt II from Tue to Thu; Nora keeps both enrolments and sees the clash
     const moved = stand === 'Angebot verschoben';
-    const sel = Object.assign({}, st.sel);
+    // Tweak «Eigene Zeit belegt»: Nora holds Schulgarten (Do W4, 13:30–14:30); an offering with its own time is offered in every window it overlaps
+    const base = stand === 'Eigene Zeit belegt' && st.sel.Do4 === 'theater' ? Object.assign({}, st.sel, { Do4: 'garten' }) : st.sel;
+    const rangeOf = (o) => o.own ? o.own.split('–') : [times[o.d][o.w - 1][0], times[o.d][o.w - 1 + o.len - 1][1]];
+    const meets = (a, b) => a.d === b.d && rangeOf(a)[0] < rangeOf(b)[1] && rangeOf(b)[0] < rangeOf(a)[1];
+    const sel = Object.assign({}, base);
     const clash = {};
     if (moved && sel.Di4 === 'holz') {
       byId.holz.d = 'Do';
@@ -286,18 +290,20 @@ class Component extends DCLogic {
     const fmt = (n) => String(n).replace('.', ',');
     const selOf = (d, w) => sel[d + w] ? byId[sel[d + w]] : null;
     const coveredBy = (d, w) => { const p = w > 1 ? selOf(d, w - 1) : null; return p && p.len === 2 ? p : null; };
-    const snapshot = (text) => ({ sel: st.sel, trial: st.trial, text: text });
+    const snapshot = (text) => ({ sel: base, trial: st.trial, text: text });
     // choosing replaces the window's module; a module with a rule first opens the sheet «Trotzdem einschreiben»
     const choose = (o, confirmed) => () => {
       if (readonly) return;
       const key = clash[o.id] && o.id === 'holz' ? 'Di4' : o.d + o.w;
-      if (clash[o.id]) { const n2 = Object.assign({}, st.sel); delete n2[key]; this.setState({ sel: n2, undo: snapshot(o.title + ' entfernt'), submitted: false, ask: null }); return; }
-      if (st.sel[key] === o.id) return;
-      if (o.noteKind === 'rule' && !confirmed) { this.setState({ ask: o.id }); return; }
-      const next = Object.assign({}, st.sel);
+      if (clash[o.id]) { const n2 = Object.assign({}, base); delete n2[key]; this.setState({ sel: n2, undo: snapshot(o.title + ' entfernt'), submitted: false, ask: null }); return; }
+      if (base[key] === o.id) return;
+      const clashes = o.own ? Object.keys(base).map((k) => byId[base[k]]).filter((x) => x.id !== o.id && !x.study && meets(x, o)) : [];
+      if ((o.noteKind === 'rule' || clashes.length) && !confirmed) { this.setState({ ask: o.id }); return; }
+      if (clashes.length) { const n3 = Object.assign({}, base); n3[o.d + (o.w + 1)] = o.id; this.setState({ sel: n3, pend: Object.assign({}, st.pend, { [o.id]: true }), ask: null, submitted: false, undo: snapshot(o.title + ' hinzugefügt') }); return; }
+      const next = Object.assign({}, base);
       const trial = Object.assign({}, st.trial);
       const cov = coveredBy(o.d, o.w);
-      const prev = cov || (st.sel[key] ? byId[st.sel[key]] : null);
+      const prev = cov || (base[key] ? byId[base[key]] : null);
       if (cov) delete next[o.d + (o.w - 1)];
       next[key] = o.id;
       delete trial[o.id];
@@ -307,8 +313,8 @@ class Component extends DCLogic {
     const leaveFree = (d, w) => () => {
       if (readonly) return;
       const key = d + w;
-      if (!st.sel[key]) return;
-      const next = Object.assign({}, st.sel);
+      if (!base[key]) return;
+      const next = Object.assign({}, base);
       const prev = byId[next[key]];
       delete next[key];
       this.setState({ sel: next, ask: null, submitted: false, undo: snapshot(prev.title + ' entfernt') });
@@ -316,8 +322,9 @@ class Component extends DCLogic {
     const dotStyle = (on) => 'flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid ' +
       (on ? 'var(--sk-primary); background: radial-gradient(circle, var(--sk-primary) 0 45%, transparent 50%)' : 'var(--sk-border-strong)');
     const CLOCK = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 2', WARN = 'M12 4l9 16H3zM12 10v4M12 17v.5', EYE = 'M2 12c3-6 7-8 10-8s7 2 10 8c-3 6-7 8-10 8s-7-2-10-8M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6';
+    const clashText = (o) => 'Zeitfenster schon belegt: ' + Object.keys(base).map((k) => byId[base[k]]).filter((x) => x.id !== o.id && !x.study && meets(x, o)).map((x) => x.title + ' (' + x.d + ' ' + rangeOf(x).join('–') + ')').join(', ');
     const optionVm = (o) => {
-      const on = sel[o.d + o.w] === o.id || !!clash[o.id];
+      const on = Object.keys(sel).some((k) => sel[k] === o.id) || !!clash[o.id];
       const isTrial = on && !!st.trial[o.id];
       const until = times[o.d][o.w - 1 + o.len - 1][1];
       let chip = '', cls = 'sk-chip', icon = WARN, plain = '';
@@ -325,6 +332,7 @@ class Component extends DCLogic {
       if (o.noteKind === 'limit') { plain = o.note; if (on) { cls = 'sk-chip sk-chip--accent'; icon = CLOCK; chip = 'Platz angefragt'; } }
       if (isTrial) { cls = 'sk-chip sk-chip--primary'; icon = EYE; chip = 'Schnuppern'; plain = 'zählt keine WS'; }
       if (clash[o.id]) { cls = 'sk-chip sk-chip--warn'; icon = WARN; chip = 'Zeitfenster doppelt belegt'; plain = 'auch gewählt: ' + clash[o.id]; }
+      if (on && st.pend[o.id]) { cls = 'sk-chip sk-chip--accent'; icon = CLOCK; chip = 'Wartet auf Entscheid'; plain = clashText(o) + ' · zählt noch nicht'; }
       const lead = o.own ? 'eigene Zeit ' + o.own + (o.ws ? ' · ' + fmt(o.ws) + ' WS' : '') : (o.len === 2 ? 'bis ' + until : '') + (o.len === 2 && o.ws ? ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS' : '');
       return {
         title: o.title, titleCls: 'sk-strong', on: on, locked: readonly, pick: choose(o, false), dot: dotStyle(on),
@@ -342,7 +350,7 @@ class Component extends DCLogic {
       const t = times[d][i];
       const cov = coveredBy(d, w);
       const key = d + w;
-      const opts = O.filter((o) => o.d === d && o.w === w);
+      const opts = O.filter((o) => o.d === d && (o.own ? rangeOf(o)[0] < t[1] && t[0] < rangeOf(o)[1] : o.w === w));
       const open = !!st.open[key];
       const ask = opts.find((o) => o.id === st.ask);
       return {
@@ -354,7 +362,7 @@ class Component extends DCLogic {
         fixed: false, choose: !cov || open,
         options: (!cov || open) ? opts.map(optionVm).concat(cov ? [] : [freeVm(d, w)]) : [],
         hasAsk: !!ask, askId: 'ask-' + key, askTitle: ask ? ask.title + ' wählen?' : '',
-        askWarn: ask ? 'Regel: ' + ask.note + '. Du kannst dich trotzdem einschreiben; die Lehrperson oder dein Coach entscheidet.' : '',
+        askWarn: ask ? (ask.noteKind === 'rule' ? 'Regel: ' + ask.note : clashText(ask)) + '. Du kannst dich trotzdem einschreiben; die Lehrperson oder dein Coach entscheidet.' : '',
         askCancel: () => this.setState({ ask: null }), askConfirm: ask ? choose(ask, true) : () => {}
       };
     };
@@ -370,8 +378,8 @@ class Component extends DCLogic {
     const chosen = Object.keys(sel).map((k) => byId[sel[k]]).concat(clash.holz ? [byId.holz] : []);
     // a trial (Schnuppern) and an enrolment that waits for a decision occupy the window but count no weekly hours yet
     const regular = chosen.filter((o) => !st.trial[o.id]);
-    const waiting = regular.filter((o) => o.noteKind === 'rule');
-    const counted = regular.filter((o) => o.noteKind !== 'rule');
+    const waiting = regular.filter((o) => o.noteKind === 'rule' || st.pend[o.id]);
+    const counted = regular.filter((o) => o.noteKind !== 'rule' && !st.pend[o.id]);
     const ws = counted.reduce((a, o) => a + o.ws, 0) + 1.5;
     const waitingWs = waiting.reduce((a, o) => a + o.ws, 0);
     const count = counted.filter((o) => !o.study).length + 1;
