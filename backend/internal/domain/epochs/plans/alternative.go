@@ -106,11 +106,11 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 		if err != nil {
 			return err
 		}
-		var epochID, offeringID, state string
+		var planID, epochID, offeringID, state string
 		err = tx.QueryRow(ctx, `
-			SELECT pl.epoch_id::text, en.offering_id::text, en.status FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			SELECT pl.plan_id::text, pl.epoch_id::text, en.offering_id::text, en.status FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
-			req.GetEnrolmentId(), student).Scan(&epochID, &offeringID, &state)
+			req.GetEnrolmentId(), student).Scan(&planID, &epochID, &offeringID, &state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
 		}
@@ -137,6 +137,9 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 		if _, err := tx.Exec(ctx, `
 			UPDATE enrolments SET alternative_offering_id = NULLIF($2, '')::uuid, updated_at = $3, row_version = row_version + 1
 			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), req.GetAlternativeOfferingId(), now); err != nil {
+			return err
+		}
+		if err := s.changed(ctx, tx, p, now, planID, student); err != nil {
 			return err
 		}
 		out.Plan, err = planOf(ctx, tx, student, epochID)

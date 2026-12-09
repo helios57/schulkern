@@ -123,6 +123,21 @@ func TestAlternatives(t *testing.T) {
 	if err := set(asked.Enrolment.Id, alt); err != nil {
 		t.Fatal(err)
 	}
+	// A submitted plan is a draft again after the change, and the coach is told.
+	coach := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM students st JOIN student_enrollments se USING (student_id) JOIN classes c USING (class_id) WHERE st.user_id = $1::uuid`, s.students(1)[0])
+	if _, err := s.svc.SubmitPlan(nora, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {
+		t.Fatal(err)
+	}
+	before := s.notices(coach, plans.KindPlanReopened)
+	if err := set(asked.Enrolment.Id, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{}); got.Plan.State != epochsv1.PlanState_PLAN_STATE_DRAFT || s.notices(coach, plans.KindPlanReopened) != before+1 {
+		t.Fatalf("a draft again after the alternative changed: %v", got.Plan)
+	}
+	if err := set(asked.Enrolment.Id, alt); err != nil {
+		t.Fatal(err)
+	}
 	if code(set(asked.Enrolment.Id, other)) != codes.InvalidArgument || code(set(asked.Enrolment.Id, "x")) != codes.InvalidArgument ||
 		code(set("x", alt)) != codes.InvalidArgument || code(set(key(), alt)) != codes.NotFound {
 		t.Fatal("a wrong alternative or enrolment is refused")
