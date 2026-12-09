@@ -133,12 +133,16 @@
 2. **Expected:** On `2026-10-06`: Epoch 1 *Läuft* with the chip *Abschlusswoche*, Epoch 2 *Einschreibung offen*, the others *Geplant*. On `2026-10-12`: Epoch 1 *Abgeschlossen*, Epoch 2 *Geplant* with the chip *Einschreibung geschlossen*. The state follows from the dates alone; the legend explains the four states. *Verwerfen* drops unsaved input.
 
 ### `UJ-17.S30` — Copy the Offerings of an Epoch
-1. **Action:** `UP-09` selects Epoch 3 and clicks *68 Angebote kopieren* with the source *Epoche 2* (screens: `Epochs`, `Catalog`).
-2. **Expected:** 68 `DRAFT` offerings in Epoch 3 with module, group, time windows, room, teachers, workload and places; no enrolments. Students see none of them until a teacher or the office releases them; each teacher finds theirs as *Entwurf* in *Meine Module* and gets one notice (*"Karin Tobler hat 12 Angebote aus Epoche 2 für dich kopiert."*).
+1. **Action:** `UP-09` selects Epoch 3 and clicks *21 Angebote kopieren* with the source *Epoche 2* (screens: `Epochs`, `Catalog`).
+2. **Expected:** 21 `DRAFT` offerings in Epoch 3 with module, group, time windows, room, teachers, workload and places; no enrolments. Students see none of them until a teacher or the office releases them; each teacher finds theirs as *Entwurf* in *Meine Module* and gets one notice (*"Karin Tobler hat 6 Angebote aus Epoche 2 für dich kopiert."*).
 
 ### `UJ-17.S31` — The Catalog of Offerings
 1. **Action:** `UP-09` opens *Module*, selects *Epoche 2*, filters *Di*, then subject *Gestalten*, then *Ohne feste Zeit* (screens: `Catalog`).
-2. **Expected:** The epoch card shows range, state and the key dates. Rows are ordered by weekday and window with subject, kind, rules, WS, teacher, places, enrolled or requested, and the state (*Freigegeben*, *Entwurf*, *Abgesagt*). Hints: *Ziehung nötig* (*Robotik-Labor · G1*, 11 for 8) and *Unter Mindestgrösse* (*Töpfern*, 3 of min 6). The count follows the filter; *Weitere … laden* pages the full list; an epoch without offerings offers *Angebote aus Epoche kopieren* and *Angebot erstellen*.
+2. **Expected:** The epoch card shows range, state and the key dates. Rows are ordered by weekday and window with subject, kind, WS, teacher, places and the state (*Freigegeben*, *Entwurf*, *Abgesagt*). The hint *Unter Mindestgrösse* is on *Töpfern* (min 6). The count follows the filter (*22 Angebote*, 20 shown); *Weitere 2 laden* pages the full list; an epoch without offerings offers *Angebote aus Epoche kopieren* and *Angebot erstellen*.
+
+### `UJ-17.S68` — The Catalog After Requests
+1. **Action:** After students have requested places, `UP-09` opens *Module* for *Epoche 2* (screens: `Catalog`).
+2. **Expected:** The Epoch 2 catalog after requests: rows show the rules chip and enrolled/requested; *Ziehung nötig* for *Robotik-Labor · G1*, 11 for 8; *Unter Mindestgrösse* for *Töpfern*, 3 of min 6.
 
 ### `UJ-17.S32` — The Enrolment Overview
 1. **Action:** `UP-09` opens *Zu den Einschreibungen* for Epoch 2 while a student requests a place in *Schulband* (screens: `Catalog`, `Enrolments`).

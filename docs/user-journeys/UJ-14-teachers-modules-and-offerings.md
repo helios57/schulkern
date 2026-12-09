@@ -35,11 +35,11 @@
 
 ### `UJ-14.S6` — Offer a Module for an Epoch as a Draft
 1. **Action:** From *Werkstatt: Velo flicken* `UP-04` clicks *Für Epoche 2 anbieten*, taps Mon `14:45` on the week grid (*1 Zeitfenster*), picks the room *Werkraum*, sets *Höchstens* `8` and clicks *Als Entwurf speichern* (screens: `Modules`, `OfferingEdit`, `Catalog`).
-2. **Expected:** The grid shows his own offerings in grey; the choice reads *"Mo 14:45–15:45"*. The offering is `DRAFT` (*Entwurf*): listed for him and, for `UP-09`, in the catalog; `UP-03`'s planner and search list do not show it.
+2. **Expected:** The grid shows his own offerings in grey; the choice reads *"Mo 14:45–15:45"*. The offering is `DRAFT` (*Entwurf*): listed for him and, for `UP-09`, in the catalog; a student cannot open it (`NOT_FOUND`).
 
 ### `UJ-14.S7` — Release: Live for Students
 1. **Action:** `UP-04` clicks *Freigeben* on the draft (screens: `Modules`, `Planner`, `Browse`).
-2. **Expected:** `RELEASED` (*Freigegeben*); the toast says students can enrol; a release sends no notice. Live, the offering appears in `UP-03`'s planner at Mon W5 and in her search list with *Platz anfragen* (*max. 8*). Her request shows in *Meine Module* as *"1 von 8 Plätzen angefragt"*.
+2. **Expected:** `RELEASED` (*Freigegeben*); the toast says students can enrol; a release sends no notice. Before the release, neither her planner nor her search list shows it; live, the offering appears in `UP-03`'s planner at Mon W5 and in her search list with *Platz anfragen* (*max. 8*). Her request shows in *Meine Module* as *"1 von 8 Plätzen angefragt"*.
 
 ### `UJ-14.S8` — An Offering over Two Time Windows
 1. **Action:** `UP-04` offers *Holzwerkstatt III* for Epoch 3 with *2 Zeitfenster* starting Thu `13:30` (screens: `OfferingEdit`).
@@ -79,7 +79,7 @@
 
 ### `UJ-14.S17` — The School Admin Creates and Releases for a Teacher
 1. **Action:** `UP-09` clicks *Angebot erstellen* in the catalog, picks the module *Töpfern* of Ruth Ammann, Epoch 2, Tue W4, no maximum, minimum `6`, and releases it; then she corrects a typing error in the description of *Töpfern* in the module form (screens: `Catalog`, `OfferingEdit`, `ModuleEdit`).
-2. **Expected:** The offering is `RELEASED` with Ruth Ammann as its teacher; it appears in her *Meine Module*, she gets a notice (*"Karin Tobler hat 1 Angebot für dich erstellt."*), and it is live for students. The corrected description is saved and shown to Ruth Ammann and on the offering page live; the module stays hers.
+2. **Expected:** The offering is `RELEASED` with Ruth Ammann as its teacher; it appears in her *Meine Module*, she gets a notice (*"Karin Tobler hat 1 Angebot für dich erstellt."*), and it is live for students. The corrected description is saved and shown to Ruth Ammann in her module form; the module stays hers.
 
 ### `UJ-14.S18` — Release Before the Enrolment Window Opens
 1. **Action:** `UP-04` releases *Holzwerkstatt III* for Epoch 3 on `2026-10-06` (screens: `OfferingEdit`, `Browse`).

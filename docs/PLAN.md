@@ -11,7 +11,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Next slice** | 2A.8 (personal offerings, lane B); then the next 2A slices of [§1a](#1a-lanes-and-merges): 2A.3 (lane A) and 2A.12 (lane B) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.4, 2A.5, 2A.6, 2A.7 |
-| **Steps green** | 135 of 395 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Steps green** | 135 of 396 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `df82a5f`; slice 2A.7 on top, gates green |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -58,7 +58,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 395 steps (34 · 113 · 248) in 93 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 396 steps (34 · 113 · 249) in 93 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -275,7 +275,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 
 **Exit of Phase 1 (milestone 1D):** all 113 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice) and of the check entries; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided.
 
-## 6. Phase 2: Epoch Modules (248 Steps)
+## 6. Phase 2: Epoch Modules (249 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0149`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -298,7 +298,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2A:** security review of authoring. **Owner can test:** as admin create the epochs; as a teacher create a module, add a rule, offer it for an epoch, release it, copy it into the next epoch; as admin see the catalog.
 
-### Milestone 2B: Plan and Enrol (42 Steps)
+### Milestone 2B: Plan and Enrol (43 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -307,7 +307,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2B.3** Offering page, remove, undo | A student reads a module and enrols or removes with undo | `UJ-15.S11`, `S25`, `UJ-14.S2`, `S21`, `S20`, `S24` | Offering page data (four blocks, topic, rules evaluated for the caller), undo of a removal, start pages with `epochs` | `/plan/offerings/:id` (`OfferingInfo`), undo toast | — | 2B.1, 2B.2, 2A.10 |
 | **2B.4** Warnings wait for a decision | An enrolment with a warning is saved and waits | `UJ-15.E14`, `UJ-14.S5`, `S9`, `E11`, `S13`, `S18` | Warnings `RULE_GRADE`, `RULE_PREREQUISITE`, `RULE_AGREEMENT`, `CLASH` (real times, touching ends are no clash), `WINDOW_CLOSED` → `PENDING` with `student_note`; a window with two enrolments; withdraw a pending one | *Trotzdem einschreiben* sheet with warning and note; *Wartet auf Entscheid* chips | Go table test over all warning combinations | 2B.3, 2A.3 |
 | **2B.5** Places and the draw | Limited offerings are requested and drawn at window close | `UJ-15.S10`, `E4`, `UJ-02.S16`, `E11` (`go`), `UJ-15.S13`, `S9` | `REQUESTED` with `alternative_offering_id`, draw job at window close per limited offering (`sha256(seed ‖ offering_id ‖ student_id)`), `draw_runs`, `WAITLISTED`, moves to alternatives, notices; `0111_draw` | *Platz anfragen* with alternative in `OfferingInfo`; result chips | Determinism test on three clones; clock-driven window close | 2B.4, 1A.9 |
-| **2B.6** Overview, waitlist, over the maximum | The office sees the enrolment state and helps where places are short | `UJ-17.S38`, `S39`, `UJ-02.S9` | `EnrolmentAdminService`: overview, `AddToWaitlist`, enrol over the maximum (`CAPACITY`), promotion when a place frees (`cancel_reason PROMOTED`) | `/modules/enrolments` (`Enrolments`), actions in `OfferingDetail` | — | 2B.5 |
+| **2B.6** Overview, waitlist, over the maximum | The office sees the enrolment state and helps where places are short | `UJ-17.S38`, `S39`, `UJ-02.S9`, `UJ-17.S68` | `EnrolmentAdminService`: overview, `AddToWaitlist`, enrol over the maximum (`CAPACITY`), promotion when a place frees (`cancel_reason PROMOTED`) | `/modules/enrolments` (`Enrolments`), actions in `OfferingDetail` | — | 2B.5 |
 | **2B.7** Submit; guardians; privacy | A plan is submitted and changed; guardians act for children without a login | `UJ-15.E5`, `E7` (`go`), `UJ-13.S2`, `UJ-17.S32` | `SubmitPlan`; a change returns a submitted or confirmed plan to `DRAFT` and tells the coach; guardian acting for a child without a login; read-only for others | `Planner` submitted state, child switcher, read-only state | Matrix rows: student, guardian (custody, info-only), stranger | 2B.4, 2B.6 |
 | **2B.8** Trial participation | A student takes part on trial and can turn it into an enrolment | `UJ-15.S29`, `S26`, `S22` | `enrolments.trial`, warning `TRIAL`, no WS, no draw, convert | *Schnuppern* action and marks in `OfferingInfo`, `Planner`, `Browse` | — | 2B.5 |
 | **2B.9** Own-time offerings in the plan | A clash with an own-time offering warns by real times | `UJ-15.E20`, `E22` | Clash check by real times in `Enrol` (touching ends are no clash); the planner places an own time in the windows it overlaps | the warning *Zeitfenster schon belegt* with real times in `Planner` and `OfferingInfo` (to be drawn in this slice) | Go test on touching ends | 2B.4, 2A.12 |
@@ -391,9 +391,9 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 | **2H.2** Coach survey | Students rate their coach; results for the coach and the school admin only (for now) | `UJ-19.S17`, `S18`, `E17`, `E18`, `E35` | Coach statements (setting, four locales), coach results; schema and export anonymity Go test | Same boards, coach variant | The S18 test writes the answers itself (Lukas 8 of 10, Petra Lang 4 of 11) through the survey service after the survey opens, not in the fixture template | 2H.1 |
 | **2H.3** Survey form limits | A comment has at most 500 characters | `UJ-19.E31` | Field limit 500 on the answer comment (server and form) | `SurveyAnswer` (new) | Go test on 500 and 501 | 2H.1 |
 
-**Exit of 2H:** 248 of 248 steps of Phase 2 green; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
+**Exit of 2H:** 249 of 249 steps of Phase 2 green; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
 
-**Exit of Phase 2:** all 248 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
+**Exit of Phase 2:** all 249 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
@@ -455,7 +455,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2B.3 | UJ-15.S11, UJ-15.S25, UJ-14.S2, UJ-14.S21, UJ-14.S20, UJ-14.S24 |
 | 2B.4 | UJ-15.E14, UJ-14.S5, UJ-14.S9, UJ-14.E11, UJ-14.S13, UJ-14.S18 |
 | 2B.5 | UJ-15.S10, UJ-15.E4, UJ-02.S16, UJ-02.E11, UJ-15.S13, UJ-15.S9 |
-| 2B.6 | UJ-17.S38, UJ-17.S39, UJ-02.S9 |
+| 2B.6 | UJ-17.S38, UJ-17.S39, UJ-02.S9, UJ-17.S68 |
 | 2B.7 | UJ-15.E5, UJ-15.E7, UJ-13.S2, UJ-17.S32 |
 | 2B.8 | UJ-15.S29, UJ-15.S26, UJ-15.S22 |
 | 2B.9 | UJ-15.E20, UJ-15.E22 |
