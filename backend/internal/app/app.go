@@ -367,6 +367,12 @@ const connectPatience = 60 * time.Second
 // reached (connection refused, timeout, starting up). A refusal by the server itself (bad password,
 // no such database) is final. The log line names no host and no credential.
 func (a *App) connect(ctx context.Context, db *pgx.ConnConfig) (*pgx.Conn, error) {
+	return connectPatiently(ctx, db, a.log)
+}
+
+// connectPatiently is connect for the commands that run without an App, such as `schulkern
+// bootstrap`: the bootstrap Job starts next to a database that may not accept connections yet.
+func connectPatiently(ctx context.Context, db *pgx.ConnConfig, log *slog.Logger) (*pgx.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, connectPatience)
 	defer cancel()
 	pause := 500 * time.Millisecond
@@ -379,7 +385,7 @@ func (a *App) connect(ctx context.Context, db *pgx.ConnConfig) (*pgx.Conn, error
 		if errors.As(err, &pgErr) && pgErr.Code != "57P03" {
 			return nil, err
 		}
-		a.log.Info("database not reachable yet, retrying", "in", pause.String())
+		log.Info("database not reachable yet, retrying", "in", pause.String())
 		if clock.Wait(ctx, pause) != nil {
 			// pgx repeats the DSN in some errors; the last one is not wrapped.
 			return nil, errors.New("the database stayed unreachable")

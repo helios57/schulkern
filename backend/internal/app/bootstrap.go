@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -78,7 +79,7 @@ func BootstrapCommand(ctx context.Context, getenv func(string) string, c clock.C
 		return errors.New("bootstrap: SCHULKERN_BOOTSTRAP_DB_URL and SCHULKERN_DB_URL must name the same database")
 	}
 
-	conn, err := pgx.ConnectConfig(ctx, superCfg)
+	conn, err := connectPatiently(ctx, superCfg, slog.Default())
 	if err != nil {
 		return errors.New("bootstrap: the database cannot be reached with SCHULKERN_BOOTSTRAP_DB_URL")
 	}
