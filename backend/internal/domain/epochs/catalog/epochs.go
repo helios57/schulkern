@@ -336,15 +336,17 @@ func ScheduleOpen(ctx context.Context, db jobs.DB, now time.Time, epochID string
 const JobDraw = "epochs.draw"
 
 // ScheduleDraw queues the draw for the closing of the epoch's enrolment window, due at that instant,
-// once per epoch and instant. A window that has closed already needs none.
+// once per epoch and instant. A window that was closed early, to an instant that has passed, is drawn
+// at the next job tick: the job is due now and still carries the closing instant.
 func ScheduleDraw(ctx context.Context, db jobs.DB, now time.Time, epochID string, d Dates) error {
 	_, closes := d.Window()
+	runAt := closes
 	if !closes.After(now) {
-		return nil
+		runAt = now
 	}
 	payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
 	payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(closes.Unix()))
-	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: JobDraw, Payload: payload, RunAt: closes,
+	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: JobDraw, Payload: payload, RunAt: runAt,
 		IdempotencyKey: JobDraw + ":" + epochID + ":" + strconv.FormatInt(closes.Unix(), 10)})
 }
 

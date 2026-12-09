@@ -2,6 +2,8 @@ package plans_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -305,6 +307,45 @@ func TestDraw(t *testing.T) {
 	if got, err := s.svc.Enrol(s.as(late), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: free}); err != nil ||
 		got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
 		t.Fatalf("a free place of a drawn offering: %v %v", got, err)
+	}
+}
+
+// A window that an admin closes early, to an instant that has passed, is still drawn by the next job tick.
+func TestDrawAfterEarlyClose(t *testing.T) {
+	s := newSite(t)
+	people := s.students(3)
+	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
+	for _, p := range people {
+		if _, err := s.svc.Enrol(s.as(p), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	epoch, closes := s.closes()
+	d := mustDates(t, s, epoch)
+	if err := catalog.ScheduleDraw(context.Background(), s.pool, s.clock.Now(), epoch, d); err != nil {
+		t.Fatal(err)
+	}
+	// The window now ends yesterday: the old job no longer matches, a new one is due at once.
+	d.EnrolLast = s.clock.Now().AddDate(0, 0, -1)
+	if _, err := catalog.Update(context.Background(), s.pool, epoch, d, catalog.Override{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.ScheduleDraw(context.Background(), s.pool, s.clock.Now(), epoch, d); err != nil {
+		t.Fatal(err)
+	}
+	if _, early := d.Window(); !early.Before(s.clock.Now()) || !early.Before(closes) {
+		t.Fatal("the window did not move into the past")
+	}
+	r := jobs.NewRunner(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r.Register(catalog.JobDraw, s.svc.DrawJob)
+	if _, err := r.RunDue(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.count(`SELECT count(*) FROM draw_runs`) == 0 {
+		t.Fatal("no draw ran")
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments e JOIN module_offerings o USING (offering_id) WHERE e.status = 'REQUESTED' AND o.max_participants IS NOT NULL`); n != 0 {
+		t.Fatalf("%d requests left undrawn", n)
 	}
 }
 
