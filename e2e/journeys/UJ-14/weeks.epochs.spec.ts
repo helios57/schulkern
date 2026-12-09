@@ -50,7 +50,9 @@ async function holzwerkstatt(rpc: RawRpc): Promise<{ offeringId: string; moduleI
   ).settings!;
   const modules = (
     await firstValueFrom(
-      rpc.transport.request(ModuleServiceDefinition, ModuleServiceDefinition.methods.listMyModules, { archived: false }),
+      rpc.transport.request(ModuleServiceDefinition, ModuleServiceDefinition.methods.listMyModules, {
+        archived: false,
+      }),
     )
   ).modules;
   const mine = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));
@@ -233,6 +235,7 @@ test.describe('UJ-14 week programme', () => {
     server,
     mail,
     newPage,
+    shot,
   }) => {
     await server.clock.set('2026-10-06T09:00:00+02:00');
     await server.quiesce();
@@ -275,5 +278,10 @@ test.describe('UJ-14 week programme', () => {
     }
     await server.quiesce();
     expect(await mail.recipients()).toEqual(before);
+    // Lukas still sees his own programme in the form.
+    await page.reload();
+    await openForm(page);
+    await expect(page.getByTestId('offeringEdit.week.1.topic')).toHaveValue('Messen und Anreissen');
+    await shot('UJ-14.E20', 'OfferingEdit');
   });
 });
