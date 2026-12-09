@@ -23,7 +23,7 @@ func (s *Service) promote(ctx context.Context, tx pgx.Tx, now time.Time, offerin
 		       m.title || coalesce(' · ' || o.group_label, ''), o.module_id::text, o.epoch_id::text, coalesce(o.personal_for_student_id::text, ''),
 		       o.row_version, coalesce((SELECT draw_run_id::text FROM draw_runs d WHERE d.offering_id = o.offering_id), '')
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'`, offeringID).Scan(&max, &taken, &title, &module, &epoch, &personal, &version, &run)
+		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED' FOR UPDATE OF o`, offeringID).Scan(&max, &taken, &title, &module, &epoch, &personal, &version, &run)
 	if err != nil {
 		return err
 	}

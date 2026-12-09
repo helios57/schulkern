@@ -418,3 +418,78 @@ func TestDecideEnrolment_concurrentDeciders(t *testing.T) {
 		t.Fatal("exactly one notice")
 	}
 }
+
+// A rejection stands: it cannot be withdrawn and re-enrolled, nor removed by a pick that covers its window.
+func TestWithdraw_rejectedEnrolmentStays(t *testing.T) {
+	w := decideSite(t, 0)
+	id := w.pending(w.studentUser)
+	if _, err := w.decide(w.teacher, id, false, "Nein"); err != nil {
+		t.Fatal(err)
+	}
+	me := w.as(w.studentUser)
+	if _, err := w.svc.Withdraw(me, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: id}); code(err) != codes.FailedPrecondition {
+		t.Fatalf("withdrawing a rejected enrolment: %v", err)
+	}
+	if _, err := w.enrol(me, w.offering, ""); code(err) != codes.FailedPrecondition {
+		t.Fatalf("enrolling again: %v", err)
+	}
+	// A two-window offering that covers the rejected one's second window leaves the rejection alone.
+	wide := w.offer("Töpfern", 2, 2, 3, 0, true)
+	if _, err := w.enrol(me, wide, ""); err != nil {
+		t.Fatalf("the covering offering: %v", err)
+	}
+	if n := w.count(`SELECT count(*)::integer FROM enrolments WHERE enrolment_id = $1::uuid AND status = 'REJECTED'`, id); n != 1 {
+		t.Fatal("the rejection was erased")
+	}
+}
+
+// Withdrawing a confirmed place and accepting a pending enrolment at the same time never leaves a free place
+// with someone waitlisted.
+func TestWithdraw_concurrentWithAccept(t *testing.T) {
+	w := decideSite(t, 1)
+	people := w.students(2)
+	if _, err := w.enrol(w.as(people[0]), w.offering, ""); err != nil {
+		t.Fatal(err)
+	}
+	_, closes := w.closes()
+	if err := w.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	// The window is open again for the withdrawal (a reopened window or a draw run early).
+	w.clock.Set(closes.Add(-time.Minute))
+	held := w.id(`SELECT en.enrolment_id::text FROM enrolments en WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED'`, w.offering)
+	late := w.pending(people[1])
+	start := make(chan struct{})
+	errs := make(chan error, 2)
+	go func() {
+		<-start
+		_, err := w.svc.Withdraw(w.as(people[0]), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: held})
+		errs <- err
+	}()
+	go func() {
+		<-start
+		_, err := w.decide(w.coach2(people[1]), late, true, "")
+		errs <- err
+	}()
+	close(start)
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+	confirmed := w.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, w.offering)
+	waitlisted := w.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'`, w.offering)
+	if confirmed != 1 || waitlisted != 0 {
+		t.Fatalf("confirmed %d, waitlisted %d", confirmed, waitlisted)
+	}
+}
+
+// A teacher who is not the coach filters the pending list by a student and sees the rows of her offerings.
+func TestListPendingEnrolments_studentFilterForTheTeacher(t *testing.T) {
+	w := decideSite(t, 0)
+	w.pending(w.studentUser)
+	list, err := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{StudentId: w.student})
+	if err != nil || len(list.Items) != 1 {
+		t.Fatalf("the teacher's student filter: %v %v", list, err)
+	}
+}

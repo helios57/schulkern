@@ -194,7 +194,7 @@ func (s *Service) ListPendingEnrolments(ctx context.Context, req *epochsv1.ListP
 		}
 	}
 	if req.GetStudentId() != "" {
-		if err := coachesStudent(ctx, s.pool, p, now, req.GetStudentId()); err != nil {
+		if err := seesStudent(ctx, s.pool, p, now, req.GetStudentId()); err != nil {
 			return nil, s.done("checking the student", err)
 		}
 	}
@@ -228,6 +228,25 @@ func coachesStudent(ctx context.Context, db catalog.DB, p session.Principal, now
 	}
 	if !p.Roles.Has(authz.RoleSchoolAdmin) && (coach == "" || coach != p.UserID) {
 		return status.Error(codes.PermissionDenied, "student")
+	}
+	return nil
+}
+
+// seesStudent is nil when the caller coaches the student, is the school admin or teaches an offering the student
+// has an enrolment in: the rows the unfiltered list shows her.
+func seesStudent(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student string) error {
+	err := coachesStudent(ctx, db, p, now, student)
+	if status.Code(err) != codes.PermissionDenied {
+		return err
+	}
+	var ok bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		JOIN module_offering_teachers t ON t.offering_id = en.offering_id
+		WHERE pl.student_id = $1::uuid AND t.user_id = $2::uuid)`, student, p.UserID).Scan(&ok); err != nil {
+		return err
+	}
+	if !ok {
+		return err
 	}
 	return nil
 }

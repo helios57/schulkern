@@ -603,7 +603,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		// (UJ-15.S3); any other overlap is the warning CLASH.
 		clash := false
 		for _, m := range active {
-			if remove[m.id] || !m.takes(me) {
+			if remove[m.id] || !m.takes(me) || m.status == Rejected {
 				continue
 			}
 			if !closed && !req.GetTrial() && me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
@@ -709,6 +709,10 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
+		// The offering first, like Enrol and DecideEnrolment, so the promotion below sees what they committed.
+		if err := lockOfferingOf(ctx, tx, req.GetEnrolmentId()); err != nil {
+			return err
+		}
 		var planID, epochID, state, offeringID string
 		err = tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.epoch_id::text, en.status, en.offering_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
@@ -719,6 +723,10 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		}
 		if err != nil {
 			return err
+		}
+		// A rejection stands: withdrawing and enrolling again would get around it.
+		if state == Rejected {
+			return status.Error(codes.FailedPrecondition, "rejected")
 		}
 		e, err := epochOf(ctx, tx, now, epochID)
 		if err != nil {
