@@ -6,8 +6,8 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and slices 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9 and 2C.10 of milestone 2C are built, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
-| **Milestone** | 1D, 2C |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestones 2D–2H follow, and the rest of milestone 1D waits until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»). Phase 0 is accepted and released as `v0.1.9`. |
+| **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Next slice** | 2D.1 ([§1a](#1a-lanes-and-merges)) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10 |
@@ -32,7 +32,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 3. **Just in time:** build or port a piece in the slice that first needs it, never earlier.
 4. **Gates from the first commit:** `ci/gates.sh` is the same locally and in CI ([AGENTS §10](../AGENTS.md)); `main` stays green.
 5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every milestone ends with a roll-out to the test instance and a check by the owner.
-6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first (Phase 2 right after milestone 1C and slice 1D.1; the rest of 1D after milestone 2G, before the surveys of 2H, owner 2026-12-08), then finance and meals (Phase 3, owner 2026-12-08), then payroll (Phase 4, owner 2026-12-08); phases 3–10 depend only on the core and follow the owner's order (Status).
+6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first (Phase 2 right after milestone 1C and slice 1D.1; the rest of 1D postponed until the owner releases it, owner 2026-12-09), then finance and meals (Phase 3, owner 2026-12-08), then payroll (Phase 4, owner 2026-12-08); phases 3–10 depend only on the core and follow the owner's order (Status).
 
 ## Phases
 
@@ -100,7 +100,7 @@ Owner, 2026-12-09: **one slice builds at a time** («stelle auf sequentiell um»
 
 | Milestone | Lane A | Lane B |
 | :--- | :--- | :--- |
-| 1D | 1D.6 → 1D.4 → 1D.5 → 1D.11 (class list, serial letters) → 1D.13 → 1D.14 (sign-in addresses and linked accounts) | 1D.1 → 1D.2 → 1D.3 → 1D.7 → 1D.8 → 1D.12 (chores, passes, checks); 1D.1 is built before 2A, the other 1D slices of both lanes after 2G and before 2H |
+| 1D | 1D.6 → 1D.4 → 1D.5 → 1D.11 (class list, serial letters) → 1D.13 → 1D.14 (sign-in addresses and linked accounts) | 1D.1 → 1D.2 → 1D.3 → 1D.7 → 1D.8 → 1D.12 (chores, passes, checks); 1D.1 is built before 2A, the other 1D slices of both lanes wait until the owner releases them (owner, 2026-12-09) |
 | 2A | 2A.1 → 2A.2 → 2A.7 → 2A.3 → 2A.9 → 2A.11 (epochs, modules, catalog) | 2A.4 → 2A.5 → 2A.6 → 2A.8 → 2A.12 → 2A.10 (offerings) |
 | 2B | 2B.1 → 2B.2 → 2B.3 → 2B.4 → 2B.5 → 2B.8 → 2B.9 (planner, search, enrol) | 2B.6 → 2B.7 (office overview, submit, guardians) |
 | 2C | 2C.1 → 2C.4 → 2C.5 → 2C.10 (coach, family week) | 2C.2 → 2C.3 → 2C.9 (decisions, on behalf) |
