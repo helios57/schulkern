@@ -222,6 +222,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := writeModules(ctx, tx, now); err != nil {
 			return err
 		}
+		if err := writeDemoYear(ctx, tx, now, accounts); err != nil {
+			return fmt.Errorf("school year: %w", err)
+		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
 		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
 			return err

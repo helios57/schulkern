@@ -1,0 +1,204 @@
+package seed_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// yearCounts is what the demo's school year holds, for the comparison of two resets.
+type yearCounts struct {
+	students, modules int
+	released          []int // per epoch number
+	study             []int
+	plans, enrolments int
+}
+
+func resetAt(t *testing.T, pool *pgxpool.Pool, now time.Time) time.Duration {
+	t.Helper()
+	ctx := context.Background()
+	blobs, err := blob.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { blobs.Close() })
+	conn, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, now); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now() //nolint: measuring the reset, not business time
+	if err := seed.Reset(ctx, conn, blobs, now, nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	return time.Since(start)
+}
+
+func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
+	t.Helper()
+	ctx := context.Background()
+	var c yearCounts
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM students), (SELECT count(*) FROM modules),
+		(SELECT count(*) FROM epoch_plans), (SELECT count(*) FROM enrolments)`).Scan(&c.students, &c.modules, &c.plans, &c.enrolments); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `
+		SELECT count(*) FILTER (WHERE o.status = 'RELEASED'), count(*) FILTER (WHERE o.status = 'RELEASED' AND m.kind = 'STUDY_TIME')
+		FROM epochs e LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id LEFT JOIN modules m ON m.module_id = o.module_id
+		GROUP BY e.number ORDER BY e.number`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var all, study int
+		if err := rows.Scan(&all, &study); err != nil {
+			t.Fatal(err)
+		}
+		c.released, c.study = append(c.released, all), append(c.study, study)
+	}
+	return c
+}
+
+func one[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
+	t.Helper()
+	var v T
+	if err := pool.QueryRow(context.Background(), sql, args...).Scan(&v); err != nil {
+		t.Fatalf("%s: %v", sql, err)
+	}
+	return v
+}
+
+// The demo seed holds a school year at the size of a real school (REQ-TECH-QA-011): about 50
+// students, 60 to 80 released offerings per epoch with a study-time offering in every module window,
+// an open enrolment window at the reset instant (an existing one, or the next epoch's moved to it),
+// and the plans of the students with a login. A second reset gives the same.
+func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
+	for name, tc := range map[string]struct {
+		now     time.Time
+		moved   bool // no window is open by itself: the reset opens one
+		running int  // the epoch that runs at the instant (0 for none)
+	}{
+		"inside the window of epoch 2": {time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich), false, 0},
+		"between two windows":          {seed.FixtureStart(), true, 3},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool := testfx.NewPool(t)
+			took := resetAt(t, pool, tc.now)
+			t.Logf("the reset took %s", took)
+			first := countsOf(t, pool)
+			if first.students < 45 || first.students > 60 || len(first.released) != 5 {
+				t.Fatalf("%d students, %d epochs", first.students, len(first.released))
+			}
+			for i, n := range first.released {
+				if n < 60 || n > 80 || first.study[i] != 19 {
+					t.Errorf("epoch %d: %d released offerings, %d of study time", i+1, n, first.study[i])
+				}
+			}
+			t.Logf("offerings per epoch %v, plans %d, enrolments %d", first.released, first.plans, first.enrolments)
+			// Study time in every module window, and several offerings in each.
+			if n := one[int](t, pool, `SELECT count(DISTINCT (o.weekday, o.first_window)) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+				JOIN epochs e ON e.epoch_id = o.epoch_id WHERE m.kind = 'STUDY_TIME' AND e.number = 2`); n != 19 {
+				t.Errorf("study time in %d windows", n)
+			}
+			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday
+				AND w.position BETWEEN o.first_window AND o.last_window JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2
+				WHERE w.kind = 'MODULE' GROUP BY w.weekday, w.position) x`); n < 3 {
+				t.Errorf("a module window has %d offerings", n)
+			}
+			// Variety: no fixed time, an own time, places, rules, topics.
+			for what, sql := range map[string]string{
+				"no fixed time": `weekday IS NULL`, "an own time": `starts_at IS NOT NULL`, "a maximum": `max_participants IS NOT NULL`,
+				"a topic": `topic IS NOT NULL`, "a pass mark": `pass_percent IS NOT NULL`,
+			} {
+				if n := one[int](t, pool, `SELECT count(*) FROM module_offerings WHERE `+sql); n == 0 {
+					t.Errorf("no offering with %s", what)
+				}
+			}
+			for _, kind := range []string{"GRADE_RANGE", "PREREQUISITE", "AGREEMENT"} {
+				if n := one[int](t, pool, `SELECT count(*) FROM module_rules WHERE kind = $1`, kind); n == 0 {
+					t.Errorf("no %s rule", kind)
+				}
+			}
+			// One window is open at the instant; it is the moved one when none was.
+			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE enrolment_window @> $1::timestamptz`, tc.now); n != 1 {
+				t.Fatalf("%d windows are open", n)
+			}
+			if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.draw' AND payload IS NOT NULL
+				AND run_at >= $1`, tc.now); n == 0 {
+				t.Errorf("no draw job for the open window")
+			}
+			// The students with a login: 12 to 14 enrolments in the open epoch, the demo student's a draft.
+			rows, err := pool.Query(context.Background(), `
+				SELECT s.last_name || ' ' || s.first_name, u.email, p.state, count(en.*) FILTER (WHERE en.status <> 'CANCELLED')
+				FROM students s JOIN users u ON u.user_id = s.user_id
+				JOIN epochs e ON e.enrolment_window @> $1::timestamptz
+				LEFT JOIN epoch_plans p ON p.student_id = s.student_id AND p.epoch_id = e.epoch_id
+				LEFT JOIN enrolments en ON en.plan_id = p.plan_id
+				GROUP BY s.student_id, u.email, p.state, s.last_name, s.first_name`, tc.now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			logins := 0
+			for rows.Next() {
+				var name, email string
+				var state *string
+				var n int
+				if err := rows.Scan(&name, &email, &state, &n); err != nil {
+					t.Fatal(err)
+				}
+				logins++
+				if email == seed.Nora.Email {
+					if state == nil || *state != "DRAFT" || n < 1 || n > 6 {
+						t.Errorf("the demo student has a %v plan with %d enrolments", state, n)
+					}
+				} else if n < 12 || n > 14 {
+					t.Errorf("%s has %d enrolments", name, n)
+				}
+			}
+			rows.Close()
+			if logins < 20 {
+				t.Errorf("%d students with a login", logins)
+			}
+			if tc.running > 0 {
+				if n := one[int](t, pool, `SELECT count(*) FROM epoch_plans p JOIN epochs e ON e.epoch_id = p.epoch_id WHERE e.number = $1 AND p.state = 'CONFIRMED'`,
+					tc.running); n != logins {
+					t.Errorf("%d confirmed plans of the running epoch, %d students with a login", n, logins)
+				}
+			}
+			// The reset tells nobody: no notice and no email of the plans it wrote stays queued.
+			if n := one[int](t, pool, `SELECT (SELECT count(*) FROM notifications WHERE kind LIKE 'epochs.%')
+				+ (SELECT count(*) FROM background_jobs WHERE position('epochs.' in encode(payload, 'escape')) > 0 AND kind = 'notify.notice_email')`); n != 0 {
+				t.Errorf("%d notices or emails of the seeded plans are left", n)
+			}
+			// A second reset gives the same.
+			resetAt(t, pool, tc.now)
+			if second := countsOf(t, pool); !sameCounts(first, second) {
+				t.Errorf("the second reset gave %+v, the first %+v", second, first)
+			}
+		})
+	}
+}
+
+func sameCounts(a, b yearCounts) bool {
+	if a.students != b.students || a.modules != b.modules || a.plans != b.plans || a.enrolments != b.enrolments || len(a.released) != len(b.released) {
+		return false
+	}
+	for i := range a.released {
+		if a.released[i] != b.released[i] || a.study[i] != b.study[i] {
+			return false
+		}
+	}
+	return true
+}
