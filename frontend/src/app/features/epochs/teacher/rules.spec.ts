@@ -26,10 +26,11 @@ const mod = (id: string, requires: string[]): Module =>
   }) as unknown as Module;
 
 describe('the rules of a module', () => {
-  it('keeps a grade range inside the grades and from at most to', () => {
-    expect(gradeRule(10, 11)).toMatchObject({ gradeFrom: 10, gradeTo: 11 });
-    expect(gradeRule(11, 9)).toMatchObject({ gradeFrom: 11, gradeTo: 11 });
-    expect(gradeRule(0, 40)).toMatchObject({ gradeFrom: 3, gradeTo: 11 });
+  it('keeps a grade range inside the grades, from at most to, open ends open', () => {
+    expect(gradeRule(10, 11)).toMatchObject({ gradeFrom: 10, gradeTo: 12 });
+    expect(gradeRule(11, 9)).toMatchObject({ gradeFrom: 11, gradeTo: 12 });
+    expect(gradeRule(0, 40)).toMatchObject({ gradeFrom: 0, gradeTo: 12 });
+    expect(gradeRule(5, 8)).toMatchObject({ gradeFrom: 5, gradeTo: 8 });
     expect(agreementRule().kind).toBe(RuleKind.RULE_KIND_AGREEMENT);
   });
 

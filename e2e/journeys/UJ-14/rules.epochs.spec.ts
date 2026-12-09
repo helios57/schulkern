@@ -83,7 +83,7 @@ test.describe('UJ-14 rules of a module', () => {
       await expect(card.getByTestId('modules.card.rules.count')).toHaveText('1 Regel:');
       await expect(card.getByTestId('modules.card.rules.text')).toHaveText('Ab OS 8');
       const saved = (await mine(rpc)).find((x) => x.id === m.id)!;
-      expect(saved.rules.map((r) => [r.gradeFrom, r.gradeTo])).toEqual([[10, 11]]);
+      expect(saved.rules.map((r) => [r.gradeFrom, r.gradeTo])).toEqual([[10, 12]]);
 
       // A second grade rule replaces the first.
       await card.getByTestId('modules.card.edit').click();
@@ -95,7 +95,7 @@ test.describe('UJ-14 rules of a module', () => {
       await page.getByTestId('moduleEdit.save').click();
       await expect(page.getByTestId('moduleEdit.status')).toHaveText('Gespeichert.');
       const replaced = (await mine(rpc)).find((x) => x.id === m.id)!;
-      expect(replaced.rules.map((r) => [r.gradeFrom, r.gradeTo])).toEqual([[9, 11]]);
+      expect(replaced.rules.map((r) => [r.gradeFrom, r.gradeTo])).toEqual([[9, 12]]);
       await shot('UJ-14.S3', 'ModuleEdit');
     } finally {
       rpc.close();

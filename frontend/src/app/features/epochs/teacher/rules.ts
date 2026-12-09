@@ -7,13 +7,14 @@ export const RULE_GRADES: readonly number[] = [3, 4, 5, 6, 7, 8, 9, 10, 11];
 const FIRST = RULE_GRADES[0];
 const LAST = RULE_GRADES[RULE_GRADES.length - 1];
 
-/** A rule of the kind with its fields (grades are HarmoS numbers). */
+/** A grade rule (HarmoS numbers); an open end covers playgroup (0) or the 10th year (12). */
 export function gradeRule(from: number, to: number): ModuleRule {
   const a = Math.min(Math.max(from, FIRST), LAST);
+  const b = Math.max(a, Math.min(to, LAST));
   return {
     kind: RuleKind.RULE_KIND_GRADE_RANGE,
-    gradeFrom: a,
-    gradeTo: Math.max(a, Math.min(to, LAST)),
+    gradeFrom: a === FIRST ? 0 : a,
+    gradeTo: b === LAST ? 12 : b,
     requiredModuleId: '',
     requiredModuleTitle: '',
     requiredModuleCode: '',
