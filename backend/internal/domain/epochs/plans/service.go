@@ -273,7 +273,7 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	out := &epochsv1.GetWeekGridResponse{StudentId: student, Epoch: catalog.EpochProto(e, now)}
+	out := &epochsv1.GetWeekGridResponse{StudentId: student, Epoch: catalog.EpochProto(e, now), Now: now.In(clock.Zurich).Format("15:04")}
 	if out.Windows, err = windowsOf(ctx, s.pool); err != nil {
 		return nil, s.done("listing the windows", err)
 	}
@@ -424,7 +424,7 @@ func planOf(ctx context.Context, db interface {
 			return nil, err
 		}
 		plan.TargetMinTenths, plan.TargetMaxTenths = int32(lo), int32(hi)
-		return plan, nil
+		return plan, withSelfModules(ctx, db, plan)
 	case err != nil:
 		return nil, err
 	}
@@ -483,7 +483,7 @@ func planOf(ctx context.Context, db interface {
 	for _, t := range tenths {
 		plan.TotalTenths += int32(t)
 	}
-	return plan, nil
+	return plan, withSelfModules(ctx, db, plan)
 }
 
 // newBand is the band of a plan that is made now: the one of the student's latest plan, else the
@@ -751,6 +751,12 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			}
 			clash = true
 		}
+		// An approved self module holds its window like any other choice (UJ-15.S21).
+		busy, err := selfBusy(ctx, tx, planID)
+		if err != nil {
+			return err
+		}
+		clash = clash || slices.ContainsFunc(busy, me.takes)
 		rules, err := rulesFor(ctx, tx, student, moduleID, e, catalog.Day(now))
 		if err != nil {
 			return err

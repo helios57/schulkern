@@ -9,6 +9,7 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Epoch } from "./catalog";
 import { Offering } from "./offerings";
 import { EnrolmentStatus, enrolmentStatusFromJSON, enrolmentStatusToJSON, GridWindow, PendingEnrolment } from "./plans";
+import { PendingSelfModule } from "./self_modules";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -45,6 +46,8 @@ export interface GetTeacherWeekResponse {
   plansToConfirm: PlanToConfirm[];
   /** The enrolments waiting for her decision (as a teacher of the offering and as the student's coach). */
   pending: PendingEnrolment[];
+  /** The self-module proposals of her coachees waiting for her decision (slice 2D.1; UJ-02.S3); the school admin: all. */
+  selfModules: PendingSelfModule[];
 }
 
 export interface GetTeacherOfferingRequest {
@@ -231,7 +234,15 @@ export const PlanToConfirm: MessageFns<PlanToConfirm> = {
 };
 
 function createBaseGetTeacherWeekResponse(): GetTeacherWeekResponse {
-  return { epoch: undefined, windows: [], offerings: [], coachees: 0, plansToConfirm: [], pending: [] };
+  return {
+    epoch: undefined,
+    windows: [],
+    offerings: [],
+    coachees: 0,
+    plansToConfirm: [],
+    pending: [],
+    selfModules: [],
+  };
 }
 
 export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
@@ -253,6 +264,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     }
     for (const v of message.pending) {
       PendingEnrolment.encode(v!, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.selfModules) {
+      PendingSelfModule.encode(v!, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -318,6 +332,14 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
             message.pending.push(PendingEnrolment.decode(reader, reader.uint32()));
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.selfModules.push(PendingSelfModule.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -346,6 +368,11 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
       pending: globalThis.Array.isArray(object?.pending)
         ? object.pending.map((e: any) => PendingEnrolment.fromJSON(e))
         : [],
+      selfModules: globalThis.Array.isArray(object?.selfModules)
+        ? object.selfModules.map((e: any) => PendingSelfModule.fromJSON(e))
+        : globalThis.Array.isArray(object?.self_modules)
+        ? object.self_modules.map((e: any) => PendingSelfModule.fromJSON(e))
+        : [],
     };
   },
 
@@ -369,6 +396,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     if (message.pending?.length) {
       obj.pending = message.pending.map((e) => PendingEnrolment.toJSON(e));
     }
+    if (message.selfModules?.length) {
+      obj.selfModules = message.selfModules.map((e) => PendingSelfModule.toJSON(e));
+    }
     return obj;
   },
 
@@ -383,6 +413,7 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     message.coachees = object.coachees ?? 0;
     message.plansToConfirm = object.plansToConfirm?.map((e) => PlanToConfirm.fromPartial(e)) || [];
     message.pending = object.pending?.map((e) => PendingEnrolment.fromPartial(e)) || [];
+    message.selfModules = object.selfModules?.map((e) => PendingSelfModule.fromPartial(e)) || [];
     return message;
   },
 };

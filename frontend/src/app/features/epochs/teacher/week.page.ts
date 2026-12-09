@@ -64,11 +64,12 @@ export class TeacherWeekPage {
   });
   /** *Zu erledigen*: the plans to confirm and the enrolments waiting for a decision. */
   protected readonly todos = computed(() => {
-    const out: { key: string; n: number; title: string; sub: string; link: string }[] = [];
+    const out: { key: string; e2e: string; n: number; title: string; sub: string; link: string }[] = [];
     const plans = this.week()?.plansToConfirm ?? [];
     if (plans.length > 0)
       out.push({
         key: 'plans',
+        e2e: 'plans',
         n: plans.length,
         title: this.i18n.t(plans.length === 1 ? 'epochs.week.todo.plans.one' : 'epochs.week.todo.plans.many', {
           n: plans.length,
@@ -80,12 +81,27 @@ export class TeacherWeekPage {
     if (waiting > 0)
       out.push({
         key: 'decisions',
+        e2e: 'decisions',
         n: waiting,
         title: this.i18n.t(waiting === 1 ? 'epochs.week.todo.decisions.one' : 'epochs.week.todo.decisions.many', {
           n: waiting,
         }),
         sub: '',
         link: '',
+      });
+    // A self-module proposal waits for the coach (slice 2D.1; UJ-02.S3): one row for each, with the way to its review.
+    for (const p of this.week()?.selfModules ?? [])
+      out.push({
+        key: `self-${p.selfModule?.id}`,
+        e2e: 'self',
+        n: 1,
+        title: this.i18n.t('epochs.week.todo.self'),
+        sub: [
+          p.studentName,
+          p.selfModule?.fields?.title ?? '',
+          this.i18n.t('plan.ws', { n: tenths(p.selfModule?.fields?.workloadTenths ?? 0, this.decimal()) }),
+        ].join(' · '),
+        link: `/coachees/self-modules/${p.selfModule?.id}`,
       });
     return out;
   });

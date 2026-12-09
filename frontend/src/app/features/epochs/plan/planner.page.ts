@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Enrolment, EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -15,6 +16,7 @@ import { EnrolSheet } from './enrol-sheet';
 import { warningLines } from './warnings';
 import { Cell, PlanModel, WEEKDAYS, isOwnTime, offeringTitle, tenths, trialChip, weekdayOf } from './plan';
 import { PlanApi } from './plan.api';
+import { stateKey } from './self-module';
 import { UndoToast } from './undo-toast';
 
 /** The long names of the weekdays 1–5. */
@@ -99,6 +101,7 @@ export class PlannerPage {
       : '',
   );
   protected readonly state = PlanState;
+  protected readonly selfApproved = SelfModuleState.SELF_MODULE_STATE_APPROVED;
 
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
   /** Choosing is possible: the enrolment window of the epoch is open and the plan is the caller's to change. */
@@ -328,7 +331,7 @@ export class PlannerPage {
       on,
       chip: this.chipOf(held?.enrolment, !!waiting, o),
       waitlist: on ? cell.waiting.map((w) => offeringTitle(w.offering)).join(', ') : '',
-      doubled: on && cell.held.length > 1,
+      doubled: on && cell.held.length + cell.selfs.length > 1,
       entered: held?.enrolment.enteredByName
         ? this.i18n.t('plan.enteredBy', { name: held.enrolment.enteredByName })
         : '',
@@ -370,8 +373,9 @@ export class PlannerPage {
     if (!this.canPick() || this.busy()) return;
     const own = cell.held.find((h) => h.offering.id === o.id);
     if (own) return this.drop([own]);
-    if (cell.held.length > 1) {
-      this.sheet.set({ offering: o, lines: [this.clashLine(cell.held)], replace: '' });
+    // An approved self module holds its window too (UJ-15.S21): the pick replaces neither.
+    if (cell.held.length > 1 || cell.selfs.length > 0) {
+      this.sheet.set({ offering: o, lines: [this.clashLine(cell.held, cell.selfs)], replace: '' });
       return;
     }
     // An own time can overlap choices of other windows the swap does not free: warn before the tap (UJ-15.E20).
@@ -414,15 +418,25 @@ export class PlannerPage {
   }
 
   /** "Zeitfenster schon belegt: Schulgarten (Do 13:30–14:30), …": the choices a pick would clash with. */
-  private clashLine(held: Cell['held']): string {
-    const items = held.map((h) =>
-      this.i18n.t('plan.clash.item', {
-        title: offeringTitle(h.offering),
-        day: this.i18n.t(DAYS[(h.offering.fields?.weekday ?? 1) - 1]),
-        start: h.offering.startsAt,
-        end: h.offering.endsAt,
-      }),
-    );
+  private clashLine(held: Cell['held'], selfs: readonly SelfModule[] = []): string {
+    const items = [
+      ...held.map((h) =>
+        this.i18n.t('plan.clash.item', {
+          title: offeringTitle(h.offering),
+          day: this.i18n.t(DAYS[(h.offering.fields?.weekday ?? 1) - 1]),
+          start: h.offering.startsAt,
+          end: h.offering.endsAt,
+        }),
+      ),
+      ...selfs.map((m) =>
+        this.i18n.t('plan.clash.item', {
+          title: m.fields?.title ?? '',
+          day: this.i18n.t(DAYS[(m.fields?.weekday ?? 1) - 1]),
+          start: m.startsAt,
+          end: m.endsAt,
+        }),
+      ),
+    ];
     return `${this.i18n.t('plan.search.clash')} ${items.join(', ')}`;
   }
 
@@ -453,6 +467,21 @@ export class PlannerPage {
   protected title(o: Offering): string {
     return offeringTitle(o);
   }
+
+  /** "Selbstmodul · 2 WS": the line of a self module in its window or under *Ohne feste Zeit*. */
+  protected selfMeta(m: SelfModule): string {
+    const ws = this.i18n.t('plan.ws', { n: tenths(m.fields?.workloadTenths ?? 0, this.decimal()) });
+    return [this.i18n.t('plan.self.tag'), ws, ...(m.fields?.weekday ? [m.startsAt + '–' + m.endsAt] : [])].join(' · ');
+  }
+
+  /** The state of a self module that does not count yet (*Vorgeschlagen*, *Überarbeitung verlangt*), else its approval. */
+  protected selfState(m: SelfModule): string {
+    return this.i18n.t(stateKey(m));
+  }
+
+  /** The caller may propose a self module: the student, or a guardian for a child without a login. */
+  protected readonly canPropose = computed(() => this.canAct() && !this.behalfName());
+  protected readonly proposeParams = computed(() => (this.api.child() ? { student: this.api.child() } : null));
 
   /** *Frei lassen*: removes the choices of the cell. */
   protected async free(cell: Cell): Promise<void> {

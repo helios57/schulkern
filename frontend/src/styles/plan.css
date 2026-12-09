@@ -457,6 +457,10 @@
   gap: 8px;
 }
 
+.sk-pl-nofixed .sk-row {
+  flex-wrap: wrap;
+}
+
 .sk-oi-alt {
   margin: 0;
   min-width: 0;
@@ -502,4 +506,104 @@
   .sk-wk-cell {
     grid-row: var(--r) / span var(--s, 1);
   }
+}
+
+/* The self module (slice 2D.1, boards SelfModule and SelfModuleReview): the form or the proposal beside the
+   figures of the plan; the weekly hours as buttons, the windows as radio buttons. */
+.sk-sm-main {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-sm-aside {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-sm-steps {
+  max-width: 640px;
+}
+
+.sk-sm-text {
+  min-height: 88px;
+  field-sizing: content;
+}
+
+.sk-sm-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-sm-fieldset legend {
+  padding: 0;
+}
+
+.sk-sm-ws {
+  display: flex;
+}
+
+.sk-sm-comment {
+  min-height: 88px;
+}
+
+.sk-sm-quote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-sm-ok {
+  background: var(--sk-ok-soft);
+  border-color: transparent;
+  color: var(--sk-ok);
+}
+
+.sk-sm-hours {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.sk-sm-hours-num {
+  font-size: var(--sk-fs-xl);
+  font-weight: 700;
+}
+
+.sk-sm-effect {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-sm-effect-line {
+  display: flex;
+  gap: 8px;
+}
+
+.sk-sm-other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sk-pl-self {
+  background: var(--sk-sunken);
+}
+
+.sk-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

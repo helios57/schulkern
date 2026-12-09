@@ -237,7 +237,10 @@ export class CoachPage {
 
   /** "Lesetagebuch (1 WS), …": the choices without a fixed time. */
   protected nofixed(m: PlanModel): string {
-    return m.noFixedTime.map((n) => offeringTitle(n.offering)).join(', ');
+    return [
+      ...m.noFixedTime.map((n) => offeringTitle(n.offering)),
+      ...m.selfNoFixed.map((s) => s.fields?.title ?? ''),
+    ].join(', ');
   }
 
   protected setReason(e: Event): void {

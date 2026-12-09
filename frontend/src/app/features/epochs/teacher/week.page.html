@@ -19,7 +19,7 @@
     <h2 class="sk-h3" id="tw-todo">{{ i18n.t('epochs.week.todo') }}</h2>
     @for (t of todos(); track t.key) {
       @if (t.link) {
-        <a class="sk-tk-todo" [routerLink]="t.link" [attr.data-e2e]="`week.todo.${t.key}`">
+        <a class="sk-tk-todo" [routerLink]="t.link" [attr.data-e2e]="`week.todo.${t.e2e}`">
           <span class="sk-chip sk-chip--primary sk-num" data-e2e="week.todo.n">{{ t.n }}</span>
           <span class="sk-tk-todo-text">
             <span class="sk-strong" data-e2e="week.todo.title">{{ t.title }}</span>
@@ -29,7 +29,7 @@
           </span>
         </a>
       } @else {
-        <div class="sk-tk-todo" [attr.data-e2e]="`week.todo.${t.key}`">
+        <div class="sk-tk-todo" [attr.data-e2e]="`week.todo.${t.e2e}`">
           <span class="sk-chip sk-chip--primary sk-num" data-e2e="week.todo.n">{{ t.n }}</span>
           <span class="sk-tk-todo-text"
             ><span class="sk-strong" data-e2e="week.todo.title">{{ t.title }}</span></span

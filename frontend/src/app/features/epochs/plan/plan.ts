@@ -6,6 +6,7 @@ import {
   Plan,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n } from '../../../core/i18n/i18n';
 
@@ -21,6 +22,8 @@ export interface Cell {
   held: readonly { offering: Offering; enrolment: Enrolment }[];
   /** Waitlisted enrolments of a window another choice holds: the student waits there and sits in the other (UJ-02.S16). */
   waiting: readonly { offering: Offering; enrolment: Enrolment }[];
+  /** The approved self modules that hold this window (slice 2D.1; UJ-15.S21): they clash with a pick like any choice. */
+  selfs: readonly SelfModule[];
   /** The choice started in an earlier window and covers this one. */
   covered: boolean;
 }
@@ -97,11 +100,32 @@ export class PlanModel {
           enrolment: held[0]?.enrolment,
           held,
           waiting,
+          selfs: this.selfModules.filter((m) => m.fields?.weekday === weekday && m.fields.window === window.position),
           covered:
             held.length > 0 &&
             held.every((h) => !isOwnTime(h.offering) && (h.offering.fields?.firstWindow ?? 0) < window.position),
         };
       });
+  }
+
+  /** The self modules that count: the approved ones (slice 2D.1). */
+  get selfModules(): SelfModule[] {
+    return this.plan.selfModules.filter((m) => m.state === SelfModuleState.SELF_MODULE_STATE_APPROVED);
+  }
+
+  /** The approved self modules without a window (*Ohne feste Zeit*). */
+  get selfNoFixed(): SelfModule[] {
+    return this.selfModules.filter((m) => !m.fields?.weekday);
+  }
+
+  /** The self modules the cells do not show: the approved ones without a window, then those that do not count yet. */
+  get selfOutside(): SelfModule[] {
+    return [...this.selfNoFixed, ...this.selfPending];
+  }
+
+  /** The self modules that do not count yet: proposed, or sent back for a revision. */
+  get selfPending(): SelfModule[] {
+    return this.plan.selfModules.filter((m) => m.state !== SelfModuleState.SELF_MODULE_STATE_APPROVED);
   }
 
   /** The choices of the plan without a fixed time (*Ohne feste Zeit*). */
@@ -118,17 +142,19 @@ export class PlanModel {
     return `${cells.filter((c) => c.chosen).length}/${cells.length}`;
   }
 
-  /** The modules of the plan that count: not *Lernzeit*. */
+  /** The modules of the plan that count: not *Lernzeit*; an approved self module counts as one. */
   get modules(): number {
-    return this.plan.enrolments.filter((e) => {
-      const kind = this.byId.get(e.offeringId)?.moduleKind;
-      return (
-        kind !== undefined &&
-        kind !== ModuleKind.MODULE_KIND_STUDY_TIME &&
-        !e.trial &&
-        e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED
-      );
-    }).length;
+    return (
+      this.plan.enrolments.filter((e) => {
+        const kind = this.byId.get(e.offeringId)?.moduleKind;
+        return (
+          kind !== undefined &&
+          kind !== ModuleKind.MODULE_KIND_STUDY_TIME &&
+          !e.trial &&
+          e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED
+        );
+      }).length + this.selfModules.length
+    );
   }
 
   /** Places asked for in limited offerings, which wait for the draw. */

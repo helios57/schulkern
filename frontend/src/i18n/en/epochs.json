@@ -268,6 +268,7 @@
   "week.todo.plans.many": "{n} plans to confirm",
   "week.todo.decisions.one": "1 enrolment waits for a decision",
   "week.todo.decisions.many": "{n} enrolments wait for a decision",
+  "week.todo.self": "Review self module proposal",
   "week.timetable": "Timetable by time window",
   "week.mine": "My offerings",
   "week.mine.none": "You have no offerings in this epoch.",

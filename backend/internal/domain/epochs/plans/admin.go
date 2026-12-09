@@ -479,7 +479,11 @@ func clashes(ctx context.Context, tx pgx.Tx, planID, offeringID string) (bool, e
 	if err != nil {
 		return false, err
 	}
-	return slices.ContainsFunc(active, func(m choice) bool {
+	busy, err := selfBusy(ctx, tx, planID)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(busy, me.takes) || slices.ContainsFunc(active, func(m choice) bool {
 		return m.offeringID != offeringID && m.takes(me) && (m.status == Pending || m.status == Requested || m.status == Confirmed)
 	}), nil
 }

@@ -162,6 +162,26 @@
         [attr.data-window]="x.cell.window.position"
       >
         <div class="sk-xs sk-muted sk-num sk-pl-time">{{ x.cell.window.startsAt }}–{{ x.cell.window.endsAt }}</div>
+        @for (m of x.cell.selfs; track m.id) {
+          <div class="sk-row sk-pl-self" data-e2e="plan.self" [attr.data-self]="m.id">
+            <span class="sk-pl-text">
+              <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.self.title">{{ m.fields?.title }}</span>
+              <span class="sk-xs sk-muted" data-e2e="plan.self.meta">{{ selfMeta(m) }}</span>
+              @if (x.cell.held.length + $count > 1) {
+                <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.self.doubled"
+                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled') }}</span
+                >
+              }
+            </span>
+            <a
+              [routerLink]="['/plan/self-module', m.id]"
+              class="sk-btn sk-btn--ghost sk-btn--icon sk-pl-info"
+              [attr.aria-label]="i18n.t('plan.self.title.new')"
+              data-e2e="plan.self.open"
+              ><sk-icon name="info"
+            /></a>
+          </div>
+        }
         @if (x.cell.window.fixed) {
           <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="plan.fixed">
             {{ x.cell.window.label }}<span class="sk-pl-light">{{ i18n.t('plan.fixed') }}</span>
@@ -262,22 +282,38 @@
     }
   </section>
 
-  @if (m.noFixedTime.length > 0) {
-    <section class="sk-card sk-pl-nofixed" [attr.aria-label]="i18n.t('plan.nofixed.title')" data-e2e="plan.nofixed">
-      <h2 class="sk-h3">{{ i18n.t('plan.nofixed.title') }}</h2>
-      @for (n of m.noFixedTime; track n.enrolment.id) {
-        <div class="sk-row" data-e2e="plan.nofixed.item">
-          <span class="sk-strong" lang="de" data-e2e="plan.nofixed.title">{{ title(n.offering) }}</span>
-          <span class="sk-xs sk-muted sk-num" data-e2e="plan.nofixed.ws">{{ wsOf(n.offering) }}</span>
-          @if (nofixedChip(n.enrolment); as chip) {
-            <span skChip [tone]="chip.tone" data-e2e="plan.nofixed.chip"
-              ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(chip.key) }}</span
-            >
-          }
-        </div>
-      }
-    </section>
-  }
+  <section class="sk-card sk-pl-nofixed" [attr.aria-label]="i18n.t('plan.nofixed.title')" data-e2e="plan.nofixed">
+    <h2 class="sk-h3">{{ i18n.t('plan.nofixed.title') }}</h2>
+    @for (n of m.noFixedTime; track n.enrolment.id) {
+      <div class="sk-row" data-e2e="plan.nofixed.item">
+        <span class="sk-strong" lang="de" data-e2e="plan.nofixed.title">{{ title(n.offering) }}</span>
+        <span class="sk-xs sk-muted sk-num" data-e2e="plan.nofixed.ws">{{ wsOf(n.offering) }}</span>
+        @if (nofixedChip(n.enrolment); as chip) {
+          <span skChip [tone]="chip.tone" data-e2e="plan.nofixed.chip"
+            ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(chip.key) }}</span
+          >
+        }
+      </div>
+    }
+    @for (s of m.selfOutside; track s.id) {
+      <div class="sk-row" data-e2e="plan.self.nofixed">
+        <a [routerLink]="['/plan/self-module', s.id]" class="sk-strong" lang="de" data-e2e="plan.self.nofixed.title">{{
+          s.fields?.title
+        }}</a>
+        <span class="sk-xs sk-muted sk-num" data-e2e="plan.self.nofixed.meta">{{ selfMeta(s) }}</span>
+        <span skChip [tone]="s.state === selfApproved ? 'ok' : 'warn'" data-e2e="plan.self.nofixed.chip"
+          ><sk-icon [name]="s.state === selfApproved ? 'check' : 'clock'" />{{ selfState(s) }}</span
+        >
+      </div>
+    }
+    @if (canPropose()) {
+      <div class="sk-actions">
+        <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
+          i18n.t('plan.self.propose')
+        }}</a>
+      </div>
+    }
+  </section>
 
   @if (sheet(); as pending) {
     <sk-enrol-sheet

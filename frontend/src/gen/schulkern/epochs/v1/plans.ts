@@ -10,6 +10,7 @@ import { LocalDate } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
 import { Offering, ProgrammeWeek } from "./offerings";
+import { SelfModule } from "./self_modules";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -183,6 +184,12 @@ export interface GetWeekGridResponse {
    * takes the running one and offers the others to look at.
    */
   epochs: Epoch[];
+  /**
+   * The time of day on the server's clock ("HH:MM", Europe/Zurich) when the grid was read: *Als Nächstes* of
+   * *Meine Woche* lists the modules of today that have not started yet (slice 2D.1; UJ-15.S16). Only
+   * GetWeekGrid sets it.
+   */
+  now: string;
 }
 
 /** An active enrolment of the plan (a cancelled one is not listed). */
@@ -235,7 +242,7 @@ export interface Plan {
   /** The target band in tenths of a WS (22–24 WS is 220 and 240). */
   targetMinTenths: number;
   targetMaxTenths: number;
-  /** The sum of the weekly hours of the confirmed and requested enrolments, in tenths. */
+  /** The sum of the weekly hours of the confirmed and requested enrolments and the approved self modules, in tenths. */
   totalTenths: number;
   enrolments: Enrolment[];
   /** The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED. */
@@ -253,6 +260,11 @@ export interface Plan {
    * offering shows the decision.
    */
   rejected: Enrolment[];
+  /**
+   * The self modules of the student in this epoch (slice 2D.1; UJ-02.S3, UJ-15.S21): every state is listed;
+   * only the APPROVED ones count in total_tenths and occupy their window.
+   */
+  selfModules: SelfModule[];
 }
 
 export interface GetPlanRequest {
@@ -821,7 +833,7 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
 };
 
 function createBaseGetWeekGridResponse(): GetWeekGridResponse {
-  return { studentId: "", epoch: undefined, windows: [], offerings: [], epochs: [] };
+  return { studentId: "", epoch: undefined, windows: [], offerings: [], epochs: [], now: "" };
 }
 
 export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
@@ -840,6 +852,9 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     }
     for (const v of message.epochs) {
       Epoch.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.now !== "") {
+      writer.uint32(50).string(message.now);
     }
     return writer;
   },
@@ -897,6 +912,14 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
             message.epochs.push(Epoch.decode(reader, reader.uint32()));
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.now = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -922,6 +945,7 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
         ? object.offerings.map((e: any) => Offering.fromJSON(e))
         : [],
       epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => Epoch.fromJSON(e)) : [],
+      now: isSet(object.now) ? globalThis.String(object.now) : "",
     };
   },
 
@@ -942,6 +966,9 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     if (message.epochs?.length) {
       obj.epochs = message.epochs.map((e) => Epoch.toJSON(e));
     }
+    if (message.now !== "") {
+      obj.now = message.now;
+    }
     return obj;
   },
 
@@ -955,6 +982,7 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     message.windows = object.windows?.map((e) => GridWindow.fromPartial(e)) || [];
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
     message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
+    message.now = object.now ?? "";
     return message;
   },
 };
@@ -1283,6 +1311,7 @@ function createBasePlan(): Plan {
     override: false,
     returnedByName: "",
     rejected: [],
+    selfModules: [],
   };
 }
 
@@ -1332,6 +1361,9 @@ export const Plan: MessageFns<Plan> = {
     }
     for (const v of message.rejected) {
       Enrolment.encode(v!, writer.uint32(122).fork()).join();
+    }
+    for (const v of message.selfModules) {
+      SelfModule.encode(v!, writer.uint32(130).fork()).join();
     }
     return writer;
   },
@@ -1469,6 +1501,14 @@ export const Plan: MessageFns<Plan> = {
             message.rejected.push(Enrolment.decode(reader, reader.uint32()));
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.selfModules.push(SelfModule.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1538,6 +1578,11 @@ export const Plan: MessageFns<Plan> = {
       rejected: globalThis.Array.isArray(object?.rejected)
         ? object.rejected.map((e: any) => Enrolment.fromJSON(e))
         : [],
+      selfModules: globalThis.Array.isArray(object?.selfModules)
+        ? object.selfModules.map((e: any) => SelfModule.fromJSON(e))
+        : globalThis.Array.isArray(object?.self_modules)
+        ? object.self_modules.map((e: any) => SelfModule.fromJSON(e))
+        : [],
     };
   },
 
@@ -1588,6 +1633,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.rejected?.length) {
       obj.rejected = message.rejected.map((e) => Enrolment.toJSON(e));
     }
+    if (message.selfModules?.length) {
+      obj.selfModules = message.selfModules.map((e) => SelfModule.toJSON(e));
+    }
     return obj;
   },
 
@@ -1613,6 +1661,7 @@ export const Plan: MessageFns<Plan> = {
     message.override = object.override ?? false;
     message.returnedByName = object.returnedByName ?? "";
     message.rejected = object.rejected?.map((e) => Enrolment.fromPartial(e)) || [];
+    message.selfModules = object.selfModules?.map((e) => SelfModule.fromPartial(e)) || [];
     return message;
   },
 };

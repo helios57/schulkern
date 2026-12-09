@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -80,6 +81,11 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 				clash = true
 			}
 		}
+		busy, err := selfBusy(ctx, tx, planID)
+		if err != nil {
+			return err
+		}
+		clash = clash || slices.ContainsFunc(busy, me.takes)
 		rules, err := rulesFor(ctx, tx, student, moduleID, e, catalog.Day(now))
 		if err != nil {
 			return err

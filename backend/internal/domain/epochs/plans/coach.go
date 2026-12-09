@@ -115,7 +115,9 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name, coalesce(pl.state, 'DRAFT'),
 		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')), 0)::integer,
 		       coalesce((SELECT sum((o.workload_ws * 10)::integer) FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
-		                 WHERE en.plan_id = pl.plan_id AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial), 0)::integer,
+		                 WHERE en.plan_id = pl.plan_id AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial), 0)::integer
+		       + coalesce((SELECT sum((sm.workload_ws * 10)::integer) FROM self_modules sm
+		                   WHERE sm.student_id = st.student_id AND sm.epoch_id = $2::uuid AND sm.state = 'APPROVED'), 0)::integer,
 		       pl.target_min_ws * 10, pl.target_max_ws * 10, coalesce(pl.returned_at IS NOT NULL AND pl.state = 'DRAFT', false),
 		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status = 'PENDING'), 0)::integer,
 		       coalesce(pl.override_reason IS NOT NULL, false)

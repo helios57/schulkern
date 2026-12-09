@@ -73,7 +73,7 @@ describe('the standing of a plan (UJ-16.S4, E4)', () => {
       ],
       offerings: [],
     } as unknown as GetWeekGridResponse;
-    const model = new PlanModel(grid, { enrolments: [] } as unknown as Plan);
+    const model = new PlanModel(grid, { enrolments: [], selfModules: [] } as unknown as Plan);
     expect(freeWindows(model, (d) => `T${d}`)).toEqual(['T1 08:30', 'T1 09:45']);
   });
 });

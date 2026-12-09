@@ -1,0 +1,246 @@
+<div>
+  <a routerLink="/plan" class="sk-btn sk-btn--ghost sk-btn--flush" data-e2e="self.back"
+    ><sk-icon name="back" />{{ i18n.t('plan.self.back') }}</a
+  >
+</div>
+
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="self.over">{{ over() }}</div>
+    <h1 class="sk-h1" data-e2e="self.title">{{ heading() }}</h1>
+    <div class="sk-cluster">
+      @switch (stage()) {
+        @case ('draft') {
+          <span skChip data-e2e="self.chip.state">{{ i18n.t('plan.self.chip.new') }}</span>
+        }
+        @case ('proposed') {
+          <span skChip tone="primary" data-e2e="self.chip.state"
+            ><sk-icon name="clock" />{{ i18n.t('plan.self.chip.proposed') }}</span
+          >
+        }
+        @case ('revision') {
+          <span skChip tone="warn" data-e2e="self.chip.state"
+            ><sk-icon name="alert" />{{ i18n.t('plan.self.chip.revision') }}</span
+          >
+        }
+        @case ('approved') {
+          <span skChip tone="ok" data-e2e="self.chip.state"
+            ><sk-icon name="check" />{{ i18n.t('plan.self.chip.approved', { name: sm()?.decidedByName ?? '' }) }}</span
+          >
+        }
+      }
+      <span skChip class="sk-num" data-e2e="self.chip.ws">{{ wsText() }}</span>
+    </div>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="self.failed"><sk-icon name="alert" />{{ i18n.t('plan.self.failed') }}</p>
+}
+
+<ol class="sk-steps sk-sm-steps" [attr.aria-label]="i18n.t('plan.self.steps')" data-e2e="self.steps">
+  @for (s of steps(); track s.stage) {
+    <li
+      [attr.data-done]="s.done ? 'true' : null"
+      [attr.aria-current]="s.current ? 'step' : null"
+      data-e2e="self.step"
+      [attr.data-stage]="s.stage"
+    >
+      {{ s.label }}
+    </li>
+  }
+</ol>
+
+@switch (stage()) {
+  @case ('revision') {
+    <div class="sk-banner" data-e2e="self.banner.revision">
+      <sk-icon name="alert" />
+      <div class="sk-grow sk-min0">
+        <div class="sk-strong">{{ i18n.t('plan.self.banner.revision', { coach: sm()?.decidedByName ?? '' }) }}</div>
+        <p class="sk-m0" data-e2e="self.banner.comment">«{{ sm()?.decisionComment }}»</p>
+        <div class="sk-xs sk-muted sk-num">{{ decidedOn() }}, {{ sm()?.decidedAt }}</div>
+      </div>
+    </div>
+  }
+  @case ('proposed') {
+    <div class="sk-row sk-row--info" data-e2e="self.row.proposed">
+      <sk-icon name="clock" /><span class="sk-grow sk-min0">{{
+        i18n.t('plan.self.row.proposed', { coach: coachName() })
+      }}</span>
+    </div>
+  }
+  @case ('approved') {
+    <div class="sk-row sk-sm-ok" data-e2e="self.row.approved">
+      <sk-icon name="check" /><span class="sk-grow sk-min0">{{
+        i18n.t('plan.self.row.approved', { date: decidedOn(), where: where() })
+      }}</span>
+    </div>
+    @if (sm()?.decisionComment) {
+      <p class="sk-sm-quote sk-sm" data-e2e="self.decided.comment">«{{ sm()?.decisionComment }}»</p>
+    }
+  }
+}
+
+<div class="sk-cols">
+  <div class="sk-sm-main">
+    @if (editing()) {
+      <form
+        class="sk-form"
+        [attr.aria-label]="i18n.t('plan.self.tag')"
+        (submit)="$event.preventDefault(); submit()"
+        novalidate
+        data-e2e="self.form"
+      >
+        <sk-field
+          [label]="i18n.t('plan.self.field.title')"
+          [error]="
+            titleMissing() ? i18n.t(forChild() ? 'plan.self.title.error.child' : 'plan.self.title.error') : undefined
+          "
+        >
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="120"
+            [value]="title()"
+            (input)="title.set(value($event))"
+            data-e2e="self.field.title"
+          />
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('plan.self.field.goals')"
+          [help]="i18n.t(forChild() ? 'plan.self.field.goals.help.child' : 'plan.self.field.goals.help')"
+        >
+          <textarea
+            skInput
+            class="sk-sm-text"
+            rows="4"
+            maxlength="2000"
+            [value]="goals()"
+            (input)="goals.set(value($event))"
+            data-e2e="self.field.goals"
+          ></textarea>
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('plan.self.field.commit')"
+          [help]="
+            i18n.t(forChild() ? 'plan.self.field.commit.help.child' : 'plan.self.field.commit.help', {
+              range: closing(),
+            })
+          "
+        >
+          <textarea
+            skInput
+            class="sk-sm-text"
+            rows="4"
+            maxlength="2000"
+            [value]="commit()"
+            (input)="commit.set(value($event))"
+            data-e2e="self.field.commit"
+          ></textarea>
+        </sk-field>
+        <div class="sk-fieldrow">
+          <fieldset class="sk-sm-fieldset">
+            <legend class="sk-label">{{ i18n.t('plan.self.field.ws') }}</legend>
+            <div
+              class="sk-seg sk-sm-ws"
+              role="group"
+              [attr.aria-label]="i18n.t('plan.self.field.ws')"
+              data-e2e="self.ws"
+            >
+              @for (w of wsOptions(); track w.tenths) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="w.on"
+                  (click)="ws.set(w.tenths)"
+                  data-e2e="self.ws.option"
+                  [attr.data-ws]="w.tenths"
+                >
+                  {{ w.label }}
+                </button>
+              }
+            </div>
+            <div class="sk-help">
+              {{ i18n.t(forChild() ? 'plan.self.field.ws.help.child' : 'plan.self.field.ws.help') }}
+            </div>
+          </fieldset>
+          <fieldset class="sk-sm-fieldset">
+            <legend class="sk-label">{{ i18n.t('plan.self.field.window') }}</legend>
+            @for (o of windows(); track o.key) {
+              <label class="sk-check"
+                ><input
+                  type="radio"
+                  name="sm-win"
+                  [checked]="win() === o.key"
+                  (change)="win.set(o.key)"
+                  data-e2e="self.window.option"
+                  [attr.data-window]="o.key || 'none'"
+                /><span data-e2e="self.window.label">{{ o.label }}</span></label
+              >
+            }
+            <div class="sk-help">
+              {{ i18n.t(forChild() ? 'plan.self.field.window.help.child' : 'plan.self.field.window.help') }}
+            </div>
+          </fieldset>
+        </div>
+        <div class="sk-sm" data-e2e="self.guide">
+          <span class="sk-strong">{{ i18n.t('plan.self.field.guide') }}:</span>
+          {{ i18n.t('plan.self.guide', { coach: coachName() }) }}
+        </div>
+        @if (error()) {
+          <p class="sk-error" role="alert" data-e2e="self.error">
+            <sk-icon name="alert" />{{ i18n.t('plan.self.error') }}
+          </p>
+        }
+        <div class="sk-vstack sk-vstack--tight">
+          <div class="sk-actions">
+            <button type="submit" class="sk-btn sk-btn--primary" [disabled]="busy()" data-e2e="self.submit">
+              {{ i18n.t(isNew() ? 'plan.self.submit' : 'plan.self.resubmit') }}
+            </button>
+            <a routerLink="/plan" class="sk-btn sk-btn--ghost" data-e2e="self.cancel">{{
+              i18n.t('plan.self.cancel')
+            }}</a>
+          </div>
+          <div class="sk-xs sk-muted" role="status" data-e2e="self.status">{{ statusLine() }}</div>
+        </div>
+      </form>
+    } @else if (sm(); as s) {
+      <section class="sk-card sk-vstack" [attr.aria-label]="i18n.t('plan.self.read.title')" data-e2e="self.read">
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('plan.self.field.title') }}</dt>
+          <dd class="sk-strong" data-e2e="self.read.title">{{ s.fields?.title }}</dd>
+          <dt>{{ i18n.t('plan.self.field.goals') }}</dt>
+          <dd class="sk-pre" data-e2e="self.read.goals">{{ s.fields?.goals }}</dd>
+          <dt>{{ i18n.t('plan.self.field.commit') }}</dt>
+          <dd class="sk-pre" data-e2e="self.read.commit">{{ s.fields?.commitments }}</dd>
+          <dt>{{ i18n.t('plan.self.field.ws') }}</dt>
+          <dd class="sk-num" data-e2e="self.read.ws">{{ wsText() }}</dd>
+          <dt>{{ i18n.t('plan.self.field.window') }}</dt>
+          <dd data-e2e="self.read.window">{{ windowText() }}</dd>
+          <dt>{{ i18n.t('plan.self.field.guide') }}</dt>
+          <dd data-e2e="self.read.guide">{{ i18n.t('plan.self.guide', { coach: coachName() }) }}</dd>
+        </dl>
+        <div class="sk-xs sk-muted" role="status" data-e2e="self.status">{{ statusLine() }}</div>
+      </section>
+    }
+  </div>
+
+  <aside class="sk-sm-aside">
+    <section class="sk-card sk-vstack" [attr.aria-label]="i18n.t('plan.self.hours')" data-e2e="self.hours">
+      <div class="sk-sm-hours">
+        <span class="sk-num sk-sm-hours-num" data-e2e="self.hours.total">{{ totalText() }}</span>
+        <span class="sk-sm sk-muted sk-grow" data-e2e="self.hours.target">{{ target() }}</span>
+      </div>
+      <div class="sk-meter"><span [style.width.%]="percent()"></span></div>
+      <div class="sk-xs sk-muted" data-e2e="self.hours.hint">{{ hint() }}</div>
+    </section>
+    <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="sm-how" data-e2e="self.how">
+      <h2 class="sk-h3" id="sm-how">{{ i18n.t('plan.self.how') }}</h2>
+      <ol class="sk-sm sk-muted">
+        <li>{{ i18n.t('plan.self.how.1') }}</li>
+        <li>{{ i18n.t('plan.self.how.2') }}</li>
+        <li>{{ i18n.t('plan.self.how.3') }}</li>
+      </ol>
+    </section>
+  </aside>
+</div>

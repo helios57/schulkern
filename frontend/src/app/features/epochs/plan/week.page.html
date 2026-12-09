@@ -67,7 +67,7 @@
       </div>
       @if (next().length > 0) {
         <ol class="sk-wk-next">
-          @for (n of next(); track n.o.id) {
+          @for (n of next(); track n.key) {
             <li data-e2e="week.next.item">
               <span class="sk-sm sk-muted sk-num sk-wk-next-time" data-e2e="week.next.time">{{ n.time }}</span>
               <span class="sk-min0">
@@ -135,9 +135,16 @@
                   <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(c.state) }}</span>
                 }
               </div>
-            } @else {
+            } @else if (c.cell.selfs.length === 0) {
               <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="week.cell.free">
                 {{ i18n.t('plan.week.free') }}
+              </div>
+            }
+            @for (s of c.cell.selfs; track s.id) {
+              <div class="sk-slot sk-pl-slot sk-pl-self" data-e2e="week.cell.self">
+                <span class="sk-xs sk-num">{{ i18n.t('plan.self.tag') }}</span>
+                <span class="sk-strong" lang="de" data-e2e="week.cell.self.title">{{ s.fields?.title }}</span>
+                <span class="sk-xs sk-pl-light" data-e2e="week.cell.self.meta">{{ selfMeta(s) }}</span>
               </div>
             }
           </div>

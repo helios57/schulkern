@@ -78,6 +78,14 @@ const (
 	NoticePlanReminderOwn   Key = "notice.plan_reminder_own"
 	NoticePlanReminder      Key = "notice.plan_reminder"
 	NoticePlansWaiting      Key = "notice.plans_waiting"
+	// A self module was proposed or resubmitted (told to the coach) and approved or sent back for a revision (told
+	// to the student, her guardians and the coach when the school admin decided; slice 2D.1; UJ-02.S3,
+	// UJ-15.S23): {student}, {module} and {note} (the comment in « », or empty).
+	NoticeTopicSelfModule Key = "notice.topic.self_module"
+	NoticeSelfProposed    Key = "notice.self_proposed"
+	NoticeSelfResubmitted Key = "notice.self_resubmitted"
+	NoticeSelfApproved    Key = "notice.self_approved"
+	NoticeSelfRevision    Key = "notice.self_revision"
 )
 
 func init() {
@@ -142,6 +150,11 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEnrolmentAccepted:      "Einschreibung angenommen: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:    "Einschreibung angenommen, {student} ist auf der Warteliste von «{module}».{note}",
 		NoticeEnrolmentRejected:      "Einschreibung zurückgewiesen: {student} in «{module}».{note}",
+		NoticeTopicSelfModule:        "Selbstmodul",
+		NoticeSelfProposed:           "{student} schlägt das Selbstmodul «{module}» vor.",
+		NoticeSelfResubmitted:        "{student} hat das Selbstmodul «{module}» überarbeitet und neu eingereicht.",
+		NoticeSelfApproved:           "Selbstmodul angenommen: {student}, «{module}».{note}",
+		NoticeSelfRevision:           "Überarbeitung verlangt: {student}, Selbstmodul «{module}».{note}",
 	},
 	FrCH: {
 		NoticeTopicOfferings:         "Modules",
@@ -195,6 +208,11 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEnrolmentAccepted:      "Inscription acceptée : {student} dans « {module} ».{note}",
 		NoticeEnrolmentWaitlisted:    "Inscription acceptée, {student} est sur la liste d'attente de « {module} ».{note}",
 		NoticeEnrolmentRejected:      "Inscription refusée : {student} dans « {module} ».{note}",
+		NoticeTopicSelfModule:        "Module personnel",
+		NoticeSelfProposed:           "{student} propose le module personnel « {module} ».",
+		NoticeSelfResubmitted:        "{student} a remanié et soumis à nouveau le module personnel « {module} ».",
+		NoticeSelfApproved:           "Module personnel accepté : {student}, « {module} ».{note}",
+		NoticeSelfRevision:           "Remaniement demandé : {student}, module personnel « {module} ».{note}",
 	},
 	ItCH: {
 		NoticeTopicOfferings:         "Moduli",
@@ -248,6 +266,11 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEnrolmentAccepted:      "Iscrizione accettata: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:    "Iscrizione accettata, {student} è in lista d'attesa per «{module}».{note}",
 		NoticeEnrolmentRejected:      "Iscrizione rifiutata: {student} in «{module}».{note}",
+		NoticeTopicSelfModule:        "Modulo personale",
+		NoticeSelfProposed:           "{student} propone il modulo personale «{module}».",
+		NoticeSelfResubmitted:        "{student} ha rielaborato e inviato di nuovo il modulo personale «{module}».",
+		NoticeSelfApproved:           "Modulo personale accettato: {student}, «{module}».{note}",
+		NoticeSelfRevision:           "Revisione richiesta: {student}, modulo personale «{module}».{note}",
 	},
 	En: {
 		NoticeTopicOfferings:         "Modules",
@@ -301,5 +324,10 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEnrolmentAccepted:      "Enrolment accepted: {student} in “{module}”.{note}",
 		NoticeEnrolmentWaitlisted:    "Enrolment accepted, {student} is on the waitlist of “{module}”.{note}",
 		NoticeEnrolmentRejected:      "Enrolment rejected: {student} in “{module}”.{note}",
+		NoticeTopicSelfModule:        "Self module",
+		NoticeSelfProposed:           "{student} proposes the self module “{module}”.",
+		NoticeSelfResubmitted:        "{student} revised and resubmitted the self module “{module}”.",
+		NoticeSelfApproved:           "Self module approved: {student}, “{module}”.{note}",
+		NoticeSelfRevision:           "Revision requested: {student}, self module “{module}”.{note}",
 	},
 }

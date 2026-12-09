@@ -1,0 +1,161 @@
+<div>
+  <a routerLink="/coachees" class="sk-btn sk-btn--ghost sk-btn--flush" data-e2e="review.back"
+    ><sk-icon name="back" />{{ i18n.t('plan.self.review.back') }}</a
+  >
+</div>
+
+@if (denied()) {
+  <p class="sk-notice-line" role="status" data-e2e="review.denied">
+    <sk-icon name="alert" /><span>{{ i18n.t('plan.notStudent') }}</span>
+  </p>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="review.failed"><sk-icon name="alert" />{{ i18n.t('plan.self.failed') }}</p>
+}
+
+@if (sm(); as s) {
+  <header class="sk-pagehead">
+    <div>
+      <div class="sk-over" data-e2e="review.over">{{ over() }}</div>
+      <h1 class="sk-h1" data-e2e="review.title">{{ s.fields?.title }}</h1>
+      <div class="sk-cluster">
+        @switch (stage()) {
+          @case ('proposed') {
+            <span skChip tone="primary" data-e2e="review.chip.state"
+              ><sk-icon name="clock" />{{ i18n.t('plan.self.chip.proposed') }}</span
+            >
+          }
+          @case ('revision') {
+            <span skChip tone="warn" data-e2e="review.chip.state"
+              ><sk-icon name="alert" />{{ i18n.t('plan.self.chip.revision') }}</span
+            >
+          }
+          @case ('approved') {
+            <span skChip tone="ok" data-e2e="review.chip.state"
+              ><sk-icon name="check" />{{ i18n.t('plan.self.step.approved') }}</span
+            >
+          }
+        }
+        <span skChip class="sk-num" data-e2e="review.chip.ws">{{ wsText() }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="sk-cols">
+    <section class="sk-card sk-vstack sk-sm-main" aria-labelledby="sr-proposal" data-e2e="review.card">
+      <div class="sk-sm-other">
+        <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="sk-grow sk-min0">
+          <h2 class="sk-h3 sk-m0" id="sr-proposal" data-e2e="review.card.title">
+            {{ i18n.t('plan.self.review.card', { name: data()?.studentName ?? '' }) }}
+          </h2>
+          <div class="sk-xs sk-muted sk-num" data-e2e="review.card.sub">{{ submitted() }}</div>
+        </div>
+      </div>
+      <dl class="sk-kv">
+        <dt>{{ i18n.t('plan.self.field.title') }}</dt>
+        <dd class="sk-strong" data-e2e="review.field.title">{{ s.fields?.title }}</dd>
+        <dt>{{ i18n.t('plan.self.field.goals') }}</dt>
+        <dd class="sk-pre" data-e2e="review.field.goals">{{ s.fields?.goals }}</dd>
+        <dt>{{ i18n.t('plan.self.field.commit') }}</dt>
+        <dd class="sk-pre" data-e2e="review.field.commit">{{ s.fields?.commitments }}</dd>
+        <dt>{{ i18n.t('plan.self.field.ws') }}</dt>
+        <dd class="sk-num" data-e2e="review.field.ws">{{ wsText() }}</dd>
+        <dt>{{ i18n.t('plan.self.field.window') }}</dt>
+        <dd data-e2e="review.field.window">{{ windowText() }}</dd>
+        <dt>{{ i18n.t('plan.self.field.guide') }}</dt>
+        <dd data-e2e="review.field.guide">{{ i18n.t('plan.self.guide', { coach: data()?.coachName ?? '' }) }}</dd>
+      </dl>
+    </section>
+
+    <aside class="sk-sm-aside">
+      <section class="sk-card sk-vstack" aria-labelledby="sr-effect" data-e2e="review.effect">
+        <h2 class="sk-h3" id="sr-effect">{{ i18n.t('plan.self.review.effect', { first: first() }) }}</h2>
+        <div class="sk-sm-effect">
+          <div class="sk-sm sk-num sk-sm-effect-line">
+            <span class="sk-grow">{{
+              i18n.t(stage() === 'approved' ? 'plan.self.review.effect.without' : 'plan.self.review.effect.today')
+            }}</span>
+            <span class="sk-strong" data-e2e="review.effect.today">{{ i18n.t('plan.ws', { n: withoutText() }) }}</span>
+          </div>
+          <div class="sk-meter"><span [style.width.%]="withoutPercent()"></span></div>
+        </div>
+        <div class="sk-sm-effect">
+          <div class="sk-sm sk-num sk-sm-effect-line">
+            <span class="sk-grow">{{ i18n.t('plan.self.review.effect.with') }}</span>
+            <span class="sk-strong" data-e2e="review.effect.with">{{ i18n.t('plan.ws', { n: withText() }) }}</span>
+          </div>
+          <div class="sk-meter"><span [style.width.%]="withPercent()"></span></div>
+        </div>
+        <p class="sk-xs sk-muted sk-m0" data-e2e="review.effect.note">{{ note() }}</p>
+      </section>
+
+      <section class="sk-card sk-vstack" aria-labelledby="sr-decide" data-e2e="review.decide">
+        <h2 class="sk-h3" id="sr-decide">{{ i18n.t('plan.self.review.decide') }}</h2>
+        @if (stage() === 'proposed' && data()?.canDecide) {
+          <div class="sk-field">
+            <label class="sk-label" for="sr-comment">{{
+              i18n.t('plan.self.review.comment', { first: first() })
+            }}</label>
+            <textarea
+              class="sk-input sk-sm-comment"
+              id="sr-comment"
+              rows="4"
+              [attr.aria-invalid]="missing()"
+              [value]="comment()"
+              (input)="typed($event)"
+              data-e2e="review.comment"
+            ></textarea>
+            @if (missing()) {
+              <div class="sk-error" data-e2e="review.comment.error">
+                <sk-icon name="alert" />{{ i18n.t('plan.self.review.comment.error') }}
+              </div>
+            }
+            <div class="sk-help">{{ i18n.t('plan.self.review.comment.help', { first: first() }) }}</div>
+          </div>
+          <div class="sk-notice-line" role="note" data-e2e="review.informed">
+            <sk-icon name="bell" /><span>{{ i18n.t('plan.self.review.informed', { first: first() }) }}</span>
+          </div>
+          @if (error()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="review.error">
+              <sk-icon name="alert" />{{ i18n.t('plan.self.error') }}
+            </p>
+          }
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" [disabled]="busy()" (click)="decide(false)" data-e2e="review.revise">
+              {{ i18n.t('plan.self.review.revise') }}
+            </button>
+            <button
+              type="button"
+              class="sk-btn sk-btn--primary"
+              [disabled]="busy()"
+              (click)="decide(true)"
+              data-e2e="review.approve"
+            >
+              <sk-icon name="check" />{{ i18n.t('plan.self.review.approve') }}
+            </button>
+          </div>
+        } @else if (stage() === 'proposed') {
+          <p class="sk-sm sk-m0" data-e2e="review.readonly">
+            {{ i18n.t('plan.self.review.readonly', { coach: data()?.coachName ?? '' }) }}
+          </p>
+        } @else {
+          <div class="sk-sm" role="status" data-e2e="review.status">{{ status() }}</div>
+          @if (s.decisionComment) {
+            <p class="sk-sm sk-sm-quote" data-e2e="review.decided.comment">
+              {{ i18n.t('plan.self.review.decided.comment', { comment: s.decisionComment }) }}
+            </p>
+          }
+          <div class="sk-xs sk-muted sk-num" data-e2e="review.decided.at">
+            {{ s.decidedByName }} · {{ decidedAt() }}
+          </div>
+          <div class="sk-actions">
+            <a routerLink="/coachees" class="sk-btn sk-btn--primary" data-e2e="review.list">{{
+              i18n.t('plan.self.review.list')
+            }}</a>
+          </div>
+        }
+      </section>
+    </aside>
+  </div>
+}

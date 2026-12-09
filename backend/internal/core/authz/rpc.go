@@ -141,6 +141,12 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       ActionDecideEnrolment,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     ActionDecideEnrolment,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": ActionDecideEnrolment,
+	// Self modules (slice 2D.1): the row "Self modules: propose / decide"; propose and revise like the planner, decide
+	// like a pending enrolment (the service decides whose coachee).
+	"/schulkern.epochs.v1.SelfModuleService/GetSelfModule":      ActionPlanBuild,
+	"/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule":  ActionPlanBuild,
+	"/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule": ActionPlanBuild,
+	"/schulkern.epochs.v1.SelfModuleService/DecideSelfModule":   ActionDecideEnrolment,
 	// The office's enrolments (slice 2B.6): the overview R secretary and ✓ school admin; adding to a waitlist
 	// and enrolling over the maximum the school admin alone (PROFILES §3).
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionEnrolmentsRead,

@@ -279,10 +279,21 @@
                   }
                 }
               </section>
-              @if (m.noFixedTime.length > 0) {
+              @if (m.noFixedTime.length + m.selfNoFixed.length > 0) {
                 <p class="sk-xs sk-muted" data-e2e="coach.nofixed">
                   {{ i18n.t('epochs.coach.nofixed', { list: nofixed(m) }) }}
                 </p>
+              }
+              @for (s of m.plan.selfModules; track s.id) {
+                <div class="sk-sm-other" data-e2e="coach.self">
+                  <span class="sk-sm" lang="de" data-e2e="coach.self.title">{{ s.fields?.title }}</span>
+                  <a
+                    [routerLink]="['/coachees/self-modules', s.id]"
+                    class="sk-btn sk-btn--ghost"
+                    data-e2e="coach.self.open"
+                    >{{ i18n.t('plan.self.review.view') }}</a
+                  >
+                </div>
               }
             } @else {
               <div class="sk-empty sk-co-empty" data-e2e="coach.empty.plan">

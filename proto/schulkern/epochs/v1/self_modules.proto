@@ -1,0 +1,143 @@
+// The messages of SelfModuleService (PROTO-CONTRACTS §3, epochs.v1): the self module of a student (slice
+// 2D.1; REQ-CUST-ACAD-010; UJ-02.S3, UJ-15.S21, S23, E10, UJ-16.E5; DATA-MODEL §4, "Self modules"). The
+// student, or a guardian for a child without a login, proposes title, goals, commitments, weekly hours and
+// an optional time window; the coach or the school admin approves it or asks for a revision with a comment;
+// the student revises and resubmits. An approved self module is part of the plan: it counts its weekly
+// hours and occupies its window (PlanService.GetPlan lists it in Plan.self_modules).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/catalog.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Authorization row (PROFILES §3): "Self modules: propose / decide". Propose and resubmit: the student, a
+// guardian with custody or academic view of a child without a login, the school admin; decide: the student's
+// coach (the coach of the day) and the school admin. Anyone else is PERMISSION_DENIED.
+service SelfModuleService {
+  // One self module with the plan's figures: the student's name and coach, the plan's total in WS, the band,
+  // and what the caller may do (change and resubmit it, decide it). PERMISSION_DENIED for a self module the
+  // caller may not see (the student herself, her guardians with custody or academic view, her coach, the
+  // office), also for an ID that does not exist.
+  rpc GetSelfModule(GetSelfModuleRequest) returns (GetSelfModuleResponse);
+  // Proposes a self module for the epoch (empty epoch_id: the epoch being planned), PROPOSED, the coach is
+  // told. INVALID_ARGUMENT "title" for an empty or too long title, "goals" / "commitments" for more than
+  // 2000 characters, "workload" for a value other than 1, 1.5, 2 or 3 WS, "window" for a window that does not
+  // exist or is a fixed block.
+  rpc ProposeSelfModule(ProposeSelfModuleRequest) returns (ProposeSelfModuleResponse);
+  // Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED), the coach is told again.
+  // FAILED_PRECONDITION "not_revision" for a self module in another state.
+  rpc ResubmitSelfModule(ResubmitSelfModuleRequest) returns (ResubmitSelfModuleResponse);
+  // Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
+  // required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
+  // FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting.
+  rpc DecideSelfModule(DecideSelfModuleRequest) returns (DecideSelfModuleResponse);
+}
+
+enum SelfModuleState {
+  SELF_MODULE_STATE_UNSPECIFIED = 0;
+  SELF_MODULE_STATE_PROPOSED = 1;
+  SELF_MODULE_STATE_REVISION_REQUESTED = 2;
+  SELF_MODULE_STATE_APPROVED = 3;
+}
+
+// The fields of a proposal.
+message SelfModuleFields {
+  string title = 1;
+  string goals = 2;
+  string commitments = 3;
+  // 10, 15, 20 or 30.
+  int32 workload_tenths = 4;
+  // 0 without a fixed time (*Ohne feste Zeit*), else a free window: weekday 1 Monday … 5 Friday and the
+  // window's position within the day.
+  int32 weekday = 5;
+  int32 window = 6;
+}
+
+message SelfModule {
+  string id = 1;
+  string student_id = 2;
+  string epoch_id = 3;
+  SelfModuleFields fields = 4;
+  SelfModuleState state = 5;
+  // "HH:MM" of the window; empty without one.
+  string starts_at = 6;
+  string ends_at = 7;
+  // When the proposal (or the last resubmission) was sent.
+  schulkern.common.v1.LocalDate submitted_on = 8;
+  string submitted_at = 9;
+  // The decision: who, the day and time, the comment; empty while PROPOSED.
+  string decided_by_name = 10;
+  schulkern.common.v1.LocalDate decided_on = 11;
+  string decided_at = 12;
+  string decision_comment = 13;
+}
+
+message GetSelfModuleRequest {
+  string id = 1;
+}
+
+message GetSelfModuleResponse {
+  SelfModule self_module = 1;
+  string student_name = 2;
+  string first_name = 3;
+  string class_name = 4;
+  // The coach of the student ("" for none).
+  string coach_name = 5;
+  Epoch epoch = 6;
+  // The plan's total in tenths of a WS, which holds the self module when it is approved; the band; the
+  // school's minimum.
+  int32 total_tenths = 7;
+  int32 target_min_tenths = 8;
+  int32 target_max_tenths = 9;
+  int32 minimum_tenths = 10;
+  // The caller may change and resubmit a REVISION_REQUESTED self module: the student, a guardian of a child
+  // without a login, the school admin.
+  bool can_act = 11;
+  // The caller may decide a PROPOSED self module: the coach of the day, the school admin.
+  bool can_decide = 12;
+}
+
+message ProposeSelfModuleRequest {
+  string idempotency_key = 1;
+  // Empty for the caller's own; a guardian names her child.
+  string student_id = 2;
+  // Empty for the epoch being planned.
+  string epoch_id = 3;
+  SelfModuleFields fields = 4;
+}
+
+message ProposeSelfModuleResponse {
+  SelfModule self_module = 1;
+}
+
+message ResubmitSelfModuleRequest {
+  string idempotency_key = 1;
+  string id = 2;
+  SelfModuleFields fields = 3;
+}
+
+message ResubmitSelfModuleResponse {
+  SelfModule self_module = 1;
+}
+
+message DecideSelfModuleRequest {
+  string idempotency_key = 1;
+  string id = 2;
+  bool approve = 3;
+  // Optional when approving, required for a revision; at most 500 characters.
+  string comment = 4;
+}
+
+message DecideSelfModuleResponse {
+  SelfModule self_module = 1;
+}
+
+// A proposal waiting for the coach, in the teacher's week (TeacherService.GetTeacherWeek).
+message PendingSelfModule {
+  SelfModule self_module = 1;
+  string student_name = 2;
+  string class_name = 3;
+}

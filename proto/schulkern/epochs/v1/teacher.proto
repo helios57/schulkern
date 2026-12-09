@@ -10,6 +10,7 @@ package schulkern.epochs.v1;
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/offerings.proto";
 import "schulkern/epochs/v1/plans.proto";
+import "schulkern/epochs/v1/self_modules.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
@@ -43,6 +44,8 @@ message GetTeacherWeekResponse {
   repeated PlanToConfirm plans_to_confirm = 5;
   // The enrolments waiting for her decision (as a teacher of the offering and as the student's coach).
   repeated PendingEnrolment pending = 6;
+  // The self-module proposals of her coachees waiting for her decision (slice 2D.1; UJ-02.S3); the school admin: all.
+  repeated PendingSelfModule self_modules = 7;
 }
 
 message GetTeacherOfferingRequest {

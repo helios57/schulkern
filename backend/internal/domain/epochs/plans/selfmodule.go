@@ -1,0 +1,565 @@
+package plans
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// SelfModuleService (slice 2D.1; REQ-CUST-ACAD-010; UJ-02.S3, UJ-15.S21, S23, E10, UJ-16.E5; DATA-MODEL §4,
+// "Self modules"; PROFILES §3, "Self modules: propose / decide"): the student, or a guardian for a child
+// without a login, proposes a self module; the coach of the day or the school admin approves it or sends it
+// back for a revision with a comment; the student revises and resubmits. Only an approved one counts in the
+// plan: its weekly hours in the total, its window as occupied. The proposal tells the coach, each decision
+// tells the student and her guardians (and the coach when the school admin decided), in the same
+// transaction as the change.
+type SelfModuleService struct {
+	epochsv1.UnimplementedSelfModuleServiceServer
+	s *Service
+}
+
+// NewSelfModuleService returns the service; it shares the planner's database, clock and command store.
+func NewSelfModuleService(s *Service) *SelfModuleService { return &SelfModuleService{s: s} }
+
+// The notices of a self module (subject the student, related the self module; Params.Before the title,
+// After the epoch's number, Message the comment).
+const (
+	KindSelfProposed    = "epochs.self_module_proposed"
+	KindSelfResubmitted = "epochs.self_module_resubmitted"
+	KindSelfApproved    = "epochs.self_module_approved"
+	KindSelfRevision    = "epochs.self_module_revision"
+)
+
+// The stored states of a self module (self_modules.state).
+const (
+	SelfProposed = "PROPOSED"
+	SelfRevision = "REVISION_REQUESTED"
+	SelfApproved = "APPROVED"
+)
+
+// The limits of a proposal.
+const (
+	MaxSelfTitle = 120
+	MaxSelfText  = 2000
+)
+
+var selfStates = map[string]epochsv1.SelfModuleState{
+	SelfProposed: epochsv1.SelfModuleState_SELF_MODULE_STATE_PROPOSED,
+	SelfRevision: epochsv1.SelfModuleState_SELF_MODULE_STATE_REVISION_REQUESTED,
+	SelfApproved: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED,
+}
+
+// selfWorkloads are the weekly hours a proposal may name, in tenths of a WS (board SelfModule).
+var selfWorkloads = []int32{10, 15, 20, 30}
+
+// selfColumns reads a self module with the real times of its window; $1 is the filter's value (see the callers).
+const selfColumns = `
+	SELECT sm.self_module_id::text, sm.student_id::text, sm.epoch_id::text, sm.title, sm.goals, sm.commitments,
+	       (sm.workload_ws * 10)::integer, coalesce(sm.weekday, 0), coalesce(sm.window_position, 0), sm.state,
+	       coalesce(to_char(tw.starts_at, 'HH24:MI'), ''), coalesce(to_char(tw.ends_at, 'HH24:MI'), ''), sm.submitted_at,
+	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = sm.decided_by), ''),
+	       sm.decided_at, coalesce(sm.decision_comment, '')
+	FROM self_modules sm
+	LEFT JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.position = sm.window_position`
+
+func localDate(t time.Time) *commonv1.LocalDate {
+	z := t.In(clock.Zurich)
+	return &commonv1.LocalDate{Year: int32(z.Year()), Month: int32(z.Month()), Day: int32(z.Day())}
+}
+
+func scanSelf(r pgx.CollectableRow) (*epochsv1.SelfModule, error) {
+	m := &epochsv1.SelfModule{Fields: &epochsv1.SelfModuleFields{}}
+	var state string
+	var submitted time.Time
+	var decided *time.Time
+	if err := r.Scan(&m.Id, &m.StudentId, &m.EpochId, &m.Fields.Title, &m.Fields.Goals, &m.Fields.Commitments, &m.Fields.WorkloadTenths,
+		&m.Fields.Weekday, &m.Fields.Window, &state, &m.StartsAt, &m.EndsAt, &submitted, &m.DecidedByName, &decided, &m.DecisionComment); err != nil {
+		return nil, err
+	}
+	m.State = selfStates[state]
+	m.SubmittedOn, m.SubmittedAt = localDate(submitted), submitted.In(clock.Zurich).Format("15:04")
+	if decided != nil {
+		m.DecidedOn, m.DecidedAt = localDate(*decided), decided.In(clock.Zurich).Format("15:04")
+	}
+	return m, nil
+}
+
+// selfModulesOf lists the self modules of a student in an epoch, the oldest first.
+func selfModulesOf(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, student, epoch string) ([]*epochsv1.SelfModule, error) {
+	rows, err := db.Query(ctx, selfColumns+` WHERE sm.student_id = $1::uuid AND sm.epoch_id = $2::uuid ORDER BY sm.created_at, sm.self_module_id`, student, epoch)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scanSelf)
+}
+
+// selfModuleOf reads one self module; PERMISSION_DENIED for an ID that does not exist (the same answer as for a
+// self module of someone the caller may not see).
+func selfModuleOf(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, id string) (*epochsv1.SelfModule, error) {
+	rows, err := db.Query(ctx, selfColumns+` WHERE sm.self_module_id = $1::uuid`, id)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, scanSelf)
+	if err != nil {
+		return nil, err
+	}
+	if len(list) != 1 {
+		return nil, status.Error(codes.PermissionDenied, "self_module")
+	}
+	return list[0], nil
+}
+
+// withSelfModules adds the student's self modules of the plan's epoch to the plan: every state is listed, an
+// approved one counts its weekly hours in the total.
+func withSelfModules(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, plan *epochsv1.Plan) error {
+	list, err := selfModulesOf(ctx, db, plan.StudentId, plan.EpochId)
+	if err != nil {
+		return err
+	}
+	plan.SelfModules = list
+	for _, m := range list {
+		if m.State == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED {
+			plan.TotalTenths += m.Fields.WorkloadTenths
+		}
+	}
+	return nil
+}
+
+// selfBusy lists the approved self modules of the plan's student and epoch that hold a window, as choices
+// with the real times of the window (they clash with a pick like any other choice, DATA-MODEL §4).
+func selfBusy(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, planID string) ([]choice, error) {
+	rows, err := db.Query(ctx, `
+		SELECT 'self:' || sm.self_module_id::text, sm.weekday, to_char(tw.starts_at, 'HH24:MI'), to_char(tw.ends_at, 'HH24:MI')
+		FROM epoch_plans pl JOIN self_modules sm ON sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id
+		JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.position = sm.window_position
+		WHERE pl.plan_id = $1::uuid AND sm.state = 'APPROVED'`, planID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
+		c.status = Confirmed
+		err = r.Scan(&c.id, &c.weekday, &c.starts, &c.ends)
+		c.offeringID = c.id
+		return c, err
+	})
+}
+
+// selfAsOffering is an approved self module with a window as the offering it clashes like: the title, the
+// weekday and the real times.
+func selfAsOffering(m *epochsv1.SelfModule) *epochsv1.Offering {
+	return &epochsv1.Offering{Id: "self:" + m.Id, ModuleTitle: m.Fields.Title, StartsAt: m.StartsAt, EndsAt: m.EndsAt,
+		Fields: &epochsv1.OfferingFields{Weekday: m.Fields.Weekday}}
+}
+
+// selfActor is the student a proposal or a revision is for and checks that the caller may make it: the
+// student herself, a guardian with custody or academic view of a child without a login, and the school admin
+// (PROFILES §3); the coach and the secretary only decide or read.
+func selfActor(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, requested string) (string, error) {
+	id, canAct, staff, err := studentFor(ctx, db, now, p, requested)
+	if err != nil {
+		return "", err
+	}
+	if !canAct || staff && !p.Roles.Has(authz.RoleSchoolAdmin) {
+		return "", status.Error(codes.PermissionDenied, "student")
+	}
+	return id, nil
+}
+
+// checkSelfFields validates a proposal's fields (the title, the texts, the weekly hours) and returns them
+// trimmed.
+func checkSelfFields(f *epochsv1.SelfModuleFields) (title, goals, commitments string, err error) {
+	title = strings.TrimSpace(f.GetTitle())
+	if title == "" || utf8.RuneCountInString(title) > MaxSelfTitle {
+		return "", "", "", status.Error(codes.InvalidArgument, "title")
+	}
+	goals, commitments = strings.TrimSpace(f.GetGoals()), strings.TrimSpace(f.GetCommitments())
+	if utf8.RuneCountInString(goals) > MaxSelfText {
+		return "", "", "", status.Error(codes.InvalidArgument, "goals")
+	}
+	if utf8.RuneCountInString(commitments) > MaxSelfText {
+		return "", "", "", status.Error(codes.InvalidArgument, "commitments")
+	}
+	for _, w := range selfWorkloads {
+		if w == f.GetWorkloadTenths() {
+			return title, goals, commitments, nil
+		}
+	}
+	return "", "", "", status.Error(codes.InvalidArgument, "workload")
+}
+
+// checkSelfWindow checks that the window a proposal names exists and is no fixed block; no window at all
+// (*Ohne feste Zeit*) is weekday 0 and window 0.
+func checkSelfWindow(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, f *epochsv1.SelfModuleFields) error {
+	if f.GetWeekday() == 0 && f.GetWindow() == 0 {
+		return nil
+	}
+	var free bool
+	err := db.QueryRow(ctx, `SELECT kind <> 'FIXED' FROM time_windows WHERE weekday = $1 AND position = $2`, f.GetWeekday(), f.GetWindow()).Scan(&free)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !free {
+		return status.Error(codes.InvalidArgument, "window")
+	}
+	return err
+}
+
+// ProposeSelfModule proposes a self module for an epoch.
+func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1.ProposeSelfModuleRequest) (*epochsv1.ProposeSelfModuleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	title, goals, commitments, err := checkSelfFields(req.GetFields())
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.ProposeSelfModuleResponse{}
+	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ProposeSelfModule", out, func(tx pgx.Tx, now time.Time) error {
+		student, err := selfActor(ctx, tx, now, p, req.GetStudentId())
+		if err != nil {
+			return err
+		}
+		e, err := epochOf(ctx, tx, now, req.GetEpochId())
+		if err != nil {
+			return err
+		}
+		if e.StatusAt(now).State == catalog.Done {
+			return status.Error(codes.FailedPrecondition, "epoch_over")
+		}
+		if err := checkSelfWindow(ctx, tx, req.GetFields()); err != nil {
+			return err
+		}
+		f := req.GetFields()
+		var id string
+		if err := tx.QueryRow(ctx, `
+			INSERT INTO self_modules (student_id, epoch_id, title, goals, commitments, workload_ws, weekday, window_position, state,
+			                          proposed_by, submitted_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::numeric / 10, NULLIF($7, 0), NULLIF($8, 0), 'PROPOSED', $9::uuid, $10, $10, $10)
+			RETURNING self_module_id::text`,
+			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now).Scan(&id); err != nil {
+			return err
+		}
+		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, "", false); err != nil {
+			return err
+		}
+		out.SelfModule, err = selfModuleOf(ctx, tx, id)
+		return err
+	})
+	if err != nil {
+		return nil, c.s.done("proposing a self module", err)
+	}
+	return out, nil
+}
+
+// ownerOf reads the student of a self module without locking it; PERMISSION_DENIED for an ID that does not
+// exist.
+func ownerOf(ctx context.Context, tx pgx.Tx, id string) (student string, err error) {
+	err = tx.QueryRow(ctx, `SELECT student_id::text FROM self_modules WHERE self_module_id = $1::uuid`, id).Scan(&student)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", status.Error(codes.PermissionDenied, "self_module")
+	}
+	return student, err
+}
+
+// locked reads the state, title and epoch's number of a self module under a row lock.
+func locked(ctx context.Context, tx pgx.Tx, id string) (state, title string, epoch int, err error) {
+	err = tx.QueryRow(ctx, `
+		SELECT sm.state, sm.title, e.number FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
+		WHERE sm.self_module_id = $1::uuid FOR UPDATE OF sm`, id).Scan(&state, &title, &epoch)
+	return state, title, epoch, err
+}
+
+// ResubmitSelfModule changes a self module the coach sent back and resubmits it.
+func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv1.ResubmitSelfModuleRequest) (*epochsv1.ResubmitSelfModuleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetId()) {
+		return nil, status.Error(codes.InvalidArgument, "id")
+	}
+	title, goals, commitments, err := checkSelfFields(req.GetFields())
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.ResubmitSelfModuleResponse{}
+	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ResubmitSelfModule", out, func(tx pgx.Tx, now time.Time) error {
+		owner, err := ownerOf(ctx, tx, req.GetId())
+		if err != nil {
+			return err
+		}
+		student, err := selfActor(ctx, tx, now, p, owner)
+		if err != nil {
+			return err
+		}
+		if err := checkSelfWindow(ctx, tx, req.GetFields()); err != nil {
+			return err
+		}
+		state, _, epoch, err := locked(ctx, tx, req.GetId())
+		if err != nil {
+			return err
+		}
+		if state != SelfRevision {
+			return status.Error(codes.FailedPrecondition, "not_revision")
+		}
+		f := req.GetFields()
+		if _, err := tx.Exec(ctx, `
+			UPDATE self_modules SET title = $2, goals = $3, commitments = $4, workload_ws = $5::numeric / 10, weekday = NULLIF($6, 0),
+			       window_position = NULLIF($7, 0), state = 'PROPOSED', submitted_at = $8, decided_by = NULL, decided_at = NULL,
+			       decision_comment = NULL, updated_at = $8, row_version = row_version + 1
+			WHERE self_module_id = $1::uuid`, req.GetId(), title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), now); err != nil {
+			return err
+		}
+		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, "", false); err != nil {
+			return err
+		}
+		out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId())
+		return err
+	})
+	if err != nil {
+		return nil, c.s.done("resubmitting a self module", err)
+	}
+	return out, nil
+}
+
+// DecideSelfModule approves a proposal or sends it back for a revision.
+func (c *SelfModuleService) DecideSelfModule(ctx context.Context, req *epochsv1.DecideSelfModuleRequest) (*epochsv1.DecideSelfModuleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetId()) {
+		return nil, status.Error(codes.InvalidArgument, "id")
+	}
+	comment := strings.TrimSpace(req.GetComment())
+	if utf8.RuneCountInString(comment) > MaxReason || (!req.GetApprove() && comment == "") {
+		return nil, status.Error(codes.InvalidArgument, "comment")
+	}
+	out := &epochsv1.DecideSelfModuleResponse{}
+	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "DecideSelfModule", out, func(tx pgx.Tx, now time.Time) error {
+		student, err := ownerOf(ctx, tx, req.GetId())
+		if err != nil {
+			return err
+		}
+		ok, err := decidesFor(ctx, tx, now, p, student)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return status.Error(codes.PermissionDenied, "self_module")
+		}
+		state, title, epoch, err := locked(ctx, tx, req.GetId())
+		if err != nil {
+			return err
+		}
+		if state != SelfProposed {
+			return status.Error(codes.FailedPrecondition, "not_proposed")
+		}
+		next, kind := SelfRevision, KindSelfRevision
+		if req.GetApprove() {
+			next, kind = SelfApproved, KindSelfApproved
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE self_modules SET state = $2, decided_by = $3::uuid, decided_at = $4, decision_comment = NULLIF($5, ''), updated_at = $4,
+			       row_version = row_version + 1
+			WHERE self_module_id = $1::uuid`, req.GetId(), next, p.UserID, now, comment); err != nil {
+			return err
+		}
+		if err := c.tell(ctx, tx, p, now, student, req.GetId(), kind, title, epoch, comment, true); err != nil {
+			return err
+		}
+		out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId())
+		return err
+	})
+	if err != nil {
+		return nil, c.s.done("deciding a self module", err)
+	}
+	return out, nil
+}
+
+// tell writes the notice of a change to a self module and sends the live event: a proposal or a revision
+// tells the coach; a decision tells the student's circle (herself, her guardians with custody or academic view,
+// her coach), never the actor. The office and the whole circle follow live.
+func (c *SelfModuleService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, id, kind, title string,
+	epoch int, comment string, circleToo bool) error {
+	coach, err := coachOf(ctx, tx, student, now)
+	if err != nil {
+		return err
+	}
+	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return err
+	}
+	to := circle
+	if !circleToo {
+		to = nil
+		if coach != "" {
+			to = []string{coach}
+		}
+	}
+	n := notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: id,
+		Params: notify.Params{Before: title, After: strconv.Itoa(epoch), Message: comment}}
+	b := notify.NewBatch(p.UserID, now)
+	if len(to) > 0 {
+		if _, err := b.Add(ctx, tx, n, to...); err != nil {
+			return err
+		}
+	}
+	if err := b.Close(ctx, tx); err != nil {
+		return err
+	}
+	scopes := []string{events.ScopeOffice}
+	for _, u := range append(circle, coach) {
+		if sc := events.UserScope(u); u != "" && !contains(scopes, sc) {
+			scopes = append(scopes, sc)
+		}
+	}
+	return planChanged(ctx, tx, now, scopes, student)
+}
+
+// GetSelfModule reads one self module with the figures of the plan.
+func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.GetSelfModuleRequest) (*epochsv1.GetSelfModuleResponse, error) {
+	s := c.s
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetId()) {
+		return nil, status.Error(codes.InvalidArgument, "id")
+	}
+	now := s.clock.Now()
+	m, err := selfModuleOf(ctx, s.pool, req.GetId())
+	if err != nil {
+		return nil, s.done("reading the self module", err)
+	}
+	// Whoever may read the student's plan reads her self module: herself, her guardians, her coach, the office.
+	_, canAct, staff, err := studentFor(ctx, s.pool, now, p, m.StudentId)
+	if err != nil {
+		return nil, s.done("finding the student", err)
+	}
+	e, err := epochOf(ctx, s.pool, now, m.EpochId)
+	if err != nil {
+		return nil, s.done("finding the epoch", err)
+	}
+	out := &epochsv1.GetSelfModuleResponse{SelfModule: m, Epoch: catalog.EpochProto(e, now),
+		CanAct: canAct && (!staff || p.Roles.Has(authz.RoleSchoolAdmin))}
+	if err := s.pool.QueryRow(ctx, `
+		SELECT st.first_name || ' ' || st.last_name, st.first_name, coalesce((
+		    SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
+		    WHERE se.student_id = st.student_id ORDER BY (se.active_period @> $2::date) DESC, lower(se.active_period) DESC LIMIT 1), '')
+		FROM students st WHERE st.student_id = $1::uuid`, m.StudentId, catalog.Day(now).Format(time.DateOnly)).
+		Scan(&out.StudentName, &out.FirstName, &out.ClassName); err != nil {
+		return nil, s.done("reading the student", err)
+	}
+	if out.CoachName, err = coachNameOf(ctx, s.pool, m.StudentId); err != nil {
+		return nil, s.done("reading the coach", err)
+	}
+	plan, err := planOf(ctx, s.pool, now, m.StudentId, m.EpochId)
+	if err != nil {
+		return nil, s.done("reading the plan", err)
+	}
+	out.TotalTenths, out.TargetMinTenths, out.TargetMaxTenths = plan.TotalTenths, plan.TargetMinTenths, plan.TargetMaxTenths
+	if _, out.MinimumTenths, err = bandsOf(ctx, s.pool); err != nil {
+		return nil, s.done("reading the bands", err)
+	}
+	if out.CanDecide, err = decidesFor(ctx, s.pool, now, p, m.StudentId); err != nil {
+		return nil, s.done("reading the right to decide", err)
+	}
+	return out, nil
+}
+
+// pendingSelfModules lists the proposals the caller may decide in the epochs: those of her coachees, for the
+// school admin all.
+func pendingSelfModules(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, epochs []catalog.Epoch) ([]*epochsv1.PendingSelfModule, error) {
+	ids := make([]string, len(epochs))
+	for i, e := range epochs {
+		ids[i] = e.ID
+	}
+	rows, err := db.Query(ctx, selfColumns+`
+		JOIN students st ON st.student_id = sm.student_id
+		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		WHERE sm.state = 'PROPOSED' AND sm.epoch_id = ANY($1::uuid[])
+		  AND ($3 OR coalesce(se.coach_user_id, c.class_teacher_user_id) = $4::uuid)
+		ORDER BY sm.submitted_at, sm.self_module_id`, ids, catalog.Day(now).Format(time.DateOnly), p.Roles.Has(authz.RoleSchoolAdmin), p.UserID)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, scanSelf)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*epochsv1.PendingSelfModule, 0, len(list))
+	for _, m := range list {
+		x := &epochsv1.PendingSelfModule{SelfModule: m}
+		if err := db.QueryRow(ctx, `
+			SELECT st.first_name || ' ' || st.last_name, coalesce((SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
+			       WHERE se.student_id = st.student_id AND se.active_period @> $2::date LIMIT 1), '')
+			FROM students st WHERE st.student_id = $1::uuid`, m.StudentId, catalog.Day(now).Format(time.DateOnly)).Scan(&x.StudentName, &x.ClassName); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, nil
+}
+
+// SelfRenderers are the texts of the four notices of a self module in the notification list: about a student,
+// listed only while the reader may see her. The family reads the child's first name and opens the self module
+// in the plan, the coach and the office on the coach screen.
+func SelfRenderers() map[string]notify.Renderer {
+	text := func(key i18n.Key) notify.Renderer {
+		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicSelfModule, nil), Link: "/plan/self-module/" + v.RelatedID}
+			if v.Student == nil {
+				return t
+			}
+			name := v.Student.Name()
+			if v.Student.Sight.Own || v.Student.Sight.Guardian {
+				name = v.Student.FirstName
+			} else {
+				t.Link = "/coachees/self-modules/" + v.RelatedID
+			}
+			note := ""
+			if v.Params.Message != "" {
+				note = " «" + v.Params.Message + "»"
+			}
+			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "note": note})
+			return t
+		}}
+	}
+	return map[string]notify.Renderer{
+		KindSelfProposed:    text(i18n.NoticeSelfProposed),
+		KindSelfResubmitted: text(i18n.NoticeSelfResubmitted),
+		KindSelfApproved:    text(i18n.NoticeSelfApproved),
+		KindSelfRevision:    text(i18n.NoticeSelfRevision),
+	}
+}

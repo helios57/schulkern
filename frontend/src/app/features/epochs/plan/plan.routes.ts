@@ -5,17 +5,18 @@ import { peopleDictionary } from '../../../core/people/people.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { planDictionary } from './plan.i18n';
 import { PlanApi } from './plan.api';
+import { SelfModuleApi } from './self-module.api';
 
 /**
  * The student's plan under /plan (feature epochs): the week planner (slice 2B.1, board Planner) and the
  * search list at /plan/search (slice 2B.2, board Browse); the offering page at /plan/offerings/:id (slice
- * 2B.3, board OfferingInfo). The pages share one PlanApi, which keeps the filters of the search list while
+ * 2B.3, board OfferingInfo) and the self module at /plan/self-module (slice 2D.1, board SelfModule). The pages share one PlanApi, which keeps the filters of the search list while
  * the student is in the planner or on an offering page.
  */
 export const planRoutes: Routes = [
   {
     path: '',
-    providers: [PlanApi],
+    providers: [PlanApi, SelfModuleApi],
     resolve: {
       texts: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
@@ -24,6 +25,9 @@ export const planRoutes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./planner.page').then((m) => m.PlannerPage) },
       { path: 'search', loadComponent: () => import('./browse.page').then((m) => m.BrowsePage) },
+      // The self module of the student (slice 2D.1, board SelfModule): a new proposal, or one by its ID.
+      { path: 'self-module', loadComponent: () => import('./self-module.page').then((m) => m.SelfModulePage) },
+      { path: 'self-module/:id', loadComponent: () => import('./self-module.page').then((m) => m.SelfModulePage) },
       {
         path: 'offerings/:id',
         loadComponent: () => import('./offering-info.page').then((m) => m.OfferingInfoPage),

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { longDate } from '../../../core/format/local-date';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -12,6 +13,7 @@ import { Icon } from '../../../ui/icon';
 import { date, slotText } from '../teacher/offering-labels';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { PlanApi } from './plan.api';
+import { stateKey } from './self-module';
 import { WEEK_STATE_KEY, WeekState, dayModules, defaultEpoch, openEpochs, openItems, runsOn, weekCells } from './week';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -20,7 +22,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  * *Meine Woche* (board MyWeek, slice 2C.4; UJ-01.S13, UJ-02.E6, UJ-15.S15, UJ-17.S27, S54, E38): the
  * timetable of a student, or of the child a guardian looks at, by time window: modules in the colour of
  * their subject, fixed blocks, free windows and what still waits for a decision, a place or the draw.
- * *Als Nächstes* lists today's modules; below 900 px the grid is a list by day. An information-only
+ * *Als Nächstes* lists the modules of today that have not started yet; below 900 px the grid is a list by day. An information-only
  * guardian reads only: the planner actions and the tabs *Abschlüsse* and *Auswertung* are gone. Live.
  */
 @Component({
@@ -100,13 +102,31 @@ export class MyWeekPage {
     const d = this.session.me()?.today;
     return d ? longDate(d, this.i18n.locale()) : '';
   });
-  /** Today's confirmed modules, only for the epoch that runs today (*Als Nächstes*). */
+  /** Today's confirmed modules that have not started yet, only for the epoch that runs today (*Als Nächstes*). */
   protected readonly next = computed(() => {
     const m = this.model();
     const d = this.session.me()?.today;
     const wd = d ? weekdayOf(d.year, d.month, d.day) : 0;
     if (!m || !wd || !runsOn(m.grid.epoch, d)) return [];
-    return dayModules(m, wd).map((o) => ({ o, title: offeringTitle(o), time: o.startsAt, meta: this.meta(o, true) }));
+    const own = dayModules(m, wd).map((o) => ({
+      key: o.id,
+      title: offeringTitle(o),
+      time: o.startsAt,
+      meta: this.meta(o, true),
+    }));
+    // An approved self module with a window today (slice 2D.1).
+    const selfs = m.selfModules
+      .filter((s) => s.fields?.weekday === wd)
+      .map((s) => ({
+        key: s.id,
+        title: s.fields?.title ?? '',
+        time: s.startsAt,
+        meta: [this.i18n.t('plan.until', { time: s.endsAt }), this.i18n.t('plan.self.tag')].join(' · '),
+      }));
+    // Only what has not started yet: the grid carries the time of day on the server's clock (UJ-15.S16).
+    return [...own, ...selfs]
+      .filter((x) => !m.grid.now || x.time >= m.grid.now)
+      .sort((a, b) => a.time.localeCompare(b.time));
   });
   protected readonly runningToday = computed(() => runsOn(this.epoch(), this.session.me()?.today));
   protected readonly nothingToday = computed(() =>
@@ -116,24 +136,33 @@ export class MyWeekPage {
   );
   protected readonly open = computed(() => {
     const m = this.model();
-    return m
-      ? openItems(m).map(({ offering, enrolment, state }) => ({
-          id: enrolment.id,
-          state,
-          title: offeringTitle(offering),
-          meta: [
-            slotText(this.i18n, offering),
-            ...(state === 'waitlisted' && enrolment.waitlistPosition > 0
-              ? [this.i18n.t('plan.week.position', { n: enrolment.waitlistPosition })]
-              : []),
-          ].join(' · '),
-          chip: this.i18n.t(state === 'pending' ? 'plan.waiting' : WEEK_STATE_KEY[state]),
-        }))
-      : [];
+    if (!m) return [];
+    const items = openItems(m).map(({ offering, enrolment, state }) => ({
+      id: enrolment.id,
+      state,
+      title: offeringTitle(offering),
+      meta: [
+        slotText(this.i18n, offering),
+        ...(state === 'waitlisted' && enrolment.waitlistPosition > 0
+          ? [this.i18n.t('plan.week.position', { n: enrolment.waitlistPosition })]
+          : []),
+      ].join(' · '),
+      chip: this.i18n.t(state === 'pending' ? 'plan.waiting' : WEEK_STATE_KEY[state]),
+    }));
+    // A self module the coach has not approved yet (slice 2D.1): proposed, or sent back for a revision.
+    const selfs = m.selfPending.map((s) => ({
+      id: s.id,
+      state: 'self' as const,
+      title: s.fields?.title ?? '',
+      meta: this.selfMeta(s),
+      chip: this.i18n.t(stateKey(s)),
+    }));
+    return [...items, ...selfs];
   });
-  protected readonly noFixed = computed(() =>
-    (this.model()?.noFixedTime ?? []).map((x) => ({ id: x.offering.id, title: offeringTitle(x.offering) })),
-  );
+  protected readonly noFixed = computed(() => [
+    ...(this.model()?.noFixedTime ?? []).map((x) => ({ id: x.offering.id, title: offeringTitle(x.offering) })),
+    ...(this.model()?.selfNoFixed ?? []).map((s) => ({ id: s.id, title: s.fields?.title ?? '' })),
+  ]);
 
   constructor() {
     effect(() => {
@@ -203,6 +232,12 @@ export class MyWeekPage {
     ]
       .filter(Boolean)
       .join(' · ');
+  }
+
+  /** "Selbstmodul · 1,5 WS · 11:00–12:00": the line of a self module. */
+  protected selfMeta(s: SelfModule): string {
+    const ws = this.i18n.t('plan.ws', { n: tenths(s.fields?.workloadTenths ?? 0, this.decimal()) });
+    return [this.i18n.t('plan.self.tag'), ws, ...(s.fields?.weekday ? [`${s.startsAt}–${s.endsAt}`] : [])].join(' · ');
   }
 
   protected wsText(o: Offering): string {

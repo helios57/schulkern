@@ -121,6 +121,9 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 	if out.Pending, err = pendingItems(ctx, s.pool, p, now, open, "", "", "", true); err != nil {
 		return nil, s.done("listing the pending enrolments", err)
 	}
+	if out.SelfModules, err = pendingSelfModules(ctx, s.pool, p, now, open); err != nil {
+		return nil, s.done("listing the self modules", err)
+	}
 	return out, nil
 }
 

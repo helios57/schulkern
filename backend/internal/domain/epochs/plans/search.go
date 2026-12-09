@@ -44,6 +44,13 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 			held = append(held, heldChoice{id: o.Id, offering: o, enrolment: en.Id})
 		}
 	}
+	// An approved self module with a window holds it like any other choice.
+	for _, m := range out.Plan.SelfModules {
+		if m.State == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED && m.Fields.Weekday != 0 {
+			o := selfAsOffering(m)
+			held = append(held, heldChoice{id: o.Id, offering: o})
+		}
+	}
 	_, closes := e.Window()
 	subjects := map[string]bool{}
 	query := strings.ToLower(strings.TrimSpace(req.GetQuery()))

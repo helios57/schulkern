@@ -83,6 +83,13 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 			out.ClashWith = append(out.ClashWith, clashOf(en.Id, o))
 		}
 	}
+	for _, m := range out.Plan.SelfModules {
+		if m.State == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED && m.Fields.Weekday != 0 {
+			if o := selfAsOffering(m); overlap(o, out.Offering) {
+				out.ClashWith = append(out.ClashWith, clashOf("", o))
+			}
+		}
+	}
 	for _, en := range out.Plan.Rejected {
 		if en.OfferingId == req.GetOfferingId() {
 			out.Rejected = en

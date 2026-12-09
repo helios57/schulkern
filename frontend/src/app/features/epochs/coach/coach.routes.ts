@@ -7,20 +7,31 @@ import { DecideApi } from '../decide/decide.api';
 import { epochsDictionary } from '../epochs.i18n';
 import { planDictionary } from '../plan/plan.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
+import { SelfModuleApi } from '../plan/self-module.api';
 import { CoachApi } from './coach.api';
 
-/** The coach's plans under /coachees (feature epochs; slice 2C.1, board CoachPlans): a teacher's view. */
+/**
+ * The coach's plans under /coachees (feature epochs; slice 2C.1, board CoachPlans): a teacher's view, and the
+ * review of a self module under /coachees/self-modules/:id (slice 2D.1, board SelfModuleReview).
+ */
 export const coachRoutes: Routes = [
   {
     path: '',
     canMatch: [teacherOnly],
-    providers: [CoachApi, DecideApi],
+    providers: [CoachApi, DecideApi, SelfModuleApi],
     resolve: {
       epochs: () => inject(I18n).register('epochs', epochsDictionary),
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
     },
-    children: [{ path: '', loadComponent: () => import('./coach.page').then((m) => m.CoachPage) }],
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./coach.page').then((m) => m.CoachPage) },
+      // The review of a self module (slice 2D.1, board SelfModuleReview).
+      {
+        path: 'self-modules/:id',
+        loadComponent: () => import('./self-module-review.page').then((m) => m.SelfModuleReviewPage),
+      },
+    ],
   },
 ];
