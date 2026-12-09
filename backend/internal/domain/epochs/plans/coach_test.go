@@ -321,3 +321,24 @@ func TestCoach_plantedFailures(t *testing.T) {
 		t.Errorf("list without a database: %v", err)
 	}
 }
+
+// A plan made later starts with the band the coach set on the student's latest plan.
+func TestCoach_bandCarriesOver(t *testing.T) {
+	s := newSite(t)
+	coach := plans.NewCoachService(s.svc)
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	lukas := s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`)
+	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
+	noraUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora)
+	if _, err := s.enrol(s.as(noraUser), math, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := coach.SetTargetBand(s.as(lukas), &epochsv1.SetTargetBandRequest{IdempotencyKey: key(), StudentId: nora, Band: 2}); err != nil {
+		t.Fatal(err)
+	}
+	next := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	got, err := coach.GetCoacheePlan(s.as(lukas), &epochsv1.GetCoacheePlanRequest{StudentId: nora, EpochId: next})
+	if err != nil || got.HasPlan || got.Plan.TargetMinTenths != 220 || got.Plan.TargetMaxTenths != 240 {
+		t.Fatalf("Epoch 3 starts with the band 22-24: %v %v", got, err)
+	}
+}

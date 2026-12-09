@@ -19,7 +19,7 @@
 
 ### `UJ-16.S2` — The Coach List and One Coachee's Plan
 1. **Action:** `UP-04` opens *Coachees* and selects Nora Keller (screens: `CoachPlans`).
-2. **Expected:** Header *"7 bestätigt · 2 eingereicht · 1 ohne Plan"*. Each coachee shows WS against the band, the plan state and open decisions; Jonas Flury is marked *unter dem Minimum*. Nora's detail shows her week grid (requested places marked *angefragt*), *"19 WS · 13 Module"*, the hint *"19 Wochenstunden, 3 unter dem Ziel."* with her free windows, and the actions *Plan bestätigen*, *Zurückgeben* and *Für Nora einschreiben*. The list updates live when a coachee submits.
+2. **Expected:** Header *"0 bestätigt · 2 eingereicht · 8 ohne Plan"* (ten coachees). Each coachee shows WS against the band and the plan state (open decisions appear as a chip when there are any, `UJ-15.S12`); Jonas Flury is marked *unter dem Minimum*. Nora's detail shows her week grid (requested places marked *angefragt*), *"19 WS · 13 Module"*, the hint *"19 Wochenstunden, 3 unter dem Ziel."* with her free windows, and the actions *Plan bestätigen*, *Zurückgeben* and *Für Nora einschreiben*. The list updates live when a coachee submits: after Elin Bucher submits the header reads *"3 eingereicht"* and *"7 ohne Plan"*.
 
 ### `UJ-16.S3` — Send a Plan Back with a Note
 1. **Action:** `UP-04` writes the note *"Magst du am Dienstag um 11:00 noch Lernzeit nehmen?"* and clicks *Zurückgeben an Nora* (screens: `CoachPlans`, `Planner`).
