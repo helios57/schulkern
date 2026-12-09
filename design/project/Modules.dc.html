@@ -168,7 +168,7 @@ a{color:inherit}
                   <tr>
                     <td>{{r.title}}</td>
                     <td data-label="Code" class="sk-num" style="white-space: nowrap">{{r.code}}</td>
-                    <td data-label="Fach">{{r.subject}}</td>
+                    <td data-label="Fach"><span style="{{r.subjStyle}}">{{r.subject}}</span></td>
                     <td data-label="Art">{{r.kind}}</td>
                     <td data-label="Regeln">{{r.rules}}</td>
                     <td data-label="Angeboten" class="sk-num" style="white-space: nowrap">{{r.offered}}</td>
@@ -225,6 +225,8 @@ class Component extends DCLogic {
     const change = (id, patch, toast) => () => this.setState({ mods: st.mods.map((m) => (m.id === id ? Object.assign({}, m, patch) : m)), toast: toast });
     const kindNames = { T: 'Treffpunkt', TA: 'Treffpunkt mit Aufträgen', SA: 'Selbstauftrag', SM: 'Selbstmodul', L: 'Lernzeit' };
     const c = (title, code, subject, k, rules, offered) => ({ title: title, code: code, subject: subject, k: k, kind: kindNames[k], rules: rules || 'keine', offered: offered, offerLabel: title + ' für Epoche 2 anbieten', own: ['WER-001', 'WER-002', 'WER-003', 'WER-004', 'KLA-001', 'TEC-001', 'MAT-007', 'LER-001'].indexOf(code) >= 0, other: ['WER-001', 'WER-002', 'WER-003', 'WER-004', 'KLA-001', 'TEC-001', 'MAT-007', 'LER-001'].indexOf(code) < 0, owner: 'Modul einer anderen Lehrperson' });
+    const subjNo = { 'Deutsch': 1, 'Englisch': 8, 'Französisch': 9, 'Geografie': 5, 'Mathematik': 7, 'Technik': 12, 'Werken': 4 };
+    const subjStyle = (s) => 'display: inline-block; padding: 1px 8px; border-radius: 99px; color: var(--sk-text); background: ' + (subjNo[s] ? 'var(--sk-subject-' + subjNo[s] + ')' : 'var(--sk-sunken)');
     const school = [
       c('Abschlussprojekt', 'FUE-009', 'fächerübergreifend', 'SM', 'Ab OS 9 · Nur nach Absprache', '1 Epoche'),
       c('Deutsch: Lesetagebuch', 'DEU-003', 'Deutsch', 'SA', '', '2 Epochen'),
@@ -280,7 +282,7 @@ class Component extends DCLogic {
       kind: st.kind, setKind: (ev) => this.setState({ kind: ev.target.value }),
       kinds: [{ v: '', label: 'Alle Arten' }].concat(Object.keys(kindNames).map((k) => ({ v: k, label: kindNames[k] }))),
       countLabel: rows.length + ' von ' + school.length + ' Modulen',
-      rows: rows, hasRows: rows.length > 0, noRows: rows.length === 0,
+      rows: rows.map((r) => Object.assign({}, r, { subjStyle: subjStyle(r.subject) })), hasRows: rows.length > 0, noRows: rows.length === 0,
       clearFilter: () => this.setState({ q: '', subject: '', kind: '' })
     };
   }
