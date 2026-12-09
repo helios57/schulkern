@@ -137,7 +137,7 @@ test.describe('UJ-14 own time', () => {
       const mine = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));
       expect(mine.offerings.filter((o) => o.moduleTitle === 'Holzwerkstatt III')).toHaveLength(0);
       const holz3 = (
-        await firstValueFrom(rpc.transport.request(modules, modules.methods.listMyModules, {}))
+        await firstValueFrom(rpc.transport.request(modules, modules.methods.listMyModules, { archived: false }))
       ).modules.find((m) => m.title === 'Holzwerkstatt III')!;
       const both = rpc.transport.request(catalog, catalog.methods.createOffering, {
         idempotencyKey: crypto.randomUUID(),
@@ -195,7 +195,9 @@ test.describe('UJ-14 own time', () => {
     const office = await newPage();
     await useSession(office, 'karin');
     await withRpc(office, server, async (admin) => {
-      const all = (await firstValueFrom(admin.transport.request(modules, modules.methods.listAllModules, {}))).modules;
+      const all = (
+        await firstValueFrom(admin.transport.request(modules, modules.methods.listAllModules, { archived: false }))
+      ).modules;
       const mine = await firstValueFrom(admin.transport.request(catalog, catalog.methods.listMyOfferings, {}));
       const settings = (
         await firstValueFrom(

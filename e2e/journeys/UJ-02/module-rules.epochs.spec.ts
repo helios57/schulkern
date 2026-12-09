@@ -28,7 +28,8 @@ test.describe('UJ-02 prerequisite cycles', () => {
     await useSession(page, 'lukas');
     const rpc = await rawRpc(page.request, server.url);
     try {
-      const own = (await firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, {}))).modules;
+      const own = (await firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, { archived: false })))
+        .modules;
       const [h1, h2, h3] = ['Holzwerkstatt I', 'Holzwerkstatt II', 'Holzwerkstatt III'].map((t) =>
         own.find((m) => m.title === t)!,
       );

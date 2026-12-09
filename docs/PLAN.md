@@ -6,13 +6,13 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestone 2A come next in the two lanes of [§1a](#1a-lanes-and-merges), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 is built and milestone 2A comes next, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2A |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Next slice** | the next 2A slices of [§1a](#1a-lanes-and-merges): 2A.11 (lane A) and 2A.10 (lane B) |
+| **Next slice** | 2A.10, then 2A.11 ([§1a](#1a-lanes-and-merges)) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.12 |
 | **Steps green** | 148 of 401 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `7928123`; slice 2A.3 on top, gates green |
+| **Last green commit** | `9776cda` (`main`, slice 2A.3), gates green |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -91,10 +91,10 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 
 ## 1a. Lanes and Merges
 
-Owner, 2026-12-08: few merge conflicts, little parallel work, use cases first. At most **two lanes** build at once, each slice in its own worktree `.worktrees/<slice>` on a short branch; the branches are rebased onto `main` and fast-forwarded one after another ([AGENTS §10](../AGENTS.md), merge recipe).
+Owner, 2026-12-09: **one slice builds at a time** («stelle auf sequentiell um»), in its own worktree `.worktrees/<slice>` on a short branch, rebased onto `main` and fast-forwarded ([AGENTS §10](../AGENTS.md), merge recipe). Lanes A and B below only group the slices by area.
 
-- **Order:** the slices of a lane run one after another in the order of the table below; the two lanes own disjoint packages, proto files, frontend areas, dictionaries and stylesheets. Every entry of a slice's *Needs* column (§5, §6) is binding: the slice starts only when all of them are on `main`; nothing else makes a slice wait.
-- **Milestones:** a lane that has finished its slices of a milestone may start its slices of the next milestone whose *Needs* are on `main`; *Milestone* in Status then lists both (`1D, 2A`). The milestone exit (security review, *Owner can test*) still closes each milestone.
+- **Order:** per milestone, lane A's slices in the order of the table, then lane B's; the next slice is the first one not yet built whose *Needs* (§5, §6) are all on `main`.
+- **Milestones:** when every slice of a milestone is built, the next milestone starts; *Milestone* in Status lists the milestones with slices still open (`1D, 2A`). The milestone exit (security review, *Owner can test*) still closes each milestone.
 - **Shared lists:** the authorization rules and matrix rows, the audit actions, the service wiring (`app.go`), the server texts (`i18n/catalog.go`), `app.css`, the shell navigation, `keys.ts` and the seed are lists both lanes append to; such a conflict is resolved by keeping both lines. Generated code, `e2e/fixtures/seed.json`, `e2e/steps.tsv` and the counts are regenerated, never merged by hand.
 - **New areas get their own files:** a new RPC group gets its own service in its own proto file (1D: `proto/schulkern/core/v1/{chores,passes,checks,letters}.proto`), its own package, frontend folder, dictionary, stylesheet and seed file; existing services are not moved (`buf breaking`).
 

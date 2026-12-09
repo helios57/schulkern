@@ -72,8 +72,9 @@ async function lukasWorld(rpc: RawRpc) {
       rpc.transport.request(SettingsServiceDefinition, SettingsServiceDefinition.methods.getSchoolSettings, {}),
     )
   ).settings!;
-  const modules = (await firstValueFrom(rpc.transport.request(moduleService, moduleService.methods.listMyModules, {})))
-    .modules;
+  const modules = (
+    await firstValueFrom(rpc.transport.request(moduleService, moduleService.methods.listMyModules, { archived: false }))
+  ).modules;
   const mine = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));
   return {
     werkraum: settings.rooms.find((r) => r.name === 'Werkraum')!.id,

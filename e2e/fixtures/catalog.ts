@@ -43,7 +43,9 @@ export interface PlannedOffering {
 export async function writeOfferings(rpc: RawRpc, epochNumber: number, planned: readonly PlannedOffering[]) {
   const modules = (
     await firstValueFrom(
-      rpc.transport.request(ModuleServiceDefinition, ModuleServiceDefinition.methods.listAllModules, {}),
+      rpc.transport.request(ModuleServiceDefinition, ModuleServiceDefinition.methods.listAllModules, {
+        archived: false,
+      }),
     )
   ).modules;
   const mine = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));

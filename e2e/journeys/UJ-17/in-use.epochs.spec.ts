@@ -40,7 +40,7 @@ async function threeOfferings(rpc: RawRpc, fields: (room: string) => Partial<Off
     await firstValueFrom(rpc.transport.request(settingsService, settingsService.methods.getSchoolSettings, {}))
   ).settings!.rooms;
   const werkraum = rooms.find((r) => r.name === 'Werkraum')!.id;
-  const mine = await firstValueFrom(rpc.transport.request(modules, modules.methods.listMyModules, {}));
+  const mine = await firstValueFrom(rpc.transport.request(modules, modules.methods.listMyModules, { archived: false }));
   const offerings = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));
   const epoch2 = offerings.epochs.find((e) => e.number === 2)!.id;
   for (const title of ['Holzwerkstatt I', 'Holzwerkstatt II', 'Holzwerkstatt III']) {
@@ -212,7 +212,9 @@ test.describe('UJ-17 lists in use', () => {
 
     // The module codes keep their prefix.
     await withRpc(lukas, server, async (rpc) => {
-      const mine = await firstValueFrom(rpc.transport.request(modules, modules.methods.listMyModules, {}));
+      const mine = await firstValueFrom(
+        rpc.transport.request(modules, modules.methods.listMyModules, { archived: false }),
+      );
       expect(mine.modules.filter((m) => m.title.startsWith('Holzwerkstatt')).map((m) => m.code)).toEqual([
         'WER-001',
         'WER-002',

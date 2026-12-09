@@ -107,8 +107,8 @@ test.describe('UJ-14 modules of the catalog', () => {
     try {
       const svc = ModuleServiceDefinition;
       for (const call of [
-        () => firstValueFrom(rpc.transport.request(svc, svc.methods.listAllModules, {})),
-        () => firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, {})),
+        () => firstValueFrom(rpc.transport.request(svc, svc.methods.listAllModules, { archived: false })),
+        () => firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, { archived: false })),
       ]) {
         const code = await call().then(
           () => GrpcStatus.OK,
@@ -250,9 +250,9 @@ test.describe('UJ-14 modules of the catalog', () => {
     const goals = Array.from({ length: 15 }, (_, i) => `Ich kann Arbeitsschritt ${i + 1} sicher ausführen.`);
     const rpc = await rawRpc(page.request, server.url);
     const svc = ModuleServiceDefinition;
-    const holz = (await firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, {}))).modules.find(
-      (m) => m.title === 'Holzwerkstatt II',
-    )!;
+    const holz = (
+      await firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, { archived: false }))
+    ).modules.find((m) => m.title === 'Holzwerkstatt II')!;
     const fields = (learningGoals: string[]) => ({
       title: holz.title,
       subjectId: holz.subjectId,

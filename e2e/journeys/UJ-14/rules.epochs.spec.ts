@@ -19,7 +19,7 @@ const technik = seed.lists.subjects.find((s) => s.name === 'Technik')!;
 type Rpc = Awaited<ReturnType<typeof rawRpc>>;
 
 async function mine(rpc: Rpc) {
-  return (await firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, {}))).modules;
+  return (await firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, { archived: false }))).modules;
 }
 
 /** Werkstatt: Velo flicken as S1 leaves it (TEC-001, Treffpunkt, 1 WS). */
