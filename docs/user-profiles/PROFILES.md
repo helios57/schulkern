@@ -92,7 +92,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | School settings, rooms, subjects, time windows, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Own account and notifications (sessions, second factor, notification list and choices, own calendar links) | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
+| Own account and notifications (sessions, second factor, further sign-in addresses and linked Google or Microsoft accounts, notification list and choices, own calendar links) | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Calendar links of other people | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Feedback on the test instance | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Personal appearance | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
@@ -142,6 +142,7 @@ Every change, decision, cancellation or override that affects other people write
 | Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable); after `recover-admin` also the DPO by email (`UJ-11.S16`) |
 | A language or a sign-in method switched off | The users who used it |
 | A password set or replaced, or a second factor added by a guardian or student, on the own account | The person, by email in any case (not mutable), with what to do if it was not her (`UJ-11.S12`, `UJ-11.S14`) |
+| A sign-in address or a Google or Microsoft account added to or removed from the own account | The person only, by email in any case (not mutable) to every sign-in address the account had before the change, a removed one included, with what to do if it was not her (`UJ-11.S19`–`S21`); nobody else, also not when the address or provider account belongs to another account (`UJ-11.E19`, `E22`) |
 | Calendar link renewed by the office | The person (for a student: the family) |
 | Override request approved or declined | The requester; an approved command then follows its own row |
 | Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering | That teacher (one notice per run) |

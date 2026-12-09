@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**226 requirements (190 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 665 steps · 15 personas**
+**227 requirements (191 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 672 steps · 15 personas**
 
 ## Journeys
 
@@ -18,7 +18,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | [UJ-08](UJ-08-admissions-and-enrollment.md) | Inquiry → trial day → offer → enrollment | UP-13, UP-12, UP-09 |
 | [UJ-09](UJ-09-attendance-safety-and-emergencies.md) | Roll call, missing child, leave requests, emergencies | UP-04, UP-12, UP-01, UP-02, UP-14 |
 | [UJ-10](UJ-10-family-changes-custody-and-withdrawal.md) | Address/guardian/custody changes, withdrawal | UP-14, UP-02, UP-08, UP-10 |
-| [UJ-11](UJ-11-account-security-and-staff-lifecycle.md) | Account page: devices, notification list and choices, family calendar, second factor; step-up, recovery, offboarding, device pairing, school theme, personal appearance | UP-01, UP-04, UP-09, UP-12 |
+| [UJ-11](UJ-11-account-security-and-staff-lifecycle.md) | Account page: devices, sign-in addresses and linked accounts, notification list and choices, family calendar, second factor; step-up, recovery, offboarding, device pairing, school theme, personal appearance | UP-01, UP-04, UP-09, UP-12 |
 | [UJ-12](UJ-12-platform-operations.md) | Install, upgrade, restore, key rotation, incidents | UP-15, UP-10 |
 | [UJ-13](UJ-13-modules-alone-adapters-and-feedback.md) | Epoch modules alone, roster adapter, enrolments export, test-build feedback and gallery | UP-09, UP-03, UP-04, UP-15 |
 | [UJ-14](UJ-14-teachers-modules-and-offerings.md) | Teachers: modules with text blocks and rules, offerings with topic, release, copy, change, cancel | UP-04, UP-03, UP-09 |
@@ -154,6 +154,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-024` | MUST | School settings | `UP-09` | `UJ-17.S19`, `UJ-17.S20`, `UJ-17.S21`, `UJ-17.S22`, `UJ-17.S23`, `UJ-17.S24`, `UJ-01.E11`, `UJ-17.E9`, `UJ-17.E10`, `UJ-17.E22`, `UJ-17.S50`, `UJ-17.S51`, `UJ-17.E26`, `UJ-17.E28`, `UJ-01.S12`, `UJ-17.S62`, `UJ-17.S63`, `UJ-17.E31`, `UJ-17.E38`, `UJ-17.E39` |
 | `REQ-CUST-GOV-025` | MUST | People, classes & coaches | `UP-09`, `UP-12` | `UJ-17.S1`, `UJ-17.S2`, `UJ-17.S3`, `UJ-17.S4`, `UJ-17.S5`, `UJ-17.S6`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S17`, `UJ-17.S18`, `UJ-17.S26`, `UJ-01.S4`, `UJ-01.S11`, `UJ-17.E1`, `UJ-17.E4`, `UJ-17.E6`, `UJ-17.E7`, `UJ-17.E8`, `UJ-17.S49`, `UJ-17.S53`, `UJ-17.S54`, `UJ-17.E25`, `UJ-11.E18`, `UJ-17.S58`, `UJ-17.S59`, `UJ-17.S60`, `UJ-17.E30`, `UJ-17.S67`, `UJ-17.E36` |
 | `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22`, `UJ-19.E30`, `UJ-19.E34` |
+| `REQ-CUST-GOV-027` | MUST | Several sign-in addresses and linked accounts | `UP-01`, `UP-02`, `UP-04` | `UJ-11.S19`, `UJ-11.S20`, `UJ-11.S21`, `UJ-11.E19`, `UJ-11.E20`, `UJ-11.E21`, `UJ-11.E22` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6` |
@@ -229,7 +230,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-DB-009` | MUST | Compatible migrations | `UJ-12.S2`, `UJ-12.S3` |
 | `REQ-TECH-DB-010` | MUST | Admin audit table | `UJ-17.S25`, `UJ-10.S1`, `UJ-11.S3`, `UJ-17.E12`, `UJ-02.S9` |
 | `REQ-TECH-SEC-001` | MUST | In-house auth (lernja port) | `UJ-01.S1`, `UJ-01.S2`, `UJ-01.S6`, `UJ-01.S8`, `UJ-01.S10`, `UJ-01.E6`, `UJ-01.E7`, `UJ-11.E1`, `UJ-11.E3`, `UJ-11.S18` |
-| `REQ-TECH-SEC-002` | MUST | No takeover, staff MFA | `UJ-01.S2`, `UJ-01.S3`, `UJ-01.S7`, `UJ-01.S9`, `UJ-01.E1`, `UJ-01.E5`, `UJ-01.E9`, `UJ-01.E10`, `UJ-11.S6`, `UJ-11.E5` |
+| `REQ-TECH-SEC-002` | MUST | No takeover, staff MFA | `UJ-01.S2`, `UJ-01.S3`, `UJ-01.S7`, `UJ-01.S9`, `UJ-01.E1`, `UJ-01.E5`, `UJ-01.E9`, `UJ-01.E10`, `UJ-11.S6`, `UJ-11.E5`, `UJ-11.S20`, `UJ-11.E21`, `UJ-11.E22` |
 | `REQ-TECH-SEC-003` | MUST | WebSocket auth & revocation | `UJ-01.S4`, `UJ-01.S11`, `UJ-11.S9`, `UJ-01.E2`, `UJ-01.E3`, `UJ-10.E3`, `UJ-11.E4` |
 | `REQ-TECH-SEC-004` | MUST | CSRF & iCal tokens | `UJ-01.E4`, `UJ-04.E2`, `UJ-15.S19`, `UJ-15.E9`, `UJ-11.S11` |
 | `REQ-TECH-SEC-005` | MUST | Field encryption | `UJ-06.S1`, `UJ-06.E1`, `UJ-06.E7`, `UJ-18.S2`, `UJ-18.E11`, `UJ-17.S58` |
