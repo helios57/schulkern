@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Coachee, GetCoacheePlanResponse, ListCoacheesResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
@@ -8,6 +8,9 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { DAYS, date } from '../teacher/offering-labels';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
+import { DecideApi } from '../decide/decide.api';
+import { DecisionCard } from '../decide/decision-card';
+import { DecisionList } from '../decide/decisions';
 import { CoachApi } from './coach.api';
 import { RowState, bandLabel, bandText, counts, freeWindows, initials, rowState, standing } from './coach';
 
@@ -22,7 +25,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-coach-page',
-  imports: [Chip, Icon, RouterLink],
+  imports: [Chip, DecisionCard, Icon, RouterLink],
   templateUrl: './coach.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +33,11 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 export class CoachPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(CoachApi);
+  private readonly decide = inject(DecideApi);
+  /** An epoch named in the address (`?epoch=`): until an epoch choice is drawn, the way to look at another one. */
+  private readonly epochParam = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '';
+  /** The enrolments of the open plan that wait for her decision, and the ones she decided here (slice 2C.2). */
+  protected readonly waitingList = new DecisionList();
 
   protected readonly days = WEEKDAYS;
   protected readonly list = signal<ListCoacheesResponse | undefined>(undefined);
@@ -143,7 +151,7 @@ export class CoachPage {
 
   private async load(): Promise<void> {
     try {
-      this.list.set(await this.api.list(this.list()?.epoch?.id ?? ''));
+      this.list.set(await this.api.list(this.list()?.epoch?.id ?? this.epochParam));
       if (this.selected()) await this.loadDetail();
       this.failed.set(false);
     } catch (e) {
@@ -153,7 +161,13 @@ export class CoachPage {
   }
 
   private async loadDetail(): Promise<void> {
-    this.detail.set(await this.api.plan(this.selected(), this.list()?.epoch?.id ?? ''));
+    const epoch = this.list()?.epoch?.id ?? '';
+    const [detail, waiting] = await Promise.all([
+      this.api.plan(this.selected(), epoch),
+      this.decide.pending(epoch, '', this.selected()),
+    ]);
+    this.detail.set(detail);
+    this.waitingList.merge(waiting);
   }
 
   protected rowState(c: Coachee): RowState {
@@ -190,6 +204,7 @@ export class CoachPage {
     this.noteMissing.set(false);
     this.done.set('');
     this.detail.set(undefined);
+    this.waitingList.items.set([]);
     try {
       await this.loadDetail();
       this.error.set(false);
@@ -202,6 +217,12 @@ export class CoachPage {
   protected back(): void {
     this.selected.set('');
     this.detail.set(undefined);
+    this.waitingList.items.set([]);
+  }
+
+  /** Keeps the decided card on the page; the plan and the list load again. */
+  protected decided(item: Parameters<DecisionList['decided']>[0]): void {
+    this.waitingList.decided(item);
   }
 
   protected dayName(weekday: number): string {

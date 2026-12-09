@@ -77,7 +77,7 @@ export interface Participant {
   enteredByName: string;
   /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
   waitlistPosition: number;
-  /** Added to the waitlist by staff after the draw (*nach der Ziehung dazugekommen*). */
+  /** Put on the waitlist after the draw, by staff or by the decision on a late enrolment (*nach der Ziehung dazugekommen*). */
   afterDraw: boolean;
   trial: boolean;
 }

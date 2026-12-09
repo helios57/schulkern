@@ -7,7 +7,7 @@ import { EventStream } from '../rpc/events';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
-import { featureRoutes } from './features';
+import { featureRoutes, startRoutes } from './features';
 import { Shell } from './shell';
 import { StartPage } from './start.page';
 
@@ -38,6 +38,7 @@ export const shellRoutes: Routes = [
       // The office starts on its Übersicht, the first entry of its menu (board Dashboard, UJ-13.S1);
       // everyone else on the start page (board Home).
       { path: '', pathMatch: 'full', canMatch: [officeOnly], redirectTo: 'overview' },
+      ...startRoutes(),
       { path: '', component: StartPage, pathMatch: 'full' },
       // The office's core area (slice 1A.1): only for the secretary's and the school admin's view.
       {

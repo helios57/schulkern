@@ -6,12 +6,12 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and slice 2C.1 of milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and slices 2C.1 and 2C.2 of milestone 2C are built, one slice at a time ([§1a](#1a-lanes-and-merges)), and the rest of milestone 1D follows after milestone 2G, before 2H (owner, 2026-12-08). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2C |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Next slice** | 2C.2 ([§1a](#1a-lanes-and-merges)) |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1 |
-| **Steps green** | 205 of 408 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Next slice** | 2C.3 ([§1a](#1a-lanes-and-merges)) |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2 |
+| **Steps green** | 211 of 408 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `1b76583` (`main`, slice 2C.1), gates green locally and in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -321,7 +321,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2C.1** Coachees' plans | The coach confirms, returns and tunes plans | `UJ-16.S2`, `S3`, `S4`, `E4`, `UJ-17.S23`, `UJ-15.S12` | `CoachService`: list, `ConfirmPlan` (`WORKLOAD_LOW` with reason), `ReturnPlan` (`coach_note`), target band | `/coachees` (`CoachPlans`: list, detail view with pinned *Plan bestätigen*) | — | 2B.7, 2A.3 |
-| **2C.2** Decide pending enrolments | The teacher or coach accepts or rejects, live | `UJ-16.S1`, `S7`, `S8`, `E1` (`go`), `E2`, `E3` | `DecideEnrolment` (comment required on reject; full offering → `WAITLISTED`), to-do counts | `/start` for teachers (`TeacherWeek`), decision card in `CoachPlans`, `TeacherModule` | Matrix: only the offering's teacher, the coach, the office | 2B.4, 2B.5, 2C.1 |
+| **2C.2** Decide pending enrolments | The teacher or coach accepts or rejects, live | `UJ-16.S1`, `S7`, `S8`, `E1` (`go`), `E2`, `E3` | `DecideEnrolment` (comment required on reject; full offering → `WAITLISTED`), `TeacherService` (week, to-do counts, participants); `0117_epochs_decisions` | `/start` for teachers (`TeacherWeek`), decision card in `CoachPlans`, `TeacherModule` | Matrix: only the offering's teacher, the coach, the office | 2B.4, 2B.5, 2C.1 |
 | **2C.4** My week | Families see the confirmed timetable | `UJ-17.S54`, `S27`, `UJ-01.S13`, `UJ-02.E6`, `UJ-17.S41`, `UJ-15.S15`, `UJ-17.E38` | Week projection (states, fixed blocks), live rights change for info-only; `TIME_WINDOW_IN_USE` warning on `SaveTimeWindows` when an in-use window's time changes (reason, audit row, notices per PROFILES §3) | `/start` for students and guardians (`MyWeek`: *Als Nächstes*, day list on phones, tabs *Woche · Abschlüsse · Auswertung*) | — | 2C.1, 2C.2, 2A.8 |
 | **2C.3** On behalf | Staff enrol for a student, marked and audited | `UJ-16.S6`, `S25`, `UJ-17.S35`, `S36`, `E27`, `UJ-02.S2` | `Enrol` on behalf (`entered_by`), decider's own entry accepted in the same call, secretary's stays `PENDING` | Acting-for state of `Planner`; office decision in `OfferingDetail` | — | 2C.2, 1B.3 |
 | **2C.5** Who is missing | The office and coaches see who has no confirmed plan; reminders go out | `UJ-02.S5`, `UJ-17.S26`, `S52`, `S53`, `UJ-15.S30`, `S14` | `SendPlanReminder` (draft or no plan → family; submitted → coach), dashboard figures, person page with `epochs`, plans follow a coach change | `Dashboard` enrolment state, `PersonDetail` with band and plan link | — | 2C.1 |

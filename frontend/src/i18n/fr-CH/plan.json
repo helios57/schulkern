@@ -165,5 +165,9 @@
   "readonly.info": "Tu vois le plan de {name}. Avec un accès réservé à l'information, tu ne peux pas le modifier.",
   "returned.chip": "Renvoyé",
   "returned.text": "{coach} a renvoyé le plan : « {note} »",
-  "returned.text.nocoach": "Ton plan a été renvoyé : « {note} »"
+  "returned.text.nocoach": "Ton plan a été renvoyé : « {note} »",
+  "rejected": "Refusée",
+  "rejected.by": "{name} : « {comment} »",
+  "rejected.plan": "Ton plan est inchangé.",
+  "rejected.other": "Chercher un autre module"
 }

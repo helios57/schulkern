@@ -59,7 +59,7 @@ const OTHERS: readonly Plan[] = [
   { key: 'geo2', module: 'Geografie: Alpen', teacher: 'Petra Lang', weekday: 2, first: 3, last: 3, group: 'G2' },
   { key: 'handarbeit', module: 'Handarbeit', teacher: 'Ruth Ammann', weekday: 2, first: 3, last: 3, max: 10 },
   { key: 'lernzeit', module: 'Lernzeit', teacher: 'Lukas Meier', weekday: 2, first: 3, last: 3 },
-  { key: 'sport', module: 'Sport: Ballspiele', teacher: 'Simon Hunziker', weekday: 1, first: 4, last: 5 },
+  { key: 'sport', module: 'Sport: Ballspiele', teacher: 'Ruth Ammann', weekday: 1, first: 4, last: 5 },
 ];
 
 /** Modules the seed's catalog lacks: title, subject ("" for none), kind, weekly hours in tenths. */
@@ -199,7 +199,7 @@ const SEARCH_MODULES: readonly [string, string, ModuleKind, number][] = [
 const SEARCH_OFFERINGS: readonly Plan[] = [
   { key: 'kochen', module: 'Kochen', teacher: 'Ruth Ammann', weekday: 1, first: 2, last: 2, max: 8 },
   { key: 'bewegung', module: 'Bewegung und Entspannung', teacher: 'Daniel Ryser', weekday: 1, first: 5, last: 5 },
-  { key: 'gleichungen', module: 'Mathematik: Gleichungen', teacher: 'Petra Lang', weekday: 1, first: 5, last: 5 },
+  { key: 'gleichungen', module: 'Mathematik: Gleichungen', teacher: 'Simon Hunziker', weekday: 1, first: 5, last: 5 },
   { key: 'robotik', module: 'Robotik-Labor', teacher: 'Simon Hunziker', weekday: 2, first: 4, last: 4, max: 8 },
   { key: 'lesetagebuch', module: 'Lesetagebuch', teacher: 'Petra Lang', weekday: 0, first: 0, last: 0 },
   { key: 'lesecafe', module: 'Lesecafé', teacher: 'Ruth Ammann', weekday: 5, first: 2, last: 2 },

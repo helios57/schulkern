@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, LoadChildren, Routes } from '@angular/router';
+import { teacherOnly } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 
 /** A feature's lazy route tree under a path of the signed-in shell. */
@@ -50,4 +51,19 @@ export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = 
     canMatch: [featureOn(entry.feature)],
     loadChildren: entry.loadChildren,
   }));
+}
+
+/**
+ * The start page of a feature for a view: a teacher's *Meine Woche* of the epochs feature (slice 2C.2). It
+ * comes before the core start page, which everyone else (and a teacher without the feature) keeps.
+ */
+export function startRoutes(): Routes {
+  return [
+    {
+      path: '',
+      pathMatch: 'full',
+      canMatch: [featureOn('epochs'), teacherOnly],
+      loadChildren: () => import('../../features/epochs/teacher/start.routes').then((m) => m.teacherStartRoutes),
+    },
+  ];
 }

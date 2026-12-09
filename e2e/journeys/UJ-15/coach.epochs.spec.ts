@@ -1,12 +1,14 @@
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
 import { withRpc } from '../../fixtures/catalog';
+import { card } from '../../fixtures/decide';
+import { useSession } from '../../fixtures/login';
 import { myPlan } from '../../fixtures/warnings';
 
 // UJ-15.S12: a rule not met, *Trotzdem einschreiben* (slice 2C.1, feature epochs, boards Browse,
 // OfferingInfo, Planner and CoachPlans). Nora (19 WS, band 22–24) opens Mathematik: Gleichungen (rule
 // *Nur nach Absprache*), writes the note and enrols anyway: the enrolment waits for a decision, does not
-// count, and her coach Lukas Meier sees it live in his list.
+// count, and her coach Lukas Meier and the offering's teacher Simon Hunziker see it live (slice 2C.2).
 
 test.describe('UJ-15 a rule that is not met', () => {
   test('Nora enrols anyway with a note: Wartet auf Entscheid, the meter stays 19 WS, her coach sees 1 Entscheid offen @UJ-15.S12', async ({
@@ -22,6 +24,11 @@ test.describe('UJ-15 a rule that is not met', () => {
       .getByTestId('coach.row')
       .filter({ has: w.lukas.getByTestId('coach.row.name').getByText(NORA.name, { exact: true }) });
     await expect(noraRow.getByTestId('coach.row.decisions')).toHaveCount(0);
+    // Simon Hunziker, who teaches the module, has his start page open: nothing waits for him yet.
+    const simon = await newPage();
+    await useSession(simon, 'simon');
+    await expect(simon.getByTestId('week.title')).toHaveText('Meine Woche');
+    await expect(card(simon, NORA.name)).toHaveCount(0);
 
     // The search list finds the module; its page warns before the tap.
     await w.nora.goto('/plan/search');
@@ -64,5 +71,14 @@ test.describe('UJ-15 a rule that is not met', () => {
     await expect(w.lukas.getByTestId('coach.cell.state').filter({ hasText: 'wartet auf Entscheid' })).toHaveCount(1);
     await expect(w.lukas.getByTestId('coach.detail.ws')).toHaveText('19 WS · 14 Module');
     await shot('UJ-15.S12', 'CoachPlans', w.lukas);
+
+    // The enrolment appears live on Simon Hunziker's start page, with the note.
+    await expect(card(simon, NORA.name).getByTestId('decide.note')).toHaveText(
+      `Notiz von ${NORA.firstName}: «${note}»`,
+    );
+    await expect(simon.getByTestId('week.todo.decisions').getByTestId('week.todo.title')).toHaveText(
+      '1 Einschreibung wartet auf Entscheid',
+    );
+    await shot('UJ-15.S12', 'TeacherWeek', simon);
   });
 });

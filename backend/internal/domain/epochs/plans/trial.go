@@ -100,7 +100,7 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		if _, err := tx.Exec(ctx, `
 			UPDATE enrolments SET trial = false, status = $2, warnings = $3, alternative_offering_id = NULLIF($4, '')::uuid,
 			       draw_position = NULLIF($5, 0), student_note = CASE WHEN $2 = 'PENDING' THEN student_note END,
-			       updated_at = $6, row_version = row_version + 1
+			       decided_by = NULL, decided_at = NULL, decision_comment = NULL, updated_at = $6, row_version = row_version + 1
 			WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), next, append([]string{}, warnings...), alternative, position, now); err != nil {
 			return err
 		}

@@ -165,5 +165,9 @@
   "readonly.info": "Du siehst den Plan von {name}. Mit einem Zugang nur zur Information kannst du ihn nicht ändern.",
   "returned.chip": "Zurückgegeben",
   "returned.text": "{coach} hat den Plan zurückgegeben: «{note}»",
-  "returned.text.nocoach": "Dein Plan wurde zurückgegeben: «{note}»"
+  "returned.text.nocoach": "Dein Plan wurde zurückgegeben: «{note}»",
+  "rejected": "Zurückgewiesen",
+  "rejected.by": "{name}: «{comment}»",
+  "rejected.plan": "Dein Plan ist unverändert.",
+  "rejected.other": "Anderes Modul suchen"
 }

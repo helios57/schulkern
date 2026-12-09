@@ -29,7 +29,7 @@ export function planLine(info: Pick<GetOfferingInfoResponse, 'enrolment' | 'clas
 export type Action = 'enrol' | 'ask' | 'warn' | '';
 
 export function actionOf(info: GetOfferingInfoResponse, canPick: boolean): Action {
-  if (!canPick || info.enrolment) return '';
+  if (!canPick || info.enrolment || info.rejected) return '';
   if (info.warnings.length > 0) return 'warn';
   return (info.offering?.fields?.maxParticipants ?? 0) > 0 ? 'ask' : 'enrol';
 }

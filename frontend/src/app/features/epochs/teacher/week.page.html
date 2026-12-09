@@ -1,0 +1,103 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="week.over">{{ over() }}</div>
+    <h1 class="sk-h1" data-e2e="week.title">{{ i18n.t('epochs.week.title') }}</h1>
+    <div class="sk-cluster">
+      <span skChip class="sk-num" data-e2e="week.count.offerings">{{ counts().offerings }}</span>
+      <span skChip class="sk-num" data-e2e="week.count.coachees">{{ counts().coachees }}</span>
+    </div>
+    <div class="sk-xs sk-muted" data-e2e="week.today">{{ today() }}</div>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="week.failed"><sk-icon name="alert" />{{ i18n.t('epochs.week.failed') }}</p>
+}
+
+@if (week()) {
+  <section class="sk-card sk-vstack" aria-labelledby="tw-todo" data-e2e="week.todos">
+    <h2 class="sk-h3" id="tw-todo">{{ i18n.t('epochs.week.todo') }}</h2>
+    @for (t of todos(); track t.key) {
+      @if (t.link) {
+        <a class="sk-tw-todo" [routerLink]="t.link" [attr.data-e2e]="`week.todo.${t.key}`">
+          <span class="sk-chip sk-chip--primary sk-num" data-e2e="week.todo.n">{{ t.n }}</span>
+          <span class="sk-tw-todo-text">
+            <span class="sk-strong" data-e2e="week.todo.title">{{ t.title }}</span>
+            @if (t.sub) {
+              <span class="sk-sm sk-muted" data-e2e="week.todo.sub">{{ t.sub }}</span>
+            }
+          </span>
+        </a>
+      } @else {
+        <div class="sk-tw-todo" [attr.data-e2e]="`week.todo.${t.key}`">
+          <span class="sk-chip sk-chip--primary sk-num" data-e2e="week.todo.n">{{ t.n }}</span>
+          <span class="sk-tw-todo-text"
+            ><span class="sk-strong" data-e2e="week.todo.title">{{ t.title }}</span></span
+          >
+        </div>
+      }
+    } @empty {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="week.todo.none">{{ i18n.t('epochs.week.todo.none') }}</p>
+    }
+  </section>
+
+  @if (decisions.items().length > 0) {
+    <section class="sk-vstack" [attr.aria-label]="i18n.t('epochs.decide.list')" data-e2e="week.decisions">
+      @for (item of decisions.items(); track item.enrolmentId) {
+        <sk-decision-card [item]="item" (decided)="decided($event)" />
+      }
+    </section>
+  }
+
+  <section class="sk-card sk-vstack" aria-labelledby="tw-grid" data-e2e="week.timetable">
+    <h2 class="sk-h3" id="tw-grid">{{ i18n.t('epochs.week.timetable') }}</h2>
+    <div class="sk-pl-grid" role="group" [attr.aria-label]="i18n.t('epochs.week.timetable')">
+      @for (day of days; track day) {
+        <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>
+        @for (cell of cells(day); track cell.window.position) {
+          <div
+            class="sk-pl-cell"
+            [style.--c]="day"
+            [style.--r]="cell.window.position + 1"
+            data-e2e="week.cell"
+            [attr.data-day]="day"
+            [attr.data-window]="cell.window.position"
+          >
+            <div class="sk-xs sk-muted sk-num sk-pl-time">
+              <span class="sk-until-wide">{{ dayName(day) }} </span>{{ cell.window.startsAt }}–{{ cell.window.endsAt }}
+            </div>
+            @if (cell.window.fixed) {
+              <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="week.cell.fixed">{{ cell.window.label }}</div>
+            }
+            @for (o of cell.offerings; track o.id) {
+              <div class="sk-slot sk-pl-slot" data-e2e="week.cell.slot">
+                <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
+                <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title(o) }}</span>
+                <span class="sk-xs" data-e2e="week.cell.meta">{{ meta(o) }}</span>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="sk-card sk-vstack" aria-labelledby="tw-mine" data-e2e="week.mine">
+    <h2 class="sk-h3" id="tw-mine">{{ i18n.t('epochs.week.mine') }}</h2>
+    <ul class="sk-tw-rows">
+      @for (r of rows(); track r.o.id) {
+        <li>
+          <a class="sk-tw-row" [routerLink]="['/modules/offering', r.o.id]" data-e2e="week.row">
+            <span class="sk-strong sk-tw-row-title" lang="de" data-e2e="week.row.title">{{ r.title }}</span>
+            <span class="sk-sm sk-num" data-e2e="week.row.when">{{ r.when }}</span>
+            <span class="sk-sm" data-e2e="week.row.room">{{ r.o.roomName || '–' }}</span>
+            <span class="sk-sm sk-num" data-e2e="week.row.ws">{{ r.ws }}</span>
+            <span class="sk-sm sk-num" data-e2e="week.row.people">{{ r.people }}</span>
+          </a>
+        </li>
+      } @empty {
+        <li class="sk-sm sk-muted" data-e2e="week.mine.none">{{ i18n.t('epochs.week.mine.none') }}</li>
+      }
+    </ul>
+  </section>
+}

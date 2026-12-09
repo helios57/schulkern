@@ -33,6 +33,11 @@
         @if (state(); as s) {
           <span skChip [tone]="s.tone" data-e2e="info.state"><sk-icon [name]="s.icon" />{{ i18n.t(s.key) }}</span>
         }
+        @if (rejectedBy()) {
+          <span skChip tone="danger" data-e2e="info.rejected"
+            ><sk-icon name="close" />{{ i18n.t('plan.rejected') }}</span
+          >
+        }
       </div>
     }
   </div>
@@ -204,6 +209,18 @@
       }
 
       <div class="sk-oi-act">
+        @if (rejectedBy()) {
+          <div class="sk-banner" role="status" data-e2e="info.rejected.card">
+            <sk-icon name="alert" />
+            <div class="sk-vstack sk-vstack--tight">
+              <span class="sk-strong" data-e2e="info.rejected.by">{{ rejectedBy() }}</span>
+              <span class="sk-sm" data-e2e="info.rejected.plan">{{ i18n.t('plan.rejected.plan') }}</span>
+            </div>
+          </div>
+          <a routerLink="/plan/search" class="sk-btn sk-btn--primary sk-btn--block" data-e2e="info.rejected.other">{{
+            i18n.t('plan.rejected.other')
+          }}</a>
+        }
         @if (askedLine()) {
           <div class="sk-sm" role="status" data-e2e="info.asked">{{ askedLine() }}</div>
         }

@@ -298,7 +298,7 @@ type Participant struct {
 	EnteredByName string `protobuf:"bytes,8,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
 	// The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
 	WaitlistPosition int32 `protobuf:"varint,9,opt,name=waitlist_position,json=waitlistPosition,proto3" json:"waitlist_position,omitempty"`
-	// Added to the waitlist by staff after the draw (*nach der Ziehung dazugekommen*).
+	// Put on the waitlist after the draw, by staff or by the decision on a late enrolment (*nach der Ziehung dazugekommen*).
 	AfterDraw     bool `protobuf:"varint,10,opt,name=after_draw,json=afterDraw,proto3" json:"after_draw,omitempty"`
 	Trial         bool `protobuf:"varint,11,opt,name=trial,proto3" json:"trial,omitempty"`
 	unknownFields protoimpl.UnknownFields

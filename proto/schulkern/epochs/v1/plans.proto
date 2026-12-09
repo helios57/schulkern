@@ -12,7 +12,9 @@
 // Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
 // change by the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach;
 // a guardian acts for a child without a login and only reads the plan of a child who has one.
-// The coach confirms, returns and tunes plans in CoachService (slice 2C.1). Decisions join with their slices.
+// The coach confirms, returns and tunes plans in CoachService (slice 2C.1). Deciding (slice 2C.2; UJ-16.S1,
+// S7, S8, E1, E2, E3): ListPendingEnrolments lists the enrolments waiting for a decision that the caller
+// may decide, DecideEnrolment accepts or rejects one; the teacher's week is TeacherService.
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -67,6 +69,18 @@ service PlanService {
   // PERMISSION_DENIED for a plan the caller may not change (another student's, a child with a login of
   // her own, an info-only link).
   rpc SubmitPlan(SubmitPlanRequest) returns (SubmitPlanResponse);
+  // The PENDING enrolments the caller may decide: those in offerings she teaches and those of her
+  // coachees (the school admin: all), of an epoch (empty: the first that has not ended), optionally of one offering or one student. PERMISSION_DENIED
+  // for roles that never decide; an offering or a student that is not hers is PERMISSION_DENIED too.
+  rpc ListPendingEnrolments(ListPendingEnrolmentsRequest) returns (ListPendingEnrolmentsResponse);
+  // Accepts or rejects a PENDING enrolment (PROFILES §3, "Decide a pending enrolment"): only a teacher of
+  // the offering, the student's coach and the school admin; anyone else PERMISSION_DENIED. Accepted: CONFIRMED
+  // without a maximum, REQUESTED with a maximum before the draw, after the draw CONFIRMED on a free place and
+  // WAITLISTED at the end of the waitlist on a full offering; the comment is optional. Rejected: REJECTED,
+  // the comment is required (INVALID_ARGUMENT "comment"). FAILED_PRECONDITION "not_pending" for an
+  // enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
+  // coach are told in the same transaction.
+  rpc DecideEnrolment(DecideEnrolmentRequest) returns (DecideEnrolmentResponse);
 }
 
 // A time window of the school's week.
@@ -139,6 +153,10 @@ message Enrolment {
   // A trial (*Schnuppern*, slice 2B.8): PENDING with the warning TRIAL until accepted, then CONFIRMED;
   // it counts no WS, holds no place and takes no part in the draw.
   bool trial = 10;
+  // The decision on a pending enrolment that was accepted (slice 2C.2): the comment and who decided; empty
+  // for an enrolment nobody decided.
+  string decision_comment = 11;
+  string decided_by_name = 12;
 }
 
 message Plan {
@@ -163,6 +181,9 @@ message Plan {
   bool override = 13;
   // Who sent the plan back (the coach or the school admin); empty unless `returned`.
   string returned_by_name = 14;
+  // The enrolments that were rejected (slice 2C.2): they hold no window and count no WS; the card of the
+  // offering shows the decision.
+  repeated Enrolment rejected = 15;
 }
 
 message GetPlanRequest {
@@ -362,4 +383,61 @@ message GetOfferingInfoResponse {
   // The alternatives a student may name for this offering (slice 2B.5): only for a limited offering the
   // student is not enrolled in or has REQUESTED.
   repeated Alternative alternatives = 13;
+  // The student's rejected enrolment in this offering (slice 2C.2); unset without one.
+  Enrolment rejected = 14;
+}
+
+// An enrolment waiting for a decision, or just decided, with what the decider needs (slice 2C.2; board
+// decision card of TeacherWeek, TeacherModule and CoachPlans).
+message PendingEnrolment {
+  string enrolment_id = 1;
+  string student_id = 2;
+  string student_name = 3;
+  string class_name = 4;
+  string coach_name = 5;
+  string offering_id = 6;
+  // The module's title with the group label.
+  string offering_title = 7;
+  string module_code = 8;
+  // 0 without a fixed time; "HH:MM" real times.
+  int32 weekday = 9;
+  string starts_at = 10;
+  string ends_at = 11;
+  repeated string warnings = 12;
+  // The module's rules as they stand for the student.
+  repeated RuleCheck rules = 13;
+  // The student's note; empty for none.
+  string student_note = 14;
+  bool trial = 15;
+  // PENDING while waiting; after DecideEnrolment CONFIRMED, REQUESTED, WAITLISTED or REJECTED.
+  EnrolmentStatus status = 16;
+  string decision_comment = 17;
+  string decided_by_name = 18;
+  // The place on the waitlist when WAITLISTED.
+  int32 waitlist_position = 19;
+}
+
+message ListPendingEnrolmentsRequest {
+  // Empty for the epoch to plan.
+  string epoch_id = 1;
+  // Only this offering's (a teacher of it, or the school admin).
+  string offering_id = 2;
+  // Only this student's (her coach, a teacher of one of her offerings, or the school admin).
+  string student_id = 3;
+}
+
+message ListPendingEnrolmentsResponse {
+  repeated PendingEnrolment items = 1;
+}
+
+message DecideEnrolmentRequest {
+  string idempotency_key = 1;
+  string enrolment_id = 2;
+  bool accept = 3;
+  // Optional when accepting, required when rejecting; at most 500 characters.
+  string comment = 4;
+}
+
+message DecideEnrolmentResponse {
+  PendingEnrolment decided = 1;
 }

@@ -1,0 +1,67 @@
+// The messages of TeacherService (PROTO-CONTRACTS §3, epochs.v1): the teacher's week and her offerings
+// (slice 2C.2; REQ-CUST-ACAD-008; UJ-16.S1, S8; boards TeacherWeek, TeacherModule). The week lists the
+// teacher's offerings of an epoch by time window with room and participants, her coachees, the plans
+// waiting for her confirmation and the enrolments waiting for a decision; one offering lists its
+// participants and its decisions.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/offerings.proto";
+import "schulkern/epochs/v1/plans.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Authorization: a teacher reads her own offerings (an offering of another teacher is PERMISSION_DENIED);
+// the school admin reads every offering.
+service TeacherService {
+  // The teacher's week for an epoch (empty epoch_id: the first epoch that has not ended; an epoch in its closing week yields to the next while the next one's enrolment window is open; `pending` lists every epoch that has not ended).
+  rpc GetTeacherWeek(GetTeacherWeekRequest) returns (GetTeacherWeekResponse);
+  // One offering with its participants and the enrolments waiting for a decision.
+  rpc GetTeacherOffering(GetTeacherOfferingRequest) returns (GetTeacherOfferingResponse);
+}
+
+message GetTeacherWeekRequest {
+  string epoch_id = 1;
+}
+
+// A plan waiting for the coach's confirmation.
+message PlanToConfirm {
+  string student_id = 1;
+  string name = 2;
+}
+
+message GetTeacherWeekResponse {
+  Epoch epoch = 1;
+  repeated GridWindow windows = 2;
+  // The released offerings the caller teaches, by weekday and window; room_name, enrolled, requested and
+  // teacher_names are filled.
+  repeated Offering offerings = 3;
+  // The students whose coach the caller is.
+  int32 coachees = 4;
+  repeated PlanToConfirm plans_to_confirm = 5;
+  // The enrolments waiting for her decision (as a teacher of the offering and as the student's coach).
+  repeated PendingEnrolment pending = 6;
+}
+
+message GetTeacherOfferingRequest {
+  string offering_id = 1;
+}
+
+// A student who takes part: confirmed, or asking for a place, or on the waitlist.
+message OfferingParticipant {
+  string student_id = 1;
+  string name = 2;
+  string class_name = 3;
+  string coach_name = 4;
+  EnrolmentStatus status = 5;
+  bool trial = 6;
+}
+
+message GetTeacherOfferingResponse {
+  Epoch epoch = 1;
+  Offering offering = 2;
+  repeated OfferingParticipant participants = 3;
+  repeated PendingEnrolment pending = 4;
+}

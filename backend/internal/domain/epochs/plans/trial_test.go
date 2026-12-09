@@ -206,7 +206,7 @@ func TestConvertTrial_denied(t *testing.T) {
 		}
 	}
 	// A rejected trial is no trial to convert.
-	if _, err := s.pool.Exec(context.Background(), `UPDATE enrolments SET status = 'REJECTED' WHERE enrolment_id = $1::uuid`, tf.Enrolment.Id); err != nil {
+	if _, err := s.pool.Exec(context.Background(), `UPDATE enrolments SET status = 'REJECTED', decision_comment = 'nein' WHERE enrolment_id = $1::uuid`, tf.Enrolment.Id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.convert(nora, tf.Enrolment.Id, ""); code(err) != codes.FailedPrecondition {

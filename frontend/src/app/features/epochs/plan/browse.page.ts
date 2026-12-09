@@ -37,7 +37,7 @@ import {
   toRequest,
 } from './search';
 import { EnrolSheet } from './enrol-sheet';
-import { tenths, trialChip } from './plan';
+import { rejectedBy, tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { ruleText } from '../teacher/rules';
 import { UndoToast } from './undo-toast';
@@ -75,6 +75,8 @@ interface Card {
   act: string;
   enrolled: { key: I18nKey; tone: 'ok' | 'accent' | 'warn' } | undefined;
   enrolmentId: string;
+  /** The enrolment was rejected (slice 2C.2): who decided and the comment, "Lukas Meier: «nächstes Jahr»". */
+  rejected: string | undefined;
 }
 
 /**
@@ -262,11 +264,12 @@ export class BrowsePage {
     const max = f?.maxParticipants ?? 0;
     const n = o.enrolled + o.requested;
     const en = enrolmentOf(this.answer()?.plan, o.id);
+    const no = this.answer()?.plan?.rejected.find((r) => r.offeringId === o.id);
     const study = o.moduleKind === ModuleKind.MODULE_KIND_STUDY_TIME;
     const ask = max > 0;
     const warned = hit.warnings.length > 0;
     let act = '';
-    if (!en && this.canPick() && o.status === OfferingStatus.OFFERING_STATUS_RELEASED) {
+    if (!en && !no && this.canPick() && o.status === OfferingStatus.OFFERING_STATUS_RELEASED) {
       act = this.i18n.t(warned ? 'plan.search.act.warn' : ask ? 'plan.search.act.ask' : 'plan.search.act.enrol');
     }
     const e = this.epoch();
@@ -312,6 +315,7 @@ export class BrowsePage {
                 : { key: 'plan.search.state.in', tone: 'ok' }))
         : undefined,
       enrolmentId: en?.id ?? '',
+      rejected: no ? rejectedBy(this.i18n, no) : undefined,
     };
   }
 

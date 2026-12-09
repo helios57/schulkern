@@ -18,6 +18,9 @@
 @import './plan.css';
 /* The coach's plans (slice 2C.1, feature epochs): board CoachPlans. */
 @import './coach.css';
+
+/* The teacher's week and the decision cards (slice 2C.2, feature epochs): boards TeacherWeek, TeacherModule. */
+@import './teacher.css';
 /* The module catalog (slice 2A.2, feature epochs): boards Modules and ModuleEdit. */
 @import './modules.css';
 html,

@@ -206,6 +206,14 @@
             </div>
           }
 
+          @if (waitingList.items().length > 0) {
+            <section class="sk-vstack" [attr.aria-label]="i18n.t('epochs.decide.list')" data-e2e="coach.decisions">
+              @for (item of waitingList.items(); track item.enrolmentId) {
+                <sk-decision-card [item]="item" (decided)="decided($event)" />
+              }
+            </section>
+          }
+
           @if (model(); as m) {
             @if (d.hasPlan) {
               <section class="sk-pl-grid" [attr.aria-label]="i18n.t('epochs.coach.week')" data-e2e="coach.grid">

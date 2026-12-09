@@ -7,6 +7,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import type { I18n } from '../../../core/i18n/i18n';
 
 /** One time window of the planner's grid: what can be picked in it and what is. */
 export interface Cell {
@@ -170,4 +171,9 @@ export function weekdayOf(year: number, month: number, day: number): number {
 /** The module title with its group: "Geografie: Alpen · G2". */
 export function offeringTitle(o: Offering): string {
   return o.fields?.groupLabel ? `${o.moduleTitle} · ${o.fields.groupLabel}` : o.moduleTitle;
+}
+
+/** "Lukas Meier: «nächstes Jahr»": who rejected the enrolment and why (slice 2C.2). */
+export function rejectedBy(i18n: I18n, en: Enrolment): string {
+  return i18n.t('plan.rejected.by', { name: en.decidedByName, comment: en.decisionComment });
 }

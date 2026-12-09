@@ -1,0 +1,73 @@
+/* The teacher's week and the decision cards (slice 2C.2, feature epochs; boards TeacherWeek, TeacherModule,
+   CoachPlans): what the boards express with inline styles. Semantic tokens only, no colour literals. The
+   timetable is the planner's week grid (plan.css). */
+
+.sk-dc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-dc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sk-dc-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.sk-dc-comment {
+  min-height: 3.5em;
+  resize: vertical;
+}
+
+.sk-tw-todo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sk-tw-todo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sk-tw-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-tw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sk-border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.sk-tw-row--people {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+}
+
+.sk-tw-row-title {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 720px) {
+  .sk-tw-row-title {
+    grid-column: auto;
+  }
+}

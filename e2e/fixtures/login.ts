@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { type Page, expect } from '@playwright/test';
 import { type Server, sessionDir } from './harness';
 import type { Mail, Message } from './mail';
+import { seed } from './seed';
 import { totpCode, totpStep } from './totp';
 
 /** The sign-in link of a mail: the app's confirm page with the token as the fragment. */
@@ -120,8 +121,13 @@ export const START = /^[^?#]*:\/\/[^/]+\/(overview)?$/;
  * recovery codes with Argon2id: that is the auth journeys' to test, not every journey's to repeat
  * (AGENTS.md §6.8 Sessions). Guardians sign in with the link alone and keep doing it in the test.
  */
-export const STORED_SESSIONS = ['karin', 'andrea', 'lukas'] as const;
+export const STORED_SESSIONS = ['karin', 'andrea', 'lukas', 'simon'] as const;
 export type StoredSession = (typeof STORED_SESSIONS)[number];
+
+/** The address of a stored session: a persona's, or Simon Hunziker's of the roster (UJ-15.S12, UJ-16.S7). */
+export function storedEmail(who: StoredSession): string {
+  return who === 'simon' ? seed.roster.staff.find((s) => s.name === 'Simon Hunziker')!.email : seed.people[who].email;
+}
 
 const statePath = (who: StoredSession) => join(sessionDir(), `${who}.json`);
 
@@ -148,7 +154,7 @@ export async function useSession(page: Page, who: StoredSession): Promise<void> 
   };
   await page.context().addCookies(state.cookies);
   await page.goto('/');
-  await expect(page).toHaveURL(who === 'lukas' ? '/' : '/overview');
+  await expect(page).toHaveURL(who === 'lukas' || who === 'simon' ? '/' : '/overview');
 }
 
 const factorPath = (who: StoredSession) => join(sessionDir(), `${who}.factor.json`);

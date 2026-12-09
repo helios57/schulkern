@@ -1,0 +1,81 @@
+<article
+  class="sk-card sk-dc"
+  [attr.aria-label]="i18n.t('epochs.decide.title', { offering: item().offeringTitle })"
+  data-e2e="decide.card"
+  [attr.data-state]="waiting() ? 'pending' : 'decided'"
+>
+  <header class="sk-dc-head">
+    <span class="sk-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="sk-dc-who">
+      <div class="sk-strong" data-e2e="decide.student">{{ item().studentName }}</div>
+      <div class="sk-sm sk-muted" data-e2e="decide.who">{{ who() }}</div>
+    </div>
+    @if (waiting()) {
+      <span skChip tone="warn" data-e2e="decide.state"><sk-icon name="alert" />{{ i18n.t(stateKey()) }}</span>
+    } @else if (item().status === st.ENROLMENT_STATUS_REJECTED) {
+      <span skChip tone="danger" data-e2e="decide.state"
+        ><sk-icon name="close" />{{ i18n.t(stateKey(), { n: item().waitlistPosition }) }}</span
+      >
+    } @else {
+      <span skChip tone="ok" data-e2e="decide.state"
+        ><sk-icon name="check" />{{ i18n.t(stateKey(), { n: item().waitlistPosition }) }}</span
+      >
+    }
+  </header>
+  <h3 class="sk-h3 sk-m0" lang="de" data-e2e="decide.title">
+    {{ i18n.t('epochs.decide.title', { offering: item().offeringTitle }) }}
+    @if (item().trial) {
+      <span skChip data-e2e="decide.trial">{{ i18n.t('epochs.decide.trial') }}</span>
+    }
+  </h3>
+  @for (line of why(); track $index) {
+    <p class="sk-sm sk-m0" data-e2e="decide.why"><sk-icon name="alert" /> {{ line }}</p>
+  }
+  @if (item().studentNote) {
+    <p class="sk-sm sk-m0" data-e2e="decide.note">
+      {{ i18n.t('epochs.decide.note', { name: name(), note: item().studentNote }) }}
+    </p>
+  }
+  @if (waiting()) {
+    <div class="sk-field">
+      <label class="sk-label" [for]="`decide-${item().enrolmentId}`">{{ i18n.t('epochs.decide.comment') }}</label>
+      <textarea
+        class="sk-input sk-dc-comment"
+        rows="2"
+        [id]="`decide-${item().enrolmentId}`"
+        [attr.aria-invalid]="missing()"
+        [value]="comment()"
+        (input)="typed($event)"
+        data-e2e="decide.comment"
+      ></textarea>
+      @if (missing()) {
+        <div class="sk-error" data-e2e="decide.comment.error">
+          <sk-icon name="alert" />{{ i18n.t('epochs.decide.missing', { name: name() }) }}
+        </div>
+      }
+      <div class="sk-help">{{ i18n.t('epochs.decide.help', { name: name() }) }}</div>
+    </div>
+    <p class="sk-xs sk-muted sk-m0" data-e2e="decide.informed"><sk-icon name="bell" /> {{ informed() }}</p>
+    @if (error()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="decide.error">
+        <sk-icon name="alert" />{{ i18n.t('epochs.decide.error') }}
+      </p>
+    }
+    <div class="sk-actions">
+      <button type="button" class="sk-btn" [disabled]="busy()" (click)="decide(false)" data-e2e="decide.reject">
+        {{ i18n.t('epochs.decide.reject') }}
+      </button>
+      <button
+        type="button"
+        class="sk-btn sk-btn--primary"
+        [disabled]="busy()"
+        (click)="decide(true)"
+        data-e2e="decide.accept"
+      >
+        {{ i18n.t('epochs.decide.accept') }}
+      </button>
+    </div>
+  } @else if (by()) {
+    <p class="sk-sm sk-m0" data-e2e="decide.by">{{ by() }}</p>
+  }
+</article>

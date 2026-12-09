@@ -13,7 +13,7 @@ import { KINDS, kindName } from '../teacher/labels';
 import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import { tenths, trialChip } from './plan';
+import { rejectedBy, tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
@@ -140,7 +140,9 @@ export class OfferingInfoPage {
   protected readonly goals = computed(() => this.info()?.learningGoals ?? []);
   protected readonly ownTime = computed(() => !!this.offering()?.fields?.ownStart);
   /** *Schnuppern*: before the pick, while choosing is open and the student has no enrolment in it. */
-  protected readonly canTrial = computed(() => this.canPick() && !!this.info() && !this.info()?.enrolment);
+  protected readonly canTrial = computed(
+    () => this.canPick() && !!this.info() && !this.info()?.enrolment && !this.info()?.rejected,
+  );
   protected readonly trial = computed(() => this.info()?.enrolment?.trial ?? false);
   protected readonly state = computed(() => {
     const t = trialChip(this.info()?.enrolment);
@@ -157,6 +159,12 @@ export class OfferingInfoPage {
           } as const
         )[key === 'in' && this.info()?.enrolment?.drawn ? 'drawn' : key]
       : undefined;
+  });
+
+  /** *Zurückgewiesen* with who decided and the comment (slice 2C.2; UJ-16.S7), empty without a rejection. */
+  protected readonly rejectedBy = computed(() => {
+    const r = this.info()?.rejected;
+    return r ? rejectedBy(this.i18n, r) : '';
   });
 
   protected readonly weeks = computed<WeekView[]>(() =>
@@ -251,7 +259,7 @@ export class OfferingInfoPage {
   /** The warnings a pick would be saved with, before the tap. */
   protected readonly warnings = computed(() => {
     const i = this.info();
-    return i && !i.enrolment ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith) : [];
+    return i && !i.enrolment && !i.rejected ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith) : [];
   });
   /** The status line under the title of the action bar after the student's own action. */
   protected readonly status = computed(() => {

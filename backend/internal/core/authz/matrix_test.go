@@ -183,6 +183,12 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CoachService/ConfirmPlan":    moduleWriters,
 	"/schulkern.epochs.v1.CoachService/ReturnPlan":     moduleWriters,
 	"/schulkern.epochs.v1.CoachService/SetTargetBand":  moduleWriters,
+	// Deciding pending enrolments and the teacher's week (slice 2C.2): UP-04 (own offerings and coachees, the
+	// service decides) and UP-09; the secretary never decides.
+	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": moduleWriters,
+	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       moduleWriters,
+	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     moduleWriters,
+	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": moduleWriters,
 	// The office's enrolments (slice 2B.6): R secretary and ✓ school admin read; the school admin alone changes.
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  office,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,

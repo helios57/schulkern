@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { teacherOnly } from '../../../core/people/office';
+import { DecideApi } from '../decide/decide.api';
 import { epochsDictionary } from '../epochs.i18n';
 import { planDictionary } from '../plan/plan.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
@@ -13,7 +14,7 @@ export const coachRoutes: Routes = [
   {
     path: '',
     canMatch: [teacherOnly],
-    providers: [CoachApi],
+    providers: [CoachApi, DecideApi],
     resolve: {
       epochs: () => inject(I18n).register('epochs', epochsDictionary),
       plan: () => inject(I18n).register('plan', planDictionary),

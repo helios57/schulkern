@@ -1,0 +1,333 @@
+package plans_test
+
+import (
+	"time"
+
+	"context"
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"strings"
+	"testing"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// Deciding pending enrolments (slice 2C.2) against a clone of the fixtures: who may decide, accept and
+// reject, the places, the notices and the teacher's week.
+
+type decideWorld struct {
+	*site
+	offering, teacher, outsider, admin string
+	student, studentUser, coach        string
+}
+
+// decideSite makes a limited offering (max places) of a module whose owner teaches it, and a student who
+// is neither taught by the outsider nor coached by her.
+func decideSite(t *testing.T, max int) *decideWorld {
+	s := newSite(t)
+	w := &decideWorld{site: s}
+	w.offering = s.offer("Töpfern", 2, 3, 3, max, true)
+	w.teacher = s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	w.studentUser = s.students(1)[0]
+	w.student = s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, w.studentUser)
+	w.coach = s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, w.student)
+	w.outsider = s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id NOT IN ($2::uuid, $3::uuid) ORDER BY user_id LIMIT 1`,
+		int32(authz.RoleTeacher), w.teacher, w.coach)
+	w.admin = s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
+	return w
+}
+
+func (w *decideWorld) decide(who string, enrolment string, accept bool, comment string) (*epochsv1.DecideEnrolmentResponse, error) {
+	return w.svc.DecideEnrolment(w.as(who), &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: enrolment, Accept: accept, Comment: comment})
+}
+
+// pending makes the student's enrolment a pending one with a warning.
+func (w *decideWorld) pending(student string) string {
+	w.t.Helper()
+	got, err := w.enrol(w.as(student), w.offering, "")
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	w.exec(`UPDATE enrolments SET status = 'PENDING', warnings = '{RULE_AGREEMENT}', student_note = 'Bitte' WHERE enrolment_id = $1::uuid`, got.Enrolment.Id)
+	return got.Enrolment.Id
+}
+
+func TestDecideEnrolment_acceptAndReject(t *testing.T) {
+	w := decideSite(t, 0)
+	id := w.pending(w.studentUser)
+
+	// The list: the teacher and the coach and the school admin see it, with the rules and the note.
+	for _, who := range []string{w.teacher, w.coach, w.admin} {
+		list, err := w.svc.ListPendingEnrolments(w.as(who), &epochsv1.ListPendingEnrolmentsRequest{})
+		if err != nil || len(list.Items) != 1 || list.Items[0].StudentNote != "Bitte" || list.Items[0].EnrolmentId != id || list.Items[0].OfferingTitle != "Töpfern" {
+			t.Fatalf("the list of %s: %v %v", who, list, err)
+		}
+	}
+	if list, err := w.svc.ListPendingEnrolments(w.as(w.outsider), &epochsv1.ListPendingEnrolmentsRequest{}); err != nil || len(list.Items) != 0 {
+		t.Fatalf("the outsider's list: %v %v", list, err)
+	}
+	if _, err := w.svc.ListPendingEnrolments(w.as(w.outsider), &epochsv1.ListPendingEnrolmentsRequest{OfferingId: w.offering}); code(err) != codes.PermissionDenied {
+		t.Fatalf("an offering that is not hers: %v", err)
+	}
+	if _, err := w.svc.ListPendingEnrolments(w.as(w.outsider), &epochsv1.ListPendingEnrolmentsRequest{StudentId: w.student}); code(err) != codes.PermissionDenied {
+		t.Fatalf("a student that is not hers: %v", err)
+	}
+	if _, err := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{OfferingId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a bad ID: %v", err)
+	}
+	if list, err := w.svc.ListPendingEnrolments(w.as(w.coach), &epochsv1.ListPendingEnrolmentsRequest{StudentId: w.student}); err != nil || len(list.Items) != 1 {
+		t.Fatalf("the coach's student list: %v %v", list, err)
+	}
+	if list, err := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{OfferingId: w.offering}); err != nil || len(list.Items) != 1 {
+		t.Fatalf("the teacher's offering list: %v %v", list, err)
+	}
+
+	// Denied: another teacher; a student; no session; an unknown enrolment; bad input.
+	if _, err := w.decide(w.outsider, id, true, ""); code(err) != codes.PermissionDenied {
+		t.Fatalf("E1: %v", err)
+	}
+	if _, err := w.svc.DecideEnrolment(context.Background(), &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: id, Accept: true}); code(err) != codes.Unauthenticated {
+		t.Fatalf("no session: %v", err)
+	}
+	if _, err := w.decide(w.teacher, key(), true, ""); code(err) != codes.NotFound {
+		t.Fatalf("unknown: %v", err)
+	}
+	if _, err := w.decide(w.teacher, "x", true, ""); code(err) != codes.InvalidArgument {
+		t.Fatalf("a bad ID: %v", err)
+	}
+	// E2: a rejection needs its comment; the enrolment stays pending.
+	for _, c := range []string{"", "  ", strings.Repeat("x", 501)} {
+		if _, err := w.decide(w.coach, id, false, c); code(err) != codes.InvalidArgument {
+			t.Fatalf("comment %q: %v", c, err)
+		}
+	}
+	if _, err := w.decide(w.teacher, id, true, strings.Repeat("x", 501)); code(err) != codes.InvalidArgument {
+		t.Fatal("a long comment")
+	}
+	if st, _ := w.status(w.studentUser, w.offering); st != "PENDING" {
+		t.Fatalf("still pending: %s", st)
+	}
+
+	// Rejected by the coach: REJECTED with the comment; the plan no longer holds it; the student is told
+	// (the coach, who acted, is not); the offering page shows it and she cannot pick it again.
+	k := key()
+	req := &epochsv1.DecideEnrolmentRequest{IdempotencyKey: k, EnrolmentId: id, Comment: " nächstes Jahr "}
+	got, err := w.svc.DecideEnrolment(w.as(w.coach), req)
+	d := got.GetDecided()
+	if err != nil || d.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REJECTED || d.DecisionComment != "nächstes Jahr" || d.DecidedByName == "" {
+		t.Fatalf("rejected: %v %v", got, err)
+	}
+	if again, err := w.svc.DecideEnrolment(w.as(w.coach), req); err != nil || again.Decided.Status != d.Status {
+		t.Fatalf("a repeated tap: %v %v", again, err)
+	}
+	if w.notices(w.studentUser, plans.KindEnrolmentRejected) != 1 || w.notices(w.coach, plans.KindEnrolmentRejected) != 0 {
+		t.Fatal("the rejection notices")
+	}
+	plan, err := w.svc.GetPlan(w.as(w.studentUser), &epochsv1.GetPlanRequest{})
+	if err != nil || len(plan.Plan.Enrolments) != 0 || len(plan.Plan.Rejected) != 1 || plan.Plan.Rejected[0].DecisionComment != "nächstes Jahr" {
+		t.Fatalf("the plan: %v %v", plan, err)
+	}
+	info, err := w.svc.GetOfferingInfo(w.as(w.studentUser), &epochsv1.GetOfferingInfoRequest{OfferingId: w.offering})
+	if err != nil || info.Rejected == nil || info.Enrolment != nil || info.Rejected.DecidedByName == "" {
+		t.Fatalf("the offering page: %v %v", info, err)
+	}
+	if _, err := w.enrol(w.as(w.studentUser), w.offering, ""); code(err) != codes.FailedPrecondition {
+		t.Fatalf("picking a rejected offering again: %v", err)
+	}
+	if _, err := w.decide(w.teacher, id, true, ""); code(err) != codes.FailedPrecondition {
+		t.Fatalf("deciding twice: %v", err)
+	}
+	if list, _ := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{}); len(list.Items) != 0 {
+		t.Fatal("a decided enrolment leaves the list")
+	}
+}
+
+func TestDecideEnrolment_places(t *testing.T) {
+	w := decideSite(t, 1)
+	people := w.students(3)
+
+	// Before the draw an accepted enrolment in a limited offering asks for a place.
+	first := w.pending(people[0])
+	got, err := w.decide(w.teacher, first, true, "")
+	if err != nil || got.Decided.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED || got.Decided.DecisionComment != "" {
+		t.Fatalf("before the draw: %v %v", got, err)
+	}
+	if w.notices(people[0], plans.KindEnrolmentAccepted) != 1 {
+		t.Fatal("the acceptance notice")
+	}
+
+	// After the draw a free place is taken, a full offering waitlists at the end (UJ-16.E3).
+	w.exec(`UPDATE enrolments SET status = 'REQUESTED' WHERE enrolment_id = $1::uuid`, first)
+	if _, err := w.enrol(w.as(people[1]), w.offering, ""); err != nil {
+		t.Fatal(err)
+	}
+	_, closes := w.closes()
+	if err := w.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	late := w.pending(w.students(3)[2])
+	got, err = w.decide(w.coach2(people[2]), late, true, "Gerne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := got.Decided.Status
+	if st != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED || got.Decided.WaitlistPosition < 1 {
+		t.Fatalf("a full offering: %v", got.Decided)
+	}
+	if w.notices(people[2], plans.KindEnrolmentWaitlisted) != 1 {
+		t.Fatal("the waitlist notice")
+	}
+	// A trial is accepted without a place.
+	trial, err := w.trial(w.as(w.students(4)[3]), w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := w.decide(w.admin, trial.Enrolment.Id, true, ""); err != nil || got.Decided.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !got.Decided.Trial {
+		t.Fatalf("a trial: %v %v", got, err)
+	}
+}
+
+// coach2 is the coach of the student of a user.
+func (w *decideWorld) coach2(studentUser string) string {
+	return w.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id)
+		JOIN students s ON s.student_id = se.student_id WHERE s.user_id = $1::uuid`, studentUser)
+}
+
+func TestDecideEnrolment_personalOfferingIsNotFoundOutsideTheCircle(t *testing.T) {
+	w := decideSite(t, 0)
+	id := w.pending(w.studentUser)
+	other := w.id(`SELECT s.student_id::text FROM students s JOIN student_enrollments se ON se.student_id = s.student_id JOIN classes c USING (class_id)
+		WHERE s.student_id <> $1::uuid AND coalesce(se.coach_user_id, c.class_teacher_user_id) <> $2::uuid ORDER BY s.student_id LIMIT 1`, w.student, w.outsider)
+	w.exec(`UPDATE module_offerings SET personal_for_student_id = $1::uuid WHERE offering_id = $2::uuid`, other, w.offering)
+	if _, err := w.decide(w.outsider, id, true, ""); code(err) != codes.NotFound {
+		t.Fatalf("outside the circle: %v", err)
+	}
+}
+
+func TestTeacherService(t *testing.T) {
+	w := decideSite(t, 2)
+	id := w.pending(w.studentUser)
+	teacher := plans.NewTeacherService(w.svc)
+	week, err := teacher.GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{})
+	if err != nil || len(week.Offerings) != 1 || week.Offerings[0].Id != w.offering || len(week.Pending) != 1 || len(week.Windows) == 0 || week.Epoch == nil {
+		t.Fatalf("the week: %v %v", week, err)
+	}
+	coachWeek, err := teacher.GetTeacherWeek(w.as(w.coach), &epochsv1.GetTeacherWeekRequest{})
+	if err != nil || coachWeek.Coachees == 0 || len(coachWeek.Pending) != 1 {
+		t.Fatalf("the coach's week: %v %v", coachWeek, err)
+	}
+	w.exec(`UPDATE epoch_plans SET state = 'SUBMITTED'`)
+	if coachWeek, _ = teacher.GetTeacherWeek(w.as(w.coach), &epochsv1.GetTeacherWeekRequest{}); len(coachWeek.PlansToConfirm) == 0 {
+		t.Fatal("a submitted plan waits for her")
+	}
+	if _, err := w.decide(w.teacher, id, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	one, err := teacher.GetTeacherOffering(w.as(w.teacher), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
+	if err != nil || one.Offering.Requested != 1 || len(one.Participants) != 1 || one.Participants[0].StudentId != w.student || len(one.Pending) != 0 {
+		t.Fatalf("the offering: %v %v", one, err)
+	}
+	if _, err := teacher.GetTeacherOffering(w.as(w.outsider), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); code(err) != codes.PermissionDenied {
+		t.Fatalf("another teacher's offering: %v", err)
+	}
+	if _, err := teacher.GetTeacherOffering(w.as(w.admin), &epochsv1.GetTeacherOfferingRequest{OfferingId: key()}); code(err) != codes.NotFound {
+		t.Fatalf("an unknown offering: %v", err)
+	}
+	if _, err := teacher.GetTeacherOffering(w.as(w.teacher), &epochsv1.GetTeacherOfferingRequest{OfferingId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatal("a bad ID")
+	}
+	if _, err := teacher.GetTeacherWeek(context.Background(), &epochsv1.GetTeacherWeekRequest{}); code(err) != codes.Unauthenticated {
+		t.Fatal("no session")
+	}
+	if _, err := teacher.GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{EpochId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatal("a bad epoch")
+	}
+}
+
+func TestDecisionRenderers(t *testing.T) {
+	r := plans.DecisionRenderers()
+	student := &notify.Student{FirstName: "Elin", LastName: "Bucher"}
+	v := notify.View{Student: student, Params: notify.Params{Before: "Robotik-Labor", Message: "nächstes Jahr"}}
+	if got := r[plans.KindEnrolmentRejected].Render(i18n.DeCH, v); got.What != "Einschreibung zurückgewiesen: Elin Bucher in «Robotik-Labor». «nächstes Jahr»" || got.Topic != "Einschreibung" {
+		t.Errorf("rejected: %q", got.What)
+	}
+	v.Student = &notify.Student{FirstName: "Elin", LastName: "Bucher", Sight: authz.StudentSight{Guardian: true}}
+	v.Params.Message = ""
+	if got := r[plans.KindEnrolmentAccepted].Render(i18n.En, v); got.What != "Enrolment accepted: Elin in “Robotik-Labor”." {
+		t.Errorf("accepted: %q", got.What)
+	}
+	if got := r[plans.KindEnrolmentWaitlisted].Render(i18n.DeCH, notify.View{}); got.What != "" {
+		t.Errorf("no student: %q", got.What)
+	}
+}
+
+func TestDecideEnrolment_failures(t *testing.T) {
+	for _, table := range []string{"enrolments", "module_offerings", "students", "notifications", "domain_events", "processed_commands", "epoch_plans", "module_offering_teachers", "time_windows", "epochs"} {
+		t.Run(table, func(t *testing.T) {
+			w := decideSite(t, 0)
+			id := w.pending(w.studentUser)
+			teacher := plans.NewTeacherService(w.svc)
+			if _, err := w.pool.Exec(context.Background(), `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
+				t.Fatal(err)
+			}
+			failed := 0
+			for _, err := range []error{
+				second(w.decide(w.teacher, id, true, "")),
+				second(w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{})),
+				second(teacher.GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{})),
+				second(teacher.GetTeacherOffering(w.as(w.teacher), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})),
+			} {
+				if code(err) == codes.Internal {
+					failed++
+				}
+			}
+			if failed == 0 {
+				t.Errorf("no call failed without %s", table)
+			}
+		})
+	}
+}
+
+// The epoch of the teacher's week: the first that has not ended, an epoch in its closing week yielding to
+// the next while that one's window is open; a named epoch is the one asked for.
+func TestTeacherService_epochOfTheWeek(t *testing.T) {
+	w := decideSite(t, 0)
+	teacher := plans.NewTeacherService(w.svc)
+	number := func(at time.Time) int32 {
+		w.clock.Set(at)
+		got, err := teacher.GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Epoch.Number
+	}
+	for at, want := range map[time.Time]int32{
+		time.Date(2026, 10, 6, 9, 0, 0, 0, clock.Zurich):  2, // Epoch 1 closes, the window of Epoch 2 is open
+		time.Date(2026, 10, 12, 9, 0, 0, 0, clock.Zurich): 2, // between the epochs
+		time.Date(2026, 11, 2, 9, 0, 0, 0, clock.Zurich):  2, // Epoch 2 runs
+	} {
+		if got := number(at); got != want {
+			t.Errorf("%v: Epoch %d, want %d", at, got, want)
+		}
+	}
+	// A day in the closing week of the last epoch of the year and one after the year's last epoch.
+	for _, at := range []time.Time{time.Date(2027, 6, 24, 9, 0, 0, 0, clock.Zurich), time.Date(2026, 12, 16, 9, 0, 0, 0, clock.Zurich)} {
+		number(at)
+	}
+	w.clock.Set(time.Date(2026, 10, 6, 9, 0, 0, 0, clock.Zurich))
+	first := w.id(`SELECT epoch_id::text FROM epochs WHERE number = 1`)
+	if got, err := teacher.GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{EpochId: first}); err != nil || got.Epoch.Number != 1 {
+		t.Fatalf("a named epoch: %v %v", got, err)
+	}
+	if list, err := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{EpochId: first}); err != nil || len(list.Items) != 0 {
+		t.Fatalf("a named epoch's list: %v %v", list, err)
+	}
+	if _, err := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{EpochId: key()}); code(err) != codes.NotFound {
+		t.Fatalf("an unknown epoch: %v", err)
+	}
+}

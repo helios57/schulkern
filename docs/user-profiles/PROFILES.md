@@ -161,7 +161,7 @@ Every change, decision, cancellation or override that affects other people write
 | Personal offering released | That student's family and coach |
 | Offering released; topic, week programme, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |
 | Plan submitted; enrolment waiting for a decision (also a trial); self-module proposal; removal request after the window | The deciders (coach, the offering's teachers): to-do list live and a notice |
-| Pending enrolment accepted or rejected | Family; the coach when someone else decided |
+| Pending enrolment accepted, put on the waitlist or rejected | Family (the comment included); the coach when someone else decided; the offering's teachers live |
 | Enrolment added, removed or moved by staff (on behalf, several at once, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned (several at once: the teachers one notice per run) |
 | The student's or guardian's own changes while the window is open (enrol, remove, undo, withdraw a pending enrolment, trial to regular) | Live only (the coach's and the teachers' lists follow) |
 | A student's or guardian's change returns a submitted or confirmed plan to a draft | The coach |

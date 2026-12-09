@@ -61,7 +61,7 @@
 2. **Expected:** Removed at once without a request; Thu W4–W5 are free in the planner; the meter drops by `2 WS`; the teacher's participant count drops live. No notice and no email is sent: her own changes while the window is open tell nobody.
 
 ### `UJ-15.S12` — A Rule Not Met: *Trotzdem einschreiben*
-1. **Action:** `UP-03` opens *Mathematik: Gleichungen* (rule *"Nur nach Absprache"*), writes the note *"Ich habe mit Herrn Hunziker gesprochen, er ist einverstanden."* and clicks *Trotzdem einschreiben* (screens: `Browse`, `OfferingInfo`, `Planner`, `CoachPlans`).
+1. **Action:** `UP-03` opens *Mathematik: Gleichungen* (rule *"Nur nach Absprache"*), writes the note *"Ich habe mit Herrn Hunziker gesprochen, er ist einverstanden."* and clicks *Trotzdem einschreiben* (screens: `Browse`, `OfferingInfo`, `Planner`, `CoachPlans`, `TeacherWeek`).
 2. **Expected:** The warning is visible before the tap. Saved as `PENDING` (*Wartet auf Entscheid*, `RULE_AGREEMENT`) with the note; the planner marks Mon W5; the meter stays at `19 WS` and adds *"1,5 WS warten auf Entscheid und zählen noch nicht."* The enrolment appears live for Simon Hunziker and for her coach `UP-04` (*1 Entscheid offen*).
 
 ### `UJ-15.S13` — Weekly Hours Against the Target Band

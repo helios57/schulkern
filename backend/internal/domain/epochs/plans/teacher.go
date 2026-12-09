@@ -1,0 +1,187 @@
+package plans
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// TeacherService (slice 2C.2; REQ-CUST-ACAD-008; UJ-16.S1, S8; boards TeacherWeek, TeacherModule): the
+// teacher's week (her offerings of an epoch by time window with room and participants, her coachees, the
+// plans waiting for her confirmation and the enrolments waiting for her decision) and one offering with its
+// participants. A teacher reads only her own offerings; the school admin reads every offering.
+type TeacherService struct {
+	epochsv1.UnimplementedTeacherServiceServer
+	s *Service
+}
+
+// NewTeacherService returns the service; it shares the planner's database and clock.
+func NewTeacherService(s *Service) *TeacherService { return &TeacherService{s: s} }
+
+// teacherOfferingsSQL reads released offerings of an epoch: $1 the epoch, $2 the teacher ("" for every
+// teacher), $3 one offering ("" for every).
+const teacherOfferingsSQL = `
+	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, e.number,
+	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
+	       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''),
+	       coalesce(o.max_participants, 0), coalesce((o.workload_ws * 10)::integer, 0), coalesce(o.group_label, ''),
+	       coalesce(s.name, ''), coalesce(s.colour, 0), m.kind, coalesce(r.name, ''),
+	       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial)::integer,
+	       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'REQUESTED')::integer,
+	       o.row_version,
+	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
+	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}')
+	FROM module_offerings o
+	JOIN modules m ON m.module_id = o.module_id
+	LEFT JOIN subjects s ON s.subject_id = m.subject_id
+	LEFT JOIN rooms r ON r.room_id = o.room_id
+	JOIN epochs e ON e.epoch_id = o.epoch_id
+	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
+	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+	WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED'
+	  AND ($2 = '' OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $2::uuid))
+	  AND ($3 = '' OR o.offering_id = $3::uuid)
+	ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`
+
+func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offering string) ([]*epochsv1.Offering, error) {
+	rows, err := db.Query(ctx, teacherOfferingsSQL, epochID, teacher, offering)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Offering, error) {
+		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}, Status: epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED}
+		f := o.Fields
+		var kind string
+		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
+			&o.StartsAt, &o.EndsAt, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &o.SubjectName, &o.SubjectColour, &kind,
+			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames); err != nil {
+			return nil, err
+		}
+		o.ModuleKind = modules.KindOf(kind)
+		f.EpochId, f.WorkloadTenths, f.NoFixedTime = epochID, o.WorkloadTenths, f.Weekday == 0
+		return o, nil
+	})
+}
+
+// GetTeacherWeek reads the caller's week.
+func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTeacherWeekRequest) (*epochsv1.GetTeacherWeekResponse, error) {
+	s := t.s
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	now := s.clock.Now()
+	e, err := currentEpoch(ctx, s.pool, now, req.GetEpochId())
+	if err != nil {
+		return nil, s.done("finding the epoch", err)
+	}
+	out := &epochsv1.GetTeacherWeekResponse{Epoch: catalog.EpochProto(e, now)}
+	if out.Windows, err = windowsOf(ctx, s.pool); err != nil {
+		return nil, s.done("listing the windows", err)
+	}
+	if out.Offerings, err = teacherOfferings(ctx, s.pool, e.ID, p.UserID, ""); err != nil {
+		return nil, s.done("listing the offerings", err)
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(pl.state, '')
+		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
+		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
+		WHERE se.active_period @> $3::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
+		ORDER BY st.last_name, st.first_name, st.student_id`, p.UserID, e.ID, catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return nil, s.done("listing the coachees", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, name, state string
+		if err := rows.Scan(&id, &name, &state); err != nil {
+			return nil, s.done("listing the coachees", err)
+		}
+		out.Coachees++
+		if state == "SUBMITTED" {
+			out.PlansToConfirm = append(out.PlansToConfirm, &epochsv1.PlanToConfirm{StudentId: id, Name: name})
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, s.done("listing the coachees", err)
+	}
+	rows.Close()
+	open, err := pendingEpochs(ctx, s.pool, now, "")
+	if err != nil {
+		return nil, s.done("finding the epochs", err)
+	}
+	if out.Pending, err = pendingItems(ctx, s.pool, p, now, open, "", "", "", true); err != nil {
+		return nil, s.done("listing the pending enrolments", err)
+	}
+	return out, nil
+}
+
+// GetTeacherOffering reads one offering with its participants and the decisions waiting.
+func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.GetTeacherOfferingRequest) (*epochsv1.GetTeacherOfferingResponse, error) {
+	s := t.s
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetOfferingId()) {
+		return nil, status.Error(codes.InvalidArgument, "offering_id")
+	}
+	if err := teachesOffering(ctx, s.pool, p, req.GetOfferingId()); err != nil {
+		return nil, s.done("checking the offering", err)
+	}
+	now := s.clock.Now()
+	var epochID string
+	if err := s.pool.QueryRow(ctx, `SELECT epoch_id::text FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'`,
+		req.GetOfferingId()).Scan(&epochID); errors.Is(err, pgx.ErrNoRows) {
+		return nil, status.Error(codes.NotFound, "offering")
+	} else if err != nil {
+		return nil, s.done("reading the offering", err)
+	}
+	e, err := epochOf(ctx, s.pool, now, epochID)
+	if err != nil {
+		return nil, s.done("finding the epoch", err)
+	}
+	out := &epochsv1.GetTeacherOfferingResponse{Epoch: catalog.EpochProto(e, now)}
+	list, err := teacherOfferings(ctx, s.pool, e.ID, "", req.GetOfferingId())
+	if err != nil || len(list) != 1 {
+		if err == nil {
+			err = status.Error(codes.NotFound, "offering")
+		}
+		return nil, s.done("reading the offering", err)
+	}
+	out.Offering = list[0]
+	rows, err := s.pool.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),
+		       en.status, en.trial
+		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
+		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		WHERE en.offering_id = $1::uuid AND en.status IN ('CONFIRMED', 'REQUESTED', 'WAITLISTED')
+		ORDER BY en.status = 'CONFIRMED' DESC, c.name, st.last_name, st.first_name, st.student_id`,
+		req.GetOfferingId(), catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return nil, s.done("listing the participants", err)
+	}
+	if out.Participants, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.OfferingParticipant, error) {
+		var x epochsv1.OfferingParticipant
+		var st string
+		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &st, &x.Trial)
+		x.Status = enrolmentStatuses[st]
+		return &x, err
+	}); err != nil {
+		return nil, s.done("listing the participants", err)
+	}
+	if out.Pending, err = pendingItems(ctx, s.pool, p, now, []catalog.Epoch{e}, req.GetOfferingId(), "", "", true); err != nil {
+		return nil, s.done("listing the pending enrolments", err)
+	}
+	return out, nil
+}

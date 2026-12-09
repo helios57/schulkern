@@ -30,7 +30,9 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
  * change by the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach;
  * a guardian acts for a child without a login and only reads the plan of a child who has one.
- * The coach confirms, returns and tunes plans in CoachService (slice 2C.1). Decisions join with their slices.
+ * The coach confirms, returns and tunes plans in CoachService (slice 2C.1). Deciding (slice 2C.2; UJ-16.S1,
+ * S7, S8, E1, E2, E3): ListPendingEnrolments lists the enrolments waiting for a decision that the caller
+ * may decide, DecideEnrolment accepts or rejects one; the teacher's week is TeacherService.
  */
 
 export enum PlanState {
@@ -202,6 +204,12 @@ export interface Enrolment {
    * it counts no WS, holds no place and takes no part in the draw.
    */
   trial: boolean;
+  /**
+   * The decision on a pending enrolment that was accepted (slice 2C.2): the comment and who decided; empty
+   * for an enrolment nobody decided.
+   */
+  decisionComment: string;
+  decidedByName: string;
 }
 
 export interface Plan {
@@ -226,6 +234,11 @@ export interface Plan {
   override: boolean;
   /** Who sent the plan back (the coach or the school admin); empty unless `returned`. */
   returnedByName: string;
+  /**
+   * The enrolments that were rejected (slice 2C.2): they hold no window and count no WS; the card of the
+   * offering shows the decision.
+   */
+  rejected: Enrolment[];
 }
 
 export interface GetPlanRequest {
@@ -461,6 +474,65 @@ export interface GetOfferingInfoResponse {
    * student is not enrolled in or has REQUESTED.
    */
   alternatives: Alternative[];
+  /** The student's rejected enrolment in this offering (slice 2C.2); unset without one. */
+  rejected: Enrolment | undefined;
+}
+
+/**
+ * An enrolment waiting for a decision, or just decided, with what the decider needs (slice 2C.2; board
+ * decision card of TeacherWeek, TeacherModule and CoachPlans).
+ */
+export interface PendingEnrolment {
+  enrolmentId: string;
+  studentId: string;
+  studentName: string;
+  className: string;
+  coachName: string;
+  offeringId: string;
+  /** The module's title with the group label. */
+  offeringTitle: string;
+  moduleCode: string;
+  /** 0 without a fixed time; "HH:MM" real times. */
+  weekday: number;
+  startsAt: string;
+  endsAt: string;
+  warnings: string[];
+  /** The module's rules as they stand for the student. */
+  rules: RuleCheck[];
+  /** The student's note; empty for none. */
+  studentNote: string;
+  trial: boolean;
+  /** PENDING while waiting; after DecideEnrolment CONFIRMED, REQUESTED, WAITLISTED or REJECTED. */
+  status: EnrolmentStatus;
+  decisionComment: string;
+  decidedByName: string;
+  /** The place on the waitlist when WAITLISTED. */
+  waitlistPosition: number;
+}
+
+export interface ListPendingEnrolmentsRequest {
+  /** Empty for the epoch to plan. */
+  epochId: string;
+  /** Only this offering's (a teacher of it, or the school admin). */
+  offeringId: string;
+  /** Only this student's (her coach, a teacher of one of her offerings, or the school admin). */
+  studentId: string;
+}
+
+export interface ListPendingEnrolmentsResponse {
+  items: PendingEnrolment[];
+}
+
+export interface DecideEnrolmentRequest {
+  idempotencyKey: string;
+  enrolmentId: string;
+  accept: boolean;
+  /** Optional when accepting, required when rejecting; at most 500 characters. */
+  comment: string;
+}
+
+export interface DecideEnrolmentResponse {
+  decided: PendingEnrolment | undefined;
 }
 
 function createBaseGridWindow(): GridWindow {
@@ -848,6 +920,8 @@ function createBaseEnrolment(): Enrolment {
     movedByDraw: false,
     waitlistPosition: 0,
     trial: false,
+    decisionComment: "",
+    decidedByName: "",
   };
 }
 
@@ -882,6 +956,12 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     if (message.trial !== false) {
       writer.uint32(80).bool(message.trial);
+    }
+    if (message.decisionComment !== "") {
+      writer.uint32(90).string(message.decisionComment);
+    }
+    if (message.decidedByName !== "") {
+      writer.uint32(98).string(message.decidedByName);
     }
     return writer;
   },
@@ -979,6 +1059,22 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.trial = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.decisionComment = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.decidedByName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1023,6 +1119,16 @@ export const Enrolment: MessageFns<Enrolment> = {
         ? globalThis.Number(object.waitlist_position)
         : 0,
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+      decisionComment: isSet(object.decisionComment)
+        ? globalThis.String(object.decisionComment)
+        : isSet(object.decision_comment)
+        ? globalThis.String(object.decision_comment)
+        : "",
+      decidedByName: isSet(object.decidedByName)
+        ? globalThis.String(object.decidedByName)
+        : isSet(object.decided_by_name)
+        ? globalThis.String(object.decided_by_name)
+        : "",
     };
   },
 
@@ -1058,6 +1164,12 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
+    if (message.decisionComment !== "") {
+      obj.decisionComment = message.decisionComment;
+    }
+    if (message.decidedByName !== "") {
+      obj.decidedByName = message.decidedByName;
+    }
     return obj;
   },
 
@@ -1076,6 +1188,8 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.movedByDraw = object.movedByDraw ?? false;
     message.waitlistPosition = object.waitlistPosition ?? 0;
     message.trial = object.trial ?? false;
+    message.decisionComment = object.decisionComment ?? "";
+    message.decidedByName = object.decidedByName ?? "";
     return message;
   },
 };
@@ -1096,6 +1210,7 @@ function createBasePlan(): Plan {
     returned: false,
     override: false,
     returnedByName: "",
+    rejected: [],
   };
 }
 
@@ -1142,6 +1257,9 @@ export const Plan: MessageFns<Plan> = {
     }
     if (message.returnedByName !== "") {
       writer.uint32(114).string(message.returnedByName);
+    }
+    for (const v of message.rejected) {
+      Enrolment.encode(v!, writer.uint32(122).fork()).join();
     }
     return writer;
   },
@@ -1271,6 +1389,14 @@ export const Plan: MessageFns<Plan> = {
             message.returnedByName = reader.string();
             continue;
           }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.rejected.push(Enrolment.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1337,6 +1463,9 @@ export const Plan: MessageFns<Plan> = {
         : isSet(object.returned_by_name)
         ? globalThis.String(object.returned_by_name)
         : "",
+      rejected: globalThis.Array.isArray(object?.rejected)
+        ? object.rejected.map((e: any) => Enrolment.fromJSON(e))
+        : [],
     };
   },
 
@@ -1384,6 +1513,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.returnedByName !== "") {
       obj.returnedByName = message.returnedByName;
     }
+    if (message.rejected?.length) {
+      obj.rejected = message.rejected.map((e) => Enrolment.toJSON(e));
+    }
     return obj;
   },
 
@@ -1408,6 +1540,7 @@ export const Plan: MessageFns<Plan> = {
     message.returned = object.returned ?? false;
     message.override = object.override ?? false;
     message.returnedByName = object.returnedByName ?? "";
+    message.rejected = object.rejected?.map((e) => Enrolment.fromPartial(e)) || [];
     return message;
   },
 };
@@ -3723,6 +3856,7 @@ function createBaseGetOfferingInfoResponse(): GetOfferingInfoResponse {
     plan: undefined,
     warnings: [],
     alternatives: [],
+    rejected: undefined,
   };
 }
 
@@ -3766,6 +3900,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     }
     for (const v of message.alternatives) {
       Alternative.encode(v!, writer.uint32(106).fork()).join();
+    }
+    if (message.rejected !== undefined) {
+      Enrolment.encode(message.rejected, writer.uint32(114).fork()).join();
     }
     return writer;
   },
@@ -3887,6 +4024,14 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
             message.alternatives.push(Alternative.decode(reader, reader.uint32()));
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.rejected = Enrolment.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3932,6 +4077,7 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
       alternatives: globalThis.Array.isArray(object?.alternatives)
         ? object.alternatives.map((e: any) => Alternative.fromJSON(e))
         : [],
+      rejected: isSet(object.rejected) ? Enrolment.fromJSON(object.rejected) : undefined,
     };
   },
 
@@ -3976,6 +4122,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     if (message.alternatives?.length) {
       obj.alternatives = message.alternatives.map((e) => Alternative.toJSON(e));
     }
+    if (message.rejected !== undefined) {
+      obj.rejected = Enrolment.toJSON(message.rejected);
+    }
     return obj;
   },
 
@@ -4001,6 +4150,822 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.warnings = object.warnings?.map((e) => e) || [];
     message.alternatives = object.alternatives?.map((e) => Alternative.fromPartial(e)) || [];
+    message.rejected = (object.rejected !== undefined && object.rejected !== null)
+      ? Enrolment.fromPartial(object.rejected)
+      : undefined;
+    return message;
+  },
+};
+
+function createBasePendingEnrolment(): PendingEnrolment {
+  return {
+    enrolmentId: "",
+    studentId: "",
+    studentName: "",
+    className: "",
+    coachName: "",
+    offeringId: "",
+    offeringTitle: "",
+    moduleCode: "",
+    weekday: 0,
+    startsAt: "",
+    endsAt: "",
+    warnings: [],
+    rules: [],
+    studentNote: "",
+    trial: false,
+    status: 0,
+    decisionComment: "",
+    decidedByName: "",
+    waitlistPosition: 0,
+  };
+}
+
+export const PendingEnrolment: MessageFns<PendingEnrolment> = {
+  encode(message: PendingEnrolment, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolmentId !== "") {
+      writer.uint32(10).string(message.enrolmentId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.studentName !== "") {
+      writer.uint32(26).string(message.studentName);
+    }
+    if (message.className !== "") {
+      writer.uint32(34).string(message.className);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(42).string(message.coachName);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(50).string(message.offeringId);
+    }
+    if (message.offeringTitle !== "") {
+      writer.uint32(58).string(message.offeringTitle);
+    }
+    if (message.moduleCode !== "") {
+      writer.uint32(66).string(message.moduleCode);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(72).int32(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(82).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(90).string(message.endsAt);
+    }
+    for (const v of message.warnings) {
+      writer.uint32(98).string(v!);
+    }
+    for (const v of message.rules) {
+      RuleCheck.encode(v!, writer.uint32(106).fork()).join();
+    }
+    if (message.studentNote !== "") {
+      writer.uint32(114).string(message.studentNote);
+    }
+    if (message.trial !== false) {
+      writer.uint32(120).bool(message.trial);
+    }
+    if (message.status !== 0) {
+      writer.uint32(128).int32(message.status);
+    }
+    if (message.decisionComment !== "") {
+      writer.uint32(138).string(message.decisionComment);
+    }
+    if (message.decidedByName !== "") {
+      writer.uint32(146).string(message.decidedByName);
+    }
+    if (message.waitlistPosition !== 0) {
+      writer.uint32(152).int32(message.waitlistPosition);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PendingEnrolment {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePendingEnrolment();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.offeringTitle = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.moduleCode = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.rules.push(RuleCheck.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.studentNote = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.trial = reader.bool();
+            continue;
+          }
+          case 16: {
+            if (tag !== 128) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.decisionComment = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.decidedByName = reader.string();
+            continue;
+          }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.waitlistPosition = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PendingEnrolment {
+    return {
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      studentName: isSet(object.studentName)
+        ? globalThis.String(object.studentName)
+        : isSet(object.student_name)
+        ? globalThis.String(object.student_name)
+        : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      offeringTitle: isSet(object.offeringTitle)
+        ? globalThis.String(object.offeringTitle)
+        : isSet(object.offering_title)
+        ? globalThis.String(object.offering_title)
+        : "",
+      moduleCode: isSet(object.moduleCode)
+        ? globalThis.String(object.moduleCode)
+        : isSet(object.module_code)
+        ? globalThis.String(object.module_code)
+        : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+      warnings: globalThis.Array.isArray(object?.warnings)
+        ? object.warnings.map((e: any) => globalThis.String(e))
+        : [],
+      rules: globalThis.Array.isArray(object?.rules)
+        ? object.rules.map((e: any) => RuleCheck.fromJSON(e))
+        : [],
+      studentNote: isSet(object.studentNote)
+        ? globalThis.String(object.studentNote)
+        : isSet(object.student_note)
+        ? globalThis.String(object.student_note)
+        : "",
+      trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+      status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
+      decisionComment: isSet(object.decisionComment)
+        ? globalThis.String(object.decisionComment)
+        : isSet(object.decision_comment)
+        ? globalThis.String(object.decision_comment)
+        : "",
+      decidedByName: isSet(object.decidedByName)
+        ? globalThis.String(object.decidedByName)
+        : isSet(object.decided_by_name)
+        ? globalThis.String(object.decided_by_name)
+        : "",
+      waitlistPosition: isSet(object.waitlistPosition)
+        ? globalThis.Number(object.waitlistPosition)
+        : isSet(object.waitlist_position)
+        ? globalThis.Number(object.waitlist_position)
+        : 0,
+    };
+  },
+
+  toJSON(message: PendingEnrolment): unknown {
+    const obj: any = {};
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.studentName !== "") {
+      obj.studentName = message.studentName;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.offeringTitle !== "") {
+      obj.offeringTitle = message.offeringTitle;
+    }
+    if (message.moduleCode !== "") {
+      obj.moduleCode = message.moduleCode;
+    }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => RuleCheck.toJSON(e));
+    }
+    if (message.studentNote !== "") {
+      obj.studentNote = message.studentNote;
+    }
+    if (message.trial !== false) {
+      obj.trial = message.trial;
+    }
+    if (message.status !== 0) {
+      obj.status = enrolmentStatusToJSON(message.status);
+    }
+    if (message.decisionComment !== "") {
+      obj.decisionComment = message.decisionComment;
+    }
+    if (message.decidedByName !== "") {
+      obj.decidedByName = message.decidedByName;
+    }
+    if (message.waitlistPosition !== 0) {
+      obj.waitlistPosition = Math.round(message.waitlistPosition);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PendingEnrolment>): PendingEnrolment {
+    return PendingEnrolment.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PendingEnrolment>): PendingEnrolment {
+    const message = createBasePendingEnrolment();
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.studentName = object.studentName ?? "";
+    message.className = object.className ?? "";
+    message.coachName = object.coachName ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.offeringTitle = object.offeringTitle ?? "";
+    message.moduleCode = object.moduleCode ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.rules = object.rules?.map((e) => RuleCheck.fromPartial(e)) || [];
+    message.studentNote = object.studentNote ?? "";
+    message.trial = object.trial ?? false;
+    message.status = object.status ?? 0;
+    message.decisionComment = object.decisionComment ?? "";
+    message.decidedByName = object.decidedByName ?? "";
+    message.waitlistPosition = object.waitlistPosition ?? 0;
+    return message;
+  },
+};
+
+function createBaseListPendingEnrolmentsRequest(): ListPendingEnrolmentsRequest {
+  return { epochId: "", offeringId: "", studentId: "" };
+}
+
+export const ListPendingEnrolmentsRequest: MessageFns<ListPendingEnrolmentsRequest> = {
+  encode(message: ListPendingEnrolmentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochId !== "") {
+      writer.uint32(10).string(message.epochId);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(26).string(message.studentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListPendingEnrolmentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListPendingEnrolmentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListPendingEnrolmentsRequest {
+    return {
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListPendingEnrolmentsRequest): unknown {
+    const obj: any = {};
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListPendingEnrolmentsRequest>): ListPendingEnrolmentsRequest {
+    return ListPendingEnrolmentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListPendingEnrolmentsRequest>): ListPendingEnrolmentsRequest {
+    const message = createBaseListPendingEnrolmentsRequest();
+    message.epochId = object.epochId ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.studentId = object.studentId ?? "";
+    return message;
+  },
+};
+
+function createBaseListPendingEnrolmentsResponse(): ListPendingEnrolmentsResponse {
+  return { items: [] };
+}
+
+export const ListPendingEnrolmentsResponse: MessageFns<ListPendingEnrolmentsResponse> = {
+  encode(message: ListPendingEnrolmentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.items) {
+      PendingEnrolment.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListPendingEnrolmentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListPendingEnrolmentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.items.push(PendingEnrolment.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListPendingEnrolmentsResponse {
+    return {
+      items: globalThis.Array.isArray(object?.items) ? object.items.map((e: any) => PendingEnrolment.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListPendingEnrolmentsResponse): unknown {
+    const obj: any = {};
+    if (message.items?.length) {
+      obj.items = message.items.map((e) => PendingEnrolment.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListPendingEnrolmentsResponse>): ListPendingEnrolmentsResponse {
+    return ListPendingEnrolmentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListPendingEnrolmentsResponse>): ListPendingEnrolmentsResponse {
+    const message = createBaseListPendingEnrolmentsResponse();
+    message.items = object.items?.map((e) => PendingEnrolment.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDecideEnrolmentRequest(): DecideEnrolmentRequest {
+  return { idempotencyKey: "", enrolmentId: "", accept: false, comment: "" };
+}
+
+export const DecideEnrolmentRequest: MessageFns<DecideEnrolmentRequest> = {
+  encode(message: DecideEnrolmentRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.enrolmentId !== "") {
+      writer.uint32(18).string(message.enrolmentId);
+    }
+    if (message.accept !== false) {
+      writer.uint32(24).bool(message.accept);
+    }
+    if (message.comment !== "") {
+      writer.uint32(34).string(message.comment);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DecideEnrolmentRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDecideEnrolmentRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.accept = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DecideEnrolmentRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      accept: isSet(object.accept) ? globalThis.Boolean(object.accept) : false,
+      comment: isSet(object.comment) ? globalThis.String(object.comment) : "",
+    };
+  },
+
+  toJSON(message: DecideEnrolmentRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.accept !== false) {
+      obj.accept = message.accept;
+    }
+    if (message.comment !== "") {
+      obj.comment = message.comment;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DecideEnrolmentRequest>): DecideEnrolmentRequest {
+    return DecideEnrolmentRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DecideEnrolmentRequest>): DecideEnrolmentRequest {
+    const message = createBaseDecideEnrolmentRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.accept = object.accept ?? false;
+    message.comment = object.comment ?? "";
+    return message;
+  },
+};
+
+function createBaseDecideEnrolmentResponse(): DecideEnrolmentResponse {
+  return { decided: undefined };
+}
+
+export const DecideEnrolmentResponse: MessageFns<DecideEnrolmentResponse> = {
+  encode(message: DecideEnrolmentResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.decided !== undefined) {
+      PendingEnrolment.encode(message.decided, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DecideEnrolmentResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDecideEnrolmentResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.decided = PendingEnrolment.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DecideEnrolmentResponse {
+    return { decided: isSet(object.decided) ? PendingEnrolment.fromJSON(object.decided) : undefined };
+  },
+
+  toJSON(message: DecideEnrolmentResponse): unknown {
+    const obj: any = {};
+    if (message.decided !== undefined) {
+      obj.decided = PendingEnrolment.toJSON(message.decided);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DecideEnrolmentResponse>): DecideEnrolmentResponse {
+    return DecideEnrolmentResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DecideEnrolmentResponse>): DecideEnrolmentResponse {
+    const message = createBaseDecideEnrolmentResponse();
+    message.decided = (object.decided !== undefined && object.decided !== null)
+      ? PendingEnrolment.fromPartial(object.decided)
+      : undefined;
     return message;
   },
 };
@@ -4130,6 +5095,36 @@ export const PlanServiceDefinition = {
       requestType: SubmitPlanRequest as typeof SubmitPlanRequest,
       requestStream: false,
       responseType: SubmitPlanResponse as typeof SubmitPlanResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The PENDING enrolments the caller may decide: those in offerings she teaches and those of her
+     * coachees (the school admin: all), of an epoch (empty: the first that has not ended), optionally of one offering or one student. PERMISSION_DENIED
+     * for roles that never decide; an offering or a student that is not hers is PERMISSION_DENIED too.
+     */
+    listPendingEnrolments: {
+      name: "ListPendingEnrolments",
+      requestType: ListPendingEnrolmentsRequest as typeof ListPendingEnrolmentsRequest,
+      requestStream: false,
+      responseType: ListPendingEnrolmentsResponse as typeof ListPendingEnrolmentsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Accepts or rejects a PENDING enrolment (PROFILES §3, "Decide a pending enrolment"): only a teacher of
+     * the offering, the student's coach and the school admin; anyone else PERMISSION_DENIED. Accepted: CONFIRMED
+     * without a maximum, REQUESTED with a maximum before the draw, after the draw CONFIRMED on a free place and
+     * WAITLISTED at the end of the waitlist on a full offering; the comment is optional. Rejected: REJECTED,
+     * the comment is required (INVALID_ARGUMENT "comment"). FAILED_PRECONDITION "not_pending" for an
+     * enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
+     * coach are told in the same transaction.
+     */
+    decideEnrolment: {
+      name: "DecideEnrolment",
+      requestType: DecideEnrolmentRequest as typeof DecideEnrolmentRequest,
+      requestStream: false,
+      responseType: DecideEnrolmentResponse as typeof DecideEnrolmentResponse,
       responseStream: false,
       options: {},
     },

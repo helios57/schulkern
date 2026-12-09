@@ -1,8 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { test } from '../fixtures';
 import { sessionDir } from '../fixtures/harness';
-import { STORED_SESSIONS, saveFactor, saveSession, signIn } from '../fixtures/login';
-import { seed } from '../fixtures/seed';
+import { STORED_SESSIONS, saveFactor, saveSession, signIn, storedEmail } from '../fixtures/login';
 
 // The setup project of every journey run (AGENTS.md §6.8 Sessions): the staff personas sign in for
 // real, with the sign-in link and the set-up of their second factor at the fixture instant, one
@@ -14,9 +13,9 @@ test('the staff personas sign in for real once per run', async ({ newPage, serve
   mkdirSync(sessionDir(), { recursive: true });
   for (const who of STORED_SESSIONS) {
     const page = await newPage();
-    await signIn(page, server, mail, seed.people[who].email);
+    await signIn(page, server, mail, storedEmail(who));
     await saveSession(page, who);
-    saveFactor(server, seed.people[who].email, who);
+    saveFactor(server, storedEmail(who), who);
   }
   await server.quiesce();
 });

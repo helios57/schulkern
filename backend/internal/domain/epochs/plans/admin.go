@@ -140,7 +140,7 @@ func planTiles(ctx context.Context, tx pgx.Tx, today time.Time, epochID string, 
 	rows, err := tx.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(pl.state, ''),
-		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status <> 'CANCELLED'), 0)
+		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')), 0)
 		FROM (SELECT DISTINCT student_id FROM student_enrollments WHERE active_period @> $1::date) e
 		JOIN students st ON st.student_id = e.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $1::date
@@ -203,7 +203,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), en.status, en.override_reason IS NOT NULL,
-		       coalesce(eb.first_name || ' ' || eb.last_name, ''), en.trial
+		       coalesce(eb.first_name || ' ' || eb.last_name, ''), en.trial, en.draw_run_id IS NULL
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
@@ -218,9 +218,11 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	people, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Participant, error) {
 		var x epochsv1.Participant
 		var state string
-		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial)
+		var undrawn bool
+		err := r.Scan(&x.EnrolmentId, &x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &state, &x.OverMaximum, &x.EnteredByName, &x.Trial, &undrawn)
 		x.Status = enrolmentStatuses[state]
-		x.AfterDraw = state == Waitlisted && x.EnteredByName != ""
+		// Added after the draw: by staff, or by a decision on a late enrolment (no draw run decided it).
+		x.AfterDraw = state == Waitlisted && (x.EnteredByName != "" || undrawn)
 		return &x, err
 	})
 	if err != nil {

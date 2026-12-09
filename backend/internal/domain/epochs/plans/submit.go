@@ -53,7 +53,7 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 		var active int
 		err = tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.state,
-			       (SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status <> 'CANCELLED')::integer
+			       (SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED'))::integer
 			FROM epoch_plans pl WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid FOR UPDATE OF pl`, student, e.ID).Scan(&planID, &state, &active)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.FailedPrecondition, "empty_plan")

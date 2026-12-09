@@ -165,5 +165,9 @@
   "readonly.info": "Vedi il piano di {name}. Con un accesso solo informativo non puoi modificarlo.",
   "returned.chip": "Restituito",
   "returned.text": "{coach} ha restituito il piano: «{note}»",
-  "returned.text.nocoach": "Il tuo piano è stato restituito: «{note}»"
+  "returned.text.nocoach": "Il tuo piano è stato restituito: «{note}»",
+  "rejected": "Rifiutata",
+  "rejected.by": "{name}: «{comment}»",
+  "rejected.plan": "Il tuo piano è invariato.",
+  "rejected.other": "Cercare un altro modulo"
 }

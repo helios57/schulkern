@@ -83,6 +83,11 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 			out.ClashWith = append(out.ClashWith, clashOf(en.Id, o))
 		}
 	}
+	for _, en := range out.Plan.Rejected {
+		if en.OfferingId == req.GetOfferingId() {
+			out.Rejected = en
+		}
+	}
 	if out.Rules, err = rulesFor(ctx, s.pool, student, moduleID, e, catalog.Day(now)); err != nil {
 		return nil, s.done("evaluating the rules", err)
 	}

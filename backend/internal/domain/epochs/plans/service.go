@@ -349,7 +349,8 @@ func planOf(ctx context.Context, db interface {
 		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id, dr.offering_id <> en.offering_id,
 		       en.trial,
 		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
-		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END
+		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
+		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), '')
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
@@ -358,23 +359,34 @@ func planOf(ctx context.Context, db interface {
 		return nil, err
 	}
 	var tenths []int
-	if plan.Enrolments, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Enrolment, error) {
+	var listed []*epochsv1.Enrolment
+	if listed, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Enrolment, error) {
 		var en epochsv1.Enrolment
 		var st string
 		var ws int
 		var drawn, moved *bool
 		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
-			&en.Trial, &en.WaitlistPosition); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
 		en.Drawn, en.MovedByDraw = drawn != nil && *drawn, moved != nil && *moved
+		if st == Rejected {
+			// A rejected enrolment holds no window and counts no WS; the card of its offering shows it.
+			plan.Rejected = append(plan.Rejected, &en)
+			return nil, nil
+		}
 		if (st == Requested || st == Confirmed) && !en.Trial {
 			tenths = append(tenths, ws)
 		}
 		return &en, nil
 	}); err != nil {
 		return nil, err
+	}
+	for _, en := range listed {
+		if en != nil {
+			plan.Enrolments = append(plan.Enrolments, en)
+		}
 	}
 	for _, t := range tenths {
 		plan.TotalTenths += int32(t)
@@ -562,6 +574,8 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		replaced := req.GetReplaceEnrolmentId() == ""
 		for _, m := range active {
 			switch {
+			case m.offeringID == req.GetOfferingId() && m.status == Rejected:
+				return status.Error(codes.FailedPrecondition, "rejected")
 			case m.offeringID == req.GetOfferingId():
 				// Picked already: the same answer again.
 				if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
@@ -659,6 +673,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
 			       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
 			       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
+			       decided_by = NULL, decided_at = NULL, decision_comment = NULL,
 			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
 			planID, req.GetOfferingId(), state, append([]string{}, warnings...), note, alternative, position, req.GetTrial(), now); err != nil {
 			return err

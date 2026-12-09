@@ -4,11 +4,15 @@ import { I18n } from '../../core/i18n/i18n';
 import { officeOnly, officeView } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
 import { adminOnly } from '../../core/settings/admin';
+import { teacherOnly } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
+import { DecideApi } from './decide/decide.api';
 import { EpochsApi } from './epochs.api';
 import { epochsDictionary } from './epochs.i18n';
 import { EnrolmentsApi } from './office/enrolments.api';
+import { planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
+import { TeacherApi } from './teacher/teacher.api';
 import { modulesDictionary } from './teacher/modules.i18n';
 
 /**
@@ -33,11 +37,12 @@ const officeToCatalog: CanActivateFn = (route) =>
 export const epochsRoutes: Routes = [
   {
     path: '',
-    providers: [EpochsApi, ModulesApi, EnrolmentsApi],
+    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi],
     resolve: {
       texts: () => inject(I18n).register('epochs', epochsDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
+      plan: () => inject(I18n).register('plan', planDictionary),
     },
     children: [
       {
@@ -50,6 +55,11 @@ export const epochsRoutes: Routes = [
         path: 'catalog',
         canMatch: [officeOnly],
         loadComponent: () => import('./office/catalog.page').then((m) => m.CatalogPage),
+      },
+      {
+        path: 'offering/:id',
+        canMatch: [teacherOnly],
+        loadComponent: () => import('./teacher/offering.page').then((m) => m.TeacherOfferingPage),
       },
       {
         path: 'enrolments',

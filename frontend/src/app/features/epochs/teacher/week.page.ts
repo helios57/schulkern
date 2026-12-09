@@ -1,0 +1,141 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { GetTeacherWeekResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
+import { longDate } from '../../../core/format/local-date';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { DecisionCard } from '../decide/decision-card';
+import { DecisionList } from '../decide/decisions';
+import { WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { date, slotText } from './offering-labels';
+import { TeacherApi } from './teacher.api';
+import { peopleText, weekCells } from './week';
+
+const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
+
+/**
+ * The teacher's start page (board TeacherWeek, slice 2C.2; UJ-16.S1, S8): her offerings and coachees of
+ * the epoch, what waits for her (plans to confirm, enrolments to decide, with the decision cards), the
+ * timetable by time window and the list of her offerings. Live.
+ */
+@Component({
+  selector: 'sk-teacher-week-page',
+  imports: [Chip, DecisionCard, Icon, RouterLink],
+  templateUrl: './week.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TeacherWeekPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(TeacherApi);
+  private readonly session = inject(SessionStore);
+
+  protected readonly days = WEEKDAYS;
+  protected readonly week = signal<GetTeacherWeekResponse | undefined>(undefined);
+  protected readonly failed = signal(false);
+  protected readonly decisions = new DecisionList();
+  private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
+
+  protected readonly today = computed(() => {
+    const today = this.session.me()?.today;
+    return today ? longDate(today, this.i18n.locale()) : '';
+  });
+  protected readonly over = computed(() => {
+    const e = this.week()?.epoch;
+    return e
+      ? this.i18n.t('epochs.week.over', {
+          n: e.number,
+          from: date(e.dates?.firstDay, false),
+          to: date(e.dates?.lastDay, true),
+        })
+      : '';
+  });
+  protected readonly offerings = computed(() => this.week()?.offerings ?? []);
+  protected readonly counts = computed(() => {
+    const n = this.offerings().length;
+    const c = this.week()?.coachees ?? 0;
+    return {
+      offerings: this.i18n.t(n === 1 ? 'epochs.week.offerings.one' : 'epochs.week.offerings.many', { n }),
+      coachees: this.i18n.t(c === 1 ? 'epochs.week.coachees.one' : 'epochs.week.coachees.many', { n: c }),
+    };
+  });
+  /** *Zu erledigen*: the plans to confirm and the enrolments waiting for a decision. */
+  protected readonly todos = computed(() => {
+    const out: { key: string; n: number; title: string; sub: string; link: string }[] = [];
+    const plans = this.week()?.plansToConfirm ?? [];
+    if (plans.length > 0)
+      out.push({
+        key: 'plans',
+        n: plans.length,
+        title: this.i18n.t(plans.length === 1 ? 'epochs.week.todo.plans.one' : 'epochs.week.todo.plans.many', {
+          n: plans.length,
+        }),
+        sub: plans.map((p) => p.name).join(', '),
+        link: '/coachees',
+      });
+    const waiting = this.decisions.waiting();
+    if (waiting > 0)
+      out.push({
+        key: 'decisions',
+        n: waiting,
+        title: this.i18n.t(waiting === 1 ? 'epochs.week.todo.decisions.one' : 'epochs.week.todo.decisions.many', {
+          n: waiting,
+        }),
+        sub: '',
+        link: '',
+      });
+    return out;
+  });
+  protected readonly rows = computed(() =>
+    this.offerings().map((o) => ({
+      o,
+      title: offeringTitle(o),
+      when: slotText(this.i18n, o),
+      ws: o.workloadTenths > 0 ? this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) }) : '–',
+      people: peopleText(o, (n, max) => this.i18n.t('epochs.week.people.of', { n, max })),
+    })),
+  );
+
+  constructor() {
+    effect(() => {
+      this.api.changes();
+      void untracked(() => this.load());
+    });
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const week = await this.api.week(this.week()?.epoch?.id ?? '');
+      this.week.set(week);
+      this.decisions.merge(week.pending);
+      this.failed.set(false);
+    } catch (e) {
+      console.warn('the teacher week did not load', e);
+      this.failed.set(true);
+    }
+  }
+
+  protected cells(day: number) {
+    return weekCells(this.week()?.windows ?? [], this.offerings(), day);
+  }
+
+  protected dayName(day: number): string {
+    return this.i18n.t(LONG_DAYS[day - 1]);
+  }
+
+  protected title(o: Offering): string {
+    return offeringTitle(o);
+  }
+
+  protected meta(o: Offering): string {
+    return [o.roomName, this.i18n.t('epochs.week.people.n', { n: o.enrolled })].filter(Boolean).join(' · ');
+  }
+
+  /** Keeps the decided card on the page. */
+  protected decided(item: Parameters<DecisionList['decided']>[0]): void {
+    this.decisions.decided(item);
+  }
+}

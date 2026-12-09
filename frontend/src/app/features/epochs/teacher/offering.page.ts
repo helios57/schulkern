@@ -1,0 +1,107 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { GetTeacherOfferingResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
+import { I18n } from '../../../core/i18n/i18n';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { DecisionCard } from '../decide/decision-card';
+import { DecisionList } from '../decide/decisions';
+import { offeringTitle, tenths } from '../plan/plan';
+import { date, slotText } from './offering-labels';
+import { TeacherApi } from './teacher.api';
+
+/**
+ * One of the teacher's offerings (board TeacherModule, slice 2C.2; UJ-16.S8): the header with time, room and
+ * places, the participants (the list grows live) and the enrolments waiting for a decision. The lists as CSV
+ * and PDF, the completions and the learning goals join with their slices. Live.
+ */
+@Component({
+  selector: 'sk-teacher-offering-page',
+  imports: [Chip, DecisionCard, Icon, RouterLink],
+  templateUrl: './offering.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TeacherOfferingPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(TeacherApi);
+
+  /** The offering's ID from the address. */
+  private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
+    initialValue: '',
+  });
+  protected readonly data = signal<GetTeacherOfferingResponse | undefined>(undefined);
+  protected readonly failed = signal(false);
+  protected readonly denied = signal(false);
+  protected readonly decisions = new DecisionList();
+  protected readonly st = EnrolmentStatus;
+  private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
+
+  protected readonly offering = computed(() => this.data()?.offering);
+  protected readonly title = computed(() => {
+    const o = this.offering();
+    return o ? offeringTitle(o) : '';
+  });
+  protected readonly over = computed(() => {
+    const d = this.data();
+    const o = d?.offering;
+    return d?.epoch && o
+      ? this.i18n.t('epochs.tm.over', {
+          n: d.epoch.number,
+          when: slotText(this.i18n, o),
+          room: o.roomName || this.i18n.t('epochs.tm.noRoom'),
+          ws: o.workloadTenths > 0 ? tenths(o.workloadTenths, this.decimal()) : '0',
+        })
+      : '';
+  });
+  protected readonly places = computed(() => {
+    const o = this.offering();
+    if (!o) return '';
+    const max = o.fields?.maxParticipants ?? 0;
+    return max > 0
+      ? this.i18n.t('epochs.tm.places.of', { n: o.enrolled, max })
+      : this.i18n.t('epochs.tm.places.n', { n: o.enrolled });
+  });
+  protected readonly confirmed = computed(() =>
+    (this.data()?.participants ?? []).filter((p) => p.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+  );
+  protected readonly others = computed(() =>
+    (this.data()?.participants ?? []).filter((p) => p.status !== EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+  );
+
+  constructor() {
+    effect(() => {
+      this.api.changes();
+      this.id();
+      void untracked(() => this.load());
+    });
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const d = await this.api.offering(this.id());
+      this.data.set(d);
+      this.decisions.merge(d.pending);
+      this.failed.set(false);
+      this.denied.set(false);
+    } catch (e) {
+      const denied =
+        e instanceof GrpcError && (e.code === GrpcStatus.PERMISSION_DENIED || e.code === GrpcStatus.NOT_FOUND);
+      this.denied.set(denied);
+      this.failed.set(!denied);
+    }
+  }
+
+  protected epochDates(): string {
+    const e = this.data()?.epoch;
+    return e ? `${date(e.dates?.firstDay, false)}–${date(e.dates?.lastDay, true)}` : '';
+  }
+
+  protected decided(item: Parameters<DecisionList['decided']>[0]): void {
+    this.decisions.decided(item);
+  }
+}

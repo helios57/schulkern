@@ -239,6 +239,12 @@ const ActionPlanBuild Action = "epochs.plan.build"
 // The service checks that the student is the caller's coachee.
 const ActionCoachPlans Action = "epochs.coach.plans"
 
+// ActionDecideEnrolment is the deciders' work on pending enrolments and the teacher's week (PlanService
+// ListPendingEnrolments and DecideEnrolment, TeacherService; slice 2C.2): the PROFILES §3 row "Decide a
+// pending enrolment", ◐ own offerings or own coachees for a teacher, ✓ school admin. The service checks
+// the offering or the student; the secretary never decides.
+const ActionDecideEnrolment Action = "epochs.enrolments.decide"
+
 // ActionEnrolmentsRead is the office's enrolment overview and an offering's participants and waitlist
 // (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview; reminder", R secretary,
 // ✓ school admin.
@@ -276,7 +282,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
-	case ActionCoachPlans:
+	case ActionCoachPlans, ActionDecideEnrolment:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0

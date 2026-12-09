@@ -200,6 +200,14 @@
                   <sk-icon name="plus" />{{ c.act }}
                 </button>
               }
+              @if (c.rejected; as why) {
+                <div class="sk-br-state sk-vstack sk-vstack--tight">
+                  <span skChip tone="danger" data-e2e="browse.card.rejected"
+                    ><sk-icon name="close" />{{ i18n.t('plan.rejected') }}</span
+                  >
+                  <span class="sk-sm" data-e2e="browse.card.rejected.by">{{ why }}</span>
+                </div>
+              }
               @if (c.enrolled; as state) {
                 <div class="sk-br-state">
                   <span skChip [tone]="state.tone" data-e2e="browse.card.state"
