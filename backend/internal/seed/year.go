@@ -196,10 +196,12 @@ func dateOf(t time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
 }
 
-// openWindow makes sure an enrolment window is open at the reset instant: when none is, the window of
-// the next epoch that starts after today moves to open today for OpenWindowDays (not beyond the day
-// before the epoch starts) and close at EpochClosesAt, saved through the catalog service so the jobs
-// of the window are queued as usual. It returns the epochs of the school year in order.
+// openWindow makes sure an enrolment window is open at the reset instant when one can be: when none
+// is, the window of the next epoch that starts after today moves to open today for OpenWindowDays
+// (not beyond the day before the epoch starts) and close at EpochClosesAt, saved through the catalog
+// service so the jobs of the window are queued as usual. With no later epoch (the last one runs, or
+// the summer break) or a moved window that would already be closed, nothing moves and the demo has
+// no open window. It returns the epochs of the school year in order.
 func (y *year) openWindow() ([]catalog.Epoch, error) {
 	from, _, _ := SchoolYear(y.now)
 	var yearID string
@@ -213,43 +215,33 @@ func (y *year) openWindow() ([]catalog.Epoch, error) {
 	}
 	today := catalog.Day(y.now)
 	open := slices.IndexFunc(eps, func(e catalog.Epoch) bool { return e.StatusAt(y.now).State == catalog.EnrolmentOpen })
-	if open < 0 {
-		target := -1
-		for i, e := range eps {
-			if e.First.After(today) && !e.First.AddDate(0, 0, -1).Before(today) {
-				target = i
-				break
-			}
-		}
-		if target < 0 {
-			// The year is over (the summer): the last epoch takes the window, so the demo has one.
-			target = len(eps) - 1
-		}
-		d := eps[target].Dates
-		d.EnrolFirst = today
-		d.EnrolLast = today.AddDate(0, 0, OpenWindowDays-1)
-		if latest := d.First.AddDate(0, 0, -1); d.EnrolLast.After(latest) && !latest.Before(today) {
-			d.EnrolLast = latest
-		}
-		d.ClosesAt = EpochClosesAt
-		svc := catalog.NewServiceOn(y.tx, y.at(y.now), y.log)
-		if _, err := svc.SaveEpoch(y.as(y.admin), &epochsv1.SaveEpochRequest{IdempotencyKey: y.key(), Id: eps[target].ID, Dates: &epochsv1.EpochDates{
-			FirstDay: dateOf(d.First), LastDay: dateOf(d.Last), EnrolmentFirstDay: dateOf(d.EnrolFirst), EnrolmentLastDay: dateOf(d.EnrolLast),
-			EnrolmentClosesAt: d.ClosesAt, ClosingFirstDay: dateOf(d.ClosingFirst), ClosingLastDay: dateOf(d.ClosingLast),
-		}}); err != nil {
-			return nil, fmt.Errorf("opening the window of epoch %d: %w", eps[target].Number, err)
-		}
-		if eps, err = catalog.List(y.ctx, y.tx, yearID); err != nil {
-			return nil, err
-		}
-		open = target
-	} else if err := catalog.ScheduleDraw(y.ctx, y.tx, y.now, eps[open].ID, eps[open].Dates); err != nil {
-		return nil, err
+	if open >= 0 {
+		return eps, catalog.ScheduleDraw(y.ctx, y.tx, y.now, eps[open].ID, eps[open].Dates)
 	}
-	if eps[open].StatusAt(y.now).State != catalog.EnrolmentOpen {
-		return nil, errors.New("no enrolment window is open after the reset")
+	target := slices.IndexFunc(eps, func(e catalog.Epoch) bool { return e.First.After(today) })
+	if target < 0 {
+		return eps, nil
 	}
-	return eps, nil
+	d := eps[target].Dates
+	d.EnrolFirst = today
+	d.EnrolLast = today.AddDate(0, 0, OpenWindowDays-1)
+	if latest := d.First.AddDate(0, 0, -1); d.EnrolLast.After(latest) {
+		d.EnrolLast = latest
+	}
+	d.ClosesAt = EpochClosesAt
+	moved := eps[target]
+	moved.Dates = d
+	if moved.StatusAt(y.now).State != catalog.EnrolmentOpen {
+		return eps, nil // the window would be closed already (after the closing time of the day before the epoch)
+	}
+	svc := catalog.NewServiceOn(y.tx, y.at(y.now), y.log)
+	if _, err := svc.SaveEpoch(y.as(y.admin), &epochsv1.SaveEpochRequest{IdempotencyKey: y.key(), Id: eps[target].ID, Dates: &epochsv1.EpochDates{
+		FirstDay: dateOf(d.First), LastDay: dateOf(d.Last), EnrolmentFirstDay: dateOf(d.EnrolFirst), EnrolmentLastDay: dateOf(d.EnrolLast),
+		EnrolmentClosesAt: d.ClosesAt, ClosingFirstDay: dateOf(d.ClosingFirst), ClosingLastDay: dateOf(d.ClosingLast),
+	}}); err != nil {
+		return nil, fmt.Errorf("opening the window of epoch %d: %w", eps[target].Number, err)
+	}
+	return catalog.List(y.ctx, y.tx, yearID)
 }
 
 // The own times (afternoons) of offerings that have one, in turn.
@@ -588,6 +580,10 @@ func (y *year) tidy() error {
 		AND position('epochs.' in encode(payload, 'escape')) > 0 AND created_at = ANY($3::timestamptz[])`, jobs.FeatureCore, notify.JobNoticeEmail, y.instants); err != nil {
 		return err
 	}
-	_, err := y.tx.Exec(y.ctx, `DELETE FROM domain_events WHERE type LIKE 'schulkern.epochs.%' AND created_at = ANY($1::timestamptz[])`, y.instants)
+	if _, err := y.tx.Exec(y.ctx, `DELETE FROM domain_events WHERE type LIKE 'schulkern.epochs.%' AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
+		return err
+	}
+	// The trail was emptied at the start of the reset (demo.go), so every row now is the seed's own.
+	_, err := y.tx.Exec(y.ctx, `TRUNCATE admin_audit_log`)
 	return err
 }

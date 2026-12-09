@@ -85,13 +85,20 @@ func one[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
 // an open enrolment window at the reset instant (an existing one, or the next epoch's moved to it),
 // and the plans of the students with a login. A second reset gives the same.
 func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
+	from, to, _ := seed.SchoolYear(seed.FixtureStart())
+	eps := seed.Epochs(from, to)
+	last := eps[len(eps)-1].First
 	for name, tc := range map[string]struct {
 		now     time.Time
+		open    bool // a window is open after the reset
 		moved   bool // no window is open by itself: the reset opens one
 		running int  // the epoch that runs at the instant (0 for none)
 	}{
-		"inside the window of epoch 2": {time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich), false, 0},
-		"between two windows":          {seed.FixtureStart(), true, 3},
+		"inside the window of epoch 2": {time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich), true, false, 0},
+		"between two windows":          {seed.FixtureStart(), true, true, 3},
+		"the summer break":             {time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich), false, false, 0},
+		"while the last epoch runs":    {time.Date(last.Year(), last.Month(), last.Day()+2, 10, 0, 0, 0, clock.Zurich), false, false, 5},
+		"the evening before an epoch":  {time.Date(eps[1].First.Year(), eps[1].First.Month(), eps[1].First.Day()-1, 19, 0, 0, 0, clock.Zurich), false, false, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pool := testfx.NewPool(t)
@@ -131,43 +138,25 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 					t.Errorf("no %s rule", kind)
 				}
 			}
-			// One window is open at the instant; it is the moved one when none was.
-			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE enrolment_window @> $1::timestamptz`, tc.now); n != 1 {
-				t.Fatalf("%d windows are open", n)
+			// One window is open at the instant when one can be; it is the moved one when none was.
+			wantOpen := 0
+			if tc.open {
+				wantOpen = 1
 			}
-			if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.draw' AND payload IS NOT NULL
-				AND run_at >= $1`, tc.now); n == 0 {
-				t.Errorf("no draw job for the open window")
+			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE enrolment_window @> $1::timestamptz`, tc.now); n != wantOpen {
+				t.Fatalf("%d windows are open, want %d", n, wantOpen)
 			}
-			// The students with a login: 12 to 14 enrolments in the open epoch, the demo student's a draft.
-			rows, err := pool.Query(context.Background(), `
-				SELECT s.last_name || ' ' || s.first_name, u.email, p.state, count(en.*) FILTER (WHERE en.status <> 'CANCELLED')
-				FROM students s JOIN users u ON u.user_id = s.user_id
-				JOIN epochs e ON e.enrolment_window @> $1::timestamptz
-				LEFT JOIN epoch_plans p ON p.student_id = s.student_id AND p.epoch_id = e.epoch_id
-				LEFT JOIN enrolments en ON en.plan_id = p.plan_id
-				GROUP BY s.student_id, u.email, p.state, s.last_name, s.first_name`, tc.now)
-			if err != nil {
-				t.Fatal(err)
+			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE lower(enrolment_window)::date = ($1::timestamptz AT TIME ZONE 'Europe/Zurich')::date`, tc.now); (n == 1) != tc.moved {
+				t.Errorf("%d windows open on the day of the reset, moved is %v", n, tc.moved)
 			}
-			logins := 0
-			for rows.Next() {
-				var name, email string
-				var state *string
-				var n int
-				if err := rows.Scan(&name, &email, &state, &n); err != nil {
-					t.Fatal(err)
+			logins := one[int](t, pool, `SELECT count(*) FROM students WHERE user_id IS NOT NULL`)
+			if tc.open {
+				if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.draw' AND payload IS NOT NULL
+					AND run_at >= $1`, tc.now); n == 0 {
+					t.Errorf("no draw job for the open window")
 				}
-				logins++
-				if email == seed.Nora.Email {
-					if state == nil || *state != "DRAFT" || n < 1 || n > 6 {
-						t.Errorf("the demo student has a %v plan with %d enrolments", state, n)
-					}
-				} else if n < 12 || n > 14 {
-					t.Errorf("%s has %d enrolments", name, n)
-				}
+				logins = checkOpenPlans(t, pool, tc.now)
 			}
-			rows.Close()
 			if logins < 20 {
 				t.Errorf("%d students with a login", logins)
 			}
@@ -201,4 +190,39 @@ func sameCounts(a, b yearCounts) bool {
 		}
 	}
 	return true
+}
+
+// checkOpenPlans checks the plans of the open epoch (12 to 14 enrolments, the demo student's a draft)
+// and returns the number of students with a login.
+func checkOpenPlans(t *testing.T, pool *pgxpool.Pool, now time.Time) int {
+	t.Helper()
+	rows, err := pool.Query(context.Background(), `
+		SELECT s.last_name || ' ' || s.first_name, u.email, p.state, count(en.*) FILTER (WHERE en.status <> 'CANCELLED')
+		FROM students s JOIN users u ON u.user_id = s.user_id
+		JOIN epochs e ON e.enrolment_window @> $1::timestamptz
+		LEFT JOIN epoch_plans p ON p.student_id = s.student_id AND p.epoch_id = e.epoch_id
+		LEFT JOIN enrolments en ON en.plan_id = p.plan_id
+		GROUP BY s.student_id, u.email, p.state, s.last_name, s.first_name`, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	logins := 0
+	for rows.Next() {
+		var name, email string
+		var state *string
+		var n int
+		if err := rows.Scan(&name, &email, &state, &n); err != nil {
+			t.Fatal(err)
+		}
+		logins++
+		if email == seed.Nora.Email {
+			if state == nil || *state != "DRAFT" || n < 1 || n > 6 {
+				t.Errorf("the demo student has a %v plan with %d enrolments", state, n)
+			}
+		} else if n < 12 || n > 14 {
+			t.Errorf("%s has %d enrolments", name, n)
+		}
+	}
+	return logins
 }
