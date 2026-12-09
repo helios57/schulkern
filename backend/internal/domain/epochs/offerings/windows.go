@@ -56,7 +56,7 @@ func (Effects) Impact(ctx context.Context, db settings.Querier, changes []settin
 		if out[i].Offerings, out[i].Enrolments, err = scanCounts(rows); err != nil {
 			return nil, err
 		}
-		// A self module in the window counts like an enrolment: a student whose week it shapes (slice 2D.1).
+		// A self module in the window counts as one enrolment, the unit of the banner's *Einschreibungen* (slice 2D.1).
 		var selfs int
 		if err := db.QueryRow(ctx, `
 			SELECT count(*)::integer FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id

@@ -122,7 +122,7 @@
 
 ### `UJ-17.S27` — Changing a Time Window That Is in Use
 1. **Action:** `UP-09` moves Monday's fourth window to `13:45–14:45` and the fifth to `15:00–16:00`, enters the reason *"Längere Mittagspause am Montag"* and clicks *Trotzdem ändern* (screens: `TimeWindows`, `MyWeek`).
-2. **Expected:** The rows are marked *Geändert*; the banner lists both windows with old and new times and what uses them (*"3 Angebote mit 34 Einschreibungen"*, *"2 Angebote mit 21 Einschreibungen"*). Saved with the reason (audit row). Planner, *Meine Woche* and the calendar feeds show the new times live; no enrolment changes. The families of the students behind the 55 enrolments, their coaches and the teachers of the 5 offerings each get one notice with the old and new times, and the neutral email *Plan geändert*.
+2. **Expected:** The rows are marked *Geändert*; the banner lists both windows with old and new times and what uses them (*"3 Angebote mit 34 Einschreibungen"*, *"2 Angebote mit 21 Einschreibungen"*). Saved with the reason (audit row). Planner, *Meine Woche* and the calendar feeds show the new times live; no enrolment changes. The families of the students behind the 55 enrolments (and of those whose self module holds a changed window), their coaches and the teachers of the 5 offerings each get one notice with the old and new times, and the neutral email *Plan geändert*.
 
 ### `UJ-17.S28` — Create an Epoch
 1. **Action:** With four epochs present, `UP-09` clicks *Epoche hinzufügen* and enters `03.05.–02.07.2027`, enrolment `05.04.–16.04.2027`, closing at `18:00`, closing week `28.06.–02.07.2027` (screens: `Catalog`, `Epochs`).

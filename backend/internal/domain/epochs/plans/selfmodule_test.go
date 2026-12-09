@@ -538,3 +538,26 @@ func TestSelfModule_epochOver(t *testing.T) {
 		t.Errorf("resubmitting after the epoch: %v", err)
 	}
 }
+
+// Two approved self modules of one student in overlapping windows are a clash too; the same window of the
+// other epoch's or another student's is not.
+func TestSelfModule_clashWithAnotherSelfModule(t *testing.T) {
+	w := newSelfWorld(t)
+	first, _ := w.propose(w.noraCtx, "", fields("Kurzfilm", 20, 4, 3))
+	if _, err := w.decide(w.lukasCtx, first.Id, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	second, _ := w.propose(w.noraCtx, "", fields("Podcast", 10, 4, 3))
+	got, err := w.self.GetSelfModule(w.lukasCtx, &epochsv1.GetSelfModuleRequest{Id: second.Id})
+	if err != nil || len(got.ClashWith) != 1 || got.ClashWith[0].Title != "Kurzfilm" {
+		t.Fatalf("the warning: %v %v", got.GetClashWith(), err)
+	}
+	done, err := w.self.DecideSelfModule(w.lukasCtx, &epochsv1.DecideSelfModuleRequest{IdempotencyKey: key(), Id: second.Id, Approve: true})
+	if err != nil || len(done.ClashWith) != 1 {
+		t.Fatalf("approved with the warning: %v %v", done, err)
+	}
+	// The first one is not its own clash.
+	if got, _ = w.self.GetSelfModule(w.lukasCtx, &epochsv1.GetSelfModuleRequest{Id: first.Id}); len(got.ClashWith) != 1 || got.ClashWith[0].Title != "Podcast" {
+		t.Fatalf("the other direction: %v", got.GetClashWith())
+	}
+}

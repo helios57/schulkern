@@ -115,7 +115,7 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Offering over its maximum (add a student with a reason; a maximum below the confirmed count) | The offering's teacher, decided in the participant list |
 | Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
 | Completion recorded after the closing week | The offering's teacher (the coach for a self module) |
-| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data, overlapping epochs, a changed time window that is in use, cancelling an offering after the epoch started | School admin |
+| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data, overlapping epochs, a changed time window that is in use (offerings or self modules), cancelling an offering after the epoch started | School admin |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
@@ -156,7 +156,7 @@ Every change, decision, cancellation or override that affects other people write
 | **`epochs`** | |
 | The enrolment window opens; the admin's reminder | Students with a login and their guardians with custody or academic view, never an information-only one (reminder: only those whose plan is missing or a draft, each student through her own account and those guardians; for a submitted plan its coach, once) |
 | Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
-| A time window that offerings use changed; time, room or teachers of a released offering changed | Families of the enrolled students, their coaches, the offering's teachers (old and new) |
+| A time window that offerings or self modules use changed; time, room or teachers of a released offering changed | Families of the enrolled students and of the students whose self module holds the window (any state), their coaches, the offering's teachers (old and new) |
 | Offering cancelled | Families of the enrolled students, their coaches, the offering's teachers |
 | Personal offering released | That student's family and coach |
 | Offering released; topic, week programme, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |

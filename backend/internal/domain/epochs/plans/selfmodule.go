@@ -306,8 +306,8 @@ func locked(ctx context.Context, tx pgx.Tx, now time.Time, id string) (state, ti
 	return state, title, epoch, err
 }
 
-// selfClashes lists the pending, requested and confirmed choices of the student's plan in the epoch that
-// overlap the window of a self module in real time (touching ends do not overlap).
+// selfClashes lists the pending, requested and confirmed choices of the student's plan in the epoch and her other
+// approved self modules that overlap the window of a self module in real time (touching ends do not overlap).
 func selfClashes(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, m *epochsv1.SelfModule) ([]*epochsv1.SelfClash, error) {
@@ -323,7 +323,13 @@ func selfClashes(ctx context.Context, db interface {
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
 		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED')
 		  AND o.weekday = $3 AND coalesce(o.starts_at, fw.starts_at) < $5::time AND $4::time < coalesce(o.ends_at, lw.ends_at)
-		ORDER BY coalesce(o.starts_at, fw.starts_at), mo.title`, m.StudentId, m.EpochId, m.Fields.Weekday, m.StartsAt, m.EndsAt)
+		UNION ALL
+		-- another approved self module of the student in the epoch whose window overlaps
+		SELECT o2.title, o2.weekday, to_char(w.starts_at, 'HH24:MI'), to_char(w.ends_at, 'HH24:MI')
+		FROM self_modules o2 JOIN time_windows w ON w.weekday = o2.weekday AND w.position = o2.window_position
+		WHERE o2.student_id = $1::uuid AND o2.epoch_id = $2::uuid AND o2.state = 'APPROVED' AND o2.self_module_id <> $6::uuid
+		  AND o2.weekday = $3 AND w.starts_at < $5::time AND $4::time < w.ends_at
+		ORDER BY 3, 1`, m.StudentId, m.EpochId, m.Fields.Weekday, m.StartsAt, m.EndsAt, m.Id)
 	if err != nil {
 		return nil, err
 	}

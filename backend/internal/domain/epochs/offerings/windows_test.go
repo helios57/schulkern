@@ -324,6 +324,18 @@ func TestOfferings_windowUsedBySelfModule(t *testing.T) {
 	if uses.Windows[win] != 1 || uses.WindowOpen[win] != 1 || uses.WindowEnrolments[win] != 1 {
 		t.Fatalf("uses of the window: %v %v %v", uses.Windows[win], uses.WindowOpen[win], uses.WindowEnrolments[win])
 	}
+	// An offering in the same window adds up with the self module, whatever the order of the counts.
+	made, err := s.svc.CreateOffering(s.as(karin), &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
+		ModuleId:  s.id(`SELECT module_id::text FROM modules WHERE title = 'Töpfern'`),
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`),
+		Fields:    &epochsv1.OfferingFields{EpochId: epoch2, Weekday: 4, FirstWindow: 3, LastWindow: 3}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if uses, err = (offerings.Usage{}).ListUses(context.Background(), s.pool, today); err != nil || uses.Windows[win] != 2 || uses.WindowOpen[win] != 2 {
+		t.Fatalf("offering and self module: %v %v %v", uses.Windows[win], uses.WindowOpen[win], err)
+	}
+	exec(`DELETE FROM module_offerings WHERE offering_id = $1::uuid`, made.Offering.Id)
 	// An epoch that is over keeps the window in use and no more.
 	later := time.Date(2027, 3, 1, 10, 0, 0, 0, time.UTC)
 	if uses, err = (offerings.Usage{}).ListUses(context.Background(), s.pool, later); err != nil || uses.Windows[win] != 1 || uses.WindowOpen[win] != 0 {

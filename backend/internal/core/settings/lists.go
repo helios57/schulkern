@@ -68,7 +68,7 @@ type TimeWindow struct {
 	InUse bool
 	Uses  int
 	// OpenUses is the number of offerings a change of the window's time concerns (not cancelled, epoch not
-	// over; the banner of UJ-17.S27), Enrolments the students enrolled in them (slice 2C.4). Uses is the
+	// over; the banner of UJ-17.S27), Enrolments the enrolments in them, and the self modules that hold the window (slice 2C.4, 2D.1; the banner's *Einschreibungen*). Uses is the
 	// integrity count and also includes cancelled offerings and ended epochs.
 	OpenUses, Enrolments int
 }

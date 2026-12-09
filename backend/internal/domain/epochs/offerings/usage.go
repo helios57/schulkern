@@ -67,16 +67,16 @@ func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (
 		case "subject":
 			out.Subjects[id] = n
 		case "open":
-			out.WindowOpen[id] = n
+			out.WindowOpen[id] += n
 		case "enrolments":
-			out.WindowEnrolments[id] = n
+			out.WindowEnrolments[id] += n
 		case "selfwindow":
 			out.Windows[id] += n
 		case "selfopen":
 			out.WindowOpen[id] += n
 			out.WindowEnrolments[id] += n
 		default:
-			out.Windows[id] = n
+			out.Windows[id] += n
 		}
 		return nil
 	}); err != nil {
