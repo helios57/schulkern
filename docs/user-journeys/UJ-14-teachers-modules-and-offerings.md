@@ -54,7 +54,7 @@
 2. **Expected:** A `DRAFT` for Epoch 2 with the same group, weekday and windows (Thu W4–W5), room, teacher, workload, pass mark and min/max; no enrolments are copied, and the topic of the Epoch 1 offering is not copied (the draft has none). After the release it is live for students. *Mit anderer Zeit anbieten* opens the offering form with these values instead, to change them before saving.
 
 ### `UJ-14.S11` — A Parallel Group
-1. **Action:** After releasing *Holzwerkstatt I*, `UP-04` clicks *Weitere Gruppe anbieten (G2)*, picks Mon W2 and releases it (screens: `OfferingEdit`, `Planner`).
+1. **Action:** After releasing *Holzwerkstatt I*, `UP-04` clicks *Weitere Gruppe anbieten (G2)*, picks Mon W2 and releases it (screens: `Modules`, `OfferingEdit`, `Planner`).
 2. **Expected:** Two offerings of one module: the first is now *G1*, the new one *G2*. The first group's windows are grey in the grid. Students see both groups in their windows.
 
 ### `UJ-14.S12` — Second Teacher, Workload, Minimum and Maximum
