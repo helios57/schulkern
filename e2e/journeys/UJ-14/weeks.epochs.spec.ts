@@ -50,7 +50,7 @@ async function holzwerkstatt(rpc: RawRpc): Promise<{ offeringId: string; moduleI
   ).settings!;
   const modules = (
     await firstValueFrom(
-      rpc.transport.request(ModuleServiceDefinition, ModuleServiceDefinition.methods.listMyModules, {}),
+      rpc.transport.request(ModuleServiceDefinition, ModuleServiceDefinition.methods.listMyModules, { archived: false }),
     )
   ).modules;
   const mine = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}));
