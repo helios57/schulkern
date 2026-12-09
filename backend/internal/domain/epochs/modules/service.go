@@ -78,6 +78,8 @@ type Fields struct {
 	CompletionCriteria string
 	LearningGoals      []string
 	AdditionalInfo     string
+	// Code is the code the form shows (UpdateModule only): it must be the module's own.
+	Code string
 }
 
 // clean trims the fields and checks them; the error is INVALID_ARGUMENT naming the first wrong field.
@@ -221,7 +223,7 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*epochsv1.Module, error) {
+	mods, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*epochsv1.Module, error) {
 		var m epochsv1.Module
 		var kind, owner string
 		var tenths int32
@@ -233,6 +235,10 @@ func list(ctx context.Context, db Querier, p session.Principal, where string, ar
 		m.Editable = mayEdit(p, owner)
 		return &m, nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	return mods, loadRules(ctx, db, mods)
 }
 
 // mayEdit: the author edits her own module, the school admin every one (PROFILES §3).
@@ -296,7 +302,7 @@ func (s *Service) GetModule(ctx context.Context, req *epochsv1.GetModuleRequest)
 
 func fieldsOf(f *epochsv1.ModuleFields) Fields {
 	return Fields{Title: f.GetTitle(), SubjectID: f.GetSubjectId(), Kind: f.GetKind(), Workload: int(f.GetWorkloadTenths()), Description: f.GetDescription(),
-		CompletionCriteria: f.GetCompletionCriteria(), LearningGoals: f.GetLearningGoals(), AdditionalInfo: f.GetAdditionalInfo()}
+		CompletionCriteria: f.GetCompletionCriteria(), LearningGoals: f.GetLearningGoals(), AdditionalInfo: f.GetAdditionalInfo(), Code: f.GetCode()}
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
@@ -378,8 +384,8 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 	}
 	out := &epochsv1.UpdateModuleResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateModule", out, func(tx pgx.Tx, now time.Time) error {
-		var owner string
-		err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, '') FROM modules WHERE module_id = $1::uuid FOR UPDATE`, req.GetModuleId()).Scan(&owner)
+		var owner, code string
+		err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, ''), code FROM modules WHERE module_id = $1::uuid FOR UPDATE`, req.GetModuleId()).Scan(&owner, &code)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "module")
 		}
@@ -388,6 +394,9 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 		}
 		if !mayEdit(p, owner) {
 			return status.Error(codes.PermissionDenied, "not_owner")
+		}
+		if f.Code != "" && f.Code != code {
+			return status.Error(codes.InvalidArgument, "code")
 		}
 		if f.SubjectID != "" {
 			var exists bool

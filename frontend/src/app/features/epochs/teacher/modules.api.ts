@@ -7,7 +7,7 @@ import {
   ListMyOfferingsResponse,
   ReleaseOfferingResponse,
 } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Module, ModuleFields, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Module, ModuleFields, ModuleRule, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
@@ -76,6 +76,13 @@ export class ModulesApi {
   async create(idempotencyKey: string, fields: ModuleFields): Promise<Module | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.createModule, { idempotencyKey, fields }),
+    );
+    return answer.module;
+  }
+
+  async setRules(idempotencyKey: string, moduleId: string, rules: ModuleRule[]): Promise<Module | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setModuleRules, { idempotencyKey, moduleId, rules }),
     );
     return answer.module;
   }

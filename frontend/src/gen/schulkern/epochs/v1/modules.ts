@@ -81,6 +81,54 @@ export function moduleKindToJSON(object: ModuleKind): string {
   }
 }
 
+export enum RuleKind {
+  RULE_KIND_UNSPECIFIED = 0,
+  /** RULE_KIND_GRADE_RANGE - Klassenstufe von-bis*: grade_from and grade_to (HarmoS grades, 0 to 12). */
+  RULE_KIND_GRADE_RANGE = 1,
+  /** RULE_KIND_PREREQUISITE - Modul schon besucht*: required_module_id. */
+  RULE_KIND_PREREQUISITE = 2,
+  /** RULE_KIND_AGREEMENT - Nur nach Absprache*. */
+  RULE_KIND_AGREEMENT = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function ruleKindFromJSON(object: any): RuleKind {
+  switch (object) {
+    case 0:
+    case "RULE_KIND_UNSPECIFIED":
+      return RuleKind.RULE_KIND_UNSPECIFIED;
+    case 1:
+    case "RULE_KIND_GRADE_RANGE":
+      return RuleKind.RULE_KIND_GRADE_RANGE;
+    case 2:
+    case "RULE_KIND_PREREQUISITE":
+      return RuleKind.RULE_KIND_PREREQUISITE;
+    case 3:
+    case "RULE_KIND_AGREEMENT":
+      return RuleKind.RULE_KIND_AGREEMENT;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return RuleKind.UNRECOGNIZED;
+  }
+}
+
+export function ruleKindToJSON(object: RuleKind): string {
+  switch (object) {
+    case RuleKind.RULE_KIND_UNSPECIFIED:
+      return "RULE_KIND_UNSPECIFIED";
+    case RuleKind.RULE_KIND_GRADE_RANGE:
+      return "RULE_KIND_GRADE_RANGE";
+    case RuleKind.RULE_KIND_PREREQUISITE:
+      return "RULE_KIND_PREREQUISITE";
+    case RuleKind.RULE_KIND_AGREEMENT:
+      return "RULE_KIND_AGREEMENT";
+    case RuleKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** A module of the catalog. */
 export interface Module {
   id: string;
@@ -108,6 +156,19 @@ export interface Module {
   additionalInfo: string;
   /** The account of the teacher who created it (slice 2A.7: the office offers it for her). */
   ownerUserId: string;
+  /** Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement. */
+  rules: ModuleRule[];
+}
+
+/** A rule of a module; every rule only warns. */
+export interface ModuleRule {
+  kind: RuleKind;
+  gradeFrom: number;
+  gradeTo: number;
+  requiredModuleId: string;
+  /** The required module's title and code (answers only). */
+  requiredModuleTitle: string;
+  requiredModuleCode: string;
 }
 
 export interface ListMyModulesRequest {
@@ -149,6 +210,11 @@ export interface ModuleFields {
   completionCriteria: string;
   learningGoals: string[];
   additionalInfo: string;
+  /**
+   * UpdateModule only: the code the form shows (read-only); a code other than the module's own is
+   * INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted.
+   */
+  code: string;
 }
 
 export interface CreateModuleRequest {
@@ -170,6 +236,16 @@ export interface UpdateModuleResponse {
   module: Module | undefined;
 }
 
+export interface SetModuleRulesRequest {
+  idempotencyKey: string;
+  moduleId: string;
+  rules: ModuleRule[];
+}
+
+export interface SetModuleRulesResponse {
+  module: Module | undefined;
+}
+
 function createBaseModule(): Module {
   return {
     id: "",
@@ -187,6 +263,7 @@ function createBaseModule(): Module {
     learningGoals: [],
     additionalInfo: "",
     ownerUserId: "",
+    rules: [],
   };
 }
 
@@ -236,6 +313,9 @@ export const Module: MessageFns<Module> = {
     }
     if (message.ownerUserId !== "") {
       writer.uint32(122).string(message.ownerUserId);
+    }
+    for (const v of message.rules) {
+      ModuleRule.encode(v!, writer.uint32(130).fork()).join();
     }
     return writer;
   },
@@ -373,6 +453,14 @@ export const Module: MessageFns<Module> = {
             message.ownerUserId = reader.string();
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.rules.push(ModuleRule.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -438,6 +526,9 @@ export const Module: MessageFns<Module> = {
         : isSet(object.owner_user_id)
         ? globalThis.String(object.owner_user_id)
         : "",
+      rules: globalThis.Array.isArray(object?.rules)
+        ? object.rules.map((e: any) => ModuleRule.fromJSON(e))
+        : [],
     };
   },
 
@@ -488,6 +579,9 @@ export const Module: MessageFns<Module> = {
     if (message.ownerUserId !== "") {
       obj.ownerUserId = message.ownerUserId;
     }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => ModuleRule.toJSON(e));
+    }
     return obj;
   },
 
@@ -511,6 +605,176 @@ export const Module: MessageFns<Module> = {
     message.learningGoals = object.learningGoals?.map((e) => e) || [];
     message.additionalInfo = object.additionalInfo ?? "";
     message.ownerUserId = object.ownerUserId ?? "";
+    message.rules = object.rules?.map((e) => ModuleRule.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseModuleRule(): ModuleRule {
+  return { kind: 0, gradeFrom: 0, gradeTo: 0, requiredModuleId: "", requiredModuleTitle: "", requiredModuleCode: "" };
+}
+
+export const ModuleRule: MessageFns<ModuleRule> = {
+  encode(message: ModuleRule, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.kind !== 0) {
+      writer.uint32(8).int32(message.kind);
+    }
+    if (message.gradeFrom !== 0) {
+      writer.uint32(16).int32(message.gradeFrom);
+    }
+    if (message.gradeTo !== 0) {
+      writer.uint32(24).int32(message.gradeTo);
+    }
+    if (message.requiredModuleId !== "") {
+      writer.uint32(34).string(message.requiredModuleId);
+    }
+    if (message.requiredModuleTitle !== "") {
+      writer.uint32(42).string(message.requiredModuleTitle);
+    }
+    if (message.requiredModuleCode !== "") {
+      writer.uint32(50).string(message.requiredModuleCode);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModuleRule {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseModuleRule();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.gradeFrom = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.gradeTo = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.requiredModuleId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.requiredModuleTitle = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.requiredModuleCode = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ModuleRule {
+    return {
+      kind: isSet(object.kind) ? ruleKindFromJSON(object.kind) : 0,
+      gradeFrom: isSet(object.gradeFrom)
+        ? globalThis.Number(object.gradeFrom)
+        : isSet(object.grade_from)
+        ? globalThis.Number(object.grade_from)
+        : 0,
+      gradeTo: isSet(object.gradeTo)
+        ? globalThis.Number(object.gradeTo)
+        : isSet(object.grade_to)
+        ? globalThis.Number(object.grade_to)
+        : 0,
+      requiredModuleId: isSet(object.requiredModuleId)
+        ? globalThis.String(object.requiredModuleId)
+        : isSet(object.required_module_id)
+        ? globalThis.String(object.required_module_id)
+        : "",
+      requiredModuleTitle: isSet(object.requiredModuleTitle)
+        ? globalThis.String(object.requiredModuleTitle)
+        : isSet(object.required_module_title)
+        ? globalThis.String(object.required_module_title)
+        : "",
+      requiredModuleCode: isSet(object.requiredModuleCode)
+        ? globalThis.String(object.requiredModuleCode)
+        : isSet(object.required_module_code)
+        ? globalThis.String(object.required_module_code)
+        : "",
+    };
+  },
+
+  toJSON(message: ModuleRule): unknown {
+    const obj: any = {};
+    if (message.kind !== 0) {
+      obj.kind = ruleKindToJSON(message.kind);
+    }
+    if (message.gradeFrom !== 0) {
+      obj.gradeFrom = Math.round(message.gradeFrom);
+    }
+    if (message.gradeTo !== 0) {
+      obj.gradeTo = Math.round(message.gradeTo);
+    }
+    if (message.requiredModuleId !== "") {
+      obj.requiredModuleId = message.requiredModuleId;
+    }
+    if (message.requiredModuleTitle !== "") {
+      obj.requiredModuleTitle = message.requiredModuleTitle;
+    }
+    if (message.requiredModuleCode !== "") {
+      obj.requiredModuleCode = message.requiredModuleCode;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ModuleRule>): ModuleRule {
+    return ModuleRule.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ModuleRule>): ModuleRule {
+    const message = createBaseModuleRule();
+    message.kind = object.kind ?? 0;
+    message.gradeFrom = object.gradeFrom ?? 0;
+    message.gradeTo = object.gradeTo ?? 0;
+    message.requiredModuleId = object.requiredModuleId ?? "";
+    message.requiredModuleTitle = object.requiredModuleTitle ?? "";
+    message.requiredModuleCode = object.requiredModuleCode ?? "";
     return message;
   },
 };
@@ -909,6 +1173,7 @@ function createBaseModuleFields(): ModuleFields {
     completionCriteria: "",
     learningGoals: [],
     additionalInfo: "",
+    code: "",
   };
 }
 
@@ -937,6 +1202,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     }
     if (message.additionalInfo !== "") {
       writer.uint32(66).string(message.additionalInfo);
+    }
+    if (message.code !== "") {
+      writer.uint32(74).string(message.code);
     }
     return writer;
   },
@@ -1018,6 +1286,14 @@ export const ModuleFields: MessageFns<ModuleFields> = {
             message.additionalInfo = reader.string();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.code = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1060,6 +1336,7 @@ export const ModuleFields: MessageFns<ModuleFields> = {
         : isSet(object.additional_info)
         ? globalThis.String(object.additional_info)
         : "",
+      code: isSet(object.code) ? globalThis.String(object.code) : "",
     };
   },
 
@@ -1089,6 +1366,9 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     if (message.additionalInfo !== "") {
       obj.additionalInfo = message.additionalInfo;
     }
+    if (message.code !== "") {
+      obj.code = message.code;
+    }
     return obj;
   },
 
@@ -1105,6 +1385,7 @@ export const ModuleFields: MessageFns<ModuleFields> = {
     message.completionCriteria = object.completionCriteria ?? "";
     message.learningGoals = object.learningGoals?.map((e) => e) || [];
     message.additionalInfo = object.additionalInfo ?? "";
+    message.code = object.code ?? "";
     return message;
   },
 };
@@ -1449,6 +1730,184 @@ export const UpdateModuleResponse: MessageFns<UpdateModuleResponse> = {
   },
 };
 
+function createBaseSetModuleRulesRequest(): SetModuleRulesRequest {
+  return { idempotencyKey: "", moduleId: "", rules: [] };
+}
+
+export const SetModuleRulesRequest: MessageFns<SetModuleRulesRequest> = {
+  encode(message: SetModuleRulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    for (const v of message.rules) {
+      ModuleRule.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetModuleRulesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetModuleRulesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rules.push(ModuleRule.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetModuleRulesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => ModuleRule.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SetModuleRulesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => ModuleRule.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetModuleRulesRequest>): SetModuleRulesRequest {
+    return SetModuleRulesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetModuleRulesRequest>): SetModuleRulesRequest {
+    const message = createBaseSetModuleRulesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.moduleId = object.moduleId ?? "";
+    message.rules = object.rules?.map((e) => ModuleRule.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSetModuleRulesResponse(): SetModuleRulesResponse {
+  return { module: undefined };
+}
+
+export const SetModuleRulesResponse: MessageFns<SetModuleRulesResponse> = {
+  encode(message: SetModuleRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.module !== undefined) {
+      Module.encode(message.module, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetModuleRulesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetModuleRulesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.module = Module.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetModuleRulesResponse {
+    return { module: isSet(object.module) ? Module.fromJSON(object.module) : undefined };
+  },
+
+  toJSON(message: SetModuleRulesResponse): unknown {
+    const obj: any = {};
+    if (message.module !== undefined) {
+      obj.module = Module.toJSON(message.module);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetModuleRulesResponse>): SetModuleRulesResponse {
+    return SetModuleRulesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetModuleRulesResponse>): SetModuleRulesResponse {
+    const message = createBaseSetModuleRulesResponse();
+    message.module = (object.module !== undefined && object.module !== null)
+      ? Module.fromPartial(object.module)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3, "Epochs: catalog and offerings"): ◐ own for a teacher (create, edit),
  * R others; R secretary; ✓ school admin. The RPC rule lets the roles in; the service decides on the
@@ -1509,6 +1968,21 @@ export const ModuleServiceDefinition = {
       requestType: UpdateModuleRequest as typeof UpdateModuleRequest,
       requestStream: false,
       responseType: UpdateModuleResponse as typeof UpdateModuleResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
+     * enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
+     * or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
+     * "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
+     * PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+     */
+    setModuleRules: {
+      name: "SetModuleRules",
+      requestType: SetModuleRulesRequest as typeof SetModuleRulesRequest,
+      requestStream: false,
+      responseType: SetModuleRulesResponse as typeof SetModuleRulesResponse,
       responseStream: false,
       options: {},
     },

@@ -152,6 +152,7 @@ test.describe('UJ-17 lists in use', () => {
             completionCriteria: '',
             learningGoals: [],
             additionalInfo: '',
+            code: '',
           },
         }),
       );

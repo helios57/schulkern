@@ -262,6 +262,7 @@ test.describe('UJ-14 modules of the catalog', () => {
       completionCriteria: 'Anwesenheit, Werkstück, Lernkontrolle',
       learningGoals,
       additionalInfo: 'Arbeitskleidung mitbringen',
+      code: holz.code,
     });
     try {
       await firstValueFrom(

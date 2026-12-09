@@ -1,14 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject } from '../../../../gen/schulkern/core/v1/settings';
-import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Module, ModuleKind, ModuleRule, RuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
+import { gradeLabel } from '../../../core/people/labels';
 import { KINDS, WORKLOADS, hours } from './labels';
 import { ModulesApi } from './modules.api';
+import { RULE_GRADES, agreementRule, cyclePath, gradeRule, moduleRule, ruleText } from './rules';
+
+type AddKind = 'grade' | 'module' | 'agreement';
 
 /** The value of the subject choice *ohne Fach*. */
 const NO_SUBJECT = '';
@@ -30,7 +34,9 @@ interface FormErrors {
  * kind, weekly hours (none for *Lernzeit*) and description, all required; the code is generated when
  * it is first saved and shown read-only under *Weitere Angaben*. The route /modules/new creates, the
  * route /modules/:id edits. *Mehr zum Modul* (slice 2A.6, UJ-14.E10): completion criteria, at most 15
- * learning goals of at most 200 characters and additional information, all optional. Rules follow.
+ * learning goals of at most 200 characters and additional information, all optional. Rules (slice
+ * 2A.3, UJ-14.S3, S4, UJ-02.E3): a grade range, the modules to have attended and *Nur nach Absprache*;
+ * they never block anyone, only a prerequisite that would lead back to this module is refused.
  */
 @Component({
   selector: 'sk-module-edit-page',
@@ -69,6 +75,74 @@ export class ModuleEditPage {
   /** *Mehr zum Modul* open. */
   protected readonly about = signal(false);
   protected readonly maxGoals = MAX_GOALS;
+
+  /** The rules as edited; saved with the module. */
+  protected readonly rules = signal<readonly ModuleRule[]>([]);
+  private savedRules = '[]';
+  /** Every module of the school, for the choice of a required module and the cycle check. */
+  private readonly catalog = signal<readonly Module[]>([]);
+  protected readonly adding = signal(false);
+  protected readonly addKind = signal<AddKind>('grade');
+  protected readonly addFrom = signal(10);
+  protected readonly addTo = signal(11);
+  protected readonly addModule = signal('');
+  protected readonly ruleGrades = RULE_GRADES;
+  protected readonly addKinds: readonly { kind: AddKind; name: I18nKey; example: I18nKey }[] = [
+    { kind: 'grade', name: 'modules.rules.add.grade', example: 'modules.rules.example.grade' },
+    { kind: 'module', name: 'modules.rules.add.module', example: 'modules.rules.example.module' },
+    { kind: 'agreement', name: 'modules.rules.add.agreement', example: 'modules.rules.example.agreement' },
+  ];
+  protected kindKey(r: ModuleRule): I18nKey {
+    return r.kind === RuleKind.RULE_KIND_GRADE_RANGE
+      ? 'modules.rules.kind.grade'
+      : r.kind === RuleKind.RULE_KIND_PREREQUISITE
+        ? 'modules.rules.kind.module'
+        : 'modules.rules.kind.agreement';
+  }
+  protected readonly gradeLabel = (g: number) => gradeLabel(this.i18n, g);
+  protected readonly ruleText = (r: ModuleRule) => ruleText(this.i18n, r);
+
+  /** The modules the next rule may require: not this one, not one that is already required. */
+  protected readonly moduleOptions = computed(() => {
+    const used = new Set(this.rules().map((r) => r.requiredModuleId));
+    return this.catalog().filter((m) => m.id !== this.id && !used.has(m.id));
+  });
+  protected readonly draft = computed<ModuleRule | null>(() => {
+    switch (this.addKind()) {
+      case 'grade':
+        return gradeRule(this.addFrom(), this.addTo());
+      case 'agreement':
+        return agreementRule();
+      default: {
+        const m = this.moduleOptions().find((x) => x.id === (this.addModule() || this.moduleOptions()[0]?.id));
+        return m ? moduleRule(m) : null;
+      }
+    }
+  });
+  protected readonly draftText = computed(() => {
+    const d = this.draft();
+    return d ? ruleText(this.i18n, d) : '';
+  });
+  /** The text naming the circle, per rule (null for a rule without one): UJ-02.E3. */
+  protected readonly cycles = computed(() => {
+    const own = this.rules()
+      .filter((r) => r.kind === RuleKind.RULE_KIND_PREREQUISITE)
+      .map((r) => r.requiredModuleId);
+    const titles = new Map(this.catalog().map((m) => [m.id, m.title]));
+    return this.rules().map((r) => {
+      if (!this.id || r.kind !== RuleKind.RULE_KIND_PREREQUISITE) return null;
+      const path = cyclePath(this.id, r.requiredModuleId, own, this.catalog());
+      if (!path) return null;
+      const via = path.slice(1).map((id) => '«' + (titles.get(id) ?? '') + '»');
+      const params = {
+        module: r.requiredModuleTitle,
+        self: this.module()?.title ?? this.title(),
+        via: via.join(' und '),
+      };
+      return this.i18n.t(via.length > 0 ? 'modules.rules.cycle.via' : 'modules.rules.cycle.direct', params);
+    });
+  });
+  protected readonly hasCycle = computed(() => this.cycles().some((c) => c !== null));
 
   protected readonly more = signal(false);
   protected readonly tried = signal(false);
@@ -111,6 +185,13 @@ export class ModuleEditPage {
       },
       (error: unknown) => console.warn('the subjects did not load', error),
     );
+    void this.api.all().then(
+      (all) => {
+        this.catalog.set(all);
+        this.addModule.set('');
+      },
+      (error: unknown) => console.warn('the catalog did not load', error),
+    );
     if (this.id) {
       void this.api.get(this.id).then(
         (m) => {
@@ -134,6 +215,35 @@ export class ModuleEditPage {
     this.criteria.set(m.completionCriteria);
     this.goals.set(m.learningGoals);
     this.info.set(m.additionalInfo);
+    this.rules.set(m.rules);
+    this.savedRules = JSON.stringify(m.rules.map((r) => this.ruleKey(r)));
+  }
+
+  private ruleKey(r: ModuleRule): string {
+    return [r.kind, r.gradeFrom, r.gradeTo, r.requiredModuleId].join(':');
+  }
+
+  protected openAdd(): void {
+    this.addModule.set('');
+    this.adding.set(true);
+  }
+
+  /** A second grade rule replaces the first, so does a second agreement (UJ-14.S3). */
+  protected addRule(): void {
+    const d = this.draft();
+    if (!d) return;
+    this.rules.update((list) =>
+      [...list.filter((r) => d.kind === RuleKind.RULE_KIND_PREREQUISITE || r.kind !== d.kind), d].sort(
+        (a, b) => a.kind - b.kind || a.requiredModuleTitle.localeCompare(b.requiredModuleTitle),
+      ),
+    );
+    this.adding.set(false);
+    this.status.set(null);
+  }
+
+  protected removeRule(i: number): void {
+    this.rules.update((list) => list.filter((_, j) => j !== i));
+    this.status.set(null);
   }
 
   protected setGoal(i: number, text: string): void {
@@ -160,6 +270,10 @@ export class ModuleEditPage {
     this.tried.set(true);
     this.status.set(null);
     this.failedSave.set(false);
+    if (this.hasCycle()) {
+      this.status.set('modules.rules.cycle.status');
+      return;
+    }
     if (Object.keys(this.errors()).length > 0) {
       if (this.errors().goals) this.about.set(true);
       return;
@@ -176,12 +290,17 @@ export class ModuleEditPage {
         .map((g) => g.trim())
         .filter((g) => g),
       additionalInfo: this.info().trim(),
+      code: this.module()?.code ?? '',
     };
     try {
       if (!this.id) {
         const m = await this.api.create(this.key, fields);
+        if (m && this.rules().length > 0) await this.api.setRules(crypto.randomUUID(), m.id, [...this.rules()]);
         if (m) await this.router.navigate(['/modules', m.id], { queryParams: { saved: 1 }, replaceUrl: true });
         return;
+      }
+      if (JSON.stringify(this.rules().map((r) => this.ruleKey(r))) !== this.savedRules) {
+        await this.api.setRules(crypto.randomUUID(), this.id, [...this.rules()]);
       }
       const m = await this.api.update(this.key, this.id, fields);
       this.key = crypto.randomUUID();

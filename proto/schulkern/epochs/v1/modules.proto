@@ -27,6 +27,12 @@ service ModuleService {
   // Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
   // PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
   rpc UpdateModule(UpdateModuleRequest) returns (UpdateModuleResponse);
+  // Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
+  // enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
+  // or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
+  // "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
+  // PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+  rpc SetModuleRules(SetModuleRulesRequest) returns (SetModuleRulesResponse);
 }
 
 // The kind of a module (GLOSSARY): *Treffpunkt*, *Treffpunkt mit Aufträgen*, *Selbstauftrag*,
@@ -68,6 +74,29 @@ message Module {
   string additional_info = 14;
   // The account of the teacher who created it (slice 2A.7: the office offers it for her).
   string owner_user_id = 15;
+  // Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement.
+  repeated ModuleRule rules = 16;
+}
+
+enum RuleKind {
+  RULE_KIND_UNSPECIFIED = 0;
+  // *Klassenstufe von-bis*: grade_from and grade_to (HarmoS grades, 0 to 12).
+  RULE_KIND_GRADE_RANGE = 1;
+  // *Modul schon besucht*: required_module_id.
+  RULE_KIND_PREREQUISITE = 2;
+  // *Nur nach Absprache*.
+  RULE_KIND_AGREEMENT = 3;
+}
+
+// A rule of a module; every rule only warns.
+message ModuleRule {
+  RuleKind kind = 1;
+  int32 grade_from = 2;
+  int32 grade_to = 3;
+  string required_module_id = 4;
+  // The required module's title and code (answers only).
+  string required_module_title = 5;
+  string required_module_code = 6;
 }
 
 message ListMyModulesRequest {}
@@ -105,6 +134,9 @@ message ModuleFields {
   string completion_criteria = 6;
   repeated string learning_goals = 7;
   string additional_info = 8;
+  // UpdateModule only: the code the form shows (read-only); a code other than the module's own is
+  // INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted.
+  string code = 9;
 }
 
 message CreateModuleRequest {
@@ -123,5 +155,15 @@ message UpdateModuleRequest {
 }
 
 message UpdateModuleResponse {
+  Module module = 1;
+}
+
+message SetModuleRulesRequest {
+  string idempotency_key = 1;
+  string module_id = 2;
+  repeated ModuleRule rules = 3;
+}
+
+message SetModuleRulesResponse {
   Module module = 1;
 }

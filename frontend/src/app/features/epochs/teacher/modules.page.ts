@@ -11,6 +11,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
 import { ModulesApi } from './modules.api';
+import { ruleCount, rulesLine } from './rules';
 import { nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
 
 type View = 'mine' | 'all';
@@ -45,6 +46,10 @@ export class ModulesPage {
   protected readonly meta = (m: Module) => meta(this.i18n, m);
   protected readonly kindName = (k: ModuleKind) => kindName(this.i18n, k);
   protected readonly subjectName = (m: Module) => subjectName(this.i18n, m);
+  /** "keine", "1 Regel", "2 Regeln". */
+  protected readonly rulesCount = (m: Module) =>
+    m.rules.length === 0 ? this.i18n.t('modules.rules.none') : ruleCount(this.i18n, m.rules.length);
+  protected readonly rulesText = (m: Module) => rulesLine(this.i18n, m.rules);
 
   /** ?view=all opens *Alle Module der Schule* (the office's *Modulkatalog*, slice 2A.7). */
   protected readonly view = signal<View>(

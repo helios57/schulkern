@@ -3,7 +3,7 @@ import { GuardianFlags, PersonStatus } from '../../../gen/schulkern/core/v1/peop
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { ChipTone } from '../../ui/chip';
 import type { IconName } from '../../ui/icon';
-import type { I18nKey } from '../i18n/i18n';
+import type { I18n, I18nKey } from '../i18n/i18n';
 
 /** A text with its parameters, for i18n.t(). */
 export interface Text {
@@ -162,4 +162,13 @@ export function value(event: Event): string {
 /** Whether the checkbox an event came from is ticked. */
 export function checked(event: Event): boolean {
   return (event.target as HTMLInputElement).checked;
+}
+
+/**
+ * The one place that turns a stored HarmoS grade into the words the screens use ("5. Klasse", "OS 8");
+ * a school setting for another way of naming the grades changes only this function and gradeText.
+ */
+export function gradeLabel(i18n: I18n, grade: number): string {
+  const t = gradeText(grade);
+  return i18n.t(t.key, t.params);
 }

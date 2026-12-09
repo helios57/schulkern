@@ -157,6 +157,7 @@ test.describe('UJ-14 offerings', () => {
             completionCriteria: '',
             learningGoals: [],
             additionalInfo: '',
+            code: '',
           },
         }),
       );
@@ -473,6 +474,7 @@ test.describe('UJ-14 offerings', () => {
             completionCriteria: '',
             learningGoals: [],
             additionalInfo: '',
+            code: '',
           },
         }),
       );
@@ -608,6 +610,7 @@ test.describe('UJ-14 offerings', () => {
                 completionCriteria: '',
                 learningGoals: [],
                 additionalInfo: '',
+                code: '',
               },
             }),
           ),
@@ -674,6 +677,7 @@ test.describe('UJ-14 offerings', () => {
             completionCriteria: '',
             learningGoals: [],
             additionalInfo: '',
+            code: '',
           },
         }),
       );

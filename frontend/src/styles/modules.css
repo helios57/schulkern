@@ -211,3 +211,42 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+
+/* The rules of a module (slice 2A.3): a list of rules, each with its remove button, and the add form. */
+.sk-me-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-me-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+}
+
+.sk-me-rule-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sk-me-rule-error {
+  flex: 1 1 100%;
+  margin: 0 8px 8px 0;
+}
+
+.sk-me-add {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: calc(var(--sk-r) + 4px);
+  background: var(--sk-sunken);
+}

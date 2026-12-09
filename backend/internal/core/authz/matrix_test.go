@@ -143,6 +143,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.ModuleService/GetModule":      moduleReaders,
 	"/schulkern.epochs.v1.ModuleService/CreateModule":   moduleWriters,
 	"/schulkern.epochs.v1.ModuleService/UpdateModule":   moduleWriters,
+	"/schulkern.epochs.v1.ModuleService/SetModuleRules": moduleWriters,
 	// The offerings (slice 2A.4), the same row: the teacher's own offerings and the epochs to offer in;
 	// one offering also for the families (R released; a draft is NOT_FOUND for them, the service
 	// decides); a teacher creates, changes and releases her own, the school admin all.

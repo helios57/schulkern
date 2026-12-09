@@ -30,6 +30,7 @@ const (
 	ModuleService_GetModule_FullMethodName      = "/schulkern.epochs.v1.ModuleService/GetModule"
 	ModuleService_CreateModule_FullMethodName   = "/schulkern.epochs.v1.ModuleService/CreateModule"
 	ModuleService_UpdateModule_FullMethodName   = "/schulkern.epochs.v1.ModuleService/UpdateModule"
+	ModuleService_SetModuleRules_FullMethodName = "/schulkern.epochs.v1.ModuleService/SetModuleRules"
 )
 
 // ModuleServiceClient is the client API for ModuleService service.
@@ -54,6 +55,12 @@ type ModuleServiceClient interface {
 	// Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
 	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
 	UpdateModule(ctx context.Context, in *UpdateModuleRequest, opts ...grpc.CallOption) (*UpdateModuleResponse, error)
+	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
+	// enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
+	// or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
+	// "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
+	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+	SetModuleRules(ctx context.Context, in *SetModuleRulesRequest, opts ...grpc.CallOption) (*SetModuleRulesResponse, error)
 }
 
 type moduleServiceClient struct {
@@ -114,6 +121,16 @@ func (c *moduleServiceClient) UpdateModule(ctx context.Context, in *UpdateModule
 	return out, nil
 }
 
+func (c *moduleServiceClient) SetModuleRules(ctx context.Context, in *SetModuleRulesRequest, opts ...grpc.CallOption) (*SetModuleRulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetModuleRulesResponse)
+	err := c.cc.Invoke(ctx, ModuleService_SetModuleRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ModuleServiceServer is the server API for ModuleService service.
 // All implementations must embed UnimplementedModuleServiceServer
 // for forward compatibility.
@@ -136,6 +153,12 @@ type ModuleServiceServer interface {
 	// Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
 	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
 	UpdateModule(context.Context, *UpdateModuleRequest) (*UpdateModuleResponse, error)
+	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
+	// enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
+	// or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
+	// "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
+	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+	SetModuleRules(context.Context, *SetModuleRulesRequest) (*SetModuleRulesResponse, error)
 	mustEmbedUnimplementedModuleServiceServer()
 }
 
@@ -160,6 +183,9 @@ func (UnimplementedModuleServiceServer) CreateModule(context.Context, *CreateMod
 }
 func (UnimplementedModuleServiceServer) UpdateModule(context.Context, *UpdateModuleRequest) (*UpdateModuleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateModule not implemented")
+}
+func (UnimplementedModuleServiceServer) SetModuleRules(context.Context, *SetModuleRulesRequest) (*SetModuleRulesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetModuleRules not implemented")
 }
 func (UnimplementedModuleServiceServer) mustEmbedUnimplementedModuleServiceServer() {}
 func (UnimplementedModuleServiceServer) testEmbeddedByValue()                       {}
@@ -272,6 +298,24 @@ func _ModuleService_UpdateModule_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ModuleService_SetModuleRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetModuleRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModuleServiceServer).SetModuleRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModuleService_SetModuleRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModuleServiceServer).SetModuleRules(ctx, req.(*SetModuleRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ModuleService_ServiceDesc is the grpc.ServiceDesc for ModuleService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -298,6 +342,10 @@ var ModuleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateModule",
 			Handler:    _ModuleService_UpdateModule_Handler,
+		},
+		{
+			MethodName: "SetModuleRules",
+			Handler:    _ModuleService_SetModuleRules_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

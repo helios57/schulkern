@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
 import { officeOnly, officeView } from '../../core/people/office';
+import { peopleDictionary } from '../../core/people/people.i18n';
 import { adminOnly } from '../../core/settings/admin';
 import { SessionStore } from '../../core/rpc/session.store';
 import { EpochsApi } from './epochs.api';
@@ -34,6 +35,7 @@ export const epochsRoutes: Routes = [
     resolve: {
       texts: () => inject(I18n).register('epochs', epochsDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
+      people: () => inject(I18n).register('people', peopleDictionary),
     },
     children: [
       {

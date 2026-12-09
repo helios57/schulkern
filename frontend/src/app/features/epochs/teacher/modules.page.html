@@ -39,6 +39,12 @@
             <div class="sk-vstack sk-vstack--tight">
               <h2 class="sk-h3 sk-m0" data-e2e="modules.card.title">{{ m.title }}</h2>
               <div class="sk-sm sk-muted" data-e2e="modules.card.meta">{{ meta(m) }}</div>
+              @if (m.rules.length > 0) {
+                <div class="sk-xs" data-e2e="modules.card.rules">
+                  <span class="sk-muted" data-e2e="modules.card.rules.count">{{ rulesCount(m) }}:</span>
+                  <span data-e2e="modules.card.rules.text">{{ rulesText(m) }}</span>
+                </div>
+              }
               <a
                 skButton
                 variant="ghost"
@@ -245,7 +251,7 @@
                 </td>
                 <td [attr.data-label]="i18n.t('modules.kind')" data-e2e="modules.row.kind">{{ kindName(m.kind) }}</td>
                 <td [attr.data-label]="i18n.t('modules.col.rules')" data-e2e="modules.row.rules">
-                  {{ i18n.t('modules.rules.none') }}
+                  {{ rulesCount(m) }}
                 </td>
                 <td
                   [attr.data-label]="i18n.t('modules.col.offered')"

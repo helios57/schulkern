@@ -85,6 +85,120 @@
     ></textarea>
   </sk-field>
 
+  <section class="sk-vstack sk-vstack--tight" [attr.aria-labelledby]="'me-rules-title'" data-e2e="moduleEdit.rules">
+    <h2 class="sk-h3 sk-m0" id="me-rules-title">{{ i18n.t('modules.rules.title') }}</h2>
+    <div class="sk-sm sk-muted">{{ i18n.t('modules.rules.intro') }}</div>
+    @if (rules().length === 0) {
+      <div class="sk-sm" data-e2e="moduleEdit.rules.empty">{{ i18n.t('modules.rules.empty') }}</div>
+    }
+    <ul class="sk-me-rules">
+      @for (r of rules(); track $index) {
+        <li class="sk-me-rule" data-e2e="moduleEdit.rule">
+          <span class="sk-me-rule-text">
+            <span class="sk-strong sk-md-line" data-e2e="moduleEdit.rule.text">{{ ruleText(r) }}</span>
+            <span class="sk-xs sk-muted sk-md-line">{{ i18n.t(kindKey(r)) }}</span>
+          </span>
+          @if (editable()) {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              type="button"
+              [attr.aria-label]="i18n.t('modules.rules.remove', { text: ruleText(r) })"
+              (click)="removeRule($index)"
+              data-e2e="moduleEdit.rule.remove"
+            >
+              <sk-icon name="close" />
+            </button>
+          }
+          @if (cycles()[$index]; as text) {
+            <div class="sk-error sk-me-rule-error" role="alert" data-e2e="moduleEdit.rule.error">{{ text }}</div>
+          }
+        </li>
+      }
+    </ul>
+    @if (editable()) {
+      @if (!adding()) {
+        <button
+          skButton
+          type="button"
+          class="sk-self-start"
+          aria-expanded="false"
+          (click)="openAdd()"
+          data-e2e="moduleEdit.rules.add"
+        >
+          <sk-icon name="plus" />{{ i18n.t('modules.rules.add') }}
+        </button>
+      } @else {
+        <div class="sk-me-add" data-e2e="moduleEdit.rules.form">
+          <div class="sk-vstack sk-vstack--tight" role="group" aria-labelledby="me-add-label">
+            <span class="sk-label" id="me-add-label">{{ i18n.t('modules.rules.new') }}</span>
+            @for (k of addKinds; track k.kind) {
+              <button
+                type="button"
+                class="sk-row"
+                [attr.aria-pressed]="addKind() === k.kind"
+                (click)="addKind.set(k.kind)"
+                [attr.data-e2e]="`moduleEdit.rules.kind.${k.kind}`"
+              >
+                <span class="sk-md-grow">
+                  <span class="sk-strong sk-md-line">{{ i18n.t(k.name) }}</span>
+                  <span class="sk-xs sk-muted sk-md-line">{{ i18n.t(k.example) }}</span>
+                </span>
+              </button>
+            }
+          </div>
+          @if (addKind() === 'grade') {
+            <div class="sk-fieldrow">
+              <sk-field [label]="i18n.t('modules.rules.from')">
+                <select skInput (change)="addFrom.set(+value($event))" data-e2e="moduleEdit.rules.from">
+                  @for (g of ruleGrades; track g) {
+                    <option [value]="g" [selected]="addFrom() === g">{{ gradeLabel(g) }}</option>
+                  }
+                </select>
+              </sk-field>
+              <sk-field [label]="i18n.t('modules.rules.to')">
+                <select skInput (change)="addTo.set(+value($event))" data-e2e="moduleEdit.rules.to">
+                  @for (g of ruleGrades; track g) {
+                    <option [value]="g" [selected]="addTo() === g">{{ gradeLabel(g) }}</option>
+                  }
+                </select>
+              </sk-field>
+            </div>
+          }
+          @if (addKind() === 'module') {
+            <sk-field [label]="i18n.t('modules.rules.module')">
+              <select skInput (change)="addModule.set(value($event))" data-e2e="moduleEdit.rules.module">
+                @for (m of moduleOptions(); track m.id) {
+                  <option [value]="m.id" [selected]="draft()?.requiredModuleId === m.id">{{ m.title }}</option>
+                }
+              </select>
+            </sk-field>
+          }
+          <div class="sk-sm">
+            {{ i18n.t('modules.rules.preview') }}
+            <span class="sk-strong" data-e2e="moduleEdit.rules.preview">«{{ draftText() }}»</span>
+          </div>
+          <div class="sk-actions">
+            <button skButton type="button" (click)="adding.set(false)" data-e2e="moduleEdit.rules.cancel">
+              {{ i18n.t('modules.rules.cancel') }}
+            </button>
+            <button
+              skButton
+              variant="soft"
+              type="button"
+              [disabled]="!draft()"
+              (click)="addRule()"
+              data-e2e="moduleEdit.rules.confirm"
+            >
+              {{ i18n.t('modules.rules.add') }}
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </section>
+
   <section class="sk-vstack sk-vstack--tight" [attr.aria-label]="i18n.t('modules.form.about')">
     <button
       type="button"
@@ -210,11 +324,16 @@
   @if (editable()) {
     <div class="sk-vstack sk-vstack--tight">
       <div class="sk-actions">
+        @if (id && !hasCycle()) {
+          <a skButton [routerLink]="['/modules', id, 'offer']" data-e2e="moduleEdit.offer">{{
+            i18n.t('modules.form.offer')
+          }}</a>
+        }
         <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="moduleEdit.save">
           {{ id ? i18n.t('modules.form.save') : i18n.t('modules.form.saveOnly') }}
         </button>
       </div>
-      <div class="sk-xs sk-muted" role="status" data-e2e="moduleEdit.status">
+      <div [class]="hasCycle() && tried() ? 'sk-error' : 'sk-xs sk-muted'" role="status" data-e2e="moduleEdit.status">
         @if (status(); as s) {
           {{ i18n.t(s) }}
         }
