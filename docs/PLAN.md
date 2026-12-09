@@ -58,7 +58,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 396 steps (34 · 113 · 249) in 93 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 401 steps (34 · 113 · 254) in 93 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -275,7 +275,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 
 **Exit of Phase 1 (milestone 1D):** all 113 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice) and of the check entries; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided.
 
-## 6. Phase 2: Epoch Modules (249 Steps)
+## 6. Phase 2: Epoch Modules (254 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0149`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -298,7 +298,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2A:** security review of authoring. **Owner can test:** as admin create the epochs; as a teacher create a module, add a rule, offer it for an epoch, release it, copy it into the next epoch; as admin see the catalog.
 
-### Milestone 2B: Plan and Enrol (43 Steps)
+### Milestone 2B: Plan and Enrol (46 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -314,7 +314,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2B:** **Owner can test (with the student tester):** plan a week on the phone, search and enrol, enrol in spite of a rule, request a limited place with an alternative, see the draw result after the window closes on the demo clock.
 
-### Milestone 2C: Coach and Teacher Decide (42 Steps)
+### Milestone 2C: Coach and Teacher Decide (43 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -340,7 +340,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student and decide it as coach.
 
-### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet (30 Steps)
+### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet (31 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -391,9 +391,9 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 | **2H.2** Coach survey | Students rate their coach; results for the coach and the school admin only (for now) | `UJ-19.S17`, `S18`, `E17`, `E18`, `E35` | Coach statements (setting, four locales), coach results; schema and export anonymity Go test | Same boards, coach variant | The S18 test writes the answers itself (Lukas 8 of 10, Petra Lang 4 of 11) through the survey service after the survey opens, not in the fixture template | 2H.1 |
 | **2H.3** Survey form limits | A comment has at most 500 characters | `UJ-19.E31` | Field limit 500 on the answer comment (server and form) | `SurveyAnswer` (new) | Go test on 500 and 501 | 2H.1 |
 
-**Exit of 2H:** 249 of 249 steps of Phase 2 green; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
+**Exit of 2H:** 254 of 254 steps of Phase 2 green; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
 
-**Exit of Phase 2:** all 249 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
+**Exit of Phase 2:** all 254 steps green in `alone-epochs`, the Phase 1 steps still green in `core-only`; phase code review and security review done and recorded in Status; roll-out. **Owner can test:** a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
