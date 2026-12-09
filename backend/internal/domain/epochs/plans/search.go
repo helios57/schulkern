@@ -25,7 +25,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		return nil, s.done("finding the epoch", err)
 	}
 	out := &epochsv1.SearchOfferingsResponse{Epoch: catalog.EpochProto(e, now)}
-	all, err := releasedOfferings(ctx, s.pool, e.ID)
+	all, err := releasedOfferings(ctx, s.pool, e.ID, student)
 	if err != nil {
 		return nil, s.done("listing the offerings", err)
 	}
@@ -44,6 +44,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 			held = append(held, heldChoice{id: o.Id, offering: o, enrolment: en.Id})
 		}
 	}
+	_, closes := e.Window()
 	subjects := map[string]bool{}
 	query := strings.ToLower(strings.TrimSpace(req.GetQuery()))
 	for _, o := range all {
@@ -54,7 +55,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		var clash []*epochsv1.Clash
 		for _, h := range held {
 			if h.id != o.Id && overlap(h.offering, o) {
-				clash = append(clash, &epochsv1.Clash{EnrolmentId: h.enrolment, Title: title(h.offering)})
+				clash = append(clash, clashOf(h.enrolment, h.offering))
 			}
 		}
 		switch {
@@ -67,7 +68,12 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 			req.GetOnlyWithPlaces() && f.MaxParticipants > 0 && o.Enrolled+o.Requested >= f.MaxParticipants:
 			continue
 		}
-		out.Hits = append(out.Hits, &epochsv1.SearchHit{Offering: o, ClashWith: clash})
+		hit := &epochsv1.SearchHit{Offering: o, ClashWith: clash}
+		if hit.Rules, err = rulesFor(ctx, s.pool, student, o.ModuleId, e, catalog.Day(now)); err != nil {
+			return nil, s.done("evaluating the rules", err)
+		}
+		hit.Warnings = warningsOf(hit.Rules, len(clash) > 0, !now.Before(closes))
+		out.Hits = append(out.Hits, hit)
 	}
 	for name := range subjects {
 		out.Subjects = append(out.Subjects, name)
@@ -97,12 +103,18 @@ func heldBySelf(held []heldChoice, o *epochsv1.Offering, clashes int) bool {
 	return false
 }
 
-// overlap tells whether two offerings take one of the same windows; an offering without windows
-// (no fixed time, an own time) takes none.
+// overlap tells whether two offerings overlap in real time: the same weekday, and each starts before the
+// other ends (a window's times or an own time; touching ends are no clash). An offering without a fixed
+// time takes none.
 func overlap(a, b *epochsv1.Offering) bool {
 	fa, fb := a.Fields, b.Fields
-	return fa.Weekday != 0 && fa.Weekday == fb.Weekday && fa.FirstWindow > 0 && fb.FirstWindow > 0 &&
-		fa.FirstWindow <= fb.LastWindow && fb.FirstWindow <= fa.LastWindow
+	return fa.Weekday != 0 && fa.Weekday == fb.Weekday && a.StartsAt != "" && b.StartsAt != "" &&
+		a.StartsAt < b.EndsAt && b.StartsAt < a.EndsAt
+}
+
+// clashOf names the choice of an enrolment that overlaps, with its real times.
+func clashOf(enrolmentID string, o *epochsv1.Offering) *epochsv1.Clash {
+	return &epochsv1.Clash{EnrolmentId: enrolmentID, Title: title(o), Weekday: o.Fields.Weekday, StartsAt: o.StartsAt, EndsAt: o.EndsAt}
 }
 
 // title is the module title with its group.

@@ -111,5 +111,6 @@
   "catalog.empty": "Ancora nessuna offerta in {epoch}",
   "catalog.empty.text": "I docenti offrono i loro moduli in «I miei moduli». La segreteria può creare offerte per tutti o copiare come bozze le offerte di un’epoca precedente.",
   "detail.failed": "Non è stato possibile caricare l’offerta.",
-  "detail.facts": "Dati dell’offerta"
+  "detail.facts": "Dati dell’offerta",
+  "catalog.personal": "personale"
 }

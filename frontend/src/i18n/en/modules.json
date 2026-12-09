@@ -264,5 +264,12 @@
   "weeks.failed": "The week programme could not be saved. Please try again.",
   "weeks.loadFailed": "The week programme could not be loaded. Please reload the page.",
   "offer.weeksDropped.one": "Epoch {epoch} has {n} weeks: week {week} was not taken over.",
-  "offer.weeksDropped.many": "Epoch {epoch} has {n} weeks: weeks {week} were not taken over."
+  "offer.weeksDropped.many": "Epoch {epoch} has {n} weeks: weeks {week} were not taken over.",
+  "offer.personal": "Personal offering",
+  "offer.personal.help": "Only this person, her guardians and her coach see the offering.",
+  "offer.personal.search": "Find a person",
+  "offer.personal.none": "For everyone",
+  "offer.personal.clear": "Offer to everyone",
+  "offer.personal.for": "Only for {name}",
+  "offer.preRelease": "The offering becomes visible when released; students can enrol once the window opens."
 }

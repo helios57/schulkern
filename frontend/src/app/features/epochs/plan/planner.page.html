@@ -129,6 +129,11 @@
                         >{{ o.offering.subjectName }}</span
                       >
                     }
+                    @if (o.doubled) {
+                      <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.doubled"
+                        ><sk-icon name="alert" />{{ i18n.t('plan.doubled') }}</span
+                      >
+                    }
                     @if (o.chip; as chip) {
                       <span skChip [tone]="chip.tone" class="sk-pl-chip" data-e2e="plan.option.chip"
                         ><sk-icon name="clock" />{{ i18n.t(chip.key) }}</span
@@ -172,6 +177,33 @@
       </div>
     }
   </section>
+
+  @if (m.noFixedTime.length > 0) {
+    <section class="sk-card sk-pl-nofixed" [attr.aria-label]="i18n.t('plan.nofixed.title')" data-e2e="plan.nofixed">
+      <h2 class="sk-h3">{{ i18n.t('plan.nofixed.title') }}</h2>
+      @for (n of m.noFixedTime; track n.enrolment.id) {
+        <div class="sk-row" data-e2e="plan.nofixed.item">
+          <span class="sk-strong" lang="de" data-e2e="plan.nofixed.title">{{ title(n.offering) }}</span>
+          <span class="sk-xs sk-muted sk-num" data-e2e="plan.nofixed.ws">{{ wsOf(n.offering) }}</span>
+          @if (pending(n.enrolment.status)) {
+            <span skChip tone="warn" data-e2e="plan.nofixed.chip"
+              ><sk-icon name="clock" />{{ i18n.t('plan.waiting') }}</span
+            >
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (sheet(); as pending) {
+    <sk-enrol-sheet
+      [title]="title(pending.offering)"
+      [lines]="pending.lines"
+      [busy]="busy()"
+      (confirmed)="confirm($event)"
+      (cancelled)="sheet.set(undefined)"
+    />
+  }
 
   @if (removed(); as r) {
     <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />

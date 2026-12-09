@@ -264,5 +264,12 @@
   "weeks.failed": "Il programma settimanale non è stato salvato. Riprovare.",
   "weeks.loadFailed": "Il programma settimanale non è stato caricato. Ricaricare la pagina.",
   "offer.weeksDropped.one": "L'epoca {epoch} ha {n} settimane: la settimana {week} non è stata ripresa.",
-  "offer.weeksDropped.many": "L'epoca {epoch} ha {n} settimane: le settimane {week} non sono state riprese."
+  "offer.weeksDropped.many": "L'epoca {epoch} ha {n} settimane: le settimane {week} non sono state riprese.",
+  "offer.personal": "Offerta personale",
+  "offer.personal.help": "Solo questa persona, i suoi genitori e il suo coach vedono l'offerta.",
+  "offer.personal.search": "Cerca una persona",
+  "offer.personal.none": "Per tutti",
+  "offer.personal.clear": "Offri a tutti",
+  "offer.personal.for": "Solo per {name}",
+  "offer.preRelease": "L'offerta diventa visibile con la pubblicazione; ci si può iscrivere all'apertura del periodo."
 }

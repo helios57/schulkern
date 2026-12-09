@@ -166,6 +166,7 @@ var matrix = map[string]map[string]bool{
 	// catalog (R teacher, R secretary, ✓ school admin); copying an epoch's offerings, the school admin
 	// alone (the row of the epochs of the year).
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": moduleReaders,
+	"/schulkern.epochs.v1.CatalogService/SearchStudents":     moduleReaders,
 	// The week planner (slice 2B.1): guardians and students; the service decides whose plan.
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":           planBuilders,
 	"/schulkern.epochs.v1.PlanService/GetPlan":               planBuilders,

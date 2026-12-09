@@ -10,7 +10,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
-import { DAYS, epochLabel, slotText, windowText } from '../teacher/offering-labels';
+import { DAYS, date, epochLabel, slotText, windowText } from '../teacher/offering-labels';
 import { PlanApi } from './plan.api';
 import {
   DAY_VALUES,
@@ -25,7 +25,10 @@ import {
   setParams,
   toRequest,
 } from './search';
+import { EnrolSheet } from './enrol-sheet';
 import { tenths } from './plan';
+import { warningLines } from './warnings';
+import { ruleText } from '../teacher/rules';
 import { UndoToast } from './undo-toast';
 
 type Drop = 'subject' | 'day' | 'kind';
@@ -49,12 +52,18 @@ interface Card {
   teacher: string;
   places: string;
   clash: string;
+  /** The rules of the module with whether the student meets each. */
+  rules: { met: boolean; text: string }[];
+  /** What a pick would be saved with, before the tap. */
+  warns: string[];
+  /** All warnings, as the sheet lists them. */
+  sheetLines: string[];
+  /** *Einschreibung ab 30.11.2026*: the window has not opened yet. */
+  opensOn: string;
   /** The action's label, empty when the card has none (enrolled, or choosing is closed). */
   act: string;
   enrolled: { key: I18nKey; tone: 'ok' | 'accent' | 'warn' } | undefined;
   enrolmentId: string;
-  /** The enrolment the action replaces: the choice that holds the first window. */
-  replaces: string;
 }
 
 /**
@@ -67,7 +76,7 @@ interface Card {
  */
 @Component({
   selector: 'sk-browse-page',
-  imports: [Chip, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +94,8 @@ export class BrowsePage {
   protected readonly notStudent = signal(false);
   protected readonly error = signal(false);
   protected readonly busy = signal(false);
+  /** The card whose *Trotzdem einschreiben* sheet is open. */
+  protected readonly sheet = signal<Card | undefined>(undefined);
   /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
   protected readonly removed = signal<{ id: string; title: string } | undefined>(undefined);
   /** The filter whose options are open. */
@@ -219,14 +230,15 @@ export class BrowsePage {
     const n = o.enrolled + o.requested;
     const en = enrolmentOf(this.answer()?.plan, o.id);
     const study = o.moduleKind === ModuleKind.MODULE_KIND_STUDY_TIME;
-    const first = hit.clashWith[0];
     const ask = max > 0;
+    const warned = hit.warnings.length > 0;
     let act = '';
     if (!en && this.canPick() && o.status === OfferingStatus.OFFERING_STATUS_RELEASED) {
-      act = first
-        ? this.i18n.t(ask ? 'plan.search.act.replaceAsk' : 'plan.search.act.replace', { title: first.title })
-        : this.i18n.t(ask ? 'plan.search.act.ask' : 'plan.search.act.enrol');
+      act = this.i18n.t(warned ? 'plan.search.act.warn' : ask ? 'plan.search.act.ask' : 'plan.search.act.enrol');
     }
+    const e = this.epoch();
+    const opens =
+      e?.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed ? e.dates?.enrolmentFirstDay : undefined;
     return {
       hit,
       title: f?.groupLabel ? `${o.moduleTitle} · ${f.groupLabel}` : o.moduleTitle,
@@ -246,6 +258,15 @@ export class BrowsePage {
             ? this.i18n.t('plan.search.places.over', { n, max })
             : this.i18n.t('plan.search.places.some', { n, max }),
       clash: hit.clashWith.map((c) => c.title).join(', '),
+      rules: hit.rules.map((r) => ({ met: r.met, text: ruleText(this.i18n, r.rule!) })),
+      warns: warningLines(
+        this.i18n,
+        hit.warnings.filter((w) => w === 'RULE_AGREEMENT' || w === 'WINDOW_CLOSED'),
+        [],
+        [],
+      ),
+      sheetLines: warningLines(this.i18n, hit.warnings, hit.rules, hit.clashWith),
+      opensOn: opens ? this.i18n.t('plan.search.opensOn', { date: date(opens, true) }) : '',
       act,
       enrolled: en
         ? en.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED
@@ -255,7 +276,6 @@ export class BrowsePage {
             : { key: 'plan.search.state.in', tone: 'ok' }
         : undefined,
       enrolmentId: en?.id ?? '',
-      replaces: first?.enrolmentId ?? '',
     };
   }
 
@@ -296,20 +316,37 @@ export class BrowsePage {
   protected reset(): void {
     this.open.set('');
     this.text.set('');
-    this.show(DEFAULT_FILTERS);
+    this.show({ ...DEFAULT_FILTERS, epoch: this.filters().epoch });
   }
 
   /** *Alle zeigen*: no filter at all, also not the free time windows. */
   protected showAll(): void {
     this.open.set('');
     this.text.set('');
-    this.show({ ...DEFAULT_FILTERS, free: false });
+    this.show({ ...DEFAULT_FILTERS, free: false, epoch: this.filters().epoch });
   }
 
+  /** The action of a card: a pick without a warning is saved; one with a warning opens the sheet. */
   protected async act(c: Card): Promise<void> {
     if (this.busy()) return;
+    if (c.hit.warnings.length > 0) {
+      this.sheet.set(c);
+      return;
+    }
+    await this.enrol(c, '');
+  }
+
+  /** *Trotzdem einschreiben* in the sheet: saved as waiting, with the note. */
+  protected async confirm(note: string): Promise<void> {
+    const c = this.sheet();
+    if (!c || this.busy()) return;
+    await this.enrol(c, note);
+    this.sheet.set(undefined);
+  }
+
+  private async enrol(c: Card, note: string): Promise<void> {
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), c.hit.offering!.id, c.replaces);
+      await this.api.enrol(crypto.randomUUID(), c.hit.offering!.id, '', note);
       this.removed.set(undefined);
     });
   }

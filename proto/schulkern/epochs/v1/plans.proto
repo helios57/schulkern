@@ -85,7 +85,8 @@ enum PlanState {
 
 enum EnrolmentStatus {
   ENROLMENT_STATUS_UNSPECIFIED = 0;
-  // With a warning, waiting for a decision.
+  // With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
+  // decision (slice 2B.4).
   ENROLMENT_STATUS_PENDING = 1;
   // A place asked for in a limited offering, until the draw.
   ENROLMENT_STATUS_REQUESTED = 2;
@@ -101,6 +102,8 @@ message Enrolment {
   string offering_id = 2;
   EnrolmentStatus status = 3;
   repeated string warnings = 4;
+  // The note of the student on a pending enrolment (slice 2B.4); empty for none.
+  string student_note = 5;
 }
 
 message Plan {
@@ -134,6 +137,9 @@ message EnrolRequest {
   string offering_id = 3;
   // The enrolment this pick replaces; empty for none.
   string replace_enrolment_id = 4;
+  // The student's note for the one who decides, at most 500 characters; kept only when the enrolment has
+  // a warning and is saved as PENDING (slice 2B.4; INVALID_ARGUMENT "student_note" when longer).
+  string student_note = 5;
 }
 
 message EnrolResponse {
@@ -178,13 +184,23 @@ message Clash {
   string enrolment_id = 1;
   // The module title with its group: "Holzwerkstatt I · G2".
   string title = 2;
+  // 1 Monday … 5 Friday, and the real times of the choice, "HH:MM" (slice 2B.4).
+  int32 weekday = 3;
+  string starts_at = 4;
+  string ends_at = 5;
 }
 
 // An offering of the search list with the choices of the plan that hold one of its windows (the
 // offering itself aside).
 message SearchHit {
   Offering offering = 1;
+  // The choices of the plan whose real times overlap the offering's (touching ends are no clash).
   repeated Clash clash_with = 2;
+  // What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH,
+  // WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.
+  repeated string warnings = 3;
+  // The module's rules evaluated for the student.
+  repeated RuleCheck rules = 4;
 }
 
 message SearchOfferingsResponse {
@@ -224,7 +240,9 @@ message GetOfferingInfoResponse {
   repeated RuleCheck rules = 8;
   // The student's active enrolment in this offering; unset without one.
   Enrolment enrolment = 9;
-  // The choices of the plan that hold a window of this offering (the offering itself aside).
+  // The choices of the plan whose real times overlap this offering's (the offering itself aside).
   repeated Clash clash_with = 10;
   Plan plan = 11;
+  // What a pick would be saved with, as in SearchHit.warnings (slice 2B.4).
+  repeated string warnings = 12;
 }

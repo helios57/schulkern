@@ -401,3 +401,58 @@
   min-height: 44px;
   height: auto;
 }
+
+/* *Trotzdem einschreiben* (slice 2B.4): the sheet over the page with the warnings and the note. */
+.sk-pl-sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in oklch, var(--sk-text) 35%, transparent);
+}
+
+.sk-pl-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 480px);
+  max-height: 100%;
+  overflow: auto;
+}
+
+.sk-pl-warns {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--sk-warn);
+}
+
+/* The rules and the warnings of a card before the tap. */
+.sk-br-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-br-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sk-br-opens {
+  color: var(--sk-muted, inherit);
+}
+
+/* The choices without a fixed time under the week grid. */
+.sk-pl-nofixed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -98,7 +98,7 @@ func TestOfferingInfo(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err = s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: math})
-	if err != nil || got.Enrolment.Id != made.Enrolment.Id || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || got.Plan.TotalTenths != 15 {
+	if err != nil || got.Enrolment.Id != made.Enrolment.Id || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || got.Plan.TotalTenths != 0 {
 		t.Fatalf("enrolled: %v %v", got, err)
 	}
 	if !got.Rules[0].Met || got.Rules[0].Rule.Kind != epochsv1.RuleKind_RULE_KIND_GRADE_RANGE {
@@ -113,7 +113,7 @@ func TestOfferingInfo(t *testing.T) {
 		t.Fatal(err)
 	}
 	back, err := s.enrol(nora, math, "")
-	if err != nil || back.Enrolment.Id != made.Enrolment.Id || back.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || back.Plan.TotalTenths != 15 {
+	if err != nil || back.Enrolment.Id != made.Enrolment.Id || back.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || back.Plan.TotalTenths != 0 {
 		t.Fatalf("undo: %v %v", back, err)
 	}
 

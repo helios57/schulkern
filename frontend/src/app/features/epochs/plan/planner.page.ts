@@ -11,6 +11,7 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, date } from '../teacher/offering-labels';
+import { EnrolSheet } from './enrol-sheet';
 import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { PlanApi } from './plan.api';
 import { UndoToast } from './undo-toast';
@@ -29,6 +30,8 @@ interface Option {
   topic: string;
   on: boolean;
   chip: { key: I18nKey; tone: 'accent' | 'warn' } | undefined;
+  /** The window holds more than one choice (UJ-15.E14). */
+  doubled: boolean;
 }
 
 /**
@@ -41,7 +44,7 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [Chip, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +60,8 @@ export class PlannerPage {
   protected readonly notStudent = signal(false);
   protected readonly error = signal(false);
   protected readonly busy = signal(false);
+  /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
+  protected readonly sheet = signal<{ offering: Offering; lines: string[] } | undefined>(undefined);
   /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
   protected readonly removed = signal<{ id: string; title: string } | undefined>(undefined);
   /** The weekday the phone shows: today's, else Monday. */
@@ -201,8 +206,9 @@ export class PlannerPage {
         : [this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) })]),
     ];
     const kind = study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind);
-    const on = cell.chosen?.id === o.id;
-    const status = cell.enrolment?.status;
+    const held = cell.held.find((h) => h.offering.id === o.id);
+    const on = !!held;
+    const status = held?.enrolment.status;
     return {
       offering: o,
       title: offeringTitle(o),
@@ -221,13 +227,26 @@ export class PlannerPage {
             ? { key: 'plan.waiting', tone: 'warn' }
             : undefined
         : undefined,
+      doubled: on && cell.held.length > 1,
     };
   }
 
-  /** Picks the offering for the cell, or removes it when it is the chosen one. */
+  /**
+   * Picks the offering for the cell, or removes it when it is a chosen one. A cell with one choice swaps
+   * it; a cell that holds more than one is double-booked, so the pick replaces neither and waits in the
+   * sheet with the warning (UJ-15.E14).
+   */
   protected async pick(cell: Cell, o: Offering): Promise<void> {
     if (!this.canPick() || this.busy()) return;
-    if (cell.chosen?.id === o.id) return this.free(cell);
+    const own = cell.held.find((h) => h.offering.id === o.id);
+    if (own) return this.drop([own]);
+    if (cell.held.length > 1) {
+      this.sheet.set({
+        offering: o,
+        lines: [`${this.i18n.t('plan.search.clash')} ${cell.held.map((h) => offeringTitle(h.offering)).join(', ')}`],
+      });
+      return;
+    }
     await this.change(async () => {
       const answer = await this.api.enrol(crypto.randomUUID(), o.id, cell.enrolment?.id ?? '');
       this.removed.set(undefined);
@@ -235,15 +254,45 @@ export class PlannerPage {
     });
   }
 
-  /** *Frei lassen*: removes the choice of the cell. */
-  protected async free(cell: Cell): Promise<void> {
-    if (!this.canPick() || this.busy() || !cell.enrolment) return;
-    const id = cell.enrolment.id;
-    const gone = cell.chosen;
+  /** *Trotzdem einschreiben* in the sheet. */
+  protected async confirm(note: string): Promise<void> {
+    const pending = this.sheet();
+    if (!pending || this.busy()) return;
     await this.change(async () => {
-      const answer = await this.api.withdraw(crypto.randomUUID(), id);
-      if (gone) this.removed.set({ id: gone.id, title: offeringTitle(gone) });
+      const answer = await this.api.enrol(crypto.randomUUID(), pending.offering.id, '', note);
+      this.removed.set(undefined);
       return answer.plan;
+    });
+    this.sheet.set(undefined);
+  }
+
+  protected wsOf(o: Offering): string {
+    return o.workloadTenths ? this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) }) : '';
+  }
+
+  protected pending(status: EnrolmentStatus): boolean {
+    return status === EnrolmentStatus.ENROLMENT_STATUS_PENDING;
+  }
+
+  protected title(o: Offering): string {
+    return offeringTitle(o);
+  }
+
+  /** *Frei lassen*: removes the choices of the cell. */
+  protected async free(cell: Cell): Promise<void> {
+    if (!this.canPick() || this.busy() || cell.held.length === 0) return;
+    await this.drop(cell.held);
+  }
+
+  private async drop(held: Cell['held']): Promise<void> {
+    await this.change(async () => {
+      let plan: import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined;
+      for (const h of held) {
+        plan = (await this.api.withdraw(crypto.randomUUID(), h.enrolment.id)).plan;
+      }
+      const last = held[held.length - 1];
+      this.removed.set({ id: last.offering.id, title: offeringTitle(last.offering) });
+      return plan;
     });
   }
 

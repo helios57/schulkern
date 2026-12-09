@@ -54,6 +54,11 @@ message OfferingFields {
   // an end not after the start, is INVALID_ARGUMENT "time".
   string own_start = 14;
   string own_end = 15;
+  // A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
+  // only for her, her guardians and her coach, its teachers, the office and the school admin
+  // (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
+  // "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
+  string personal_for_student_id = 16;
 }
 
 // An offering as its teachers, the office and (when released) everyone see it.
@@ -89,6 +94,10 @@ message Offering {
   int32 requested = 19;
   // The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it).
   int32 subject_colour = 20;
+  // The student of a personal offering and her name, for the *persönlich* mark (slice 2B.4); empty for
+  // an offering for everyone. Only those who may see the offering get it.
+  string personal_student_id = 21;
+  string personal_student_name = 22;
 }
 
 // A teacher one can name as the second teacher of an offering.

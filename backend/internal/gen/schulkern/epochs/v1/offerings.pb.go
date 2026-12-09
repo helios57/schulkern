@@ -114,10 +114,15 @@ type OfferingFields struct {
 	// An own start and end time instead of windows (slice 2A.12, UJ-14.S25): "HH:MM" both, with the
 	// weekday and no windows; empty for windows or no fixed time. Windows and an own time together, or
 	// an end not after the start, is INVALID_ARGUMENT "time".
-	OwnStart      string `protobuf:"bytes,14,opt,name=own_start,json=ownStart,proto3" json:"own_start,omitempty"`
-	OwnEnd        string `protobuf:"bytes,15,opt,name=own_end,json=ownEnd,proto3" json:"own_end,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	OwnStart string `protobuf:"bytes,14,opt,name=own_start,json=ownStart,proto3" json:"own_start,omitempty"`
+	OwnEnd   string `protobuf:"bytes,15,opt,name=own_end,json=ownEnd,proto3" json:"own_end,omitempty"`
+	// A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
+	// only for her, her guardians and her coach, its teachers, the office and the school admin
+	// (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
+	// "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
+	PersonalForStudentId string `protobuf:"bytes,16,opt,name=personal_for_student_id,json=personalForStudentId,proto3" json:"personal_for_student_id,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *OfferingFields) Reset() {
@@ -255,6 +260,13 @@ func (x *OfferingFields) GetOwnEnd() string {
 	return ""
 }
 
+func (x *OfferingFields) GetPersonalForStudentId() string {
+	if x != nil {
+		return x.PersonalForStudentId
+	}
+	return ""
+}
+
 // An offering as its teachers, the office and (when released) everyone see it.
 type Offering struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -289,8 +301,12 @@ type Offering struct {
 	Requested int32 `protobuf:"varint,19,opt,name=requested,proto3" json:"requested,omitempty"`
 	// The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it).
 	SubjectColour int32 `protobuf:"varint,20,opt,name=subject_colour,json=subjectColour,proto3" json:"subject_colour,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The student of a personal offering and her name, for the *persönlich* mark (slice 2B.4); empty for
+	// an offering for everyone. Only those who may see the offering get it.
+	PersonalStudentId   string `protobuf:"bytes,21,opt,name=personal_student_id,json=personalStudentId,proto3" json:"personal_student_id,omitempty"`
+	PersonalStudentName string `protobuf:"bytes,22,opt,name=personal_student_name,json=personalStudentName,proto3" json:"personal_student_name,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Offering) Reset() {
@@ -461,6 +477,20 @@ func (x *Offering) GetSubjectColour() int32 {
 		return x.SubjectColour
 	}
 	return 0
+}
+
+func (x *Offering) GetPersonalStudentId() string {
+	if x != nil {
+		return x.PersonalStudentId
+	}
+	return ""
+}
+
+func (x *Offering) GetPersonalStudentName() string {
+	if x != nil {
+		return x.PersonalStudentName
+	}
+	return ""
 }
 
 // A teacher one can name as the second teacher of an offering.
@@ -879,7 +909,7 @@ var File_schulkern_epochs_v1_offerings_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\x81\x04\n" +
+	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xb8\x04\n" +
 	"\x0eOfferingFields\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\"\n" +
 	"\rno_fixed_time\x18\x02 \x01(\bR\vnoFixedTime\x12\x18\n" +
@@ -898,7 +928,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\x0fworkload_tenths\x18\f \x01(\x05R\x0eworkloadTenths\x12*\n" +
 	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\x12\x1b\n" +
 	"\town_start\x18\x0e \x01(\tR\bownStart\x12\x17\n" +
-	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\"\xdc\x05\n" +
+	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
+	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\"\xc0\x06\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -925,7 +956,9 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"moduleKind\x12\x1a\n" +
 	"\benrolled\x18\x12 \x01(\x05R\benrolled\x12\x1c\n" +
 	"\trequested\x18\x13 \x01(\x05R\trequested\x12%\n" +
-	"\x0esubject_colour\x18\x14 \x01(\x05R\rsubjectColour\"<\n" +
+	"\x0esubject_colour\x18\x14 \x01(\x05R\rsubjectColour\x12.\n" +
+	"\x13personal_student_id\x18\x15 \x01(\tR\x11personalStudentId\x122\n" +
+	"\x15personal_student_name\x18\x16 \x01(\tR\x13personalStudentName\"<\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x81\x01\n" +

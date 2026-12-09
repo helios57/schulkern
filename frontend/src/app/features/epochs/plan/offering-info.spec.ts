@@ -5,6 +5,7 @@ import { actionOf, planLine, stateOf, weekRows } from './offering-info';
 const info = (patch: Partial<GetOfferingInfoResponse>, max = 0): GetOfferingInfoResponse =>
   ({
     clashWith: [],
+    warnings: [],
     weeks: [],
     rules: [],
     learningGoals: [],
@@ -23,20 +24,24 @@ describe('offering page', () => {
   });
 
   it('reads the plan line: in the plan, free, or held by another choice', () => {
-    const enrolment = { id: 'e', offeringId: 'o', status: 3, warnings: [] };
+    const enrolment = { id: 'e', offeringId: 'o', status: 3, warnings: [], studentNote: '' };
     expect(planLine(info({ enrolment }))).toBe('in');
     expect(planLine(info({}))).toBe('free');
-    expect(planLine(info({ clashWith: [{ enrolmentId: 'x', title: 'Theater' }] }))).toBe('clash');
+    expect(
+      planLine(info({ clashWith: [{ enrolmentId: 'x', title: 'Theater', weekday: 1, startsAt: '', endsAt: '' }] })),
+    ).toBe('clash');
   });
 
-  it('offers one action: enrol, ask, or replace the choice of the window; none when closed or enrolled', () => {
-    const held = { clashWith: [{ enrolmentId: 'x', title: 'Theater' }] };
+  it('offers one action: enrol, ask, or enrol anyway with a warning; none when closed or enrolled', () => {
+    const warned = { warnings: ['CLASH'] };
     expect(actionOf(info({}), true)).toBe('enrol');
     expect(actionOf(info({}, 8), true)).toBe('ask');
-    expect(actionOf(info(held), true)).toBe('replace');
-    expect(actionOf(info(held, 8), true)).toBe('replaceAsk');
+    expect(actionOf(info(warned), true)).toBe('warn');
+    expect(actionOf(info(warned, 8), true)).toBe('warn');
     expect(actionOf(info({}), false)).toBe('');
-    expect(actionOf(info({ enrolment: { id: 'e', offeringId: 'o', status: 3, warnings: [] } }), true)).toBe('');
+    expect(
+      actionOf(info({ enrolment: { id: 'e', offeringId: 'o', status: 3, warnings: [], studentNote: '' } }), true),
+    ).toBe('');
   });
 
   it('names the state chip of an enrolment', () => {

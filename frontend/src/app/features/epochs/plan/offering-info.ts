@@ -25,14 +25,13 @@ export function planLine(info: Pick<GetOfferingInfoResponse, 'enrolment' | 'clas
   return info.clashWith.length > 0 ? 'clash' : 'free';
 }
 
-/** The action of the page: enrol (or ask for a place), or none while the student is in it or choosing is closed. */
-export type Action = 'enrol' | 'ask' | 'replace' | 'replaceAsk' | '';
+/** The action of the page: enrol, ask for a place, or enrol anyway with a warning (the sheet); none while the student is in it or choosing is closed. */
+export type Action = 'enrol' | 'ask' | 'warn' | '';
 
 export function actionOf(info: GetOfferingInfoResponse, canPick: boolean): Action {
   if (!canPick || info.enrolment) return '';
-  const ask = (info.offering?.fields?.maxParticipants ?? 0) > 0;
-  if (info.clashWith.length > 0) return ask ? 'replaceAsk' : 'replace';
-  return ask ? 'ask' : 'enrol';
+  if (info.warnings.length > 0) return 'warn';
+  return (info.offering?.fields?.maxParticipants ?? 0) > 0 ? 'ask' : 'enrol';
 }
 
 /** The state chip of the student's enrolment. */

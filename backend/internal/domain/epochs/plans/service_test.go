@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 	"uuid"
@@ -129,9 +130,12 @@ func TestPlanner(t *testing.T) {
 	if again, err := s.enrol(nora, math, ""); err != nil || again.Enrolment.Id != first.Enrolment.Id {
 		t.Fatalf("math again: %v %v", again, err)
 	}
-	// A window another enrolment holds, without naming it, is refused (warnings follow in slice 2B.4).
-	if _, err := s.enrol(nora, theater, ""); code(err) != codes.FailedPrecondition {
-		t.Fatalf("theater into a held window: %v", err)
+	// A window another enrolment holds, without naming it, is the warning CLASH: saved as PENDING.
+	if clash, err := s.enrol(nora, theater, ""); err != nil || clash.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING ||
+		len(clash.Enrolment.Warnings) != 1 || clash.Enrolment.Warnings[0] != plans.WarnClash {
+		t.Fatalf("theater into a held window: %v %v", clash, err)
+	} else if w, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: clash.Enrolment.Id}); err != nil || len(w.Plan.Enrolments) != 1 {
+		t.Fatalf("a pending enrolment is withdrawn: %v %v", w, err)
 	}
 	// UJ-15.S3: Theater (Mon W4-W5) replaces Math; a pick that stood alone in W5 goes too.
 	swapped, err := s.enrol(nora, theater, first.Enrolment.Id)
@@ -232,8 +236,9 @@ func TestPlanner(t *testing.T) {
 
 	// Outside the enrolment window nothing is picked or removed.
 	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
-	if _, err := s.enrol(nora, s.offer("Französisch B1", 2, 1, 1, 0, true), ""); code(err) != codes.FailedPrecondition {
-		t.Errorf("after the window: %v", err)
+	if late, err := s.enrol(nora, s.offer("Französisch B1", 2, 1, 1, 0, true), ""); err != nil ||
+		late.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || late.Enrolment.Warnings[0] != plans.WarnWindowClosed {
+		t.Errorf("after the window: %v %v", late, err)
 	}
 	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: hist.Enrolment.Id}); code(err) != codes.FailedPrecondition {
 		t.Errorf("withdraw after the window: %v", err)
@@ -574,5 +579,123 @@ func TestSearchOfferings(t *testing.T) {
 	}
 	if _, err := s.svc.SearchOfferings(context.Background(), &epochsv1.SearchOfferingsRequest{}); code(err) != codes.Unauthenticated {
 		t.Errorf("no session: %v", err)
+	}
+}
+
+// Warnings wait for a decision (slice 2B.4; UJ-15.E14, UJ-14.S5, E24, E25, S9, S18, E11): a rule not met,
+// a clash by real times, a closed window each save the enrolment as PENDING with the note; touching
+// ends and an offering without a fixed time are no clash; a pending enrolment is withdrawn any time.
+func TestEnrol_warningsWait(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	other := s.offer("Theater", 1, 4, 5, 0, true)
+	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	next := s.offer("Töpfern", 1, 5, 5, 0, true)
+
+	// The rule *Nur nach Absprache* of the module warns; the note is kept.
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO module_rules (module_id, kind) SELECT module_id, 'AGREEMENT' FROM modules WHERE title = 'Mathematik: Prozentrechnen'`); err != nil {
+		t.Fatal(err)
+	}
+	long := make([]byte, plans.MaxNote+1)
+	for i := range long {
+		long[i] = 'x'
+	}
+	if _, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: math, StudentNote: string(long)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a note that is too long: %v", err)
+	}
+	got, err := s.svc.Enrol(nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: math, StudentNote: " mit Absprache "})
+	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || got.Enrolment.StudentNote != "mit Absprache" ||
+		!slices.Contains(got.Enrolment.Warnings, plans.WarnAgreement) || got.Plan.TotalTenths != 0 {
+		t.Fatalf("a rule not met: %v %v", got, err)
+	}
+	// Theater overlaps Mathematik (13:30-14:30 in W4): a clash with the real times named.
+	info, err := s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: other})
+	if err != nil || len(info.ClashWith) != 1 || info.ClashWith[0].StartsAt != "13:30" || !slices.Contains(info.Warnings, plans.WarnClash) {
+		t.Fatalf("the clash before the tap: %v %v", info, err)
+	}
+	// W5 begins where W4 ends: no clash, no warning.
+	if info, err = s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: next}); err != nil || len(info.ClashWith) != 0 || slices.Contains(info.Warnings, plans.WarnClash) {
+		t.Fatalf("touching ends: %v %v", info, err)
+	}
+	// An offering without a fixed time never clashes; it counts when confirmed.
+	if f, err := s.enrol(nora, free, ""); err != nil || f.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
+		t.Fatalf("no fixed time: %v %v", f, err)
+	}
+	hit, err := s.svc.SearchOfferings(nora, &epochsv1.SearchOfferingsRequest{})
+	if err != nil || len(hit.Hits) == 0 || len(hit.Hits[0].Rules) == 0 && hit.Hits[0].Offering.Id == math {
+		t.Fatalf("the hits carry the rules: %v %v", hit, err)
+	}
+	// After the window a pending enrolment is withdrawn, a confirmed one is not.
+	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
+	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: got.Enrolment.Id}); err != nil {
+		t.Fatalf("withdraw a pending one: %v", err)
+	}
+}
+
+// A personal offering exists only for its student (slice 2B.4; UJ-14.S13, E11): a teacher who is not
+// involved and another student get NOT_FOUND; the circle is told when it is released.
+func TestPersonalOffering(t *testing.T) {
+	s := newSite(t)
+	finn := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
+	finnUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, finn)
+	other := s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL AND student_id <> $1::uuid ORDER BY user_id LIMIT 1`, finn)
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Töpfern'`)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module,
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module),
+		Fields:    &epochsv1.OfferingFields{EpochId: epoch, NoFixedTime: true, PersonalForStudentId: finn}})
+	if err != nil || made.Offering.PersonalStudentName == "" {
+		t.Fatalf("create: %v %v", made, err)
+	}
+	if _, err := s.off.ReleaseOffering(admin, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id}); err != nil {
+		t.Fatal(err)
+	}
+	id := made.Offering.Id
+	finnCtx, otherCtx := s.as(finnUser), s.as(other)
+	if info, err := s.svc.GetOfferingInfo(finnCtx, &epochsv1.GetOfferingInfoRequest{OfferingId: id}); err != nil || info.Offering.Id != id {
+		t.Fatalf("her own: %v %v", info, err)
+	}
+	if _, err := s.off.GetOffering(finnCtx, &epochsv1.GetOfferingRequest{OfferingId: id}); err != nil {
+		t.Fatalf("she reads it: %v", err)
+	}
+	if _, err := s.svc.GetOfferingInfo(otherCtx, &epochsv1.GetOfferingInfoRequest{OfferingId: id}); code(err) != codes.NotFound {
+		t.Errorf("info for another: %v", err)
+	}
+	if _, err := s.enrol(otherCtx, id, ""); code(err) != codes.NotFound {
+		t.Errorf("enrol of another: %v", err)
+	}
+	if _, err := s.off.GetOffering(otherCtx, &epochsv1.GetOfferingRequest{OfferingId: id}); code(err) != codes.NotFound {
+		t.Errorf("get for another: %v", err)
+	}
+	for who, ctx := range map[string]context.Context{"finn": finnCtx, "other": otherCtx} {
+		grid, err := s.svc.GetWeekGrid(ctx, &epochsv1.GetWeekGridRequest{})
+		if err != nil || (who == "finn") != slices.ContainsFunc(grid.Offerings, func(o *epochsv1.Offering) bool { return o.Id == id }) {
+			t.Errorf("the grid of %s: %v %v", who, grid, err)
+		}
+		hits, err := s.svc.SearchOfferings(ctx, &epochsv1.SearchOfferingsRequest{Query: "Töpfern"})
+		if err != nil || (who == "finn") != (len(hits.Hits) > 0) {
+			t.Errorf("the search of %s: %v %v", who, hits, err)
+		}
+	}
+	// The student is told, the other is not.
+	if n := s.id(`SELECT count(*)::text FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindPersonalOffering, finnUser); n != "1" {
+		t.Errorf("notices for the student: %s", n)
+	}
+	if n := s.id(`SELECT count(*)::text FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindPersonalOffering, other); n != "0" {
+		t.Errorf("notices for another: %s", n)
+	}
+	// Who it is for is fixed once released; the picker finds students by name.
+	if _, err := s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: id,
+		Fields: &epochsv1.OfferingFields{EpochId: epoch, NoFixedTime: true}}); code(err) != codes.FailedPrecondition {
+		t.Errorf("personal fixed: %v", err)
+	}
+	if got, err := s.off.SearchStudents(admin, &epochsv1.SearchStudentsRequest{Query: " "}); err != nil || len(got.Students) != 0 {
+		t.Errorf("empty search: %v %v", got, err)
+	}
+	name := s.id(`SELECT lower(left(last_name, 3)) FROM students WHERE student_id = $1::uuid`, finn)
+	if got, err := s.off.SearchStudents(admin, &epochsv1.SearchStudentsRequest{Query: name}); err != nil || len(got.Students) == 0 {
+		t.Errorf("picker: %v %v", got, err)
 	}
 }

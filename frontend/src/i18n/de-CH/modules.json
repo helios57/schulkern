@@ -264,5 +264,12 @@
   "weeks.failed": "Das Wochenprogramm konnte nicht gespeichert werden. Bitte noch einmal versuchen.",
   "weeks.loadFailed": "Das Wochenprogramm konnte nicht geladen werden. Bitte die Seite neu laden.",
   "offer.weeksDropped.one": "Epoche {epoch} hat {n} Wochen: Woche {week} wurde nicht übernommen.",
-  "offer.weeksDropped.many": "Epoche {epoch} hat {n} Wochen: Die Wochen {week} wurden nicht übernommen."
+  "offer.weeksDropped.many": "Epoche {epoch} hat {n} Wochen: Die Wochen {week} wurden nicht übernommen.",
+  "offer.personal": "Persönliches Angebot",
+  "offer.personal.help": "Nur diese Person, ihre Erziehungsberechtigten und ihr Coach sehen das Angebot.",
+  "offer.personal.search": "Person suchen",
+  "offer.personal.none": "Für alle",
+  "offer.personal.clear": "Für alle anbieten",
+  "offer.personal.for": "Nur für {name}",
+  "offer.preRelease": "Sichtbar wird das Angebot mit der Freigabe; einschreiben kann man sich, sobald das Fenster öffnet."
 }

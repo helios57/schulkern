@@ -85,6 +85,23 @@ export function epochStateToJSON(object: EpochState): string {
   }
 }
 
+export interface SearchStudentsRequest {
+  query: string;
+}
+
+/** A student one can name for a personal offering. */
+export interface StudentOption {
+  studentId: string;
+  /** "Finn Gerber". */
+  name: string;
+  /** The class, "3a"; empty without one. */
+  className: string;
+}
+
+export interface SearchStudentsResponse {
+  students: StudentOption[];
+}
+
 export interface ListEpochOfferingsRequest {
   /**
    * Empty: the epoch a teacher offers in next (its enrolment window open or still to come, else the
@@ -318,6 +335,253 @@ export interface SaveEpochResponse {
   /** When it was saved (the server's clock). */
   savedAt: Date | undefined;
 }
+
+function createBaseSearchStudentsRequest(): SearchStudentsRequest {
+  return { query: "" };
+}
+
+export const SearchStudentsRequest: MessageFns<SearchStudentsRequest> = {
+  encode(message: SearchStudentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.query !== "") {
+      writer.uint32(10).string(message.query);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SearchStudentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSearchStudentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.query = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SearchStudentsRequest {
+    return { query: isSet(object.query) ? globalThis.String(object.query) : "" };
+  },
+
+  toJSON(message: SearchStudentsRequest): unknown {
+    const obj: any = {};
+    if (message.query !== "") {
+      obj.query = message.query;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SearchStudentsRequest>): SearchStudentsRequest {
+    return SearchStudentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SearchStudentsRequest>): SearchStudentsRequest {
+    const message = createBaseSearchStudentsRequest();
+    message.query = object.query ?? "";
+    return message;
+  },
+};
+
+function createBaseStudentOption(): StudentOption {
+  return { studentId: "", name: "", className: "" };
+}
+
+export const StudentOption: MessageFns<StudentOption> = {
+  encode(message: StudentOption, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StudentOption {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStudentOption();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StudentOption {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+    };
+  },
+
+  toJSON(message: StudentOption): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StudentOption>): StudentOption {
+    return StudentOption.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StudentOption>): StudentOption {
+    const message = createBaseStudentOption();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    return message;
+  },
+};
+
+function createBaseSearchStudentsResponse(): SearchStudentsResponse {
+  return { students: [] };
+}
+
+export const SearchStudentsResponse: MessageFns<SearchStudentsResponse> = {
+  encode(message: SearchStudentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.students) {
+      StudentOption.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SearchStudentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSearchStudentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.students.push(StudentOption.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SearchStudentsResponse {
+    return {
+      students: globalThis.Array.isArray(object?.students)
+        ? object.students.map((e: any) => StudentOption.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: SearchStudentsResponse): unknown {
+    const obj: any = {};
+    if (message.students?.length) {
+      obj.students = message.students.map((e) => StudentOption.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SearchStudentsResponse>): SearchStudentsResponse {
+    return SearchStudentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SearchStudentsResponse>): SearchStudentsResponse {
+    const message = createBaseSearchStudentsResponse();
+    message.students = object.students?.map((e) => StudentOption.fromPartial(e)) || [];
+    return message;
+  },
+};
 
 function createBaseListEpochOfferingsRequest(): ListEpochOfferingsRequest {
   return { epochId: "" };
@@ -3550,6 +3814,18 @@ export const CatalogServiceDefinition = {
       requestType: CopyEpochOfferingsRequest as typeof CopyEpochOfferingsRequest,
       requestStream: false,
       responseType: CopyEpochOfferingsResponse as typeof CopyEpochOfferingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
+     * contains the text (case does not matter), by name, at most 20; an empty text lists none.
+     */
+    searchStudents: {
+      name: "SearchStudents",
+      requestType: SearchStudentsRequest as typeof SearchStudentsRequest,
+      requestStream: false,
+      responseType: SearchStudentsResponse as typeof SearchStudentsResponse,
       responseStream: false,
       options: {},
     },

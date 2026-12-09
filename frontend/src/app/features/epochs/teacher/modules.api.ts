@@ -8,6 +8,7 @@ import {
   ListMyOfferingsResponse,
   ReleaseOfferingResponse,
   SavedWeek,
+  StudentOption,
 } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleFields, ModuleRule, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields, ProgrammeWeek } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -150,6 +151,14 @@ export class ModulesApi {
       }),
     );
     return answer.offering;
+  }
+
+  /** The students enrolled today whose name contains the text: the person picker (slice 2B.4). */
+  async searchStudents(query: string): Promise<StudentOption[]> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.searchStudents, { query }),
+    );
+    return answer.students;
   }
 
   async updateOffering(

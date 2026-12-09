@@ -111,5 +111,6 @@
   "catalog.empty": "No offerings in {epoch} yet",
   "catalog.empty.text": "Teachers offer their modules under “My modules”. The office can create offerings for everyone or copy the offerings of an earlier epoch as drafts.",
   "detail.failed": "The offering could not be loaded.",
-  "detail.facts": "About the offering"
+  "detail.facts": "About the offering",
+  "catalog.personal": "personal"
 }

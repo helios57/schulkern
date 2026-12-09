@@ -86,7 +86,8 @@ type EnrolmentStatus int32
 
 const (
 	EnrolmentStatus_ENROLMENT_STATUS_UNSPECIFIED EnrolmentStatus = 0
-	// With a warning, waiting for a decision.
+	// With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
+	// decision (slice 2B.4).
 	EnrolmentStatus_ENROLMENT_STATUS_PENDING EnrolmentStatus = 1
 	// A place asked for in a limited offering, until the draw.
 	EnrolmentStatus_ENROLMENT_STATUS_REQUESTED  EnrolmentStatus = 2
@@ -360,11 +361,13 @@ func (x *GetWeekGridResponse) GetOfferings() []*Offering {
 
 // An active enrolment of the plan (a cancelled one is not listed).
 type Enrolment struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	OfferingId    string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	Status        EnrolmentStatus        `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
-	Warnings      []string               `protobuf:"bytes,4,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	OfferingId string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	Status     EnrolmentStatus        `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
+	Warnings   []string               `protobuf:"bytes,4,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// The note of the student on a pending enrolment (slice 2B.4); empty for none.
+	StudentNote   string `protobuf:"bytes,5,opt,name=student_note,json=studentNote,proto3" json:"student_note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -425,6 +428,13 @@ func (x *Enrolment) GetWarnings() []string {
 		return x.Warnings
 	}
 	return nil
+}
+
+func (x *Enrolment) GetStudentNote() string {
+	if x != nil {
+		return x.StudentNote
+	}
+	return ""
 }
 
 type Plan struct {
@@ -635,8 +645,11 @@ type EnrolRequest struct {
 	OfferingId string `protobuf:"bytes,3,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The enrolment this pick replaces; empty for none.
 	ReplaceEnrolmentId string `protobuf:"bytes,4,opt,name=replace_enrolment_id,json=replaceEnrolmentId,proto3" json:"replace_enrolment_id,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The student's note for the one who decides, at most 500 characters; kept only when the enrolment has
+	// a warning and is saved as PENDING (slice 2B.4; INVALID_ARGUMENT "student_note" when longer).
+	StudentNote   string `protobuf:"bytes,5,opt,name=student_note,json=studentNote,proto3" json:"student_note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EnrolRequest) Reset() {
@@ -693,6 +706,13 @@ func (x *EnrolRequest) GetOfferingId() string {
 func (x *EnrolRequest) GetReplaceEnrolmentId() string {
 	if x != nil {
 		return x.ReplaceEnrolmentId
+	}
+	return ""
+}
+
+func (x *EnrolRequest) GetStudentNote() string {
+	if x != nil {
+		return x.StudentNote
 	}
 	return ""
 }
@@ -976,7 +996,11 @@ type Clash struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	EnrolmentId string                 `protobuf:"bytes,1,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
 	// The module title with its group: "Holzwerkstatt I · G2".
-	Title         string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// 1 Monday … 5 Friday, and the real times of the choice, "HH:MM" (slice 2B.4).
+	Weekday       int32  `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`
+	StartsAt      string `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	EndsAt        string `protobuf:"bytes,5,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1025,12 +1049,39 @@ func (x *Clash) GetTitle() string {
 	return ""
 }
 
+func (x *Clash) GetWeekday() int32 {
+	if x != nil {
+		return x.Weekday
+	}
+	return 0
+}
+
+func (x *Clash) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
+	}
+	return ""
+}
+
+func (x *Clash) GetEndsAt() string {
+	if x != nil {
+		return x.EndsAt
+	}
+	return ""
+}
+
 // An offering of the search list with the choices of the plan that hold one of its windows (the
 // offering itself aside).
 type SearchHit struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offering      *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
-	ClashWith     []*Clash               `protobuf:"bytes,2,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Offering *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	// The choices of the plan whose real times overlap the offering's (touching ends are no clash).
+	ClashWith []*Clash `protobuf:"bytes,2,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
+	// What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH,
+	// WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.
+	Warnings []string `protobuf:"bytes,3,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// The module's rules evaluated for the student.
+	Rules         []*RuleCheck `protobuf:"bytes,4,rep,name=rules,proto3" json:"rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1075,6 +1126,20 @@ func (x *SearchHit) GetOffering() *Offering {
 func (x *SearchHit) GetClashWith() []*Clash {
 	if x != nil {
 		return x.ClashWith
+	}
+	return nil
+}
+
+func (x *SearchHit) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+func (x *SearchHit) GetRules() []*RuleCheck {
+	if x != nil {
+		return x.Rules
 	}
 	return nil
 }
@@ -1279,9 +1344,11 @@ type GetOfferingInfoResponse struct {
 	Rules []*RuleCheck     `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
 	// The student's active enrolment in this offering; unset without one.
 	Enrolment *Enrolment `protobuf:"bytes,9,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
-	// The choices of the plan that hold a window of this offering (the offering itself aside).
-	ClashWith     []*Clash `protobuf:"bytes,10,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
-	Plan          *Plan    `protobuf:"bytes,11,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The choices of the plan whose real times overlap this offering's (the offering itself aside).
+	ClashWith []*Clash `protobuf:"bytes,10,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
+	Plan      *Plan    `protobuf:"bytes,11,opt,name=plan,proto3" json:"plan,omitempty"`
+	// What a pick would be saved with, as in SearchHit.warnings (slice 2B.4).
+	Warnings      []string `protobuf:"bytes,12,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1393,6 +1460,13 @@ func (x *GetOfferingInfoResponse) GetPlan() *Plan {
 	return nil
 }
 
+func (x *GetOfferingInfoResponse) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
 var File_schulkern_epochs_v1_plans_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
@@ -1415,13 +1489,14 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
 	"\x05epoch\x18\x02 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\awindows\x18\x03 \x03(\v2\x1f.schulkern.epochs.v1.GridWindowR\awindows\x12;\n" +
-	"\tofferings\x18\x04 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\"\x96\x01\n" +
+	"\tofferings\x18\x04 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\"\xb9\x01\n" +
 	"\tEnrolment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
 	"offeringId\x12<\n" +
 	"\x06status\x18\x03 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x1a\n" +
-	"\bwarnings\x18\x04 \x03(\tR\bwarnings\"\xc1\x02\n" +
+	"\bwarnings\x18\x04 \x03(\tR\bwarnings\x12!\n" +
+	"\fstudent_note\x18\x05 \x01(\tR\vstudentNote\"\xc1\x02\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1439,14 +1514,15 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
 	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"@\n" +
 	"\x0fGetPlanResponse\x12-\n" +
-	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xa9\x01\n" +
+	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xcc\x01\n" +
 	"\fEnrolRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1f\n" +
 	"\voffering_id\x18\x03 \x01(\tR\n" +
 	"offeringId\x120\n" +
-	"\x14replace_enrolment_id\x18\x04 \x01(\tR\x12replaceEnrolmentId\"|\n" +
+	"\x14replace_enrolment_id\x18\x04 \x01(\tR\x12replaceEnrolmentId\x12!\n" +
+	"\fstudent_note\x18\x05 \x01(\tR\vstudentNote\"|\n" +
 	"\rEnrolResponse\x12<\n" +
 	"\tenrolment\x18\x01 \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\tenrolment\x12-\n" +
 	"\x04plan\x18\x02 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"|\n" +
@@ -1467,14 +1543,19 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\rno_fixed_time\x18\x06 \x01(\bR\vnoFixedTime\x123\n" +
 	"\x04kind\x18\a \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\x04kind\x12*\n" +
 	"\x11only_free_windows\x18\b \x01(\bR\x0fonlyFreeWindows\x12(\n" +
-	"\x10only_with_places\x18\t \x01(\bR\x0eonlyWithPlaces\"@\n" +
+	"\x10only_with_places\x18\t \x01(\bR\x0eonlyWithPlaces\"\x90\x01\n" +
 	"\x05Clash\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\"\x81\x01\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
+	"\aweekday\x18\x03 \x01(\x05R\aweekday\x12\x1b\n" +
+	"\tstarts_at\x18\x04 \x01(\tR\bstartsAt\x12\x17\n" +
+	"\aends_at\x18\x05 \x01(\tR\x06endsAt\"\xd3\x01\n" +
 	"\tSearchHit\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x129\n" +
 	"\n" +
-	"clash_with\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.ClashR\tclashWith\"\xe0\x01\n" +
+	"clash_with\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.ClashR\tclashWith\x12\x1a\n" +
+	"\bwarnings\x18\x03 \x03(\tR\bwarnings\x124\n" +
+	"\x05rules\x18\x04 \x03(\v2\x1e.schulkern.epochs.v1.RuleCheckR\x05rules\"\xe0\x01\n" +
 	"\x17SearchOfferingsResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x122\n" +
 	"\x04hits\x18\x02 \x03(\v2\x1e.schulkern.epochs.v1.SearchHitR\x04hits\x12\x14\n" +
@@ -1488,7 +1569,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"offeringId\"R\n" +
 	"\tRuleCheck\x123\n" +
 	"\x04rule\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ModuleRuleR\x04rule\x12\x10\n" +
-	"\x03met\x18\x02 \x01(\bR\x03met\"\xc1\x04\n" +
+	"\x03met\x18\x02 \x01(\bR\x03met\"\xdd\x04\n" +
 	"\x17GetOfferingInfoResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\boffering\x18\x02 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12 \n" +
@@ -1502,7 +1583,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\n" +
 	"clash_with\x18\n" +
 	" \x03(\v2\x1a.schulkern.epochs.v1.ClashR\tclashWith\x12-\n" +
-	"\x04plan\x18\v \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan*q\n" +
+	"\x04plan\x18\v \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x1a\n" +
+	"\bwarnings\x18\f \x03(\tR\bwarnings*q\n" +
 	"\tPlanState\x12\x1a\n" +
 	"\x16PLAN_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10PLAN_STATE_DRAFT\x10\x01\x12\x18\n" +
@@ -1579,34 +1661,35 @@ var file_schulkern_epochs_v1_plans_proto_depIdxs = []int32{
 	22, // 10: schulkern.epochs.v1.SearchOfferingsRequest.kind:type_name -> schulkern.epochs.v1.ModuleKind
 	21, // 11: schulkern.epochs.v1.SearchHit.offering:type_name -> schulkern.epochs.v1.Offering
 	14, // 12: schulkern.epochs.v1.SearchHit.clash_with:type_name -> schulkern.epochs.v1.Clash
-	20, // 13: schulkern.epochs.v1.SearchOfferingsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	15, // 14: schulkern.epochs.v1.SearchOfferingsResponse.hits:type_name -> schulkern.epochs.v1.SearchHit
-	6,  // 15: schulkern.epochs.v1.SearchOfferingsResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	23, // 16: schulkern.epochs.v1.RuleCheck.rule:type_name -> schulkern.epochs.v1.ModuleRule
-	20, // 17: schulkern.epochs.v1.GetOfferingInfoResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	21, // 18: schulkern.epochs.v1.GetOfferingInfoResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	24, // 19: schulkern.epochs.v1.GetOfferingInfoResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
-	18, // 20: schulkern.epochs.v1.GetOfferingInfoResponse.rules:type_name -> schulkern.epochs.v1.RuleCheck
-	5,  // 21: schulkern.epochs.v1.GetOfferingInfoResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
-	14, // 22: schulkern.epochs.v1.GetOfferingInfoResponse.clash_with:type_name -> schulkern.epochs.v1.Clash
-	6,  // 23: schulkern.epochs.v1.GetOfferingInfoResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	3,  // 24: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
-	7,  // 25: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
-	9,  // 26: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
-	11, // 27: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
-	13, // 28: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
-	17, // 29: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
-	4,  // 30: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
-	8,  // 31: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
-	10, // 32: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
-	12, // 33: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
-	16, // 34: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
-	19, // 35: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
-	30, // [30:36] is the sub-list for method output_type
-	24, // [24:30] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	18, // 13: schulkern.epochs.v1.SearchHit.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	20, // 14: schulkern.epochs.v1.SearchOfferingsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	15, // 15: schulkern.epochs.v1.SearchOfferingsResponse.hits:type_name -> schulkern.epochs.v1.SearchHit
+	6,  // 16: schulkern.epochs.v1.SearchOfferingsResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	23, // 17: schulkern.epochs.v1.RuleCheck.rule:type_name -> schulkern.epochs.v1.ModuleRule
+	20, // 18: schulkern.epochs.v1.GetOfferingInfoResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	21, // 19: schulkern.epochs.v1.GetOfferingInfoResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	24, // 20: schulkern.epochs.v1.GetOfferingInfoResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
+	18, // 21: schulkern.epochs.v1.GetOfferingInfoResponse.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	5,  // 22: schulkern.epochs.v1.GetOfferingInfoResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
+	14, // 23: schulkern.epochs.v1.GetOfferingInfoResponse.clash_with:type_name -> schulkern.epochs.v1.Clash
+	6,  // 24: schulkern.epochs.v1.GetOfferingInfoResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	3,  // 25: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
+	7,  // 26: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
+	9,  // 27: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
+	11, // 28: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
+	13, // 29: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
+	17, // 30: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
+	4,  // 31: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
+	8,  // 32: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
+	10, // 33: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
+	12, // 34: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
+	16, // 35: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
+	19, // 36: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
+	31, // [31:37] is the sub-list for method output_type
+	25, // [25:31] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_plans_proto_init() }

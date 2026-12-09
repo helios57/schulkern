@@ -18,8 +18,17 @@ describe('search filters', () => {
       kind: ModuleKind.MODULE_KIND_GUIDED_TASKS,
       free: false,
       places: true,
+      epoch: 'e3',
     };
-    expect(setParams(f)).toEqual({ q: 'holz', subject: 'Werken', day: '2', kind: '2', free: '0', places: '1' });
+    expect(setParams(f)).toEqual({
+      q: 'holz',
+      subject: 'Werken',
+      day: '2',
+      kind: '2',
+      free: '0',
+      places: '1',
+      epoch: 'e3',
+    });
     expect(from(setParams(f))).toEqual(f);
     expect(setParams(DEFAULT_FILTERS)).toEqual({});
     expect(filterParams(DEFAULT_FILTERS)['free']).toBeNull();

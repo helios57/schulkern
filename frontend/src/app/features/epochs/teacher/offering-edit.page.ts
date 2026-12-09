@@ -11,6 +11,7 @@ import {
   ProgrammeWeek,
   TeacherOption,
 } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { officeView } from '../../../core/people/office';
@@ -131,6 +132,12 @@ export class OfferingEditPage {
   /** Weekly hours in tenths; 0 until the module is loaded. */
   protected readonly workload = signal(0);
   protected readonly second = signal('');
+  /** A personal offering (slice 2B.4, UJ-14.S13): the student it is for and her name; "" for everyone. */
+  protected readonly personal = signal('');
+  protected readonly personalName = signal('');
+  protected readonly personalQuery = signal('');
+  protected readonly personalFound = signal<readonly StudentOption[]>([]);
+  private searched = 0;
   protected readonly teachers = signal<readonly TeacherOption[]>([]);
   /** The second teacher's choice: every teacher but the one it is for. */
   protected readonly seconds = computed(() => this.teachers().filter((t) => t.userId !== this.teacherId()));
@@ -173,6 +180,11 @@ export class OfferingEditPage {
     this.epochs().filter((e) => e.state !== EpochState.EPOCH_STATE_DONE || e.id === this.epochId()),
   );
   protected readonly epoch = computed(() => this.epochs().find((e) => e.id === this.epochId()));
+  /** The window of the epoch has not opened: a release makes the offering visible, enrolling follows. */
+  protected readonly preWindow = computed(() => {
+    const e = this.epoch();
+    return !!e && e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed;
+  });
   protected readonly released = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED);
   protected readonly studyTime = computed(() => this.module()?.kind === ModuleKind.MODULE_KIND_STUDY_TIME);
   /** The weekly hours to pick: 1, 1,5, 2 and 3, and the module's own when it is another. */
@@ -191,6 +203,7 @@ export class OfferingEditPage {
     );
     if (this.pass().trim()) parts.push(this.i18n.t('modules.offer.more.pass', { n: this.pass().trim() }));
     if (this.group().trim()) parts.push(this.group().trim());
+    if (this.personalName()) parts.push(this.i18n.t('modules.offer.personal.for', { name: this.personalName() }));
     return parts.join(' · ');
   });
   /**
@@ -433,6 +446,28 @@ export class OfferingEditPage {
     this.pass.set(f.passPercent ? String(f.passPercent) : '');
     this.workload.set(f.workloadTenths);
     this.second.set(f.secondTeacherId);
+    this.personal.set(o.personalStudentId);
+    this.personalName.set(o.personalStudentName);
+  }
+
+  /** The person picker: types a name, lists the students that match. */
+  protected async searchPerson(text: string): Promise<void> {
+    this.personalQuery.set(text);
+    const mine = ++this.searched;
+    const found = text.trim() ? await this.api.searchStudents(text) : [];
+    if (mine === this.searched) this.personalFound.set(found);
+  }
+
+  protected personLabel(s: StudentOption): string {
+    return s.className ? `${s.name} · ${s.className}` : s.name;
+  }
+
+  protected pickPerson(s: StudentOption | undefined): void {
+    this.personal.set(s?.studentId ?? '');
+    this.personalName.set(s?.name ?? '');
+    this.personalQuery.set('');
+    this.personalFound.set([]);
+    this.status.set(null);
   }
 
   /**
@@ -518,6 +553,7 @@ export class OfferingEditPage {
       passPercent: this.pass().trim() ? Number(this.pass().trim()) : 0,
       workloadTenths: this.studyTime() ? 0 : this.workload(),
       secondTeacherId: this.second(),
+      personalForStudentId: this.personal(),
     };
   }
 

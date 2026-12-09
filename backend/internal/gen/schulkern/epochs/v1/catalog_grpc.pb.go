@@ -37,6 +37,7 @@ const (
 	CatalogService_SaveWeekProgramme_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
 	CatalogService_ListEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
 	CatalogService_CopyEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
+	CatalogService_SearchStudents_FullMethodName     = "/schulkern.epochs.v1.CatalogService/SearchStudents"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -121,6 +122,9 @@ type CatalogServiceClient interface {
 	// or "target_epoch_id" (not a UUID, no such epoch, or both the same); FAILED_PRECONDITION
 	// "no_offerings" for a source without offerings.
 	CopyEpochOfferings(ctx context.Context, in *CopyEpochOfferingsRequest, opts ...grpc.CallOption) (*CopyEpochOfferingsResponse, error)
+	// The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
+	// contains the text (case does not matter), by name, at most 20; an empty text lists none.
+	SearchStudents(ctx context.Context, in *SearchStudentsRequest, opts ...grpc.CallOption) (*SearchStudentsResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -261,6 +265,16 @@ func (c *catalogServiceClient) CopyEpochOfferings(ctx context.Context, in *CopyE
 	return out, nil
 }
 
+func (c *catalogServiceClient) SearchStudents(ctx context.Context, in *SearchStudentsRequest, opts ...grpc.CallOption) (*SearchStudentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SearchStudentsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SearchStudents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -343,6 +357,9 @@ type CatalogServiceServer interface {
 	// or "target_epoch_id" (not a UUID, no such epoch, or both the same); FAILED_PRECONDITION
 	// "no_offerings" for a source without offerings.
 	CopyEpochOfferings(context.Context, *CopyEpochOfferingsRequest) (*CopyEpochOfferingsResponse, error)
+	// The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
+	// contains the text (case does not matter), by name, at most 20; an empty text lists none.
+	SearchStudents(context.Context, *SearchStudentsRequest) (*SearchStudentsResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -391,6 +408,9 @@ func (UnimplementedCatalogServiceServer) ListEpochOfferings(context.Context, *Li
 }
 func (UnimplementedCatalogServiceServer) CopyEpochOfferings(context.Context, *CopyEpochOfferingsRequest) (*CopyEpochOfferingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CopyEpochOfferings not implemented")
+}
+func (UnimplementedCatalogServiceServer) SearchStudents(context.Context, *SearchStudentsRequest) (*SearchStudentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchStudents not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -647,6 +667,24 @@ func _CatalogService_CopyEpochOfferings_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_SearchStudents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchStudentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SearchStudents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SearchStudents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SearchStudents(ctx, req.(*SearchStudentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -705,6 +743,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CopyEpochOfferings",
 			Handler:    _CatalogService_CopyEpochOfferings_Handler,
+		},
+		{
+			MethodName: "SearchStudents",
+			Handler:    _CatalogService_SearchStudents_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

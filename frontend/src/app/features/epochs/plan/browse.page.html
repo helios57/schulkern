@@ -157,6 +157,28 @@
               <span class="sk-sm sk-muted sk-num" data-e2e="browse.card.places">{{ c.places }}</span>
             </a>
 
+            @if (c.rules.length > 0) {
+              <ul class="sk-br-rules" data-e2e="browse.card.rules">
+                @for (r of c.rules; track $index) {
+                  <li class="sk-br-rule sk-sm" data-e2e="browse.card.rule">
+                    <span skChip [tone]="r.met ? 'ok' : 'warn'" data-e2e="browse.card.rule.state"
+                      ><sk-icon [name]="r.met ? 'check' : 'alert'" />{{
+                        i18n.t(r.met ? 'plan.search.rule.met' : 'plan.search.rule.unmet')
+                      }}</span
+                    >
+                    <span class="sk-strong" data-e2e="browse.card.rule.text">{{ r.text }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            @for (w of c.warns; track $index) {
+              <div class="sk-xs sk-br-clash" data-e2e="browse.card.warn">
+                <sk-icon name="alert" /><span>{{ w }}</span>
+              </div>
+            }
+            @if (c.opensOn) {
+              <div class="sk-sm sk-br-opens" data-e2e="browse.card.opens"><sk-icon name="clock" />{{ c.opensOn }}</div>
+            }
             @if (c.clash) {
               <div class="sk-xs sk-br-clash" data-e2e="browse.card.clash">
                 <sk-icon name="alert" /><span
@@ -215,4 +237,14 @@
 
 @if (removed(); as r) {
   <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />
+}
+
+@if (sheet(); as c) {
+  <sk-enrol-sheet
+    [title]="c.title"
+    [lines]="c.sheetLines"
+    [busy]="busy()"
+    (confirmed)="confirm($event)"
+    (cancelled)="sheet.set(undefined)"
+  />
 }

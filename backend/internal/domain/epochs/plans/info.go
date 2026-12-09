@@ -35,7 +35,8 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 		SELECT o.epoch_id::text, o.module_id::text, m.description, m.completion_criteria, m.learning_goals, m.additional_info,
 		       coalesce((SELECT r.name FROM rooms r WHERE r.room_id = o.room_id), '')
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'`, req.GetOfferingId()).
+		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'
+		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)`, req.GetOfferingId(), student).
 		Scan(&epochID, &moduleID, &out.Description, &out.CompletionCriteria, &out.LearningGoals, &out.AdditionalInfo, &room)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, status.Error(codes.NotFound, "offering")
@@ -49,7 +50,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 		return nil, s.done("finding the epoch", err)
 	}
 	out.Epoch = catalog.EpochProto(e, now)
-	all, err := releasedOfferings(ctx, s.pool, epochID)
+	all, err := releasedOfferings(ctx, s.pool, epochID, student)
 	if err != nil {
 		return nil, s.done("reading the offering", err)
 	}
@@ -79,20 +80,24 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 			continue
 		}
 		if o := byID[en.OfferingId]; o != nil && overlap(o, out.Offering) {
-			out.ClashWith = append(out.ClashWith, &epochsv1.Clash{EnrolmentId: en.Id, Title: title(o)})
+			out.ClashWith = append(out.ClashWith, clashOf(en.Id, o))
 		}
 	}
-	if out.Rules, err = s.rulesFor(ctx, student, moduleID, e, catalog.Day(now)); err != nil {
+	if out.Rules, err = rulesFor(ctx, s.pool, student, moduleID, e, catalog.Day(now)); err != nil {
 		return nil, s.done("evaluating the rules", err)
 	}
+	_, closes := e.Window()
+	out.Warnings = warningsOf(out.Rules, len(out.ClashWith) > 0, !now.Before(closes))
 	return out, nil
 }
 
 // rulesFor lists the rules of the module and whether the student meets each. A grade range is judged
 // by her grade today; a prerequisite is met by a confirmed enrolment in the module in an earlier epoch;
 // *Nur nach Absprache* is never met by itself. No rule blocks an enrolment.
-func (s *Service) rulesFor(ctx context.Context, studentID, moduleID string, e catalog.Epoch, today time.Time) ([]*epochsv1.RuleCheck, error) {
-	rows, err := s.pool.Query(ctx, `
+func rulesFor(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, studentID, moduleID string, e catalog.Epoch, today time.Time) ([]*epochsv1.RuleCheck, error) {
+	rows, err := db.Query(ctx, `
 		SELECT r.kind, coalesce(r.grade_from, 0)::integer, coalesce(r.grade_to, 0)::integer,
 		       coalesce(r.requires_module_id::text, ''), coalesce(q.title, ''), coalesce(q.code, ''),
 		       CASE r.kind

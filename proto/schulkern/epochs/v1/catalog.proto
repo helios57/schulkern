@@ -92,6 +92,26 @@ service CatalogService {
   // or "target_epoch_id" (not a UUID, no such epoch, or both the same); FAILED_PRECONDITION
   // "no_offerings" for a source without offerings.
   rpc CopyEpochOfferings(CopyEpochOfferingsRequest) returns (CopyEpochOfferingsResponse);
+  // The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
+  // contains the text (case does not matter), by name, at most 20; an empty text lists none.
+  rpc SearchStudents(SearchStudentsRequest) returns (SearchStudentsResponse);
+}
+
+message SearchStudentsRequest {
+  string query = 1;
+}
+
+// A student one can name for a personal offering.
+message StudentOption {
+  string student_id = 1;
+  // "Finn Gerber".
+  string name = 2;
+  // The class, "3a"; empty without one.
+  string class_name = 3;
+}
+
+message SearchStudentsResponse {
+  repeated StudentOption students = 1;
 }
 
 message ListEpochOfferingsRequest {

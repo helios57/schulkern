@@ -111,5 +111,6 @@
   "catalog.empty": "Pas encore d’offres dans {epoch}",
   "catalog.empty.text": "Les enseignants proposent leurs modules sous « Mes modules ». Le secrétariat peut créer des offres pour tous ou copier comme brouillons les offres d’une époque précédente.",
   "detail.failed": "L’offre n’a pas pu être chargée.",
-  "detail.facts": "Données de l’offre"
+  "detail.facts": "Données de l’offre",
+  "catalog.personal": "personnelle"
 }

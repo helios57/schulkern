@@ -12,7 +12,9 @@ import { Icon } from '../../../ui/icon';
 import { KINDS, kindName } from '../teacher/labels';
 import { epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
+import { EnrolSheet } from './enrol-sheet';
 import { tenths } from './plan';
+import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
 import { UndoToast } from './undo-toast';
@@ -35,7 +37,7 @@ interface WeekView {
  */
 @Component({
   selector: 'sk-offering-info-page',
-  imports: [Chip, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast],
   templateUrl: './offering-info.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +55,8 @@ export class OfferingInfoPage {
   protected readonly notStudent = signal(false);
   protected readonly error = signal(false);
   protected readonly busy = signal(false);
+  /** The sheet *Trotzdem einschreiben* is open. */
+  protected readonly sheet = signal(false);
   /** The page took the student's own action: the line under the title. */
   protected readonly done = signal<'' | 'enrolled' | 'asked'>('');
   /** The title of the module just removed, for the toast. */
@@ -167,20 +171,21 @@ export class OfferingInfoPage {
     return i ? actionOf(i, this.canPick()) : '';
   });
   protected readonly actionLabel = computed(() => {
-    const a = this.action();
-    const first = this.info()?.clashWith[0]?.title ?? '';
-    switch (a) {
+    switch (this.action()) {
       case 'ask':
         return this.i18n.t('plan.search.act.ask');
-      case 'replace':
-        return this.i18n.t('plan.search.act.replace', { title: first });
-      case 'replaceAsk':
-        return this.i18n.t('plan.search.act.replaceAsk', { title: first });
+      case 'warn':
+        return this.i18n.t('plan.search.act.warn');
       case 'enrol':
         return this.i18n.t('plan.search.act.enrol');
       default:
         return '';
     }
+  });
+  /** The warnings a pick would be saved with, before the tap. */
+  protected readonly warnings = computed(() => {
+    const i = this.info();
+    return i && !i.enrolment ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith) : [];
   });
   /** The status line under the title of the action bar after the student's own action. */
   protected readonly status = computed(() => {
@@ -212,15 +217,21 @@ export class OfferingInfoPage {
     }
   }
 
-  protected async enrol(): Promise<void> {
+  /** The action: a pick without a warning is saved; one with a warning opens the sheet. */
+  protected async enrol(note = ''): Promise<void> {
     const i = this.info();
     if (!i || this.busy() || !this.action()) return;
-    const ask = (i.offering?.fields?.maxParticipants ?? 0) > 0;
+    if (this.action() === 'warn' && !this.sheet()) {
+      this.sheet.set(true);
+      return;
+    }
+    const ask = (i.offering?.fields?.maxParticipants ?? 0) > 0 && i.warnings.length === 0;
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), i.offering!.id, i.clashWith[0]?.enrolmentId ?? '');
-      this.done.set(ask ? 'asked' : 'enrolled');
+      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note);
+      this.done.set(i.warnings.length > 0 ? '' : ask ? 'asked' : 'enrolled');
       this.removed.set('');
     });
+    this.sheet.set(false);
   }
 
   /** *Aus dem Plan entfernen*: removes the enrolment; the toast offers *Rückgängig*. */

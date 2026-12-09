@@ -264,5 +264,12 @@
   "weeks.failed": "Le programme hebdomadaire n'a pas pu être enregistré. Veuillez réessayer.",
   "weeks.loadFailed": "Le programme hebdomadaire n'a pas pu être chargé. Veuillez recharger la page.",
   "offer.weeksDropped.one": "L'époque {epoch} compte {n} semaines : la semaine {week} n'a pas été reprise.",
-  "offer.weeksDropped.many": "L'époque {epoch} compte {n} semaines : les semaines {week} n'ont pas été reprises."
+  "offer.weeksDropped.many": "L'époque {epoch} compte {n} semaines : les semaines {week} n'ont pas été reprises.",
+  "offer.personal": "Offre personnelle",
+  "offer.personal.help": "Seuls cet élève, ses responsables légaux et son coach voient l'offre.",
+  "offer.personal.search": "Chercher une personne",
+  "offer.personal.none": "Pour tous",
+  "offer.personal.clear": "Offrir à tous",
+  "offer.personal.for": "Seulement pour {name}",
+  "offer.preRelease": "L'offre devient visible à la publication ; on peut s'y inscrire dès l'ouverture de la période."
 }

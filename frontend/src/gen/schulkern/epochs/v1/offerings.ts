@@ -105,6 +105,13 @@ export interface OfferingFields {
    */
   ownStart: string;
   ownEnd: string;
+  /**
+   * A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
+   * only for her, her guardians and her coach, its teachers, the office and the school admin
+   * (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
+   * "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
+   */
+  personalForStudentId: string;
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -144,6 +151,12 @@ export interface Offering {
   requested: number;
   /** The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it). */
   subjectColour: number;
+  /**
+   * The student of a personal offering and her name, for the *persönlich* mark (slice 2B.4); empty for
+   * an offering for everyone. Only those who may see the offering get it.
+   */
+  personalStudentId: string;
+  personalStudentName: string;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -229,6 +242,7 @@ function createBaseOfferingFields(): OfferingFields {
     secondTeacherId: "",
     ownStart: "",
     ownEnd: "",
+    personalForStudentId: "",
   };
 }
 
@@ -278,6 +292,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.ownEnd !== "") {
       writer.uint32(122).string(message.ownEnd);
+    }
+    if (message.personalForStudentId !== "") {
+      writer.uint32(130).string(message.personalForStudentId);
     }
     return writer;
   },
@@ -415,6 +432,14 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.ownEnd = reader.string();
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.personalForStudentId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -496,6 +521,11 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         : isSet(object.own_end)
         ? globalThis.String(object.own_end)
         : "",
+      personalForStudentId: isSet(object.personalForStudentId)
+        ? globalThis.String(object.personalForStudentId)
+        : isSet(object.personal_for_student_id)
+        ? globalThis.String(object.personal_for_student_id)
+        : "",
     };
   },
 
@@ -546,6 +576,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.ownEnd !== "") {
       obj.ownEnd = message.ownEnd;
     }
+    if (message.personalForStudentId !== "") {
+      obj.personalForStudentId = message.personalForStudentId;
+    }
     return obj;
   },
 
@@ -569,6 +602,7 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.secondTeacherId = object.secondTeacherId ?? "";
     message.ownStart = object.ownStart ?? "";
     message.ownEnd = object.ownEnd ?? "";
+    message.personalForStudentId = object.personalForStudentId ?? "";
     return message;
   },
 };
@@ -595,6 +629,8 @@ function createBaseOffering(): Offering {
     enrolled: 0,
     requested: 0,
     subjectColour: 0,
+    personalStudentId: "",
+    personalStudentName: "",
   };
 }
 
@@ -662,6 +698,12 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.subjectColour !== 0) {
       writer.uint32(160).int32(message.subjectColour);
+    }
+    if (message.personalStudentId !== "") {
+      writer.uint32(170).string(message.personalStudentId);
+    }
+    if (message.personalStudentName !== "") {
+      writer.uint32(178).string(message.personalStudentName);
     }
     return writer;
   },
@@ -839,6 +881,22 @@ export const Offering: MessageFns<Offering> = {
             message.subjectColour = reader.int32();
             continue;
           }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.personalStudentId = reader.string();
+            continue;
+          }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.personalStudentName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -925,6 +983,16 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.subject_colour)
         ? globalThis.Number(object.subject_colour)
         : 0,
+      personalStudentId: isSet(object.personalStudentId)
+        ? globalThis.String(object.personalStudentId)
+        : isSet(object.personal_student_id)
+        ? globalThis.String(object.personal_student_id)
+        : "",
+      personalStudentName: isSet(object.personalStudentName)
+        ? globalThis.String(object.personalStudentName)
+        : isSet(object.personal_student_name)
+        ? globalThis.String(object.personal_student_name)
+        : "",
     };
   },
 
@@ -990,6 +1058,12 @@ export const Offering: MessageFns<Offering> = {
     if (message.subjectColour !== 0) {
       obj.subjectColour = Math.round(message.subjectColour);
     }
+    if (message.personalStudentId !== "") {
+      obj.personalStudentId = message.personalStudentId;
+    }
+    if (message.personalStudentName !== "") {
+      obj.personalStudentName = message.personalStudentName;
+    }
     return obj;
   },
 
@@ -1022,6 +1096,8 @@ export const Offering: MessageFns<Offering> = {
     message.enrolled = object.enrolled ?? 0;
     message.requested = object.requested ?? 0;
     message.subjectColour = object.subjectColour ?? 0;
+    message.personalStudentId = object.personalStudentId ?? "";
+    message.personalStudentName = object.personalStudentName ?? "";
     return message;
   },
 };

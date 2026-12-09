@@ -17,6 +17,8 @@ export interface Filters {
   free: boolean;
   /** *Noch Plätze frei*. */
   places: boolean;
+  /** The epoch to list (slice 2B.4): empty for the one to plan. */
+  epoch: string;
 }
 
 export const DEFAULT_FILTERS: Filters = {
@@ -26,6 +28,7 @@ export const DEFAULT_FILTERS: Filters = {
   kind: ModuleKind.MODULE_KIND_UNSPECIFIED,
   free: true,
   places: false,
+  epoch: '',
 };
 
 /** The kinds the Art filter offers: the five kinds, as numbers 1–5 in the address. */
@@ -48,6 +51,7 @@ export function parseFilters(get: (key: string) => string | null): Filters {
     kind: KIND_VALUES.includes(kind) ? kind : ModuleKind.MODULE_KIND_UNSPECIFIED,
     free: get('free') !== '0',
     places: get('places') === '1',
+    epoch: get('epoch') ?? '',
   };
 }
 
@@ -60,6 +64,7 @@ export function filterParams(f: Filters): Record<string, string | null> {
     kind: f.kind === ModuleKind.MODULE_KIND_UNSPECIFIED ? null : String(f.kind),
     free: f.free ? null : '0',
     places: f.places ? '1' : null,
+    epoch: f.epoch || null,
   };
 }
 
@@ -83,6 +88,7 @@ export function toRequest(f: Filters): Partial<SearchOfferingsRequest> {
     kind: f.kind,
     onlyFreeWindows: f.free,
     onlyWithPlaces: f.places,
+    epochId: f.epoch,
   };
 }
 

@@ -72,7 +72,10 @@ export function planStateToJSON(object: PlanState): string {
 
 export enum EnrolmentStatus {
   ENROLMENT_STATUS_UNSPECIFIED = 0,
-  /** ENROLMENT_STATUS_PENDING - With a warning, waiting for a decision. */
+  /**
+   * ENROLMENT_STATUS_PENDING - With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
+   * decision (slice 2B.4).
+   */
   ENROLMENT_STATUS_PENDING = 1,
   /** ENROLMENT_STATUS_REQUESTED - A place asked for in a limited offering, until the draw. */
   ENROLMENT_STATUS_REQUESTED = 2,
@@ -173,6 +176,8 @@ export interface Enrolment {
   offeringId: string;
   status: EnrolmentStatus;
   warnings: string[];
+  /** The note of the student on a pending enrolment (slice 2B.4); empty for none. */
+  studentNote: string;
 }
 
 export interface Plan {
@@ -206,6 +211,11 @@ export interface EnrolRequest {
   offeringId: string;
   /** The enrolment this pick replaces; empty for none. */
   replaceEnrolmentId: string;
+  /**
+   * The student's note for the one who decides, at most 500 characters; kept only when the enrolment has
+   * a warning and is saved as PENDING (slice 2B.4; INVALID_ARGUMENT "student_note" when longer).
+   */
+  studentNote: string;
 }
 
 export interface EnrolResponse {
@@ -252,6 +262,10 @@ export interface Clash {
   enrolmentId: string;
   /** The module title with its group: "Holzwerkstatt I · G2". */
   title: string;
+  /** 1 Monday … 5 Friday, and the real times of the choice, "HH:MM" (slice 2B.4). */
+  weekday: number;
+  startsAt: string;
+  endsAt: string;
 }
 
 /**
@@ -259,8 +273,18 @@ export interface Clash {
  * offering itself aside).
  */
 export interface SearchHit {
-  offering: Offering | undefined;
+  offering:
+    | Offering
+    | undefined;
+  /** The choices of the plan whose real times overlap the offering's (touching ends are no clash). */
   clashWith: Clash[];
+  /**
+   * What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH,
+   * WINDOW_CLOSED. With one the enrolment waits for a decision; the page shows them before the tap.
+   */
+  warnings: string[];
+  /** The module's rules evaluated for the student. */
+  rules: RuleCheck[];
 }
 
 export interface SearchOfferingsResponse {
@@ -308,9 +332,13 @@ export interface GetOfferingInfoResponse {
   enrolment:
     | Enrolment
     | undefined;
-  /** The choices of the plan that hold a window of this offering (the offering itself aside). */
+  /** The choices of the plan whose real times overlap this offering's (the offering itself aside). */
   clashWith: Clash[];
-  plan: Plan | undefined;
+  plan:
+    | Plan
+    | undefined;
+  /** What a pick would be saved with, as in SearchHit.warnings (slice 2B.4). */
+  warnings: string[];
 }
 
 function createBaseGridWindow(): GridWindow {
@@ -687,7 +715,7 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
 };
 
 function createBaseEnrolment(): Enrolment {
-  return { id: "", offeringId: "", status: 0, warnings: [] };
+  return { id: "", offeringId: "", status: 0, warnings: [], studentNote: "" };
 }
 
 export const Enrolment: MessageFns<Enrolment> = {
@@ -703,6 +731,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     for (const v of message.warnings) {
       writer.uint32(34).string(v!);
+    }
+    if (message.studentNote !== "") {
+      writer.uint32(42).string(message.studentNote);
     }
     return writer;
   },
@@ -752,6 +783,14 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.warnings.push(reader.string());
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.studentNote = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -774,6 +813,11 @@ export const Enrolment: MessageFns<Enrolment> = {
         : "",
       status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      studentNote: isSet(object.studentNote)
+        ? globalThis.String(object.studentNote)
+        : isSet(object.student_note)
+        ? globalThis.String(object.student_note)
+        : "",
     };
   },
 
@@ -791,6 +835,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.warnings?.length) {
       obj.warnings = message.warnings;
     }
+    if (message.studentNote !== "") {
+      obj.studentNote = message.studentNote;
+    }
     return obj;
   },
 
@@ -803,6 +850,7 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.offeringId = object.offeringId ?? "";
     message.status = object.status ?? 0;
     message.warnings = object.warnings?.map((e) => e) || [];
+    message.studentNote = object.studentNote ?? "";
     return message;
   },
 };
@@ -1180,7 +1228,7 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
 };
 
 function createBaseEnrolRequest(): EnrolRequest {
-  return { idempotencyKey: "", studentId: "", offeringId: "", replaceEnrolmentId: "" };
+  return { idempotencyKey: "", studentId: "", offeringId: "", replaceEnrolmentId: "", studentNote: "" };
 }
 
 export const EnrolRequest: MessageFns<EnrolRequest> = {
@@ -1196,6 +1244,9 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     }
     if (message.replaceEnrolmentId !== "") {
       writer.uint32(34).string(message.replaceEnrolmentId);
+    }
+    if (message.studentNote !== "") {
+      writer.uint32(42).string(message.studentNote);
     }
     return writer;
   },
@@ -1245,6 +1296,14 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
             message.replaceEnrolmentId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.studentNote = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1279,6 +1338,11 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
         : isSet(object.replace_enrolment_id)
         ? globalThis.String(object.replace_enrolment_id)
         : "",
+      studentNote: isSet(object.studentNote)
+        ? globalThis.String(object.studentNote)
+        : isSet(object.student_note)
+        ? globalThis.String(object.student_note)
+        : "",
     };
   },
 
@@ -1296,6 +1360,9 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     if (message.replaceEnrolmentId !== "") {
       obj.replaceEnrolmentId = message.replaceEnrolmentId;
     }
+    if (message.studentNote !== "") {
+      obj.studentNote = message.studentNote;
+    }
     return obj;
   },
 
@@ -1308,6 +1375,7 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
     message.studentId = object.studentId ?? "";
     message.offeringId = object.offeringId ?? "";
     message.replaceEnrolmentId = object.replaceEnrolmentId ?? "";
+    message.studentNote = object.studentNote ?? "";
     return message;
   },
 };
@@ -1807,7 +1875,7 @@ export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
 };
 
 function createBaseClash(): Clash {
-  return { enrolmentId: "", title: "" };
+  return { enrolmentId: "", title: "", weekday: 0, startsAt: "", endsAt: "" };
 }
 
 export const Clash: MessageFns<Clash> = {
@@ -1817,6 +1885,15 @@ export const Clash: MessageFns<Clash> = {
     }
     if (message.title !== "") {
       writer.uint32(18).string(message.title);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(24).int32(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(34).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(42).string(message.endsAt);
     }
     return writer;
   },
@@ -1850,6 +1927,30 @@ export const Clash: MessageFns<Clash> = {
             message.title = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1870,6 +1971,17 @@ export const Clash: MessageFns<Clash> = {
         ? globalThis.String(object.enrolment_id)
         : "",
       title: isSet(object.title) ? globalThis.String(object.title) : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
     };
   },
 
@@ -1881,6 +1993,15 @@ export const Clash: MessageFns<Clash> = {
     if (message.title !== "") {
       obj.title = message.title;
     }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
     return obj;
   },
 
@@ -1891,12 +2012,15 @@ export const Clash: MessageFns<Clash> = {
     const message = createBaseClash();
     message.enrolmentId = object.enrolmentId ?? "";
     message.title = object.title ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
     return message;
   },
 };
 
 function createBaseSearchHit(): SearchHit {
-  return { offering: undefined, clashWith: [] };
+  return { offering: undefined, clashWith: [], warnings: [], rules: [] };
 }
 
 export const SearchHit: MessageFns<SearchHit> = {
@@ -1906,6 +2030,12 @@ export const SearchHit: MessageFns<SearchHit> = {
     }
     for (const v of message.clashWith) {
       Clash.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(26).string(v!);
+    }
+    for (const v of message.rules) {
+      RuleCheck.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1939,6 +2069,22 @@ export const SearchHit: MessageFns<SearchHit> = {
             message.clashWith.push(Clash.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.rules.push(RuleCheck.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1959,6 +2105,8 @@ export const SearchHit: MessageFns<SearchHit> = {
         : globalThis.Array.isArray(object?.clash_with)
         ? object.clash_with.map((e: any) => Clash.fromJSON(e))
         : [],
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => RuleCheck.fromJSON(e)) : [],
     };
   },
 
@@ -1969,6 +2117,12 @@ export const SearchHit: MessageFns<SearchHit> = {
     }
     if (message.clashWith?.length) {
       obj.clashWith = message.clashWith.map((e) => Clash.toJSON(e));
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => RuleCheck.toJSON(e));
     }
     return obj;
   },
@@ -1982,6 +2136,8 @@ export const SearchHit: MessageFns<SearchHit> = {
       ? Offering.fromPartial(object.offering)
       : undefined;
     message.clashWith = object.clashWith?.map((e) => Clash.fromPartial(e)) || [];
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.rules = object.rules?.map((e) => RuleCheck.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2312,6 +2468,7 @@ function createBaseGetOfferingInfoResponse(): GetOfferingInfoResponse {
     enrolment: undefined,
     clashWith: [],
     plan: undefined,
+    warnings: [],
   };
 }
 
@@ -2349,6 +2506,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     }
     if (message.plan !== undefined) {
       Plan.encode(message.plan, writer.uint32(90).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(98).string(v!);
     }
     return writer;
   },
@@ -2454,6 +2614,14 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
             message.plan = Plan.decode(reader, reader.uint32());
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2495,6 +2663,7 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
         ? object.clash_with.map((e: any) => Clash.fromJSON(e))
         : [],
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
     };
   },
 
@@ -2533,6 +2702,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     if (message.plan !== undefined) {
       obj.plan = Plan.toJSON(message.plan);
     }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
     return obj;
   },
 
@@ -2556,6 +2728,7 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
       : undefined;
     message.clashWith = object.clashWith?.map((e) => Clash.fromPartial(e)) || [];
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
     return message;
   },
 };

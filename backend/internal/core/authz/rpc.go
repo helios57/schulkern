@@ -115,6 +115,8 @@ var rpcRules = map[string]Action{
 	// year", the school admin alone (PROTO-CONTRACTS §5).
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": ActionModulesRead,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
+	// The person picker of a personal offering (slice 2B.4): the people who write offerings.
+	"/schulkern.epochs.v1.CatalogService/SearchStudents": ActionModulesRead,
 	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan.
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/GetPlan":         ActionPlanBuild,

@@ -74,6 +74,8 @@ const (
 	KindTeacherAdded      = "epochs.teacher_added"
 	KindTeacherRemoved    = "epochs.teacher_removed"
 	KindOfferingCancelled = "epochs.offering_cancelled"
+	// A personal offering was released (slice 2B.4; UJ-14.S13): its student, her guardians and her coach.
+	KindPersonalOffering = "epochs.personal_offering"
 	// The office made offerings for a teacher (slice 2A.7; one notice per run): related the epoch,
 	// after the number of offerings; for a copy before the source epoch's number.
 	KindOfferingsCreated = "epochs.offerings_created"
@@ -152,8 +154,18 @@ const selectOfferings = `
 	       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $1::uuid),
 	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0), o.override_reason IS NOT NULL,
 	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
-	       coalesce(s.name, ''), m.kind, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), '')
+	       coalesce(s.name, ''), m.kind, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
+	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
+	       -- the circle of a personal offering: the student, her guardians and her coach (a guardian link that has
+	       -- an end is over; the coach is the one of her latest enrolment)
+	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
+	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period))
+	         OR (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id) FROM student_enrollments se
+	             JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = ps.student_id
+	             ORDER BY lower(se.active_period) DESC LIMIT 1) = $1::uuid)
 	FROM module_offerings o
+	LEFT JOIN students ps ON ps.student_id = o.personal_for_student_id
 	JOIN modules m ON m.module_id = o.module_id
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	JOIN epochs e ON e.epoch_id = o.epoch_id
@@ -166,10 +178,16 @@ type row struct {
 	offering *epochsv1.Offering
 	status   string
 	teaches  bool
+	// circle: the caller is the student of a personal offering, a guardian or her coach.
+	circle bool
 }
 
-// visible: a draft only for its teachers and the office.
+// visible: a draft only for its teachers and the office; a personal offering only for them and the
+// circle of its student (slice 2B.4, UJ-14.E11).
 func (r row) visible(p session.Principal) bool {
+	if r.offering.PersonalStudentId != "" && !r.circle && !r.teaches && !office(p) {
+		return false
+	}
 	return r.status != Draft || r.teaches || office(p)
 }
 
@@ -186,7 +204,8 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 		if err := cr.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &f.EpochId, &o.EpochNumber,
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
-			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd); err != nil {
+			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
+			&o.PersonalStudentId, &o.PersonalStudentName, &r.circle); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -194,6 +213,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 		f.NoFixedTime = f.Weekday == 0
 		o.Status = statuses[r.status]
 		o.Editable = r.teaches || p.Roles.Has(authz.RoleSchoolAdmin)
+		f.PersonalForStudentId = o.PersonalStudentId
 		r.offering = o
 		return r, nil
 	})
@@ -284,6 +304,8 @@ type fields struct {
 	second               string
 	// ownStart and ownEnd are the own start and end time ("HH:MM", both or none) instead of windows.
 	ownStart, ownEnd string
+	// personal is the student a personal offering is for ("" for everyone).
+	personal string
 }
 
 // check checks the fields of the form against the school's epochs, time windows, rooms and teachers,
@@ -291,7 +313,7 @@ type fields struct {
 func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.OfferingFields) (fields, error) {
 	f := fields{epoch: in.GetEpochId(), room: in.GetRoomId(), max: int(in.GetMaxParticipants()), min: int(in.GetMinParticipants()),
 		group: strings.TrimSpace(in.GetGroupLabel()), topic: strings.TrimSpace(in.GetTopic()), pass: int(in.GetPassPercent()),
-		second: in.GetSecondTeacherId()}
+		second: in.GetSecondTeacherId(), personal: in.GetPersonalForStudentId()}
 	tenths := int(in.GetWorkloadTenths())
 	if !in.GetNoFixedTime() {
 		f.weekday, f.first, f.last = int(in.GetWeekday()), int(in.GetFirstWindow()), int(in.GetLastWindow())
@@ -326,6 +348,8 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 		return f, status.Error(codes.InvalidArgument, "workload")
 	case f.second != "" && !isUUID(f.second):
 		return f, status.Error(codes.InvalidArgument, "second_teacher")
+	case f.personal != "" && !isUUID(f.personal):
+		return f, status.Error(codes.InvalidArgument, "personal_for_student_id")
 	}
 	// The module's weekly hours stand for none given; STUDY_TIME has none.
 	var studyTime bool
@@ -342,13 +366,14 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 	}
 	// The epoch and the room exist; every window from first to last is a module window of that day
 	// (not a fixed block).
-	var epoch, room, windows, teacher bool
+	var epoch, room, windows, teacher, student bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM epochs WHERE epoch_id = $1::uuid),
 		       $2 = '' OR EXISTS (SELECT 1 FROM rooms WHERE room_id::text = $2),
 		       $4 = 0 OR (SELECT count(*) FROM time_windows WHERE weekday = $3 AND position BETWEEN $4 AND $5 AND kind = 'MODULE') = $5 - $4 + 1,
-		       $6 = '' OR EXISTS (SELECT 1 FROM users WHERE user_id::text = $6 AND roles & $7 <> 0)`,
-		f.epoch, f.room, f.weekday, f.first, f.last, f.second, int32(authz.RoleTeacher)).Scan(&epoch, &room, &windows, &teacher); err != nil {
+		       $6 = '' OR EXISTS (SELECT 1 FROM users WHERE user_id::text = $6 AND roles & $7 <> 0),
+		       $8 = '' OR EXISTS (SELECT 1 FROM students WHERE student_id::text = $8)`,
+		f.epoch, f.room, f.weekday, f.first, f.last, f.second, int32(authz.RoleTeacher), f.personal).Scan(&epoch, &room, &windows, &teacher, &student); err != nil {
 		return f, err
 	}
 	switch {
@@ -360,6 +385,8 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 		return f, status.Error(codes.InvalidArgument, "room")
 	case !teacher:
 		return f, status.Error(codes.InvalidArgument, "second_teacher")
+	case !student:
+		return f, status.Error(codes.InvalidArgument, "personal_for_student_id")
 	}
 	return f, nil
 }
@@ -420,16 +447,34 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 }
 
 // changed writes the live event of an offering: a draft to its teachers and the office, a released
-// or cancelled one to everyone.
+// or cancelled one to everyone. A personal offering reaches only its teachers, the office and, once
+// released, the circle of its student: she, her guardians and her coach (UJ-14.E11).
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering) error {
 	// A message of three strings always marshals.
 	payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: o.Id, ModuleId: o.ModuleId, EpochId: o.Fields.EpochId})
 	scopes := []string{events.ScopeSchool}
-	if o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT {
-		if err := tx.QueryRow(ctx, `
-			SELECT $2::text || array_agg($3::text || user_id::text ORDER BY user_id) FROM module_offering_teachers WHERE offering_id = $1::uuid`,
-			o.Id, events.ScopeOffice, events.UserScope("")).Scan(&scopes); err != nil {
+	draft := o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT
+	if draft || o.PersonalStudentId != "" {
+		rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, o.Id)
+		if err != nil {
 			return err
+		}
+		users, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		if !draft {
+			circle, err := CircleOf(ctx, tx, o.PersonalStudentId)
+			if err != nil {
+				return err
+			}
+			users = append(users, circle...)
+		}
+		scopes = []string{events.ScopeOffice}
+		for _, u := range users {
+			if !slices.Contains(scopes, events.UserScope(u)) {
+				scopes = append(scopes, events.UserScope(u))
+			}
 		}
 	}
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: o.Id, RowVersion: o.RowVersion, Payload: payload})
@@ -484,13 +529,14 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		if err := tx.QueryRow(ctx, `
 			WITH o AS (
 			    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
-			                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at)
-			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time)
+			                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at,
+			                                  personal_for_student_id)
+			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid)
 			    RETURNING offering_id)
 			INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 			RETURNING offering_id::text`,
 			req.GetModuleId(), f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd)).Scan(&id); err != nil {
+			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal)).Scan(&id); err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, id, "", f.second); err != nil {
@@ -569,14 +615,18 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if r.status != Draft && f.epoch != r.offering.Fields.EpochId {
 			return status.Error(codes.FailedPrecondition, "epoch_fixed")
 		}
+		// Who a personal offering is for is fixed once it is released.
+		if r.status != Draft && f.personal != r.offering.PersonalStudentId {
+			return status.Error(codes.FailedPrecondition, "personal_fixed")
+		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
 			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
-			       starts_at = $14::time, ends_at = $15::time
+			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid
 			WHERE offering_id = $1::uuid`,
 			r.offering.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
-			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd)); err != nil {
+			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal)); err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, r.offering.Id, r.offering.Fields.SecondTeacherId, f.second); err != nil {
@@ -657,12 +707,36 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 			return err
 		}
 		out.Offering = r.offering
+		if err := tellCircle(ctx, tx, p, now, r.offering); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, r.offering)
 	})
 	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("releasing an offering", err)
 	}
 	return out, nil
+}
+
+// tellCircle tells the circle of a personal offering that it is released: its student, her guardians and
+// her coach, nobody else (PROFILES §3, "Personal offering released"). The text names the module, not
+// the child.
+func tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering) error {
+	if o.PersonalStudentId == "" {
+		return nil
+	}
+	circle, err := CircleOf(ctx, tx, o.PersonalStudentId)
+	if err != nil {
+		return err
+	}
+	b := notify.NewBatch(p.UserID, now)
+	for _, u := range circle {
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindPersonalOffering, SubjectKind: notify.SubjectAccount, SubjectID: u,
+			RelatedID: o.Id, Params: notify.Params{After: o.ModuleTitle}}, u); err != nil {
+			return err
+		}
+	}
+	return b.Close(ctx, tx)
 }
 
 // errHeld ends the transaction of a release that a warning held back: nothing is written.
@@ -822,9 +896,11 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	var id string
 	err := tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
-		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at)
+		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at,
+		                              personal_for_student_id)
 		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id, o.workload_ws,
-		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at
+		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at,
+		       o.personal_for_student_id
 		FROM module_offerings o, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)
@@ -1073,7 +1149,65 @@ func Renderers() map[string]notify.Renderer {
 		KindTeacherAdded:      text(i18n.NoticeTeacherAdded),
 		KindTeacherRemoved:    text(i18n.NoticeTeacherRemoved),
 		KindOfferingCancelled: text(i18n.NoticeOfferingCancelled),
-		KindOfferingsCreated:  count(i18n.NoticeOfferingCreated, i18n.NoticeOfferingsCreated),
-		KindOfferingsCopied:   count(i18n.NoticeOfferingCopied, i18n.NoticeOfferingsCopied),
+		KindPersonalOffering: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
+				What: i18n.T(l, i18n.NoticePersonalOffering, map[string]string{"module": v.Params.After}), Link: "/plan"}
+		}},
+		KindOfferingsCreated: count(i18n.NoticeOfferingCreated, i18n.NoticeOfferingsCreated),
+		KindOfferingsCopied:  count(i18n.NoticeOfferingCopied, i18n.NoticeOfferingsCopied),
 	}
+}
+
+// CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's (the class
+// teacher when she has none), for the notice and the live event of a personal offering. Links and
+// enrolments that have an end are over.
+func CircleOf(ctx context.Context, db querier, studentID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT DISTINCT u FROM (
+		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
+		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+		            WHERE sg.student_id = $1::uuid AND upper_inf(sg.valid_period)
+		    UNION ALL SELECT (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
+		            JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid
+		            ORDER BY lower(se.active_period) DESC LIMIT 1)) x
+		WHERE u IS NOT NULL ORDER BY u`, studentID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// searchStudentsLimit is the most students the person picker lists.
+const searchStudentsLimit = 20
+
+// SearchStudents lists the students enrolled today whose name contains the text, for the person picker
+// of a personal offering (slice 2B.4, UJ-14.S13).
+func (s *Service) SearchStudents(ctx context.Context, req *epochsv1.SearchStudentsRequest) (*epochsv1.SearchStudentsResponse, error) {
+	if _, err := principal(ctx); err != nil {
+		return nil, err
+	}
+	out := &epochsv1.SearchStudentsResponse{}
+	query := strings.TrimSpace(req.GetQuery())
+	if query == "" {
+		return out, nil
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, '')
+		FROM students st
+		JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $1::date
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		WHERE position(lower($2) IN lower(st.first_name || ' ' || st.last_name)) > 0
+		ORDER BY st.last_name, st.first_name, st.student_id LIMIT $3`,
+		catalog.Day(s.clock.Now()).Format(time.DateOnly), query, searchStudentsLimit)
+	if err != nil {
+		return nil, s.done("searching the students", err)
+	}
+	out.Students, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.StudentOption, error) {
+		var o epochsv1.StudentOption
+		return &o, r.Scan(&o.StudentId, &o.Name, &o.ClassName)
+	})
+	if err != nil {
+		return nil, s.done("searching the students", err)
+	}
+	return out, nil
 }

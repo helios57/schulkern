@@ -235,6 +235,7 @@ export async function enrolAll(page: Page, server: Server, offeringIds: readonly
           studentId: '',
           offeringId,
           replaceEnrolmentId: '',
+          studentNote: '',
         }),
       );
     }

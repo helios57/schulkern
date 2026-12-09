@@ -16,6 +16,8 @@ export interface Cell {
   /** The offering the plan holds here, also when it starts in an earlier window. */
   chosen: Offering | undefined;
   enrolment: Enrolment | undefined;
+  /** Every choice of the plan that holds this window: more than one is a double booking (UJ-15.E14). */
+  held: readonly { offering: Offering; enrolment: Enrolment }[];
   /** The choice started in an earlier window and covers this one. */
   covered: boolean;
 }
@@ -49,7 +51,7 @@ export class PlanModel {
     return this.grid.windows
       .filter((w) => w.weekday === weekday)
       .map((window) => {
-        const hit = active.find(
+        const held = active.filter(
           (a) =>
             a.offering.fields?.weekday === weekday &&
             (a.offering.fields?.firstWindow ?? 0) <= window.position &&
@@ -60,11 +62,20 @@ export class PlanModel {
           options: this.grid.offerings.filter(
             (o) => o.fields?.weekday === weekday && o.fields.firstWindow === window.position,
           ),
-          chosen: hit?.offering,
-          enrolment: hit?.enrolment,
-          covered: !!hit && (hit.offering.fields?.firstWindow ?? 0) < window.position,
+          chosen: held[0]?.offering,
+          enrolment: held[0]?.enrolment,
+          held,
+          covered: held.length > 0 && held.every((h) => (h.offering.fields?.firstWindow ?? 0) < window.position),
         };
       });
+  }
+
+  /** The choices of the plan without a fixed time (*Ohne feste Zeit*). */
+  get noFixedTime(): { offering: Offering; enrolment: Enrolment }[] {
+    return this.plan.enrolments.flatMap((e) => {
+      const offering = this.byId.get(e.offeringId);
+      return offering && offering.fields?.weekday === 0 ? [{ offering, enrolment: e }] : [];
+    });
   }
 
   /** "4/5": the windows of the day that hold a choice, of all its module windows. */

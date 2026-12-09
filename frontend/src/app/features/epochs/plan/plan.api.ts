@@ -78,13 +78,19 @@ export class PlanApi {
     );
   }
 
-  enrol(idempotencyKey: string, offeringId: string, replaceEnrolmentId: string): Promise<EnrolResponse> {
+  enrol(
+    idempotencyKey: string,
+    offeringId: string,
+    replaceEnrolmentId: string,
+    studentNote = '',
+  ): Promise<EnrolResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.enrol, {
         idempotencyKey,
         studentId: '',
         offeringId,
         replaceEnrolmentId,
+        studentNote,
       }),
     );
   }

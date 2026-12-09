@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n';
 import { inject } from '@angular/core';
+import { peopleDictionary } from '../../../core/people/people.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { planDictionary } from './plan.i18n';
 import { PlanApi } from './plan.api';
@@ -18,6 +19,7 @@ export const planRoutes: Routes = [
     resolve: {
       texts: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
+      people: () => inject(I18n).register('people', peopleDictionary),
     },
     children: [
       { path: '', loadComponent: () => import('./planner.page').then((m) => m.PlannerPage) },

@@ -12,7 +12,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
+	"unicode/utf8"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -166,7 +168,7 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	}); err != nil {
 		return nil, s.done("listing the windows", err)
 	}
-	if out.Offerings, err = releasedOfferings(ctx, s.pool, e.ID); err != nil {
+	if out.Offerings, err = releasedOfferings(ctx, s.pool, e.ID, student); err != nil {
 		return nil, s.done("listing the offerings", err)
 	}
 	return out, nil
@@ -176,7 +178,7 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 // subject and colour and the confirmed and requested students (the offerings every student may see).
 func releasedOfferings(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}, epochID string) ([]*epochsv1.Offering, error) {
+}, epochID, studentID string) ([]*epochsv1.Offering, error) {
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, o.module_id::text, m.title, m.code, e.number,
 		       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
@@ -198,7 +200,8 @@ func releasedOfferings(ctx context.Context, db interface {
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
 		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED'
-		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, epochID)
+		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
+		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, epochID, studentID)
 	if err != nil {
 		return nil, err
 	}
@@ -262,7 +265,7 @@ func planOf(ctx context.Context, db interface {
 	}
 	plan.State = planStates[state]
 	rows, err := db.Query(ctx, `
-		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce((o.workload_ws * 10)::integer, 0)
+		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0)
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
 		ORDER BY en.created_at, en.enrolment_id`, plan.Id)
@@ -274,7 +277,7 @@ func planOf(ctx context.Context, db interface {
 		var en epochsv1.Enrolment
 		var st string
 		var ws int
-		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &ws); err != nil {
+		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
@@ -345,29 +348,40 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 	})
 }
 
-// held is an enrolment of the plan as far as the windows are concerned.
-type held struct {
-	id                  string
-	weekday, first, end int
+// choice is an active enrolment of the plan with the real times of its offering.
+type choice struct {
+	id, offeringID, status string
+	weekday, first, last   int
+	starts, ends           string
 }
 
-func (h held) overlaps(weekday, first, last int) bool {
-	return h.weekday != 0 && h.weekday == weekday && h.first <= last && first <= h.end
+// takes tells whether two choices overlap in real time: the same weekday and each starts before the
+// other ends (touching ends are no clash); an offering without a fixed time never clashes.
+func (c choice) takes(o choice) bool {
+	return c.weekday != 0 && c.weekday == o.weekday && c.starts != "" && o.starts != "" && c.starts < o.ends && o.starts < c.ends
 }
 
-// openWindow checks that now lies inside the enrolment window of the epoch.
-func openWindow(e catalog.Epoch, now time.Time) error {
+// choiceSQL reads the offering of an enrolment with its real times (a window's, or its own).
+const choiceSQL = `
+	SELECT en.enrolment_id::text, en.offering_id::text, en.status, coalesce(o.weekday, 0), coalesce(o.first_window, 0),
+	       coalesce(o.last_window, 0), coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''),
+	       coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
+	FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
+	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
+	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window`
+
+// openWindow checks that the enrolment window of the epoch has opened; a pick after it closed is
+// saved with the warning WINDOW_CLOSED (slice 2B.4) and reports true.
+func openWindow(e catalog.Epoch, now time.Time) (closed bool, err error) {
 	opens, closes := e.Window()
-	switch {
-	case now.Before(opens):
-		return status.Error(codes.FailedPrecondition, "window_not_open")
-	case !now.Before(closes):
-		return status.Error(codes.FailedPrecondition, "window_closed")
+	if now.Before(opens) {
+		return false, status.Error(codes.FailedPrecondition, "window_not_open")
 	}
-	return nil
+	return !now.Before(closes), nil
 }
 
-// Enrol picks an offering for the student.
+// Enrol picks an offering for the student. With a warning the enrolment is saved as PENDING with the
+// optional note (slice 2B.4); an offering the student may not see does not exist for her.
 func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epochsv1.EnrolResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -379,19 +393,25 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 	if req.GetReplaceEnrolmentId() != "" && !isUUID(req.GetReplaceEnrolmentId()) {
 		return nil, status.Error(codes.InvalidArgument, "replace_enrolment_id")
 	}
+	note := strings.TrimSpace(req.GetStudentNote())
+	if utf8.RuneCountInString(note) > MaxNote {
+		return nil, status.Error(codes.InvalidArgument, "student_note")
+	}
 	out := &epochsv1.EnrolResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Enrol", out, func(tx pgx.Tx, now time.Time) error {
 		student, err := studentOf(ctx, tx, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
-		// An offering the student may not see does not exist for her: a draft, a cancelled one.
-		var epochID string
-		var weekday, first, last, max int
+		// An offering the student may not see does not exist for her: a draft, a cancelled one, a
+		// personal one of another student.
+		var epochID, moduleID string
+		var max int
 		err = tx.QueryRow(ctx, `
-			SELECT epoch_id::text, coalesce(weekday, 0), coalesce(first_window, 0), coalesce(last_window, 0), coalesce(max_participants, 0)
-			FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'`, req.GetOfferingId()).
-			Scan(&epochID, &weekday, &first, &last, &max)
+			SELECT epoch_id::text, module_id::text, coalesce(max_participants, 0)
+			FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
+			  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid)`, req.GetOfferingId(), student).
+			Scan(&epochID, &moduleID, &max)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "offering")
 		}
@@ -402,7 +422,8 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if err != nil {
 			return err
 		}
-		if err := openWindow(e, now); err != nil {
+		closed, err := openWindow(e, now)
+		if err != nil {
 			return err
 		}
 		lo, hi, err := newBand(ctx, tx, student)
@@ -417,22 +438,25 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			RETURNING plan_id::text`, student, epochID, lo, hi, now).Scan(&planID); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `
-			SELECT en.enrolment_id::text, en.offering_id::text, coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0)
-			FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
-			WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`, planID)
+		rows, err := tx.Query(ctx, choiceSQL+` WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`, planID)
 		if err != nil {
 			return err
 		}
-		type mine struct {
-			held
-			offeringID string
-		}
-		active, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (m mine, err error) {
-			err = r.Scan(&m.id, &m.offeringID, &m.weekday, &m.first, &m.end)
-			return m, err
+		active, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
+			err = r.Scan(&c.id, &c.offeringID, &c.status, &c.weekday, &c.first, &c.last, &c.starts, &c.ends)
+			return c, err
 		})
 		if err != nil {
+			return err
+		}
+		var me choice
+		if err := tx.QueryRow(ctx, `
+			SELECT coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
+			       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
+			FROM module_offerings o
+			LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
+			LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+			WHERE o.offering_id = $1::uuid`, req.GetOfferingId()).Scan(&me.weekday, &me.first, &me.last, &me.starts, &me.ends); err != nil {
 			return err
 		}
 		remove := map[string]bool{}
@@ -441,7 +465,14 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			switch {
 			case m.offeringID == req.GetOfferingId():
 				// Picked already: the same answer again.
-				out.Enrolment = &epochsv1.Enrolment{Id: m.id, OfferingId: m.offeringID}
+				if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
+					return err
+				}
+				for _, en := range out.Plan.Enrolments {
+					if en.Id == m.id {
+						out.Enrolment = en
+					}
+				}
 				return nil
 			case m.id == req.GetReplaceEnrolmentId():
 				remove[m.id], replaced = true, true
@@ -450,17 +481,27 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if !replaced {
 			return status.Error(codes.NotFound, "enrolment")
 		}
-		// A choice that stood alone in a second window this offering now covers goes with it.
+		// A choice that stood alone in a second window this two-window offering now covers goes with it
+		// (UJ-15.S3); any other overlap is the warning CLASH.
+		clash := false
 		for _, m := range active {
-			if remove[m.id] || !m.overlaps(weekday, first, last) {
+			if remove[m.id] || !m.takes(me) {
 				continue
 			}
-			if last > first && m.first > first && m.end <= last {
+			if me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
 				remove[m.id] = true
 				continue
 			}
-			return status.Error(codes.FailedPrecondition, "slot_taken")
+			if m.status != Pending && m.status != Requested && m.status != Confirmed {
+				continue
+			}
+			clash = true
 		}
+		rules, err := rulesFor(ctx, tx, student, moduleID, e, catalog.Day(now))
+		if err != nil {
+			return err
+		}
+		warnings := warningsOf(rules, clash, closed)
 		for id := range remove {
 			if _, err := tx.Exec(ctx, `
 				UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
@@ -468,22 +509,28 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 				return err
 			}
 		}
-		state := Confirmed
-		if max > 0 {
-			state = Requested
+		state := stateOfPick(warnings, max)
+		if state != Pending {
+			note = ""
 		}
-		var id string
-		if err := tx.QueryRow(ctx, `
-			INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $4)
-			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = '{}', cancelled_at = NULL,
-			       cancel_reason = NULL, updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1
-			RETURNING enrolment_id::text`, planID, req.GetOfferingId(), state, now).Scan(&id); err != nil {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), $6, $6)
+			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings,
+			       student_note = EXCLUDED.student_note, cancelled_at = NULL, cancel_reason = NULL,
+			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
+			planID, req.GetOfferingId(), state, append([]string{}, warnings...), note, now); err != nil {
 			return err
 		}
-		out.Enrolment = &epochsv1.Enrolment{Id: id, OfferingId: req.GetOfferingId(), Status: enrolmentStatuses[state]}
-		out.Plan, err = planOf(ctx, tx, student, epochID)
-		return err
+		if out.Plan, err = planOf(ctx, tx, student, epochID); err != nil {
+			return err
+		}
+		for _, en := range out.Plan.Enrolments {
+			if en.OfferingId == req.GetOfferingId() {
+				out.Enrolment = en
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, s.done("enrolling", err)
@@ -506,11 +553,11 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
-		var epochID string
+		var epochID, state string
 		err = tx.QueryRow(ctx, `
-			SELECT pl.epoch_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			SELECT pl.epoch_id::text, en.status FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
-			req.GetEnrolmentId(), student).Scan(&epochID)
+			req.GetEnrolmentId(), student).Scan(&epochID, &state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
 		}
@@ -521,8 +568,16 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
-		if err := openWindow(e, now); err != nil {
-			return err
+		// A pending enrolment holds no place: the student takes it back at any time. Any other
+		// removal needs the open window.
+		if state != Pending {
+			closed, err := openWindow(e, now)
+			if err != nil {
+				return err
+			}
+			if closed {
+				return status.Error(codes.FailedPrecondition, "window_closed")
+			}
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,

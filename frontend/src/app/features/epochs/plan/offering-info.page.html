@@ -172,6 +172,17 @@
         @if (status()) {
           <div class="sk-sm" role="status" data-e2e="info.status">{{ status() }}</div>
         }
+        @if (warnings().length > 0) {
+          <div class="sk-banner" data-e2e="info.warnings">
+            <sk-icon name="alert" />
+            <div class="sk-vstack sk-vstack--tight">
+              <span class="sk-strong">{{ i18n.t('plan.warn.title') }}</span>
+              @for (w of warnings(); track $index) {
+                <span class="sk-sm" data-e2e="info.warning">{{ w }}</span>
+              }
+            </div>
+          </div>
+        }
         @if (action()) {
           <button
             type="button"
@@ -202,4 +213,14 @@
   @if (removed()) {
     <sk-undo-toast [title]="removed()" [busy]="busy()" (undone)="undo()" />
   }
+}
+
+@if (sheet()) {
+  <sk-enrol-sheet
+    [title]="title()"
+    [lines]="warnings()"
+    [busy]="busy()"
+    (confirmed)="enrol($event)"
+    (cancelled)="sheet.set(false)"
+  />
 }

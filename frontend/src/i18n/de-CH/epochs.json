@@ -111,5 +111,6 @@
   "catalog.empty": "Noch keine Angebote in {epoch}",
   "catalog.empty.text": "Lehrpersonen bieten ihre Module unter «Meine Module» an. Das Büro kann Angebote für alle erstellen oder die Angebote einer früheren Epoche als Entwürfe kopieren.",
   "detail.failed": "Das Angebot konnte nicht geladen werden.",
-  "detail.facts": "Angaben zum Angebot"
+  "detail.facts": "Angaben zum Angebot",
+  "catalog.personal": "persönlich"
 }

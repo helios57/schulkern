@@ -418,6 +418,52 @@
                 }
               </select>
             </sk-field>
+            @if (personal()) {
+              <div class="sk-field" data-e2e="offeringEdit.personal">
+                <span class="sk-label">{{ i18n.t('modules.offer.personal') }}</span>
+                <div class="sk-row">
+                  <span class="sk-strong" data-e2e="offeringEdit.personal.name">{{
+                    i18n.t('modules.offer.personal.for', { name: personalName() })
+                  }}</span>
+                  @if (!released()) {
+                    <button
+                      type="button"
+                      class="sk-btn sk-btn--ghost"
+                      (click)="pickPerson(undefined)"
+                      data-e2e="offeringEdit.personal.clear"
+                    >
+                      {{ i18n.t('modules.offer.personal.clear') }}
+                    </button>
+                  }
+                </div>
+              </div>
+            } @else {
+              <sk-field [label]="i18n.t('modules.offer.personal')" [help]="i18n.t('modules.offer.personal.help')">
+                <input
+                  skInput
+                  type="search"
+                  autocomplete="off"
+                  [placeholder]="i18n.t('modules.offer.personal.search')"
+                  [value]="personalQuery()"
+                  (input)="searchPerson(value($event))"
+                  data-e2e="offeringEdit.personal.search"
+                />
+              </sk-field>
+              <ul class="sk-br-rules" data-e2e="offeringEdit.personal.found">
+                @for (s of personalFound(); track s.studentId) {
+                  <li>
+                    <button
+                      type="button"
+                      class="sk-btn sk-btn--soft sk-btn--block"
+                      (click)="pickPerson(s)"
+                      data-e2e="offeringEdit.personal.option"
+                    >
+                      {{ personLabel(s) }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
             <sk-field [label]="i18n.t('modules.offer.group')" [help]="i18n.t('modules.offer.group.help')">
               <input
                 skInput
@@ -463,6 +509,9 @@
       </div>
     }
 
+    @if (preWindow() && !released()) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="offeringEdit.preRelease">{{ i18n.t('modules.offer.preRelease') }}</p>
+    }
     <div class="sk-vstack sk-vstack--tight">
       <div class="sk-actions">
         @if (released()) {
