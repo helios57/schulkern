@@ -12,6 +12,24 @@ export function linkIn(message: Message): string {
   return link![0];
 }
 
+/**
+ * Signs a guardian or student in for real on the page's browser context, through the two endpoints the
+ * login pages call (POST /auth/magic-link, then the mailed link's POST /auth/magic-link/confirm), without
+ * drawing the pages. For a journey that needs many sessions and does not test the login screens.
+ * Staff are not signed in this way: they need their second factor (signIn).
+ */
+export async function signInByLink(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
+  const before = (await mail.to(email)).length;
+  const asked = await page.request.post('/auth/magic-link', { data: { email } });
+  expect(asked.ok(), `the link for ${email} is sent`).toBe(true);
+  await server.quiesce();
+  const mails = await mail.to(email);
+  expect(mails, 'one new sign-in link').toHaveLength(before + 1);
+  const token = new URL(linkIn(mails[0]!)).hash.slice(1);
+  const confirmed = await page.request.post('/auth/magic-link/confirm', { data: { token } });
+  expect(confirmed.ok(), `the link of ${email} signs in`).toBe(true);
+}
+
 /** A staff member's second factor as this test set it up: the secret and the step of the last code used. */
 export interface Factor {
   secret: string;

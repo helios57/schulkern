@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { signIn, useSession } from '../../fixtures/login';
+import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, searchWorld } from '../../fixtures/planner';
 import { askFor } from '../../fixtures/places';
 import { rawRpc } from '../../fixtures/rpc';
@@ -55,15 +55,17 @@ test.describe('UJ-02 the draw', () => {
       .slice(0, 9);
     const students = [...named, ...others];
     const pages = new Map<string, Page>();
-    for (const student of students) {
-      const page = await newPage();
-      await signIn(page, server, mail, student.email);
-      await askFor(page, server, world.offerings['robotik']!, toepfern);
-      await page.goto('/plan');
-      await expect(page.getByTestId('plan.grid')).toBeVisible();
-      await expect(option(page, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Platz angefragt');
-      pages.set(student.email, page);
-    }
+    await Promise.all(
+      students.map(async (student) => {
+        const page = await newPage();
+        await signInByLink(page, server, mail, student.email);
+        await askFor(page, server, world.offerings['robotik']!, toepfern);
+        await page.goto('/plan');
+        await expect(page.getByTestId('plan.grid')).toBeVisible();
+        await expect(option(page, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Platz angefragt');
+        pages.set(student.email, page);
+      }),
+    );
     const coach = await newPage();
     await signIn(coach, server, mail, seed.roster.staff.find((s) => s.name === 'Simon Hunziker')!.email);
 
@@ -79,11 +81,13 @@ test.describe('UJ-02 the draw', () => {
     // 8 confirmed, 3 waitlisted: every open planner shows the result live, without a reload; the three are
     // enrolled in Töpfern, marked by the draw.
     const result = new Map<string, string>();
-    for (const student of students) {
-      const chip = option(pages.get(student.email)!, 'Robotik-Labor').getByTestId('plan.option.chip');
-      await expect(chip).toHaveText(/^(Bestätigt|Warteliste)$/);
-      result.set(student.email, await chip.innerText());
-    }
+    await Promise.all(
+      students.map(async (student) => {
+        const chip = option(pages.get(student.email)!, 'Robotik-Labor').getByTestId('plan.option.chip');
+        await expect(chip).toHaveText(/^(Bestätigt|Warteliste)$/);
+        result.set(student.email, await chip.innerText());
+      }),
+    );
     const waitlisted = students.filter((s) => result.get(s.email) === 'Warteliste');
     expect(students.filter((s) => result.get(s.email) === 'Bestätigt')).toHaveLength(8);
     expect(waitlisted).toHaveLength(3);
@@ -127,11 +131,13 @@ test.describe('UJ-02 the draw', () => {
       'Du bist bei der Ziehung auf der Warteliste von «Robotik-Labor» und stattdessen in «Töpfern» eingeschrieben.',
     ]);
     const subject = `Neue Mitteilung von ${seed.school.name}`;
-    for (const student of students) {
-      const notices = (await mail.to(student.email)).filter((m) => m.subject === subject);
-      expect(notices.length, student.name).toBeGreaterThan(0);
-      for (const m of notices) expect(m.text).not.toMatch(/Robotik|Töpfern/);
-    }
+    await Promise.all(
+      students.map(async (student) => {
+        const notices = (await mail.to(student.email)).filter((m) => m.subject === subject);
+        expect(notices.length, student.name).toBeGreaterThan(0);
+        for (const m of notices) expect(m.text).not.toMatch(/Robotik|Töpfern/);
+      }),
+    );
 
     // No coach is told: nobody is left without a place.
     await coach.goto('/notifications');
