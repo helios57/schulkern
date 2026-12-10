@@ -132,12 +132,10 @@ test.describe('UJ-15 a change returns the plan to a draft', () => {
     await expect(w.lukas.getByTestId('plan.behalf')).toBeVisible();
     await showDay(w.lukas, 4);
     await option(w.lukas, 4, 4, 'Schulgarten').click();
-    // The sheet names the window Theater holds now; the entry replaces Theater, so it is saved without a warning.
-    await expect(w.lukas.getByTestId('plan.sheet.warning')).toHaveText(
-      'Zeitfenster schon belegt: Theater (Do 13:30–15:45)',
-    );
-    await w.lukas.getByTestId('plan.sheet.confirm').click();
+    // The entry replaces Theater in one step: no sheet, no warning, and Theater is no longer chosen.
     await expect(option(w.lukas, 4, 4, 'Schulgarten')).toHaveAttribute('aria-checked', 'true');
+    await expect(w.lukas.getByTestId('plan.sheet.warning')).toHaveCount(0);
+    await expect(option(w.lukas, 4, 4, 'Theater')).toHaveAttribute('aria-checked', 'false');
     await expect(w.lukas.getByTestId('plan.state')).toHaveText('Bestätigt');
 
     // Nora's planner follows live: Schulgarten, marked as his entry; the plan stays confirmed and she is told.
@@ -145,6 +143,7 @@ test.describe('UJ-15 a change returns the plan to a draft', () => {
     const garden = option(w.nora, 4, 4, 'Schulgarten');
     await expect(garden).toHaveAttribute('aria-checked', 'true');
     await expect(garden.getByTestId('plan.option.entered')).toHaveText('eingetragen von Lukas Meier');
+    await expect(option(w.nora, 4, 4, 'Theater')).toHaveAttribute('aria-checked', 'false');
     await expect(w.nora.getByTestId('plan.state')).toHaveText('Bestätigt');
     expect(await noticeTexts(w.nora)).toContain('Lukas Meier hat dich in «Schulgarten» eingeschrieben.');
 

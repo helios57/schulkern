@@ -8,7 +8,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
-import { PlanModel, bound, confirmedHint, mayChange, planConfirmed, tenths } from './plan';
+import { PlanModel, bound, confirmedHint, epochOver, mayChange, planConfirmed, tenths } from './plan';
 import { PlanApi } from './plan.api';
 import { NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
 import { SelfModuleApi } from './self-module.api';
@@ -74,7 +74,7 @@ export class SelfModulePage {
   /** The way forward on a confirmed plan: ask the coach. */
   protected readonly boundHint = computed(() => {
     const child = this.plan.children().find((c) => c.studentId === this.plan.child());
-    if (!this.binding() || !mayChange(child)) return '';
+    if (!this.binding() || !mayChange(child) || epochOver(this.epoch())) return '';
     const open =
       this.isNew() ||
       (this.sm()?.state === SelfModuleState.SELF_MODULE_STATE_REVISION_REQUESTED && !!this.data()?.canAct);

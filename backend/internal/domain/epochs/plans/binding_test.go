@@ -177,9 +177,29 @@ func TestConfirmedPlanIsBinding_guardian(t *testing.T) {
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	leoCoach := s.as(s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, leo))
 
-	// Mirjam builds the plan of Leo (no login) and submits it; his coach confirms it.
+	limited := s.offer("Töpfern", 2, 4, 4, 6, true)
+	zeichnen := s.offer("Zeichnen", 2, 4, 4, 0, true)
+	theater := s.offer("Theater", 3, 1, 1, 0, true)
+
+	// Mirjam builds the plan of Leo (no login): Mathematik, Töpfern (a place asked for), a trial in Theater and a
+	// self module his coach sent back for a revision. She submits it; his coach confirms it.
 	got, err := s.svc.Enrol(mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: math})
 	if err != nil {
+		t.Fatal(err)
+	}
+	asked, err := s.svc.Enrol(mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: limited})
+	if err != nil || asked.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED {
+		t.Fatalf("Töpfern: %v %v", asked, err)
+	}
+	tried, err := s.svc.Enrol(mirjam, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: theater, Trial: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	proposed, err := self.ProposeSelfModule(mirjam, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), StudentId: leo, Fields: fields("Solar-Wetterstation", 15, 0, 0)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := self.DecideSelfModule(leoCoach, &epochsv1.DecideSelfModuleRequest{IdempotencyKey: key(), Id: proposed.SelfModule.Id, Comment: "Bitte genauer."}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.svc.SubmitPlan(mirjam, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: leo}); err != nil {
@@ -195,8 +215,14 @@ func TestConfirmedPlanIsBinding_guardian(t *testing.T) {
 	refused(t, "the guardian's pick", err)
 	_, err = s.svc.Withdraw(mirjam, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: got.Enrolment.Id})
 	refused(t, "the guardian's removal", err)
+	_, err = s.svc.SetAlternative(mirjam, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: zeichnen})
+	refused(t, "the guardian's alternative", err)
+	_, err = s.svc.ConvertTrial(mirjam, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: tried.Enrolment.Id})
+	refused(t, "the guardian's trial turned regular", err)
 	_, err = self.ProposeSelfModule(mirjam, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), StudentId: leo, Fields: fields("Vogelhaus bauen", 10, 0, 0)})
 	refused(t, "the guardian's self-module proposal", err)
+	_, err = self.ResubmitSelfModule(mirjam, &epochsv1.ResubmitSelfModuleRequest{IdempotencyKey: key(), Id: proposed.SelfModule.Id, Fields: fields("Solar-Wetterstation", 15, 0, 0)})
+	refused(t, "the guardian's self-module revision", err)
 	if after := s.snapshot(); after != before {
 		t.Fatalf("a refused change changed something:\n%s\n%s", before, after)
 	}
@@ -267,6 +293,16 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	self := plans.NewSelfModuleService(s.svc)
+	proposed, err := self.ProposeSelfModule(noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), Fields: fields("Solar-Wetterstation", 15, 0, 0)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := self.DecideSelfModule(lukas, &epochsv1.DecideSelfModuleRequest{IdempotencyKey: key(), Id: proposed.SelfModule.Id, Comment: "Bitte genauer."}); err != nil {
+		t.Fatal(err)
+	}
+	epoch := proposed.SelfModule.EpochId
+	over := time.Date(2027, 1, 4, 9, 0, 0, 0, clock.Zurich)
 	if _, err := s.svc.SubmitPlan(noraCtx, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {
 		t.Fatal(err)
 	}
@@ -319,6 +355,16 @@ func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
 	s.clock.Set(closed)
 	_, err = s.convert(noraCtx, tried.Enrolment.Id, "")
 	refused(t, "a trial turned regular after the window", err)
+	// A self module: the binding plan answers before an invalid window and before the epoch's end.
+	_, err = self.ProposeSelfModule(noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), EpochId: epoch, Fields: fields("Podcast", 10, 9, 9)})
+	refused(t, "a self-module proposal in no window", err)
+	_, err = self.ResubmitSelfModule(noraCtx, &epochsv1.ResubmitSelfModuleRequest{IdempotencyKey: key(), Id: proposed.SelfModule.Id, Fields: fields("Solar-Wetterstation", 15, 9, 9)})
+	refused(t, "a self-module revision in no window", err)
+	s.clock.Set(over)
+	_, err = self.ProposeSelfModule(noraCtx, &epochsv1.ProposeSelfModuleRequest{IdempotencyKey: key(), EpochId: epoch, Fields: fields("Podcast", 10, 0, 0)})
+	refused(t, "a self-module proposal after the epoch", err)
+	_, err = self.ResubmitSelfModule(noraCtx, &epochsv1.ResubmitSelfModuleRequest{IdempotencyKey: key(), Id: proposed.SelfModule.Id, Fields: fields("Solar-Wetterstation", 15, 0, 0)})
+	refused(t, "a self-module revision after the epoch", err)
 	if after := s.snapshot(); after != before {
 		t.Fatalf("a refused change changed something:\n%s\n%s", before, after)
 	}

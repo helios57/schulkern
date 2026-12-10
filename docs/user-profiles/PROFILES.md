@@ -166,7 +166,7 @@ Every change, decision, cancellation or override that affects other people write
 | Enrolment added, removed or moved by staff, or a plan submitted by staff (on behalf, several at once, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned (several at once: the teachers one notice per run; a plan submitted on behalf: family and coach, who submitted it) |
 | The student's or guardian's own changes while the window is open (enrol, remove, undo, withdraw a pending enrolment, trial to regular) | Live only (the coach's and the teachers' lists follow) |
 | A student's or guardian's change returns a submitted plan to a draft (a confirmed plan refuses the change and nobody is told) | The coach |
-| Draw at window close; promotion from the waitlist | Family (result); the coach for a student left without a place and for a promotion |
+| Draw at window close (requests that all fit are confirmed without a lottery, with the plain confirmation notice of an accepted enrolment); promotion from the waitlist | Family (result); the coach for a student left without a place and for a promotion |
 | Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
 | Self module proposed or resubmitted by staff on a student's behalf | Family and coach |
 | Self module approved or sent back for revision | Family; the coach when the school admin decided |

@@ -87,21 +87,19 @@ export class OfferingDetailPage {
     const r = this.roster();
     return r?.drawnOn ? this.i18n.t('epochs.od.draw.at', { date: numericDate(r.drawnOn), time: r.drawnAt }) : '';
   });
-  /** "8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Alle sind informiert." once the draw ran. */
+  /**
+   * "8 bestätigt, 2 in den Ersatz Töpfern verschoben, 1 beim Coach. Alle sind informiert." once the draw ran: the
+   * result of the run, which a later promotion or removal does not change.
+   */
   protected readonly drawStatus = computed(() => {
-    const r = this.roster();
-    const o = this.offering();
-    if (!r?.drawnOn || !o) return '';
-    const lost = r.waitlist.filter((q) => q.drawn);
-    const moved = lost.filter((q) => q.movedTo);
-    const won = r.participants.filter((p) => p.drawn).length;
-    const parts = [this.i18n.t('epochs.od.drawStatus.confirmed', { n: won })];
-    if (moved.length) {
-      const names = [...new Set(moved.map((q) => q.movedTo))].join(', ');
-      parts.push(this.i18n.t('epochs.od.drawStatus.moved', { m: moved.length, names }));
+    const d = this.roster()?.drawResult;
+    if (!d || !this.offering()) return '';
+    const parts = [this.i18n.t('epochs.od.drawStatus.confirmed', { n: d.confirmed })];
+    if (d.moved) {
+      parts.push(this.i18n.t('epochs.od.drawStatus.moved', { m: d.moved, names: d.movedTo.join(', ') }));
     }
-    if (lost.length > moved.length) {
-      parts.push(this.i18n.t('epochs.od.drawStatus.coach', { k: lost.length - moved.length }));
+    if (d.waitlisted > d.moved) {
+      parts.push(this.i18n.t('epochs.od.drawStatus.coach', { k: d.waitlisted - d.moved }));
     }
     return `${parts.join(', ')}. ${this.i18n.t('epochs.od.drawStatus.told')}`;
   });

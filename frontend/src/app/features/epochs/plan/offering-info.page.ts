@@ -13,7 +13,7 @@ import { KINDS, kindName } from '../teacher/labels';
 import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import { bound, confirmedHint, mayChange, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
+import { bound, confirmedHint, epochOver, mayChange, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
@@ -172,7 +172,7 @@ export class OfferingInfoPage {
   /** The hint shows only to someone who could otherwise change the plan (as on the planner). */
   protected readonly boundHint = computed(() => {
     const child = this.api.children().find((c) => c.studentId === this.api.child());
-    return this.binding() && mayChange(child) ? confirmedHint(this.i18n, child) : '';
+    return this.binding() && mayChange(child) && !epochOver(this.info()?.epoch) ? confirmedHint(this.i18n, child) : '';
   });
   /** The enrolment waits for a decision: its button reads *Einschreibung zurückziehen* (board OfferingInfo). */
   protected readonly waiting = computed(

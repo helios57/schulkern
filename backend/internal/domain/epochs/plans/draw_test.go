@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -312,6 +313,28 @@ func TestDraw(t *testing.T) {
 	got, err := s.svc.Enrol(s.as(late), req)
 	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED || got.Enrolment.WaitlistPosition != 4 {
 		t.Fatalf("a late request in a full offering: %v %v", got, err)
+	}
+	// The office's page states the result of the run, which a later removal and promotion do not change.
+	adminCtx := s.staff(authz.RoleSchoolAdmin)
+	result := func() *epochsv1.DrawResult {
+		t.Helper()
+		page, err := plans.NewAdminService(s.svc).GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: limited})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page.DrawResult
+	}
+	want := &epochsv1.DrawResult{Confirmed: 1, Waitlisted: 3, Moved: 2, MovedTo: []string{"Zeichnen"}}
+	if got := result(); !proto.Equal(got, want) {
+		t.Fatalf("the draw result: %v", got)
+	}
+	winner := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, confirmed[0])
+	held, _ := s.svc.GetPlan(s.as(confirmed[0]), &epochsv1.GetPlanRequest{EpochId: epoch})
+	if _, err := s.svc.Withdraw(adminCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: winner, EnrolmentId: held.Plan.Enrolments[0].Id}); err != nil {
+		t.Fatal(err)
+	}
+	if got := result(); !proto.Equal(got, want) {
+		t.Fatalf("the draw result after a removal: %v", got)
 	}
 	// An offering released later that is not oversubscribed is confirmed by the next job (the new closing
 	// instant) without a draw: a request in the extended window waits as REQUESTED until then.

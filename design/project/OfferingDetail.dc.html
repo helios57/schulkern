@@ -253,6 +253,10 @@ a{color:inherit}
                       </sc-for>
                     </select>
                   </div>
+                  <sc-if value="{{notFull}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-sm sk-muted">Es sind noch Plätze frei ({{count}}).</div>
+                  </sc-if>
+                  <sc-if value="{{isFull}}" hint-placeholder-val="{{ true }}">
                   <div class="sk-banner" role="alert">
                     <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
                     <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
@@ -273,6 +277,7 @@ a{color:inherit}
                       </div>
                     </div>
                   </div>
+                  </sc-if>
                 </sc-if>
                 <div class="sk-xs sk-muted" role="status">{{addStatus}}</div>
               </div>
@@ -418,7 +423,7 @@ class Component extends DCLogic {
       stateChipCls: st.cancelled ? 'sk-chip sk-chip--danger' : 'sk-chip sk-chip--ok',
       stateIcon: st.cancelled ? icons.x : icons.check,
       cancelledText: total + ' Lernende und ihre Coaches sind informiert (Portal und neutrale E-Mail) und wählen im Zeitfenster Di 13:30–14:30 neu.',
-      count: n + ' / ' + max, overMax: n > max,
+      count: n + ' / ' + max, overMax: n > max, isFull: n >= max, notFull: n < max,
       pct: Math.min(100, Math.round(100 * n / max)) + '%',
       summary: st.waitlist.length + ' auf der Warteliste · ' + st.requested.length + ' angefragt · ' + st.waiting.length + ' wartet auf Entscheid',
       showWaiting: !st.cancelled,

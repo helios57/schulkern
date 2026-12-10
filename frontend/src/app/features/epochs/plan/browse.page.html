@@ -252,7 +252,7 @@
   </section>
 }
 
-@if (removed(); as r) {
+@if (canPick() && removed(); as r) {
   <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />
 }
 

@@ -6,13 +6,13 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2 and 2D.6 built); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; open question 5). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2, 2D.6 and 2D.7 built); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; open question 5). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Next slice** | 2D.3 ([§1a](#1a-lanes-and-merges)) |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.6 |
-| **Steps green** | 253 of 410 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `3fe0a48` (`main`, slice 2D.6), gates green locally |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.6, 2D.7 |
+| **Steps green** | 255 of 412 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Last green commit** | `da3d1cf` (`main`, slice 2D.2), gates green locally |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -105,7 +105,7 @@ Owner, 2026-12-09: **one slice builds at a time** («stelle auf sequentiell um»
 | 2A | 2A.1 → 2A.2 → 2A.7 → 2A.3 → 2A.9 → 2A.11 (epochs, modules, catalog) | 2A.4 → 2A.5 → 2A.6 → 2A.8 → 2A.12 → 2A.10 (offerings) |
 | 2B | 2B.1 → 2B.2 → 2B.3 → 2B.4 → 2B.5 → 2B.8 → 2B.9 (planner, search, enrol) | 2B.6 → 2B.7 (office overview, submit, guardians) |
 | 2C | 2C.1 → 2C.4 → 2C.5 → 2C.10 (coach, family week) | 2C.2 → 2C.3 → 2C.9 (decisions, on behalf) |
-| 2D | 2D.1 → 2D.6 → 2D.4 → 2D.5 (self modules, binding plan, requests) | 2D.2 → 2D.3 (change, cancel, move) |
+| 2D | 2D.1 → 2D.6 → 2D.7 → 2D.4 → 2D.5 (self modules, binding plan, follow-ups, requests) | 2D.2 → 2D.3 (change, cancel, move) |
 | 2E | 2E.1 → 2E.5 → 2E.6 → 2E.7 (lists, printouts, day sheet) | 2E.4 → 2E.2 → 2E.3 (import, calendar, notification choice) |
 | 2F | 2F.1 → 2F.2 → 2F.5 (completions) | 2F.3 → 2F.4 → 2F.6 → 2F.7 (student side) |
 | 2G | 2G.1 → 2G.2 → 2G.5 (reports, real-size seed) | 2G.3 → 2G.4 → 2G.6 (coach and school statistics) |
@@ -341,6 +341,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.4** Requests to the rule owner | Removal after the window (only on a plan that is not confirmed: on a confirmed plan `Withdraw` answers `plan_confirmed`, owner 2026-12-10) and places over the maximum are decided by their owner | `UJ-15.E2`, `UJ-16.S24`, `UJ-17.S45`, `S46`, `E21`, `UJ-14.E4` | `core/override`: `override_requests`, replay with `override_reason`; owners: coach of the day (removal; a coach change moves the request with the plan), offering's teacher (capacity), admin (all); `0121_override_requests` | *Anfragen* panels in `CoachPlans`, `TeacherModule`; `/requests` (`Requests`); the dashboard row *offene Anfragen* with the oldest request and its owner (core reads `override_requests` itself, no interface of a feature is needed; this slice adds the fields `open_requests` (count) and `oldest_request` (age and owner role) to `GetDashboardResponse`) | Matrix rows for `OverrideService` | 2C.2, 2C.4, 2D.3 |
 | **2D.5** Several students at once | The school admin enrols several students in one offering in one step | `UJ-17.S57`, `E29`, `S66`, `E37`, `S41` (the promotion after an approved removal) | `EnrolStudents` (also *Ganze Klasse hinzufügen*: one class picked, single students unticked; one transaction: per-student warnings, enrolled students skipped, one `override_reason` for the run, accepted on behalf, one audit row per enrolment, one notice per teacher per run) | Add panel with a multi-select person picker in `OfferingDetail`; *Ganze Klasse hinzufügen* in `OfferingDetail` (to be drawn in this slice) | Matrix rows: school admin only | 2C.3, 2D.4 |
 | **2D.6** Confirmed plan is binding | A plan the coach confirmed cannot be changed by the student or a guardian (owner, 2026-12-10) | `UJ-15.S37`, `E26` | Every command of the student or a guardian that changes the enrolments or self modules of a confirmed plan (`Enrol`, `Withdraw`, `SetAlternative`, `ConvertTrial`, `ProposeSelfModule`, `ResubmitSelfModule`) answers `FAILED_PRECONDITION` `plan_confirmed` under the plan lock; on behalf and `ReturnPlan` unchanged | Read-only `Planner`, `Browse`, `OfferingInfo` and `SelfModule` with the hint to ask the coach | Go tests: each refused command for the student and the guardian, nothing changed and nobody told; on behalf stays confirmed; after `ReturnPlan` a change works | 2C.1, 2D.1 |
+| **2D.7** Follow-ups of 2C and 2D | A choice without a fixed time is removed in the planner like any other; the follow-ups of milestone 2C and slice 2D.6 | `UJ-15.S36`, `UJ-17.E40` | `GetOfferingEnrolments.draw_result`: the counts of the draw run (confirmed and waitlisted from `draw_runs`, moved by the enrolments carrying the run), unchanged by later promotions and removals; `ProposeSelfModule` and `ResubmitSelfModule` answer `plan_confirmed` before `epoch_over` and the window | *Entfernen* with *Rückgängig* under *Ohne feste Zeit* in `Planner`; the toast goes once a plan is bound; no hint to ask the coach once the epoch is over (`Planner`, `Browse`, `OfferingInfo`, `SelfModule`); a pick on behalf that replaces a choice shows no clash with it; the status line of the draw in `OfferingDetail` from `draw_result` | Go tests: the draw result stays after a removal; the guardian's refused `SetAlternative`, `ConvertTrial` and `ResubmitSelfModule`; the self-module refusal order | 2D.6 |
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student.
 
@@ -478,6 +479,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2D.4 | UJ-15.E2, UJ-16.S24, UJ-17.S45, UJ-17.S46, UJ-17.E21, UJ-14.E4 |
 | 2D.5 | UJ-17.S57, UJ-17.E29, UJ-17.S66, UJ-17.E37, UJ-17.S41 |
 | 2D.6 | UJ-15.S37, UJ-15.E26 |
+| 2D.7 | UJ-15.S36, UJ-17.E40 |
 | 2E.1 | UJ-16.S9, UJ-16.S10, UJ-17.S42, UJ-17.E19, UJ-13.S3, UJ-17.S34 |
 | 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-16.S14, UJ-11.S11, UJ-17.E39 |
 | 2E.3 | UJ-11.S10, UJ-11.E10, UJ-13.S10, UJ-13.E2 |

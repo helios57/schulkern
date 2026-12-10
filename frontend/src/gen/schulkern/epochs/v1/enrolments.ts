@@ -160,6 +160,22 @@ export interface GetOfferingEnrolmentsResponse {
    */
   canAct: boolean;
   candidates: Candidate[];
+  /**
+   * The result of the draw as it ran (unset until a draw ran): a snapshot that a later promotion, removal
+   * or staff addition does not change (UJ-02.S16, UJ-17.E17).
+   */
+  drawResult: DrawResult | undefined;
+}
+
+/**
+ * The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those
+ * moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
+ */
+export interface DrawResult {
+  confirmed: number;
+  waitlisted: number;
+  moved: number;
+  movedTo: string[];
 }
 
 export interface AddToWaitlistRequest {
@@ -1507,6 +1523,7 @@ function createBaseGetOfferingEnrolmentsResponse(): GetOfferingEnrolmentsRespons
     drawnAt: "",
     canAct: false,
     candidates: [],
+    drawResult: undefined,
   };
 }
 
@@ -1535,6 +1552,9 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     }
     for (const v of message.candidates) {
       Candidate.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.drawResult !== undefined) {
+      DrawResult.encode(message.drawResult, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -1616,6 +1636,14 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
             message.candidates.push(Candidate.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.drawResult = DrawResult.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1656,6 +1684,11 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
       candidates: globalThis.Array.isArray(object?.candidates)
         ? object.candidates.map((e: any) => Candidate.fromJSON(e))
         : [],
+      drawResult: isSet(object.drawResult)
+        ? DrawResult.fromJSON(object.drawResult)
+        : isSet(object.draw_result)
+        ? DrawResult.fromJSON(object.draw_result)
+        : undefined,
     };
   },
 
@@ -1685,6 +1718,9 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     if (message.candidates?.length) {
       obj.candidates = message.candidates.map((e) => Candidate.toJSON(e));
     }
+    if (message.drawResult !== undefined) {
+      obj.drawResult = DrawResult.toJSON(message.drawResult);
+    }
     return obj;
   },
 
@@ -1705,6 +1741,130 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     message.drawnAt = object.drawnAt ?? "";
     message.canAct = object.canAct ?? false;
     message.candidates = object.candidates?.map((e) => Candidate.fromPartial(e)) || [];
+    message.drawResult = (object.drawResult !== undefined && object.drawResult !== null)
+      ? DrawResult.fromPartial(object.drawResult)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseDrawResult(): DrawResult {
+  return { confirmed: 0, waitlisted: 0, moved: 0, movedTo: [] };
+}
+
+export const DrawResult: MessageFns<DrawResult> = {
+  encode(message: DrawResult, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.confirmed !== 0) {
+      writer.uint32(8).int32(message.confirmed);
+    }
+    if (message.waitlisted !== 0) {
+      writer.uint32(16).int32(message.waitlisted);
+    }
+    if (message.moved !== 0) {
+      writer.uint32(24).int32(message.moved);
+    }
+    for (const v of message.movedTo) {
+      writer.uint32(34).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DrawResult {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDrawResult();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.confirmed = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.waitlisted = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.moved = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.movedTo.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DrawResult {
+    return {
+      confirmed: isSet(object.confirmed) ? globalThis.Number(object.confirmed) : 0,
+      waitlisted: isSet(object.waitlisted) ? globalThis.Number(object.waitlisted) : 0,
+      moved: isSet(object.moved) ? globalThis.Number(object.moved) : 0,
+      movedTo: globalThis.Array.isArray(object?.movedTo)
+        ? object.movedTo.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.moved_to)
+        ? object.moved_to.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: DrawResult): unknown {
+    const obj: any = {};
+    if (message.confirmed !== 0) {
+      obj.confirmed = Math.round(message.confirmed);
+    }
+    if (message.waitlisted !== 0) {
+      obj.waitlisted = Math.round(message.waitlisted);
+    }
+    if (message.moved !== 0) {
+      obj.moved = Math.round(message.moved);
+    }
+    if (message.movedTo?.length) {
+      obj.movedTo = message.movedTo;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DrawResult>): DrawResult {
+    return DrawResult.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DrawResult>): DrawResult {
+    const message = createBaseDrawResult();
+    message.confirmed = object.confirmed ?? 0;
+    message.waitlisted = object.waitlisted ?? 0;
+    message.moved = object.moved ?? 0;
+    message.movedTo = object.movedTo?.map((e) => e) || [];
     return message;
   },
 };

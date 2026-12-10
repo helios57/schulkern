@@ -7,6 +7,7 @@ import {
   PlanState,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -207,6 +208,11 @@ export function bound(plan: Plan | undefined, behalf: string): boolean {
 /** A guardian changes the plan of a child without a login only with more than information rights; the student always does. */
 export function mayChange(child: { infoOnly: boolean; hasLogin: boolean } | undefined): boolean {
   return !child || (!child.infoOnly && !child.hasLogin);
+}
+
+/** The epoch is over: nothing of its plan changes any more, so a confirmed plan needs no way forward. */
+export function epochOver(epoch: { state: EpochState } | undefined): boolean {
+  return epoch?.state === EpochState.EPOCH_STATE_DONE;
 }
 
 /** The way forward on a confirmed plan: ask the coach; a guardian's text names the child. */

@@ -297,7 +297,7 @@
     </aside>
   </div>
 
-  @if (removed()) {
+  @if (!binding() && removed()) {
     <sk-undo-toast [title]="removed()" [busy]="busy()" (undone)="undo()" />
   }
 }

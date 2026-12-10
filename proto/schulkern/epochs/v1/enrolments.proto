@@ -159,6 +159,18 @@ message GetOfferingEnrolmentsResponse {
   // offering lists only its student.
   bool can_act = 7;
   repeated Candidate candidates = 8;
+  // The result of the draw as it ran (unset until a draw ran): a snapshot that a later promotion, removal
+  // or staff addition does not change (UJ-02.S16, UJ-17.E17).
+  DrawResult draw_result = 9;
+}
+
+// The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those
+// moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
+message DrawResult {
+  int32 confirmed = 1;
+  int32 waitlisted = 2;
+  int32 moved = 3;
+  repeated string moved_to = 4;
 }
 
 message AddToWaitlistRequest {

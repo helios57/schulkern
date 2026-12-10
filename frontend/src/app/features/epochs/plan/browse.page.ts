@@ -37,7 +37,7 @@ import {
   toRequest,
 } from './search';
 import { EnrolSheet } from './enrol-sheet';
-import { bound, confirmedHint, mayChange, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
+import { bound, confirmedHint, epochOver, mayChange, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { ruleText } from '../teacher/rules';
 import { UndoToast } from './undo-toast';
@@ -125,7 +125,7 @@ export class BrowsePage {
   /** The hint shows only to someone who could otherwise change the plan (as on the planner). */
   protected readonly boundHint = computed(() => {
     const child = this.api.children().find((c) => c.studentId === this.api.child());
-    return this.binding() && mayChange(child) ? confirmedHint(this.i18n, child) : '';
+    return this.binding() && mayChange(child) && !epochOver(this.epoch()) ? confirmedHint(this.i18n, child) : '';
   });
   protected readonly canPick = computed(
     () => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN && !this.binding(),

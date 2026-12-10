@@ -9,7 +9,7 @@ import {
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n } from '../../../core/i18n/i18n';
 import { PlanModel } from './plan';
-import { warningLines } from './warnings';
+import { warningLines, withoutReplaced } from './warnings';
 
 const i18n = {
   t: (key: string, params?: Readonly<Record<string, string | number>>) =>
@@ -41,6 +41,20 @@ describe('the warnings of a pick', () => {
     );
     expect(lines[3]).toBe('plan.warn.closed');
     expect(warningLines(i18n, [], rules, [])).toEqual([]);
+  });
+
+  it('leaves out the choice a swap replaces, and the clash with it when nothing else clashes', () => {
+    const theater = Clash.fromPartial({ enrolmentId: 'e-theater', title: 'Theater' });
+    const kurzfilm = Clash.fromPartial({ enrolmentId: 'e-kurzfilm', title: 'Kurzfilm' });
+    expect(withoutReplaced(['CLASH', 'WINDOW_CLOSED'], [theater], 'e-theater')).toEqual({
+      warnings: ['WINDOW_CLOSED'],
+      clashes: [],
+    });
+    expect(withoutReplaced(['CLASH'], [theater, kurzfilm], 'e-theater')).toEqual({
+      warnings: ['CLASH'],
+      clashes: [kurzfilm],
+    });
+    expect(withoutReplaced(['CLASH'], [theater], '')).toEqual({ warnings: ['CLASH'], clashes: [theater] });
   });
 });
 

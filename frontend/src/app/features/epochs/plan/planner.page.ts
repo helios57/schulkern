@@ -13,13 +13,14 @@ import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, date } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
-import { warningLines } from './warnings';
+import { warningLines, withoutReplaced } from './warnings';
 import {
   Cell,
   PlanModel,
   WEEKDAYS,
   bound,
   confirmedHint,
+  epochOver,
   isOwnTime,
   offeringTitle,
   planConfirmed,
@@ -123,7 +124,7 @@ export class PlannerPage {
   protected readonly binding = computed(() => bound(this.model()?.plan, this.behalfName()));
   /** The way forward on a confirmed plan: ask the coach (the guardian's text names the child). */
   protected readonly boundHint = computed(() => {
-    return this.binding() && this.canAct() ? confirmedHint(this.i18n, this.selected()) : '';
+    return this.binding() && this.canAct() && !epochOver(this.epoch()) ? confirmedHint(this.i18n, this.selected()) : '';
   });
   /** The child a guardian looks at, with the link she has to her. */
   protected readonly selected = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
@@ -430,9 +431,12 @@ export class PlannerPage {
     // for the comment first (UJ-16.S25); the student's own pick is saved at once and waits for a decision.
     if (this.behalfName()) {
       const info = await this.api.offeringInfo(o.id);
-      const lines = warningLines(this.i18n, info.warnings, info.rules, info.clashWith);
+      // The choice the pick replaces is no clash: the save swaps it out in the same step.
+      const replace = cell.enrolment?.id ?? '';
+      const left = withoutReplaced(info.warnings, info.clashWith, replace);
+      const lines = warningLines(this.i18n, left.warnings, info.rules, left.clashes);
       if (lines.length > 0) {
-        this.sheet.set({ offering: o, lines, replace: cell.enrolment?.id ?? '' });
+        this.sheet.set({ offering: o, lines, replace });
         return;
       }
     }
@@ -513,6 +517,12 @@ export class PlannerPage {
   protected async free(cell: Cell): Promise<void> {
     if (!this.canPick() || this.busy() || cell.held.length === 0) return;
     await this.drop(cell.held);
+  }
+
+  /** *Entfernen* on a choice without a fixed time: the same withdrawal and *Rückgängig* as *Frei lassen*. */
+  protected async remove(n: { enrolment: Enrolment; offering: Offering }): Promise<void> {
+    if (!this.canPick() || this.busy()) return;
+    await this.drop([n]);
   }
 
   private async drop(held: Cell['held']): Promise<void> {

@@ -291,12 +291,30 @@
     <h2 class="sk-h3">{{ i18n.t('plan.nofixed.title') }}</h2>
     @for (n of m.noFixedTime; track n.enrolment.id) {
       <div class="sk-row" data-e2e="plan.nofixed.item">
-        <span class="sk-strong" lang="de" data-e2e="plan.nofixed.title">{{ title(n.offering) }}</span>
+        <a
+          [routerLink]="['/plan/offerings', n.offering.id]"
+          class="sk-strong"
+          lang="de"
+          data-e2e="plan.nofixed.title"
+          >{{ title(n.offering) }}</a
+        >
         <span class="sk-xs sk-muted sk-num" data-e2e="plan.nofixed.ws">{{ wsOf(n.offering) }}</span>
         @if (nofixedChip(n.enrolment); as chip) {
           <span skChip [tone]="chip.tone" data-e2e="plan.nofixed.chip"
             ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(chip.key) }}</span
           >
+        }
+        @if (canPick()) {
+          <button
+            type="button"
+            class="sk-btn sk-btn--ghost sk-pl-remove"
+            [attr.aria-label]="i18n.t('plan.search.remove.label', { title: title(n.offering) })"
+            [disabled]="busy()"
+            (click)="remove(n)"
+            data-e2e="plan.nofixed.remove"
+          >
+            {{ i18n.t('plan.search.remove') }}
+          </button>
         }
       </div>
     }
@@ -331,7 +349,7 @@
     />
   }
 
-  @if (removed(); as r) {
+  @if (canPick() && removed(); as r) {
     <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />
   }
 }

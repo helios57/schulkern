@@ -70,6 +70,9 @@ a{color:inherit}
         <sc-if value="{{isSubmitted}}" hint-placeholder-val="{{ false }}">
           <div class="sk-sm" role="status" style="flex: 1 1 260px"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>Eingereicht</span> {{submittedText}}</div>
         </sc-if>
+        <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-sm" role="status" style="flex: 1 1 260px"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span> Der Coach hat den Plan bestätigt; er ist verbindlich.</div>
+        </sc-if>
       </sc-if>
     </section>
 
@@ -98,7 +101,7 @@ a{color:inherit}
       <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg><span>Du siehst Noras Plan. Ändern können ihn Nora selbst und ihr Coach.</span></div>
     </sc-if>
     <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
-      <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span><strong>Lukas Meier hat deinen Plan am 08.10.2026 bestätigt.</strong> Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.</span></div>
+      <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.</span></div>
     </sc-if>
     <sc-if value="{{isPre}}" hint-placeholder-val="{{ false }}">
       <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Epoche 3 · Einschreibung ab Mo, 30.11.2026. Du kannst die Angebote schon anschauen; wählen geht ab dann.</span></div>
@@ -180,6 +183,11 @@ a{color:inherit}
       <div style="flex: 1 1 240px">
         <h2 class="sk-h3">Ohne feste Zeit</h2>
         <div class="sk-sm sk-muted">Selbstmodul «Solar-Wetterstation» · 1,5 WS · angenommen von Lukas Meier</div>
+        <div class="sk-row" style="flex-wrap: wrap">
+          <a href="OfferingInfo.dc.html" class="sk-strong">Lesetagebuch</a>
+          <span class="sk-xs sk-muted sk-num">1 WS</span>
+          <button type="button" class="sk-btn sk-btn--ghost" style="margin-inline-start: auto" aria-label="Lesetagebuch entfernen">Entfernen</button>
+        </div>
       </div>
       <div class="sk-actions">
         <a href="Browse.dc.html" class="sk-btn sk-btn--ghost">Module ohne feste Zeit (3)</a>
@@ -415,7 +423,7 @@ class Component extends DCLogic {
       wsPct: Math.min(100, Math.round(100 * ws / 24)) + '%',
       wsHint: hint,
       canSubmit: !submitted && !readonly && !(stand === 'Plan bestätigt' && !st.undo), isSubmitted: submitted,
-      submittedText: 'am 07.10.2026, 14:05. Lukas Meier bestätigt deinen Plan. Bis dahin kannst du ihn ändern; dann wird er wieder ein Entwurf. Ein bestätigter Plan ist verbindlich.',
+      submittedText: 'am 07.10.2026, 14:05. Lukas Meier bestätigt den Plan; bei einer Änderung wird er wieder ein Entwurf. Ein bestätigter Plan ist verbindlich.',
       submit: () => this.setState({ submitted: true, undo: null })
     };
   }

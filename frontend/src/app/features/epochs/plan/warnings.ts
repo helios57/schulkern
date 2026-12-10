@@ -41,6 +41,19 @@ export function warningLines(
   return lines;
 }
 
+/**
+ * The warnings of a pick that replaces a choice: the choice it replaces is no clash, because the save takes
+ * it out in the same step, so it leaves the list, and *CLASH* goes when nothing else is left.
+ */
+export function withoutReplaced(
+  warnings: readonly string[],
+  clashes: readonly Clash[],
+  replaced: string,
+): { warnings: string[]; clashes: Clash[] } {
+  const left = clashes.filter((c) => !replaced || c.enrolmentId !== replaced);
+  return { warnings: warnings.filter((w) => w !== 'CLASH' || left.length > 0), clashes: left };
+}
+
 /** "Schulgarten (Do 13:30–14:30), Theater (Do 13:30–15:45)": the clashing choices with their real times. */
 export function clashList(i18n: I18n, clashes: readonly Clash[]): string {
   return clashes

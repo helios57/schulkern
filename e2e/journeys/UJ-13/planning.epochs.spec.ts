@@ -45,7 +45,7 @@ test.describe('UJ-13 epochs without other features', () => {
     await page.getByTestId('plan.submit').click();
     await expect(page.getByTestId('plan.state')).toHaveText('Eingereicht');
     await expect(page.getByTestId('plan.submitted')).toContainText(
-      'am 06.10.2026, 09:00. Lukas Meier bestätigt den Plan; bei einer Änderung wird er wieder ein Entwurf.',
+      'am 06.10.2026, 09:00. Lukas Meier bestätigt den Plan; bei einer Änderung wird er wieder ein Entwurf. Ein bestätigter Plan ist verbindlich.',
     );
     await expect(page.getByTestId('plan.submit')).toHaveCount(0);
     await shot('UJ-13.S2', 'Planner');

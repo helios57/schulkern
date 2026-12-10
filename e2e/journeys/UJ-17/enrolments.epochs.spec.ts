@@ -1,12 +1,16 @@
+import { GrpcStatus } from 'nggorpc';
+import { firstValueFrom } from 'rxjs';
+import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { expect, test } from '../../fixtures';
 import { askedForRobotik, windowCloses } from '../../fixtures/enrol-admin';
-import { signIn } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
-import { enrolAll } from '../../fixtures/planner';
+import { JOURNEY_DAY, enrolAll, searchWorld } from '../../fixtures/planner';
+import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
-import { moduleId, offer, setRules } from '../../fixtures/warnings';
+import { moduleId, moveWindow, offer, setRules, studentId } from '../../fixtures/warnings';
 
-// UJ-17.S38, S39, S68: the office helps where places are short (slice 2B.6, feature epochs, boards
+// UJ-17.S38, S39, E40, S68: the office helps where places are short (slice 2B.6, feature epochs, boards
 // OfferingDetail and Catalog). Robotik-Labor (max. 8) is drawn at the close of its window: 8 confirmed, 3 on
 // the waitlist. Which of the eleven wait is the lottery's, so the tests read it from the pages.
 
@@ -117,6 +121,61 @@ test.describe('UJ-17 over the maximum and the waitlist', () => {
     const staff = (n: string) => seed.roster.staff.find((s) => s.name === n)!.email;
     for (const person of new Set([yara.coach, 'Simon Hunziker'])) {
       expect((await notices(mail, staff(person))).length, person).toBeGreaterThan(0);
+    }
+  });
+});
+
+test.describe('UJ-17 no waitlist while a place is free', () => {
+  test('Kochen closed with free places: no Auf die Warteliste, the raw AddToWaitlist answers not_full and nothing changes @UJ-17.E40', async ({
+    page,
+    server,
+    mail,
+    shot,
+  }) => {
+    await server.clock.set(JOURNEY_DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const rpc = await rawRpc(page.request, server.url);
+    const enrolments = EnrolmentAdminServiceDefinition;
+    try {
+      const world = await searchWorld(rpc);
+      // Saving the epoch queues the settling of its places for the close of the window (Fri 09.10., 18:00).
+      await moveWindow(rpc, 2, '2026-09-28', '2026-10-09');
+      await windowCloses(server);
+      const kochen = world.offerings['kochen']!;
+      const before = await mail.recipients();
+
+      // The panel says why there is no waitlist and offers none.
+      await page.goto(`/modules/offerings/${kochen}`);
+      await expect(page.getByTestId('offeringDetail.notFull')).toHaveText('Es sind noch Plätze frei (0 / 8).');
+      await expect(page.getByTestId('offeringDetail.addWaitlist')).toHaveCount(0);
+      await expect(page.getByTestId('offeringDetail.waitlistEmpty')).toBeVisible();
+      await shot('UJ-17.E40', 'OfferingDetail');
+
+      // The raw call is refused with the reason, and nothing changes.
+      const yara = await studentId(rpc, 'Yara Sommer');
+      const refusal = await firstValueFrom(
+        rpc.transport.request(enrolments, enrolments.methods.addToWaitlist, {
+          idempotencyKey: crypto.randomUUID(),
+          offeringId: kochen,
+          studentId: yara,
+        }),
+      ).then(
+        () => 'OK',
+        (error: { code?: number; message?: string }) => `${error.code}:${error.message}`,
+      );
+      expect(refusal).toBe(`${GrpcStatus.FAILED_PRECONDITION}:not_full`);
+      const roster = await firstValueFrom(
+        rpc.transport.request(enrolments, enrolments.methods.getOfferingEnrolments, { offeringId: kochen }),
+      );
+      expect(roster.waitlist).toHaveLength(0);
+      expect(roster.participants).toHaveLength(0);
+      await page.reload();
+      await expect(page.getByTestId('offeringDetail.waitlistEmpty')).toBeVisible();
+      await server.quiesce();
+      expect(await mail.recipients()).toEqual(before);
+    } finally {
+      rpc.close();
     }
   });
 });

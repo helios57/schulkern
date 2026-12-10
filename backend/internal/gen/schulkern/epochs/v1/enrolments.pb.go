@@ -740,8 +740,11 @@ type GetOfferingEnrolmentsResponse struct {
 	DrawnAt string        `protobuf:"bytes,6,opt,name=drawn_at,json=drawnAt,proto3" json:"drawn_at,omitempty"`
 	// The caller may add students (the school admin): the picker's students, by name. A personal
 	// offering lists only its student.
-	CanAct        bool         `protobuf:"varint,7,opt,name=can_act,json=canAct,proto3" json:"can_act,omitempty"`
-	Candidates    []*Candidate `protobuf:"bytes,8,rep,name=candidates,proto3" json:"candidates,omitempty"`
+	CanAct     bool         `protobuf:"varint,7,opt,name=can_act,json=canAct,proto3" json:"can_act,omitempty"`
+	Candidates []*Candidate `protobuf:"bytes,8,rep,name=candidates,proto3" json:"candidates,omitempty"`
+	// The result of the draw as it ran (unset until a draw ran): a snapshot that a later promotion, removal
+	// or staff addition does not change (UJ-02.S16, UJ-17.E17).
+	DrawResult    *DrawResult `protobuf:"bytes,9,opt,name=draw_result,json=drawResult,proto3" json:"draw_result,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -832,6 +835,83 @@ func (x *GetOfferingEnrolmentsResponse) GetCandidates() []*Candidate {
 	return nil
 }
 
+func (x *GetOfferingEnrolmentsResponse) GetDrawResult() *DrawResult {
+	if x != nil {
+		return x.DrawResult
+	}
+	return nil
+}
+
+// The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those
+// moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
+type DrawResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Confirmed     int32                  `protobuf:"varint,1,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
+	Waitlisted    int32                  `protobuf:"varint,2,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
+	Moved         int32                  `protobuf:"varint,3,opt,name=moved,proto3" json:"moved,omitempty"`
+	MovedTo       []string               `protobuf:"bytes,4,rep,name=moved_to,json=movedTo,proto3" json:"moved_to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DrawResult) Reset() {
+	*x = DrawResult{}
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DrawResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DrawResult) ProtoMessage() {}
+
+func (x *DrawResult) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DrawResult.ProtoReflect.Descriptor instead.
+func (*DrawResult) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DrawResult) GetConfirmed() int32 {
+	if x != nil {
+		return x.Confirmed
+	}
+	return 0
+}
+
+func (x *DrawResult) GetWaitlisted() int32 {
+	if x != nil {
+		return x.Waitlisted
+	}
+	return 0
+}
+
+func (x *DrawResult) GetMoved() int32 {
+	if x != nil {
+		return x.Moved
+	}
+	return 0
+}
+
+func (x *DrawResult) GetMovedTo() []string {
+	if x != nil {
+		return x.MovedTo
+	}
+	return nil
+}
+
 type AddToWaitlistRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
@@ -843,7 +923,7 @@ type AddToWaitlistRequest struct {
 
 func (x *AddToWaitlistRequest) Reset() {
 	*x = AddToWaitlistRequest{}
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -855,7 +935,7 @@ func (x *AddToWaitlistRequest) String() string {
 func (*AddToWaitlistRequest) ProtoMessage() {}
 
 func (x *AddToWaitlistRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -868,7 +948,7 @@ func (x *AddToWaitlistRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddToWaitlistRequest.ProtoReflect.Descriptor instead.
 func (*AddToWaitlistRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AddToWaitlistRequest) GetIdempotencyKey() string {
@@ -901,7 +981,7 @@ type AddToWaitlistResponse struct {
 
 func (x *AddToWaitlistResponse) Reset() {
 	*x = AddToWaitlistResponse{}
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -913,7 +993,7 @@ func (x *AddToWaitlistResponse) String() string {
 func (*AddToWaitlistResponse) ProtoMessage() {}
 
 func (x *AddToWaitlistResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -926,7 +1006,7 @@ func (x *AddToWaitlistResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddToWaitlistResponse.ProtoReflect.Descriptor instead.
 func (*AddToWaitlistResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AddToWaitlistResponse) GetOffering() *GetOfferingEnrolmentsResponse {
@@ -949,7 +1029,7 @@ type EnrolOverMaximumRequest struct {
 
 func (x *EnrolOverMaximumRequest) Reset() {
 	*x = EnrolOverMaximumRequest{}
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -961,7 +1041,7 @@ func (x *EnrolOverMaximumRequest) String() string {
 func (*EnrolOverMaximumRequest) ProtoMessage() {}
 
 func (x *EnrolOverMaximumRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -974,7 +1054,7 @@ func (x *EnrolOverMaximumRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrolOverMaximumRequest.ProtoReflect.Descriptor instead.
 func (*EnrolOverMaximumRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *EnrolOverMaximumRequest) GetIdempotencyKey() string {
@@ -1014,7 +1094,7 @@ type EnrolOverMaximumResponse struct {
 
 func (x *EnrolOverMaximumResponse) Reset() {
 	*x = EnrolOverMaximumResponse{}
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +1106,7 @@ func (x *EnrolOverMaximumResponse) String() string {
 func (*EnrolOverMaximumResponse) ProtoMessage() {}
 
 func (x *EnrolOverMaximumResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_enrolments_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1039,7 +1119,7 @@ func (x *EnrolOverMaximumResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrolOverMaximumResponse.ProtoReflect.Descriptor instead.
 func (*EnrolOverMaximumResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *EnrolOverMaximumResponse) GetOffering() *GetOfferingEnrolmentsResponse {
@@ -1121,7 +1201,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12<\n" +
 	"\x06status\x18\x04 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12+\n" +
-	"\x11waitlist_position\x18\x05 \x01(\x05R\x10waitlistPosition\"\xa7\x03\n" +
+	"\x11waitlist_position\x18\x05 \x01(\x05R\x10waitlistPosition\"\xe9\x03\n" +
 	"\x1dGetOfferingEnrolmentsResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12D\n" +
 	"\fparticipants\x18\x02 \x03(\v2 .schulkern.epochs.v1.ParticipantR\fparticipants\x12<\n" +
@@ -1132,7 +1212,17 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\acan_act\x18\a \x01(\bR\x06canAct\x12>\n" +
 	"\n" +
 	"candidates\x18\b \x03(\v2\x1e.schulkern.epochs.v1.CandidateR\n" +
-	"candidates\"\x7f\n" +
+	"candidates\x12@\n" +
+	"\vdraw_result\x18\t \x01(\v2\x1f.schulkern.epochs.v1.DrawResultR\n" +
+	"drawResult\"{\n" +
+	"\n" +
+	"DrawResult\x12\x1c\n" +
+	"\tconfirmed\x18\x01 \x01(\x05R\tconfirmed\x12\x1e\n" +
+	"\n" +
+	"waitlisted\x18\x02 \x01(\x05R\n" +
+	"waitlisted\x12\x14\n" +
+	"\x05moved\x18\x03 \x01(\x05R\x05moved\x12\x19\n" +
+	"\bmoved_to\x18\x04 \x03(\tR\amovedTo\"\x7f\n" +
 	"\x14AddToWaitlistRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
@@ -1169,7 +1259,7 @@ func file_schulkern_epochs_v1_enrolments_proto_rawDescGZIP() []byte {
 	return file_schulkern_epochs_v1_enrolments_proto_rawDescData
 }
 
-var file_schulkern_epochs_v1_enrolments_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_schulkern_epochs_v1_enrolments_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_schulkern_epochs_v1_enrolments_proto_goTypes = []any{
 	(*GetEnrolmentOverviewRequest)(nil),   // 0: schulkern.epochs.v1.GetEnrolmentOverviewRequest
 	(*GetEnrolmentOverviewResponse)(nil),  // 1: schulkern.epochs.v1.GetEnrolmentOverviewResponse
@@ -1181,46 +1271,48 @@ var file_schulkern_epochs_v1_enrolments_proto_goTypes = []any{
 	(*Participant)(nil),                   // 7: schulkern.epochs.v1.Participant
 	(*Candidate)(nil),                     // 8: schulkern.epochs.v1.Candidate
 	(*GetOfferingEnrolmentsResponse)(nil), // 9: schulkern.epochs.v1.GetOfferingEnrolmentsResponse
-	(*AddToWaitlistRequest)(nil),          // 10: schulkern.epochs.v1.AddToWaitlistRequest
-	(*AddToWaitlistResponse)(nil),         // 11: schulkern.epochs.v1.AddToWaitlistResponse
-	(*EnrolOverMaximumRequest)(nil),       // 12: schulkern.epochs.v1.EnrolOverMaximumRequest
-	(*EnrolOverMaximumResponse)(nil),      // 13: schulkern.epochs.v1.EnrolOverMaximumResponse
-	(*Epoch)(nil),                         // 14: schulkern.epochs.v1.Epoch
-	(*Offering)(nil),                      // 15: schulkern.epochs.v1.Offering
-	(*v1.LocalDate)(nil),                  // 16: schulkern.common.v1.LocalDate
-	(EnrolmentStatus)(0),                  // 17: schulkern.epochs.v1.EnrolmentStatus
+	(*DrawResult)(nil),                    // 10: schulkern.epochs.v1.DrawResult
+	(*AddToWaitlistRequest)(nil),          // 11: schulkern.epochs.v1.AddToWaitlistRequest
+	(*AddToWaitlistResponse)(nil),         // 12: schulkern.epochs.v1.AddToWaitlistResponse
+	(*EnrolOverMaximumRequest)(nil),       // 13: schulkern.epochs.v1.EnrolOverMaximumRequest
+	(*EnrolOverMaximumResponse)(nil),      // 14: schulkern.epochs.v1.EnrolOverMaximumResponse
+	(*Epoch)(nil),                         // 15: schulkern.epochs.v1.Epoch
+	(*Offering)(nil),                      // 16: schulkern.epochs.v1.Offering
+	(*v1.LocalDate)(nil),                  // 17: schulkern.common.v1.LocalDate
+	(EnrolmentStatus)(0),                  // 18: schulkern.epochs.v1.EnrolmentStatus
 }
 var file_schulkern_epochs_v1_enrolments_proto_depIdxs = []int32{
-	14, // 0: schulkern.epochs.v1.GetEnrolmentOverviewResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	15, // 1: schulkern.epochs.v1.GetEnrolmentOverviewResponse.offerings:type_name -> schulkern.epochs.v1.Offering
+	15, // 0: schulkern.epochs.v1.GetEnrolmentOverviewResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	16, // 1: schulkern.epochs.v1.GetEnrolmentOverviewResponse.offerings:type_name -> schulkern.epochs.v1.Offering
 	5,  // 2: schulkern.epochs.v1.GetEnrolmentOverviewResponse.without_plan:type_name -> schulkern.epochs.v1.StudentWithoutPlan
 	2,  // 3: schulkern.epochs.v1.GetEnrolmentOverviewResponse.reminder:type_name -> schulkern.epochs.v1.PlanReminder
-	16, // 4: schulkern.epochs.v1.PlanReminder.sent_on:type_name -> schulkern.common.v1.LocalDate
+	17, // 4: schulkern.epochs.v1.PlanReminder.sent_on:type_name -> schulkern.common.v1.LocalDate
 	2,  // 5: schulkern.epochs.v1.SendPlanReminderResponse.reminder:type_name -> schulkern.epochs.v1.PlanReminder
-	17, // 6: schulkern.epochs.v1.Participant.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	17, // 7: schulkern.epochs.v1.Candidate.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	15, // 8: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	18, // 6: schulkern.epochs.v1.Participant.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	18, // 7: schulkern.epochs.v1.Candidate.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	16, // 8: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.offering:type_name -> schulkern.epochs.v1.Offering
 	7,  // 9: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.participants:type_name -> schulkern.epochs.v1.Participant
 	7,  // 10: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.waitlist:type_name -> schulkern.epochs.v1.Participant
-	16, // 11: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.drawn_on:type_name -> schulkern.common.v1.LocalDate
+	17, // 11: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.drawn_on:type_name -> schulkern.common.v1.LocalDate
 	8,  // 12: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.candidates:type_name -> schulkern.epochs.v1.Candidate
-	9,  // 13: schulkern.epochs.v1.AddToWaitlistResponse.offering:type_name -> schulkern.epochs.v1.GetOfferingEnrolmentsResponse
-	9,  // 14: schulkern.epochs.v1.EnrolOverMaximumResponse.offering:type_name -> schulkern.epochs.v1.GetOfferingEnrolmentsResponse
-	0,  // 15: schulkern.epochs.v1.EnrolmentAdminService.GetEnrolmentOverview:input_type -> schulkern.epochs.v1.GetEnrolmentOverviewRequest
-	6,  // 16: schulkern.epochs.v1.EnrolmentAdminService.GetOfferingEnrolments:input_type -> schulkern.epochs.v1.GetOfferingEnrolmentsRequest
-	10, // 17: schulkern.epochs.v1.EnrolmentAdminService.AddToWaitlist:input_type -> schulkern.epochs.v1.AddToWaitlistRequest
-	12, // 18: schulkern.epochs.v1.EnrolmentAdminService.EnrolOverMaximum:input_type -> schulkern.epochs.v1.EnrolOverMaximumRequest
-	3,  // 19: schulkern.epochs.v1.EnrolmentAdminService.SendPlanReminder:input_type -> schulkern.epochs.v1.SendPlanReminderRequest
-	1,  // 20: schulkern.epochs.v1.EnrolmentAdminService.GetEnrolmentOverview:output_type -> schulkern.epochs.v1.GetEnrolmentOverviewResponse
-	9,  // 21: schulkern.epochs.v1.EnrolmentAdminService.GetOfferingEnrolments:output_type -> schulkern.epochs.v1.GetOfferingEnrolmentsResponse
-	11, // 22: schulkern.epochs.v1.EnrolmentAdminService.AddToWaitlist:output_type -> schulkern.epochs.v1.AddToWaitlistResponse
-	13, // 23: schulkern.epochs.v1.EnrolmentAdminService.EnrolOverMaximum:output_type -> schulkern.epochs.v1.EnrolOverMaximumResponse
-	4,  // 24: schulkern.epochs.v1.EnrolmentAdminService.SendPlanReminder:output_type -> schulkern.epochs.v1.SendPlanReminderResponse
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	10, // 13: schulkern.epochs.v1.GetOfferingEnrolmentsResponse.draw_result:type_name -> schulkern.epochs.v1.DrawResult
+	9,  // 14: schulkern.epochs.v1.AddToWaitlistResponse.offering:type_name -> schulkern.epochs.v1.GetOfferingEnrolmentsResponse
+	9,  // 15: schulkern.epochs.v1.EnrolOverMaximumResponse.offering:type_name -> schulkern.epochs.v1.GetOfferingEnrolmentsResponse
+	0,  // 16: schulkern.epochs.v1.EnrolmentAdminService.GetEnrolmentOverview:input_type -> schulkern.epochs.v1.GetEnrolmentOverviewRequest
+	6,  // 17: schulkern.epochs.v1.EnrolmentAdminService.GetOfferingEnrolments:input_type -> schulkern.epochs.v1.GetOfferingEnrolmentsRequest
+	11, // 18: schulkern.epochs.v1.EnrolmentAdminService.AddToWaitlist:input_type -> schulkern.epochs.v1.AddToWaitlistRequest
+	13, // 19: schulkern.epochs.v1.EnrolmentAdminService.EnrolOverMaximum:input_type -> schulkern.epochs.v1.EnrolOverMaximumRequest
+	3,  // 20: schulkern.epochs.v1.EnrolmentAdminService.SendPlanReminder:input_type -> schulkern.epochs.v1.SendPlanReminderRequest
+	1,  // 21: schulkern.epochs.v1.EnrolmentAdminService.GetEnrolmentOverview:output_type -> schulkern.epochs.v1.GetEnrolmentOverviewResponse
+	9,  // 22: schulkern.epochs.v1.EnrolmentAdminService.GetOfferingEnrolments:output_type -> schulkern.epochs.v1.GetOfferingEnrolmentsResponse
+	12, // 23: schulkern.epochs.v1.EnrolmentAdminService.AddToWaitlist:output_type -> schulkern.epochs.v1.AddToWaitlistResponse
+	14, // 24: schulkern.epochs.v1.EnrolmentAdminService.EnrolOverMaximum:output_type -> schulkern.epochs.v1.EnrolOverMaximumResponse
+	4,  // 25: schulkern.epochs.v1.EnrolmentAdminService.SendPlanReminder:output_type -> schulkern.epochs.v1.SendPlanReminderResponse
+	21, // [21:26] is the sub-list for method output_type
+	16, // [16:21] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_enrolments_proto_init() }
@@ -1237,7 +1329,7 @@ func file_schulkern_epochs_v1_enrolments_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_enrolments_proto_rawDesc), len(file_schulkern_epochs_v1_enrolments_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

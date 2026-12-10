@@ -1,13 +1,17 @@
 import type { Page } from '@playwright/test';
+import { firstValueFrom } from 'rxjs';
+import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
+import { PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
+import { NORA, coacheeId } from '../../fixtures/coach';
 import { useSession } from '../../fixtures/login';
-import { JOURNEY_DAY, noraWithHerPlan, participants, planOf, plannerWorld } from '../../fixtures/planner';
+import { JOURNEY_DAY, noraWithHerPlan, participants, planOf, plannerWorld, searchWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 
-// UJ-15.S11, S25: a student removes an enrolment while the window is open and brings it back with
-// Rückgängig (slice 2B.3, feature epochs, boards Browse and Planner). Nora (UP-03) holds the plan of
-// UJ-02's fixture table, 13 picks and 19 WS; the day is the journey's, 2026-10-06. Her own changes while the
-// window is open tell nobody: no email.
+// UJ-15.S11, S25, S36: a student removes an enrolment while the window is open and brings it back with
+// Rückgängig (slice 2B.3, feature epochs, boards Browse and Planner; a choice without a fixed time in the
+// planner, slice 2D.7). Nora (UP-03) holds the plan of UJ-02's fixture table, 13 picks and 19 WS; the day is
+// the journey's, 2026-10-06. Her own changes while the window is open tell nobody: no email.
 
 /** The cell of a weekday (1 Monday) and a window in the planner. */
 const cell = (page: Page, weekday: number, position: number) =>
@@ -20,24 +24,28 @@ const card = (page: Page, title: string) =>
     .filter({ has: page.getByTestId('browse.card.title').getByText(title, { exact: true }) });
 
 /** Writes the world, lets Nora hold her plan and opens her search list with the free-windows filter off. */
-async function openSearch(fx: {
-  page: Page;
-  server: Parameters<typeof noraWithHerPlan>[2];
-  mail: Parameters<typeof noraWithHerPlan>[3];
-  newPage: () => Promise<Page>;
-}) {
+async function openSearch(
+  fx: {
+    page: Page;
+    server: Parameters<typeof noraWithHerPlan>[2];
+    mail: Parameters<typeof noraWithHerPlan>[3];
+    newPage: () => Promise<Page>;
+  },
+  build: typeof plannerWorld = plannerWorld,
+  count = '17 Module',
+) {
   const { page, server, mail, newPage } = fx;
   await server.clock.set(JOURNEY_DAY);
   await server.quiesce();
   const office = await newPage();
   await useSession(office, 'karin');
   const admin = await rawRpc(office.request, server.url);
-  const world = await plannerWorld(admin).finally(() => admin.close());
+  const world = await build(admin).finally(() => admin.close());
   await noraWithHerPlan(office, page, server, mail, world);
   await page.getByTestId('shell.nav.plan').click();
   await page.getByTestId('plan.nav.search').click();
   await page.getByTestId('browse.chip.free').click();
-  await expect(page.getByTestId('browse.count')).toHaveText('17 Module');
+  await expect(page.getByTestId('browse.count')).toHaveText(count);
   return world;
 }
 
@@ -136,5 +144,82 @@ test.describe('UJ-15 remove and undo', () => {
     // No email is sent.
     await server.quiesce();
     expect(await mail.recipients()).toEqual(before);
+  });
+
+  test('Entfernen on a choice without a fixed time in the planner, with Rückgängig; the title opens the offering page; none once the coach confirmed @UJ-15.S36 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const world = await openSearch({ page, server, mail, newPage }, searchWorld, '23 Module');
+    await server.quiesce();
+    const before = await mail.recipients();
+    const lesetagebuch = world.offerings['lesetagebuch']!;
+    await page.getByTestId('browse.q').fill('Lesetagebuch');
+    await expect(page.getByTestId('browse.card.title')).toHaveText(['Lesetagebuch']);
+    await page.getByTestId('browse.card').getByTestId('browse.card.act').click();
+    await expect(page.getByTestId('browse.ws')).toHaveText('20');
+    const was = (await planOf(page, server)).byOffering.get(lesetagebuch)!;
+
+    await page.getByTestId('browse.nav.week').click();
+    await expect(page.getByTestId('plan.grid')).toBeVisible();
+    const row = page.getByTestId('plan.nofixed.item');
+    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    const remove = row.getByTestId('plan.nofixed.remove');
+    await expect(remove).toHaveText('Entfernen');
+    await expect(remove).toHaveAccessibleName('Lesetagebuch entfernen');
+    expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByTestId('plan.ws')).toHaveText('20');
+
+    // Removed at once: the row is gone, the toast offers Rückgängig, the meter drops by 1 WS.
+    await remove.click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
+    await expect(page.getByTestId('plan.undo.act')).toHaveText('Rückgängig');
+    await expect(row).toHaveCount(0);
+    await expect(page.getByTestId('plan.ws')).toHaveText('19');
+    expect((await planOf(page, server)).byOffering.has(lesetagebuch)).toBe(false);
+    await shot('UJ-15.S36', 'Planner');
+
+    // Rückgängig: the enrolment is back as it was, and the meter.
+    await page.getByTestId('plan.undo.act').click();
+    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    await expect(page.getByTestId('plan.ws')).toHaveText('20');
+    expect((await planOf(page, server)).byOffering.get(lesetagebuch)).toEqual(was);
+
+    // No email is sent.
+    await server.quiesce();
+    expect(await mail.recipients()).toEqual(before);
+
+    // The title opens the offering page.
+    await row.getByTestId('plan.nofixed.title').click();
+    await expect(page.getByTestId('info.remove')).toBeVisible();
+
+    // She submits the plan and Lukas confirms it: the row stays, without Entfernen.
+    await page.goto('/plan');
+    await page.getByTestId('plan.submit').click();
+    await expect(page.getByTestId('plan.state')).not.toHaveText('Entwurf · gespeichert');
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    const rpc = await rawRpc(lukas.request, server.url);
+    try {
+      const done = await firstValueFrom(
+        rpc.transport.request(CoachServiceDefinition, CoachServiceDefinition.methods.confirmPlan, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId: await coacheeId(rpc, NORA.name),
+          epochId: '',
+          overrideReason: 'Im Coaching besprochen.',
+          note: '',
+        }),
+      );
+      expect(done.plan!.state).toBe(PlanState.PLAN_STATE_CONFIRMED);
+    } finally {
+      rpc.close();
+    }
+    await expect(page.getByTestId('plan.state')).toHaveText('Bestätigt');
+    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    await expect(row.getByTestId('plan.nofixed.remove')).toHaveCount(0);
   });
 });

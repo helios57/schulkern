@@ -262,15 +262,26 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		}
 	}
 	var ran *time.Time
+	var requests, places, moved *int32
+	var movedTo []string
 	if err := db.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'PENDING' AND NOT trial)::integer,
-		       (SELECT run_at FROM draw_runs WHERE offering_id = $1::uuid)`, offeringID).Scan(&out.Pending, &ran); err != nil {
+		       d.run_at, d.requests, d.places,
+		       (SELECT count(*) FROM enrolments mv WHERE mv.draw_run_id = d.draw_run_id AND mv.offering_id <> $1::uuid)::integer,
+		       (SELECT array_agg(DISTINCT am.title || coalesce(' · ' || ao.group_label, '') ORDER BY am.title || coalesce(' · ' || ao.group_label, ''))
+		        FROM enrolments mv JOIN module_offerings ao ON ao.offering_id = mv.offering_id JOIN modules am ON am.module_id = ao.module_id
+		        WHERE mv.draw_run_id = d.draw_run_id AND mv.offering_id <> $1::uuid)
+		FROM (SELECT 1) one LEFT JOIN draw_runs d ON d.offering_id = $1::uuid`, offeringID).Scan(&out.Pending, &ran, &requests, &places, &moved, &movedTo); err != nil {
 		return nil, err
 	}
 	if ran != nil {
 		at := ran.In(clock.Zurich)
 		out.DrawnOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
 		out.DrawnAt = at.Format("15:04")
+		// The result as the draw wrote it: draw_runs keeps the requests and the free places of the run, and
+		// the enrolments it moved to an alternative carry its draw_run_id.
+		won := min(*requests, *places)
+		out.DrawResult = &epochsv1.DrawResult{Confirmed: won, Waitlisted: *requests - won, Moved: *moved, MovedTo: movedTo}
 	}
 	if !out.CanAct {
 		return out, nil
