@@ -86,6 +86,9 @@ const (
 	NoticeSelfResubmitted Key = "notice.self_resubmitted"
 	NoticeSelfApproved    Key = "notice.self_approved"
 	NoticeSelfRevision    Key = "notice.self_revision"
+	// Staff proposed or resubmitted on the student's behalf: {actor}, {student}, {module}.
+	NoticeSelfProposedStaff    Key = "notice.self_proposed_staff"
+	NoticeSelfResubmittedStaff Key = "notice.self_resubmitted_staff"
 )
 
 func init() {
@@ -155,6 +158,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeSelfResubmitted:        "{student} hat das Selbstmodul «{module}» überarbeitet und neu eingereicht.",
 		NoticeSelfApproved:           "Selbstmodul angenommen: {student}, «{module}».{note}",
 		NoticeSelfRevision:           "Überarbeitung verlangt: {student}, Selbstmodul «{module}».{note}",
+		NoticeSelfProposedStaff:      "{actor} hat für {student} das Selbstmodul «{module}» vorgeschlagen.",
+		NoticeSelfResubmittedStaff:   "{actor} hat für {student} das Selbstmodul «{module}» überarbeitet und neu eingereicht.",
 	},
 	FrCH: {
 		NoticeTopicOfferings:         "Modules",
@@ -213,6 +218,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeSelfResubmitted:        "{student} a remanié et soumis à nouveau le module personnel « {module} ».",
 		NoticeSelfApproved:           "Module personnel accepté : {student}, « {module} ».{note}",
 		NoticeSelfRevision:           "Remaniement demandé : {student}, module personnel « {module} ».{note}",
+		NoticeSelfProposedStaff:      "{actor} a proposé pour {student} le module personnel « {module} ».",
+		NoticeSelfResubmittedStaff:   "{actor} a remanié pour {student} le module personnel « {module} » et l'a soumis à nouveau.",
 	},
 	ItCH: {
 		NoticeTopicOfferings:         "Moduli",
@@ -271,6 +278,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeSelfResubmitted:        "{student} ha rielaborato e inviato di nuovo il modulo personale «{module}».",
 		NoticeSelfApproved:           "Modulo personale accettato: {student}, «{module}».{note}",
 		NoticeSelfRevision:           "Revisione richiesta: {student}, modulo personale «{module}».{note}",
+		NoticeSelfProposedStaff:      "{actor} ha proposto per {student} il modulo personale «{module}».",
+		NoticeSelfResubmittedStaff:   "{actor} ha rielaborato per {student} il modulo personale «{module}» e l'ha inviato di nuovo.",
 	},
 	En: {
 		NoticeTopicOfferings:         "Modules",
@@ -329,5 +338,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeSelfResubmitted:        "{student} revised and resubmitted the self module “{module}”.",
 		NoticeSelfApproved:           "Self module approved: {student}, “{module}”.{note}",
 		NoticeSelfRevision:           "Revision requested: {student}, self module “{module}”.{note}",
+		NoticeSelfProposedStaff:      "{actor} proposed the self module “{module}” for {student}.",
+		NoticeSelfResubmittedStaff:   "{actor} revised the self module “{module}” for {student} and submitted it again.",
 	},
 }

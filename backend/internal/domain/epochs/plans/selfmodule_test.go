@@ -574,6 +574,20 @@ func TestSelfModule_staffProposalTellsFamily(t *testing.T) {
 		w.notices(w.lukas, plans.KindSelfProposed) != 1 || w.notices(w.admin, plans.KindSelfProposed) != 0 {
 		t.Fatal("the family and the coach are told of the proposal")
 	}
+	// The family's text names who proposed it.
+	r := plans.SelfRenderers()[plans.KindSelfProposed]
+	var msg string
+	if err := w.pool.QueryRow(context.Background(), `SELECT (SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid)`, w.admin).Scan(&msg); err != nil {
+		t.Fatal(err)
+	}
+	view := notify.View{Kind: plans.KindSelfProposed, RelatedID: sm.Id, Student: &notify.Student{ID: w.nora, FirstName: "Norah", LastName: "Keller", Sight: authz.StudentSight{Guardian: true}},
+		Params: notify.Params{Before: "Kurzfilm", Message: msg}}
+	if got := r.Render(i18n.DeCH, view).What; got != msg+" hat für Norah das Selbstmodul «Kurzfilm» vorgeschlagen." {
+		t.Fatalf("the staff text: %q", got)
+	}
+	if got := r.Render(i18n.En, view).What; !strings.Contains(got, msg+" proposed") {
+		t.Fatalf("the staff text in English: %q", got)
+	}
 	if _, err := w.decide(w.lukasCtx, sm.Id, false, "Mehr."); err != nil {
 		t.Fatal(err)
 	}

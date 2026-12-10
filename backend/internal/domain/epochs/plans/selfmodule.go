@@ -268,7 +268,7 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now).Scan(&id); err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, "", staff); err != nil {
+		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, actorName(ctx, tx, p, staff), staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, id)
@@ -380,7 +380,7 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 			WHERE self_module_id = $1::uuid`, req.GetId(), title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), now); err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, "", staff); err != nil {
+		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, actorName(ctx, tx, p, staff), staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId())
@@ -451,6 +451,17 @@ func (c *SelfModuleService) DecideSelfModule(ctx context.Context, req *epochsv1.
 		return nil, c.s.done("deciding a self module", err)
 	}
 	return out, nil
+}
+
+// actorName is the name of the staff member who proposed or revised on a student's behalf, "" for the student
+// or a guardian: the notice then names who made the change (AGENTS §5).
+func actorName(ctx context.Context, tx pgx.Tx, p session.Principal, staff bool) string {
+	if !staff {
+		return ""
+	}
+	var name string
+	_ = tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&name)
+	return name
 }
 
 // tell writes the notice of a change to a self module and sends the live event: a proposal or a revision
@@ -586,6 +597,7 @@ func pendingSelfModules(ctx context.Context, db catalog.DB, p session.Principal,
 // listed only while the reader may see her. The family reads the child's first name and opens the self module
 // in the plan, the coach and the office on the coach screen.
 func SelfRenderers() map[string]notify.Renderer {
+	staff := map[i18n.Key]i18n.Key{i18n.NoticeSelfProposed: i18n.NoticeSelfProposedStaff, i18n.NoticeSelfResubmitted: i18n.NoticeSelfResubmittedStaff}
 	text := func(key i18n.Key) notify.Renderer {
 		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicSelfModule, nil), Link: "/plan/self-module/" + v.RelatedID}
@@ -602,7 +614,11 @@ func SelfRenderers() map[string]notify.Renderer {
 			if v.Params.Message != "" {
 				note = " «" + v.Params.Message + "»"
 			}
-			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "note": note})
+			// A proposal or resubmission by staff carries the staff member's name instead of a comment.
+			if staff[key] != "" && v.Params.Message != "" {
+				key, note = staff[key], ""
+			}
+			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "note": note, "actor": v.Params.Message})
 			return t
 		}}
 	}
