@@ -647,6 +647,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			}
 		}
 		released := r.status == Released
+		var switched []string // the former lead who stays as the second teacher
+		if lead != "" && oldLead == f.second {
+			switched = append(switched, oldLead)
+		}
 		var enrolled, confirmed int
 		var clashed map[string]bool
 		if released {
@@ -709,6 +713,14 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				out.Offering = before
 				return errHeld
 			}
+			if before.Overridden && before.Fields.MaxParticipants > 0 && int(before.Fields.MaxParticipants) < confirmed &&
+				(f.max == 0 || f.max >= confirmed) {
+				// The maximum is no longer below the confirmed students: the override and its badge end (the audit rows stay).
+				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET override_reason = NULL, override_by = NULL, override_at = NULL
+					WHERE offering_id = $1::uuid`, before.Id); err != nil {
+					return err
+				}
+			}
 			if capacity {
 				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET override_reason = $2, override_by = $3::uuid, override_at = $4
 					WHERE offering_id = $1::uuid`, before.Id, reason, p.UserID, now); err != nil {
@@ -716,10 +728,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				}
 				out.Warnings = nil
 			}
-			if err := leadNotices(ctx, tx, p, now, before.Id, oldLead, lead, before.Fields.SecondTeacherId, f.second); err != nil {
-				return err
-			}
-			if err := tellChange(ctx, tx, p, now, before, after.offering, wasTeachers, nowTeachers, message); err != nil {
+			if err := tellChange(ctx, tx, p, now, before, after.offering, wasTeachers, nowTeachers, switched, message); err != nil {
 				return err
 			}
 			capReason := ""
@@ -732,6 +741,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		} else if req.GetPreview() {
 			out.Offering = before
 			return errHeld
+		}
+		// The hand-over is told in every state: the draft's teachers too.
+		if err := leadNotices(ctx, tx, p, now, before.Id, oldLead, lead, before.Fields.SecondTeacherId, f.second); err != nil {
+			return err
 		}
 		if after, err = one(ctx, tx, p, before.Id); err != nil {
 			return err

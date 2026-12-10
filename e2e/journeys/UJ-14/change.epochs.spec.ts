@@ -104,8 +104,8 @@ test.describe('UJ-14 a released offering is changed', () => {
     // Nora keeps both enrolments; both are marked in her plan, and her coach's list names the clash.
     await w.nora.goto('/plan');
     await expect(w.nora.getByTestId('plan.option.doubled')).toHaveText([
-      'Zeitfenster doppelt belegt',
-      'Zeitfenster doppelt belegt',
+      'Zeitfenster doppelt belegt: Theater',
+      'Zeitfenster doppelt belegt: Holzwerkstatt II',
     ]);
     await shot('UJ-14.E12', 'Planner', w.nora);
     await w.lukas.goto('/coachees');
@@ -194,7 +194,9 @@ test.describe('UJ-14 a released offering is changed', () => {
     await lukas.goto(`/modules/offering/${holzId}`);
     await expect(lukas.getByTestId('tm.places')).toHaveText('11 / 6');
     await expect(lukas.getByTestId('tm.override')).toHaveText('Ausnahme');
+    // All 11 stay confirmed (the list of participants holds only confirmed students, nobody is asking or waiting).
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(11);
+    await expect(lukas.getByTestId('tm.asking')).toHaveCount(0);
     await shot('UJ-14.E13', 'TeacherModule', lukas);
 
     // One audit row with the reason and the Override mark; nobody is notified.
@@ -208,5 +210,15 @@ test.describe('UJ-14 a released offering is changed', () => {
     );
     await server.quiesce();
     expect(await mail.recipients()).toEqual(sent);
+
+    // A new request goes to the waitlist.
+    const twelfth = loginStudents()[11]!;
+    const status = await withRpc(page, server, async (admin) =>
+      enrolFor(admin, (await studentIds(admin)).get(twelfth.name)!, holzId),
+    );
+    expect(status).toBe(4); // WAITLISTED
+    await lukas.goto(`/modules/offering/${holzId}`);
+    await expect(lukas.getByTestId('tm.participant')).toHaveCount(11);
+    await expect(lukas.getByTestId('tm.asking')).toHaveText(new RegExp(`${twelfth.name}.*Warteliste`));
   });
 });

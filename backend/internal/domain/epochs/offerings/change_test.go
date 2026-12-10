@@ -190,6 +190,11 @@ func TestOfferings_changeReleased(t *testing.T) {
 	if r, err := update(lead, func() *epochsv1.OfferingFields { f := fields(); f.MaxParticipants = 5; return f }(), nil); err != nil || len(r.Warnings) != 0 {
 		t.Fatalf("raised: %v %v", r, err)
 	}
+	// The override ends with the maximum below the confirmed students; its audit row stays.
+	if s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid AND override_reason IS NULL AND override_by IS NULL AND override_at IS NULL`, id) != 1 ||
+		s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND override AND reason = 'Nur eine Scheibe'`) != 1 {
+		t.Fatal("the override of the maximum did not end with it")
+	}
 
 	// The hand-over: the second teacher becomes the lead teacher, the former lead leaves; a teacher who already
 	// leads changes nothing; an old lead who becomes the second teacher is told once.
@@ -225,6 +230,70 @@ func TestOfferings_changeReleased(t *testing.T) {
 	}
 }
 
+// A teacher who is added or removed and also coaches an enrolled student gets the notice of that, not a second one
+// of the change; a draft hand-over tells both teachers too.
+func TestOfferings_changeOnePerPerson(t *testing.T) {
+	s := newSite(t)
+	karin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Töpfern'`)
+	teacher := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	other := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id <> $2::uuid ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), teacher)
+	third := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id NOT IN ($2::uuid, $3::uuid) ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), teacher, other)
+	create := func(day int32) string {
+		made, err := s.svc.CreateOffering(karin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module, TeacherId: teacher,
+			Fields: &epochsv1.OfferingFields{EpochId: epoch2, Weekday: day, FirstWindow: 4, LastWindow: 4}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return made.Offering.Id
+	}
+	handOver := func(id, to, second string) {
+		t.Helper()
+		got, err := s.svc.GetOffering(karin, &epochsv1.GetOfferingRequest{OfferingId: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := proto.Clone(got.Offering.Fields).(*epochsv1.OfferingFields)
+		f.SecondTeacherId = second
+		if _, err := s.svc.UpdateOffering(karin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: id, Fields: f, TeacherId: to}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	about := func(id, kind, user string) int {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND related_id = $3::uuid`, kind, user, id)
+	}
+
+	// A draft: the former and the new lead teacher are told.
+	draft := create(4)
+	handOver(draft, other, "")
+	if about(draft, offerings.KindTeacherRemoved, teacher) != 1 || about(draft, offerings.KindTeacherAdded, other) != 1 {
+		t.Fatal("a hand-over of a draft tells both teachers")
+	}
+
+	// Released with two students whose coaches are the teachers who come and go.
+	id := create(2)
+	s.exec(`UPDATE module_offerings SET status = 'RELEASED', released_at = '2026-10-01T10:00:00Z' WHERE offering_id = $1::uuid`, id)
+	students := s.students(2)
+	s.enrol(students[0], epoch2, id, "CONFIRMED")
+	s.enrol(students[1], epoch2, id, "CONFIRMED")
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, students[0], other)
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, students[1], teacher)
+	handOver(id, other, "")
+	for _, c := range []struct {
+		user, kind string
+	}{{teacher, offerings.KindTeacherRemoved}, {other, offerings.KindTeacherAdded}} {
+		if about(id, c.kind, c.user) != 1 || about(id, offerings.KindOfferingChanged, c.user) != 0 {
+			t.Fatalf("one notice for %s: the teacher notice, not the change as well", c.kind)
+		}
+	}
+	// The lead teacher who becomes the second teacher (and coaches a student) is told of that only.
+	handOver(id, third, other)
+	if about(id, offerings.KindTeacherAdded, other) != 2 || about(id, offerings.KindOfferingChanged, other) != 0 {
+		t.Fatal("the former lead who stays as the second teacher gets one notice")
+	}
+}
+
 // The texts of the notice in every locale, with an unknown line and the fallback of a time.
 func TestOfferings_changeRenderers(t *testing.T) {
 	render := offerings.Renderers()[offerings.KindOfferingChanged].Render
@@ -236,7 +305,7 @@ func TestOfferings_changeRenderers(t *testing.T) {
 	}, "\n")
 	want := map[i18n.Locale]string{
 		i18n.DeCH: "«Töpfern» wurde geändert: Zeit Di 13:30–15:45 → ohne feste Zeit; Raum Aula → kein Raum; Lehrperson Ruth Ammann → Petra Lang «Danke»",
-		i18n.FrCH: "« Töpfern » a été modifiée : horaire ma 13:30–15:45 → sans horaire fixe; salle Aula → pas de salle; enseignement Ruth Ammann → Petra Lang «Danke»",
+		i18n.FrCH: "« Töpfern » a été modifiée : horaire ma 13:30–15:45 → sans horaire fixe; salle Aula → pas de salle; enseignant·e Ruth Ammann → Petra Lang «Danke»",
 		i18n.ItCH: "«Töpfern» è stata modificata: orario ma 13:30–15:45 → senza orario fisso; aula Aula → nessuna aula; docente Ruth Ammann → Petra Lang «Danke»",
 		i18n.En:   "“Töpfern” was changed: time Tue 13:30–15:45 → no fixed time; room Aula → no room; teacher Ruth Ammann → Petra Lang «Danke»",
 	}

@@ -128,7 +128,7 @@
   "search.rule.met": "Regola soddisfatta",
   "search.rule.unmet": "Regola non soddisfatta",
   "search.opensOn": "Iscrizione dal {date}",
-  "doubled": "Fascia oraria occupata due volte",
+  "doubled": "Fascia oraria occupata due volte: {titles}",
   "nofixed.title": "Senza orario fisso",
   "nofixed.info": "{title} · {ws}",
   "personal": "personale",

@@ -174,7 +174,7 @@
               <span class="sk-xs sk-muted" data-e2e="plan.self.meta">{{ selfMeta(m) }}</span>
               @if (x.cell.held.length + $count > 1) {
                 <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.self.doubled"
-                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled') }}</span
+                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles: othersOf(x.cell, '', m.id) }) }}</span
                 >
               }
             </span>
@@ -227,7 +227,7 @@
                     }
                     @if (o.doubled) {
                       <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.doubled"
-                        ><sk-icon name="alert" />{{ i18n.t('plan.doubled') }}</span
+                        ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles: o.doubled }) }}</span
                       >
                     }
                     @if (o.chip; as chip) {

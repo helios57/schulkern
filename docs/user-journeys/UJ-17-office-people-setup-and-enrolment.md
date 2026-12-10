@@ -202,7 +202,7 @@
 
 ### `UJ-17.S47` — The School Admin Changes Room and Teacher of an Offering That Has Enrolments
 1. **Action:** `UP-09` opens *Töpfern* (Tue W4, 3 enrolments), sets the room *Zimmer 5* and Petra Lang as its teacher instead of Ruth Ammann, and saves (screens: `OfferingDetail`, `OfferingEdit`, `Modules`).
-2. **Expected:** Saved without a reason; the form names the 3 enrolments that are informed. The 3 students, their guardians and their coaches get a portal notice with the old and new room and teacher and the neutral email *Plan geändert*; both teachers are told. The offering leaves Ruth Ammann's *Meine Module* and appears in Petra Lang's; *Meine Woche* shows the new room live (the calendar file of `UJ-15.S18` reads the same offering). One audit row (before, after).
+2. **Expected:** Saved without a reason; the form names the 3 enrolments that are informed. The 3 students, their guardians and their coaches get a portal notice with the old and new room and teacher and the neutral email *Plan geändert*; both teachers are told. The offering leaves Ruth Ammann's *Meine Module* and appears in Petra Lang's; *Meine Woche* shows the new room live. One audit row (before, after).
 
 ### `UJ-17.S48` — Import the Existing Modules and Offerings
 1. **Action:** `UP-09` opens *Module importieren* from the catalog, chooses `modules.csv` (40 rows) and `offerings.csv` (72 rows for Epoch 3), starts the dry run and commits (screens: `Catalog`, `ModuleImport`).

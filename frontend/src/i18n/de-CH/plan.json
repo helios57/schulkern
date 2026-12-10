@@ -128,7 +128,7 @@
   "search.rule.met": "Regel erfüllt",
   "search.rule.unmet": "Regel nicht erfüllt",
   "search.opensOn": "Einschreibung ab {date}",
-  "doubled": "Zeitfenster doppelt belegt",
+  "doubled": "Zeitfenster doppelt belegt: {titles}",
   "nofixed.title": "Ohne feste Zeit",
   "nofixed.info": "{title} · {ws}",
   "personal": "persönlich",

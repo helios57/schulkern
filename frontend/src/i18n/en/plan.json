@@ -128,7 +128,7 @@
   "search.rule.met": "Rule met",
   "search.rule.unmet": "Rule not met",
   "search.opensOn": "Enrolment from {date}",
-  "doubled": "Time window double-booked",
+  "doubled": "Time window double-booked: {titles}",
   "nofixed.title": "No fixed time",
   "nofixed.info": "{title} · {ws}",
   "personal": "personal",

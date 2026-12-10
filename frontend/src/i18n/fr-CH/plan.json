@@ -128,7 +128,7 @@
   "search.rule.met": "Règle remplie",
   "search.rule.unmet": "Règle non remplie",
   "search.opensOn": "Inscription dès le {date}",
-  "doubled": "Période occupée deux fois",
+  "doubled": "Période occupée deux fois : {titles}",
   "nofixed.title": "Sans horaire fixe",
   "nofixed.info": "{title} · {ws}",
   "personal": "personnelle",

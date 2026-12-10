@@ -54,8 +54,8 @@ test.describe('UJ-15 pending enrolments in the planner', () => {
     const robotik = option(page, 'Robotik-Labor');
     await expect(holz).toHaveAttribute('aria-checked', 'true');
     await expect(robotik).toHaveAttribute('aria-checked', 'true');
-    await expect(holz.getByTestId('plan.option.doubled')).toHaveText('Zeitfenster doppelt belegt');
-    await expect(robotik.getByTestId('plan.option.doubled')).toHaveText('Zeitfenster doppelt belegt');
+    await expect(holz.getByTestId('plan.option.doubled')).toHaveText('Zeitfenster doppelt belegt: Robotik-Labor');
+    await expect(robotik.getByTestId('plan.option.doubled')).toHaveText('Zeitfenster doppelt belegt: Holzwerkstatt II');
     await expect(robotik.getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
 
     // The pick waits in the sheet with the warning; it replaces neither choice.

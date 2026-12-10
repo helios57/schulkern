@@ -201,7 +201,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingChanged:        "« {module} » a été modifiée : {changes}{note}",
 		NoticeChangeTime:             "horaire {old} → {new}",
 		NoticeChangeRoom:             "salle {old} → {new}",
-		NoticeChangeTeachers:         "enseignement {old} → {new}",
+		NoticeChangeTeachers:         "enseignant·e {old} → {new}",
 		NoticeNoTime:                 "sans horaire fixe",
 		NoticeNoRoom:                 "pas de salle",
 		NoticeEpochChanged:           "Époque {n} : {changes}{note}",

@@ -101,8 +101,8 @@ test.describe('UJ-15 the self module of a student', () => {
     );
     await w.nora.getByTestId('plan.sheet.confirm').click();
     await expect(zeichnen).toHaveAttribute('aria-checked', 'true');
-    await expect(zeichnen.getByTestId('plan.option.doubled')).toHaveText('Zeitfenster doppelt belegt');
-    await expect(taken.getByTestId('plan.self.doubled')).toHaveText('Zeitfenster doppelt belegt');
+    await expect(zeichnen.getByTestId('plan.option.doubled')).toHaveText('Zeitfenster doppelt belegt: Kurzfilm');
+    await expect(taken.getByTestId('plan.self.doubled')).toHaveText('Zeitfenster doppelt belegt: Zeichnen');
     await expect(zeichnen.getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
     // The waiting pick holds no WS: the plan stays at 21.
     await expect(w.nora.getByTestId('plan.ws')).toHaveText('21');

@@ -75,6 +75,8 @@ test.describe('UJ-17 the office changes what is released', () => {
     await page.getByTestId('offeringEdit.saveChange').click();
     await expect(page.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
     await expect(page.getByTestId('offeringEdit.informed')).toContainText('3 Einschreibungen');
+    // Elin's Meine Woche, open since before the change, shows the new room and teacher live, without a reload.
+    await expect(weekCell(elin, 2, 4).getByTestId('week.cell.meta')).toContainText('Zimmer 5 · Petra Lang');
 
     // The 3 students, their guardians and their coaches get one notice with the old and the new room and teacher.
     const text = '«Töpfern» wurde geändert: Raum Aula → Zimmer 5; Lehrperson Ruth Ammann → Petra Lang';
@@ -95,7 +97,7 @@ test.describe('UJ-17 the office changes what is released', () => {
       ).toHaveLength(1);
     }
 
-    // The offering leaves Ruth's Meine Module and appears in Petra's; Meine Woche shows the new room live.
+    // The offering leaves Ruth's Meine Module and appears in Petra's; Meine Woche shows the new room live (above).
     const card = (p: Page) =>
       p
         .getByTestId('modules.card')
@@ -105,9 +107,6 @@ test.describe('UJ-17 the office changes what is released', () => {
     await petra.goto('/modules');
     await expect(card(petra).getByTestId('modules.card.place')).toContainText('Zimmer 5');
     await shot('UJ-17.S47', 'Modules', petra);
-    await elin.goto('/');
-    await showEpoch2(elin);
-    await expect(weekCell(elin, 2, 4).getByTestId('week.cell.meta')).toContainText('Zimmer 5 · Petra Lang');
 
     // One audit row: before and after.
     await page.goto('/audit');

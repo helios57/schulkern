@@ -47,8 +47,8 @@ interface Option {
   chip: { key: I18nKey; tone: 'accent' | 'warn' | 'ok'; title?: string } | undefined;
   /** The offerings the student waits on the waitlist of while this one holds her place (UJ-02.S16). */
   waitlist: string;
-  /** The window holds more than one choice (UJ-15.E14). */
-  doubled: boolean;
+  /** The other choices (and self modules) of the window when it holds more than one (UJ-15.E14); "" otherwise. */
+  doubled: string;
   /** "eingetragen von Andrea Brunner": staff entered the choice for the student (slice 2C.3). */
   entered: string;
   /** "Angenommen von Lukas Meier: «…»": a warning of the choice was accepted (slice 2C.3). */
@@ -349,7 +349,7 @@ export class PlannerPage {
       on,
       chip: this.chipOf(held?.enrolment, !!waiting, o),
       waitlist: on ? cell.waiting.map((w) => offeringTitle(w.offering)).join(', ') : '',
-      doubled: on && cell.held.length + cell.selfs.length > 1,
+      doubled: on ? this.othersOf(cell, o.id) : '',
       entered: held?.enrolment.enteredByName
         ? this.i18n.t('plan.enteredBy', { name: held.enrolment.enteredByName })
         : '',
@@ -360,6 +360,14 @@ export class PlannerPage {
           })
         : '',
     };
+  }
+
+  /** "Theater, Kurzfilm": the other choices and self modules of a window that holds more than one; "" for none. */
+  protected othersOf(cell: Cell, id: string, selfId = ''): string {
+    return [
+      ...cell.held.filter((h) => h.offering.id !== id).map((h) => offeringTitle(h.offering)),
+      ...cell.selfs.filter((m) => m.id !== selfId).map((m) => m.fields?.title ?? ''),
+    ].join(', ');
   }
 
   /** The state chip of a choice: asked, waiting for a decision, the draw's result or the waitlist. */

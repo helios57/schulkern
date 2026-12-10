@@ -142,7 +142,7 @@ func teacherIDs(ctx context.Context, db querier, offeringID string) ([]string, e
 // time, room or teachers: one notice each, whatever the number of children or roles. Nothing changed, nobody
 // told. The person who made the change gets none (notify.Batch).
 func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, before, after *epochsv1.Offering,
-	wasTeachers, nowTeachers []string, message string) error {
+	wasTeachers, nowTeachers, switched []string, message string) error {
 	changes := diff(before, after, "time", "room", "teachers")
 	if len(changes) == 0 {
 		return nil
@@ -172,11 +172,26 @@ func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 			told[u] = true
 		}
 	}
-	// A teacher who stays; one added or removed is told of that instead.
+	// A teacher who stays; one added or removed is told of that instead, also when she coaches an enrolled
+	// student (a person gets one notice).
 	for _, t := range nowTeachers {
 		if slices.Contains(wasTeachers, t) {
 			told[t] = true
 		}
+	}
+	for _, t := range wasTeachers {
+		if !slices.Contains(nowTeachers, t) {
+			delete(told, t)
+		}
+	}
+	for _, t := range nowTeachers {
+		if !slices.Contains(wasTeachers, t) {
+			delete(told, t)
+		}
+	}
+	// A teacher who changed her place (the lead who becomes the second teacher) was told of that.
+	for _, t := range switched {
+		delete(told, t)
 	}
 	people := make([]string, 0, len(told))
 	for u := range told {

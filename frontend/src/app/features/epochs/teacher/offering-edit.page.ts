@@ -386,16 +386,32 @@ export class OfferingEditPage {
     this.i18n.t('modules.offer.capacity', { n: this.effect()?.confirmed ?? 0 }),
   );
 
+  /** What the effect depends on (time, room, places, teachers): typing in the other fields asks the server nothing. */
+  private readonly previewKey = computed(() => {
+    const f = this.fields();
+    return JSON.stringify([
+      f.noFixedTime,
+      f.weekday,
+      f.firstWindow,
+      f.lastWindow,
+      f.ownStart,
+      f.ownEnd,
+      f.roomId,
+      f.maxParticipants,
+      f.secondTeacherId,
+      this.handOver(),
+    ]);
+  });
+
   constructor() {
     void this.load();
     // The effect of the form on the enrolled students, computed by the server for every state of the form.
     effect(() => {
-      const fields = this.fields();
+      this.previewKey();
       const current = this.offering();
-      const teacher = this.handOver();
       const open = this.released() && !this.showReleased();
       untracked(() => {
-        if (current && open) void this.preview(current.id, fields, teacher);
+        if (current && open) void this.preview(current.id, this.fields(), this.handOver());
         else this.effect.set(undefined);
       });
     });
@@ -413,7 +429,10 @@ export class OfferingEditPage {
       this.capacity.set(answer.warnings.includes('CAPACITY'));
     } catch {
       // A form the server refuses (a time still to choose) has no effect to show; saving says what is wrong.
-      if (mine === this.previewed) this.effect.set(undefined);
+      if (mine === this.previewed) {
+        this.effect.set(undefined);
+        this.capacity.set(false);
+      }
     }
   }
 

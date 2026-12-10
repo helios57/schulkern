@@ -152,10 +152,14 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		var before Epoch
 		yearID := ""
 		if req.GetId() != "" {
-			if before, err = Get(ctx, tx, req.GetId()); err != nil {
+			// The school year first, then the epoch: the epoch is read once the year is locked.
+			err := tx.QueryRow(ctx, `SELECT academic_year_id::text FROM epochs WHERE epoch_id = $1::uuid`, req.GetId()).Scan(&yearID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			if err != nil {
 				return err
 			}
-			yearID = before.YearID
 		} else {
 			year, found, err := YearOf(ctx, tx, Day(now))
 			if err != nil {
@@ -168,6 +172,11 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		}
 		if err := LockYear(ctx, tx, yearID); err != nil {
 			return err
+		}
+		if req.GetId() != "" {
+			if before, err = Get(ctx, tx, req.GetId()); err != nil {
+				return err
+			}
 		}
 		others, err := List(ctx, tx, yearID)
 		if err != nil {
