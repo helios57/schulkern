@@ -12,7 +12,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Next slice** | 2D.3 ([§1a](#1a-lanes-and-merges)) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.6, 2D.7, 2D.8 |
 | **Steps green** | 258 of 415 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `896d57f` (`main`, slice 2D.7), gates green locally |
+| **Last green commit** | `6bc1999` (`main`, slice 2D.8), gates green locally |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -77,7 +77,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 | **Review** | A fresh agent reviews every slice; before every push to `main`, Sonnet reviews the exact diff until it finds no defect, then Opus until no blocking finding remains (at least one Opus review), one after the other, the last one fresh and after the last fix ([AGENTS §10](../AGENTS.md)); a security review closes every milestone; both run once more on the phase diff. |
 | **Ownership** | A subagent owns the backend package, proto package, frontend area and spec files named in its slice ([§1a](#1a-lanes-and-merges)). Only the orchestrator edits migration numbers, `e2e/steps.tsv`, this plan, the counts and the gate configuration. |
 | **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of the slices under *Finished slices* (Status) need exactly one tagged test that `passed` in the Playwright report (`core-only`; phase 2 in `alone-epochs`) or `go test -json`; every other step may be missing or a tagged `test.fixme`, and those of the milestones under *Milestone* are listed in the CI output; the orchestrator adds a slice to *Finished slices* on its branch before the gates and the reviews (AGENTS §10); a tag without a row fails. |
-| **Milestone end** | Full suite green, security review done, image built by CI (the test and demo instance follow `main` by themselves), a GitHub release with the journey videos and the making-of (V1), Status updated, the owner told what to try (the *Owner can test* line). |
+| **Milestone end** | Full suite green, security review done, image built by CI (the test and demo instance follow `main` by themselves), a GitHub release with the journey videos and the making-of (V1), Status and [STAND.md](STAND.md) updated, the owner told what to try (the *Owner can test* line). |
 
 **Test architecture** ([ADR-11](DECISIONS.md), AGENTS §6.8), built in K1 and used by every slice:
 

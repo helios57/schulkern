@@ -201,7 +201,7 @@ done | while read -r board id; do grep -E "^\| \`$board\` \|" design/README.md |
 
 ## 9. Conventions
 
-- **Language:** English docs and code; Swiss terms in *italics* with the code name in backticks. UI German uses `ss`.
+- **Language:** English docs and code; Swiss terms in *italics* with the code name in backticks. UI German uses `ss`. The one German document is [`docs/STAND.md`](docs/STAND.md), the plain-language status for testers and the school (owner, 2026-12-10); it is updated at every milestone end.
 - **Style:** plain and factual; **bold** for emphasis, never capital letters.
 - **Commits:** Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `chore:`), one logical change each, without a `Co-Authored-By` line (owner, 2026-12-09: «ohne Co-Author»). Work on `main`, or on a slice branch merged per §10; never force-push `main` (a red step gate on `main` is fixed by restoring the set, §10); CI must stay green. Push `main` after green local gates: standing permission from the owner (2026-12-08, «Go, die demo ist erlaubt»), so CI builds the image and the demo instance follows `main`.
 - **Environment:** the developer machine is Windows 11 (PowerShell + Git Bash); CI and production are Linux, so anything that ships is POSIX shell and `.gitattributes` sets `* text=auto eol=lf` (with a `.gitignore` for build output and local env files). Nothing but Docker is needed locally: task entry points are `ci/gates.sh`, `ci/dev.sh <command>` and `ci/profile.sh`; never the host's Go, Node or buf.
