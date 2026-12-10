@@ -47,7 +47,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 In dieser Reihenfolge:
 
-1. **Änderungen während der Epoche:** Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
+1. **Änderungen während der Epoche:** Absage-Anfragen der Lehrperson an die Schulleitung, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
 2. **Listen und Kalender:** Teilnehmerlisten, Kontrollblätter, Wochenpläne, Coach-Übersicht und Katalog als PDF drucken, Tagesblatt mit Blockzeiten und wer nicht da ist, Familienkalender auf dem Handy abonnieren, tägliche Zusammenfassung statt vieler einzelner Nachrichten, Modulkatalog importieren.
 3. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
 4. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
