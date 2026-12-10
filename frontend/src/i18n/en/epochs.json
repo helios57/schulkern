@@ -305,5 +305,12 @@
   "enrol.remind.nobody": "Nobody is to be reminded: everyone has a plan or nobody can be reached.",
   "enrol.reminded": "Neutral reminder sent to {n} students, {date}, {time}.",
   "enrol.reminded.only": "Sent, {date}, {time}. Coaches with submitted plans told: {c}.",
-  "enrol.reminded.coaches": "Coaches with submitted plans told: {c}."
+  "enrol.reminded.coaches": "Coaches with submitted plans told: {c}.",
+  "form.notice": "Epoch {n} has released offerings: students, parents and teachers are told.",
+  "form.message": "Message (optional)",
+  "form.message.placeholder": "e.g. Enrolment starts earlier.",
+  "form.message.help": "Appears in the notice with the old and the new period.",
+  "tm.places.over": "{n} / {max}",
+  "tm.override": "Override",
+  "coach.cell.doubled": "Time window double-booked: {titles}"
 }

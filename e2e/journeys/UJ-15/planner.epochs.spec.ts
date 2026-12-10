@@ -210,6 +210,7 @@ test.describe('UJ-15 week planner', () => {
           id: two.id,
           dates: two.dates,
           overrideReason: '',
+          message: '',
         }),
       );
     } finally {

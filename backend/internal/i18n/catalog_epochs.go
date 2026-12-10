@@ -19,6 +19,21 @@ const (
 	// each window with its old and new times.
 	NoticeTopicPlanChanged Key = "notice.topic.plan_changed"
 	NoticeWindowChanged    Key = "notice.window_changed"
+	// A released offering got another time, room or teachers (slice 2D.2; UJ-14.E12, UJ-17.S47): {module}, {changes}
+	// lists each change as one of the NoticeChange texts ({old}, {new}), {note} the message in guillemets or empty.
+	NoticeOfferingChanged Key = "notice.offering_changed"
+	NoticeChangeTime      Key = "notice.change_time"
+	NoticeChangeRoom      Key = "notice.change_room"
+	NoticeChangeTeachers  Key = "notice.change_teachers"
+	NoticeNoTime          Key = "notice.no_time"
+	NoticeNoRoom          Key = "notice.no_room"
+	// The dates, the enrolment window or the closing week of an epoch with released offerings changed (slice
+	// 2D.2; UJ-17.S55): {n} the epoch's number, {changes} the changed groups as NoticeEpoch texts ({old},
+	// {new}), {note} as above.
+	NoticeEpochChanged Key = "notice.epoch_changed"
+	NoticeEpochDates   Key = "notice.epoch_dates"
+	NoticeEpochEnrol   Key = "notice.epoch_enrol"
+	NoticeEpochClosing Key = "notice.epoch_closing"
 	// The enrolment window of an epoch opens (slice 2B.1; UJ-15.S24): the topic of the neutral email and
 	// the notice, which takes {epoch} and {until}.
 	NoticeTopicEnrolmentOpen Key = "notice.topic.enrolment_open"
@@ -113,6 +128,16 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:        "{n} Angebote aus Epoche {epoch} für dich kopiert.",
 		NoticeTopicPlanChanged:       "Plan geändert",
 		NoticeWindowChanged:          "Zeiten geändert: {changes}",
+		NoticeOfferingChanged:        "«{module}» wurde geändert: {changes}{note}",
+		NoticeChangeTime:             "Zeit {old} → {new}",
+		NoticeChangeRoom:             "Raum {old} → {new}",
+		NoticeChangeTeachers:         "Lehrperson {old} → {new}",
+		NoticeNoTime:                 "ohne feste Zeit",
+		NoticeNoRoom:                 "kein Raum",
+		NoticeEpochChanged:           "Epoche {n}: {changes}{note}",
+		NoticeEpochDates:             "Daten {old} → {new}",
+		NoticeEpochEnrol:             "Einschreibung {old} → {new}",
+		NoticeEpochClosing:           "Abschlusswoche {old} → {new}",
 		NoticeTopicEnrolmentOpen:     "Einschreibung offen",
 		NoticeEnrolmentOpen:          "Die Einschreibung für Epoche {epoch} ist offen bis {until}.",
 		NoticeTopicDraw:              "Ergebnis der Ziehung",
@@ -173,6 +198,16 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:        "{n} offres copiées pour toi depuis l'époque {epoch}.",
 		NoticeTopicPlanChanged:       "Plan modifié",
 		NoticeWindowChanged:          "Horaires modifiés : {changes}",
+		NoticeOfferingChanged:        "« {module} » a été modifiée : {changes}{note}",
+		NoticeChangeTime:             "horaire {old} → {new}",
+		NoticeChangeRoom:             "salle {old} → {new}",
+		NoticeChangeTeachers:         "enseignement {old} → {new}",
+		NoticeNoTime:                 "sans horaire fixe",
+		NoticeNoRoom:                 "pas de salle",
+		NoticeEpochChanged:           "Époque {n} : {changes}{note}",
+		NoticeEpochDates:             "dates {old} → {new}",
+		NoticeEpochEnrol:             "inscription {old} → {new}",
+		NoticeEpochClosing:           "semaine de clôture {old} → {new}",
 		NoticeTopicEnrolmentOpen:     "Inscription ouverte",
 		NoticeEnrolmentOpen:          "L'inscription pour l'époque {epoch} est ouverte jusqu'au {until}.",
 		NoticeTopicDraw:              "Résultat du tirage",
@@ -233,6 +268,16 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:        "{n} offerte copiate per te dall'epoca {epoch}.",
 		NoticeTopicPlanChanged:       "Piano modificato",
 		NoticeWindowChanged:          "Orari modificati: {changes}",
+		NoticeOfferingChanged:        "«{module}» è stata modificata: {changes}{note}",
+		NoticeChangeTime:             "orario {old} → {new}",
+		NoticeChangeRoom:             "aula {old} → {new}",
+		NoticeChangeTeachers:         "docente {old} → {new}",
+		NoticeNoTime:                 "senza orario fisso",
+		NoticeNoRoom:                 "nessuna aula",
+		NoticeEpochChanged:           "Epoca {n}: {changes}{note}",
+		NoticeEpochDates:             "date {old} → {new}",
+		NoticeEpochEnrol:             "iscrizione {old} → {new}",
+		NoticeEpochClosing:           "settimana di chiusura {old} → {new}",
 		NoticeTopicEnrolmentOpen:     "Iscrizione aperta",
 		NoticeEnrolmentOpen:          "L'iscrizione all'epoca {epoch} è aperta fino al {until}.",
 		NoticeTopicDraw:              "Risultato del sorteggio",
@@ -293,6 +338,16 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCopied:        "{n} offerings copied for you from epoch {epoch}.",
 		NoticeTopicPlanChanged:       "Plan changed",
 		NoticeWindowChanged:          "Times changed: {changes}",
+		NoticeOfferingChanged:        "“{module}” was changed: {changes}{note}",
+		NoticeChangeTime:             "time {old} → {new}",
+		NoticeChangeRoom:             "room {old} → {new}",
+		NoticeChangeTeachers:         "teacher {old} → {new}",
+		NoticeNoTime:                 "no fixed time",
+		NoticeNoRoom:                 "no room",
+		NoticeEpochChanged:           "Epoch {n}: {changes}{note}",
+		NoticeEpochDates:             "dates {old} → {new}",
+		NoticeEpochEnrol:             "enrolment {old} → {new}",
+		NoticeEpochClosing:           "closing week {old} → {new}",
 		NoticeTopicEnrolmentOpen:     "Enrolment open",
 		NoticeEnrolmentOpen:          "The enrolment for epoch {epoch} is open until {until}.",
 		NoticeTopicDraw:              "Draw result",

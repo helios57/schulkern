@@ -62,6 +62,8 @@ export class TeacherOfferingPage {
     const o = this.offering();
     if (!o) return '';
     const max = o.fields?.maxParticipants ?? 0;
+    // More confirmed students than places (a maximum lowered with a reason, slice 2D.2): "11 / 6".
+    if (max > 0 && o.enrolled > max) return this.i18n.t('epochs.tm.places.over', { n: o.enrolled, max });
     return max > 0
       ? this.i18n.t('epochs.tm.places.of', { n: o.enrolled, max })
       : this.i18n.t('epochs.tm.places.n', { n: o.enrolled });

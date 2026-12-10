@@ -174,14 +174,46 @@ message CreateOfferingResponse {
   Offering offering = 1;
 }
 
+// Changing an offering (slice 2A.4; 2D.2, UJ-14.E12, E13, UJ-17.S47). A draft is saved without a notice. A released
+// offering is changed in the same way, with or without enrolments, without a reason: a change of time, room or
+// teachers tells the families of the enrolled students, their coaches and the offering's teachers once each
+// (old → new, with the optional message). A maximum below the confirmed students is the soft rule CAPACITY:
+// without override_reason nothing is saved and the answer names it; with one it is saved, marked as an
+// override and audited, and nobody loses a place.
 message UpdateOfferingRequest {
   string idempotency_key = 1;
   string offering_id = 2;
   OfferingFields fields = 3;
+  // The optional message of the notice, at most 200 characters (INVALID_ARGUMENT "message").
+  string message = 4;
+  // The reason to save over CAPACITY, at most 500 characters; empty without one.
+  string override_reason = 5;
+  // Only compute the effect (the answer's `effect`), write nothing, tell nobody. The key is not stored.
+  bool preview = 6;
+  // The school admin hands the offering to another teacher (its lead teacher); empty keeps it
+  // (PERMISSION_DENIED "not_teacher" for anyone else, INVALID_ARGUMENT "teacher" for an account that is not a teacher).
+  string teacher_id = 7;
+}
+
+// What a change does to the enrolled students, before and after it is saved.
+message OfferingEffect {
+  // The students enrolled (pending, requested, confirmed or waitlisted).
+  int32 enrolments = 1;
+  // The change of time, room or teachers tells the families, coaches and teachers.
+  bool notifies = 2;
+  // The plans that hold a double-booked window through this change and did not before.
+  int32 clash_plans = 3;
+  // The confirmed students without trials.
+  int32 confirmed = 4;
 }
 
 message UpdateOfferingResponse {
+  // The offering as it is now; as it was when a warning held the change back or for a preview.
   Offering offering = 1;
+  // Soft rules that held the change back ("CAPACITY"); empty when it was saved.
+  repeated string warnings = 2;
+  // Filled for a released offering with enrolments; unset otherwise.
+  OfferingEffect effect = 3;
 }
 
 message ReleaseOfferingRequest {
@@ -294,6 +326,8 @@ message Epoch {
   bool overridden = 7;
   // Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0).
   int32 offering_count = 8;
+  // Its released offerings (slice 2D.2): a change of its dates tells students, guardians and teachers.
+  int32 released_count = 9;
 }
 
 message ListEpochsRequest {}
@@ -314,6 +348,9 @@ message SaveEpochRequest {
   EpochDates dates = 3;
   // The school admin's reason to save over an overlap; empty without one.
   string override_reason = 4;
+  // The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
+  // UJ-17.S55), at most 200 characters (INVALID_ARGUMENT "message").
+  string message = 5;
 }
 
 // The other epoch the dates overlap and the days both would run.

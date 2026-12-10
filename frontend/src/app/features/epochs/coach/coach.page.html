@@ -272,6 +272,13 @@
                                 i18n.t('epochs.coach.cell.trial')
                               }}</span>
                             }
+                            @if ($count > 1) {
+                              <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.doubled"
+                                ><sk-icon name="alert" />{{
+                                  i18n.t('epochs.coach.cell.doubled', { titles: others(cell.held, h.offering.id) })
+                                }}</span
+                              >
+                            }
                           </div>
                         }
                       }

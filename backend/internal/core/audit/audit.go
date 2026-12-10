@@ -122,6 +122,14 @@ const (
 	// "offering", before RELEASED, after the module's title).
 	OfferingCancelled Action = "OFFERING_CANCELLED"
 
+	// The actions of slice 2D.2.
+
+	// OfferingChanged: a released offering got another time, room, teachers or maximum (subject the school,
+	// related the offering, field the module's title; before and after the changed values as "key=value"
+	// joined by "; ", keys time ("2 13:30 15:45": weekday, start, end; empty without a fixed time), room,
+	// teachers and max; override with the reason when the maximum went below the confirmed students).
+	OfferingChanged Action = "OFFERING_CHANGED"
+
 	// The actions of slice 2A.9 (subject the school, related the module, field "module", after the
 	// module's code and title).
 

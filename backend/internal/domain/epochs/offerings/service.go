@@ -592,11 +592,27 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (ro
 	return r, nil
 }
 
-// UpdateOffering changes the time, room and places of an offering.
+// UpdateOffering changes an offering in any state (UJ-14.S15, E12, E13, UJ-17.S47). A draft tells nobody. A
+// released offering tells the families of the enrolled students, their coaches and its teachers what changed
+// in its time, room or teachers (tellChange); a maximum below the confirmed students is the soft rule CAPACITY:
+// held back without a reason, saved with one (marked, audited). The school admin hands it to another lead
+// teacher. A preview computes the effect and writes nothing.
 func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferingRequest) (*epochsv1.UpdateOfferingResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
+	}
+	message := strings.TrimSpace(req.GetMessage())
+	reason := strings.TrimSpace(req.GetOverrideReason())
+	switch {
+	case utf8.RuneCountInString(message) > MaxMessage:
+		return nil, status.Error(codes.InvalidArgument, "message")
+	case utf8.RuneCountInString(reason) > MaxReason:
+		return nil, status.Error(codes.InvalidArgument, "override_reason")
+	case req.GetTeacherId() != "" && !p.Roles.Has(authz.RoleSchoolAdmin):
+		return nil, status.Error(codes.PermissionDenied, "not_teacher")
+	case req.GetTeacherId() != "" && !isUUID(req.GetTeacherId()):
+		return nil, status.Error(codes.InvalidArgument, "teacher")
 	}
 	out := &epochsv1.UpdateOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateOffering", out, func(tx pgx.Tx, now time.Time) error {
@@ -615,29 +631,172 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if r.status != Draft && f.personal != r.offering.PersonalStudentId {
 			return status.Error(codes.FailedPrecondition, "personal_fixed")
 		}
+		before := r.offering
+		wasTeachers, err := teacherIDs(ctx, tx, before.Id)
+		if err != nil {
+			return err
+		}
+		lead, err := s.newLead(ctx, tx, before, req.GetTeacherId(), &f)
+		if err != nil {
+			return err
+		}
+		var oldLead string
+		if lead != "" {
+			if err := tx.QueryRow(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid AND lead`, before.Id).Scan(&oldLead); err != nil {
+				return err
+			}
+		}
+		released := r.status == Released
+		var enrolled, confirmed int
+		var clashed map[string]bool
+		if released {
+			if enrolled, confirmed, err = counts(ctx, tx, before.Id); err != nil {
+				return err
+			}
+			if clashed, err = clashingPlans(ctx, tx, before.Id); err != nil {
+				return err
+			}
+		}
+		// A maximum lowered below the confirmed students: nobody loses a place, the change needs a reason.
+		capacity := released && f.max > 0 && f.max < confirmed && int32(f.max) != before.Fields.MaxParticipants
 		if _, err := tx.Exec(ctx, `
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
 			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
 			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid
 			WHERE offering_id = $1::uuid`,
-			r.offering.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
+			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
 			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal)); err != nil {
 			return err
 		}
-		if err := s.setSecond(ctx, tx, p, now, r.offering.Id, r.offering.Fields.SecondTeacherId, f.second); err != nil {
+		if lead != "" {
+			if err := swapLead(ctx, tx, before.Id, lead); err != nil {
+				return err
+			}
+		}
+		was := before.Fields.SecondTeacherId
+		if lead != "" && lead == was {
+			was = ""
+		}
+		if err := s.setSecond(ctx, tx, p, now, before.Id, was, f.second); err != nil {
 			return err
 		}
-		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+		after, err := one(ctx, tx, p, before.Id)
+		if err != nil {
 			return err
 		}
-		out.Offering = r.offering
-		return changed(ctx, tx, now, r.offering)
+		if released {
+			nowTeachers, err := teacherIDs(ctx, tx, before.Id)
+			if err != nil {
+				return err
+			}
+			out.Effect = &epochsv1.OfferingEffect{Enrolments: int32(enrolled), Confirmed: int32(confirmed),
+				Notifies: len(diff(before, after.offering, "time", "room", "teachers")) > 0}
+			now2, err := clashingPlans(ctx, tx, before.Id)
+			if err != nil {
+				return err
+			}
+			for id := range now2 {
+				if !clashed[id] {
+					out.Effect.ClashPlans++
+				}
+			}
+			if capacity {
+				out.Warnings = []string{WarningCapacity}
+			}
+			if capacity && reason == "" || req.GetPreview() {
+				// Held back, or only computed: the offering as it was, nothing written.
+				out.Offering = before
+				return errHeld
+			}
+			if capacity {
+				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET override_reason = $2, override_by = $3::uuid, override_at = $4
+					WHERE offering_id = $1::uuid`, before.Id, reason, p.UserID, now); err != nil {
+					return err
+				}
+				out.Warnings = nil
+			}
+			if err := leadNotices(ctx, tx, p, now, before.Id, oldLead, lead, before.Fields.SecondTeacherId, f.second); err != nil {
+				return err
+			}
+			if err := tellChange(ctx, tx, p, now, before, after.offering, wasTeachers, nowTeachers, message); err != nil {
+				return err
+			}
+			capReason := ""
+			if capacity {
+				capReason = reason
+			}
+			if err := auditChange(ctx, tx, p, now, before, after.offering, capReason); err != nil {
+				return err
+			}
+		} else if req.GetPreview() {
+			out.Offering = before
+			return errHeld
+		}
+		if after, err = one(ctx, tx, p, before.Id); err != nil {
+			return err
+		}
+		out.Offering = after.offering
+		return changed(ctx, tx, now, after.offering)
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("changing an offering", err)
 	}
 	return out, nil
+}
+
+// newLead checks the teacher the school admin hands the offering to and returns her ID; "" keeps the lead
+// teacher. A second teacher who becomes the lead leaves the second place.
+func (s *Service) newLead(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, teacher string, f *fields) (string, error) {
+	if teacher == "" {
+		return "", nil
+	}
+	var isTeacher, same bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND roles & $3 <> 0),
+		       EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid AND lead)`,
+		o.Id, teacher, int32(authz.RoleTeacher)).Scan(&isTeacher, &same); err != nil {
+		return "", err
+	}
+	switch {
+	case !isTeacher:
+		return "", status.Error(codes.InvalidArgument, "teacher")
+	case same:
+		return "", nil
+	}
+	if f.second == teacher {
+		f.second = ""
+	}
+	return teacher, nil
+}
+
+// swapLead makes a teacher the lead teacher of an offering: the former lead leaves, and the new one leaves the
+// second place when she held it.
+func swapLead(ctx context.Context, tx pgx.Tx, offeringID, teacher string) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM module_offering_teachers WHERE offering_id = $1::uuid AND (lead OR user_id = $2::uuid)`,
+		offeringID, teacher); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO module_offering_teachers (offering_id, user_id, lead) VALUES ($1::uuid, $2::uuid, true)`, offeringID, teacher)
+	return err
+}
+
+// leadNotices tells the lead teacher who was added and the one who was removed (the second teacher's own
+// notices come from setSecond): not the new lead when she was the second teacher, nor the former lead when she
+// becomes the second one.
+func leadNotices(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, oldLead, lead, wasSecond, second string) error {
+	if lead == "" {
+		return nil
+	}
+	if oldLead != second {
+		if err := notice(ctx, tx, p, now, KindTeacherRemoved, offeringID, oldLead); err != nil {
+			return err
+		}
+	}
+	if lead != wasSecond {
+		return notice(ctx, tx, p, now, KindTeacherAdded, offeringID, lead)
+	}
+	return nil
 }
 
 // ReleaseOffering releases a draft; a released offering stays as it is.
@@ -1136,6 +1295,7 @@ func Renderers() map[string]notify.Renderer {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
 				What: i18n.T(l, i18n.NoticePersonalOffering, map[string]string{"module": v.Params.After}), Link: "/plan"}
 		}},
+		KindOfferingChanged:  changeRenderer(),
 		KindOfferingsCreated: count(i18n.NoticeOfferingCreated, i18n.NoticeOfferingsCreated),
 		KindOfferingsCopied:  count(i18n.NoticeOfferingCopied, i18n.NoticeOfferingsCopied),
 	}

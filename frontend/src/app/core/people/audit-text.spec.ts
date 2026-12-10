@@ -100,6 +100,18 @@ describe('the texts of the audit trail', () => {
     });
     expect(text.change(cancelled)).toBe('people.trail.change.offeringCancelled{"module":"Holzwerkstatt I"}');
     expect(text.action(cancelled)).toBe('people.trail.action.OFFERING_CANCELLED');
+    const changed = entry({
+      action: 'OFFERING_CHANGED',
+      override: false,
+      field: 'Holzwerkstatt II',
+      before: 'time=2 13:30 15:45; room=',
+      after: 'time=4 13:30 15:45; room=Werkraum',
+    });
+    expect(text.change(changed)).toBe(
+      'people.trail.change.offeringChanged{"module":"Holzwerkstatt II","before":"people.trail.offering.time people.trail.offering.day.2 13:30–15:45, people.trail.offering.room people.trail.offering.none","after":"people.trail.offering.time people.trail.offering.day.4 13:30–15:45, people.trail.offering.room Werkraum"}',
+    );
+    expect(text.action(changed)).toBe('people.trail.action.OFFERING_CHANGED');
+    expect(text.offeringValues('max=6')).toBe('people.trail.offering.max 6');
     const draw = entry({
       action: 'DRAW_RUN',
       override: false,

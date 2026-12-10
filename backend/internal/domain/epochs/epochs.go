@@ -49,9 +49,11 @@ func Feature() feature.Feature {
 			r.Job(catalog.JobDraw, planner.DrawJob)
 			plans.RegisterTopic()
 			offerings.RegisterTopics()
+			catalog.RegisterTopic()
 			// The notices of an offering in the notification list (slice 2A.6).
 			if r.Notices != nil {
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
+				r.Notices.Register(catalog.KindEpochChanged, catalog.Renderer())
 				for kind, renderer := range offerings.Renderers() {
 					r.Notices.Register(kind, renderer)
 				}

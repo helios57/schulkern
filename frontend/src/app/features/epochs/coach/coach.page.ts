@@ -235,6 +235,17 @@ export class CoachPage {
     return offeringTitle(o);
   }
 
+  /** "Theater": the other choices that hold the same window (a double booking, slice 2D.2). */
+  protected others(
+    held: readonly { offering: Parameters<typeof offeringTitle>[0] & { id: string } }[],
+    id: string,
+  ): string {
+    return held
+      .filter((h) => h.offering.id !== id)
+      .map((h) => offeringTitle(h.offering))
+      .join(', ');
+  }
+
   /** "Lesetagebuch (1 WS), …": the choices without a fixed time. */
   protected nofixed(m: PlanModel): string {
     return [

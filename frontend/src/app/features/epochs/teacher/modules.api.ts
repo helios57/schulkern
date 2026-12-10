@@ -9,6 +9,7 @@ import {
   ReleaseOfferingResponse,
   SavedWeek,
   StudentOption,
+  UpdateOfferingResponse,
 } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleFields, ModuleRule, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields, ProgrammeWeek } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -171,9 +172,40 @@ export class ModulesApi {
     fields: OfferingFields,
   ): Promise<Offering | undefined> {
     const answer = await firstValueFrom(
-      this.transport.request(this.catalog, this.catalog.methods.updateOffering, { idempotencyKey, offeringId, fields }),
+      this.transport.request(this.catalog, this.catalog.methods.updateOffering, {
+        idempotencyKey,
+        offeringId,
+        fields,
+        message: '',
+        overrideReason: '',
+        preview: false,
+        teacherId: '',
+      }),
     );
     return answer.offering;
+  }
+
+  /**
+   * Changes an offering in any state (slice 2D.2): the message goes into the notice of a released offering, a
+   * reason saves over CAPACITY, a preview only computes the effect, a teacher hands it over (school admin).
+   */
+  changeOffering(
+    idempotencyKey: string,
+    offeringId: string,
+    fields: OfferingFields,
+    options: { message?: string; overrideReason?: string; preview?: boolean; teacherId?: string } = {},
+  ): Promise<UpdateOfferingResponse> {
+    return firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.updateOffering, {
+        idempotencyKey,
+        offeringId,
+        fields,
+        message: options.message ?? '',
+        overrideReason: options.overrideReason ?? '',
+        preview: options.preview ?? false,
+        teacherId: options.teacherId ?? '',
+      }),
+    );
   }
 
   /** Releases a draft; a reason releases it over TEACHER_BUSY. The answer names the warnings that held it back. */

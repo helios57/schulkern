@@ -169,14 +169,54 @@ export interface CreateOfferingResponse {
   offering: Offering | undefined;
 }
 
+/**
+ * Changing an offering (slice 2A.4; 2D.2, UJ-14.E12, E13, UJ-17.S47). A draft is saved without a notice. A released
+ * offering is changed in the same way, with or without enrolments, without a reason: a change of time, room or
+ * teachers tells the families of the enrolled students, their coaches and the offering's teachers once each
+ * (old → new, with the optional message). A maximum below the confirmed students is the soft rule CAPACITY:
+ * without override_reason nothing is saved and the answer names it; with one it is saved, marked as an
+ * override and audited, and nobody loses a place.
+ */
 export interface UpdateOfferingRequest {
   idempotencyKey: string;
   offeringId: string;
-  fields: OfferingFields | undefined;
+  fields:
+    | OfferingFields
+    | undefined;
+  /** The optional message of the notice, at most 200 characters (INVALID_ARGUMENT "message"). */
+  message: string;
+  /** The reason to save over CAPACITY, at most 500 characters; empty without one. */
+  overrideReason: string;
+  /** Only compute the effect (the answer's `effect`), write nothing, tell nobody. The key is not stored. */
+  preview: boolean;
+  /**
+   * The school admin hands the offering to another teacher (its lead teacher); empty keeps it
+   * (PERMISSION_DENIED "not_teacher" for anyone else, INVALID_ARGUMENT "teacher" for an account that is not a teacher).
+   */
+  teacherId: string;
+}
+
+/** What a change does to the enrolled students, before and after it is saved. */
+export interface OfferingEffect {
+  /** The students enrolled (pending, requested, confirmed or waitlisted). */
+  enrolments: number;
+  /** The change of time, room or teachers tells the families, coaches and teachers. */
+  notifies: boolean;
+  /** The plans that hold a double-booked window through this change and did not before. */
+  clashPlans: number;
+  /** The confirmed students without trials. */
+  confirmed: number;
 }
 
 export interface UpdateOfferingResponse {
-  offering: Offering | undefined;
+  /** The offering as it is now; as it was when a warning held the change back or for a preview. */
+  offering:
+    | Offering
+    | undefined;
+  /** Soft rules that held the change back ("CAPACITY"); empty when it was saved. */
+  warnings: string[];
+  /** Filled for a released offering with enrolments; unset otherwise. */
+  effect: OfferingEffect | undefined;
 }
 
 export interface ReleaseOfferingRequest {
@@ -288,6 +328,8 @@ export interface Epoch {
   overridden: boolean;
   /** Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0). */
   offeringCount: number;
+  /** Its released offerings (slice 2D.2): a change of its dates tells students, guardians and teachers. */
+  releasedCount: number;
 }
 
 export interface ListEpochsRequest {
@@ -311,6 +353,11 @@ export interface SaveEpochRequest {
     | undefined;
   /** The school admin's reason to save over an overlap; empty without one. */
   overrideReason: string;
+  /**
+   * The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
+   * UJ-17.S55), at most 200 characters (INVALID_ARGUMENT "message").
+   */
+  message: string;
 }
 
 /** The other epoch the dates overlap and the days both would run. */
@@ -1443,7 +1490,15 @@ export const CreateOfferingResponse: MessageFns<CreateOfferingResponse> = {
 };
 
 function createBaseUpdateOfferingRequest(): UpdateOfferingRequest {
-  return { idempotencyKey: "", offeringId: "", fields: undefined };
+  return {
+    idempotencyKey: "",
+    offeringId: "",
+    fields: undefined,
+    message: "",
+    overrideReason: "",
+    preview: false,
+    teacherId: "",
+  };
 }
 
 export const UpdateOfferingRequest: MessageFns<UpdateOfferingRequest> = {
@@ -1456,6 +1511,18 @@ export const UpdateOfferingRequest: MessageFns<UpdateOfferingRequest> = {
     }
     if (message.fields !== undefined) {
       OfferingFields.encode(message.fields, writer.uint32(26).fork()).join();
+    }
+    if (message.message !== "") {
+      writer.uint32(34).string(message.message);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(42).string(message.overrideReason);
+    }
+    if (message.preview !== false) {
+      writer.uint32(48).bool(message.preview);
+    }
+    if (message.teacherId !== "") {
+      writer.uint32(58).string(message.teacherId);
     }
     return writer;
   },
@@ -1497,6 +1564,38 @@ export const UpdateOfferingRequest: MessageFns<UpdateOfferingRequest> = {
             message.fields = OfferingFields.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.preview = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.teacherId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1522,6 +1621,18 @@ export const UpdateOfferingRequest: MessageFns<UpdateOfferingRequest> = {
         ? globalThis.String(object.offering_id)
         : "",
       fields: isSet(object.fields) ? OfferingFields.fromJSON(object.fields) : undefined,
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
+      preview: isSet(object.preview) ? globalThis.Boolean(object.preview) : false,
+      teacherId: isSet(object.teacherId)
+        ? globalThis.String(object.teacherId)
+        : isSet(object.teacher_id)
+        ? globalThis.String(object.teacher_id)
+        : "",
     };
   },
 
@@ -1536,6 +1647,18 @@ export const UpdateOfferingRequest: MessageFns<UpdateOfferingRequest> = {
     if (message.fields !== undefined) {
       obj.fields = OfferingFields.toJSON(message.fields);
     }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
+    if (message.preview !== false) {
+      obj.preview = message.preview;
+    }
+    if (message.teacherId !== "") {
+      obj.teacherId = message.teacherId;
+    }
     return obj;
   },
 
@@ -1549,18 +1672,149 @@ export const UpdateOfferingRequest: MessageFns<UpdateOfferingRequest> = {
     message.fields = (object.fields !== undefined && object.fields !== null)
       ? OfferingFields.fromPartial(object.fields)
       : undefined;
+    message.message = object.message ?? "";
+    message.overrideReason = object.overrideReason ?? "";
+    message.preview = object.preview ?? false;
+    message.teacherId = object.teacherId ?? "";
+    return message;
+  },
+};
+
+function createBaseOfferingEffect(): OfferingEffect {
+  return { enrolments: 0, notifies: false, clashPlans: 0, confirmed: 0 };
+}
+
+export const OfferingEffect: MessageFns<OfferingEffect> = {
+  encode(message: OfferingEffect, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolments !== 0) {
+      writer.uint32(8).int32(message.enrolments);
+    }
+    if (message.notifies !== false) {
+      writer.uint32(16).bool(message.notifies);
+    }
+    if (message.clashPlans !== 0) {
+      writer.uint32(24).int32(message.clashPlans);
+    }
+    if (message.confirmed !== 0) {
+      writer.uint32(32).int32(message.confirmed);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OfferingEffect {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOfferingEffect();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enrolments = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.notifies = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.clashPlans = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.confirmed = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OfferingEffect {
+    return {
+      enrolments: isSet(object.enrolments) ? globalThis.Number(object.enrolments) : 0,
+      notifies: isSet(object.notifies) ? globalThis.Boolean(object.notifies) : false,
+      clashPlans: isSet(object.clashPlans)
+        ? globalThis.Number(object.clashPlans)
+        : isSet(object.clash_plans)
+        ? globalThis.Number(object.clash_plans)
+        : 0,
+      confirmed: isSet(object.confirmed) ? globalThis.Number(object.confirmed) : 0,
+    };
+  },
+
+  toJSON(message: OfferingEffect): unknown {
+    const obj: any = {};
+    if (message.enrolments !== 0) {
+      obj.enrolments = Math.round(message.enrolments);
+    }
+    if (message.notifies !== false) {
+      obj.notifies = message.notifies;
+    }
+    if (message.clashPlans !== 0) {
+      obj.clashPlans = Math.round(message.clashPlans);
+    }
+    if (message.confirmed !== 0) {
+      obj.confirmed = Math.round(message.confirmed);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OfferingEffect>): OfferingEffect {
+    return OfferingEffect.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OfferingEffect>): OfferingEffect {
+    const message = createBaseOfferingEffect();
+    message.enrolments = object.enrolments ?? 0;
+    message.notifies = object.notifies ?? false;
+    message.clashPlans = object.clashPlans ?? 0;
+    message.confirmed = object.confirmed ?? 0;
     return message;
   },
 };
 
 function createBaseUpdateOfferingResponse(): UpdateOfferingResponse {
-  return { offering: undefined };
+  return { offering: undefined, warnings: [], effect: undefined };
 }
 
 export const UpdateOfferingResponse: MessageFns<UpdateOfferingResponse> = {
   encode(message: UpdateOfferingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offering !== undefined) {
       Offering.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.effect !== undefined) {
+      OfferingEffect.encode(message.effect, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -1586,6 +1840,22 @@ export const UpdateOfferingResponse: MessageFns<UpdateOfferingResponse> = {
             message.offering = Offering.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.effect = OfferingEffect.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1599,13 +1869,23 @@ export const UpdateOfferingResponse: MessageFns<UpdateOfferingResponse> = {
   },
 
   fromJSON(object: any): UpdateOfferingResponse {
-    return { offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined };
+    return {
+      offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      effect: isSet(object.effect) ? OfferingEffect.fromJSON(object.effect) : undefined,
+    };
   },
 
   toJSON(message: UpdateOfferingResponse): unknown {
     const obj: any = {};
     if (message.offering !== undefined) {
       obj.offering = Offering.toJSON(message.offering);
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.effect !== undefined) {
+      obj.effect = OfferingEffect.toJSON(message.effect);
     }
     return obj;
   },
@@ -1617,6 +1897,10 @@ export const UpdateOfferingResponse: MessageFns<UpdateOfferingResponse> = {
     const message = createBaseUpdateOfferingResponse();
     message.offering = (object.offering !== undefined && object.offering !== null)
       ? Offering.fromPartial(object.offering)
+      : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.effect = (object.effect !== undefined && object.effect !== null)
+      ? OfferingEffect.fromPartial(object.effect)
       : undefined;
     return message;
   },
@@ -2878,6 +3162,7 @@ function createBaseEpoch(): Epoch {
     enrolmentClosed: false,
     overridden: false,
     offeringCount: 0,
+    releasedCount: 0,
   };
 }
 
@@ -2906,6 +3191,9 @@ export const Epoch: MessageFns<Epoch> = {
     }
     if (message.offeringCount !== 0) {
       writer.uint32(64).int32(message.offeringCount);
+    }
+    if (message.releasedCount !== 0) {
+      writer.uint32(72).int32(message.releasedCount);
     }
     return writer;
   },
@@ -2987,6 +3275,14 @@ export const Epoch: MessageFns<Epoch> = {
             message.offeringCount = reader.int32();
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.releasedCount = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3021,6 +3317,11 @@ export const Epoch: MessageFns<Epoch> = {
         : isSet(object.offering_count)
         ? globalThis.Number(object.offering_count)
         : 0,
+      releasedCount: isSet(object.releasedCount)
+        ? globalThis.Number(object.releasedCount)
+        : isSet(object.released_count)
+        ? globalThis.Number(object.released_count)
+        : 0,
     };
   },
 
@@ -3050,6 +3351,9 @@ export const Epoch: MessageFns<Epoch> = {
     if (message.offeringCount !== 0) {
       obj.offeringCount = Math.round(message.offeringCount);
     }
+    if (message.releasedCount !== 0) {
+      obj.releasedCount = Math.round(message.releasedCount);
+    }
     return obj;
   },
 
@@ -3068,6 +3372,7 @@ export const Epoch: MessageFns<Epoch> = {
     message.enrolmentClosed = object.enrolmentClosed ?? false;
     message.overridden = object.overridden ?? false;
     message.offeringCount = object.offeringCount ?? 0;
+    message.releasedCount = object.releasedCount ?? 0;
     return message;
   },
 };
@@ -3238,7 +3543,7 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
 };
 
 function createBaseSaveEpochRequest(): SaveEpochRequest {
-  return { idempotencyKey: "", id: "", dates: undefined, overrideReason: "" };
+  return { idempotencyKey: "", id: "", dates: undefined, overrideReason: "", message: "" };
 }
 
 export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
@@ -3254,6 +3559,9 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
     }
     if (message.overrideReason !== "") {
       writer.uint32(34).string(message.overrideReason);
+    }
+    if (message.message !== "") {
+      writer.uint32(42).string(message.message);
     }
     return writer;
   },
@@ -3303,6 +3611,14 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
             message.overrideReason = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3329,6 +3645,7 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
         : isSet(object.override_reason)
         ? globalThis.String(object.override_reason)
         : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
     };
   },
 
@@ -3346,6 +3663,9 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
     if (message.overrideReason !== "") {
       obj.overrideReason = message.overrideReason;
     }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
     return obj;
   },
 
@@ -3360,6 +3680,7 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
       ? EpochDates.fromPartial(object.dates)
       : undefined;
     message.overrideReason = object.overrideReason ?? "";
+    message.message = object.message ?? "";
     return message;
   },
 };

@@ -1,5 +1,5 @@
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
-import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Epoch, EpochState, OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { DroppedWeek, Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 
@@ -100,4 +100,25 @@ export function droppedWeeks(i18n: I18n, epoch: number, target: number, dropped:
     n: target,
     week: named,
   });
+}
+
+/**
+ * The line before a change of a released offering is saved (slice 2D.2; UJ-14.E12): who is told and how many plans
+ * get a double-booked window, or that nobody is told. "" without enrolments.
+ */
+export function effectText(i18n: I18n, effect: OfferingEffect | undefined, o: Offering): string {
+  if (!effect || effect.enrolments === 0) return '';
+  const one = effect.enrolments === 1;
+  if (!effect.notifies)
+    return i18n.t(one ? 'modules.offer.effect.quiet.one' : 'modules.offer.effect.quiet.many', {
+      n: effect.enrolments,
+      slot: slotText(i18n, o),
+      room: roomText(i18n, o),
+    });
+  const told = i18n.t(one ? 'modules.offer.effect.one' : 'modules.offer.effect.many', { n: effect.enrolments });
+  if (effect.clashPlans === 0) return told;
+  const clash = i18n.t(effect.clashPlans === 1 ? 'modules.offer.effect.clash.one' : 'modules.offer.effect.clash.many', {
+    n: effect.clashPlans,
+  });
+  return `${told} ${clash}`;
 }

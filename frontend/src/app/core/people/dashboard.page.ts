@@ -188,6 +188,8 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':
         return this.i18n.t('people.trail.change.offeringCancelled', { module: entry.after });
+      case 'OFFERING_CHANGED':
+        return this.text.change(entry);
       case 'MODULE_DELETED':
         return this.i18n.t('people.trail.change.moduleDeleted', { module: entry.after });
       case 'MODULE_ARCHIVED':

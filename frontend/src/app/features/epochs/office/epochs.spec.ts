@@ -21,6 +21,7 @@ const epoch4: Epoch = {
   enrolmentClosed: false,
   overridden: false,
   offeringCount: 0,
+  releasedCount: 0,
 };
 
 /** Epoch 3 of the seed as the form edits it. */

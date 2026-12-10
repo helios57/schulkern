@@ -11,6 +11,11 @@
       <div class="sk-cluster">
         <span skChip class="sk-num" data-e2e="tm.code">{{ o.moduleCode }}</span>
         <span skChip tone="primary" class="sk-num" data-e2e="tm.places">{{ places() }}</span>
+        @if (o.overridden) {
+          <span skChip tone="warn" data-e2e="tm.override"
+            ><sk-icon name="alert" />{{ i18n.t('epochs.tm.override') }}</span
+          >
+        }
       </div>
     }
   </div>

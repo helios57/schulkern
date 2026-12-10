@@ -718,5 +718,17 @@
   "dashboard.epoch.phase.closing": "Settimana di chiusura",
   "dashboard.epoch.confirmed": "{n} piani confermati su {of}",
   "dashboard.epoch.running.run": "L’epoca {n} ({range}) è in corso.",
-  "dashboard.epoch.running.closing": "L’epoca {n} ({range}) è nella settimana di chiusura."
+  "dashboard.epoch.running.closing": "L’epoca {n} ({range}) è nella settimana di chiusura.",
+  "trail.action.OFFERING_CHANGED": "Offerta",
+  "trail.change.offeringChanged": "«{module}» modificata: {before} → {after}",
+  "trail.offering.time": "Orario",
+  "trail.offering.room": "Aula",
+  "trail.offering.teachers": "Docenti",
+  "trail.offering.max": "Massimo",
+  "trail.offering.none": "non indicato",
+  "trail.offering.day.1": "lu",
+  "trail.offering.day.2": "ma",
+  "trail.offering.day.3": "me",
+  "trail.offering.day.4": "gi",
+  "trail.offering.day.5": "ve"
 }

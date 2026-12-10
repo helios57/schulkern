@@ -13,6 +13,11 @@
     <h1 class="sk-h1 sk-m0">
       {{ released() ? i18n.t('modules.offer.changeTitle') : i18n.t('modules.offer.title') }}
     </h1>
+    @if (offering()?.overridden && !showReleased()) {
+      <span skChip tone="warn" class="sk-self-start" data-e2e="offeringEdit.override"
+        ><sk-icon name="alert" />{{ i18n.t('modules.offer.override') }}</span
+      >
+    }
   </div>
 </header>
 
@@ -114,6 +119,17 @@
         }
       </select>
     </sk-field>
+
+    @if (office && offering()) {
+      <sk-field [label]="i18n.t('modules.offer.handOver')" [help]="i18n.t('modules.offer.handOver.help')">
+        <select skInput (change)="handOver.set(value($event)); status.set(null)" data-e2e="offeringEdit.handOver">
+          <option value="" [selected]="handOver() === ''">{{ i18n.t('modules.offer.teacher.keep') }}</option>
+          @for (t of teachers(); track t.userId) {
+            <option [value]="t.userId" [selected]="handOver() === t.userId">{{ t.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
 
     <sk-field [label]="i18n.t('modules.offer.topic')" [help]="i18n.t('modules.offer.topic.help')">
       <input
@@ -353,6 +369,34 @@
       </div>
     </fieldset>
 
+    @if (released() && capacity()) {
+      <div class="sk-banner" role="alert" data-e2e="offeringEdit.capacity">
+        <sk-icon name="alert" />
+        <div class="sk-ep-warn">
+          <span data-e2e="offeringEdit.capacity.text"
+            ><span class="sk-strong sk-num">{{ capacityText() }}</span></span
+          >
+          <span class="sk-sm">{{ i18n.t('modules.offer.capacity.help') }}</span>
+          <sk-field
+            [label]="i18n.t('modules.offer.capacity.reason')"
+            [error]="
+              triedCapacity() && !capacityReason().trim() ? i18n.t('modules.offer.capacity.reason.error') : undefined
+            "
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="500"
+              [value]="capacityReason()"
+              (input)="capacityReason.set(value($event)); triedCapacity.set(false)"
+              data-e2e="offeringEdit.capacity.reason"
+            />
+          </sk-field>
+        </div>
+      </div>
+    }
+
     <section class="sk-vstack sk-vstack--tight" [attr.aria-label]="i18n.t('modules.form.more')">
       <button
         type="button"
@@ -509,6 +553,25 @@
       </div>
     }
 
+    @if (released() && effectLine()) {
+      <div class="sk-notice-line" role="note" data-e2e="offeringEdit.effect">
+        <sk-icon name="bell" /><span data-e2e="offeringEdit.effect.text">{{ effectLine() }}</span>
+      </div>
+    }
+    @if (released()) {
+      <sk-field [label]="i18n.t('modules.offer.message')" [help]="i18n.t('modules.offer.message.help')">
+        <textarea
+          skInput
+          rows="2"
+          maxlength="200"
+          [placeholder]="i18n.t('modules.offer.message.placeholder')"
+          [value]="message()"
+          (input)="message.set(value($event))"
+          data-e2e="offeringEdit.message"
+        ></textarea>
+      </sk-field>
+    }
+
     @if (preWindow() && !released()) {
       <p class="sk-sm sk-muted sk-m0" data-e2e="offeringEdit.preRelease">{{ i18n.t('modules.offer.preRelease') }}</p>
     }
@@ -519,7 +582,7 @@
             i18n.t('modules.offer.cancel')
           }}</a>
           <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="offeringEdit.saveChange">
-            <sk-icon name="check" />{{ i18n.t('modules.offer.saveChange') }}
+            <sk-icon name="check" />{{ i18n.t(capacity() ? 'modules.offer.saveAnyway' : 'modules.offer.saveChange') }}
           </button>
         } @else {
           <button skButton type="submit" [disabled]="saving()" data-e2e="offeringEdit.saveDraft">
@@ -546,6 +609,9 @@
           {{ released() ? i18n.t('modules.offer.hint.change') : i18n.t('modules.offer.hint.release') }}
         }
       </div>
+      @if (informed()) {
+        <div class="sk-xs sk-muted" role="status" data-e2e="offeringEdit.informed">{{ informed() }}</div>
+      }
       @if (failedSave()) {
         <div class="sk-error" role="alert" data-e2e="offeringEdit.failed">{{ i18n.t('modules.form.saveFailed') }}</div>
       }

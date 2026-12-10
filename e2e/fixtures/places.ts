@@ -115,6 +115,10 @@ export async function describeOffering(
         topic: offering.topic,
         roomId: rooms.find((r) => r.name === offering.room)!.id,
       },
+      message: '',
+      overrideReason: '',
+      preview: false,
+      teacherId: '',
     }),
   );
 }

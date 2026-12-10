@@ -1,0 +1,212 @@
+import type { Page } from '@playwright/test';
+import { firstValueFrom } from 'rxjs';
+import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
+import { expect, test } from '../../fixtures';
+import { withRpc } from '../../fixtures/catalog';
+import type { Server } from '../../fixtures/harness';
+import { guardian } from '../../fixtures/behalf';
+import { NORA, coachWorld } from '../../fixtures/coach';
+import { loginStudents, windowCloses } from '../../fixtures/enrol-admin';
+import { signInByLink, useSession } from '../../fixtures/login';
+import { JOURNEY_DAY, plannerWorld } from '../../fixtures/planner';
+import { rawRpc } from '../../fixtures/rpc';
+import { seed } from '../../fixtures/seed';
+import { moveWindow } from '../../fixtures/warnings';
+import { enrolAllFor, enrolFor, studentIds } from '../../fixtures/week';
+
+const catalog = CatalogServiceDefinition;
+
+// UJ-14.E12 and E13: Lukas Meier (UP-04) changes his released Holzwerkstatt II (feature epochs, boards
+// Modules, OfferingEdit, Planner, CoachPlans, AuditTrail and TeacherModule). The day is the journey's,
+// 2026-10-06. E12 uses the coach's world (Nora and Jonas hold it, Nora also Theater on Thursday) and nine
+// younger students the office enrols; E13 has 11 students confirmed after the draw.
+
+/** Opens the change form of a released offering of Lukas's from its address (after the window of Epoch 2 the cards of Modules offer Epoch 3). */
+async function openChange(page: Page, server: Server, offeringId: string): Promise<void> {
+  const offering = await withRpc(page, server, (rpc) =>
+    firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId })),
+  );
+  await page.goto(`/modules/${offering.offering!.moduleId}/offer?offering=${offeringId}`);
+  await page.getByTestId('offeringEdit.reopen').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
+}
+
+test.describe('UJ-14 a released offering is changed', () => {
+  test('Holzwerkstatt II moves from Tue to Thu with a message: the effect before, 11 families and coaches told, one clash, one audit row @UJ-14.E12', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await coachWorld(server, mail, newPage, { mirjam: true });
+    const holzId = w.world.offerings['holz']!;
+    // Nine younger students (coach Miriam Hofer) are enrolled on their behalf: with Nora and Jonas 11 enrolments.
+    // Daniela, the guardian of the first, signs in before she is told anything: a notice must not disturb her link.
+    const younger = seed.roster.students.filter((s) => s.coach === 'Miriam Hofer').slice(0, 9);
+    const ben = younger[0]!;
+    const daniela = await newPage();
+    await signInByLink(daniela, server, mail, guardian(`Daniela ${ben.lastName}`).email);
+    const rpc = await rawRpc(w.office.request, server.url);
+    try {
+      const ids = await studentIds(rpc);
+      for (const s of younger) await enrolFor(rpc, ids.get(s.name)!, holzId);
+    } finally {
+      rpc.close();
+    }
+    await server.quiesce();
+
+    // The form names the effect before anything is saved; nobody is asked for a reason.
+    await openChange(w.lukas, server, holzId);
+    const effect = w.lukas.getByTestId('offeringEdit.effect.text');
+    await expect(effect).toContainText('11 Einschreibungen. Bisher Di 13:30–15:45');
+    await w.lukas.getByTestId('offeringEdit.cell.4.4').click();
+    await expect(w.lukas.getByTestId('offeringEdit.slot')).toContainText('Do 13:30–15:45');
+    await expect(effect).toHaveText(
+      '11 Einschreibungen: Alle werden informiert. 1 Plan hat dann ein doppelt belegtes Zeitfenster.',
+    );
+    await expect(w.lukas.getByTestId('offeringEdit.capacity')).toHaveCount(0);
+    const message = 'Der Werkraum ist am Dienstag besetzt.';
+    await w.lukas.getByTestId('offeringEdit.message').fill(message);
+    await shot('UJ-14.E12', 'OfferingEdit', w.lukas);
+    await w.lukas.getByTestId('offeringEdit.saveChange').click();
+    await expect(w.lukas.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
+    await expect(w.lukas.getByTestId('offeringEdit.informed')).toContainText('11 Einschreibungen');
+
+    // The offering is on Thursday; the card of Modules shows it.
+    await w.lukas.goto('/modules');
+    const card = w.lukas
+      .getByTestId('modules.card')
+      .filter({ has: w.lukas.getByTestId('modules.card.title').getByText('Holzwerkstatt II', { exact: true }) });
+    await expect(card.getByTestId('modules.card.time')).toContainText('Do 13:30–15:45');
+    await shot('UJ-14.E12', 'Modules', w.lukas);
+
+    // The student, her mother, the guardian of a younger student each got one notice with old and new time and the message.
+    const text = `«Holzwerkstatt II» wurde geändert: Zeit Di 13:30–15:45 → Do 13:30–15:45 «${message}»`;
+    const told = (p: Page) => p.getByTestId('notifications.entry.what').filter({ hasText: 'wurde geändert' });
+    for (const p of [w.nora, w.mirjam!, daniela]) await p.goto('/notifications');
+    for (const p of [w.nora, w.mirjam!, daniela]) await expect(told(p)).toHaveText([text]);
+    await expect(
+      w.nora
+        .getByTestId('notifications.entry')
+        .filter({ hasText: 'wurde geändert' })
+        .getByTestId('notifications.entry.by'),
+    ).toContainText('Lukas Meier');
+    // The coach of the younger students (Miriam Hofer) and the families get the neutral email once; Lukas, who acted, none.
+    await server.quiesce();
+    const planChanged = async (email: string) => (await mail.to(email)).filter((m) => m.text.includes('Plan geändert'));
+    for (const email of [NORA.email, seed.people.mirjam.email, guardian(`Daniela ${ben.lastName}`).email]) {
+      expect(await planChanged(email), email).toHaveLength(1);
+    }
+    const hofer = seed.roster.staff.find((s) => s.name === 'Miriam Hofer')!;
+    expect(await planChanged(hofer.email)).toHaveLength(1);
+    expect(await planChanged(seed.people.lukas.email)).toHaveLength(0);
+
+    // Nora keeps both enrolments; both are marked in her plan, and her coach's list names the clash.
+    await w.nora.goto('/plan');
+    await expect(w.nora.getByTestId('plan.option.doubled')).toHaveText([
+      'Zeitfenster doppelt belegt',
+      'Zeitfenster doppelt belegt',
+    ]);
+    await shot('UJ-14.E12', 'Planner', w.nora);
+    await w.lukas.goto('/coachees');
+    await w.lukas
+      .getByTestId('coach.row')
+      .filter({ has: w.lukas.getByTestId('coach.row.name').getByText(NORA.name, { exact: true }) })
+      .click();
+    const doubled = w.lukas.getByTestId('coach.cell.doubled');
+    // Both windows of the two-window offering hold both choices: two slots in each of W4 and W5.
+    await expect(doubled).toHaveCount(4);
+    await expect(doubled.filter({ hasText: 'Zeitfenster doppelt belegt: Theater' })).toHaveCount(2);
+    await expect(doubled.filter({ hasText: 'Zeitfenster doppelt belegt: Holzwerkstatt II' })).toHaveCount(2);
+    await shot('UJ-14.E12', 'CoachPlans', w.lukas);
+
+    // One audit row: who changed what, before and after.
+    await w.office.goto('/audit');
+    const rows = w.office.getByTestId('audit.row').filter({ hasText: '«Holzwerkstatt II» geändert' });
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByTestId('audit.actor')).toHaveText('Lukas Meier');
+    await expect(rows.getByTestId('audit.action.chip')).toHaveText('Angebot');
+    await expect(rows.getByTestId('audit.change')).toHaveText(
+      '«Holzwerkstatt II» geändert: Zeit Di 13:30–15:45 → Zeit Do 13:30–15:45',
+    );
+    await shot('UJ-14.E12', 'AuditTrail', w.office);
+  });
+
+  test('the maximum of Holzwerkstatt II goes from 12 to 6 with 11 confirmed: a warning, a reason, 11 / 6 with the Override chip, nobody told @UJ-14.E13', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await server.clock.set(JOURNEY_DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const admin = await rawRpc(page.request, server.url);
+    let holzId: string;
+    try {
+      const world = await plannerWorld(admin);
+      holzId = world.offerings['holz']!;
+      // The window of Epoch 2 closes on 09.10. at 18:00; the 11 requests fit the 12 places and are confirmed.
+      await moveWindow(admin, 2, '2026-09-28', '2026-10-09');
+      const ids = await studentIds(admin);
+      await enrolAllFor(
+        admin,
+        loginStudents()
+          .slice(0, 11)
+          .map((s) => [ids.get(s.name)!, holzId] as const),
+      );
+    } finally {
+      admin.close();
+    }
+    await windowCloses(server);
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    await lukas.goto(`/modules/offering/${holzId}`);
+    await expect(lukas.getByTestId('tm.places')).toHaveText('11 von 12');
+    await server.quiesce();
+    const sent = await mail.recipients();
+
+    await openChange(lukas, server, holzId);
+    await lukas.getByTestId('offeringEdit.max').fill('6');
+    await expect(lukas.getByTestId('offeringEdit.capacity.text')).toHaveText(
+      '11 sind schon bestätigt. Niemand verliert den Platz.',
+    );
+    await expect(lukas.getByTestId('offeringEdit.saveChange')).toHaveText('Trotzdem speichern');
+    // Without a reason nothing is saved.
+    await lukas.getByTestId('offeringEdit.saveChange').click();
+    await expect(lukas.getByTestId('offeringEdit.status')).not.toHaveText('Gespeichert.');
+    await expect(lukas.getByTestId('offeringEdit.capacity')).toContainText('Ohne Begründung wird nicht gespeichert.');
+    await shot('UJ-14.E13', 'OfferingEdit', lukas);
+    await lukas.goto(`/modules/offering/${holzId}`);
+    await expect(lukas.getByTestId('tm.places')).toHaveText('11 von 12');
+    await expect(lukas.getByTestId('tm.override')).toHaveCount(0);
+
+    await openChange(lukas, server, holzId);
+    await lukas.getByTestId('offeringEdit.max').fill('6');
+    await lukas.getByTestId('offeringEdit.capacity.reason').fill('Nur sechs Hobelbänke');
+    await lukas.getByTestId('offeringEdit.saveChange').click();
+    await expect(lukas.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
+    await expect(lukas.getByTestId('offeringEdit.override')).toHaveText('Ausnahme');
+    await expect(lukas.getByTestId('offeringEdit.capacity')).toHaveCount(0);
+
+    // 11 / 6 with the chip; all 11 keep their place.
+    await lukas.goto(`/modules/offering/${holzId}`);
+    await expect(lukas.getByTestId('tm.places')).toHaveText('11 / 6');
+    await expect(lukas.getByTestId('tm.override')).toHaveText('Ausnahme');
+    await expect(lukas.getByTestId('tm.participant')).toHaveCount(11);
+    await shot('UJ-14.E13', 'TeacherModule', lukas);
+
+    // One audit row with the reason and the Override mark; nobody is notified.
+    await page.goto('/audit');
+    const rows = page.getByTestId('audit.row').filter({ hasText: '«Holzwerkstatt II» geändert' });
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByTestId('audit.action.chip')).toHaveText('Ausnahme');
+    await expect(rows.getByTestId('audit.reason')).toHaveText('Nur sechs Hobelbänke');
+    await expect(rows.getByTestId('audit.change')).toHaveText(
+      '«Holzwerkstatt II» geändert: Höchstens 12 → Höchstens 6',
+    );
+    await server.quiesce();
+    expect(await mail.recipients()).toEqual(sent);
+  });
+});

@@ -305,5 +305,12 @@
   "enrol.remind.nobody": "Nessuno da sollecitare: tutti hanno un piano o nessuno è raggiungibile.",
   "enrol.reminded": "Promemoria neutro inviato a {n} allievi, {date}, {time}.",
   "enrol.reminded.only": "Inviato, {date}, {time}. Coach con piani inviati informati: {c}.",
-  "enrol.reminded.coaches": "Coach con piani inviati informati: {c}."
+  "enrol.reminded.coaches": "Coach con piani inviati informati: {c}.",
+  "form.notice": "L’epoca {n} ha offerte pubblicate: allievi, genitori e docenti vengono informati.",
+  "form.message": "Messaggio (facoltativo)",
+  "form.message.placeholder": "p. es. L’iscrizione inizia prima.",
+  "form.message.help": "Compare nella comunicazione con il vecchio e il nuovo periodo.",
+  "tm.places.over": "{n} / {max}",
+  "tm.override": "Eccezione",
+  "coach.cell.doubled": "Fascia oraria occupata due volte: {titles}"
 }

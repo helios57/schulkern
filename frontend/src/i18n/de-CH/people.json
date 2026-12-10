@@ -718,5 +718,17 @@
   "dashboard.epoch.phase.closing": "Abschlusswoche",
   "dashboard.epoch.confirmed": "{n} von {of} Plänen bestätigt",
   "dashboard.epoch.running.run": "Epoche {n} ({range}) läuft.",
-  "dashboard.epoch.running.closing": "Epoche {n} ({range}) ist in der Abschlusswoche."
+  "dashboard.epoch.running.closing": "Epoche {n} ({range}) ist in der Abschlusswoche.",
+  "trail.action.OFFERING_CHANGED": "Angebot",
+  "trail.change.offeringChanged": "«{module}» geändert: {before} → {after}",
+  "trail.offering.time": "Zeit",
+  "trail.offering.room": "Raum",
+  "trail.offering.teachers": "Lehrpersonen",
+  "trail.offering.max": "Höchstens",
+  "trail.offering.none": "keine Angabe",
+  "trail.offering.day.1": "Mo",
+  "trail.offering.day.2": "Di",
+  "trail.offering.day.3": "Mi",
+  "trail.offering.day.4": "Do",
+  "trail.offering.day.5": "Fr"
 }

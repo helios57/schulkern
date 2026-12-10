@@ -305,5 +305,12 @@
   "enrol.remind.nobody": "Niemand ist zu erinnern: Alle haben einen Plan oder niemand ist erreichbar.",
   "enrol.reminded": "Neutrale Erinnerung an {n} Lernende gesendet, {date}, {time}.",
   "enrol.reminded.only": "Gesendet, {date}, {time}. Coaches mit eingereichten Plänen informiert: {c}.",
-  "enrol.reminded.coaches": "Coaches mit eingereichten Plänen informiert: {c}."
+  "enrol.reminded.coaches": "Coaches mit eingereichten Plänen informiert: {c}.",
+  "form.notice": "Epoche {n} hat freigegebene Angebote: Schülerinnen und Schüler, Eltern und Lehrpersonen werden informiert.",
+  "form.message": "Nachricht dazu (freiwillig)",
+  "form.message.placeholder": "z. B. Die Einschreibung beginnt früher.",
+  "form.message.help": "Steht in der Mitteilung mit dem alten und dem neuen Zeitraum.",
+  "tm.places.over": "{n} / {max}",
+  "tm.override": "Ausnahme",
+  "coach.cell.doubled": "Zeitfenster doppelt belegt: {titles}"
 }

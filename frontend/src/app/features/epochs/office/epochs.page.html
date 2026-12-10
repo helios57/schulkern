@@ -252,6 +252,23 @@
           </div>
         }
 
+        @if (tells()) {
+          <div class="sk-notice-line" role="note" data-e2e="epochs.notice">
+            <sk-icon name="bell" /><span>{{ i18n.t('epochs.form.notice', { n: number() }) }}</span>
+          </div>
+          <sk-field [label]="i18n.t('epochs.form.message')" [help]="i18n.t('epochs.form.message.help')">
+            <textarea
+              skInput
+              rows="2"
+              maxlength="200"
+              [placeholder]="i18n.t('epochs.form.message.placeholder')"
+              [value]="message()"
+              (input)="message.set(value($event))"
+              data-e2e="epochs.message"
+            ></textarea>
+          </sk-field>
+        }
+
         <div class="sk-ep-foot">
           <div class="sk-actions">
             <button skButton (click)="reset()" data-e2e="epochs.reset">{{ i18n.t('epochs.reset') }}</button>

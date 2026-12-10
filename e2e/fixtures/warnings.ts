@@ -33,6 +33,7 @@ export async function moveWindow(rpc: RawRpc, number: number, first: string, las
       id: e.id,
       dates: { ...e.dates!, enrolmentFirstDay: day(first), enrolmentLastDay: day(last) },
       overrideReason: '',
+      message: '',
     }),
   );
   return e.id;

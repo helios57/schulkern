@@ -38,7 +38,8 @@ const teacherOfferingsSQL = `
 	       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'REQUESTED')::integer,
 	       o.row_version,
 	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
-	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}')
+	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}'),
+	       o.override_reason IS NOT NULL
 	FROM module_offerings o
 	JOIN modules m ON m.module_id = o.module_id
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
@@ -62,7 +63,7 @@ func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offe
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
 			&o.StartsAt, &o.EndsAt, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &o.SubjectName, &o.SubjectColour, &kind,
-			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames); err != nil {
+			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.Overridden); err != nil {
 			return nil, err
 		}
 		o.ModuleKind = modules.KindOf(kind)

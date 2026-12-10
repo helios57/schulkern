@@ -621,6 +621,10 @@ test.describe('UJ-14 offerings', () => {
               idempotencyKey: crypto.randomUUID(),
               offeringId,
               fields: OfferingFields.fromPartial({ ...offering.fields, weekday: 4 }),
+              message: '',
+              overrideReason: '',
+              preview: false,
+              teacherId: '',
             }),
           ),
         () =>

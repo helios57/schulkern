@@ -50,6 +50,8 @@ type Epoch struct {
 	Overridden bool
 	// Offerings is the number of its offerings that are not cancelled (slice 2A.7).
 	Offerings int
+	// Released is the number of its released offerings (slice 2D.2): a change of its dates tells people.
+	Released int
 }
 
 // State is the state of an epoch, from its dates and the clock alone.
@@ -219,14 +221,15 @@ const selectEpoch = `
 	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
 	       draw_seed, override_reason IS NOT NULL,
-	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status <> 'CANCELLED')::integer
+	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status <> 'CANCELLED')::integer,
+	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status = 'RELEASED')::integer
 	FROM epochs`
 
 func scanEpoch(row pgx.Row) (Epoch, error) {
 	var e Epoch
 	var opens, closes time.Time
 	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
-		&e.DrawSeed, &e.Overridden, &e.Offerings)
+		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released)
 	if err != nil {
 		return Epoch{}, err
 	}

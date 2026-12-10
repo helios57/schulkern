@@ -1,5 +1,7 @@
 import type { I18n } from '../../../core/i18n/i18n';
-import { droppedWeeks, weekDates } from './offering-labels';
+import { OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { droppedWeeks, effectText, weekDates } from './offering-labels';
 
 const i18n = {
   t: (key: string, params?: Readonly<Record<string, string | number>>) =>
@@ -23,5 +25,38 @@ describe('the week programme labels', () => {
         { position: 8, topic: 'Test' },
       ]),
     ).toBe('modules.offer.weeksDropped.many{"epoch":3,"n":6,"week":"7, 8 («Test»)"}');
+  });
+});
+
+describe('the line before a change of a released offering is saved', () => {
+  const offering = Offering.fromPartial({
+    roomName: 'Werkraum',
+    startsAt: '13:30',
+    endsAt: '15:45',
+    fields: { weekday: 2, firstWindow: 4, lastWindow: 5 },
+  });
+  const effect = (e: Partial<OfferingEffect>) => OfferingEffect.fromPartial(e);
+
+  it('says nothing without enrolments or a preview', () => {
+    expect(effectText(i18n, undefined, offering)).toBe('');
+    expect(effectText(i18n, effect({ enrolments: 0, notifies: true }), offering)).toBe('');
+  });
+
+  it('names who is told, one or many, and the plans that get a double booking', () => {
+    expect(effectText(i18n, effect({ enrolments: 1, notifies: true }), offering)).toBe(
+      'modules.offer.effect.one{"n":1}',
+    );
+    expect(effectText(i18n, effect({ enrolments: 11, notifies: true, clashPlans: 1 }), offering)).toBe(
+      'modules.offer.effect.many{"n":11} modules.offer.effect.clash.one{"n":1}',
+    );
+    expect(effectText(i18n, effect({ enrolments: 11, notifies: true, clashPlans: 3 }), offering)).toBe(
+      'modules.offer.effect.many{"n":11} modules.offer.effect.clash.many{"n":3}',
+    );
+  });
+
+  it('says that nobody is told when only the topic or the places change, with what stands now', () => {
+    expect(effectText(i18n, effect({ enrolments: 11, notifies: false }), offering)).toBe(
+      'modules.offer.effect.quiet.many{"n":11,"slot":"modules.day.2 13:30–15:45","room":"Werkraum"}',
+    );
   });
 });

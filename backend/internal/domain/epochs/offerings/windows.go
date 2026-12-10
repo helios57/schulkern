@@ -22,7 +22,10 @@ import (
 const KindWindowChanged = "epochs.window_changed"
 
 // RegisterTopics names the topic of the neutral email of the notice (*Plan geändert*).
-func RegisterTopics() { notify.RegisterTopic(KindWindowChanged, i18n.NoticeTopicPlanChanged) }
+func RegisterTopics() {
+	notify.RegisterTopic(KindWindowChanged, i18n.NoticeTopicPlanChanged)
+	notify.RegisterTopic(KindOfferingChanged, i18n.NoticeTopicPlanChanged)
+}
 
 // Effects is what the feature does when a time window in use changes (slice 2C.4; UJ-17.S27, ADR-24): it
 // counts what takes the window and tells the families of the enrolled students, their coaches and the

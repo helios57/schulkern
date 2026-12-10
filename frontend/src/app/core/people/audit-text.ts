@@ -72,6 +72,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
   OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
+  OFFERING_CHANGED: 'people.trail.action.OFFERING_CHANGED',
   MODULE_DELETED: 'people.trail.action.MODULE_DELETED',
   MODULE_ARCHIVED: 'people.trail.action.MODULE_ARCHIVED',
   MODULE_RESTORED: 'people.trail.action.MODULE_RESTORED',
@@ -205,6 +206,39 @@ export class AuditText {
         return kind ? `${this.i18n.t(kind.key)} ${formatPhone(part.slice(kind.field.length + 1))}` : part;
       })
       .join(' · ');
+  }
+
+  /** The changed values of an offering ("time=2 13:30 15:45; room=Werkraum") in words: "Zeit Di 13:30–15:45, Raum Werkraum". */
+  offeringValues(value: string): string {
+    const labels: Record<string, I18nKey> = {
+      time: 'people.trail.offering.time',
+      room: 'people.trail.offering.room',
+      teachers: 'people.trail.offering.teachers',
+      max: 'people.trail.offering.max',
+    };
+    const days: readonly I18nKey[] = [
+      'people.trail.offering.day.1',
+      'people.trail.offering.day.2',
+      'people.trail.offering.day.3',
+      'people.trail.offering.day.4',
+      'people.trail.offering.day.5',
+    ];
+    return value
+      .split('; ')
+      .filter(Boolean)
+      .map((part) => {
+        const at = part.indexOf('=');
+        const key = part.slice(0, at);
+        const text = part.slice(at + 1);
+        const [day, from, to] = text.split(' ');
+        const shown = !text
+          ? this.i18n.t('people.trail.offering.none')
+          : key === 'time' && days[Number(day) - 1]
+            ? `${this.i18n.t(days[Number(day) - 1])} ${from}–${to}`
+            : text;
+        return `${labels[key] ? this.i18n.t(labels[key]) : key} ${shown}`;
+      })
+      .join(', ');
   }
 
   /** The filter of a class list export and its rows: "Klasse OS 7/8 · 12 Zeilen". */
@@ -384,6 +418,12 @@ export class AuditText {
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':
         return this.i18n.t('people.trail.change.offeringCancelled', { module: entry.after });
+      case 'OFFERING_CHANGED':
+        return this.i18n.t('people.trail.change.offeringChanged', {
+          module: entry.field,
+          before: this.offeringValues(entry.before),
+          after: this.offeringValues(entry.after),
+        });
       case 'MODULE_DELETED':
         return this.i18n.t('people.trail.change.moduleDeleted', { module: entry.after });
       case 'MODULE_ARCHIVED':

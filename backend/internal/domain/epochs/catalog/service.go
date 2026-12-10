@@ -118,6 +118,10 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 	if utf8.RuneCountInString(reason) > maxReason {
 		return nil, status.Error(codes.InvalidArgument, "override_reason")
 	}
+	message := strings.TrimSpace(req.GetMessage())
+	if utf8.RuneCountInString(message) > MaxMessage {
+		return nil, status.Error(codes.InvalidArgument, "message")
+	}
 	d, ok := datesOf(req.GetDates())
 	if !ok {
 		return nil, status.Error(codes.InvalidArgument, "dates")
@@ -205,6 +209,12 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 				SubjectID: audit.SchoolID, RelatedID: after.ID, Field: AuditField, Before: was, After: is,
 				Reason: o.Reason, Override: o.Reason != "",
 			}); err != nil {
+				return err
+			}
+		}
+		// An epoch with released offerings: students with a login, guardians and teachers are told (slice 2D.2).
+		if req.GetId() != "" && before.Released > 0 {
+			if err := tellDates(ctx, tx, p, now, before, after, message); err != nil {
 				return err
 			}
 		}
@@ -307,6 +317,6 @@ func epochProto(e Epoch, now time.Time) *epochsv1.Epoch {
 	return &epochsv1.Epoch{
 		Id: e.ID, Number: int32(e.Number), Dates: datesProto(e.Dates), State: states[st.State],
 		ClosingWeekNow: st.ClosingWeekNow, EnrolmentClosed: st.EnrolmentClosed, Overridden: e.Overridden,
-		OfferingCount: int32(e.Offerings),
+		OfferingCount: int32(e.Offerings), ReleasedCount: int32(e.Released),
 	}
 }

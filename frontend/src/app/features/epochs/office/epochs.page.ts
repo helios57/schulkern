@@ -58,6 +58,12 @@ export class EpochsPage {
   protected readonly selected = signal('');
   protected readonly draft = signal<EpochDraft>(emptyDraft());
   protected readonly reason = signal('');
+  /** The message of the notice when the dates of an epoch with released offerings change (slice 2D.2). */
+  protected readonly message = signal('');
+  /** The saved epoch in the form has released offerings: a change of its dates tells students, parents and teachers. */
+  protected readonly tells = computed(
+    () => (this.epochs().find((e) => e.id === this.selected())?.releasedCount ?? 0) > 0,
+  );
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   protected readonly status = signal<StatusLine | null>(null);
@@ -180,6 +186,7 @@ export class EpochsPage {
     this.copyStatus.set(null);
     this.copySource.set('');
     this.reason.set('');
+    this.message.set('');
     this.tried.set(false);
     this.status.set(null);
     this.key = crypto.randomUUID();
@@ -223,6 +230,7 @@ export class EpochsPage {
         id: this.selected(),
         dates: c.dates,
         overrideReason: c.overlap ? this.reason().trim() : '',
+        message: this.tells() ? this.message().trim() : '',
       });
       if (!answer.epoch) {
         // The server found an overlap the list did not show yet: the banner asks for the reason.

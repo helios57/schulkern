@@ -305,5 +305,12 @@
   "enrol.remind.nobody": "Personne à relancer : tous ont un plan ou personne n’est joignable.",
   "enrol.reminded": "Rappel neutre envoyé à {n} élèves, {date}, {time}.",
   "enrol.reminded.only": "Envoyé, {date}, {time}. Coachs avec des plans soumis informés : {c}.",
-  "enrol.reminded.coaches": "Coachs avec des plans soumis informés : {c}."
+  "enrol.reminded.coaches": "Coachs avec des plans soumis informés : {c}.",
+  "form.notice": "L’époque {n} a des offres publiées : les élèves, les parents et les enseignants sont informés.",
+  "form.message": "Message (facultatif)",
+  "form.message.placeholder": "p. ex. L’inscription commence plus tôt.",
+  "form.message.help": "Figure dans la communication avec l’ancienne et la nouvelle période.",
+  "tm.places.over": "{n} / {max}",
+  "tm.override": "Exception",
+  "coach.cell.doubled": "Plage horaire occupée deux fois : {titles}"
 }

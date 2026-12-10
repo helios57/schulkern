@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Room, TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
-import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Epoch, EpochState, OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import {
   BusyOffering,
@@ -22,7 +22,17 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { WORKLOADS, hours, meta } from './labels';
 import { ModulesApi } from './modules.api';
-import { DAYS, epochLabel, nextEpoch, roomText, seatsText, slotText, weekDates, windowText } from './offering-labels';
+import {
+  DAYS,
+  effectText,
+  epochLabel,
+  nextEpoch,
+  roomText,
+  seatsText,
+  slotText,
+  weekDates,
+  windowText,
+} from './offering-labels';
 
 /** A cell of the week grid's pick variant, placed by weekday (column) and window position (row). */
 interface Cell {
@@ -155,6 +165,19 @@ export class OfferingEditPage {
   private readonly busyRoom = signal('');
   protected readonly reason = signal('');
   protected readonly triedReason = signal(false);
+  /** The message of the notice of a change of a released offering (slice 2D.2). */
+  protected readonly message = signal('');
+  /** What saving the form would do to the enrolled students (slice 2D.2): a preview of the server, latest wins. */
+  protected readonly effect = signal<OfferingEffect | undefined>(undefined);
+  private previewed = 0;
+  /** The maximum is below the confirmed students: nothing is saved without a reason (CAPACITY, UJ-14.E13). */
+  protected readonly capacity = signal(false);
+  protected readonly capacityReason = signal('');
+  protected readonly triedCapacity = signal(false);
+  /** Who the saved change told, for the line under the actions; "" when nobody was. */
+  protected readonly informed = signal('');
+  /** The school admin hands the offering to another teacher: "" keeps it. */
+  protected readonly handOver = signal('');
   /** The week programme as the form holds it (slice 2A.10): empty until the offering exists. */
   protected readonly weeks = signal<readonly WeekRow[]>([]);
   protected readonly weekFields = WEEK_FIELDS;
@@ -353,8 +376,45 @@ export class OfferingEditPage {
   protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
   protected readonly windowText = computed(() => windowText(this.i18n, this.epoch()));
 
+  /** The line before saving: who is told, and how many plans get a double-booked window. */
+  protected readonly effectLine = computed(() => {
+    const o = this.offering();
+    return o && this.released() ? effectText(this.i18n, this.effect(), o) : '';
+  });
+  /** *11 / 6: Mehr bestätigte Einschreibungen als Plätze.* */
+  protected readonly capacityText = computed(() =>
+    this.i18n.t('modules.offer.capacity', { n: this.effect()?.confirmed ?? 0 }),
+  );
+
   constructor() {
     void this.load();
+    // The effect of the form on the enrolled students, computed by the server for every state of the form.
+    effect(() => {
+      const fields = this.fields();
+      const current = this.offering();
+      const teacher = this.handOver();
+      const open = this.released() && !this.showReleased();
+      untracked(() => {
+        if (current && open) void this.preview(current.id, fields, teacher);
+        else this.effect.set(undefined);
+      });
+    });
+  }
+
+  private async preview(offeringId: string, fields: OfferingFields, teacherId: string): Promise<void> {
+    const mine = ++this.previewed;
+    try {
+      const answer = await this.api.changeOffering(crypto.randomUUID(), offeringId, fields, {
+        preview: true,
+        teacherId,
+      });
+      if (mine !== this.previewed) return;
+      this.effect.set(answer.effect);
+      this.capacity.set(answer.warnings.includes('CAPACITY'));
+    } catch {
+      // A form the server refuses (a time still to choose) has no effect to show; saving says what is wrong.
+      if (mine === this.previewed) this.effect.set(undefined);
+    }
   }
 
   private async load(): Promise<void> {
@@ -564,10 +624,37 @@ export class OfferingEditPage {
     this.failedSave.set(false);
     if (Object.keys(this.errors()).length > 0) return null;
     const current = this.offering();
-    const saved = current
-      ? await this.api.updateOffering(this.key, current.id, this.fields())
-      : await this.api.createOffering(this.key, this.module()?.id ?? '', this.fields(), this.teacherId());
-    this.key = crypto.randomUUID();
+    this.informed.set('');
+    let saved: Offering | undefined;
+    if (current) {
+      const answer = await this.api.changeOffering(this.key, current.id, this.fields(), {
+        message: this.released() ? this.message().trim() : '',
+        overrideReason: this.capacity() ? this.capacityReason().trim() : '',
+        teacherId: this.handOver(),
+      });
+      this.key = crypto.randomUUID();
+      if (answer.warnings.includes('CAPACITY')) {
+        // Held back by the server: nothing was saved; the form asks for the reason.
+        this.capacity.set(true);
+        this.triedCapacity.set(true);
+        return null;
+      }
+      saved = answer.offering;
+      const told = answer.effect;
+      if (told?.notifies)
+        this.informed.set(
+          told.enrolments > 0
+            ? this.i18n.t('modules.offer.informed', { n: told.enrolments })
+            : this.i18n.t('modules.offer.informed.teachers'),
+        );
+      this.message.set('');
+      this.capacityReason.set('');
+      this.triedCapacity.set(false);
+      this.handOver.set('');
+    } else {
+      saved = await this.api.createOffering(this.key, this.module()?.id ?? '', this.fields(), this.teacherId());
+      this.key = crypto.randomUUID();
+    }
     if (!saved) return null;
     // The first group of a module that gets a second one is G1 from now on (UJ-14.S11).
     for (const first of this.relabel) {
@@ -588,6 +675,11 @@ export class OfferingEditPage {
   }
 
   protected async save(): Promise<void> {
+    // A maximum below the confirmed students saves only with a reason (CAPACITY, UJ-14.E13).
+    if (this.released() && this.capacity() && !this.capacityReason().trim()) {
+      this.triedCapacity.set(true);
+      return;
+    }
     await this.run(async () => {
       const saved = await this.write();
       if (saved)

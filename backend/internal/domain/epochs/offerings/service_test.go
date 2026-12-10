@@ -220,8 +220,10 @@ func TestOfferings(t *testing.T) {
 	if _, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: o.Id, Fields: other}); code(err) != codes.FailedPrecondition || message(err) != "epoch_fixed" {
 		t.Errorf("another epoch once released: %v", err)
 	}
-	if n := s.count(`SELECT count(*) FROM notifications`); n != notices {
-		t.Errorf("%d notices were written, want none", n-notices)
+	// Karin moved the released offering: its teacher is told once, nobody else (no enrolments).
+	if n := s.count(`SELECT count(*) FROM notifications`); n != notices+1 ||
+		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindOfferingChanged, lukasID) != 1 {
+		t.Errorf("%d notices were written, want one for Lukas", n-notices)
 	}
 
 	// His list holds it; a draft without a fixed time and without a room in Epoch 3 is listed too.
@@ -671,17 +673,24 @@ func TestOfferings_plantedFailures(t *testing.T) {
 		_, err := s.svc.CancelOffering(lukas, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: withSimon})
 		return err
 	}
+	// A move of the released offering tells its second teacher and writes the audit row (slice 2D.2).
+	move := func() error {
+		f := tuesday(simonID)
+		f.Weekday = 4
+		_, err := s.svc.UpdateOffering(lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: withSimon, Fields: f})
+		return err
+	}
 	cases := []struct {
 		table, op, when string
 		calls           map[string]func() error
 	}{
-		{"notifications", "INSERT", "", map[string]func() error{"removed": update(withSimon, ruthID), "added": update(alone, ruthID), "copy": copyIt, "cancel": cancel}},
+		{"notifications", "INSERT", "", map[string]func() error{"removed": update(withSimon, ruthID), "added": update(alone, ruthID), "copy": copyIt, "cancel": cancel, "move": move}},
 		{"background_jobs", "INSERT", "", map[string]func() error{"added": update(alone, ruthID)}},
 		{"module_offering_teachers", "DELETE", "", map[string]func() error{"removed": update(withSimon, "")}},
 		{"module_offering_teachers", "INSERT", "NOT NEW.lead", map[string]func() error{"added": update(alone, ruthID), "created": create(ruthID)}},
 		{"module_offering_teachers", "INSERT", "", map[string]func() error{"copy": copyIt}},
 		{"domain_events", "INSERT", "", map[string]func() error{"create": create(""), "update": update(alone, ""), "release": release, "copy": copyIt, "cancel": cancel}},
-		{"admin_audit_log", "INSERT", "", map[string]func() error{"release": release, "cancel": cancel}},
+		{"admin_audit_log", "INSERT", "", map[string]func() error{"release": release, "cancel": cancel, "move": move}},
 		{"module_offerings", "UPDATE", "", map[string]func() error{"update": update(alone, ""), "release": release, "cancel": cancel}},
 		{"module_offerings", "INSERT", "", map[string]func() error{"create": create(""), "copy": copyIt}},
 		{"processed_commands", "INSERT", "", map[string]func() error{"create": create("")}},
