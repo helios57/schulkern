@@ -1,12 +1,16 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
+import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA, coacheeId } from '../../fixtures/coach';
+import { planFor } from '../../fixtures/behalf';
+import { askFor, bandOf22 } from '../../fixtures/places';
 import { useSession } from '../../fixtures/login';
 import {
   JOURNEY_DAY,
+  noraAccepts,
   noraWithHerPlan,
   openOffering,
   participants,
@@ -15,6 +19,7 @@ import {
   searchWorld,
 } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
+import { moduleId, offer } from '../../fixtures/warnings';
 
 // UJ-15.S11, S25, S36: a student removes an enrolment while the window is open and brings it back with
 // Rückgängig (slice 2B.3, feature epochs, boards Browse and Planner; a choice without a fixed time in the
@@ -311,5 +316,108 @@ test.describe('UJ-15 remove and undo', () => {
     expect(back.studentNote).toBe('Möchte zwei Wochen reinschauen.');
     expect(back.status).toBe(was.status);
     expect(back.warnings).toEqual(was.warnings);
+  });
+
+  test('Rückgängig on behalf: the coach removes the trial of a coachee and brings the choice back without an error (UJ-15.S36, no second step test)', async ({
+    page,
+    server,
+    mail,
+    newPage,
+  }) => {
+    const world = await openSearch({ page, server, mail, newPage }, searchWorld, '23 Module');
+    await server.quiesce();
+    const lesetagebuch = world.offerings['lesetagebuch']!;
+    await openOffering(page, lesetagebuch);
+    await page.getByTestId('info.trial').click();
+    await page.getByTestId('plan.sheet.note').fill('Möchte zwei Wochen reinschauen.');
+    await page.getByTestId('plan.sheet.confirm').click();
+    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern · wartet auf Entscheid');
+
+    // Lukas, her coach, removes it for her: a trial and an alternative stay with the student, so Rückgängig
+    // must not send them (the server answers PERMISSION_DENIED on_behalf for staff).
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    const rpc = await rawRpc(lukas.request, server.url);
+    const noraId = await coacheeId(rpc, NORA.name).finally(() => rpc.close());
+    await lukas.goto(`/plan?student=${noraId}`);
+    await expect(lukas.getByTestId('plan.behalf')).toBeVisible();
+    const row = lukas.getByTestId('plan.nofixed.item');
+    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    await row.getByTestId('plan.nofixed.remove').click();
+    await expect(lukas.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
+    await expect(row).toHaveCount(0);
+    expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
+
+    await lukas.getByTestId('plan.undo.act').click();
+    await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    const back = (await planFor(lukas, server, noraId)).enrolments.find((e) => e.offeringId === lesetagebuch)!;
+    expect(back).toBeDefined();
+    expect(back.trial).toBe(false);
+    expect(back.alternativeOfferingId).toBe('');
+  });
+
+  test('Rückgängig brings the choice back without its alternative when the alternative is released no more (UJ-15.S25, no second step test)', async ({
+    page,
+    server,
+    mail,
+    newPage,
+  }) => {
+    await server.clock.set(JOURNEY_DAY);
+    await server.quiesce();
+    const office = await newPage();
+    await useSession(office, 'karin');
+    const admin = await rawRpc(office.request, server.url);
+    let world: Awaited<ReturnType<typeof searchWorld>>;
+    let toepfern: string;
+    try {
+      await bandOf22(admin);
+      world = await searchWorld(admin);
+      toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
+        epochId: world.epoch,
+        weekday: 2,
+        firstWindow: 4,
+        lastWindow: 4,
+      });
+    } finally {
+      admin.close();
+    }
+    await noraAccepts(office, page, server, mail);
+    const robotik = world.offerings['robotik']!;
+    await askFor(page, server, robotik, toepfern);
+    expect((await planOf(page, server)).byOffering.get(robotik)!.alternativeOfferingId).toBe(toepfern);
+
+    await page.getByTestId('shell.nav.plan').click();
+    await page.getByTestId('plan.nav.search').click();
+    await expect(page.getByTestId('browse.chip.free')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('browse.chip.free').click();
+    await expect(page.getByTestId('browse.chip.free')).toHaveAttribute('aria-pressed', 'false');
+    await page.getByTestId('browse.q').fill('Robotik');
+    await card(page, 'Robotik-Labor').getByTestId('browse.card.remove').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Robotik-Labor entfernt');
+    expect((await planOf(page, server)).byOffering.has(robotik)).toBe(false);
+
+    // Meanwhile the school cancels Töpfern: the alternative is no longer one.
+    const again = await rawRpc(office.request, server.url);
+    try {
+      await firstValueFrom(
+        again.transport.request(CatalogServiceDefinition, CatalogServiceDefinition.methods.cancelOffering, {
+          idempotencyKey: crypto.randomUUID(),
+          offeringId: toepfern,
+        }),
+      );
+    } finally {
+      again.close();
+    }
+    await server.quiesce();
+
+    // Rückgängig still brings Robotik-Labor back, asked for, without the alternative.
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Robotik-Labor entfernt');
+    await page.getByTestId('plan.undo.act').click();
+    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(card(page, 'Robotik-Labor').getByTestId('browse.card.state')).toHaveText('Platz angefragt');
+    const back = (await planOf(page, server)).byOffering.get(robotik)!;
+    expect(back.status).toBe(2);
+    expect(back.alternativeOfferingId).toBe('');
   });
 });

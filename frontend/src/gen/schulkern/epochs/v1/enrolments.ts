@@ -161,8 +161,9 @@ export interface GetOfferingEnrolmentsResponse {
   canAct: boolean;
   candidates: Candidate[];
   /**
-   * The result of the draw as it ran (unset until a draw ran): a snapshot that a later promotion, removal
-   * or staff addition does not change (UJ-02.S16, UJ-17.E17).
+   * The result of the draw as it ran (unset until a draw ran): a snapshot kept in draw_runs (the requests, the
+   * places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition
+   * does not change (UJ-02.S16, UJ-17.E17).
    */
   drawResult: DrawResult | undefined;
 }

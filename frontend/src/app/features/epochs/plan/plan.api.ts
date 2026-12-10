@@ -17,6 +17,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
+import { Restore, alternativeRefused, restoreFor } from './plan';
 import { CHILDREN_EVENT } from '../../../core/shell/my-children';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
@@ -163,6 +164,21 @@ export class PlanApi {
         trial,
       }),
     );
+  }
+
+  /**
+   * *Rückgängig* of a removal: enrols again with what the removed enrolment held (the server restores the cancelled
+   * row). On behalf of a student only the note comes back. An alternative that is no longer valid (released no
+   * more, no longer overlapping, already in the plan) is left out, and the choice still comes back.
+   */
+  async restore(idempotencyKey: string, offeringId: string, held: Restore): Promise<EnrolResponse> {
+    const r = restoreFor(this.behalf(), held);
+    try {
+      return await this.enrol(idempotencyKey, offeringId, '', r.note, r.alternative, r.trial);
+    } catch (error) {
+      if (!r.alternative || !alternativeRefused(error)) throw error;
+      return this.enrol(crypto.randomUUID(), offeringId, '', r.note, '', r.trial);
+    }
   }
 
   /** *Regulär einschreiben*: turns the trial into a regular enrolment (the normal rules apply). */

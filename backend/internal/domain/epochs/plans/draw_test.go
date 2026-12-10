@@ -324,9 +324,54 @@ func TestDraw(t *testing.T) {
 		}
 		return page.DrawResult
 	}
-	want := &epochsv1.DrawResult{Confirmed: 1, Waitlisted: 3, Moved: 2, MovedTo: []string{"Zeichnen"}}
+	// Of the two who named the free alternative the winner (if she is one) stays where she is: the others moved.
+	var moved []string
+	for _, p := range waitlisted {
+		if slices.Index(people, p) < 2 {
+			moved = append(moved, p)
+		}
+	}
+	if len(moved) == 0 {
+		t.Fatal("nobody moved")
+	}
+	want := &epochsv1.DrawResult{Confirmed: 1, Waitlisted: 3, Moved: int32(len(moved)), MovedTo: []string{"Zeichnen"}}
 	if got := result(); !proto.Equal(got, want) {
 		t.Fatalf("the draw result: %v", got)
+	}
+	// A moved student takes her place in the alternative again (the enrolment is a new pick and no longer
+	// carries the run), then the office removes it. The snapshot is still the run's.
+	student := moved[0]
+	movedIn := func() string {
+		got, err := s.svc.GetPlan(s.as(student), &epochsv1.GetPlanRequest{EpochId: epoch})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, en := range got.Plan.Enrolments {
+			if en.OfferingId == alt {
+				return en.Id
+			}
+		}
+		t.Fatalf("no enrolment in the alternative: %v", got.Plan.Enrolments)
+		return ""
+	}
+	if _, err := s.svc.Withdraw(s.as(student), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: movedIn()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.Enrol(s.as(student), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: alt}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments WHERE draw_run_id IS NOT NULL AND offering_id = $1::uuid`, alt); n != len(moved)-1 {
+		t.Fatalf("%d enrolments in the alternative still carry the run, want %d", n, len(moved)-1)
+	}
+	if got := result(); !proto.Equal(got, want) {
+		t.Fatalf("the draw result after a new pick of a moved student: %v", got)
+	}
+	id := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, student)
+	if _, err := s.svc.Withdraw(adminCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: id, EnrolmentId: movedIn()}); err != nil {
+		t.Fatal(err)
+	}
+	if got := result(); !proto.Equal(got, want) {
+		t.Fatalf("the draw result after the office removed a moved student: %v", got)
 	}
 	winner := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, confirmed[0])
 	held, _ := s.svc.GetPlan(s.as(confirmed[0]), &epochsv1.GetPlanRequest{EpochId: epoch})

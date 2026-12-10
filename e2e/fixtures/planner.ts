@@ -332,7 +332,17 @@ export async function planOf(
   page: Page,
   server: Server,
 ): Promise<{
-  byOffering: Map<string, { id: string; status: number; trial: boolean; studentNote: string; warnings: string[] }>;
+  byOffering: Map<
+    string,
+    {
+      id: string;
+      status: number;
+      trial: boolean;
+      studentNote: string;
+      warnings: string[];
+      alternativeOfferingId: string;
+    }
+  >;
   totalTenths: number;
 }> {
   const rpc = await rawRpc(page.request, server.url);
@@ -344,7 +354,14 @@ export async function planOf(
       byOffering: new Map(
         plan!.enrolments.map((e) => [
           e.offeringId,
-          { id: e.id, status: e.status, trial: e.trial, studentNote: e.studentNote, warnings: e.warnings },
+          {
+            id: e.id,
+            status: e.status,
+            trial: e.trial,
+            studentNote: e.studentNote,
+            warnings: e.warnings,
+            alternativeOfferingId: e.alternativeOfferingId,
+          },
         ]),
       ),
       totalTenths: plan!.totalTenths,

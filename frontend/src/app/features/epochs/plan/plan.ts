@@ -227,6 +227,35 @@ export function planConfirmed(error: unknown): boolean {
   );
 }
 
+/** What the undo of a removal brings back: the trial flag, the student's note and the alternative of the removed enrolment. */
+export interface Restore {
+  trial: boolean;
+  note: string;
+  alternative: string;
+}
+
+/** The enrolment as the removal remembers it for *Rückgängig*. */
+export function restoreOf(en: Enrolment | undefined): Restore {
+  return { trial: en?.trial ?? false, note: en?.studentNote ?? '', alternative: en?.alternativeOfferingId ?? '' };
+}
+
+/**
+ * What *Rückgängig* sends. A trial and an alternative stay with the student and her guardians (the server refuses
+ * `on_behalf` for staff), so on behalf only the note comes back, as before.
+ */
+export function restoreFor(behalf: string, r: Restore): Restore {
+  return behalf ? { trial: false, note: r.note, alternative: '' } : r;
+}
+
+/** The server refused the alternative (INVALID_ARGUMENT `alternative_offering_id`): it is released no more, no longer overlaps or is in the plan. */
+export function alternativeRefused(error: unknown): boolean {
+  return (
+    error instanceof GrpcError &&
+    error.code === GrpcStatus.INVALID_ARGUMENT &&
+    error.message === 'alternative_offering_id'
+  );
+}
+
 /** The module title with its group: "Geografie: Alpen · G2". */
 export function offeringTitle(o: Offering): string {
   return o.fields?.groupLabel ? `${o.moduleTitle} · ${o.fields.groupLabel}` : o.moduleTitle;

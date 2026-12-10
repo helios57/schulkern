@@ -13,7 +13,18 @@ import { KINDS, kindName } from '../teacher/labels';
 import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import { bound, confirmedHint, epochOver, mayChange, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
+import {
+  Restore,
+  bound,
+  confirmedHint,
+  epochOver,
+  mayChange,
+  planConfirmed,
+  rejectedBy,
+  restoreOf,
+  tenths,
+  trialChip,
+} from './plan';
 import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
@@ -67,7 +78,7 @@ export class OfferingInfoPage {
   /** The title of the module just removed, for the toast. */
   protected readonly removed = signal('');
   /** What undo of a removal brings back: the trial flag, the note and the alternative of the removed enrolment. */
-  private restore = { trial: false, note: '', alternative: '' };
+  private restore: Restore = { trial: false, note: '', alternative: '' };
   /** The alternative picked for the place asked for ('' for *Kein Ersatz*). */
   protected readonly alt = signal('');
   private asked = 0;
@@ -391,7 +402,7 @@ export class OfferingInfoPage {
     const en = i.enrolment;
     await this.change(async () => {
       await this.api.withdraw(crypto.randomUUID(), id);
-      this.restore = { trial: en.trial, note: en.studentNote, alternative: en.alternativeOfferingId };
+      this.restore = restoreOf(en);
       this.done.set('');
       this.removed.set(this.title());
     });
@@ -413,7 +424,7 @@ export class OfferingInfoPage {
     if (!i || this.busy()) return;
     await this.change(async () => {
       const r = this.restore;
-      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', r.note, r.alternative, r.trial);
+      await this.api.restore(crypto.randomUUID(), i.offering!.id, r);
       this.removed.set('');
     });
   }

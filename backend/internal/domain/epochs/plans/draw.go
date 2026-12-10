@@ -228,6 +228,7 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 	// Step 2: the waitlisted move to the alternative they named, in the order of the offerings and the
 	// lottery; a student without a place there is listed for her coach.
 	slices.SortStableFunc(lost, func(a, c waitlisted) int { return strings.Compare(a.offering, c.offering) })
+	movedTo := map[string][]string{}
 	for _, w := range lost {
 		title := titles[w.offering]
 		moved, altTitle, err := s.moveToAlternative(ctx, tx, now, w)
@@ -235,6 +236,7 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 			return err
 		}
 		if moved {
+			movedTo[w.run] = append(movedTo[w.run], altTitle)
 			if err := s.tellFamily(ctx, tx, b, now, w.student, outcomeMoved, title, altTitle); err != nil {
 				return err
 			}
@@ -252,6 +254,16 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 				Params: notify.Params{After: title}}, coach); err != nil {
 				return err
 			}
+		}
+	}
+
+	// The run keeps how many it moved and where to: the status line of the offering is this snapshot, whatever
+	// happens to the moved enrolments later.
+	for run, titles := range movedTo {
+		slices.Sort(titles)
+		if _, err := tx.Exec(ctx, `UPDATE draw_runs SET moved = $2, moved_to = $3 WHERE draw_run_id = $1::uuid`,
+			run, len(titles), slices.Compact(slices.Clone(titles))); err != nil {
+			return err
 		}
 	}
 

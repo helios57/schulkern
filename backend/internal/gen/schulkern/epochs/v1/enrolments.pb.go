@@ -742,8 +742,9 @@ type GetOfferingEnrolmentsResponse struct {
 	// offering lists only its student.
 	CanAct     bool         `protobuf:"varint,7,opt,name=can_act,json=canAct,proto3" json:"can_act,omitempty"`
 	Candidates []*Candidate `protobuf:"bytes,8,rep,name=candidates,proto3" json:"candidates,omitempty"`
-	// The result of the draw as it ran (unset until a draw ran): a snapshot that a later promotion, removal
-	// or staff addition does not change (UJ-02.S16, UJ-17.E17).
+	// The result of the draw as it ran (unset until a draw ran): a snapshot kept in draw_runs (the requests, the
+	// places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition
+	// does not change (UJ-02.S16, UJ-17.E17).
 	DrawResult    *DrawResult `protobuf:"bytes,9,opt,name=draw_result,json=drawResult,proto3" json:"draw_result,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

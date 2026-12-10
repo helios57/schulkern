@@ -267,10 +267,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	if err := db.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'PENDING' AND NOT trial)::integer,
 		       d.run_at, d.requests, d.places,
-		       (SELECT count(*) FROM enrolments mv WHERE mv.draw_run_id = d.draw_run_id AND mv.offering_id <> $1::uuid)::integer,
-		       (SELECT array_agg(DISTINCT am.title || coalesce(' · ' || ao.group_label, '') ORDER BY am.title || coalesce(' · ' || ao.group_label, ''))
-		        FROM enrolments mv JOIN module_offerings ao ON ao.offering_id = mv.offering_id JOIN modules am ON am.module_id = ao.module_id
-		        WHERE mv.draw_run_id = d.draw_run_id AND mv.offering_id <> $1::uuid)
+		       d.moved, d.moved_to
 		FROM (SELECT 1) one LEFT JOIN draw_runs d ON d.offering_id = $1::uuid`, offeringID).Scan(&out.Pending, &ran, &requests, &places, &moved, &movedTo); err != nil {
 		return nil, err
 	}
@@ -278,8 +275,8 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		at := ran.In(clock.Zurich)
 		out.DrawnOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
 		out.DrawnAt = at.Format("15:04")
-		// The result as the draw wrote it: draw_runs keeps the requests and the free places of the run, and
-		// the enrolments it moved to an alternative carry its draw_run_id.
+		// The result as the draw wrote it: draw_runs keeps the requests, the free places and the moves of the
+		// run (the count and the alternatives' titles), so nothing done to the enrolments later changes it.
 		won := min(*requests, *places)
 		out.DrawResult = &epochsv1.DrawResult{Confirmed: won, Waitlisted: *requests - won, Moved: *moved, MovedTo: movedTo}
 	}

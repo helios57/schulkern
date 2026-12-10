@@ -17,6 +17,7 @@ import { warningLines, withoutReplaced } from './warnings';
 import {
   Cell,
   PlanModel,
+  Restore,
   WEEKDAYS,
   bound,
   confirmedHint,
@@ -24,6 +25,7 @@ import {
   isOwnTime,
   offeringTitle,
   planConfirmed,
+  restoreOf,
   tenths,
   trialChip,
   weekdayOf,
@@ -87,9 +89,7 @@ export class PlannerPage {
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
   protected readonly sheet = signal<{ offering: Offering; lines: string[]; replace: string } | undefined>(undefined);
   /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
-  protected readonly removed = signal<
-    { id: string; title: string; trial: boolean; note: string; alternative: string } | undefined
-  >(undefined);
+  protected readonly removed = signal<({ id: string; title: string } & Restore) | undefined>(undefined);
   /** The weekday the phone shows: today's, else Monday. */
   protected readonly day = signal(this.today());
 
@@ -537,9 +537,7 @@ export class PlannerPage {
       this.removed.set({
         id: last.offering.id,
         title: offeringTitle(last.offering),
-        trial: last.enrolment.trial,
-        note: last.enrolment.studentNote,
-        alternative: last.enrolment.alternativeOfferingId,
+        ...restoreOf(last.enrolment),
       });
       return plan;
     });
@@ -550,7 +548,7 @@ export class PlannerPage {
     const gone = this.removed();
     if (!gone || !this.canPick() || this.busy()) return;
     await this.change(async () => {
-      const answer = await this.api.enrol(crypto.randomUUID(), gone.id, '', gone.note, gone.alternative, gone.trial);
+      const answer = await this.api.restore(crypto.randomUUID(), gone.id, gone);
       this.removed.set(undefined);
       return answer.plan;
     });

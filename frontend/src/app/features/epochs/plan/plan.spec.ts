@@ -6,11 +6,14 @@ import { EnrolmentStatus, GetWeekGridResponse, Plan, PlanState } from '../../../
 import type { I18n } from '../../../core/i18n/i18n';
 import {
   PlanModel,
+  alternativeRefused,
   bound,
   confirmedHint,
   epochOver,
   mayChange,
   planConfirmed,
+  restoreFor,
+  restoreOf,
   tenths,
   trialChip,
   weekdayOf,
@@ -255,5 +258,28 @@ describe('a confirmed plan', () => {
     expect(planConfirmed(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'window_closed'))).toBe(false);
     expect(planConfirmed(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'plan_confirmed'))).toBe(false);
     expect(planConfirmed(new Error('plan_confirmed'))).toBe(false);
+  });
+});
+
+describe('Rückgängig of a removal', () => {
+  const held = { trial: true, note: 'Möchte reinschauen.', alternative: 'alt-1' };
+
+  it('brings back the trial, the note and the alternative for the student herself', () => {
+    expect(restoreFor('', held)).toEqual(held);
+  });
+
+  it('brings back only the note on behalf of a student (the server refuses the rest to staff)', () => {
+    expect(restoreFor('student-1', held)).toEqual({ trial: false, note: 'Möchte reinschauen.', alternative: '' });
+  });
+
+  it('remembers nothing of an enrolment that is not there', () => {
+    expect(restoreOf(undefined)).toEqual({ trial: false, note: '', alternative: '' });
+  });
+
+  it('knows the refusal of an alternative that is valid no more', () => {
+    expect(alternativeRefused(new GrpcError(GrpcStatus.INVALID_ARGUMENT, 'alternative_offering_id'))).toBe(true);
+    expect(alternativeRefused(new GrpcError(GrpcStatus.INVALID_ARGUMENT, 'student_note'))).toBe(false);
+    expect(alternativeRefused(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'on_behalf'))).toBe(false);
+    expect(alternativeRefused(new Error('alternative_offering_id'))).toBe(false);
   });
 });
