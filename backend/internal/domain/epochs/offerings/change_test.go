@@ -293,6 +293,16 @@ func TestOfferings_changeReleased(t *testing.T) {
 		s.count(`SELECT count(*) FROM notifications`) != notices {
 		t.Fatal("the refused hand-over changed something")
 	}
+	// A locked account cannot become the second teacher either.
+	locked := fields()
+	locked.SecondTeacherId = other
+	if _, err := update(karin, locked, nil); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "teacher_locked") {
+		t.Fatalf("a locked second teacher: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid`, id, other) != 0 ||
+		s.count(`SELECT count(*) FROM notifications`) != notices {
+		t.Fatal("the refused second teacher changed something")
+	}
 }
 
 // A teacher who is added or removed and also coaches an enrolled student gets the notice of that and the change as

@@ -198,7 +198,7 @@ export class SelfModuleReviewPage {
     }
     this.busy.set(true);
     try {
-      await this.api.decide(this.attempt.current, s.id, approve, comment);
+      await this.api.decide(this.attempt.keyFor(`${approve}|${comment}`), s.id, approve, comment);
       this.attempt.done();
       this.error.set(false);
       await this.load();

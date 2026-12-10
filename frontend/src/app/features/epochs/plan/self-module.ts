@@ -76,20 +76,28 @@ export function stateKey(
  */
 export class Attempt {
   private key = '';
+  private content = '';
   private readonly fresh: () => string;
 
   constructor(fresh: () => string = () => crypto.randomUUID()) {
     this.fresh = fresh;
   }
 
-  /** The key of the attempt in progress. */
-  get current(): string {
-    if (!this.key) this.key = this.fresh();
+  /**
+   * The key of the attempt in progress for what is being sent: the same content (a double tap, a retry after a
+   * lost answer) keeps the key, edited content starts a new attempt.
+   */
+  keyFor(content: string): string {
+    if (!this.key || content !== this.content) {
+      this.key = this.fresh();
+      this.content = content;
+    }
     return this.key;
   }
 
   /** The change went through: the next send is a new attempt. */
   done(): void {
     this.key = '';
+    this.content = '';
   }
 }

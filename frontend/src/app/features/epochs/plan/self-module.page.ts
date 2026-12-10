@@ -268,9 +268,10 @@ export class SelfModulePage {
     };
     this.busy.set(true);
     try {
+      const key = this.attempt.keyFor(JSON.stringify(fields));
       const done = this.isNew()
-        ? await this.api.propose(this.attempt.current, this.plan.child(), this.model()?.grid.epoch?.id ?? '', fields)
-        : await this.api.resubmit(this.attempt.current, this.id(), fields);
+        ? await this.api.propose(key, this.plan.child(), this.model()?.grid.epoch?.id ?? '', fields)
+        : await this.api.resubmit(key, this.id(), fields);
       this.attempt.done();
       this.error.set(false);
       this.sent.set(true);

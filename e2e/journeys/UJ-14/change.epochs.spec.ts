@@ -132,7 +132,7 @@ test.describe('UJ-14 a released offering is changed', () => {
     await shot('UJ-14.E12', 'AuditTrail', w.office);
   });
 
-  test('the maximum of Holzwerkstatt II goes from 12 to 6 with 11 confirmed: a warning, a reason, 11 / 6 with the Override chip, nobody told @UJ-14.E13', async ({
+  test('the maximum of Holzwerkstatt II goes from 12 to 6 with 11 confirmed: a warning, a reason, 11 / 6 with the Ausnahme chip, nobody told @UJ-14.E13', async ({
     page,
     server,
     mail,

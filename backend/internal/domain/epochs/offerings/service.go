@@ -1009,13 +1009,19 @@ func (s *Service) setSecond(ctx context.Context, tx pgx.Tx, p session.Principal,
 		return nil
 	}
 	if second != "" {
-		var lead bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid AND lead)`,
-			offeringID, second).Scan(&lead); err != nil {
+		var lead, locked bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid AND lead),
+			       EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND status = 'LOCKED')`,
+			offeringID, second).Scan(&lead, &locked); err != nil {
 			return err
 		}
-		if lead {
+		switch {
+		case lead:
 			return status.Error(codes.InvalidArgument, "second_teacher")
+		case locked && !quiet:
+			// A locked account cannot teach (the former lead who stays as the second teacher already did).
+			return status.Error(codes.FailedPrecondition, "teacher_locked")
 		}
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM module_offering_teachers WHERE offering_id = $1::uuid AND NOT lead`, offeringID); err != nil {

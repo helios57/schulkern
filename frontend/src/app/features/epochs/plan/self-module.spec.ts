@@ -101,9 +101,17 @@ describe('the key of an attempt to send the self-module form', () => {
   it('stays the same for a second tap and a retry, and is new once the change went through', () => {
     let n = 0;
     const attempt = new Attempt(() => `key-${++n}`);
-    expect(attempt.current).toBe('key-1');
-    expect(attempt.current).toBe('key-1');
+    expect(attempt.keyFor('a')).toBe('key-1');
+    expect(attempt.keyFor('a')).toBe('key-1');
     attempt.done();
-    expect(attempt.current).toBe('key-2');
+    expect(attempt.keyFor('a')).toBe('key-2');
+  });
+
+  it('is new when the form was edited after a lost answer, and the same again for the resend of that edit', () => {
+    let n = 0;
+    const attempt = new Attempt(() => `key-${++n}`);
+    expect(attempt.keyFor('a')).toBe('key-1');
+    expect(attempt.keyFor('b')).toBe('key-2');
+    expect(attempt.keyFor('b')).toBe('key-2');
   });
 });
