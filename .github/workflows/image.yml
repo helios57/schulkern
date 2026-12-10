@@ -1,14 +1,12 @@
 # Builds the release image of every green main build (after the workflow "gates"), judges it
-# (ci/image.sh: FROM scratch, under the budget in ci/budgets.json, no schulkern-e2e, no pprof) and pushes it as the strictly
-# increasing version 0.1.<run number>; the build ID (WhoAmI `build`) is that version plus the
-# short commit. The hosting side picks the newest version and rolls it out (ADR-25). It never
-# commits.
-#
-# The registry is given only by secrets of the environment `registry`, never in this repository:
-#   REGISTRY        registry host and repository path (host/owner/schulkern)
-#   REGISTRY_USER   REGISTRY_TOKEN
-# Without them (a fork, the state before the hosting side set them) the image is built and judged
-# and nothing is pushed; the run stays green.
+# (ci/image.sh: FROM scratch, under the budget in ci/budgets.json, no schulkern-e2e, no pprof) and
+# pushes it to the GitHub container registry as ghcr.io/<owner>/schulkern:<version> and
+# :<version>-test, the strictly increasing version 0.1.<run number>; the build ID (WhoAmI `build`) is
+# that version plus the short commit. Each pushed digest gets a build provenance attestation. The
+# hosting side pulls the newest version and deploys it only when `gh attestation verify` shows that
+# this workflow signed it on refs/heads/main (a collaborator's branch can push to the package too,
+# but cannot produce that attestation); see ADR-25. It never commits and needs no secret: the run's
+# own token pushes.
 name: image
 
 on:
@@ -20,6 +18,9 @@ on:
 permissions:
   contents: read
   actions: read # the gallery artifact of the gates run
+  packages: write # push to ghcr.io
+  attestations: write # build provenance of the pushed digests
+  id-token: write # signs the attestations
 
 concurrency:
   group: image-${{ github.event.workflow_run.head_sha }}
@@ -29,13 +30,8 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # The registry credentials are secrets of the environment `registry`, which only `main` may
-    # use: a workflow on another branch (a collaborator's pull request) cannot read them.
-    environment: registry
     env:
-      REGISTRY: ${{ secrets.REGISTRY }}
-      REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
-      REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/schulkern
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,34 +55,38 @@ jobs:
           gh run download "${{ github.event.workflow_run.id }}" --repo "${{ github.repository }}" --name gallery --dir e2e/gallery
           docker build -f deploy/Dockerfile.gallery --build-arg "BASE=schulkern:$version" -t "schulkern:$version-test" e2e/gallery
       - name: Push and print tag + digest
-        if: env.REGISTRY != '' && env.REGISTRY_USER != '' && env.REGISTRY_TOKEN != ''
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
-          # The repository is public, and so are its logs: mask the registry host itself (only the
-          # whole secret is masked by default), and keep docker login/logout quiet.
-          echo "::add-mask::${REGISTRY%%/*}"
-          printf '%s' "$REGISTRY_TOKEN" | docker login "${REGISTRY%%/*}" -u "$REGISTRY_USER" --password-stdin > /dev/null 2>&1
-          docker tag "schulkern:$version" "$REGISTRY:$version"
-          docker push "$REGISTRY:$version"
-          digest=$(docker image inspect "$REGISTRY:$version" --format '{{index .RepoDigests 0}}')
-          docker tag "schulkern:$version-test" "$REGISTRY:$version-test"
-          docker push "$REGISTRY:$version-test"
-          test_digest=$(docker image inspect "$REGISTRY:$version-test" --format '{{index .RepoDigests 0}}')
-          docker logout "${REGISTRY%%/*}" > /dev/null 2>&1
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin > /dev/null 2>&1
+          docker tag "schulkern:$version" "$IMAGE:$version"
+          docker push "$IMAGE:$version"
+          digest=$(docker image inspect "$IMAGE:$version" --format '{{index .RepoDigests 0}}')
+          docker tag "schulkern:$version-test" "$IMAGE:$version-test"
+          docker push "$IMAGE:$version-test"
+          test_digest=$(docker image inspect "$IMAGE:$version-test" --format '{{index .RepoDigests 0}}')
+          docker logout ghcr.io > /dev/null 2>&1
+          echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"
+          echo "test_digest=${test_digest#*@}" >> "$GITHUB_OUTPUT"
           {
             echo "### Release image"
             echo
-            echo "- tag: \`$version\`"
-            echo "- digest: \`${digest#*@}\`"
+            echo "- image: \`$IMAGE\`"
+            echo "- tag: \`$version\`, digest \`${digest#*@}\`"
             echo "- build ID: \`${{ steps.version.outputs.build }}\`"
-            echo "- test image (with /gallery/<sha>/, for overlays/test): \`$version-test\` \`${test_digest#*@}\`"
+            echo "- test image (with /gallery/<sha>/, for overlays/test): \`$version-test\`, digest \`${test_digest#*@}\`"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Not pushed (no registry secrets)
-        if: env.REGISTRY == '' || env.REGISTRY_USER == '' || env.REGISTRY_TOKEN == ''
-        run: |
-          {
-            echo "### Release image built and judged, not pushed"
-            echo
-            echo "- would be tag \`${{ steps.version.outputs.version }}\`, build ID \`${{ steps.version.outputs.build }}\`"
-            echo "- the secrets REGISTRY, REGISTRY_USER and REGISTRY_TOKEN are not set"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Attest the release image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Attest the test image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.test_digest }}
+          push-to-registry: true
