@@ -29,6 +29,9 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # The registry credentials are secrets of the environment `registry`, which only `main` may
+    # use: a workflow on another branch (a collaborator's pull request) cannot read them.
+    environment: registry
     env:
       REGISTRY: ${{ secrets.REGISTRY }}
       REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
