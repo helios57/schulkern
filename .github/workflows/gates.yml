@@ -17,7 +17,7 @@ concurrency:
 jobs:
   gates:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +53,8 @@ jobs:
         # Through sh: the scripts need no executable bit on the runner.
         run: sh ci/gates.sh
         env:
+          # Two journey workers: with four, the race-enabled servers and browsers overload the 4-core runner.
+          SCHULKERN_E2E_WORKERS: "2"
           # The privacy gate's denylist, kept outside the repository (AGENTS.md §9). Without it the
           # gate fails here (CI=true); the checker never prints a match or a pattern.
           SCHULKERN_PRIVACY_DENYLIST: ${{ secrets.SCHULKERN_PRIVACY_DENYLIST }}

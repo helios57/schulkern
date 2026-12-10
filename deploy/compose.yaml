@@ -48,6 +48,9 @@ services:
       SCHULKERN_TEST_SMTP_ADDR: mailpit:1025
       SCHULKERN_TEST_MAILPIT_URL: http://mailpit:8025
       GATES_ONLY: ${GATES_ONLY:-}
+      # Playwright workers (e2e/playwright.config.ts; 4 when empty). CI sets 2: the hosted runner has 4 cores, and every
+      # worker runs a race-enabled server next to its browser.
+      SCHULKERN_E2E_WORKERS: ${SCHULKERN_E2E_WORKERS:-}
       # Names the npm install lock in the shared cache volume (ci/npm-install.sh).
       SCHULKERN_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-schulkern}
     volumes:
