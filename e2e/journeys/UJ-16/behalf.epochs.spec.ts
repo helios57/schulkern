@@ -168,6 +168,10 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
     } finally {
       teacher.close();
     }
-    expect(await notices(mail, seed.roster.staff.find((x) => x.name === 'Petra Lang')!.email)).toHaveLength(1);
+    // The email is a job: it is sent when the due jobs have run. The offering's own notice (Petra was added as its
+    // teacher when it was released) is a second, older mail; the notice of this enrolment is exactly one.
+    await server.quiesce();
+    const told = (await notices(mail, petraEmail)).filter((m) => m.text.includes('Einschreibung durch die Schule'));
+    expect(told).toHaveLength(1);
   });
 });

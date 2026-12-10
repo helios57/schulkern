@@ -73,6 +73,8 @@ test.describe('UJ-17 over the maximum and the waitlist', () => {
     await expect(selina.page.getByTestId('notifications.entry.what')).toContainText([
       'Du bist über das Maximum in «Robotik-Labor» eingeschrieben worden.',
     ]);
+    // The emails are jobs: the test reads them, and ends, only when the due jobs have run (nothing is still sending).
+    await server.quiesce();
     const staff = (n: string) => seed.roster.staff.find((s) => s.name === n)!.email;
     for (const person of new Set([selina.student.coach, 'Simon Hunziker'])) {
       expect((await notices(mail, staff(person))).length, person).toBeGreaterThan(0);
@@ -118,6 +120,8 @@ test.describe('UJ-17 over the maximum and the waitlist', () => {
     await expect(yaraPage.getByTestId('notifications.entry.what')).toContainText([
       'Du bist auf die Warteliste von «Robotik-Labor» gesetzt worden.',
     ]);
+    // The emails are jobs: the test reads them, and ends, only when the due jobs have run (nothing is still sending).
+    await server.quiesce();
     const staff = (n: string) => seed.roster.staff.find((s) => s.name === n)!.email;
     for (const person of new Set([yara.coach, 'Simon Hunziker'])) {
       expect((await notices(mail, staff(person))).length, person).toBeGreaterThan(0);

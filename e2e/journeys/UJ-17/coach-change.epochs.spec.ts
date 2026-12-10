@@ -51,6 +51,8 @@ test.describe('UJ-17 a coach change and the plans', () => {
     await petraPage.goto('/coachees');
     await expect(row(w.lukas, lara.name)).toHaveCount(1);
     await expect(row(w.lukas, TIM.name).getByTestId('coach.row.decisions')).toHaveText('1 Entscheid offen');
+    // Petra's list is read once it is shown: a count taken before the answer of the list would be zero.
+    await expect(petraPage.getByTestId('coach.row').first()).toBeVisible();
     const his = await w.lukas.getByTestId('coach.row').count();
     const hers = await petraPage.getByTestId('coach.row').count();
     expect(his).toBe(10);
