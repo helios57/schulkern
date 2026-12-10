@@ -74,7 +74,8 @@ type CatalogServiceClient interface {
 	// Creates a DRAFT of a module with the caller as its teacher and the module's weekly hours.
 	// INVALID_ARGUMENT names the field: "module_id", "epoch" (no such epoch), "time" (neither windows nor
 	// *Ohne feste Zeit*, or windows that are not module windows of that weekday), "room" (no such room),
-	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module.
+	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module;
+	// FAILED_PRECONDITION "teacher_locked" when the school admin names a teacher whose account is locked.
 	CreateOffering(ctx context.Context, in *CreateOfferingRequest, opts ...grpc.CallOption) (*CreateOfferingResponse, error)
 	// Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
 	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one,
@@ -310,7 +311,8 @@ type CatalogServiceServer interface {
 	// Creates a DRAFT of a module with the caller as its teacher and the module's weekly hours.
 	// INVALID_ARGUMENT names the field: "module_id", "epoch" (no such epoch), "time" (neither windows nor
 	// *Ohne feste Zeit*, or windows that are not module windows of that weekday), "room" (no such room),
-	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module.
+	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module;
+	// FAILED_PRECONDITION "teacher_locked" when the school admin names a teacher whose account is locked.
 	CreateOffering(context.Context, *CreateOfferingRequest) (*CreateOfferingResponse, error)
 	// Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
 	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one,

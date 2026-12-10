@@ -146,7 +146,7 @@ test.describe('UJ-16 the coach and the plans of her coachees', () => {
     await expect(w.nora.getByTestId('plan.state')).toHaveText('Eingereicht');
   });
 
-  test('a plan 1.5 WS below the minimum needs a reason; with it the plan is confirmed with the Override chip @UJ-16.E4', async ({
+  test('a plan 1.5 WS below the minimum needs a reason; with it the plan is confirmed with the Ausnahme chip @UJ-16.E4', async ({
     server,
     mail,
     newPage,

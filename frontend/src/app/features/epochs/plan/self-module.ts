@@ -84,13 +84,15 @@ export class Attempt {
   }
 
   /**
-   * The key of the attempt in progress for what is being sent: the same content (a double tap, a retry after a
-   * lost answer) keeps the key, edited content starts a new attempt.
+   * The key of the attempt in progress for what is being sent to a target (the child and the self module, or
+   * the self module alone): the same target and content (a double tap, a retry after a lost answer) keep the
+   * key, edited content or another target starts a new attempt, so a replay never reaches another target.
    */
-  keyFor(content: string): string {
-    if (!this.key || content !== this.content) {
+  keyFor(target: string, content: string): string {
+    const both = JSON.stringify([target, content]);
+    if (!this.key || both !== this.content) {
       this.key = this.fresh();
-      this.content = content;
+      this.content = both;
     }
     return this.key;
   }

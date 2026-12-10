@@ -138,6 +138,18 @@ func TestOfferings_officeCatalog(t *testing.T) {
 		}
 	}
 
+	// A locked account cannot be named as the teacher: refused with the reason, nothing is created.
+	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, ruthID)
+	drafts := s.count(`SELECT count(*) FROM module_offerings`)
+	if _, err := s.svc.CreateOffering(karin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module("Töpfern"), TeacherId: ruthID,
+		Fields: &epochsv1.OfferingFields{EpochId: epoch4, NoFixedTime: true}}); code(err) != codes.FailedPrecondition || message(err) != "teacher_locked" {
+		t.Errorf("a locked teacher: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM module_offerings`) != drafts {
+		t.Error("the refused offering was created")
+	}
+	s.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, ruthID)
+
 	// UJ-17.S31: the office sees every offering of Epoch 2 (the epoch whose window is open), drafts and
 	// the cancelled one too, by weekday and window, without a fixed time last.
 	want := []string{"Holzwerkstatt III", "Naturlehre: Wasser", "Töpfern", "Theater", "Deutsch: Lesetagebuch"}

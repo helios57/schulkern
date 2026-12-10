@@ -34,7 +34,7 @@
 
 ### `UJ-15.S36` — Remove a Choice Without a Fixed Time
 1. **Action:** With the window open, `UP-03` enrols in *Lesetagebuch* (no fixed time, 1 WS) and clicks *Entfernen* on its row under *Ohne feste Zeit* in the planner, then *Rückgängig* in the confirmation; she then submits her plan and her coach `UP-04` confirms it (screens: `Planner`).
-2. **Expected:** After the removal the row is gone, the toast reads *"Lesetagebuch entfernt"* with *Rückgängig* and the meter is down by its WS. After *Rückgängig* the enrolment is back as it was and the meter is back; no email is sent. The title of the row opens the offering page. Once Lukas has confirmed the plan, the row is still listed but has no *Entfernen*, like every choice of a confirmed plan (`UJ-15.S37`).
+2. **Expected:** After the removal the row is gone, the toast reads *"Lesetagebuch entfernt"* with *Rückgängig* and the meter is down by its WS. After *Rückgängig* the enrolment is back as it was and the meter is back; no email is sent. The title of the row opens the offering page. Once Lukas has confirmed the plan, the row is still listed but has no *Entfernen*, like every choice of a confirmed plan (`UJ-15.S37`); the toast goes live with the confirmation and does not come back when he sends the plan back. A coach who removes the choice for her (`UJ-15.S36` on behalf) can bring a confirmed one back with *Rückgängig*, as it was and without her note, a trial or an alternative; a removed pending enrolment or trial has no *Rückgängig*, because picked again by the coach it would be confirmed at once.
 
 ### `UJ-15.S5` — Search by Module, Subject or Teacher
 1. **Action:** In *Module suchen* (filters off) `UP-03` types *"holz"*, then *"musik"*, then *"meier"*, then *"café"* (screens: `Browse`).

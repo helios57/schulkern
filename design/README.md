@@ -17,7 +17,7 @@ The Angular app ports `sk.css` to `frontend/src/styles/tokens.css` + the `sk-*` 
 1. **Calm and legible:** neutral ground tinted with the brand hue, one primary action per screen, no decoration.
 2. **Phone first:** every screen works at 320 px; targets ≥ 44 px; inputs 16 px.
 3. **Status is never colour alone:** icon + word (`sk-chip`), and ok/warn/danger differ in lightness too.
-4. **Rules warn, people decide** ([ADR-23](../docs/DECISIONS.md)): one warning pattern (`sk-banner` + reason field + *Trotzdem …* button); overridden records carry an *Override* chip.
+4. **Rules warn, people decide** ([ADR-23](../docs/DECISIONS.md)): one warning pattern (`sk-banner` + reason field + *Trotzdem …* button); overridden records carry an *Ausnahme* chip.
 5. **Live:** a small green dot (`sk-live`) marks live data; no spinners for pushes.
 
 ## 3. Theme Model

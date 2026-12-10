@@ -508,7 +508,7 @@ test.describe('UJ-14 offerings', () => {
       'Als Entwurf gespeichert. Nur die Lehrperson und das Büro sehen ihn.',
     );
 
-    // With the reason it is released with the Override chip.
+    // With the reason it is released with the Ausnahme chip.
     await page.getByTestId('offeringEdit.reason').fill('Halbklassen im Wechsel');
     await page.getByTestId('offeringEdit.release').click();
     const done = page.getByTestId('offeringEdit.released');

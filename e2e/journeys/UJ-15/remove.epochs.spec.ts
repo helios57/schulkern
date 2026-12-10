@@ -395,6 +395,9 @@ test.describe('UJ-15 remove and undo', () => {
     await row.getByTestId('plan.nofixed.remove').click();
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
+    // The removal is finished once the page is idle again (the plan's buttons are enabled): only then is "no toast"
+    // a statement about the removal and not about a page that has not rendered it yet.
+    await expect(lukas.getByTestId('plan.submit')).toBeEnabled();
     await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
 
     // Without the rule her new pick is confirmed at once (a note goes only with a warning).
@@ -448,6 +451,7 @@ test.describe('UJ-15 remove and undo', () => {
     await row.getByTestId('plan.nofixed.remove').click();
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
+    await expect(lukas.getByTestId('plan.submit')).toBeEnabled();
     // Removed, but nothing to bring back.
     await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
   });

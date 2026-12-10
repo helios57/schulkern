@@ -161,7 +161,7 @@ test.describe('UJ-17 the epochs of the year', () => {
     await expect(row.getByTestId('epochs.row.range')).toHaveText(range(epoch(3).firstDay, epoch(3).lastDay));
     await expect(row.getByTestId('epochs.row.override')).toHaveCount(0);
 
-    // With a reason: saved, the Override chip on the epoch, a row in the audit trail.
+    // With a reason: saved, the Ausnahme chip on the epoch, a row in the audit trail.
     await reason.fill('Beschluss der Teamsitzung');
     await save.click();
     // The time on the test clock (setDay: 09:00).

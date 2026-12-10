@@ -152,7 +152,7 @@ func teacherIDs(ctx context.Context, db querier, offeringID string) ([]string, e
 // time, room or teachers: one notice each, whatever the number of children or roles. Nothing changed, nobody
 // told. The person who made the change gets none (notify.Batch).
 func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, before, after *epochsv1.Offering,
-	wasTeachers, nowTeachers, switched []string, message string) error {
+	wasTeachers, nowTeachers, placed []string, message string) error {
 	changes := diff(before, after, "time", "room", "teachers")
 	if len(changes) == 0 {
 		return nil
@@ -184,17 +184,17 @@ func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 		}
 	}
 	// A teacher who stays; one added or removed, or one who changed her place (the lead who becomes the second
-	// teacher), is told of that instead, unless she is in the circle of an enrolled student: then she gets
+	// teacher, or the second teacher who becomes the lead), is told of that instead, unless she is in the circle of an enrolled student: then she gets
 	// this notice as well, for the child.
 	for _, t := range nowTeachers {
 		if slices.Contains(wasTeachers, t) {
 			told[t] = true
 		}
 	}
-	moved := append(slices.Clone(switched), wasTeachers...)
+	moved := append(slices.Clone(placed), wasTeachers...)
 	moved = append(moved, nowTeachers...)
 	for _, t := range moved {
-		stays := slices.Contains(wasTeachers, t) && slices.Contains(nowTeachers, t) && !slices.Contains(switched, t)
+		stays := slices.Contains(wasTeachers, t) && slices.Contains(nowTeachers, t) && !slices.Contains(placed, t)
 		if !stays && !family[t] {
 			delete(told, t)
 		}

@@ -503,11 +503,12 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 	}
 	out := &epochsv1.CreateOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateOffering", out, func(tx pgx.Tx, now time.Time) error {
-		var exists, isTeacher bool
+		var exists, isTeacher, locked bool
 		if err := tx.QueryRow(ctx, `
 			SELECT EXISTS (SELECT 1 FROM modules WHERE module_id = $1::uuid),
-			       $2::uuid = $3::uuid OR EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND roles & $4 <> 0)`,
-			req.GetModuleId(), teacher, p.UserID, int32(authz.RoleTeacher)).Scan(&exists, &isTeacher); err != nil {
+			       $2::uuid = $3::uuid OR EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND roles & $4 <> 0),
+			       $2::uuid <> $3::uuid AND EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND status = 'LOCKED')`,
+			req.GetModuleId(), teacher, p.UserID, int32(authz.RoleTeacher)).Scan(&exists, &isTeacher, &locked); err != nil {
 			return err
 		}
 		if !exists {
@@ -518,6 +519,10 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		}
 		if !isTeacher {
 			return status.Error(codes.InvalidArgument, "teacher")
+		}
+		if locked {
+			// A locked account cannot teach: the form names it, nothing is saved.
+			return status.Error(codes.FailedPrecondition, "teacher_locked")
 		}
 		f, err := check(ctx, tx, req.GetModuleId(), req.GetFields())
 		if err != nil {
@@ -733,7 +738,13 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				}
 				out.Warnings = nil
 			}
-			if err := tellChange(ctx, tx, p, now, before, after.offering, wasTeachers, nowTeachers, switched, message); err != nil {
+			// Told of their own place instead: the former lead who stays as the second teacher, and the second
+			// teacher who becomes the lead.
+			placed := slices.Clone(switched)
+			if lead != "" && lead == before.Fields.SecondTeacherId {
+				placed = append(placed, lead)
+			}
+			if err := tellChange(ctx, tx, p, now, before, after.offering, wasTeachers, nowTeachers, placed, message); err != nil {
 				return err
 			}
 			capReason := ""

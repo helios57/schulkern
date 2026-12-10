@@ -251,7 +251,7 @@ test.describe('UJ-14 own time', () => {
     await expect(page.getByTestId('offeringEdit.release')).toHaveText('Trotzdem freigeben');
     await shot('UJ-14.E18', 'OfferingEdit');
 
-    // With a reason the offering is released with the Override chip and an audit row.
+    // With a reason the offering is released with the Ausnahme chip and an audit row.
     await page.getByTestId('offeringEdit.reason').fill('Werkraum und Halbklasse sind abgesprochen');
     await page.getByTestId('offeringEdit.release').click();
     const done = page.getByTestId('offeringEdit.released');

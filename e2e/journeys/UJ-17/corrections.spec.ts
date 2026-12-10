@@ -83,7 +83,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await shot('UJ-17.S5', 'PersonEdit');
     await page.getByTestId('people.edit.save').click();
 
-    // Saved: the corrected name with the Override chip, and the correction with who and when.
+    // Saved: the corrected name with the Ausnahme chip, and the correction with who and when.
     await expect(page.getByTestId('people.person.name')).toHaveText(`${passportName} ${nora.lastName}`);
     await expect(page.getByTestId('people.person.firstName')).toHaveText(passportName);
     await expect(page.getByTestId('people.person.override.first_name')).toHaveText('Ausnahme');
@@ -99,7 +99,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     );
     await shot('UJ-17.S5', 'PersonDetail');
 
-    // One audit row: the newest entry of the dashboard, with the Override chip and the reason.
+    // One audit row: the newest entry of the dashboard, with the Ausnahme chip and the reason.
     const entry = await newestAudit(page);
     await expect(page.getByTestId('people.dashboard.audit.row')).toHaveCount(1);
     await expect(entry.getByTestId('people.dashboard.audit.what')).toHaveText(

@@ -268,7 +268,7 @@ export class SelfModulePage {
     };
     this.busy.set(true);
     try {
-      const key = this.attempt.keyFor(JSON.stringify(fields));
+      const key = this.attempt.keyFor(`${this.plan.child()}|${this.id() || 'new'}`, JSON.stringify(fields));
       const done = this.isNew()
         ? await this.api.propose(key, this.plan.child(), this.model()?.grid.epoch?.id ?? '', fields)
         : await this.api.resubmit(key, this.id(), fields);

@@ -229,6 +229,7 @@ func TestOfferings_changeReleased(t *testing.T) {
 	if _, err := update(karin, same, func(r *epochsv1.UpdateOfferingRequest) { r.TeacherId = teacher }); err != nil {
 		t.Fatalf("the lead teacher again: %v", err)
 	}
+	promotedBefore := s.count(`SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND related_id = $2::uuid`, other, id)
 	if _, err := update(karin, fields(), func(r *epochsv1.UpdateOfferingRequest) { r.TeacherId = other }); err != nil {
 		t.Fatal(err)
 	}
@@ -240,6 +241,10 @@ func TestOfferings_changeReleased(t *testing.T) {
 		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindTeacherAdded, other) != 1 ||
 		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindTeacherLead, other) != 1 {
 		t.Fatal("the former lead is told she left, the new lead that she leads it now (she was added as the second teacher before)")
+	}
+	// The promoted second teacher changed her place: she gets that notice and no change notice on top.
+	if s.count(`SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND related_id = $2::uuid`, other, id) != promotedBefore+1 {
+		t.Fatal("the second teacher who becomes the lead gets exactly one notice")
 	}
 	// The former lead comes back as the second teacher: one notice of that, none of the removal.
 	swapped := fields()

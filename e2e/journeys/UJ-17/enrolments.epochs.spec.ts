@@ -19,7 +19,7 @@ const notices = async (mail: Mail, email: string) =>
   (await mail.to(email)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
 
 test.describe('UJ-17 over the maximum and the waitlist', () => {
-  test('Über das Maximum einschreiben: the warning, the reason, the Override chip, one audit row, the notices @UJ-17.S38', async ({
+  test('Über das Maximum einschreiben: the warning, the reason, the Ausnahme chip, one audit row, the notices @UJ-17.S38', async ({
     page,
     server,
     mail,
