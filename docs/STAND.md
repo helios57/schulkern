@@ -51,4 +51,28 @@ In dieser Reihenfolge:
 4. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
 5. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie folgen, sobald die Serienbriefe gebaut sind.
 
-Danach folgen Rechnungen und Verpflegung, dann der Lohn und später Absenzen, Gesundheit, Sicherheit und Kommunikation. Einige kleinere Funktionen der Grundlagen (zum Beispiel Serienbriefe und die Kontrollen durch Schularzt und Schulzahnarzt) folgen ebenfalls später.
+Mit diesen Schritten und den Serienbriefen ist die erste Testversion mit den Epochen vollständig.
+
+### Weitere Funktionen der Grundlagen
+
+Diese kleineren Funktionen werden nach Absprache eingeschoben:
+
+- **Abo- und Fahrausweise:** Sekretariat und Familien erfassen Ausweise, die Klassenlehrperson druckt die Liste für einen Ausflugstag.
+- **Schularzt und Schulzahnarzt:** Das Sekretariat plant die Kontrollen pro Klasse und hakt ab; gespeichert werden nur Stand und Datum. Die Familien werden neutral informiert.
+- **Serienbriefe:** Briefe an eine gefilterte Gruppe von Haushalten oder an Mitarbeitende, Vorschau, Versand per Mail oder als zweiseitiges Druck-PDF.
+- **Klassenliste drucken:** nach Klassen gruppiert, mit Coach und Zwischensummen pro Stufe.
+- **Weitere Anmeldeadressen** und verknüpfte Google- oder Microsoft-Konten.
+
+### Die Phasen danach
+
+1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; Mittagessen-Abos pro Wochentag, einzelne Tage ändern, Menüplan, Ansicht für die Küche auf dem Tablet.
+2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
+3. **Phase 5, Eigenes Erscheinungsbild und Halbtage:** Farben und Logo der Schule, Halbtagespläne (welche Halbtage ein Kind besucht) mit Änderungsgesuchen, Anmeldung mit Passkey, Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
+4. **Phase 6, Gesundheit, Absenzen, Bus und Betreuung:** Gesundheitsangaben mit Einwilligung (verschlüsselt), Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
+5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
+6. **Phase 8, Kommunikation:** Mitteilungen der Schule, Nachrichten mit Ruhezeiten, Elterngespräche buchen, Kalender des Kindes mit den Terminen aller Bereiche.
+7. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.
+8. **Phase 10, Datenschutz:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
+9. **Phase 11, Version 1.0:** vollständiger Datenimport zum Start, Wechsel ins neue Schuljahr, Schülerlisten auf Anfrage, Ablauf bei Störungen.
+
+Die Phasen 5 bis 10 folgen in dieser Reihenfolge; auf Wunsch der Schule kann sie sich noch ändern.
