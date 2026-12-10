@@ -94,6 +94,7 @@ export async function writeOfferings(rpc: RawRpc, epochNumber: number, planned: 
           overrideReason: '',
           message: '',
           preview: false,
+          onlyIfEmpty: false,
         }),
       );
   }

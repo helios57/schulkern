@@ -506,6 +506,7 @@ test.describe('UJ-15 remove and undo', () => {
           overrideReason: '',
           message: '',
           preview: false,
+          onlyIfEmpty: false,
         }),
       );
     } finally {
