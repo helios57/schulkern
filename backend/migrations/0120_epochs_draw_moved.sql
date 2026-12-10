@@ -2,7 +2,8 @@
 -- how many waitlisted students the run moved to the alternative they named and the titles of those
 -- alternatives, so the status line of the offering stays what the draw wrote, whatever happens to the moved
 -- enrolments later (a new pick or an edit by staff clears their draw_run_id). The previous binary does not
--- write the columns; its runs keep the defaults, which is the same as no move recorded.
+-- write the columns: a run it makes during a rolling update keeps the defaults and its status line shows no
+-- move even if it moved students; a window closing in that short span is the only case.
 ALTER TABLE draw_runs
     ADD COLUMN moved    integer NOT NULL DEFAULT 0 CHECK (moved >= 0),
     ADD COLUMN moved_to text[]  NOT NULL DEFAULT '{}';
@@ -15,3 +16,5 @@ UPDATE draw_runs d SET
                          FROM enrolments mv JOIN module_offerings ao ON ao.offering_id = mv.offering_id
                          JOIN modules am ON am.module_id = ao.module_id
                          WHERE mv.draw_run_id = d.draw_run_id AND mv.offering_id <> d.offering_id), '{}');
+
+COMMENT ON TABLE draw_runs IS 'retention: ACADEMIC (the result of a draw: counts, a checksum and the titles of the alternatives, no names)';
