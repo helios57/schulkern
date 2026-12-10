@@ -46,6 +46,7 @@ import {
   planConfirmed,
   rejectedBy,
   restoreOf,
+  undoable,
   tenths,
   trialChip,
 } from './plan';
@@ -418,7 +419,9 @@ export class BrowsePage {
     if (this.busy() || !this.canPick()) return;
     await this.change(async () => {
       await this.api.withdraw(crypto.randomUUID(), c.enrolmentId);
-      this.removed.set({ id: c.hit.offering!.id, title: c.title, ...c.restore });
+      this.removed.set(
+        undoable(this.api.behalf(), c.restore) ? { id: c.hit.offering!.id, title: c.title, ...c.restore } : undefined,
+      );
     });
   }
 

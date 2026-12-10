@@ -26,6 +26,7 @@ import {
   offeringTitle,
   planConfirmed,
   restoreOf,
+  undoable,
   tenths,
   trialChip,
   weekdayOf,
@@ -534,11 +535,12 @@ export class PlannerPage {
         plan = (await this.api.withdraw(crypto.randomUUID(), h.enrolment.id)).plan;
       }
       const last = held[held.length - 1];
-      this.removed.set({
-        id: last.offering.id,
-        title: offeringTitle(last.offering),
-        ...restoreOf(last.enrolment),
-      });
+      const r = restoreOf(last.enrolment);
+      this.removed.set(
+        undoable(this.api.behalf(), r)
+          ? { id: last.offering.id, title: offeringTitle(last.offering), ...r }
+          : undefined,
+      );
       return plan;
     });
   }

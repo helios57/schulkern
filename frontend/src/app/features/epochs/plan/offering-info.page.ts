@@ -22,6 +22,7 @@ import {
   planConfirmed,
   rejectedBy,
   restoreOf,
+  undoable,
   tenths,
   trialChip,
 } from './plan';
@@ -404,7 +405,7 @@ export class OfferingInfoPage {
       await this.api.withdraw(crypto.randomUUID(), id);
       this.restore = restoreOf(en);
       this.done.set('');
-      this.removed.set(this.title());
+      this.removed.set(undoable(this.api.behalf(), this.restore) ? this.title() : '');
     });
   }
 

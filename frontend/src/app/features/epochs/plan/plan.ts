@@ -240,11 +240,17 @@ export function restoreOf(en: Enrolment | undefined): Restore {
 }
 
 /**
- * What *Rückgängig* sends. A trial and an alternative stay with the student and her guardians (the server refuses
- * `on_behalf` for staff), so on behalf only the note comes back, as before.
+ * What *Rückgängig* sends. A trial, the note and an alternative belong to the student and her guardians: the server
+ * refuses them to staff or would store the note as the decision comment of the deciding staff member. On behalf
+ * nothing of them is sent, and a removed trial offers no *Rückgängig* at all ({@link undoable}).
  */
 export function restoreFor(behalf: string, r: Restore): Restore {
-  return behalf ? { trial: false, note: r.note, alternative: '' } : r;
+  return behalf ? { trial: false, note: '', alternative: '' } : r;
+}
+
+/** *Rückgängig* is offered unless staff removed a trial for the student: it would come back as a regular enrolment. */
+export function undoable(behalf: string, r: Restore): boolean {
+  return !(behalf && r.trial);
 }
 
 /** The server refused the alternative (INVALID_ARGUMENT `alternative_offering_id`): it is released no more, no longer overlaps or is in the plan. */

@@ -13,6 +13,7 @@ import {
   mayChange,
   planConfirmed,
   restoreFor,
+  undoable,
   restoreOf,
   tenths,
   trialChip,
@@ -268,8 +269,14 @@ describe('Rückgängig of a removal', () => {
     expect(restoreFor('', held)).toEqual(held);
   });
 
-  it('brings back only the note on behalf of a student (the server refuses the rest to staff)', () => {
-    expect(restoreFor('student-1', held)).toEqual({ trial: false, note: 'Möchte reinschauen.', alternative: '' });
+  it('sends nothing of the student on behalf: no trial, no note (it would become the staff decision comment), no alternative', () => {
+    expect(restoreFor('student-1', held)).toEqual({ trial: false, note: '', alternative: '' });
+  });
+
+  it('offers no Rückgängig to staff for a removed trial, but for everything else', () => {
+    expect(undoable('student-1', held)).toBe(false);
+    expect(undoable('student-1', { ...held, trial: false })).toBe(true);
+    expect(undoable('', held)).toBe(true);
   });
 
   it('remembers nothing of an enrolment that is not there', () => {
