@@ -75,6 +75,8 @@ interface Card {
   act: string;
   enrolled: { key: I18nKey; tone: 'ok' | 'accent' | 'warn' } | undefined;
   enrolmentId: string;
+  /** What undo of a removal brings back: the trial flag, the note and the alternative. */
+  restore: { trial: boolean; note: string; alternative: string };
   /** The enrolment was rejected (slice 2C.2): who decided and the comment, "Lukas Meier: «nächstes Jahr»". */
   rejected: string | undefined;
 }
@@ -112,7 +114,9 @@ export class BrowsePage {
   /** The card whose *Trotzdem einschreiben* sheet is open. */
   protected readonly sheet = signal<Card | undefined>(undefined);
   /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
-  protected readonly removed = signal<{ id: string; title: string } | undefined>(undefined);
+  protected readonly removed = signal<
+    { id: string; title: string; trial: boolean; note: string; alternative: string } | undefined
+  >(undefined);
   /** The filter whose options are open. */
   protected readonly open = signal<Drop | ''>('');
   /** The text as typed; the address follows with every keystroke. */
@@ -324,6 +328,7 @@ export class BrowsePage {
                 : { key: 'plan.search.state.in', tone: 'ok' }))
         : undefined,
       enrolmentId: en?.id ?? '',
+      restore: { trial: en?.trial ?? false, note: en?.studentNote ?? '', alternative: en?.alternativeOfferingId ?? '' },
       rejected: no ? rejectedBy(this.i18n, no) : undefined,
     };
   }
@@ -404,7 +409,7 @@ export class BrowsePage {
     if (this.busy() || !this.canPick()) return;
     await this.change(async () => {
       await this.api.withdraw(crypto.randomUUID(), c.enrolmentId);
-      this.removed.set({ id: c.hit.offering!.id, title: c.title });
+      this.removed.set({ id: c.hit.offering!.id, title: c.title, ...c.restore });
     });
   }
 
@@ -413,7 +418,7 @@ export class BrowsePage {
     const gone = this.removed();
     if (!gone || this.busy() || !this.canPick()) return;
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), gone.id, '');
+      await this.api.enrol(crypto.randomUUID(), gone.id, '', gone.note, gone.alternative, gone.trial);
       this.removed.set(undefined);
     });
   }

@@ -87,7 +87,9 @@ export class PlannerPage {
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
   protected readonly sheet = signal<{ offering: Offering; lines: string[]; replace: string } | undefined>(undefined);
   /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
-  protected readonly removed = signal<{ id: string; title: string } | undefined>(undefined);
+  protected readonly removed = signal<
+    { id: string; title: string; trial: boolean; note: string; alternative: string } | undefined
+  >(undefined);
   /** The weekday the phone shows: today's, else Monday. */
   protected readonly day = signal(this.today());
 
@@ -532,7 +534,13 @@ export class PlannerPage {
         plan = (await this.api.withdraw(crypto.randomUUID(), h.enrolment.id)).plan;
       }
       const last = held[held.length - 1];
-      this.removed.set({ id: last.offering.id, title: offeringTitle(last.offering) });
+      this.removed.set({
+        id: last.offering.id,
+        title: offeringTitle(last.offering),
+        trial: last.enrolment.trial,
+        note: last.enrolment.studentNote,
+        alternative: last.enrolment.alternativeOfferingId,
+      });
       return plan;
     });
   }
@@ -542,7 +550,7 @@ export class PlannerPage {
     const gone = this.removed();
     if (!gone || !this.canPick() || this.busy()) return;
     await this.change(async () => {
-      const answer = await this.api.enrol(crypto.randomUUID(), gone.id, '');
+      const answer = await this.api.enrol(crypto.randomUUID(), gone.id, '', gone.note, gone.alternative, gone.trial);
       this.removed.set(undefined);
       return answer.plan;
     });

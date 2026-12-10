@@ -1,9 +1,20 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EnrolmentStatus, GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
-import { PlanModel, bound, confirmedHint, mayChange, planConfirmed, tenths, trialChip, weekdayOf } from './plan';
+import {
+  PlanModel,
+  bound,
+  confirmedHint,
+  epochOver,
+  mayChange,
+  planConfirmed,
+  tenths,
+  trialChip,
+  weekdayOf,
+} from './plan';
 
 const window = (weekday: number, position: number, fixed = false) => ({
   weekday,
@@ -230,6 +241,13 @@ describe('a confirmed plan', () => {
     expect(mayChange({ infoOnly: false, hasLogin: false })).toBe(true);
     expect(mayChange({ infoOnly: true, hasLogin: false })).toBe(false);
     expect(mayChange({ infoOnly: false, hasLogin: true })).toBe(false);
+  });
+
+  it('names no way forward once the epoch is over', () => {
+    expect(epochOver(undefined)).toBe(false);
+    expect(epochOver({ state: EpochState.EPOCH_STATE_PLANNED })).toBe(false);
+    expect(epochOver({ state: EpochState.EPOCH_STATE_RUNNING })).toBe(false);
+    expect(epochOver({ state: EpochState.EPOCH_STATE_DONE })).toBe(true);
   });
 
   it('knows the refusal of a change to a confirmed plan', () => {

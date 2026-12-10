@@ -66,6 +66,8 @@ export class OfferingInfoPage {
   protected readonly done = signal<'' | 'enrolled'>('');
   /** The title of the module just removed, for the toast. */
   protected readonly removed = signal('');
+  /** What undo of a removal brings back: the trial flag, the note and the alternative of the removed enrolment. */
+  private restore = { trial: false, note: '', alternative: '' };
   /** The alternative picked for the place asked for ('' for *Kein Ersatz*). */
   protected readonly alt = signal('');
   private asked = 0;
@@ -386,8 +388,10 @@ export class OfferingInfoPage {
     const i = this.info();
     if (!i?.enrolment || this.busy() || !this.canPick()) return;
     const id = i.enrolment.id;
+    const en = i.enrolment;
     await this.change(async () => {
       await this.api.withdraw(crypto.randomUUID(), id);
+      this.restore = { trial: en.trial, note: en.studentNote, alternative: en.alternativeOfferingId };
       this.done.set('');
       this.removed.set(this.title());
     });
@@ -408,7 +412,8 @@ export class OfferingInfoPage {
     const i = this.info();
     if (!i || this.busy()) return;
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '');
+      const r = this.restore;
+      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', r.note, r.alternative, r.trial);
       this.removed.set('');
     });
   }

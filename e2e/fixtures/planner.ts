@@ -331,14 +331,22 @@ export async function participants(page: Page, server: Server, offeringId: strin
 export async function planOf(
   page: Page,
   server: Server,
-): Promise<{ byOffering: Map<string, { id: string; status: number }>; totalTenths: number }> {
+): Promise<{
+  byOffering: Map<string, { id: string; status: number; trial: boolean; studentNote: string; warnings: string[] }>;
+  totalTenths: number;
+}> {
   const rpc = await rawRpc(page.request, server.url);
   try {
     const { plan } = await firstValueFrom(
       rpc.transport.request(plans, plans.methods.getPlan, { studentId: '', epochId: '' }),
     );
     return {
-      byOffering: new Map(plan!.enrolments.map((e) => [e.offeringId, { id: e.id, status: e.status }])),
+      byOffering: new Map(
+        plan!.enrolments.map((e) => [
+          e.offeringId,
+          { id: e.id, status: e.status, trial: e.trial, studentNote: e.studentNote, warnings: e.warnings },
+        ]),
+      ),
       totalTenths: plan!.totalTenths,
     };
   } finally {

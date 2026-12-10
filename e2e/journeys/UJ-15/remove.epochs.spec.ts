@@ -1,11 +1,19 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
-import { PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
+import { PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA, coacheeId } from '../../fixtures/coach';
 import { useSession } from '../../fixtures/login';
-import { JOURNEY_DAY, noraWithHerPlan, participants, planOf, plannerWorld, searchWorld } from '../../fixtures/planner';
+import {
+  JOURNEY_DAY,
+  noraWithHerPlan,
+  openOffering,
+  participants,
+  planOf,
+  plannerWorld,
+  searchWorld,
+} from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 
 // UJ-15.S11, S25, S36: a student removes an enrolment while the window is open and brings it back with
@@ -47,6 +55,27 @@ async function openSearch(
   await page.getByTestId('browse.chip.free').click();
   await expect(page.getByTestId('browse.count')).toHaveText(count);
   return world;
+}
+
+/** Lukas, Nora's coach, confirms her plan on a second page. */
+async function coachConfirms(newPage: () => Promise<Page>, server: { url: string }): Promise<void> {
+  const lukas = await newPage();
+  await useSession(lukas, 'lukas');
+  const rpc = await rawRpc(lukas.request, server.url);
+  try {
+    const done = await firstValueFrom(
+      rpc.transport.request(CoachServiceDefinition, CoachServiceDefinition.methods.confirmPlan, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId: await coacheeId(rpc, NORA.name),
+        epochId: '',
+        overrideReason: 'Im Coaching besprochen.',
+        note: '',
+      }),
+    );
+    expect(done.plan!.state).toBe(PlanState.PLAN_STATE_CONFIRMED);
+  } finally {
+    rpc.close();
+  }
 }
 
 test.describe('UJ-15 remove and undo', () => {
@@ -201,25 +230,86 @@ test.describe('UJ-15 remove and undo', () => {
     await page.goto('/plan');
     await page.getByTestId('plan.submit').click();
     await expect(page.getByTestId('plan.state')).not.toHaveText('Entwurf · gespeichert');
-    const lukas = await newPage();
-    await useSession(lukas, 'lukas');
-    const rpc = await rawRpc(lukas.request, server.url);
-    try {
-      const done = await firstValueFrom(
-        rpc.transport.request(CoachServiceDefinition, CoachServiceDefinition.methods.confirmPlan, {
-          idempotencyKey: crypto.randomUUID(),
-          studentId: await coacheeId(rpc, NORA.name),
-          epochId: '',
-          overrideReason: 'Im Coaching besprochen.',
-          note: '',
-        }),
-      );
-      expect(done.plan!.state).toBe(PlanState.PLAN_STATE_CONFIRMED);
-    } finally {
-      rpc.close();
-    }
+    await coachConfirms(newPage, server);
     await expect(page.getByTestId('plan.state')).toHaveText('Bestätigt');
     await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
     await expect(row.getByTestId('plan.nofixed.remove')).toHaveCount(0);
+  });
+
+  test('the Rückgängig toast disappears live when the coach confirms the plan meanwhile (UJ-15.S36, no second step test)', async ({
+    page,
+    server,
+    mail,
+    newPage,
+  }) => {
+    const world = await openSearch({ page, server, mail, newPage }, searchWorld, '23 Module');
+    await server.quiesce();
+    await page.getByTestId('browse.q').fill('Lesetagebuch');
+    await expect(page.getByTestId('browse.card.title')).toHaveText(['Lesetagebuch']);
+    await page.getByTestId('browse.card').getByTestId('browse.card.act').click();
+    await expect(page.getByTestId('browse.ws')).toHaveText('20');
+    expect(world.offerings['lesetagebuch']).toBeTruthy();
+    await page.getByTestId('browse.nav.week').click();
+    await expect(page.getByTestId('plan.grid')).toBeVisible();
+    await page.getByTestId('plan.nofixed.item').getByTestId('plan.nofixed.remove').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
+
+    // The plan is submitted without the page (her own session), so the toast stays while it is not binding.
+    const hers = await rawRpc(page.request, server.url);
+    try {
+      await firstValueFrom(
+        hers.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.submitPlan, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId: '',
+          epochId: '',
+        }),
+      );
+    } finally {
+      hers.close();
+    }
+    await expect(page.getByTestId('plan.state')).not.toHaveText('Entwurf · gespeichert');
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
+
+    // She leaves the toast alone; the coach confirms: the toast goes without a reload, nothing can be brought back.
+    await coachConfirms(newPage, server);
+    await expect(page.getByTestId('plan.state')).toHaveText('Bestätigt');
+    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+  });
+
+  test('Rückgängig after Entfernen of a trial in a choice without a fixed time brings the trial and its note back (UJ-15.S36, no second step test)', async ({
+    page,
+    server,
+    mail,
+    newPage,
+  }) => {
+    const world = await openSearch({ page, server, mail, newPage }, searchWorld, '23 Module');
+    await server.quiesce();
+    const lesetagebuch = world.offerings['lesetagebuch']!;
+    await openOffering(page, lesetagebuch);
+    await page.getByTestId('info.trial').click();
+    await page.getByTestId('plan.sheet.note').fill('Möchte zwei Wochen reinschauen.');
+    await page.getByTestId('plan.sheet.confirm').click();
+    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern · wartet auf Entscheid');
+    const was = (await planOf(page, server)).byOffering.get(lesetagebuch)!;
+    expect(was.trial).toBe(true);
+    expect(was.studentNote).toBe('Möchte zwei Wochen reinschauen.');
+
+    await page.goto('/plan');
+    await expect(page.getByTestId('plan.grid')).toBeVisible();
+    const row = page.getByTestId('plan.nofixed.item');
+    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern · wartet auf Entscheid');
+    await row.getByTestId('plan.nofixed.remove').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
+    await expect(row).toHaveCount(0);
+
+    // Rückgängig: a trial again, with the note, as it was.
+    await page.getByTestId('plan.undo.act').click();
+    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern · wartet auf Entscheid');
+    const back = (await planOf(page, server)).byOffering.get(lesetagebuch)!;
+    expect(back.trial).toBe(true);
+    expect(back.studentNote).toBe('Möchte zwei Wochen reinschauen.');
+    expect(back.status).toBe(was.status);
+    expect(back.warnings).toEqual(was.warnings);
   });
 });
