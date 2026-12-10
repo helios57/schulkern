@@ -12,7 +12,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Next slice** | 2D.2 ([§1a](#1a-lanes-and-merges)) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.6 |
 | **Steps green** | 249 of 410 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `c9ce895` (`main`, milestone 2C with its security follow-ups), gates green locally |
+| **Last green commit** | `a453537` (`main`, slice 2D.1), gates green locally |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -342,7 +342,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.5** Several students at once | The school admin enrols several students in one offering in one step | `UJ-17.S57`, `E29`, `S66`, `E37`, `S41` (the promotion after an approved removal) | `EnrolStudents` (also *Ganze Klasse hinzufügen*: one class picked, single students unticked; one transaction: per-student warnings, enrolled students skipped, one `override_reason` for the run, accepted on behalf, one audit row per enrolment, one notice per teacher per run) | Add panel with a multi-select person picker in `OfferingDetail`; *Ganze Klasse hinzufügen* in `OfferingDetail` (to be drawn in this slice) | Matrix rows: school admin only | 2C.3, 2D.4 |
 | **2D.6** Confirmed plan is binding | A plan the coach confirmed cannot be changed by the student or a guardian (owner, 2026-12-10) | `UJ-15.S37`, `E26` | Every command of the student or a guardian that changes the enrolments or self modules of a confirmed plan (`Enrol`, `Withdraw`, `SetAlternative`, `ConvertTrial`, `ProposeSelfModule`, `ResubmitSelfModule`) answers `FAILED_PRECONDITION` `plan_confirmed` under the plan lock; on behalf and `ReturnPlan` unchanged | Read-only `Planner`, `Browse`, `OfferingInfo` and `SelfModule` with the hint to ask the coach | Go tests: each refused command for the student and the guardian, nothing changed and nobody told; on behalf stays confirmed; after `ReturnPlan` a change works | 2C.1, 2D.1 |
 
-**Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student and decide it as coach.
+**Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student.
 
 ### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet (31 Steps)
 
