@@ -4,9 +4,12 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -204,5 +207,37 @@ func TestConfirmedPlanIsBinding_guardian(t *testing.T) {
 	}
 	if p, _ := s.svc.GetPlan(mirjam, &epochsv1.GetPlanRequest{StudentId: leo}); p.Plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED || !p.CanAct {
 		t.Fatalf("Leo's plan after the coach's change: %v", p)
+	}
+}
+
+// A removal after the window on a confirmed plan is not a closed window and no request: the student is sent to the
+// coach (owner, 2026-12-10, ADR-27); on a plan that is not confirmed the window decides as before.
+func TestConfirmedPlanWithdrawAfterWindow(t *testing.T) {
+	s := newSite(t)
+	coach := plans.NewCoachService(s.svc)
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	lukas := s.as(s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`))
+	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
+	noraCtx := s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora))
+	held, err := s.enrol(noraCtx, math, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SubmitPlan(noraCtx, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {
+		t.Fatal(err)
+	}
+	withdraw := func() error {
+		_, err := s.svc.Withdraw(noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: held.Enrolment.Id})
+		return err
+	}
+	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
+	if err := withdraw(); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "window_closed" {
+		t.Fatalf("a submitted plan after the window: %v", err)
+	}
+	if _, err := coach.ConfirmPlan(lukas, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: nora, OverrideReason: "besprochen"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := withdraw(); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != plans.ReasonPlanConfirmed {
+		t.Fatalf("a confirmed plan after the window: %v", err)
 	}
 }

@@ -213,6 +213,9 @@ a{color:inherit}
             </select>
           </div>
         </sc-if>
+        <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.</span></div>
+        </sc-if>
         <sc-if value="{{showAct}}" hint-placeholder-val="{{ true }}">
           <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{act}}">{{actLabel}}</button>
         </sc-if>
@@ -231,7 +234,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Eigene Zeit belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Eigene Zeit belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit","Plan bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -290,12 +293,15 @@ class Component extends DCLogic {
       'Fenster geschlossen': { o: 'holz', warn: 'closed' },
       'Zurückgewiesen': { o: 'robo', warn: 'clash', rejected: true },
       'Schnuppern': { o: 'hand', warn: '', trial: true },
-      'Eigene Zeit': { o: 'eigen', warn: '' }
+      'Eigene Zeit': { o: 'eigen', warn: '' },
+      'Plan bestätigt': { o: 'holz', warn: '', confirmed: true }
     };
     const cs = cases[ex] || cases['Platz anfragen'];
     const o = O[cs.o];
     const warn = cs.warn;
     const isRej = !!cs.rejected;
+    // the coach confirmed the plan: the page is read-only and names the way forward (slice 2D.6)
+    const confirmed = !!cs.confirmed;
     const done = !isRej && st.doneFor === ex;
     const isWait = done && !!warn;
     const isReq = done && !warn && !!o.max;
@@ -357,7 +363,7 @@ class Component extends DCLogic {
       hasMax: !!o.max, placesBig: placesBig, placesText: placesText,
       meterCls: over ? 'sk-meter sk-meter--warn' : 'sk-meter',
       meterPct: o.max ? Math.min(100, Math.round(100 * count / o.max)) + '%' : '0%',
-      showAltSide: !!o.max && !warn && !isTrial && !phone, showAltPin: !!o.max && !warn && !isTrial && phone && !done,
+      showAltSide: !!o.max && !warn && !isTrial && !confirmed && !phone, showAltPin: !!o.max && !warn && !isTrial && !confirmed && phone && !done,
       alt: st.alt, setAlt: (e) => this.setState({ alt: e.target.value }),
       planWhen: o.win.split(' (')[0], planLine: warn === 'clashOwn' ? 'ist in deinem Plan belegt durch Schulgarten.' : warn === 'clash' ? 'ist in deinem Plan belegt durch Holzwerkstatt II.' : (done || isTrial ? 'steht in deinem Plan.' : 'ist in deinem Plan frei.'),
       planIcon: warn.startsWith('clash') ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
@@ -368,10 +374,10 @@ class Component extends DCLogic {
       hasCriteria: !!o.criteria, criteria: o.criteria || '', hasInfo: !!o.info, info: o.info || '',
       hasGoals: !!(o.goals && o.goals.length), goals: (o.goals || []).map((t) => ({ text: t })),
       isTrial: isTrial, trialAsked: trialAsked, trialOpen: !trialAsked,
-      showTrial: !cs.trial && !done && !isRej,
+      showTrial: !cs.trial && !done && !isRej && !confirmed,
       tnote: st.tnote, setTnote: (e) => this.setState({ tnote: e.target.value }),
       askTrial: () => this.setState({ trial: ex }), dropTrial: () => this.setState({ trial: '' }),
-      showAct: !done && !isRej, isDone: done, isReq: isReq, isIn: isIn, isWait: isWait, isRej: isRej,
+      showAct: !done && !isRej && !confirmed, isConfirmed: confirmed, isDone: done, isReq: isReq, isIn: isIn, isWait: isWait, isRej: isRej,
       actLabel: isTrial ? 'Regulär einschreiben' : (warn ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben')),
       act: () => this.setState({ doneFor: ex }),
       undo: () => this.setState({ doneFor: '' }),

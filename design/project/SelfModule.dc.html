@@ -59,6 +59,9 @@ a{color:inherit}
       </sc-for>
     </ol>
 
+    <sc-if value="{{isConfirmed}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.</span></div>
+    </sc-if>
     <sc-if value="{{isRevision}}" hint-placeholder-val="{{ true }}">
       <div class="sk-banner">
         <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
@@ -177,7 +180,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Überarbeitung verlangt","options":["Neuer Vorschlag","Vorgeschlagen","Überarbeitung verlangt","Angenommen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Überarbeitung verlangt","options":["Neuer Vorschlag","Vorgeschlagen","Überarbeitung verlangt","Angenommen","Plan bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -197,7 +200,9 @@ class Component extends DCLogic {
       'Neuer Vorschlag': { stage: 'draft', v: { title: '', goals: '', commit: '', ws: '1', win: 'none' } },
       'Vorgeschlagen': { stage: 'proposed', v: filled },
       'Überarbeitung verlangt': { stage: 'revision', v: filled },
-      'Angenommen': { stage: 'approved', v: Object.assign({}, filled, { commit: commit2 }) }
+      'Angenommen': { stage: 'approved', v: Object.assign({}, filled, { commit: commit2 }) },
+      // the coach confirmed the plan meanwhile: the revision cannot be sent any more (slice 2D.6)
+      'Plan bestätigt': { stage: 'revision', confirmed: true, v: filled }
     };
     const cs = cases[ex] || cases['Überarbeitung verlangt'];
     const sent = st.sentFor === ex;
@@ -208,7 +213,8 @@ class Component extends DCLogic {
     const ws = Number(get('ws'));
     const win = get('win');
     const wins = { none: 'Ohne feste Zeit', Mo5: 'Montag, 14:45–15:45', Di3: 'Dienstag, 11:00–12:00', Do3: 'Donnerstag, 11:00–12:00' };
-    const editing = stage === 'draft' || stage === 'revision';
+    const confirmed = !!cs.confirmed;
+    const editing = (stage === 'draft' || stage === 'revision') && !confirmed;
     const approved = stage === 'approved';
     const total = 19 + (approved ? ws : 0);
     const cur = stage === 'proposed' ? 1 : (approved ? 2 : 0);
@@ -224,7 +230,7 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1260px',
       h1: stage === 'draft' ? 'Selbstmodul vorschlagen' : (title || 'Selbstmodul'),
       isDraft: stage === 'draft', isProposed: stage === 'proposed', isRevision: stage === 'revision', isApproved: approved,
-      editing: editing, reading: !editing,
+      editing: editing, reading: !editing, isConfirmed: confirmed,
       wsChip: fmt(ws) + ' WS', wsLabel: fmt(ws) + ' WS', winLabel: wins[win],
       steps: ['Vorschlagen', 'Coach prüft', 'Angenommen'].map((label, i) => ({ label: label, done: i < cur, cur: i === cur, todo: i > cur })),
       title: title, goals: get('goals'), commit: get('commit'),

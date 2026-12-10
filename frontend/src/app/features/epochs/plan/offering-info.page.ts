@@ -13,7 +13,7 @@ import { KINDS, kindName } from '../teacher/labels';
 import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import { bound, confirmedHint, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
+import { bound, confirmedHint, mayChange, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
@@ -169,14 +169,11 @@ export class OfferingInfoPage {
   );
   /** The coach confirmed the plan: the student and her guardians only read the offering (slice 2D.6; UJ-15.S37). */
   protected readonly binding = computed(() => bound(this.info()?.plan, this.api.behalf()));
-  protected readonly boundHint = computed(() =>
-    this.binding()
-      ? confirmedHint(
-          this.i18n,
-          this.api.children().find((c) => c.studentId === this.api.child()),
-        )
-      : '',
-  );
+  /** The hint shows only to someone who could otherwise change the plan (as on the planner). */
+  protected readonly boundHint = computed(() => {
+    const child = this.api.children().find((c) => c.studentId === this.api.child());
+    return this.binding() && mayChange(child) ? confirmedHint(this.i18n, child) : '';
+  });
   /** The enrolment waits for a decision: its button reads *Einschreibung zurückziehen* (board OfferingInfo). */
   protected readonly waiting = computed(
     () => this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,

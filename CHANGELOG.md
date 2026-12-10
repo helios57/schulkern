@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-10: no removal request on a confirmed plan
+
+The owner answered open question 6 (may the student send a removal request after the window on a plan the coach confirmed?) with no: «nein, das konzept ist, dass man zwar wählen kann was man machen will, es aber dann durchziehen muss. wenn man das ändern will muss man mit seinem coach sprechen». The fact is in ADR-27; `UJ-15.E2` and `UJ-15.E11` start from a submitted plan.
+
 ## 2026-12-08: epoch modules before the rest of 1D
 
 The owner answered open question 5 with yes: after milestone 1C only slice 1D.1 (chore lists, with the PDF writer that 2E.1 needs) is built, then Phase 2 up to milestone 2G; the other 1D slices follow before the surveys of 2H. Status *Milestone* is `1D, 2A`.

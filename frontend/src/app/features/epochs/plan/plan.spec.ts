@@ -3,7 +3,7 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EnrolmentStatus, GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
-import { PlanModel, bound, confirmedHint, planConfirmed, tenths, trialChip, weekdayOf } from './plan';
+import { PlanModel, bound, confirmedHint, mayChange, planConfirmed, tenths, trialChip, weekdayOf } from './plan';
 
 const window = (weekday: number, position: number, fixed = false) => ({
   weekday,
@@ -223,6 +223,13 @@ describe('a confirmed plan', () => {
   it('names the way forward, with the child for a guardian', () => {
     expect(confirmedHint(i18n, undefined)).toBe('plan.confirmed.hint');
     expect(confirmedHint(i18n, { firstName: 'Leo' })).toBe('plan.confirmed.hint.guardian:{"name":"Leo"}');
+  });
+
+  it('shows the hint only to someone who could change the plan', () => {
+    expect(mayChange(undefined)).toBe(true);
+    expect(mayChange({ infoOnly: false, hasLogin: false })).toBe(true);
+    expect(mayChange({ infoOnly: true, hasLogin: false })).toBe(false);
+    expect(mayChange({ infoOnly: false, hasLogin: true })).toBe(false);
   });
 
   it('knows the refusal of a change to a confirmed plan', () => {

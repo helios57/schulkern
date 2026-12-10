@@ -204,6 +204,11 @@ export function bound(plan: Plan | undefined, behalf: string): boolean {
   return plan?.state === PlanState.PLAN_STATE_CONFIRMED && !behalf;
 }
 
+/** A guardian changes the plan of a child without a login only with more than information rights; the student always does. */
+export function mayChange(child: { infoOnly: boolean; hasLogin: boolean } | undefined): boolean {
+  return !child || (!child.infoOnly && !child.hasLogin);
+}
+
 /** The way forward on a confirmed plan: ask the coach; a guardian's text names the child. */
 export function confirmedHint(i18n: I18n, child: { firstName: string } | undefined): string {
   return child ? i18n.t('plan.confirmed.hint.guardian', { name: child.firstName }) : i18n.t('plan.confirmed.hint');

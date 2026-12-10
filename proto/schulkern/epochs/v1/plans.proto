@@ -10,7 +10,8 @@
 // starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
 // the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
 // Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
-// change by the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach;
+// change by the student or a guardian returns a submitted plan to DRAFT and tells the coach, and on a
+// confirmed plan it is refused with FAILED_PRECONDITION "plan_confirmed" (slice 2D.6);
 // a guardian acts for a child without a login and only reads the plan of a child who has one.
 // The coach confirms, returns and tunes plans in CoachService (slice 2C.1). Deciding (slice 2C.2; UJ-16.S1,
 // S7, S8, E1, E2, E3): ListPendingEnrolments lists the enrolments waiting for a decision that the caller

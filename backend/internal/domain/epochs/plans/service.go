@@ -926,6 +926,13 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
+		// A confirmed plan is binding, also after the window: the answer is the way to the coach, never a closed
+		// window and never an offer of a removal request (slice 2D.6; owner, 2026-12-10). Staff are not refused.
+		if !staff {
+			if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
+				return err
+			}
+		}
 		// A rejection stands: withdrawing and enrolling again would get around it.
 		if state == Rejected {
 			return status.Error(codes.FailedPrecondition, "rejected")

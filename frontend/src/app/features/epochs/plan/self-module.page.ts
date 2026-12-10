@@ -8,7 +8,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
-import { PlanModel, bound, confirmedHint, planConfirmed, tenths } from './plan';
+import { PlanModel, bound, confirmedHint, mayChange, planConfirmed, tenths } from './plan';
 import { PlanApi } from './plan.api';
 import { NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
 import { SelfModuleApi } from './self-module.api';
@@ -73,11 +73,9 @@ export class SelfModulePage {
   protected readonly binding = computed(() => bound(this.model()?.plan, this.plan.behalf()));
   /** The way forward on a confirmed plan: ask the coach. */
   protected readonly boundHint = computed(() => {
-    if (!this.binding() || (!this.isNew() && !this.data()?.canAct)) return '';
-    return confirmedHint(
-      this.i18n,
-      this.plan.children().find((c) => c.studentId === this.plan.child()),
-    );
+    const child = this.plan.children().find((c) => c.studentId === this.plan.child());
+    if (!this.binding() || !mayChange(child) || (!this.isNew() && !this.data()?.canAct)) return '';
+    return confirmedHint(this.i18n, child);
   });
   /** The proposal is for a child: the texts say *das Selbstmodul* instead of *dein Selbstmodul*. */
   protected readonly forChild = computed(() => !!this.plan.child());
