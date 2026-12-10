@@ -16,7 +16,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Elternrat* | parent council | Elected parent representatives. |
 | *Epoche* | `epoch` | A teaching block of the school year (5 by default, 7–8 weeks between holidays) with an enrolment window before it and a closing week at its end. |
 | *Epochenauswertung* | epoch report | Per student and epoch: WS enrolled vs. completed, every module with status, percentages and comment, a summary by subject and the coach's remark; on screen and as A4 PDF (`REQ-CUST-ACAD-019`). |
-| *Epochenplan* | `epoch_plan` | A student's week plan for one epoch: the offerings picked per time window, `DRAFT → SUBMITTED → CONFIRMED` by the coach. |
+| *Epochenplan* | `epoch_plan` | A student's week plan for one epoch: the offerings picked per time window, `DRAFT → SUBMITTED → CONFIRMED` by the coach. A confirmed plan is binding: the student and her guardians no longer change it; the coach changes it on her behalf or sends it back. |
 | *Modul* | `module` | Course in the catalog, created by a teacher (generated code, title, subject, kind, weekly hours, description, optional rules). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
 | *Modulregel* | `module_rule` | Optional rule of a module: grade range (*"ab OS 8"*), prerequisite (modules attended before) or agreement (*"nur nach Absprache"*). It never blocks an enrolment; it warns, and the teacher or coach decides ([ADR-27](DECISIONS.md)). |
 | *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. `DRAFT → RELEASED → CANCELLED`. |

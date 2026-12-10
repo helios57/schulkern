@@ -13,7 +13,7 @@ import { KINDS, kindName } from '../teacher/labels';
 import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
-import { rejectedBy, tenths, trialChip } from './plan';
+import { bound, confirmedHint, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
@@ -82,6 +82,7 @@ export class OfferingInfoPage {
     const e = this.info()?.epoch;
     return (
       !!e &&
+      !this.binding() &&
       (e.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN ||
         e.state === EpochState.EPOCH_STATE_RUNNING ||
         (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
@@ -162,7 +163,19 @@ export class OfferingInfoPage {
   );
   /** Taking the enrolment back: inside the window, and for one that waits for a decision at any time. */
   protected readonly canRemove = computed(
-    () => this.windowOpen() || this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,
+    () =>
+      !this.binding() &&
+      (this.windowOpen() || this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING),
+  );
+  /** The coach confirmed the plan: the student and her guardians only read the offering (slice 2D.6; UJ-15.S37). */
+  protected readonly binding = computed(() => bound(this.info()?.plan, this.api.behalf()));
+  protected readonly boundHint = computed(() =>
+    this.binding()
+      ? confirmedHint(
+          this.i18n,
+          this.api.children().find((c) => c.studentId === this.api.child()),
+        )
+      : '',
   );
   /** The enrolment waits for a decision: its button reads *Einschreibung zurückziehen* (board OfferingInfo). */
   protected readonly waiting = computed(
@@ -229,6 +242,7 @@ export class OfferingInfoPage {
     return (
       this.windowOpen() &&
       !this.api.behalf() &&
+      !this.binding() &&
       this.alternatives().length > 0 &&
       (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)
     );
@@ -285,7 +299,9 @@ export class OfferingInfoPage {
   /** The warnings a pick would be saved with, before the tap. */
   protected readonly warnings = computed(() => {
     const i = this.info();
-    return i && !i.enrolment && !i.rejected ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith) : [];
+    return i && !i.enrolment && !i.rejected && !this.binding()
+      ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith)
+      : [];
   });
   /** The status line under the title of the action bar after the student's own action. */
   protected readonly status = computed(() => {
@@ -405,8 +421,9 @@ export class OfferingInfoPage {
     try {
       await call();
       this.error.set(false);
-    } catch {
-      this.error.set(true);
+    } catch (e) {
+      // The coach confirmed the plan meanwhile: the reload shows the hint, which is the answer.
+      this.error.set(!planConfirmed(e));
     } finally {
       this.busy.set(false);
     }

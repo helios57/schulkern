@@ -209,6 +209,11 @@
       }
 
       <div class="sk-oi-act">
+        @if (boundHint()) {
+          <div class="sk-notice-line" role="status" data-e2e="info.confirmed.hint">
+            <sk-icon name="lock" /><span>{{ boundHint() }}</span>
+          </div>
+        }
         @if (rejectedBy()) {
           <div class="sk-banner" role="status" data-e2e="info.rejected.card">
             <sk-icon name="alert" />

@@ -45,6 +45,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Request leave / decide leave | ◐ request | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees; accepts her own entry) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
+| Change an epoch plan the coach confirmed (enrol, remove, undo, alternative, trial, self module) | – (`plan_confirmed`; ask the coach) | – | – (`plan_confirmed`; ask the coach) | ◐ on behalf (own coachees); send it back | – | ✓ on behalf | – | – | – | – | ✓ on behalf; send it back | – | – | – |
 | Confirm an epoch plan, send it back, set the target band | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / decide | ◐ propose (children without login) | – | ◐ propose own | ◐ decide (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
@@ -164,7 +165,7 @@ Every change, decision, cancellation or override that affects other people write
 | Pending enrolment accepted, put on the waitlist or rejected | Family (the comment included); the coach when someone else decided; the offering's teachers live |
 | Enrolment added, removed or moved by staff, or a plan submitted by staff (on behalf, several at once, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned (several at once: the teachers one notice per run; a plan submitted on behalf: family and coach, who submitted it) |
 | The student's or guardian's own changes while the window is open (enrol, remove, undo, withdraw a pending enrolment, trial to regular) | Live only (the coach's and the teachers' lists follow) |
-| A student's or guardian's change returns a submitted or confirmed plan to a draft | The coach |
+| A student's or guardian's change returns a submitted plan to a draft (a confirmed plan refuses the change and nobody is told) | The coach |
 | Draw at window close; promotion from the waitlist | Family (result); the coach for a student left without a place and for a promotion |
 | Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
 | Self module proposed or resubmitted by staff on a student's behalf | Family and coach |

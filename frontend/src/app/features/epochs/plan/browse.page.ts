@@ -37,7 +37,7 @@ import {
   toRequest,
 } from './search';
 import { EnrolSheet } from './enrol-sheet';
-import { rejectedBy, tenths, trialChip } from './plan';
+import { bound, confirmedHint, planConfirmed, rejectedBy, tenths, trialChip } from './plan';
 import { warningLines } from './warnings';
 import { ruleText } from '../teacher/rules';
 import { UndoToast } from './undo-toast';
@@ -120,7 +120,19 @@ export class BrowsePage {
   private asked = 0;
 
   protected readonly epoch = computed(() => this.answer()?.epoch);
-  protected readonly canPick = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  /** The coach confirmed the plan: the student and her guardians only read the list (slice 2D.6; UJ-15.S37). */
+  protected readonly binding = computed(() => bound(this.answer()?.plan, this.api.behalf()));
+  protected readonly boundHint = computed(() =>
+    this.binding()
+      ? confirmedHint(
+          this.i18n,
+          this.api.children().find((c) => c.studentId === this.api.child()),
+        )
+      : '',
+  );
+  protected readonly canPick = computed(
+    () => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN && !this.binding(),
+  );
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly over = computed(() => {
     const e = this.epoch();
@@ -414,8 +426,9 @@ export class BrowsePage {
     try {
       await call();
       this.error.set(false);
-    } catch {
-      this.error.set(true);
+    } catch (e) {
+      // The coach confirmed the plan meanwhile: the reload shows the hint, which is the answer.
+      this.error.set(!planConfirmed(e));
     } finally {
       this.busy.set(false);
     }

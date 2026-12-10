@@ -21,8 +21,14 @@ import (
 
 // Submitting a plan (slice 2B.7; REQ-CUST-ACAD-008; UJ-15.E5, UJ-13.S2; DATA-MODEL §4, "Epoch plan"): the
 // student, or a guardian for a child without a login, sends a DRAFT to the coach, who is told. A later
-// change of the student or a guardian returns a submitted or confirmed plan to DRAFT and tells the coach
-// again (PROFILES §3, "Changes and who is informed").
+// change of the student or a guardian returns a submitted plan to DRAFT and tells the coach again (PROFILES
+// §3, "Changes and who is informed"). A plan the coach confirmed is binding (slice 2D.6; owner, 2026-12-10;
+// ADR-27; UJ-15.S37, E26): the student and the guardians cannot change it any more, every such command is
+// refused with FAILED_PRECONDITION plan_confirmed, and the way forward is the coach, who changes it on the
+// student's behalf or sends it back (ReturnPlan).
+
+// ReasonPlanConfirmed is the reason of the refusal of a change by the student or a guardian to a confirmed plan.
+const ReasonPlanConfirmed = "plan_confirmed"
 
 // The notices to the coach: a plan submitted, and a plan that is a draft again because it was changed.
 const (
@@ -92,9 +98,15 @@ func (s *Service) SubmitPlan(ctx context.Context, req *epochsv1.SubmitPlanReques
 	return out, nil
 }
 
-// changed is called by every change of the student or a guardian to a plan: the places of the offerings
-// touched changed (live), and a submitted or confirmed plan is a draft again, which the coach is told.
+// changed is called by every change of the student or a guardian to a plan (Enrol, also as a trial, with an
+// alternative, replacing a choice or undoing a removal; Withdraw; SetAlternative; ConvertTrial), in the
+// change's transaction after the caller locked the plan row: a confirmed plan refuses the change, so the
+// whole transaction rolls back with nothing changed and nobody told; otherwise the places of the offerings
+// touched changed (live), and a submitted plan is a draft again, which the coach is told.
 func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, planID, student string, offerings ...string) error {
+	if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
+		return err
+	}
 	if err := s.touched(ctx, tx, now, student, offerings...); err != nil {
 		return err
 	}
@@ -104,7 +116,7 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 		    UPDATE epoch_plans SET state = 'DRAFT', submitted_at = NULL, confirmed_by = NULL, confirmed_at = NULL, override_reason = NULL,
 		        override_by = NULL, override_at = NULL, updated_at = $2, row_version = row_version + 1,
 		        coach_note = CASE WHEN returned_at IS NULL THEN NULL ELSE coach_note END
-		    WHERE plan_id = $1::uuid AND state <> 'DRAFT' RETURNING epoch_id)
+		    WHERE plan_id = $1::uuid AND state = 'SUBMITTED' RETURNING epoch_id)
 		SELECT e.number FROM reopened r JOIN epochs e ON e.epoch_id = r.epoch_id`, planID, now).Scan(&number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -113,6 +125,24 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, p session.Principal, n
 		return err
 	}
 	return s.tellCoach(ctx, tx, p, now, student, KindPlanReopened, number)
+}
+
+// notBound refuses a change by the student or a guardian to a plan the coach confirmed. The query reads the
+// state of the plan (one row, or none for a plan that does not exist yet) and locks it, so a confirmation
+// cannot slip in between the check and the change.
+func notBound(ctx context.Context, tx pgx.Tx, query string, args ...any) error {
+	var state string
+	err := tx.QueryRow(ctx, query, args...).Scan(&state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if state == "CONFIRMED" {
+		return status.Error(codes.FailedPrecondition, ReasonPlanConfirmed)
+	}
+	return nil
 }
 
 // touched tells everyone who sees the offerings that their places changed (each once); the office's people pages

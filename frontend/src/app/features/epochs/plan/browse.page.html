@@ -41,6 +41,12 @@
     </div>
   </section>
 
+  @if (boundHint()) {
+    <div class="sk-notice-line" role="status" data-e2e="browse.confirmed.hint">
+      <sk-icon name="lock" /><span>{{ boundHint() }}</span>
+    </div>
+  }
+
   <section class="sk-br-filters" [attr.aria-label]="i18n.t('plan.search.filters')">
     <div class="sk-field sk-br-q">
       <label class="sk-label sk-vh-phone" for="br-q">{{ i18n.t('plan.search.q') }}</label>

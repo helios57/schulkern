@@ -121,6 +121,11 @@
       }}</span>
     </div>
   }
+  @if (boundHint()) {
+    <div class="sk-notice-line" role="status" data-e2e="plan.confirmed.hint">
+      <sk-icon name="lock" /><span>{{ boundHint() }}</span>
+    </div>
+  }
   @if (pre()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.pre">
       <sk-icon name="clock" /><span>{{ i18n.t('plan.pre', { n: m.grid.epoch?.number ?? 0, when: window() }) }}</span>
@@ -129,7 +134,7 @@
     <div class="sk-notice-line" role="status" data-e2e="plan.closed">
       <sk-icon name="clock" /><span>{{ i18n.t('plan.closed') }}</span>
     </div>
-  } @else if (!readOnly()) {
+  } @else if (!readOnly() && !binding()) {
     <p class="sk-sm sk-muted sk-pl-intro">{{ i18n.t('plan.intro') }}</p>
   }
   <div class="sk-legend" [attr.aria-label]="i18n.t('plan.legend')">

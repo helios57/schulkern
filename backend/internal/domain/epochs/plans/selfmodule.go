@@ -255,6 +255,13 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 		if e.StatusAt(now).State == catalog.Done {
 			return status.Error(codes.FailedPrecondition, "epoch_over")
 		}
+		// A self module is part of the plan: the student and her guardians do not add one to a plan the coach
+		// confirmed (slice 2D.6); the school admin proposes on her behalf.
+		if !staff {
+			if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid FOR UPDATE`, student, e.ID); err != nil {
+				return err
+			}
+		}
 		if err := checkSelfWindow(ctx, tx, req.GetFields()); err != nil {
 			return err
 		}
@@ -364,6 +371,14 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 		}
 		if err := checkSelfWindow(ctx, tx, req.GetFields()); err != nil {
 			return err
+		}
+		// The plan first (the lock order of lock.go), then the self module.
+		if !staff {
+			if err := notBound(ctx, tx, `
+				SELECT pl.state FROM epoch_plans pl JOIN self_modules sm ON sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id
+				WHERE sm.self_module_id = $1::uuid FOR UPDATE OF pl`, req.GetId()); err != nil {
+				return err
+			}
 		}
 		state, _, epoch, err := locked(ctx, tx, now, req.GetId())
 		if err != nil {

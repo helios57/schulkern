@@ -187,12 +187,18 @@ func TestCoach(t *testing.T) {
 		got.Plan.CoachNote != "Gut geplant." || got.Plan.Returned {
 		t.Fatalf("at the minimum, with a note: %v %v", got, err)
 	}
-	// A student's change returns the confirmed plan to a draft and removes the badge.
+	// The confirmed plan is binding for the student; once the coach sends it back she changes it again.
+	if _, err := s.svc.Withdraw(s.as(noraUser), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: plan.Plan.Enrolments[0].Id}); code(err) != codes.FailedPrecondition {
+		t.Fatalf("a change of a confirmed plan: %v", err)
+	}
+	if _, err := coach.ReturnPlan(ctx, &epochsv1.ReturnPlanRequest{IdempotencyKey: key(), StudentId: nora, Note: "Wie besprochen."}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.svc.Withdraw(s.as(noraUser), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: plan.Plan.Enrolments[0].Id}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := s.svc.GetPlan(s.as(noraUser), &epochsv1.GetPlanRequest{}); got.Plan.State != epochsv1.PlanState_PLAN_STATE_DRAFT || got.Plan.Override {
-		t.Fatalf("a change: %v", got.Plan)
+		t.Fatalf("a change after the return: %v", got.Plan)
 	}
 }
 

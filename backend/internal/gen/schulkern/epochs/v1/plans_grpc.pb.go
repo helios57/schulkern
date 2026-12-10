@@ -68,9 +68,11 @@ type PlanServiceClient interface {
 	// step; a second window the offering takes is cleared of the choice that stood alone in it.
 	// NOT_FOUND for an offering the student may not see (a draft); FAILED_PRECONDITION
 	// "window_not_open" / "window_closed" outside the enrolment window and "slot_taken" for a window
-	// another enrolment holds.
+	// another enrolment holds. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian changes a
+	// plan the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
 	Enrol(ctx context.Context, in *EnrolRequest, opts ...grpc.CallOption) (*EnrolResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
+	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian on a confirmed plan, as for Enrol.
 	Withdraw(ctx context.Context, in *WithdrawRequest, opts ...grpc.CallOption) (*WithdrawResponse, error)
 	// The search list (board Browse): every released offering of the epoch that matches the text and the
 	// filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
@@ -84,12 +86,14 @@ type PlanServiceClient interface {
 	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
 	// inside the enrolment window. INVALID_ARGUMENT when the offering is not one of the alternatives
 	// GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
-	// offering the student does not have or may not see; FAILED_PRECONDITION "window_closed".
+	// offering the student does not have or may not see; FAILED_PRECONDITION "window_closed", and
+	// "plan_confirmed" on a plan the coach confirmed.
 	SetAlternative(ctx context.Context, in *SetAlternativeRequest, opts ...grpc.CallOption) (*SetAlternativeResponse, error)
 	// Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
 	// and the normal rules run again (warnings, places, the enrolment window), so the answer is
 	// REQUESTED or CONFIRMED without a warning, PENDING with one. NOT_FOUND for an enrolment that is not
-	// hers; FAILED_PRECONDITION "not_trial" for a regular enrolment and "window_not_open" before the window.
+	// hers; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before the window
+	// and "plan_confirmed" on a plan the coach confirmed.
 	ConvertTrial(ctx context.Context, in *ConvertTrialRequest, opts ...grpc.CallOption) (*ConvertTrialResponse, error)
 	// Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
 	// for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
@@ -246,9 +250,11 @@ type PlanServiceServer interface {
 	// step; a second window the offering takes is cleared of the choice that stood alone in it.
 	// NOT_FOUND for an offering the student may not see (a draft); FAILED_PRECONDITION
 	// "window_not_open" / "window_closed" outside the enrolment window and "slot_taken" for a window
-	// another enrolment holds.
+	// another enrolment holds. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian changes a
+	// plan the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
 	Enrol(context.Context, *EnrolRequest) (*EnrolResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
+	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian on a confirmed plan, as for Enrol.
 	Withdraw(context.Context, *WithdrawRequest) (*WithdrawResponse, error)
 	// The search list (board Browse): every released offering of the epoch that matches the text and the
 	// filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
@@ -262,12 +268,14 @@ type PlanServiceServer interface {
 	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
 	// inside the enrolment window. INVALID_ARGUMENT when the offering is not one of the alternatives
 	// GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
-	// offering the student does not have or may not see; FAILED_PRECONDITION "window_closed".
+	// offering the student does not have or may not see; FAILED_PRECONDITION "window_closed", and
+	// "plan_confirmed" on a plan the coach confirmed.
 	SetAlternative(context.Context, *SetAlternativeRequest) (*SetAlternativeResponse, error)
 	// Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
 	// and the normal rules run again (warnings, places, the enrolment window), so the answer is
 	// REQUESTED or CONFIRMED without a warning, PENDING with one. NOT_FOUND for an enrolment that is not
-	// hers; FAILED_PRECONDITION "not_trial" for a regular enrolment and "window_not_open" before the window.
+	// hers; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before the window
+	// and "plan_confirmed" on a plan the coach confirmed.
 	ConvertTrial(context.Context, *ConvertTrialRequest) (*ConvertTrialResponse, error)
 	// Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
 	// for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.

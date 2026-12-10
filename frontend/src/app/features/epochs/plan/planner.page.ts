@@ -14,7 +14,19 @@ import { kindName } from '../teacher/labels';
 import { DAYS, date } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
 import { warningLines } from './warnings';
-import { Cell, PlanModel, WEEKDAYS, isOwnTime, offeringTitle, tenths, trialChip, weekdayOf } from './plan';
+import {
+  Cell,
+  PlanModel,
+  WEEKDAYS,
+  bound,
+  confirmedHint,
+  isOwnTime,
+  offeringTitle,
+  planConfirmed,
+  tenths,
+  trialChip,
+  weekdayOf,
+} from './plan';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
 import { UndoToast } from './undo-toast';
@@ -106,7 +118,13 @@ export class PlannerPage {
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
   /** Choosing is possible: the enrolment window of the epoch is open and the plan is the caller's to change. */
   protected readonly windowOpen = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
-  protected readonly canPick = computed(() => this.canAct() && this.windowOpen());
+  protected readonly canPick = computed(() => this.canAct() && this.windowOpen() && !this.binding());
+  /** The coach confirmed the plan: the student and her guardians only read it (slice 2D.6; UJ-15.S37). */
+  protected readonly binding = computed(() => bound(this.model()?.plan, this.behalfName()));
+  /** The way forward on a confirmed plan: ask the coach (the guardian's text names the child). */
+  protected readonly boundHint = computed(() => {
+    return this.binding() && this.canAct() ? confirmedHint(this.i18n, this.selected()) : '';
+  });
   /** The child a guardian looks at, with the link she has to her. */
   protected readonly selected = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
   /** The plan is read-only for the caller: another person's plan (a guardian of a child with a login, an info-only link). */
@@ -480,7 +498,7 @@ export class PlannerPage {
   }
 
   /** The caller may propose a self module: the student, or a guardian for a child without a login. */
-  protected readonly canPropose = computed(() => this.canAct() && !this.behalfName());
+  protected readonly canPropose = computed(() => this.canAct() && !this.behalfName() && !this.binding());
   protected readonly proposeParams = computed(() => (this.api.child() ? { student: this.api.child() } : null));
 
   /** *Frei lassen*: removes the choices of the cell. */
@@ -522,8 +540,9 @@ export class PlannerPage {
       const plan = await call();
       if (plan) this.model.set(new PlanModel(m.grid, plan));
       this.error.set(false);
-    } catch {
-      this.error.set(true);
+    } catch (e) {
+      // The coach confirmed the plan meanwhile: the reload shows it with the hint, which is the answer.
+      this.error.set(!planConfirmed(e));
       await this.load();
     } finally {
       this.busy.set(false);

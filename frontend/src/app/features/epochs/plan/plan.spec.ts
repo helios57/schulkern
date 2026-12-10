@@ -1,7 +1,9 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { EnrolmentStatus, GetWeekGridResponse, Plan } from '../../../../gen/schulkern/epochs/v1/plans';
-import { PlanModel, tenths, trialChip, weekdayOf } from './plan';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { EnrolmentStatus, GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import type { I18n } from '../../../core/i18n/i18n';
+import { PlanModel, bound, confirmedHint, planConfirmed, tenths, trialChip, weekdayOf } from './plan';
 
 const window = (weekday: number, position: number, fixed = false) => ({
   weekday,
@@ -201,5 +203,32 @@ describe('an offering with its own time', () => {
     const cells = new PlanModel(thursday, plan([enrolment('e3', 'lauf')])).cells(4);
     expect(cells.flatMap((c) => c.options.map((o) => o.id))).not.toContain('lauf');
     expect(cells.every((c) => c.held.length === 0)).toBe(true);
+  });
+});
+
+describe('a confirmed plan', () => {
+  const i18n = {
+    t: (key: string, params?: Record<string, string>) => (params ? `${key}:${JSON.stringify(params)}` : key),
+  } as unknown as I18n;
+  const state = (s: PlanState) => Plan.fromPartial({ state: s });
+
+  it('binds the student and her guardians, never staff acting for her', () => {
+    expect(bound(state(PlanState.PLAN_STATE_CONFIRMED), '')).toBe(true);
+    expect(bound(state(PlanState.PLAN_STATE_CONFIRMED), 'student-1')).toBe(false);
+    expect(bound(state(PlanState.PLAN_STATE_SUBMITTED), '')).toBe(false);
+    expect(bound(state(PlanState.PLAN_STATE_DRAFT), '')).toBe(false);
+    expect(bound(undefined, '')).toBe(false);
+  });
+
+  it('names the way forward, with the child for a guardian', () => {
+    expect(confirmedHint(i18n, undefined)).toBe('plan.confirmed.hint');
+    expect(confirmedHint(i18n, { firstName: 'Leo' })).toBe('plan.confirmed.hint.guardian:{"name":"Leo"}');
+  });
+
+  it('knows the refusal of a change to a confirmed plan', () => {
+    expect(planConfirmed(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'plan_confirmed'))).toBe(true);
+    expect(planConfirmed(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'window_closed'))).toBe(false);
+    expect(planConfirmed(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'plan_confirmed'))).toBe(false);
+    expect(planConfirmed(new Error('plan_confirmed'))).toBe(false);
   });
 });

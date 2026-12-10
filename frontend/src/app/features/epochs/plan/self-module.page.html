@@ -81,6 +81,12 @@
   }
 }
 
+@if (boundHint()) {
+  <div class="sk-notice-line" role="status" data-e2e="self.confirmed.hint">
+    <sk-icon name="lock" /><span>{{ boundHint() }}</span>
+  </div>
+}
+
 <div class="sk-cols">
   <div class="sk-sm-main">
     @if (editing()) {

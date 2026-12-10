@@ -4,7 +4,9 @@ import {
   EnrolmentStatus,
   GetWeekGridResponse,
   Plan,
+  PlanState,
 } from '../../../../gen/schulkern/epochs/v1/plans';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -192,6 +194,26 @@ export function tenths(value: number, decimal: string): string {
 export function weekdayOf(year: number, month: number, day: number): number {
   const d = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return d >= 1 && d <= 5 ? d : 0;
+}
+
+/**
+ * The plan is binding for the caller (slice 2D.6; UJ-15.S37): the coach confirmed it, and the student and her
+ * guardians no longer change it. Staff acting for the student (`behalf`) still do, and the plan stays confirmed.
+ */
+export function bound(plan: Plan | undefined, behalf: string): boolean {
+  return plan?.state === PlanState.PLAN_STATE_CONFIRMED && !behalf;
+}
+
+/** The way forward on a confirmed plan: ask the coach; a guardian's text names the child. */
+export function confirmedHint(i18n: I18n, child: { firstName: string } | undefined): string {
+  return child ? i18n.t('plan.confirmed.hint.guardian', { name: child.firstName }) : i18n.t('plan.confirmed.hint');
+}
+
+/** The server refused a change because the coach confirmed the plan meanwhile (FAILED_PRECONDITION `plan_confirmed`). */
+export function planConfirmed(error: unknown): boolean {
+  return (
+    error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION && error.message === 'plan_confirmed'
+  );
 }
 
 /** The module title with its group: "Geografie: Alpen · G2". */

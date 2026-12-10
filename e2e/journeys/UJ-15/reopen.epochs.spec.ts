@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
-import { option, offerAll } from '../../fixtures/behalf';
+import { option, offerAll, showDay } from '../../fixtures/behalf';
 import { NORA, coachWorld, submit } from '../../fixtures/coach';
 import type { CoachWorld } from '../../fixtures/coach';
 import { card, enrolWithNote, noticeTexts } from '../../fixtures/decide';
@@ -11,7 +11,8 @@ import { rawRpc } from '../../fixtures/rpc';
 import { createModule, offer } from '../../fixtures/warnings';
 import { studentIds } from '../../fixtures/week';
 
-// UJ-15.S14, S30: a change by the student returns a submitted or confirmed plan to a draft (slice 2C.5, feature
+// UJ-15.S14, S30: a change by the student returns a submitted plan to a draft, and a confirmed plan changes only
+// through the coach (slices 2C.5 and 2D.6, feature
 // epochs, boards Planner and CoachPlans). Nora (UP-03) has submitted her plan of 13 picks (19 WS) to Lukas Meier
 // (UP-04); *Schulgarten* (Thu W4) is offered in place of *Theater* (Thu W4–W5). Everyone has a page ("live").
 
@@ -85,7 +86,7 @@ test.describe('UJ-15 a change returns the plan to a draft', () => {
     await expect(noraRow(w.lukas).getByTestId('coach.row.state')).toHaveText('Eingereicht');
   });
 
-  test('a confirmed plan warns before the change, is a draft after it and is confirmed again; the coach’s, the office’s and an accepted entry leave it confirmed @UJ-15.S30', async ({
+  test('a confirmed plan changes through the coach: his swap on her behalf, an accepted entry and the office’s entry leave it confirmed @UJ-15.S30', async ({
     server,
     mail,
     newPage,
@@ -107,37 +108,55 @@ test.describe('UJ-15 a change returns the plan to a draft', () => {
       admin.close();
     }
 
-    // Thursday 08.10.: the window is open and Lukas has confirmed the plan.
+    // Nora enters Werken, which waits for a decision, and submits again; on Thursday 08.10. Lukas confirms.
+    await enrolWithNote(w.nora, server, extra['Werken']!, 'Ich möchte gern Holz bearbeiten.');
+    await submit(w.nora, server);
     await server.clock.set('2026-10-08T09:00:00+02:00');
     await server.quiesce();
     await w.lukas.goto('/coachees');
     await noraRow(w.lukas).click();
     await w.lukas.getByTestId('coach.confirm').click();
     await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
+    const drafts = (await noticeTexts(w.lukas)).filter((t) => t.includes('wieder ein Entwurf')).length;
     await w.nora.goto('/plan');
     await expect(w.nora.getByTestId('plan.state')).toHaveText('Bestätigt');
     await expect(w.nora.getByTestId('plan.confirmedState')).toContainText(
-      'Der Coach hat den Plan bestätigt. Bei einer Änderung wird er wieder ein Entwurf, und der Coach wird informiert.',
+      'Der Coach hat den Plan bestätigt; er ist verbindlich.',
     );
     await shot('UJ-15.S30', 'Planner', w.nora);
 
-    // She changes Theater to Schulgarten: saved at once, a draft, on his list live; he is told.
-    await swap(w.nora);
-    await expect(w.nora.getByTestId('plan.state')).toHaveText('Entwurf · gespeichert');
-    await w.lukas.goto('/coachees');
-    await expect(noraRow(w.lukas).getByTestId('coach.row.state')).toHaveText('Entwurf');
-    await shot('UJ-15.S30', 'CoachPlans', w.lukas);
-    expect((await noticeTexts(w.lukas))[0]).toBe(
-      `Der Plan von ${NORA.name} für Epoche 2 ist wieder ein Entwurf, weil er geändert wurde.`,
-    );
-
-    // She submits again and he confirms again.
-    await submit(w.nora, server);
+    // She asks Lukas: he opens her planner on her behalf and picks Schulgarten instead of Theater.
     await w.lukas.goto('/coachees');
     await noraRow(w.lukas).click();
-    await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Eingereicht');
-    await w.lukas.getByTestId('coach.confirm').click();
+    await w.lukas.getByTestId('coach.enrol').click();
+    await expect(w.lukas.getByTestId('plan.behalf')).toBeVisible();
+    await showDay(w.lukas, 4);
+    await option(w.lukas, 4, 4, 'Schulgarten').click();
+    // The sheet names the window Theater holds now; the entry replaces Theater, so it is saved without a warning.
+    await expect(w.lukas.getByTestId('plan.sheet.warning')).toHaveText(
+      'Zeitfenster schon belegt: Theater (Do 13:30–15:45)',
+    );
+    await w.lukas.getByTestId('plan.sheet.confirm').click();
+    await expect(option(w.lukas, 4, 4, 'Schulgarten')).toHaveAttribute('aria-checked', 'true');
+    await expect(w.lukas.getByTestId('plan.state')).toHaveText('Bestätigt');
+
+    // Nora's planner follows live: Schulgarten, marked as his entry; the plan stays confirmed and she is told.
+    await showDay(w.nora, 4);
+    const garden = option(w.nora, 4, 4, 'Schulgarten');
+    await expect(garden).toHaveAttribute('aria-checked', 'true');
+    await expect(garden.getByTestId('plan.option.entered')).toHaveText('eingetragen von Lukas Meier');
+    await expect(w.nora.getByTestId('plan.state')).toHaveText('Bestätigt');
+    expect(await noticeTexts(w.nora)).toContain('Lukas Meier hat dich in «Schulgarten» eingeschrieben.');
+
+    // He accepts Werken: the plan stays confirmed.
+    await w.lukas.goto('/coachees');
+    await noraRow(w.lukas).click();
+    const waiting = card(w.lukas, NORA.name);
+    await expect(waiting).toHaveCount(1);
+    await waiting.getByTestId('decide.accept').click();
+    await expect(waiting.getByTestId('decide.state')).toHaveText('Angenommen');
     await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
+    await shot('UJ-15.S30', 'CoachPlans', w.lukas);
 
     // The office (Lernzeit, Tue W3) and her coach (Zeichnen, Mon W5) enrol her on her behalf: the plan stays confirmed.
     for (const [page, offeringId] of [
@@ -160,24 +179,8 @@ test.describe('UJ-15 a change returns the plan to a draft', () => {
       } finally {
         rpc.close();
       }
-      await expect(w.nora.getByTestId('plan.state')).toHaveText('Bestätigt');
     }
-    await expect(noraRow(w.lukas).getByTestId('coach.row.state')).toHaveText('Bestätigt');
-
-    // Werken waits for a decision and returns the plan to a draft; confirmed again, accepting the entry leaves it so.
-    await enrolWithNote(w.nora, server, extra['Werken']!, 'Ich möchte gern Holz bearbeiten.');
-    await expect(w.nora.getByTestId('plan.state')).toHaveText('Entwurf · gespeichert');
-    await submit(w.nora, server);
-    await w.lukas.goto('/coachees');
-    await noraRow(w.lukas).click();
-    await w.lukas.getByTestId('coach.confirm').click();
-    await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
-    const waiting = card(w.lukas, NORA.name);
-    await expect(waiting).toHaveCount(1);
-    await waiting.getByTestId('decide.accept').click();
-    await expect(waiting.getByTestId('decide.state')).toHaveText('Angenommen');
-    await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
-    await expect(w.nora.getByTestId('plan.state')).toHaveText('Bestätigt');
+    await server.quiesce();
     const own = await rawRpc(w.nora.request, server.url);
     try {
       const got = await firstValueFrom(
@@ -187,5 +190,11 @@ test.describe('UJ-15 a change returns the plan to a draft', () => {
     } finally {
       own.close();
     }
+    await w.nora.goto('/plan');
+    await expect(w.nora.getByTestId('plan.state')).toHaveText('Bestätigt');
+    await w.lukas.goto('/coachees');
+    await expect(noraRow(w.lukas).getByTestId('coach.row.state')).toHaveText('Bestätigt');
+    // Nobody was told that the plan is a draft again.
+    expect((await noticeTexts(w.lukas)).filter((t) => t.includes('wieder ein Entwurf')).length).toBe(drafts);
   });
 });

@@ -69,7 +69,7 @@ func TestSubmitPlan(t *testing.T) {
 		t.Fatalf("a submitted plan: %v", err)
 	}
 
-	// A change returns it to a draft and tells the coach; removing does the same from a confirmed plan.
+	// A change returns the submitted plan to a draft and tells the coach.
 	if err := enrol(mirjam, leo, history); err != nil {
 		t.Fatal(err)
 	}
@@ -79,13 +79,14 @@ func TestSubmitPlan(t *testing.T) {
 	if n := s.notices(coach, plans.KindPlanReopened); n != 1 {
 		t.Fatalf("the coach got %d reopen notices", n)
 	}
+	// A confirmed plan is binding: the guardian's removal is refused, nothing changes and the coach is not told.
 	s.exec(`UPDATE epoch_plans SET state = 'CONFIRMED' WHERE student_id = $1::uuid`, leo)
 	got, _ := s.svc.GetPlan(mirjam, &epochsv1.GetPlanRequest{StudentId: leo})
-	if _, err := s.svc.Withdraw(mirjam, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: got.Plan.Enrolments[0].Id}); err != nil {
-		t.Fatal(err)
+	if _, err := s.svc.Withdraw(mirjam, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: got.Plan.Enrolments[0].Id}); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), plans.ReasonPlanConfirmed) {
+		t.Fatalf("a removal from a confirmed plan: %v", err)
 	}
-	if got, _ := s.svc.GetPlan(mirjam, &epochsv1.GetPlanRequest{StudentId: leo}); got.Plan.State != epochsv1.PlanState_PLAN_STATE_DRAFT || s.notices(coach, plans.KindPlanReopened) != 2 {
-		t.Fatalf("a confirmed plan is a draft again: %v", got)
+	if after, _ := s.svc.GetPlan(mirjam, &epochsv1.GetPlanRequest{StudentId: leo}); after.Plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED || len(after.Plan.Enrolments) != len(got.Plan.Enrolments) || s.notices(coach, plans.KindPlanReopened) != 1 {
+		t.Fatalf("a confirmed plan stays as it is: %v", after)
 	}
 
 	// Nora has a login: her mother reads her plan and changes nothing.

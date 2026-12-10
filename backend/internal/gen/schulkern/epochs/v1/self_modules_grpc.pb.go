@@ -48,10 +48,12 @@ type SelfModuleServiceClient interface {
 	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned), PROPOSED, the coach is
 	// told. INVALID_ARGUMENT "title" for an empty or too long title, "goals" / "commitments" for more than
 	// 2000 characters, "workload" for a value other than 1, 1.5, 2 or 3 WS, "window" for a window that does not
-	// exist or is a fixed block.
+	// exist or is a fixed block. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian proposes for a
+	// plan the coach confirmed (slice 2D.6); the school admin on her behalf is not refused.
 	ProposeSelfModule(ctx context.Context, in *ProposeSelfModuleRequest, opts ...grpc.CallOption) (*ProposeSelfModuleResponse, error)
 	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED), the coach is told again.
-	// FAILED_PRECONDITION "not_revision" for a self module in another state.
+	// FAILED_PRECONDITION "not_revision" for a self module in another state and "plan_confirmed" for the student
+	// or a guardian when the coach confirmed the plan of its epoch.
 	ResubmitSelfModule(ctx context.Context, in *ResubmitSelfModuleRequest, opts ...grpc.CallOption) (*ResubmitSelfModuleResponse, error)
 	// Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
 	// required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
@@ -124,10 +126,12 @@ type SelfModuleServiceServer interface {
 	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned), PROPOSED, the coach is
 	// told. INVALID_ARGUMENT "title" for an empty or too long title, "goals" / "commitments" for more than
 	// 2000 characters, "workload" for a value other than 1, 1.5, 2 or 3 WS, "window" for a window that does not
-	// exist or is a fixed block.
+	// exist or is a fixed block. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian proposes for a
+	// plan the coach confirmed (slice 2D.6); the school admin on her behalf is not refused.
 	ProposeSelfModule(context.Context, *ProposeSelfModuleRequest) (*ProposeSelfModuleResponse, error)
 	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED), the coach is told again.
-	// FAILED_PRECONDITION "not_revision" for a self module in another state.
+	// FAILED_PRECONDITION "not_revision" for a self module in another state and "plan_confirmed" for the student
+	// or a guardian when the coach confirmed the plan of its epoch.
 	ResubmitSelfModule(context.Context, *ResubmitSelfModuleRequest) (*ResubmitSelfModuleResponse, error)
 	// Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
 	// required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
