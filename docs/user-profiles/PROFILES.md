@@ -167,6 +167,7 @@ Every change, decision, cancellation or override that affects other people write
 | A student's or guardian's change returns a submitted or confirmed plan to a draft | The coach |
 | Draw at window close; promotion from the waitlist | Family (result); the coach for a student left without a place and for a promotion |
 | Plan confirmed or sent back; target band changed | Family; the coach when the school admin did it |
+| Self module proposed or resubmitted by staff on a student's behalf | Family and coach |
 | Self module approved or sent back for revision | Family; the coach when the school admin decided |
 | Completion recorded or changed (also a second attempt or a late recording); coach's remark on a report saved | Family; the coach when a teacher recorded it |
 | Individual learning goals of a participant set, changed or reset | Family and the coach (never the person who made the change) |

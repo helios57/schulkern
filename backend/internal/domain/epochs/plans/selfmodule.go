@@ -183,15 +183,15 @@ func selfAsOffering(m *epochsv1.SelfModule) *epochsv1.Offering {
 func selfActor(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, requested string) (string, error) {
+}, now time.Time, p session.Principal, requested string) (id string, staff bool, err error) {
 	id, canAct, staff, err := studentFor(ctx, db, now, p, requested)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if !canAct || staff && !p.Roles.Has(authz.RoleSchoolAdmin) {
-		return "", status.Error(codes.PermissionDenied, "student")
+		return "", false, status.Error(codes.PermissionDenied, "student")
 	}
-	return id, nil
+	return id, staff, nil
 }
 
 // checkSelfFields validates a proposal's fields (the title, the texts, the weekly hours) and returns them
@@ -244,7 +244,7 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 	}
 	out := &epochsv1.ProposeSelfModuleResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ProposeSelfModule", out, func(tx pgx.Tx, now time.Time) error {
-		student, err := selfActor(ctx, tx, now, p, req.GetStudentId())
+		student, staff, err := selfActor(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -268,7 +268,7 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now).Scan(&id); err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, "", false); err != nil {
+		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, "", staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, id)
@@ -358,7 +358,7 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 		if err != nil {
 			return err
 		}
-		student, err := selfActor(ctx, tx, now, p, owner)
+		student, staff, err := selfActor(ctx, tx, now, p, owner)
 		if err != nil {
 			return err
 		}
@@ -380,7 +380,7 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 			WHERE self_module_id = $1::uuid`, req.GetId(), title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), now); err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, "", false); err != nil {
+		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, "", staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId())
@@ -454,7 +454,7 @@ func (c *SelfModuleService) DecideSelfModule(ctx context.Context, req *epochsv1.
 }
 
 // tell writes the notice of a change to a self module and sends the live event: a proposal or a revision
-// tells the coach; a decision tells the student's circle (herself, her guardians with custody or academic view,
+// tells the coach, and the whole circle when staff made it on the student's behalf; a decision tells the student's circle (herself, her guardians with custody or academic view,
 // her coach), never the actor. The office and the whole circle follow live.
 func (c *SelfModuleService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, id, kind, title string,
 	epoch int, comment string, circleToo bool) error {

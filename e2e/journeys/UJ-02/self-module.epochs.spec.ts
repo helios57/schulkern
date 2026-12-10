@@ -120,8 +120,10 @@ test.describe('UJ-02 a self module with the coach', () => {
     // The notices: the coach got one for the proposal and one for the resubmission, Norah and her mother one for
     // each decision of the coach.
     const coachNotes = await noticeTexts(lukas);
-    expect(coachNotes).toContain(`${NORA.name} schlägt das Selbstmodul «${TITLE}» vor.`);
-    expect(coachNotes).toContain(`${NORA.name} hat das Selbstmodul «${TITLE}» überarbeitet und neu eingereicht.`);
+    expect(coachNotes.filter((t) => t === `${NORA.name} schlägt das Selbstmodul «${TITLE}» vor.`)).toHaveLength(1);
+    expect(
+      coachNotes.filter((t) => t === `${NORA.name} hat das Selbstmodul «${TITLE}» überarbeitet und neu eingereicht.`),
+    ).toHaveLength(1);
     const revision = `Überarbeitung verlangt: ${NORA.firstName}, Selbstmodul «${TITLE}». «${COMMENT}»`;
     const approval = `Selbstmodul angenommen: ${NORA.firstName}, «${TITLE}».`;
     for (const page of [w.nora, w.mirjam!]) {

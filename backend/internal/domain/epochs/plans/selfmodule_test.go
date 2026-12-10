@@ -561,3 +561,26 @@ func TestSelfModule_clashWithAnotherSelfModule(t *testing.T) {
 		t.Fatalf("the other direction: %v", got.GetClashWith())
 	}
 }
+
+// A proposal or resubmission the school admin makes on a student's behalf tells the family and the coach; the
+// admin who made it is told nothing (PROFILES §3).
+func TestSelfModule_staffProposalTellsFamily(t *testing.T) {
+	w := newSelfWorld(t)
+	sm, err := w.propose(w.adminCtx, w.nora, fields("Kurzfilm", 20, 0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.notices(w.noraUser, plans.KindSelfProposed) != 1 || w.notices(w.mirjam, plans.KindSelfProposed) != 1 ||
+		w.notices(w.lukas, plans.KindSelfProposed) != 1 || w.notices(w.admin, plans.KindSelfProposed) != 0 {
+		t.Fatal("the family and the coach are told of the proposal")
+	}
+	if _, err := w.decide(w.lukasCtx, sm.Id, false, "Mehr."); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.self.ResubmitSelfModule(w.adminCtx, &epochsv1.ResubmitSelfModuleRequest{IdempotencyKey: key(), Id: sm.Id, Fields: fields("Kurzfilm", 20, 0, 0)}); err != nil {
+		t.Fatal(err)
+	}
+	if w.notices(w.noraUser, plans.KindSelfResubmitted) != 1 || w.notices(w.mirjam, plans.KindSelfResubmitted) != 1 || w.notices(w.lukas, plans.KindSelfResubmitted) != 1 {
+		t.Fatal("the family and the coach are told of the resubmission")
+	}
+}

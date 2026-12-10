@@ -6,7 +6,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestones 2D–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; open question 5). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1 built); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; open question 5). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Next slice** | 2D.2 ([§1a](#1a-lanes-and-merges)) |
