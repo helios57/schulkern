@@ -1,6 +1,6 @@
 # The test installation (ADR-25, CLAUDE.md rule 13). The session bumps the image tag + digest here for every build worth testing.
-# The hosting project fills in the placeholders (*.invalid, the registry) and sets the namespace;
-# host names, the registry and secrets never enter this repository.
+# The hosting project fills in the placeholders (*.invalid) and sets the namespace; host names and
+# secrets never enter this repository. The image is public on ghcr.io.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -11,7 +11,7 @@ components:
   - ../../components/demo-reset
 images:
   - name: schulkern
-    newName: registry-from-the-hosting-project.invalid/schulkern
+    newName: ghcr.io/helios57/schulkern
     newTag: "0000000"
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 patches:

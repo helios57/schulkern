@@ -3,8 +3,8 @@
 # pushes it to the GitHub container registry as ghcr.io/<owner>/schulkern:<version> and
 # :<version>-test, the strictly increasing version 0.1.<run number>; the build ID (WhoAmI `build`) is
 # that version plus the short commit. Each pushed digest gets a build provenance attestation. The
-# hosting side pulls the newest version and deploys it only when `gh attestation verify` shows that
-# this workflow signed it on refs/heads/main (a collaborator's branch can push to the package too,
+# hosting side deploys, by digest, the newest version whose digest passes `gh attestation verify`
+# for this workflow on refs/heads/main (a collaborator's branch can push to the package too,
 # but cannot produce that attestation); see ADR-25. It never commits and needs no secret: the run's
 # own token pushes.
 name: image
@@ -67,7 +67,7 @@ jobs:
           docker tag "schulkern:$version-test" "$IMAGE:$version-test"
           docker push "$IMAGE:$version-test"
           test_digest=$(docker image inspect "$IMAGE:$version-test" --format '{{index .RepoDigests 0}}')
-          docker logout ghcr.io > /dev/null 2>&1
+          for d in "${digest#*@}" "${test_digest#*@}"; do case "$d" in sha256:*) ;; *) echo "no digest"; exit 1 ;; esac; done
           echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"
           echo "test_digest=${test_digest#*@}" >> "$GITHUB_OUTPUT"
           {
