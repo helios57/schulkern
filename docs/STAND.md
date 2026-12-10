@@ -23,6 +23,8 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Regeln setzen, zum Beispiel Stufe oder Voraussetzung. Regeln warnen nur, sie blockieren nie.
 - Angebote für eine Epoche mit Zeit, Raum, Lehrpersonen und Platzzahl erstellen, freigeben und in die nächste Epoche kopieren.
 - Ein freigegebenes Angebot bleibt änderbar: Wird Zeit, Raum oder Lehrperson geändert, werden alle Eingeschriebenen, ihre Eltern und Coaches automatisch informiert.
+- Die Schulleitung sagt ein Angebot auch mit Eingeschriebenen ab oder teilt einzelne Schüler:innen in ein anderes Angebot um; alle Betroffenen werden informiert, ein bestätigter Plan bleibt bestätigt.
+- Wird die Platzzahl erhöht, rücken Wartende automatisch nach.
 - Die Schulleitung sieht den ganzen Katalog und kann Ausnahmen begründet freigeben.
 
 ### Epochen: Plan zusammenstellen (Schüler:innen, Eltern)
@@ -45,7 +47,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 In dieser Reihenfolge:
 
-1. **Änderungen während der Epoche:** Angebote mit Eingeschriebenen absagen, Schüler:innen umteilen, Nachrücken bei mehr Plätzen, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
+1. **Änderungen während der Epoche:** Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
 2. **Listen und Kalender:** Teilnehmerlisten, Kontrollblätter, Wochenpläne, Coach-Übersicht und Katalog als PDF drucken, Tagesblatt mit Blockzeiten und wer nicht da ist, Familienkalender auf dem Handy abonnieren, tägliche Zusammenfassung statt vieler einzelner Nachrichten, Modulkatalog importieren.
 3. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
 4. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
