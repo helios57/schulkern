@@ -845,14 +845,14 @@ export class OfferingEditPage {
 
   /**
    * *Angebot absagen* of an offering nobody holds, confirmed: it is cancelled and the page goes back to the modules.
-   * An answer with a warning, or with the offering still released, is no cancel (enrolments came in meanwhile): the
-   * page then shows what a cancel with enrolments needs.
+   * The server holds the cancel back when enrolments came in since the page opened (`onlyIfEmpty`): nothing is
+   * written, and the page shows what a cancel with enrolments needs.
    */
   protected async cancelOffering(): Promise<void> {
     const current = this.offering();
     if (!current) return;
     await this.run(async () => {
-      const answer = await this.api.cancelWith(this.key, current.id, {});
+      const answer = await this.api.cancelWith(this.key, current.id, { onlyIfEmpty: true });
       this.key = crypto.randomUUID();
       if (answer.warnings.length === 0 && answer.offering?.status === OfferingStatus.OFFERING_STATUS_CANCELLED) {
         await this.goBack();

@@ -199,6 +199,11 @@ func TestCancelOfferingWithEnrolments(t *testing.T) {
 		t.Fatalf("the plans changed their state: %v → %v", before, states())
 	}
 	s.toldOnce(toepfern, want, offerings.KindOfferingCancelledPlan, offerings.KindOfferingCancelled)
+	if s.count(`SELECT count(*) FROM notifications WHERE related_id = $1::uuid AND kind = $2 AND position('Zu wenige Anmeldungen.'::bytea in payload) = 0`,
+		toepfern, offerings.KindOfferingCancelled) != 0 || s.count(`SELECT count(*) FROM notifications WHERE related_id = $1::uuid AND kind = $2`,
+		toepfern, offerings.KindOfferingCancelled) == 0 {
+		t.Fatal("the teachers get the message too")
+	}
 	if s.count(notices+` AND user_id = $2::uuid`, toepfern, adminID) != 0 {
 		t.Fatal("the school admin told herself")
 	}
@@ -515,6 +520,60 @@ func TestRaisedMaximumPromotesFromTheAlternative(t *testing.T) {
 		}
 	}
 	s.toldOnce(z, want, plans.KindPromoted)
+}
+
+// UJ-17.S37 UJ-17.S41: the office moves a student out of the alternative the draw gave her; the place she holds at
+// the target is her alternative now, so a freed place of the offering she waits for takes her out of it, and she
+// is never confirmed in both.
+func TestMoveOfADrawAlternativeStaysTheAlternative(t *testing.T) {
+	s := newSite(t)
+	people := s.students(3)
+	admin := plans.NewAdminService(s.svc)
+	z := s.offer("Holzwerkstatt II", 2, 4, 4, 1, true)
+	y := s.offer("Töpfern", 2, 4, 4, 0, true)
+	target := s.offer("Zeichnen", 2, 4, 4, 0, true)
+	for _, u := range people {
+		if _, err := s.svc.Enrol(s.as(u), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: z, AlternativeOfferingId: y}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, closes := s.closes()
+	if err := s.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	var first string
+	best := int64(1 << 40)
+	for _, u := range people {
+		if st, pos := s.status(u, z); st == "WAITLISTED" && int64(pos) < best {
+			first, best = u, int64(pos)
+		}
+	}
+	if first == "" {
+		t.Fatal("nobody waitlisted")
+	}
+	if _, err := admin.MoveEnrolment(s.staff(authz.RoleSchoolAdmin), &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: y,
+		StudentId: s.studentOf(first), TargetOfferingId: target, Reason: "Wunsch"}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s.status(first, target); st != "CONFIRMED" {
+		t.Fatalf("not confirmed at the target: %s", st)
+	}
+	adminCtx := s.staff(authz.RoleSchoolAdmin)
+	f := s.fieldsOf(adminCtx, z)
+	f.MaxParticipants = 2
+	if _, err := s.off.UpdateOffering(adminCtx, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: z, Fields: f}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s.status(first, z); st != "CONFIRMED" {
+		t.Fatalf("not promoted: %s", st)
+	}
+	if st, _ := s.status(first, target); st != "CANCELLED" {
+		t.Fatalf("still confirmed in the moved-to alternative: %s", st)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE pl.student_id = $1::uuid AND en.status = 'CONFIRMED' AND en.offering_id = ANY($2::uuid[])`, s.studentOf(first), []string{z, y, target}); n != 1 {
+		t.Fatalf("%d places held, want 1", n)
+	}
 }
 
 func TestMoveAndCancelRenderers(t *testing.T) {

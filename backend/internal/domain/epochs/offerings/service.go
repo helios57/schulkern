@@ -1329,8 +1329,11 @@ func Renderers() map[string]notify.Renderer {
 			if key == i18n.NoticeTeacherAdded && v.Params.Before == SoleTeacher {
 				k = i18n.NoticeTeacherAddedSole
 			}
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
-				What: i18n.T(l, k, map[string]string{"module": v.Params.After}), Link: "/modules"}
+			what := i18n.T(l, k, map[string]string{"module": v.Params.After})
+			if key == i18n.NoticeOfferingCancelled && v.Params.Message != "" {
+				what += " «" + v.Params.Message + "»"
+			}
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil), What: what, Link: "/modules"}
 		}}
 	}
 	// The offerings someone else made for the reader: one text for one, another for several.

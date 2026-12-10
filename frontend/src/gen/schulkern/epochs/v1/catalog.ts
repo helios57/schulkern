@@ -295,6 +295,11 @@ export interface CancelOfferingRequest {
   message: string;
   /** Only the warnings: nothing is written. */
   preview: boolean;
+  /**
+   * Held back, whoever asks, when the offering holds enrolments: the answer counts them and nothing is written (the
+   * plain confirmation of an offering that held none when the page opened).
+   */
+  onlyIfEmpty: boolean;
 }
 
 export interface CancelOfferingResponse {
@@ -2791,7 +2796,7 @@ export const SaveWeekProgrammeResponse: MessageFns<SaveWeekProgrammeResponse> = 
 };
 
 function createBaseCancelOfferingRequest(): CancelOfferingRequest {
-  return { idempotencyKey: "", offeringId: "", overrideReason: "", message: "", preview: false };
+  return { idempotencyKey: "", offeringId: "", overrideReason: "", message: "", preview: false, onlyIfEmpty: false };
 }
 
 export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
@@ -2810,6 +2815,9 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
     }
     if (message.preview !== false) {
       writer.uint32(40).bool(message.preview);
+    }
+    if (message.onlyIfEmpty !== false) {
+      writer.uint32(48).bool(message.onlyIfEmpty);
     }
     return writer;
   },
@@ -2867,6 +2875,14 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
             message.preview = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.onlyIfEmpty = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2898,6 +2914,11 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
         : "",
       message: isSet(object.message) ? globalThis.String(object.message) : "",
       preview: isSet(object.preview) ? globalThis.Boolean(object.preview) : false,
+      onlyIfEmpty: isSet(object.onlyIfEmpty)
+        ? globalThis.Boolean(object.onlyIfEmpty)
+        : isSet(object.only_if_empty)
+        ? globalThis.Boolean(object.only_if_empty)
+        : false,
     };
   },
 
@@ -2918,6 +2939,9 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
     if (message.preview !== false) {
       obj.preview = message.preview;
     }
+    if (message.onlyIfEmpty !== false) {
+      obj.onlyIfEmpty = message.onlyIfEmpty;
+    }
     return obj;
   },
 
@@ -2931,6 +2955,7 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
     message.overrideReason = object.overrideReason ?? "";
     message.message = object.message ?? "";
     message.preview = object.preview ?? false;
+    message.onlyIfEmpty = object.onlyIfEmpty ?? false;
     return message;
   },
 };

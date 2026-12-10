@@ -119,6 +119,17 @@ func TestOfferings_cancelWithEnrolments(t *testing.T) {
 		t.Fatalf("the preview: %v %v", pre, err)
 	}
 
+	// The plain confirmation of an offering that held none: held back with the count, for the teacher as well.
+	for _, ctx := range []context.Context{admin, s.as(ruthID)} {
+		held, err := s.svc.CancelOffering(ctx, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: toepfern, OnlyIfEmpty: true})
+		if err != nil || held.Enrolments != 3 || held.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
+			t.Fatalf("only if empty: %v %v", held, err)
+		}
+	}
+	if s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, toepfern) != 3 {
+		t.Fatal("only if empty cancelled something")
+	}
+
 	// A failure in the middle rolls everything back.
 	for _, plant := range []struct{ table, op string }{{"enrolments", "UPDATE"}, {"notifications", "INSERT"}, {"admin_audit_log", "INSERT"}} {
 		unplant := s.plant(plant.table, plant.op, "")
@@ -190,7 +201,7 @@ func TestOfferings_cancelWithEnrolments(t *testing.T) {
 		t.Fatal("the override audit row")
 	}
 	// An offering nobody holds is cancelled by its teacher without a warning, also in a running epoch.
-	if got, err := cancel(s.as(ruthID), empty, "", "", false); err != nil || got.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_CANCELLED || len(got.Warnings) != 0 {
+	if got, err := s.svc.CancelOffering(s.as(ruthID), &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: empty, OnlyIfEmpty: true}); err != nil || got.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_CANCELLED || len(got.Warnings) != 0 {
 		t.Fatalf("an empty offering: %v %v", got, err)
 	}
 }

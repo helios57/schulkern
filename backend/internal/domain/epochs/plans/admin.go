@@ -229,7 +229,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		                 JOIN module_offerings ao ON ao.offering_id = mv.offering_id JOIN modules am ON am.module_id = ao.module_id
 		                 WHERE mv.plan_id = en.plan_id AND mv.draw_run_id = en.draw_run_id AND mv.offering_id <> en.offering_id
 		                   AND mv.status = 'CONFIRMED' ORDER BY mv.created_at, mv.enrolment_id LIMIT 1), ''),
-		       en.draw_run_id IS NOT NULL AND en.draw_run_id = (SELECT d.draw_run_id FROM draw_runs d WHERE d.offering_id = en.offering_id)
+		       coalesce(en.draw_run_id = (SELECT d.draw_run_id FROM draw_runs d WHERE d.offering_id = en.offering_id), false)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
@@ -310,8 +310,8 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	if err != nil {
 		return nil, err
 	}
-	// Where a participant can be moved (slice 2D.3): only a released offering has participants to move.
-	if o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
+	// Where a participant can be moved (slice 2D.3): the school admin moves, and only a released offering has participants to move.
+	if out.CanAct && o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
 		out.MoveTargets, err = moveTargets(ctx, db, offeringID)
 	}
 	return out, err

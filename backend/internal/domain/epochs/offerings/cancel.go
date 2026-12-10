@@ -65,6 +65,13 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 		if err != nil {
 			return err
 		}
+		// The plain confirmation of an offering nobody held when the page opened: enrolments that came in since
+		// hold it back and are counted, for everyone who asks.
+		if req.GetOnlyIfEmpty() && enrolled > 0 {
+			out.Enrolments = int32(enrolled)
+			out.Offering = r.offering
+			return errHeld
+		}
 		// An offering with enrolments is the school admin's to cancel (a teacher asks her, UJ-14.E4).
 		if enrolled > 0 && !p.Roles.Has(authz.RoleSchoolAdmin) {
 			return status.Error(codes.PermissionDenied, "has_enrolments")
@@ -161,7 +168,7 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 			continue
 		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindOfferingCancelled, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: o.Id,
-			Params: notify.Params{After: o.ModuleTitle}}, t); err != nil {
+			Params: notify.Params{After: o.ModuleTitle, Message: message}}, t); err != nil {
 			return err
 		}
 	}

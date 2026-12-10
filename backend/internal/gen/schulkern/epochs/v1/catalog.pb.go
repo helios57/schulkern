@@ -1507,7 +1507,10 @@ type CancelOfferingRequest struct {
 	// The optional message to the people told, at most 200 characters.
 	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
 	// Only the warnings: nothing is written.
-	Preview       bool `protobuf:"varint,5,opt,name=preview,proto3" json:"preview,omitempty"`
+	Preview bool `protobuf:"varint,5,opt,name=preview,proto3" json:"preview,omitempty"`
+	// Held back, whoever asks, when the offering holds enrolments: the answer counts them and nothing is written (the
+	// plain confirmation of an offering that held none when the page opened).
+	OnlyIfEmpty   bool `protobuf:"varint,6,opt,name=only_if_empty,json=onlyIfEmpty,proto3" json:"only_if_empty,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1573,6 +1576,13 @@ func (x *CancelOfferingRequest) GetMessage() string {
 func (x *CancelOfferingRequest) GetPreview() bool {
 	if x != nil {
 		return x.Preview
+	}
+	return false
+}
+
+func (x *CancelOfferingRequest) GetOnlyIfEmpty() bool {
+	if x != nil {
+		return x.OnlyIfEmpty
 	}
 	return false
 }
@@ -2272,14 +2282,15 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"week_start\x18\x01 \x01(\tR\tweekStart\x124\n" +
 	"\x05texts\x18\x02 \x01(\v2\x1e.schulkern.epochs.v1.WeekTextsR\x05texts\"U\n" +
 	"\x19SaveWeekProgrammeResponse\x128\n" +
-	"\x05weeks\x18\x01 \x03(\v2\".schulkern.epochs.v1.ProgrammeWeekR\x05weeks\"\xbe\x01\n" +
+	"\x05weeks\x18\x01 \x03(\v2\".schulkern.epochs.v1.ProgrammeWeekR\x05weeks\"\xe2\x01\n" +
 	"\x15CancelOfferingRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
 	"offeringId\x12'\n" +
 	"\x0foverride_reason\x18\x03 \x01(\tR\x0eoverrideReason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x18\n" +
-	"\apreview\x18\x05 \x01(\bR\apreview\"\x8f\x01\n" +
+	"\apreview\x18\x05 \x01(\bR\apreview\x12\"\n" +
+	"\ronly_if_empty\x18\x06 \x01(\bR\vonlyIfEmpty\"\x8f\x01\n" +
 	"\x16CancelOfferingResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12\x1a\n" +
 	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1e\n" +

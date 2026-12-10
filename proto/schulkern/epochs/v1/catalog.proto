@@ -290,6 +290,9 @@ message CancelOfferingRequest {
   string message = 4;
   // Only the warnings: nothing is written.
   bool preview = 5;
+  // Held back, whoever asks, when the offering holds enrolments: the answer counts them and nothing is written (the
+  // plain confirmation of an offering that held none when the page opened).
+  bool only_if_empty = 6;
 }
 
 message CancelOfferingResponse {

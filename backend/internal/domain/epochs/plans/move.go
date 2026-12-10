@@ -130,6 +130,23 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 		if state != "" && state != Cancelled && state != Rejected {
 			return status.Error(codes.AlreadyExists, "enrolled")
 		}
+		// A place the draw gave her as the alternative of a waitlisted offering stays that alternative at the target:
+		// the waitlist row points to it and it carries the same draw run, so a promotion leaves it as it would the original.
+		var run string
+		if err := tx.QueryRow(ctx, `SELECT coalesce(draw_run_id::text, '') FROM enrolments WHERE enrolment_id = $1::uuid`, enrolment).Scan(&run); err != nil {
+			return err
+		}
+		if run != "" {
+			moved, err := tx.Exec(ctx, `
+				UPDATE enrolments SET alternative_offering_id = $3::uuid, updated_at = $4, row_version = row_version + 1
+				WHERE plan_id = $1::uuid AND status = 'WAITLISTED' AND alternative_offering_id = $2::uuid`, planID, source, target, now)
+			if err != nil {
+				return err
+			}
+			if moved.RowsAffected() == 0 {
+				run = ""
+			}
+		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'MOVED', updated_at = $2,
 			       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, enrolment, now); err != nil {
@@ -160,15 +177,15 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 		}
 		if existing == "" {
 			_, err = tx.Exec(ctx, `
-				INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, created_at, updated_at)
-				VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $5)`, planID, target, warnings, p.UserID, now)
+				INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, created_at, updated_at, draw_run_id)
+				VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $5, NULLIF($6, '')::uuid)`, planID, target, warnings, p.UserID, now, run)
 		} else {
 			_, err = tx.Exec(ctx, `
 				UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
-				       draw_position = NULL, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
+				       draw_position = NULL, draw_run_id = NULLIF($5, '')::uuid, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 				       decision_comment = NULL, override_reason = NULL, override_by = NULL, override_at = NULL,
 				       entered_by = $3::uuid, updated_at = $4, row_version = row_version + 1
-				WHERE enrolment_id = $1::uuid`, existing, warnings, p.UserID, now)
+				WHERE enrolment_id = $1::uuid`, existing, warnings, p.UserID, now, run)
 		}
 		if err != nil {
 			return err

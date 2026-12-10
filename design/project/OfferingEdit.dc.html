@@ -356,6 +356,18 @@ a{color:inherit}
                   <li>Die Lernenden, ihre Eltern, ihre Coaches und Lukas Meier werden informiert (Portal und neutrale E-Mail).</li>
                   <li>Das Angebot bleibt als «Abgesagt» sichtbar.</li>
                 </ul>
+                <div class="sk-vstack sk-vstack--tight">
+                  <div class="sk-strong">Die Epoche läuft bereits.</div>
+                  <div class="sk-sm">Absagen geht trotzdem, mit einer Begründung im Protokoll.</div>
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="oe-oreason">Begründung</label>
+                  <input class="sk-input" id="oe-oreason" type="text" autocomplete="off" maxlength="500">
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="oe-omsg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
+                  <input class="sk-input" id="oe-omsg" type="text" autocomplete="off" maxlength="200">
+                </div>
                 <div class="sk-actions">
                   <button type="button" class="sk-btn sk-btn--danger">Ja, absagen</button>
                   <button type="button" class="sk-btn">Nicht absagen</button>
@@ -364,7 +376,7 @@ a{color:inherit}
             </sc-if>
             <sc-if value="{{teacherCancel}}" hint-placeholder-val="{{ true }}">
             <sc-if value="{{cancelClosed}}" hint-placeholder-val="{{ true }}">
-              <p class="sk-sm sk-muted" style="margin: 0">Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die 11 Lernenden um und informiert alle. Hier wird die Anfrage gestellt.</p>
+              <p class="sk-sm sk-muted" style="margin: 0">Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die 11 Lernenden um und informiert alle.</p>
               <div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger" onClick="{{openCancel}}">Absage anfragen</button></div>
             </sc-if>
             <sc-if value="{{cancelOpen}}" hint-placeholder-val="{{ false }}">

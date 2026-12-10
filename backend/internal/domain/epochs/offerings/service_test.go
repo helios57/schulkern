@@ -600,6 +600,12 @@ func TestOfferings_renderers(t *testing.T) {
 			t.Errorf("%s: %+v", kind, got)
 		}
 	}
+	// The office's message reaches the teachers too.
+	got := r[offerings.KindOfferingCancelled].Render(i18n.DeCH, notify.View{Kind: offerings.KindOfferingCancelled,
+		Params: notify.Params{After: "Holzwerkstatt I", Message: "Zu wenige Anmeldungen."}})
+	if got.What != "Das Angebot «Holzwerkstatt I» ist abgesagt. «Zu wenige Anmeldungen.»" {
+		t.Errorf("with a message: %q", got.What)
+	}
 }
 
 // plant makes every op on table (with a WHEN condition, or "") fail until the returned func runs.

@@ -258,7 +258,7 @@ export class ModulesApi {
   cancelWith(
     idempotencyKey: string,
     offeringId: string,
-    options: { overrideReason?: string; message?: string; preview?: boolean },
+    options: { overrideReason?: string; message?: string; preview?: boolean; onlyIfEmpty?: boolean },
   ): Promise<CancelOfferingResponse> {
     return firstValueFrom(
       this.transport.request(this.catalog, this.catalog.methods.cancelOffering, {
@@ -267,6 +267,7 @@ export class ModulesApi {
         overrideReason: options.overrideReason ?? '',
         message: options.message ?? '',
         preview: options.preview ?? false,
+        onlyIfEmpty: options.onlyIfEmpty ?? false,
       }),
     );
   }

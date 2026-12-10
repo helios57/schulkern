@@ -35,6 +35,17 @@ const mails = async (mail: Mail, email: string, topic: string) =>
 const neutral = async (mail: Mail, email: string) =>
   (await mail.to(email)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
 
+/** The first guardian with an account of a student. */
+const guardianOf = (name: string) =>
+  seed.roster.guardians.find((g) => g.status === 'ACTIVE' && g.children.split(', ').includes(name))!;
+
+/** The email address of a coach (Lukas Meier is a persona, the others are staff of the roster). */
+const coachEmail = (name: string) => (name === 'Lukas Meier' ? seed.people.lukas.email : staff(name).email);
+
+/** The student's own address (if she has an account), her first guardian and her coach. */
+const familyEmails = (s: { name: string; email: string; coach: string }) =>
+  [s.email, guardianOf(s.name)?.email, coachEmail(s.coach)].filter((e): e is string => !!e);
+
 /** Töpfern (Tue W4, Ruth Ammann, at least 6) and Theater in the same window; Elin, Lara and Ben hold Töpfern. */
 async function toepfernWithThree(page: Page, server: Parameters<typeof withRpc>[1]): Promise<string> {
   let toepfern = '';
@@ -148,7 +159,10 @@ test.describe('UJ-17 cancel and move', () => {
     await page.goto('/notifications');
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'abgesagt' })).toHaveCount(0);
     await server.quiesce();
-    for (const email of [ELIN.email, STEFAN.email, seed.people.lukas.email]) {
+    // Each of the three students, a guardian and the coach of each have the neutral email once.
+    const family = new Set([ELIN, LARA, BEN].flatMap(familyEmails));
+    for (const email of [ELIN.email, STEFAN.email, seed.people.lukas.email]) family.add(email);
+    for (const email of family) {
       expect(await mails(mail, email, 'Plan geändert'), email).toHaveLength(1);
     }
     expect(await neutral(mail, staff('Ruth Ammann').email)).toHaveLength(ruthBefore + 1);
@@ -352,8 +366,6 @@ test.describe('UJ-17 cancel and move', () => {
 
     // Those told besides the student: her first guardian with an account, her coach, Simon Hunziker (Robotik-Labor)
     // and Ruth Ammann (Töpfern, the alternative left, as in UJ-17.S41), each with a page signed in before the change.
-    const guardianOf = (name: string) =>
-      seed.roster.guardians.find((g) => g.status === 'ACTIVE' && g.children.split(', ').includes(name))!;
     const family = new Map<string, Page>();
     const coaches = new Map<string, Page>();
     for (const a of [first!, second!]) {
@@ -374,7 +386,16 @@ test.describe('UJ-17 cancel and move', () => {
       useSession(page, 'karin'),
     ]);
     await server.quiesce();
-    const simonBefore = (await mails(mail, simonEmail(), 'Ergebnis der Ziehung')).length;
+    // Whoever is told of a promotion also has its neutral email: the student, her guardian, her coach and the two teachers.
+    const expected = new Map<string, number>();
+    for (const a of [first!, second!]) {
+      for (const email of new Set([...familyEmails(a.student), simonEmail(), staff('Ruth Ammann').email])) {
+        expected.set(email, (expected.get(email) ?? 0) + 1);
+      }
+    }
+    const topic = 'Ergebnis der Ziehung';
+    const before = new Map<string, number>();
+    for (const email of expected.keys()) before.set(email, (await mails(mail, email, topic)).length);
 
     // The school admin raises the maximum; no reason is asked.
     await page.goto(`/modules/offerings/${robotik}`);
@@ -433,7 +454,8 @@ test.describe('UJ-17 cancel and move', () => {
     await page.goto('/notifications');
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
     await server.quiesce();
-    // The teacher Simon Hunziker gets the neutral email of each promotion.
-    expect(await mails(mail, simonEmail(), 'Ergebnis der Ziehung')).toHaveLength(simonBefore + 2);
+    for (const [email, n] of expected) {
+      expect(await mails(mail, email, topic), email).toHaveLength(before.get(email)! + n);
+    }
   });
 });
