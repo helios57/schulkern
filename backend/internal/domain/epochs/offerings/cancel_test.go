@@ -90,6 +90,8 @@ func TestOfferings_cancelWithEnrolments(t *testing.T) {
 	for _, st := range students[3:] {
 		s.enrol(st, epoch2, later, "CONFIRMED")
 	}
+	// The plans are confirmed and binding for the families: the office's cancel leaves them confirmed.
+	s.exec(`UPDATE epoch_plans SET state = 'CONFIRMED' WHERE epoch_id = $1::uuid`, epoch2)
 	// Ruth Ammann, the teacher, also coaches the first student: she gets the family's notice only.
 	s.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, students[0], ruthID)
 	cancel := func(ctx context.Context, offering, reason, message string, preview bool) (*epochsv1.CancelOfferingResponse, error) {
@@ -143,6 +145,9 @@ func TestOfferings_cancelWithEnrolments(t *testing.T) {
 	}
 	if s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND cancel_reason = 'OFFERING_CANCELLED'`, toepfern) != 3 {
 		t.Fatal("the enrolments")
+	}
+	if s.count(`SELECT count(*) FROM epoch_plans WHERE epoch_id = $1::uuid AND state <> 'CONFIRMED'`, epoch2) != 0 {
+		t.Fatal("a confirmed plan changed its state")
 	}
 	var told []string
 	rows, err := s.pool.Query(context.Background(), `SELECT user_id::text, count(*)::integer FROM notifications WHERE related_id = $1::uuid GROUP BY 1 ORDER BY 1`, toepfern)
@@ -202,6 +207,7 @@ func TestOfferings_raisedMaximumPromotes(t *testing.T) {
 	s.enrol(students[0], epoch2, offering, "CONFIRMED")
 	s.enrol(students[1], epoch2, offering, "WAITLISTED")
 	s.enrol(students[2], epoch2, offering, "WAITLISTED")
+	s.exec(`UPDATE epoch_plans SET state = 'CONFIRMED' WHERE epoch_id = $1::uuid`, epoch2)
 	s.exec(`UPDATE enrolments SET draw_position = CASE WHEN plan_id = (SELECT plan_id FROM epoch_plans WHERE student_id = $2::uuid) THEN 2 ELSE 3 END
 		WHERE offering_id = $1::uuid AND status = 'WAITLISTED'`, offering, students[1])
 	// The window has closed with no request left: the places are settled.
@@ -232,5 +238,8 @@ func TestOfferings_raisedMaximumPromotes(t *testing.T) {
 	update(0)
 	if status(students[2]) != "CONFIRMED" {
 		t.Fatal("without a maximum the waitlist has a place")
+	}
+	if s.count(`SELECT count(*) FROM epoch_plans WHERE epoch_id = $1::uuid AND state <> 'CONFIRMED'`, epoch2) != 0 {
+		t.Fatal("a promotion changed the state of a confirmed plan")
 	}
 }

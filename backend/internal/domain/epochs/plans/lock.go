@@ -2,39 +2,15 @@ package plans
 
 import (
 	"context"
-	"errors"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Lock order of every command that changes a student's enrolments (DATA-MODEL §4, "Locks"): the
 // student's plan row first, then the offerings involved in offering_id order, then the enrolment rows.
 // Only a promotion locks a further offering later in the same transaction; a deadlock this leaves is
-// resolved by retrying the whole transaction (retried).
-
-// retries is how often a command's transaction runs again after a deadlock or a serialization failure.
-const retries = 3
-
-// retryable tells whether PostgreSQL aborted the transaction to break a lock cycle (40P01) or a
-// serialization conflict (40001): running it again from the start is safe.
-func retryable(err error) bool {
-	var pg *pgconn.PgError
-	return errors.As(err, &pg) && (pg.Code == "40P01" || pg.Code == "40001")
-}
-
-// retried runs a transaction and runs it again, without waiting, while PostgreSQL aborts it for a deadlock
-// or a serialization failure, at most retries more times. The abort itself releases the locks of the cycle.
-func retried(run func() error) error {
-	for attempt := 0; ; attempt++ {
-		err := run()
-		if attempt < retries && retryable(err) {
-			continue
-		}
-		return err
-	}
-}
+// resolved by retrying the whole transaction (catalog.Retried).
 
 // lockOfferings locks the offerings in offering_id order (empty IDs are left out).
 func lockOfferings(ctx context.Context, tx pgx.Tx, ids ...string) error {
@@ -56,5 +32,19 @@ func lockForEnrolment(ctx context.Context, tx pgx.Tx, enrolment, student string)
 	_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = (
 		SELECT en.offering_id FROM enrolments en JOIN epoch_plans p ON p.plan_id = en.plan_id
 		WHERE en.enrolment_id = $1::uuid AND p.student_id = $2::uuid) FOR UPDATE`, enrolment, student)
+	return err
+}
+
+// LockPlans locks the plan rows of an offering's enrolments in plan_id order, before the caller locks the
+// offering itself (offerings.Places): the lock order of *Locks* for a command of the offering that rewrites
+// enrolments of many plans. onlyWaitlisted leaves out every plan without a waitlisted enrolment there (a
+// promotion); otherwise every pending, requested, confirmed or waitlisted enrolment counts (a cancel). An
+// unknown offering locks nothing.
+func (s *Service) LockPlans(ctx context.Context, tx pgx.Tx, offeringID string, onlyWaitlisted bool) error {
+	_, err := tx.Exec(ctx, `
+		SELECT 1 FROM epoch_plans WHERE plan_id IN (
+			SELECT plan_id FROM enrolments WHERE offering_id = $1::uuid
+			  AND CASE WHEN $2 THEN status = 'WAITLISTED' ELSE status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED') END)
+		ORDER BY plan_id FOR UPDATE`, offeringID, onlyWaitlisted)
 	return err
 }

@@ -84,6 +84,15 @@ test.describe('UJ-17 cancel and move', () => {
     await server.quiesce();
     const ruthBefore = (await neutral(mail, staff('Ruth Ammann').email)).length;
 
+    // Ruth Ammann teaches Töpfern, which has enrolments: her form offers no cancel, the school management does it.
+    await page.goto(`/modules/offerings/${toepfern}`);
+    await ruth.goto((await page.getByTestId('offeringDetail.edit').getAttribute('href'))!);
+    await ruth.getByTestId('offeringEdit.reopen').click();
+    await expect(ruth.getByTestId('offeringEdit.cancelOffering.office')).toHaveText(
+      'Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die Lernenden um und informiert alle.',
+    );
+    await expect(ruth.getByTestId('offeringEdit.cancelOffering.open')).toHaveCount(0);
+
     // The enrolments list Töpfern below its minimum; the confirmation lists the consequences.
     await page.goto('/modules/enrolments');
     const card = page
@@ -161,6 +170,18 @@ test.describe('UJ-17 cancel and move', () => {
     const elin = await newPage();
     await Promise.all([signInByLink(elin, server, mail, ELIN.email), useSession(page, 'karin')]);
 
+    // The form of the offering holds the same panel for the school admin: the warning, and no cancel without a reason.
+    await page.goto(`/modules/offerings/${toepfern}`);
+    await page.getByTestId('offeringDetail.edit').click();
+    await page.getByTestId('offeringEdit.reopen').click();
+    const section = page.getByTestId('offeringEdit.cancelOffering');
+    await section.getByTestId('cancel.open').click();
+    await expect(section.getByTestId('cancel.started')).toContainText('Die Epoche läuft bereits.');
+    await section.getByTestId('cancel.confirm').click();
+    await expect(section.getByTestId('cancel.reasonMissing')).toHaveText('Ohne Begründung wird nicht abgesagt.');
+    await expect(page.getByTestId('offeringEdit.cancelOffering.open')).toHaveCount(0);
+    await shot('UJ-17.E18', 'OfferingEdit');
+
     await page.goto(`/modules/offerings/${toepfern}`);
     await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(3);
     await page.getByTestId('cancel.open').click();
@@ -202,11 +223,12 @@ test.describe('UJ-17 cancel and move', () => {
   }) => {
     await server.clock.set(JOURNEY_DAY);
     await server.quiesce();
-    const [nora, mirjam, lukas] = await Promise.all([newPage(), newPage(), newPage()]);
+    const [nora, mirjam, lukas, petra] = await Promise.all([newPage(), newPage(), newPage(), newPage()]);
     await Promise.all([
       useSession(page, 'karin'),
       useSession(lukas, 'lukas'),
       signInByLink(mirjam, server, mail, seed.people.mirjam.email),
+      signIn(petra, server, mail, staff('Petra Lang').email),
     ]);
     await noraAccepts(page, nora, server, mail);
     // G1 (Tue W2, Lukas Meier) and G2 (Tue W3, Petra Lang, at most 8); Zeichnen in G1's window; Französisch on
@@ -278,6 +300,7 @@ test.describe('UJ-17 cancel and move', () => {
     expect(await notices(nora, 'verschoben')).toEqual([`Du bist ${moved}`]);
     expect(await notices(mirjam, 'verschoben')).toEqual([`${NORA.firstName} ist ${moved}`]);
     expect(await notices(lukas, 'verschoben')).toEqual([`${NORA.name} ist ${moved}`]);
+    expect(await notices(petra, 'verschoben')).toEqual([`${NORA.name} ist ${moved}`]);
     await page.goto('/notifications');
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'verschoben' })).toHaveCount(0);
     await server.quiesce();
@@ -296,14 +319,25 @@ test.describe('UJ-17 cancel and move', () => {
     await expect(rows.getByTestId('audit.reason')).toHaveText('Empfehlung des Coachs');
   });
 
-  test('Robotik-Labor after the draw gets 10 places instead of 8: the first two on the waitlist move up and are told, nobody else @UJ-17.E43', async ({
+  test('Robotik-Labor after the draw gets 10 places instead of 8: the first two on the waitlist move up, leave Töpfern and are told with their family, coach and teachers, nobody else @UJ-17.E43', async ({
     page,
     server,
     mail,
     newPage,
     shot,
   }) => {
-    const { world, asked } = await askedForRobotik(page, newPage, server, mail);
+    // Everybody names Töpfern (Tue W4, Ruth Ammann, no maximum) as the alternative; the draw puts the three who
+    // wait for Robotik-Labor into it.
+    let toepfern = '';
+    const { world, asked } = await askedForRobotik(page, newPage, server, mail, async (admin, w) => {
+      toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
+        epochId: w.epoch,
+        weekday: 2,
+        firstWindow: 4,
+        lastWindow: 4,
+      });
+      return toepfern;
+    });
     await windowCloses(server);
     const robotik = world.offerings['robotik']!;
     await page.goto(`/modules/offerings/${robotik}`);
@@ -311,11 +345,39 @@ test.describe('UJ-17 cancel and move', () => {
     const names = (await page.getByTestId('offeringDetail.waitlist.name').allInnerTexts()).map((n) => n.trim());
     expect(names).toHaveLength(3);
     const [first, second, third] = names.map((n) => asked.find((a) => a.student.name === n)!);
+    for (const a of [first!, second!, third!]) {
+      await a.page.goto('/plan');
+      await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
+    }
 
+    // Those told besides the student: her first guardian with an account, her coach, Simon Hunziker (Robotik-Labor)
+    // and Ruth Ammann (Töpfern, the alternative left, as in UJ-17.S41), each with a page signed in before the change.
+    const guardianOf = (name: string) =>
+      seed.roster.guardians.find((g) => g.status === 'ACTIVE' && g.children.split(', ').includes(name))!;
+    const family = new Map<string, Page>();
+    const coaches = new Map<string, Page>();
+    for (const a of [first!, second!]) {
+      const guardian = await newPage();
+      await signInByLink(guardian, server, mail, guardianOf(a.student.name).email);
+      family.set(a.student.name, guardian);
+      if (!coaches.has(a.student.coach)) {
+        const coach = await newPage();
+        if (a.student.coach === 'Lukas Meier') await useSession(coach, 'lukas');
+        else await signIn(coach, server, mail, staff(a.student.coach).email);
+        coaches.set(a.student.coach, coach);
+      }
+    }
+    const [simon, ruth] = await Promise.all([newPage(), newPage()]);
+    await Promise.all([
+      signIn(simon, server, mail, simonEmail()),
+      signIn(ruth, server, mail, staff('Ruth Ammann').email),
+      useSession(page, 'karin'),
+    ]);
     await server.quiesce();
     const simonBefore = (await mails(mail, simonEmail(), 'Ergebnis der Ziehung')).length;
 
     // The school admin raises the maximum; no reason is asked.
+    await page.goto(`/modules/offerings/${robotik}`);
     await page.getByTestId('offeringDetail.edit').click();
     await page.getByTestId('offeringEdit.reopen').click();
     await page.getByTestId('offeringEdit.max').fill('10');
@@ -336,9 +398,36 @@ test.describe('UJ-17 cancel and move', () => {
     ).toHaveCount(1);
     await shot('UJ-17.E43', 'OfferingDetail');
 
-    // Each promoted student has the notice of a promotion; the third none; Karin none.
-    const promoted = 'Du bist von der Warteliste in «Robotik-Labor» nachgerückt.';
-    for (const a of [first!, second!]) expect(await notices(a.page, 'nachgerückt'), a.student.name).toEqual([promoted]);
+    // They left Töpfern, the alternative the draw gave them; the third is still in it, as she waits in Robotik-Labor.
+    for (const a of [first!, second!]) {
+      await a.page.goto('/plan');
+      await expect(planOption(a.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
+      await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'false');
+    }
+    await third!.page.goto('/plan');
+    await expect(planOption(third!.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
+    await expect(planOption(third!.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText(
+      'Warteliste',
+    );
+
+    // Each promoted student, her family, her coach and the teachers have the notice of a promotion, once each.
+    const moved = (who: string) => `${who} ist von der Warteliste in «Robotik-Labor» nachgerückt.`;
+    for (const a of [first!, second!]) {
+      expect(await notices(a.page, 'nachgerückt'), a.student.name).toEqual([
+        'Du bist von der Warteliste in «Robotik-Labor» nachgerückt.',
+      ]);
+      expect(await notices(family.get(a.student.name)!, 'nachgerückt'), a.student.name).toEqual([
+        moved(a.student.firstName),
+      ]);
+    }
+    for (const [coach, coachPage] of coaches) {
+      const mine = [first!, second!].filter((a) => a.student.coach === coach).map((a) => moved(a.student.name));
+      expect((await notices(coachPage, 'nachgerückt')).sort(), coach).toEqual(mine.sort());
+    }
+    const both = [first!, second!].map((a) => moved(a.student.name)).sort();
+    expect((await notices(simon, 'nachgerückt')).sort()).toEqual(both);
+    expect((await notices(ruth, 'nachgerückt')).sort()).toEqual(both);
+    // The third student and Karin, who raised it, are told nothing.
     await third!.page.goto('/notifications');
     await expect(third!.page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
     await page.goto('/notifications');

@@ -166,6 +166,7 @@
   "offer.releaseAnyway": "Release anyway",
   "offer.cancelOffering": "Cancel the offering",
   "offer.cancelOffering.help": "Without enrolments you cancel it yourself. Whoever teaches it with you is informed.",
+  "offer.cancelOffering.office": "With enrolments the school management cancels it: it rearranges the students and informs everyone.",
   "offer.cancelOffering.confirmText": "Really cancel? This cannot be undone.",
   "offer.cancelOffering.confirm": "Confirm the cancellation",
   "form.about": "More about the module",

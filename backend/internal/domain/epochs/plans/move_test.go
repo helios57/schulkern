@@ -94,6 +94,23 @@ func (s *site) toldOnce(related string, people []string, kinds ...string) {
 	}
 }
 
+// confirmPlan submits the plan of a student's account and lets her coach confirm it: a confirmed plan is binding
+// for the student and her guardians (owner, 2026-12-10), but staff still change it, and it stays confirmed.
+func (s *site) confirmPlan(user string) {
+	s.t.Helper()
+	coach := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM students st JOIN student_enrollments se USING (student_id)
+		JOIN classes c USING (class_id) WHERE st.user_id = $1::uuid`, user)
+	if _, err := s.svc.SubmitPlan(s.as(user), &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {
+		s.t.Fatal(err)
+	}
+	if _, err := plans.NewCoachService(s.svc).ConfirmPlan(s.as(coach), &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: s.studentOf(user), OverrideReason: "besprochen"}); err != nil {
+		s.t.Fatal(err)
+	}
+	if got := s.id(`SELECT state FROM epoch_plans WHERE student_id = $1::uuid`, s.studentOf(user)); got != "CONFIRMED" {
+		s.t.Fatalf("the plan is %s", got)
+	}
+}
+
 // fieldsOf are the fields of an offering as the form sends them back.
 func (s *site) fieldsOf(ctx context.Context, offering string) *epochsv1.OfferingFields {
 	s.t.Helper()
@@ -121,6 +138,10 @@ func TestCancelOfferingWithEnrolments(t *testing.T) {
 		if _, err := s.enrol(s.as(u), zeichnen, ""); err != nil {
 			t.Fatal(err)
 		}
+	}
+	// Every plan is confirmed and binding: the cancel is the office's, and the plans stay confirmed.
+	for _, u := range people {
+		s.confirmPlan(u)
 	}
 	cancel := func(ctx context.Context, offering, reason, message string, preview bool) (*epochsv1.CancelOfferingResponse, error) {
 		return s.off.CancelOffering(ctx, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: offering,
@@ -174,7 +195,7 @@ func TestCancelOfferingWithEnrolments(t *testing.T) {
 	if s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CANCELLED' AND cancel_reason = 'OFFERING_CANCELLED'`, toepfern) != 3 {
 		t.Fatal("the enrolments are not cancelled")
 	}
-	if !slices.Equal(states(), before) {
+	if !slices.Equal(states(), before) || before[0] != "CONFIRMED" {
 		t.Fatalf("the plans changed their state: %v → %v", before, states())
 	}
 	s.toldOnce(toepfern, want, offerings.KindOfferingCancelledPlan, offerings.KindOfferingCancelled)
@@ -189,8 +210,12 @@ func TestCancelOfferingWithEnrolments(t *testing.T) {
 			t.Fatal("no live event of the plan")
 		}
 	}
-	// The window is free: the student picks there again.
-	if got, err := s.enrol(s.as(people[0]), s.offer("Theater", 2, 4, 4, 0, true), ""); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || len(got.Enrolment.Warnings) != 0 {
+	// The window is free: the office picks there for her again (her confirmed plan is binding for herself).
+	theater := s.offer("Theater", 2, 4, 4, 0, true)
+	if _, err := s.enrol(s.as(people[0]), theater, ""); code(err) != codes.FailedPrecondition {
+		t.Fatalf("a confirmed plan is binding: %v", err)
+	}
+	if got, err := s.svc.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: s.studentOf(people[0]), OfferingId: theater}); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || len(got.Enrolment.Warnings) != 0 {
 		t.Fatalf("picking again: %v %v", got, err)
 	}
 	if _, err := cancel(admin, toepfern, "", "", false); code(err) != codes.FailedPrecondition {
@@ -258,6 +283,9 @@ func TestMoveEnrolment(t *testing.T) {
 	if moved == "" || waiting == "" {
 		t.Fatal("the draw did not split the two")
 	}
+	// Both plans are confirmed and binding; the move is the office's and leaves them confirmed.
+	s.confirmPlan(moved)
+	s.confirmPlan(waiting)
 
 	// The targets: the other group of the module and the offering in the same window; not another day.
 	page, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: g1})
@@ -326,8 +354,11 @@ func TestMoveEnrolment(t *testing.T) {
 	if st, _ := s.status(waiting, g1); st != "CONFIRMED" || len(done.Offering.Participants) != 1 || len(done.Offering.Waitlist) != 0 {
 		t.Fatalf("the waitlist did not move up: %s %v", st, done.Offering)
 	}
-	if got := s.id(`SELECT state FROM epoch_plans WHERE student_id = $1::uuid`, s.studentOf(moved)); got != planState {
+	if got := s.id(`SELECT state FROM epoch_plans WHERE student_id = $1::uuid`, s.studentOf(moved)); got != planState || got != "CONFIRMED" {
 		t.Fatalf("the plan state changed: %s → %s", planState, got)
+	}
+	if got := s.id(`SELECT state FROM epoch_plans WHERE student_id = $1::uuid`, s.studentOf(waiting)); got != "CONFIRMED" {
+		t.Fatalf("the promoted student's plan is %s", got)
 	}
 	s.toldOnce(g2, want, plans.KindMoved)
 	if s.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.promoted' AND user_id = $1::uuid`, adminID) != 0 ||
@@ -422,6 +453,68 @@ func TestRaisedMaximumPromotes(t *testing.T) {
 		s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, offering) != 3 {
 		t.Fatal("a raise from none promoted or dropped someone")
 	}
+}
+
+// UJ-17.E43 UJ-17.S41: a student the draw moved into her alternative leaves it when a raised maximum gives her the
+// place she was waitlisted for; the teachers of both offerings are told, nobody twice, the actor never.
+func TestRaisedMaximumPromotesFromTheAlternative(t *testing.T) {
+	s := newSite(t)
+	people := s.students(3)
+	z := s.offer("Töpfern", 2, 4, 4, 1, true)
+	// Another module, another teacher (Ryser, not Ammann): she is told as well.
+	y := s.offer("Theater", 2, 4, 4, 0, true)
+	for _, u := range people {
+		if _, err := s.svc.Enrol(s.as(u), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: z, AlternativeOfferingId: y}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, closes := s.closes()
+	if err := s.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	var waiting []string
+	for _, u := range people {
+		if st, _ := s.status(u, z); st == "WAITLISTED" {
+			waiting = append(waiting, u)
+			if st, _ := s.status(u, y); st != "CONFIRMED" {
+				t.Fatalf("the draw did not move her into the alternative: %s", st)
+			}
+		}
+	}
+	if len(waiting) != 2 {
+		t.Fatalf("waitlisted: %v", waiting)
+	}
+	first := waiting[0]
+	if _, a := s.status(waiting[0], z); func() bool { _, b := s.status(waiting[1], z); return b < a }() {
+		first = waiting[1]
+	}
+	adminCtx := s.staff(authz.RoleSchoolAdmin)
+	adminID := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
+	want := s.concerned(adminID, []string{first}, []string{z, y})
+	f := s.fieldsOf(adminCtx, z)
+	f.MaxParticipants = 2
+	if _, err := s.off.UpdateOffering(adminCtx, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: z, Fields: f}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s.status(first, z); st != "CONFIRMED" {
+		t.Fatalf("not promoted: %s", st)
+	}
+	if s.count(`SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid AND en.status = 'CANCELLED' AND en.cancel_reason = 'PROMOTED'`, s.studentOf(first), y) != 1 {
+		t.Fatal("she did not leave the alternative")
+	}
+	for _, u := range waiting {
+		if u == first {
+			continue
+		}
+		if st, _ := s.status(u, z); st != "WAITLISTED" {
+			t.Fatalf("the second is %s", st)
+		}
+		if st, _ := s.status(u, y); st != "CONFIRMED" {
+			t.Fatalf("the second left the alternative: %s", st)
+		}
+	}
+	s.toldOnce(z, want, plans.KindPromoted)
 }
 
 func TestMoveAndCancelRenderers(t *testing.T) {

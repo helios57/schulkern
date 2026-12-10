@@ -21,6 +21,7 @@ import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
+import { CancelPanel } from '../office/cancel-panel';
 import { WORKLOADS, hours, meta } from './labels';
 import { ModulesApi } from './modules.api';
 import {
@@ -87,7 +88,7 @@ interface WeekRow {
  */
 @Component({
   selector: 'sk-offering-edit-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon],
+  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel],
   templateUrl: './offering-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -189,6 +190,13 @@ export class OfferingEditPage {
   protected readonly weekDates = weekDates;
   /** *Angebot absagen*: the confirmation is shown. */
   protected readonly confirmCancel = signal(false);
+  /**
+   * What the server's cancel preview says about the offering: the enrolments a cancel ends (the school admin cancels
+   * them with the panel of the office), or that the caller may not cancel it because it has some (a teacher: the
+   * school admin does).
+   */
+  protected readonly cancelEnrolments = signal(0);
+  protected readonly cancelByOffice = signal(false);
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
@@ -512,6 +520,26 @@ export class OfferingEditPage {
   private take(o: Offering): void {
     this.offering.set(o);
     this.values(o);
+    if (o.status === OfferingStatus.OFFERING_STATUS_RELEASED) void this.loadCancelState(o.id);
+  }
+
+  /** Reads what cancelling the released offering would do, without cancelling it (UJ-17.S40, UJ-14.E4). */
+  private async loadCancelState(offeringId: string): Promise<void> {
+    try {
+      const preview = await this.api.cancelWith(crypto.randomUUID(), offeringId, { preview: true });
+      this.cancelEnrolments.set(preview.enrolments);
+      this.cancelByOffice.set(false);
+    } catch (error) {
+      if (
+        error instanceof GrpcError &&
+        error.code === GrpcStatus.PERMISSION_DENIED &&
+        error.message === 'has_enrolments'
+      ) {
+        this.cancelByOffice.set(true);
+        return;
+      }
+      console.warn('the cancel of the offering could not be previewed', error);
+    }
   }
 
   /** The form's fields from an offering. */
@@ -815,15 +843,33 @@ export class OfferingEditPage {
     }
   }
 
-  /** *Angebot absagen*, confirmed: the offering is cancelled and the page goes back to the modules. */
+  /**
+   * *Angebot absagen* of an offering nobody holds, confirmed: it is cancelled and the page goes back to the modules.
+   * An answer with a warning, or with the offering still released, is no cancel (enrolments came in meanwhile): the
+   * page then shows what a cancel with enrolments needs.
+   */
   protected async cancelOffering(): Promise<void> {
     const current = this.offering();
     if (!current) return;
     await this.run(async () => {
-      const cancelled = await this.api.cancelOffering(this.key, current.id);
+      const answer = await this.api.cancelWith(this.key, current.id, {});
       this.key = crypto.randomUUID();
-      if (cancelled) await this.router.navigate([this.backLink().path], { queryParams: this.backLink().query });
+      if (answer.warnings.length === 0 && answer.offering?.status === OfferingStatus.OFFERING_STATUS_CANCELLED) {
+        await this.goBack();
+        return;
+      }
+      this.confirmCancel.set(false);
+      this.cancelEnrolments.set(answer.enrolments);
     });
+  }
+
+  /** The school admin cancelled the offering with enrolments in the panel: back to where the page came from. */
+  protected async cancelledWithEnrolments(): Promise<void> {
+    await this.goBack();
+  }
+
+  private async goBack(): Promise<void> {
+    await this.router.navigate([this.backLink().path], { queryParams: this.backLink().query });
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

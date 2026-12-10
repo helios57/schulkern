@@ -1,4 +1,4 @@
-package plans
+package catalog
 
 import (
 	"errors"
@@ -13,7 +13,7 @@ import (
 func TestRetried(t *testing.T) {
 	deadlock := fmt.Errorf("enrolling: %w", &pgconn.PgError{Code: "40P01"})
 	calls := 0
-	if err := retried(func() error {
+	if err := Retried(func() error {
 		calls++
 		if calls == 1 {
 			return deadlock
@@ -24,17 +24,17 @@ func TestRetried(t *testing.T) {
 	}
 
 	calls = 0
-	err := retried(func() error { calls++; return &pgconn.PgError{Code: "40001"} })
-	if !retryable(err) || calls != retries+1 {
+	err := Retried(func() error { calls++; return &pgconn.PgError{Code: "40001"} })
+	if !Retryable(err) || calls != Retries+1 {
 		t.Fatalf("a serialization failure every time: %v after %d calls", err, calls)
 	}
 
 	calls = 0
 	other := &pgconn.PgError{Code: "23505"}
-	if err := retried(func() error { calls++; return other }); !errors.Is(err, other) || calls != 1 {
+	if err := Retried(func() error { calls++; return other }); !errors.Is(err, other) || calls != 1 {
 		t.Fatalf("a unique violation is not retried: %v after %d calls", err, calls)
 	}
-	if retryable(errors.New("plain")) || retryable(nil) {
+	if Retryable(errors.New("plain")) || Retryable(nil) {
 		t.Fatal("only PostgreSQL aborts are retried")
 	}
 }

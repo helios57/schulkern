@@ -166,6 +166,7 @@
   "offer.releaseAnyway": "Trotzdem freigeben",
   "offer.cancelOffering": "Angebot absagen",
   "offer.cancelOffering.help": "Ohne Einschreibungen sagst du selbst ab. Wer das Angebot mit dir unterrichtet, wird informiert.",
+  "offer.cancelOffering.office": "Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die Lernenden um und informiert alle.",
   "offer.cancelOffering.confirmText": "Wirklich absagen? Das lässt sich nicht rückgängig machen.",
   "offer.cancelOffering.confirm": "Absage bestätigen",
   "form.about": "Mehr zum Modul",

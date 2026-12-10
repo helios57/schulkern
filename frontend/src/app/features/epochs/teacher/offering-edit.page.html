@@ -682,39 +682,47 @@
         data-e2e="offeringEdit.cancelOffering"
       >
         <h2 class="sk-h3 sk-m0" id="oe-cancel-title">{{ i18n.t('modules.offer.cancelOffering') }}</h2>
-        <div class="sk-sm sk-muted">{{ i18n.t('modules.offer.cancelOffering.help') }}</div>
-        @if (confirmCancel()) {
-          <div class="sk-sm sk-strong" role="status">{{ i18n.t('modules.offer.cancelOffering.confirmText') }}</div>
-          <div class="sk-actions">
-            <button
-              skButton
-              type="button"
-              (click)="confirmCancel.set(false)"
-              data-e2e="offeringEdit.cancelOffering.back"
-            >
-              {{ i18n.t('modules.offer.cancel') }}
-            </button>
-            <button
-              skButton
-              variant="danger"
-              type="button"
-              [disabled]="saving()"
-              (click)="cancelOffering()"
-              data-e2e="offeringEdit.cancelOffering.confirm"
-            >
-              {{ i18n.t('modules.offer.cancelOffering.confirm') }}
-            </button>
+        @if (cancelByOffice()) {
+          <div class="sk-sm sk-muted" data-e2e="offeringEdit.cancelOffering.office">
+            {{ i18n.t('modules.offer.cancelOffering.office') }}
           </div>
+        } @else if (cancelEnrolments() > 0) {
+          <sk-cancel-panel [offering]="offering()!" (cancelled)="cancelledWithEnrolments()" />
         } @else {
-          <button
-            skButton
-            type="button"
-            class="sk-self-start"
-            (click)="confirmCancel.set(true)"
-            data-e2e="offeringEdit.cancelOffering.open"
-          >
-            <sk-icon name="close" />{{ i18n.t('modules.offer.cancelOffering') }}
-          </button>
+          <div class="sk-sm sk-muted">{{ i18n.t('modules.offer.cancelOffering.help') }}</div>
+          @if (confirmCancel()) {
+            <div class="sk-sm sk-strong" role="status">{{ i18n.t('modules.offer.cancelOffering.confirmText') }}</div>
+            <div class="sk-actions">
+              <button
+                skButton
+                type="button"
+                (click)="confirmCancel.set(false)"
+                data-e2e="offeringEdit.cancelOffering.back"
+              >
+                {{ i18n.t('modules.offer.cancel') }}
+              </button>
+              <button
+                skButton
+                variant="danger"
+                type="button"
+                [disabled]="saving()"
+                (click)="cancelOffering()"
+                data-e2e="offeringEdit.cancelOffering.confirm"
+              >
+                {{ i18n.t('modules.offer.cancelOffering.confirm') }}
+              </button>
+            </div>
+          } @else {
+            <button
+              skButton
+              type="button"
+              class="sk-self-start"
+              (click)="confirmCancel.set(true)"
+              data-e2e="offeringEdit.cancelOffering.open"
+            >
+              <sk-icon name="close" />{{ i18n.t('modules.offer.cancelOffering') }}
+            </button>
+          }
         }
       </section>
     }

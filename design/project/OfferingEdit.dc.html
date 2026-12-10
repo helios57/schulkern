@@ -347,6 +347,22 @@ a{color:inherit}
         <sc-if value="{{isChange}}" hint-placeholder-val="{{ false }}">
           <section aria-labelledby="oe-cancel" style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
             <h2 class="sk-h3" id="oe-cancel">Angebot absagen</h2>
+            <sc-if value="{{officeCancel}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-vstack sk-vstack--tight" role="group" aria-label="Angebot absagen">
+                <div class="sk-strong">Was beim Absagen passiert</div>
+                <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px">
+                  <li>11 Einschreibungen werden aufgehoben.</li>
+                  <li>Das Zeitfenster Di 13:30–15:45 wird in diesen Plänen wieder frei; die Lernenden wählen dort neu.</li>
+                  <li>Die Lernenden, ihre Eltern, ihre Coaches und Lukas Meier werden informiert (Portal und neutrale E-Mail).</li>
+                  <li>Das Angebot bleibt als «Abgesagt» sichtbar.</li>
+                </ul>
+                <div class="sk-actions">
+                  <button type="button" class="sk-btn sk-btn--danger">Ja, absagen</button>
+                  <button type="button" class="sk-btn">Nicht absagen</button>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{teacherCancel}}" hint-placeholder-val="{{ true }}">
             <sc-if value="{{cancelClosed}}" hint-placeholder-val="{{ true }}">
               <p class="sk-sm sk-muted" style="margin: 0">Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die 11 Lernenden um und informiert alle. Hier wird die Anfrage gestellt.</p>
               <div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger" onClick="{{openCancel}}">Absage anfragen</button></div>
@@ -364,6 +380,7 @@ a{color:inherit}
             </sc-if>
             <div class="sk-xs sk-muted" role="status">{{cancelStatus}}</div>
             <p class="sk-xs sk-muted" style="margin: 0">Ohne Einschreibungen sagst du selbst ab: «Angebot absagen» mit einer Bestätigung, niemand muss informiert werden.</p>
+            </sc-if>
           </section>
         </sc-if>
       </div>
@@ -372,7 +389,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled","enrolled, fewer places","minimum above maximum","office","own time","own time, end before start","office, change: Lehrperson wechseln","office, change: locked teacher"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled","enrolled, fewer places","minimum above maximum","office","own time","own time, end before start","office, change: Lehrperson wechseln","office, change: Angebot absagen","office, change: locked teacher"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -389,6 +406,8 @@ class Component extends DCLogic {
     const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true }, 'enrolled, fewer places': { isChange: true, day: 'Di', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', max: '6' }, 'minimum above maximum': { min: '14', max: '12' }, office: { office: true }, 'own time': { own: true, day: 'Do' }, 'own time, end before start': { own: true, day: 'Do', ownStart: '15:15', ownEnd: '13:45', tried: true },
       // the school admin hands a saved offering to another lead teacher (UJ-17.S47); a locked account is refused (slice 2D.8)
       'office, change: Lehrperson wechseln': { office: true, isChange: true, day: 'Di', first: 4, len: 1, handOver: 'Petra Lang' },
+      // the school admin cancels an offering with enrolments with the panel of OfferingDetail (UJ-17.E18)
+      'office, change: Angebot absagen': { office: true, isChange: true, day: 'Di', first: 4, len: 2 },
       'office, change: locked teacher': { office: true, isChange: true, day: 'Di', first: 4, len: 1, handOver: 'Miriam Hofer', locked: true } };
     const st = this.state.touched ? this.state : Object.assign({}, this.state, presets[this.props.view] || {});
     const up = (patch) => this.setState(Object.assign({}, st, patch, { touched: true }));
@@ -488,7 +507,7 @@ class Component extends DCLogic {
       isChange: isChange, isNew: !isChange, isOffice: !!cur.office, notOffice: !cur.office, backLabel: cur.office ? 'Angebote der Epoche' : 'Meine Module', backHref: cur.office ? 'Catalog.dc.html' : 'Modules.dc.html',
       errMinMax: !!cur.min && !!cur.max && Number(cur.min) > Number(cur.max),
       belowConfirmed: isChange && !!cur.max && Number(cur.max) < 11, belowText: '11 / ' + cur.max + ': Mehr bestätigte Einschreibungen als Plätze.',
-      cancelClosed: cur.cancel === '', cancelOpen: cur.cancel === 'open',
+      cancelClosed: cur.cancel === '', cancelOpen: cur.cancel === 'open', officeCancel: !!cur.office, teacherCancel: !cur.office,
       openCancel: () => up({ cancel: 'open' }), closeCancel: () => up({ cancel: '' }), sendCancel: () => up({ cancel: 'sent' }),
       cancelStatus: cur.cancel === 'sent' ? 'Anfrage gesendet um 14:05. Die Schulleitung entscheidet und informiert.' : '',
       overLine: (isChange ? 'Holzwerkstatt II · Werken · Treffpunkt · freigegeben für Epoche 2' : 'Holzwerkstatt I' + (cur.group ? ' · ' + cur.group : '') + ' · Werken · Treffpunkt'),

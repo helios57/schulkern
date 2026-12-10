@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 import type { Server } from './harness';
 import { signIn, useSession } from './login';
 import type { Mail } from './mail';
-import { JOURNEY_DAY, enrolAll, searchWorld, type PlannerWorld } from './planner';
+import { askFor } from './places';
+import { JOURNEY_DAY, searchWorld, type PlannerWorld } from './planner';
 import { rawRpc } from './rpc';
 import { seed, type RosterStudent } from './seed';
 import { moveWindow } from './warnings';
@@ -26,24 +27,28 @@ export function loginStudents(): RosterStudent[] {
   return seed.roster.students.filter((s) => s.email && !s.persona && s.status === 'ACTIVE');
 }
 
-/** The school admin's page (`page`) is signed in; the clock is the journey's day; nothing is drawn yet. */
+/**
+ * The school admin's page (`page`) is signed in; the clock is the journey's day; nothing is drawn yet. `rules` may
+ * return the offering every student names as her alternative to Robotik-Labor ('' or nothing for none).
+ */
 export async function askedForRobotik(
   page: Page,
   newPage: () => Promise<Page>,
   server: Server,
   mail: Mail,
-  rules: (admin: Awaited<ReturnType<typeof rawRpc>>, world: PlannerWorld) => Promise<void> = async () => {},
+  rules: (admin: Awaited<ReturnType<typeof rawRpc>>, world: PlannerWorld) => Promise<string | void> = async () => {},
 ): Promise<DrawnWorld> {
   await server.clock.set(JOURNEY_DAY);
   await server.quiesce();
   await useSession(page, 'karin');
   const admin = await rawRpc(page.request, server.url);
   let world: PlannerWorld;
+  let alternative: string | void;
   try {
     world = await searchWorld(admin);
     // Saving the epoch queues the draw for the close of its window (Fri 09.10., 18:00).
     await moveWindow(admin, 2, '2026-09-28', '2026-10-09');
-    await rules(admin, world);
+    alternative = await rules(admin, world);
   } finally {
     admin.close();
   }
@@ -52,7 +57,7 @@ export async function askedForRobotik(
   for (const student of all.slice(0, 11)) {
     const studentPage = await newPage();
     await signIn(studentPage, server, mail, student.email);
-    await enrolAll(studentPage, server, [world.offerings['robotik']!]);
+    await askFor(studentPage, server, world.offerings['robotik']!, alternative || '');
     asked.push({ student, page: studentPage });
   }
   return { world, asked, others: all.slice(11) };

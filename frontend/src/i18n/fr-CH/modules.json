@@ -166,6 +166,7 @@
   "offer.releaseAnyway": "Publier quand même",
   "offer.cancelOffering": "Annuler l'offre",
   "offer.cancelOffering.help": "Sans inscriptions, tu annules toi-même. Qui enseigne l'offre avec toi est informé·e.",
+  "offer.cancelOffering.office": "Avec des inscriptions, c'est la direction de l'école qui annule : elle réorganise les élèves et informe tout le monde.",
   "offer.cancelOffering.confirmText": "Vraiment annuler ? Ce n'est pas réversible.",
   "offer.cancelOffering.confirm": "Confirmer l'annulation",
   "form.about": "Plus sur le module",

@@ -519,7 +519,7 @@ func newBand(ctx context.Context, db interface {
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
 // processed_commands in the change's own transaction, so a repeated request gets the first answer. A
-// transaction PostgreSQL aborts for a deadlock runs again from the start (lock.go); everything it wrote,
+// transaction PostgreSQL aborts for a deadlock runs again from the start (catalog.Retried); everything it wrote,
 // notices and events included, went with the abort.
 func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message,
 	do func(tx pgx.Tx, now time.Time) error) error {
@@ -527,7 +527,7 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		return status.Error(codes.InvalidArgument, "idempotency_key")
 	}
 	now := s.clock.Now()
-	return retried(func() error {
+	return catalog.Retried(func() error {
 		proto.Reset(out)
 		return s.once(ctx, p, key, method, out, now, do)
 	})

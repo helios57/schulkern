@@ -270,18 +270,4 @@ export class ModulesApi {
       }),
     );
   }
-
-  /** Cancels a released offering without enrolments (slice 2A.6). */
-  async cancelOffering(idempotencyKey: string, offeringId: string): Promise<Offering | undefined> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.catalog, this.catalog.methods.cancelOffering, {
-        idempotencyKey,
-        offeringId,
-        overrideReason: '',
-        message: '',
-        preview: false,
-      }),
-    );
-    return answer.offering;
-  }
 }

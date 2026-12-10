@@ -19,7 +19,7 @@ func (s *Service) Promote(ctx context.Context, tx pgx.Tx, now time.Time, actor, 
 // promoteBy gives the places a drawn offering has free to the first waitlisted students in lottery order
 // (slice 2B.6; DATA-MODEL §4, "Places"): CONFIRMED in the transaction that freed the place. A student the
 // draw had enrolled in the alternative she named leaves it (cancel_reason PROMOTED), which frees a place
-// there in turn. The family, the coach and the offering's teachers are told, never actor, whose change freed the
+// there in turn. The family, the coach and the teachers of both offerings are told, never actor, whose change freed the
 // places ("" for none).
 func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor, offeringID string) error {
 	var max, taken int
@@ -81,7 +81,12 @@ func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, offeringID)
+		// The teachers of the offering she enters and of the alternative she leaves (UJ-17.S41).
+		entered := []string{offeringID}
+		if left != "" {
+			entered = append(entered, left)
+		}
+		rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = ANY($1::uuid[]) ORDER BY user_id`, entered)
 		if err != nil {
 			return err
 		}

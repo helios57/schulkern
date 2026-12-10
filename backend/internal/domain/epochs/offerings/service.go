@@ -122,6 +122,9 @@ type Places interface {
 	// CancelEnrolments ends the enrolments of a cancelled offering (CANCELLED, OFFERING_CANCELLED), sends the
 	// live events of the plans and returns the students, by ID.
 	CancelEnrolments(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) ([]string, error)
+	// LockPlans locks the plan rows of the offering's enrolments in plan_id order (only the waitlisted ones when
+	// onlyWaitlisted), before the offering itself is locked: the lock order of DATA-MODEL §4, "Locks".
+	LockPlans(ctx context.Context, tx pgx.Tx, offeringID string, onlyWaitlisted bool) error
 }
 
 // NewService returns the service.
@@ -448,13 +451,24 @@ func orNull[T comparable](v T) any {
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in
-// processed_commands in the change's own transaction, so a repeated request gets the first answer.
+// processed_commands in the change's own transaction, so a repeated request gets the first answer. A
+// transaction PostgreSQL aborts for a deadlock or a serialization failure runs again from the start
+// (catalog.Retried); everything it wrote, notices and events included, went with the abort.
 func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message,
 	do func(tx pgx.Tx, now time.Time) error) error {
 	if !isUUID(key) {
 		return status.Error(codes.InvalidArgument, "idempotency_key")
 	}
 	now := s.clock.Now()
+	return catalog.Retried(func() error {
+		proto.Reset(out)
+		return s.once(ctx, p, key, method, out, now, do)
+	})
+}
+
+// once is one attempt of a command.
+func (s *Service) once(ctx context.Context, p session.Principal, key, method string, out proto.Message, now time.Time,
+	do func(tx pgx.Tx, now time.Time) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
@@ -644,6 +658,13 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 	}
 	out := &epochsv1.UpdateOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateOffering", out, func(tx pgx.Tx, now time.Time) error {
+		// A raised maximum promotes the waitlist, which rewrites enrolments of other plans: their plan rows come
+		// before the offering (DATA-MODEL §4, "Locks"). Only a caller who may edit it gets that far.
+		if s.Places != nil && isUUID(req.GetOfferingId()) && (p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)) {
+			if err := s.Places.LockPlans(ctx, tx, req.GetOfferingId(), true); err != nil {
+				return err
+			}
+		}
 		r, err := lockFor(ctx, tx, p, req.GetOfferingId())
 		if err != nil {
 			return err
